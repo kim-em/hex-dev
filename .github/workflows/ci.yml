@@ -358,8 +358,10 @@ jobs:
       - name: Restore hex-dev oleans from the Lake cache (anonymous; non-fatal)
         if: ${{ steps.classify.outputs.docs_only != 'true' && steps.hex-build-cache.outputs.cache-matched-key == '' && env.HEX_CACHE_ENABLED == '1' }}
         run: |
-          lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
-            || echo "::warning::lake cache miss for this revision; building from source"
+          # The fetch can hang rather than fail; bound it so a stalled endpoint
+          # costs a source build instead of the whole job.
+          timeout 20m lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
+            || echo "::warning::lake cache miss or timeout for this revision; building from source"
       - name: Disable implicit Lake cache restores during build
         if: steps.classify.outputs.docs_only != 'true'
         run: echo "LAKE_NO_CACHE=true" >> "$GITHUB_ENV"
