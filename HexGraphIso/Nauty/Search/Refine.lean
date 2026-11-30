@@ -709,15 +709,15 @@ theorem countP_lt_succ (c : Nat → Nat) (v : Nat) :
 /-- The exclusive prefix width of the count groups below value `bmin + k`:
 the number of members whose count value is strictly less than `bmin + k`,
 i.e. the offset (from `cell1`) of group `k`'s base position. -/
-private def baseOff (counts : Array Nat) (bmin k : Nat) : Nat :=
+@[expose] def baseOff (counts : Array Nat) (bmin k : Nat) : Nat :=
   (List.range counts.size).countP fun o => decide (counts[o]! - bmin < k)
 
 /-- The number of members of group `k` already placed after the
 length-`o` prefix of the cell-order walk. -/
-private def placed (counts : Array Nat) (bmin o k : Nat) : Nat :=
+@[expose] def placed (counts : Array Nat) (bmin o k : Nat) : Nat :=
   (List.range o).countP fun o' => counts[o']! - bmin == k
 
-private theorem placed_zero (counts : Array Nat) (bmin k : Nat) :
+theorem placed_zero (counts : Array Nat) (bmin k : Nat) :
     placed counts bmin 0 k = 0 := by
   simp [placed]
 
@@ -731,7 +731,7 @@ private theorem baseOff_succ (counts : Array Nat) (bmin k : Nat) :
 
 /-- Stepping the walk past index `o` bumps `placed` for `o`'s own group,
 leaving the others fixed. -/
-private theorem placed_succ (counts : Array Nat) (bmin o k : Nat) :
+theorem placed_succ (counts : Array Nat) (bmin o k : Nat) :
     placed counts bmin (o + 1) k =
       placed counts bmin o k + (if counts[o]! - bmin == k then 1 else 0) := by
   rw [placed, placed, List.range_succ, List.countP_append, List.countP_cons,
@@ -772,7 +772,7 @@ private theorem placed_lt_mult (counts : Array Nat) (bmin o v : Nat)
 
 /-- With every count in the window, `baseOff` at the window width is the
 whole cell. -/
-private theorem baseOff_eq_size (counts : Array Nat) (bmin W : Nat)
+theorem baseOff_eq_size (counts : Array Nat) (bmin W : Nat)
     (hall : ∀ o, o < counts.size → counts[o]! - bmin < W) :
     baseOff counts bmin W = counts.size := by
   rw [baseOff]
@@ -894,7 +894,7 @@ private theorem flatMap_getElem!_block {α β : Type} [Inhabited α]
 /-- The value-`w` group of a zipped list from start index `s`, decoded
 by `dec` over the absolute positions: the segment `segmentOf` builds
 for one value. -/
-private def grpAt {β : Type} (cs : List Nat) (w : Nat) (dec : Nat → β)
+@[expose] def grpAt {β : Type} (cs : List Nat) (w : Nat) (dec : Nat → β)
     (s : Nat) : List β :=
   ((cs.zipIdx s).filter fun p => p.1 == w).map fun p => dec p.2
 
@@ -978,7 +978,7 @@ private theorem placed_eq_take_countP (counts : Array Nat) (bmin o v : Nat)
       (by rw [Array.length_toList]; exact ho)]
 
 /-- `baseOff` as a `countP` over the count list. -/
-private theorem baseOff_eq_countP (counts : Array Nat) (bmin v : Nat) :
+theorem baseOff_eq_countP (counts : Array Nat) (bmin v : Nat) :
     baseOff counts bmin v =
       counts.toList.countP (fun c => decide (c - bmin < v)) := by
   rw [baseOff]
@@ -992,7 +992,7 @@ private theorem baseOff_eq_countP (counts : Array Nat) (bmin v : Nat) :
 /-- The prefix of value groups tiles the members of value below the
 threshold: the concatenated groups for `[bmin, …, bmin + v - 1]` have
 length `countP (c - bmin < v)`, once every entry is at least `bmin`. -/
-private theorem flatMap_grpAt_length {β : Type} (cs : List Nat)
+theorem flatMap_grpAt_length {β : Type} (cs : List Nat)
     (dec : Nat → β) (bmin : Nat) (hmem : ∀ c ∈ cs, bmin ≤ c) :
     ∀ v : Nat,
       (((List.range v).map (bmin + ·)).flatMap
@@ -1163,7 +1163,7 @@ invariant: after a length-`o` prefix, group `v`'s cursor sits at
 /-- The absolute destination of the `o`-th member under the base
 positions `base`: its group base plus the number of already-placed
 members of its group. -/
-private def dest (counts : Array Nat) (bmin : Nat) (base : Nat → Nat)
+@[expose] def dest (counts : Array Nat) (bmin : Nat) (base : Nat → Nat)
     (o : Nat) : Nat :=
   base (counts[o]! - bmin) + placed counts bmin o (counts[o]! - bmin)
 
@@ -1171,7 +1171,7 @@ private def dest (counts : Array Nat) (bmin : Nat) (base : Nat → Nat)
 group's base plus its placed count, `ntcPlace` writes member `o` at
 `dest o` for each `o` in the walked window, in order. The result is a
 fold of independent `set!`s. -/
-private theorem ntcPlace_eq_fold (counts members : Array Nat) (bmin : Nat)
+theorem ntcPlace_eq_fold (counts members : Array Nat) (bmin : Nat)
     (base : Nat → Nat) :
     ∀ (fuel o0 : Nat) (lab starts : Array Nat),
       (∀ w, w < starts.size →
@@ -1236,7 +1236,7 @@ private theorem foldl_set!_not_mem {α : Type} [Inhabited α] (f : Nat → Nat)
 
 /-- A fold of `set!`s at positions that are distinct on a duplicate-free
 list reads back the value written at any given member. -/
-private theorem foldl_set!_mem {α : Type} [Inhabited α] (f : Nat → Nat)
+theorem foldl_set!_mem {α : Type} [Inhabited α] (f : Nat → Nat)
     (g : Nat → α) :
     ∀ (l : List Nat) (a : Array α) (o0 : Nat), l.Nodup → o0 ∈ l →
       (∀ o ∈ l, o ≠ o0 → f o ≠ f o0) → f o0 < a.size →
@@ -1315,12 +1315,12 @@ private theorem ntcStarts_baseOff (counts bucket : Array Nat) (bmin W cell1 : Na
 
 /-- The offset (from `cell1`) of the `o`-th member's scatter
 destination: its group base plus its within-group cursor. -/
-private def destOff (counts : Array Nat) (bmin o : Nat) : Nat :=
+@[expose] def destOff (counts : Array Nat) (bmin o : Nat) : Nat :=
   baseOff counts bmin (counts[o]! - bmin) +
     placed counts bmin o (counts[o]! - bmin)
 
 /-- Every destination lands inside the cell `[0, counts.size)`. -/
-private theorem destOff_lt (counts : Array Nat) (bmin W : Nat)
+theorem destOff_lt (counts : Array Nat) (bmin W : Nat)
     (hbd : ∀ q, q < counts.size → counts[q]! - bmin < W)
     (o : Nat) (ho : o < counts.size) :
     destOff counts bmin o < counts.size := by
@@ -1337,7 +1337,7 @@ private theorem destOff_lt (counts : Array Nat) (bmin W : Nat)
   omega
 
 /-- The scatter is injective on the cell. -/
-private theorem destOff_inj (counts : Array Nat) (bmin : Nat)
+theorem destOff_inj (counts : Array Nat) (bmin : Nat)
     {o o' : Nat} (ho : o < counts.size) (ho' : o' < counts.size)
     (hne : o ≠ o') : destOff counts bmin o ≠ destOff counts bmin o' := by
   by_cases hv : counts[o]! - bmin = counts[o']! - bmin
@@ -1387,7 +1387,7 @@ private theorem nodup_range_full (N : Nat) (l : List Nat) (hnd : l.Nodup)
     omega
 
 /-- Every cell offset `j < counts.size` is some member's destination. -/
-private theorem destOff_surj (counts : Array Nat) (bmin W : Nat)
+theorem destOff_surj (counts : Array Nat) (bmin W : Nat)
     (hbd : ∀ q, q < counts.size → counts[q]! - bmin < W)
     (j : Nat) (hj : j < counts.size) :
     ∃ o, o < counts.size ∧ destOff counts bmin o = j := by
@@ -1456,7 +1456,7 @@ private theorem array_ext! {α : Type} [Inhabited α] {A B : Array α}
 /-- The scatter placement realises the specification's stable sort:
 under the group-base cursor positions, `ntcPlace` writes each member
 into its group slot, producing exactly `writeSegment ∘ segmentOf`. -/
-private theorem ntcPlace_eq_writeSegment (lab counts members : Array Nat)
+theorem ntcPlace_eq_writeSegment (lab counts members : Array Nat)
     (cell1 bmin W : Nat)
     (hmem : ∀ q, q < counts.size → bmin ≤ counts[q]!)
     (hbd : ∀ q, q < counts.size → counts[q]! - bmin < W)

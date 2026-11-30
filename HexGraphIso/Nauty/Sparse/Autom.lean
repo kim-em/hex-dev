@@ -16,10 +16,10 @@ open Std.Do
 set_option mvcgen.warning false
 set_option maxHeartbeats 800000
 
-private def Image (g : Graph n) (p : Array Nat) (i v : Nat) : Prop :=
+@[expose] def Image (g : Graph n) (p : Array Nat) (i v : Nat) : Prop :=
   ∃ e, g.offsets[i]! ≤ e ∧ e < g.offsets[i + 1]! ∧ p[g.neighbor e]! = v
 
-private def RowOk (g : Graph n) (p : Array Nat) (i : Nat) : Prop :=
+@[expose] def RowOk (g : Graph n) (p : Array Nat) (i : Nat) : Prop :=
   g.degree p[i]! = g.degree i ∧
     ∀ e, g.offsets[p[i]!]! ≤ e → e < g.offsets[p[i]! + 1]! →
       Image g p i (g.neighbor e)
@@ -32,7 +32,7 @@ private theorem range_cursor {s t i : Nat} {pref suff : List Nat}
   simp only [List.mem_range'_1] at *
   omega
 
-private theorem isautom_rows (G : Hex.SparseGraph n) (p : Array Nat)
+theorem isautom_rows (G : Hex.SparseGraph n) (p : Array Nat)
     (hp : ∀ i, i < n → p[i]! < n) :
     isautom (.ofGraph G) p = true ↔
       ∀ i, i < n → p[i]! ≠ i → RowOk (.ofGraph G) p i := by
