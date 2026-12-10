@@ -45,10 +45,13 @@ end Elimination
 packed dense accumulation, monic output, stable columns and optional provenance.
 `native := false` retains scalar Lean updates; the default uses bounded native
 chunks with identical rows, provenance and counters. Untraced native 64-bit calls first
-try a complete frame bounded by 4096 columns, 1024 reducers, 64 targets and
-`2^20` work. Explicit `binaryPivots` over F2 permits 16384 columns, 16384
-reducers and 1024 targets, bounded by `2^32` logical work and `2^28` physical
-visits. Private bitmap bytes additionally fit the packed-byte allowance.
+try a complete frame under `Elimination.fits`, which specifies separate dimension
+ceilings and joint work bounds for ordinary and explicitly requested packed F2
+frames. Private bitmap and metadata bytes additionally fit the packed-byte allowance.
+Explicit `delayedReduction` permits the wider frame dimensions for primes below
+`2^31`, with exact UInt64 modular accumulation, a `2^38` admission bound and at most
+`2^34` charged reference work. Additional accumulator and pivot metadata bytes
+fit the same parent allowance. Both optimizations preserve every logical counter.
 Declined frames with at most 65536 columns and total input rows
 continue in bounded native phases. Larger frames retain the reference route
 with bounded native scan/gather kernels.

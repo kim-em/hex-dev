@@ -107,3 +107,58 @@ establish general algebraic production, accepted completeness, automatic
 common-field construction or a strict compiled checker with arbitrary missing
 predecessor records. Nested contexts still require their checked arithmetic
 and full source authentication. This interface adds no tactic handler.
+
+
+# Finite replay at a selected algebraic generator
+
+{name Hex.RCF.RealCoefficients.FieldCells.check}`FieldCells.check` validates a
+complete root and cell certificate over rational coordinates at a selected real
+algebraic generator. The enclosing check authenticates the finite sign table
+once, then checks the carrier identities, complete root counts, every atom at
+every root, and every ordinary sector sample. The ordered root-row inventory
+must match the source atoms; every retained repeated row is checked separately.
+
+The native producer computes in a proved number field using its actual checked
+irreducibility instance. Finite replay checks the selected presentation without
+quoting that instance into the accepted proof. A presentation with a semantically
+zero leading coefficient is rejected; this interface does not trim it using a
+zero certificate.
+
+The interpretation preserves arithmetic even when two stored coordinates have
+the same real value. Each nonempty specialized atom and remainder polynomial needs an
+explicit checked nonzero sign for its leading coefficient. A missing sign or a
+leading coefficient that becomes zero rejects the certificate. The proof uses
+the family's finite polynomial transport theorems and ordinary real root
+coverage, without a whole-field irreducibility certificate for this coordinate
+presentation.
+
+{name Hex.RCF.RealCoefficients.FieldCells.specialize}`FieldCells.specialize`
+proves the evaluation law for the shared grouped polynomial compiler.
+{name Hex.RCF.RealCoefficients.FieldCells.forall_formula}`forall_formula` and
+{name Hex.RCF.RealCoefficients.FieldCells.exists_formula}`exists_formula`
+compose accepted evidence with the shared strict Boolean folds. Source
+identities still bind each coordinate to its original selected coefficient;
+{name Hex.RCF.RealCoefficients.CommonPresentation.checkEntry_sound_of_selected}`checkEntry_sound_of_selected`
+checks both its polynomial equation and its selected enclosure. Original
+divisor guards remain a frontend obligation before applying these formula laws.
+
+The automatic common-field handler uses this finite replay boundary. Source
+preparation authenticates each selected coefficient and retains every original
+divisor before normalization. A proposed quotient is checked by multiplication
+and a proof that its original denominator is nonzero. The accepted proof needs
+no global inverse or zero-reflection law for the common presentation. Native
+production still uses its actual checked number field; certificates for the
+original selected input values remain legitimate source evidence.
+
+{name Hex.RCF.RealCoefficients.FieldCells.checkIndex}`FieldCells.checkIndex`
+uses a positional index to retrieve recorded signs. The index is untrusted:
+{name Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq}`checkIndex_eq` proves
+the same Boolean result as the original checker for every packet, including
+malformed routes and missing signs. Indexing does not skip any retained row
+or authenticate a claim by its hash. Set `rcf.algebraic.indexSigns` to `false`
+to use linear lookup with the same mathematical acceptance conditions.
+
+The explicit APIs also remain available for supplied certificates. They require
+source preparation, divisor authentication and ordinary-kernel quotation.
+Finite replay soundness does not establish general algebraic production or
+decision completeness under an unbounded resource schedule.

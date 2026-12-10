@@ -237,15 +237,32 @@ def binaryLargeChecks (seed : Nat) : Bool := Id.run do
       (Elimination.attemptPortable other limits 8192 #[] #[] #[] false).isSome then return false
   if !sameAttempt (Elimination.attempt field limits 0 #[] #[{}] #[] true)
       (Elimination.attemptPortable field limits 0 #[] #[{}] #[] true) then return false
-  if Elimination.binaryBound 16384 16321 62 14976 != 2^28 ||
-      Elimination.binaryBound 16384 16321 62 14977 != 2^28+3 then return false
-  for entries in [14976,14977] do
+  for columns in [65536,131072] do
+    let some row := SparseRow.ofEntries field columns #[(columns-1,1)] | return false
+    let some target := SparseRow.ofEntries field columns #[(0,1),(columns-1,1)] | return false
+    for independent in [false,true] do
+      let some expected := Elimination.attemptPortable field limits columns #[row]
+          #[target,target] #[seed+7,seed+3,seed+5] independent | return false
+      let some actual := Elimination.attempt field limits columns #[row]
+          #[target,target] #[seed+7,seed+3,seed+5] independent | return false
+      if !same actual expected then return false
+  let some reducer := SparseRow.ofEntries field 129 #[(0,1),(128,1)] | return false
+  let some target := SparseRow.ofEntries field 129 #[(0,1),(64,1)] | return false
+  for sugar in [2^32+7,2^40+1,USize.size/2-1] do
+    let some expected := Elimination.attemptPortable field limits 129 #[reducer] #[target] #[sugar,0] false
+      | return false
+    let some actual := Elimination.attempt field limits 129 #[reducer] #[target] #[sugar,0] false
+      | return false
+    if !same actual expected then return false
+  if Elimination.binaryBound 16384 16313 62 14317 != 2^28-1 ||
+      Elimination.binaryBound 16384 16313 62 14318 != 2^28+2 then return false
+  for entries in [14317,14318] do
     let some row := SparseRow.ofEntries field 16384 ((Array.range entries).map (·,(1:UInt64))) | return false
-    let reducers := (Array.replicate 16321 ({} : SparseRow)).set! 0 row
+    let reducers := (Array.replicate 16313 ({} : SparseRow)).set! 0 row
     let targets := Array.replicate 62 ({} : SparseRow)
     let expected := Elimination.attemptPortable field limits 16384 reducers targets #[] false
     let actual := Elimination.attempt field limits 16384 reducers targets #[] false
-    if expected.isSome != (entries == 14976) || !sameAttempt actual expected then return false
+    if expected.isNone || !sameAttempt actual expected then return false
   return true
 
 /-- A target-built dense pivot is reused by an aliased target. The returned
@@ -261,28 +278,215 @@ def binaryTargetChecks (seed : Nat) : Option Nat := do
     let some expected := Elimination.attemptPortable field limits 257 #[] targets sugars false | none
     let some actual := Elimination.attempt field limits 257 #[] targets sugars false | none
     if !same actual expected then none
-    allocated := allocated+Elimination.binaryBytes 257 count
+    allocated := allocated+Elimination.binaryBytes 257 0 count
   return allocated
 
-/-- The logical quantum is attained with 1024 nonempty targets while the
-independent physical bound remains below its cap. One more entry is declined. -/
-def binaryQuantum : Bool := Id.run do
+/-- The conservative logical bound reaches 2^38 with a sparse nonempty target.
+One additional entry crosses the admission boundary without costly replay. -/
+def binaryQuantum (seed : Nat) : Bool := Id.run do
   if USize.size != 2^64 then return true
   let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
   let limits : MatrixLimits := { binaryPivots := true }
-  let bound := fun entries => 1024*65+2*entries+3904*5+
-    1024*(entries+(1024+3)*3904+64)+3904
-  if bound 184384 != 2^32 || bound 184385 != 2^32+1026 ||
-      Elimination.binaryBound 3904 0 1024 184385 > 2^28 then return false
-  let some targets := (Array.range 1024).mapM fun i => SparseRow.ofEntries field 3904
-      ((Array.range (if i < 64 then 181 else 180)).map (·,(1:UInt64))) | return false
-  let some expected := Elimination.attemptPortable field limits 3904 #[] targets #[] false | return false
-  let some actual := Elimination.attempt field limits 3904 #[] targets #[] false | return false
+  let columns := 16368
+  let reducers := Array.replicate 68 ({} : SparseRow)
+  let bound := fun entries => (68+4096)*65+2*entries+columns*5+
+    4096*(entries+(4096+3)*columns+64)+columns
+  if bound 16270 != 2^38 || bound 16271 != 2^38+4098 ||
+      Elimination.binaryBound columns 68 4096 16271 > 2^34 then return false
+  let some row := SparseRow.ofEntries field columns
+      ((Array.range 16270).map (fun j => (j+seed%64,(1:UInt64)))) | return false
+  let targets := (Array.replicate 4096 ({} : SparseRow)).set! 0 row
+  let some expected := Elimination.attemptPortable field limits columns reducers targets #[] false | return false
+  let some actual := Elimination.attempt field limits columns reducers targets #[] false | return false
   if !same actual expected then return false
-  let some extra := SparseRow.ofEntries field 3904 ((Array.range 182).map (·,(1:UInt64))) | return false
+  let some extra := SparseRow.ofEntries field columns
+      ((Array.range 16271).map (fun j => (j+seed%64,(1:UInt64)))) | return false
   let refused := targets.set! 0 extra
-  return (Elimination.attemptPortable field limits 3904 #[] refused #[] false).isNone &&
-    (Elimination.attempt field limits 3904 #[] refused #[] false).isNone
+  return (Elimination.attemptPortable field limits columns reducers refused #[] false).isNone &&
+    (Elimination.attempt field limits columns reducers refused #[] false).isNone
+
+
+/-- All five private buffers are live in these two projected frames. Return
+exact logical payload bytes for the compiled allocation counter assertion. -/
+def binaryAllocationChecks (seed : Nat) : Option Nat := do
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  let some reducers := (Array.range 4).mapM fun head => SparseRow.ofEntries field 128
+      ((Array.range (128-head)).map fun j => (head+j,(1:UInt64))) | none
+  let some row := SparseRow.ofEntries field 128
+      ((Array.range 128).filterMap fun j => if (j+seed)%3 != 0 then some (j,(1:UInt64)) else none) | none
+  let targets := Array.replicate 64 row
+  let sugars := (Array.range 68).map fun i => 2^40+seed%17+i
+  for independent in [false,true] do
+    let some expected := Elimination.attemptPortable field limits 128 reducers targets sugars independent | none
+    let some actual := Elimination.attempt field limits 128 reducers targets sugars independent | none
+    if !same actual expected then none
+  return 2*Elimination.binaryBytes 128 4 64
+
+#guard (binaryAllocationChecks 0).isSome
+
+/-- Known reducers are unsorted and cross target-pivot columns. Projection
+must preserve all factors, sugar maxima, independent rows and exact budgets. -/
+def binaryProjectChecks (seed : Nat) : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  let heads := #[16,0,32,4]
+  let some reducers := heads.mapM fun head => SparseRow.ofEntries field 129
+      ((Array.range 129).filterMap fun j =>
+        if j == head || (j > head && (j*7+head+seed)%11 < 5) then some (j,(1:UInt64)) else none)
+    | return false
+  let some targets := (Array.range 64).mapM fun i => SparseRow.ofEntries field 129
+      ((Array.range 129).filterMap fun j =>
+        if i%13 != 0 && (j*13+i*17+seed)%23 < 11 then some (j,(1:UInt64)) else none)
+    | return false
+  let sugars := (Array.range 68).map fun i => 2^40+i*17+seed
+  for independent in [false,true] do
+    let some expected := Elimination.attemptPortable field limits 129 reducers targets sugars independent
+      | return false
+    let some actual := Elimination.attempt field limits 129 reducers targets sugars independent
+      | return false
+    if !same actual expected then return false
+    let packed := expected.stats.packedBytes+Elimination.binaryBytes 129 4 64
+    for bounded in [{ limits with packedBytes := packed },
+        { limits with packedBytes := packed-1 },
+        { limits with work := expected.stats.work },
+        { limits with work := expected.stats.work-1 }] do
+      if !sameAttempt (Elimination.attempt field bounded 129 reducers targets sugars independent)
+          (Elimination.attemptPortable field bounded 129 reducers targets sugars independent) then return false
+  return true
+
+/-- All triangular four-pivot patterns and every incoming head mask, with
+common tails that cancel while reference charges and sugar maxima persist. -/
+def binaryTableChecks (seed : Nat) : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  let heads := #[0,3,7,11]
+  for pattern in [:64] do
+    let some rows := (Array.range 4).mapM fun k => SparseRow.ofEntries field 129
+        ((Array.range 129).filterMap fun j =>
+          let bit := if k == 0 then (if j == 3 then 0 else if j == 7 then 1 else 2)
+            else if k == 1 then (if j == 7 then 3 else 4) else 5
+          if j == heads[k]! || (64 ≤ j && j < 96) ||
+              (j > heads[k]! && heads.contains j && (pattern/2^bit)%2 == 1) then
+            some (j,(1:UInt64)) else none)
+      | return false
+    -- Reversing the supplied reducers must not change column-order projection.
+    let reducers := rows.reverse
+    let some targets := (Array.range 64).mapM fun i => SparseRow.ofEntries field 129
+        ((Array.range 129).filterMap fun j =>
+          let bit := if j == 0 then 0 else if j == 3 then 1 else if j == 7 then 2 else 3
+          if (heads.contains j && (i/2^bit)%2 == 1) ||
+              (j == 1 && i/16%2 == 1) || (j == 5 && i/32 == 1) ||
+              (j == 100+seed%7 && i/32 == 1) then some (j,(1:UInt64)) else none)
+      | return false
+    let sugars := (Array.range 68).map fun i =>
+      if i < 4 then 2^40+1000+(3*i+seed)%4 else seed%17+i-4
+    for independent in [false,true] do
+      let some expected := Elimination.attemptPortable field limits 129 reducers targets sugars independent
+        | return false
+      let some actual := Elimination.attempt field limits 129 reducers targets sugars independent
+        | return false
+      if !same actual expected then return false
+  return true
+
+/-- Unsorted dense runs and sparse interruptions preserve reducer labels
+above target labels. Targets ending at the heads expose single-pivot extensions. -/
+def binaryGroupChecks (seed : Nat) : Option Nat := do
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  let some rows := (#[0,3,7,11,65,68,72,76] : Array Nat).mapM fun head =>
+      SparseRow.ofEntries field 129 (#[ (head,(1:UInt64)) ] ++
+        (Array.range 33).map fun j => (96+j,(1:UInt64))) | none
+  let some gap := SparseRow.ofEntries field 129 #[(5,1),(127,1)] | none
+  let some gap' := SparseRow.ofEntries field 129 #[(66,1)] | none
+  let specs : Array (Array Nat) := #[#[0],#[5],#[66],#[0,3,7,11,65,68,72,76]]
+  let some targets := (Array.range 64).mapM fun i =>
+      SparseRow.ofEntries field 129 (specs[i%4]!.map (·,(1:UInt64))) | none
+  let tail := (Array.range 33).map (fun j => (96+j,(1:UInt64)))
+  let cases := #[(rows.reverse.push {},2),((rows.push gap).reverse,1),
+    ((rows.push gap |>.push gap').reverse,0)]
+  let mut total := 0
+  for (reducers,groups) in cases do
+    if Elimination.binaryGroups 129 reducers != groups then none
+    let labels := (Array.range reducers.size).map fun i => 2^40+1000+(7*i+seed)%reducers.size
+    let sugars := labels ++ (Array.range 64).map (seed%17+·)
+    let label := fun head => (Array.range reducers.size).foldl (fun value i =>
+      if reducers[i]!.size != 0 && (Packed.read .u32 reducers[i]!.columns 0).toNat == head then
+        labels[i]! else value) 0
+    for independent in [false,true] do
+      let some expected := Elimination.attemptPortable field limits 129 reducers targets sugars independent | none
+      let some actual := Elimination.attempt field limits 129 reducers targets sugars independent | none
+      if !same actual expected then none
+      let .ok (echelon,remainders) := actual.result | none
+      if independent then
+        if remainders.size != 64 || remainders[0]!.row.entries field != tail ||
+            remainders[0]!.sugar != label 0 then none
+        if groups < 2 && (remainders[1]!.row.entries field != #[(127,1)] ||
+            remainders[1]!.sugar != label 5) then none
+        if groups == 0 && (remainders[2]!.row.size != 0 ||
+            remainders[2]!.sugar != label 66) then none
+      else if !(echelon.rows.any fun pivot => pivot.fromTarget &&
+          pivot.row.entries field == tail && pivot.sugar == label 0) then none
+      total := total+groups
+  return total
+
+/-- Seeded wide matrices mix sparse interruptions, triangular known heads,
+empty targets, non-monotone source labels and absent label arrays. -/
+def binaryRandomChecks (seed : Nat) : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  for trial in [:8] do
+    for columns in [193,1031] do
+      let some rows := (Array.range 40).mapM fun i => SparseRow.ofEntries field columns
+          ((Array.range columns).filterMap fun j =>
+            if j == 3*i || (i%5 != 0 && j > 3*i &&
+                ((i+3)*(j+7)+13*i*i+trial*17+seed)%29 < 13) then
+              some (j,(1:UInt64)) else none) | return false
+      let reducers := rows.reverse
+      let count := 64+16*(trial%3)
+      let some targets := (Array.range count).mapM fun i => SparseRow.ofEntries field columns
+          ((Array.range columns).filterMap fun j =>
+            if i%17 != 0 && ((j+1)*(i+5)+trial*29+seed)%31 < 8 then
+              some (j,(1:UInt64)) else none) | return false
+      let labels := (Array.range (40+count)).map fun i =>
+        if i < 40 then 2^40+1000+(17*i+seed+trial)%40 else seed%17+i-40
+      for sugars in [#[],labels] do
+        for independent in [false,true] do
+          let some expected := Elimination.attemptPortable field limits columns reducers targets sugars independent
+            | return false
+          let some actual := Elimination.attempt field limits columns reducers targets sugars independent
+            | return false
+          if !same actual expected then return false
+  return true
+
+/-- Both sides of the former physical cap remain accepted, including a
+nonempty 154-table frame. Few nonempty targets keep replay bounded. -/
+def binaryTableBoundary (seed : Nat) : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  let some reducers := (Array.range 3472).mapM fun i => SparseRow.ofEntries field 4559
+      (#[ (i,(1:UInt64)) ] ++ if i < 616 then
+        (Array.range 73).map (fun j => (4486+j,(1:UInt64))) else #[]) | return false
+  let some full := SparseRow.ofEntries field 4559 ((Array.range 4559).map (·,(1:UInt64))) | return false
+  let some fragment := SparseRow.ofEntries field 4559 ((Array.range 986).map (·,(1:UInt64))) | return false
+  let targets := (Array.replicate 810 ({} : SparseRow)).mapIdx fun i empty =>
+    if i < 185 then full else if i == 185 then fragment else empty
+  if Elimination.binaryGroups 4559 reducers != 154 ||
+      Elimination.binaryCost 4559 reducers targets 892841 != 2^28-2 then return false
+  let sugars := (Array.range (3472+810)).map (fun i => seed+i%7)
+  let some expected := Elimination.attemptPortable field limits 4559 reducers targets sugars false | return false
+  let some actual := Elimination.attempt field limits 4559 reducers targets sugars false | return false
+  if !same actual expected then return false
+  let some extra := SparseRow.ofEntries field 4559 ((Array.range 987).map (·,(1:UInt64))) | return false
+  let rejected := targets.set! 185 extra
+  if Elimination.binaryCost 4559 reducers rejected 892842 != 2^28+1 then return false
+  let some expected := Elimination.attemptPortable field limits 4559 reducers rejected sugars false | return false
+  let some actual := Elimination.attempt field limits 4559 reducers rejected sugars false | return false
+  return same actual expected
 
 @[noinline] private def binaryWorkRows (nonce : Nat) : Option (Array SparseRow) :=
   let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
@@ -291,25 +495,85 @@ def binaryQuantum : Bool := Id.run do
     SparseRow.ofEntries field 2055 (#[ (i,(1:UInt64)) ] ++
       (Array.range 1024).map fun j => (tail+j,(1:UInt64)))
 
+/-- Packed admission at adjacent sides of the physical cap, with sparse
+completion on the refused side. Empty targets keep portable replay small. -/
+@[noinline] def binaryGroupBoundary (seed : Nat) (packedOnly : Bool := false) : Option Nat := do
+  let seed := seed % 2^32
+  if USize.size != 2^64 then return 0
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  let some dense := (Array.range 4).mapM fun i =>
+    SparseRow.ofEntries field 16384 #[(2*i,1),(2*i+1,1)] | none
+  let targets := Array.replicate 4059 ({} : SparseRow)
+  for entries in [3226,3227] do
+    let some tail := SparseRow.ofEntries field 16384
+        ((Array.range (entries-8)).map fun i => (64+i,(1:UInt64))) | none
+    let reducers := dense ++ #[tail] ++ Array.replicate 11765 ({} : SparseRow)
+    if Elimination.binaryGroups 16384 reducers != 1 ||
+        Elimination.binaryCost 16384 reducers targets entries != 2^34-2+3*(entries-3226) then none
+    let sugars := Array.replicate (11770+4059) seed
+    let packed := Elimination.attemptPackedPortable field limits 16384 reducers targets sugars false
+    if packed.isSome != (entries == 3226) then none
+    let expected := if packedOnly then packed else
+      Elimination.attemptPortable field limits 16384 reducers targets sugars false
+    let actual := Elimination.attempt field limits 16384 reducers targets sugars false
+    if expected.isSome != (!packedOnly || entries == 3226) || !sameAttempt actual expected then none
+  return if packedOnly then 2 else 1
+
+/-- Dense updates, four-row tables and projection in the highest packed word,
+including a partially occupied final word and shared targets. -/
+@[noinline] def binaryHighChecks (seed : Nat) : Bool := Id.run do
+  let seed := seed % 2^32
+  if USize.size != 2^64 then return true
+  let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let limits : MatrixLimits := { binaryPivots := true }
+  for columns in [131071,131072] do
+    let some reducers := (Array.range 4).mapM fun i =>
+        SparseRow.ofEntries field columns #[(columns-8+2*i,1),(columns-7+2*i,1)] | return false
+    let first := (columns-1)/64*64
+    let some row := SparseRow.ofEntries field columns
+        ((Array.range (columns-first)).map fun i => (first+i,(1:UInt64))) | return false
+    let targets := (Array.replicate 64 ({} : SparseRow)).set! 0 row |>.set! 63 row
+    for independent in [false,true] do
+      let some expected := Elimination.attemptPortable field limits columns reducers targets (Array.replicate 68 seed) independent
+        | return false
+      let some actual := Elimination.attempt field limits columns reducers targets (Array.replicate 68 seed) independent
+        | return false
+      if !same actual expected then return false
+  return true
+
 /-- Expanded shape caps and adjacent sides of the physical-work guard, plus
 malformed rows and arbitrary natural-number limits in the packed F2 route. -/
 def binaryBounds : Bool := Id.run do
   if USize.size != 2^64 then return true
   let field : PrimeField := ⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
-  let limits : MatrixLimits := { binaryPivots := true }
+  let limits : MatrixLimits := { binaryPivots := true, rows := 200000 }
   let empty : SparseRow := {}
-  let reducers := Array.replicate 16384 empty
-  let targets := Array.replicate 61 empty
-  if Elimination.binaryBound 16384 16384 61 0 > 2^28 ||
-      Elimination.binaryBound 16384 16384 62 0 <= 2^28 then return false
-  let some expected := Elimination.attemptPortable field limits 16384 reducers targets #[] false | return false
-  let some actual := Elimination.attempt field limits 16384 reducers targets #[] false | return false
-  if !same actual expected then return false
-  for (columns,rs,ts) in [(16385,#[],#[]),(1,Array.replicate 16385 empty,#[]),
-      (1,#[],Array.replicate 1025 empty),(16384,reducers,targets.push empty),
-      (16384,reducers,Array.replicate 1024 empty)] do
-    if (Elimination.attempt field limits columns rs ts #[] false).isSome ||
-        (Elimination.attemptPortable field limits columns rs ts #[] false).isSome then return false
+  for (columns,nr,nt) in [(131072,0,0),(1,131072,0),(1,0,4096),
+      (131073,0,0),(1,131073,0),(16385,0,0),(1,16385,0),(1,0,1025)] do
+    let rs := Array.replicate nr empty
+    let ts := Array.replicate nt empty
+    let some expected := Elimination.attemptPortable field limits columns rs ts #[] false | return false
+    let some actual := Elimination.attempt field limits columns rs ts #[] false | return false
+    if !same actual expected then return false
+  for (columns,nr,nt) in [(2^20+1,0,0),(1,2^20+1,0),(1,0,4097)] do
+    if (Elimination.attempt field limits columns (Array.replicate nr empty)
+        (Array.replicate nt empty) #[] false).isSome ||
+        (Elimination.attemptPortable field limits columns (Array.replicate nr empty)
+        (Array.replicate nt empty) #[] false).isSome then return false
+  if Elimination.binaryBound 16384 11723 4068 258 != 2^34-2 ||
+      Elimination.binaryBound 16384 11723 4068 259 != 2^34+1 then return false
+  for entries in [258,259] do
+    let some row := SparseRow.ofEntries field 16384
+        ((Array.range entries).map (·,(1:UInt64))) | return false
+    let rs := (Array.replicate 11723 empty).set! 0 row
+    let ts := Array.replicate 4068 empty
+    let expected := Elimination.attemptPortable field limits 16384 rs ts #[] false
+    let actual := Elimination.attempt field limits 16384 rs ts #[] false
+    let packed := Elimination.attemptPackedPortable field limits 16384 rs ts #[] false
+    if packed.isSome != (entries == 258) || expected.isNone ||
+        Elimination.selectSparse field limits 16384 rs ts != (entries == 259) ||
+        !sameAttempt actual expected then return false
   let some row := SparseRow.ofEntries field 3 #[(0,1),(2,1)] | return false
   let malformed : Array SparseRow := #[
     { row with columns := row.columns.push 0 },
@@ -328,6 +592,13 @@ def binaryBounds : Bool := Id.run do
       if !sameAttempt (Elimination.attempt field cap 3 #[row] #[row] #[] false)
           (Elimination.attemptPortable field cap 3 #[row] #[row] #[] false) then return false
   return true
+
+#guard binaryQuantum 0
+#guard binaryBounds
+#guard binaryGroupBoundary 0 == some (if USize.size == 2^64 then 1 else 0)
+#guard binaryHighChecks 0
+#guard binaryGroupBoundary (2^70) == some (if USize.size == 2^64 then 1 else 0)
+#guard binaryHighChecks (2^70)
 
 /-- A successful F2 frame with actual charged work above the old quantum and
 an aliased target reduced by a packed known pivot. Runs in compiled conformance. -/
@@ -368,7 +639,7 @@ def binaryChecks (seed : Nat) : Bool := Id.run do
       let some actual := Elimination.attempt field { binaryPivots := true } columns ar actualTargets #[1,2,3,4,5] independent
         | return false
       if !same actual expected || !sameRows ar er || !sameRows actualTargets et then return false
-      let scratch := Elimination.binaryBytes columns (er.size+et.size)
+      let scratch := Elimination.binaryBytes columns er.size et.size
       let tight : MatrixLimits := { binaryPivots := true,packedBytes := expected.stats.packedBytes+scratch }
       if !(Elimination.attempt field tight columns ar actualTargets #[1,2,3,4,5] independent).isSome then return false
       for limits in ([{ binaryPivots := true,work := expected.stats.work-1 },

@@ -214,7 +214,10 @@ jobs:
           # These hosted SDKs are unused by Lean and the conformance oracles.
           # Keep room for the unpacked caches and generated native objects.
           df -h "$GITHUB_WORKSPACE"
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
+            /opt/ghc /usr/local/.ghcup /usr/share/swift
+          python3 -m unittest scripts.ci.test_reclaim_runner_disk
+          python3 scripts/ci/reclaim_runner_disk.py --apply
           df -h "$GITHUB_WORKSPACE"
       - name: Install system dependencies
         if: steps.classify.outputs.docs_only != 'true'
@@ -287,7 +290,17 @@ jobs:
           done
       - name: Verify Mathlib cache populated (hard fail on miss)
         if: steps.classify.outputs.docs_only != 'true'
-        run: bash scripts/ci/check_no_mathlib_rebuild.sh
+        run: |
+          bash scripts/ci/check_no_mathlib_rebuild.sh
+      - name: Reclaim downloaded dependency caches
+        if: steps.classify.outputs.docs_only != 'true'
+        run: |
+          # clean! removes downloaded .ltar archives, preserving extracted imports.
+          lake exe cache 'clean!'
+          if python3 -m pip cache dir >/dev/null 2>&1; then
+            python3 -m pip cache purge
+          fi
+          df -h "$GITHUB_WORKSPACE"
       - name: Configure Lean shared library path
         if: steps.classify.outputs.docs_only != 'true'
         run: |
@@ -345,8 +358,10 @@ jobs:
       - name: Restore hex-dev oleans from the Lake cache (anonymous; non-fatal)
         if: ${{ steps.classify.outputs.docs_only != 'true' && steps.hex-build-cache.outputs.cache-matched-key == '' && env.HEX_CACHE_ENABLED == '1' }}
         run: |
-          lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
-            || echo "::warning::lake cache miss for this revision; building from source"
+          # The fetch can hang rather than fail; bound it so a stalled endpoint
+          # costs a source build instead of the whole job.
+          timeout 20m lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
+            || echo "::warning::lake cache miss or timeout for this revision; building from source"
       - name: Disable implicit Lake cache restores during build
         if: steps.classify.outputs.docs_only != 'true'
         run: echo "LAKE_NO_CACHE=true" >> "$GITHUB_ENV"
@@ -422,6 +437,7 @@ jobs:
       - name: Build hex libraries + bench exes
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
         run: |
+          df -h "$GITHUB_WORKSPACE"
           lake build ${HEX_LIB_TARGETS} ${HEX_EXE_TARGETS} HexTruncatedSeriesTests \
             HexPolyDetTheory.Tests \
             HexECPPTheoryTests \
@@ -455,7 +471,10 @@ jobs:
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
         run: |
           python3 scripts/rcf/selected_literals.py --check
-          lake build \
+          free -h
+          df -h "$GITHUB_WORKSPACE"
+          # Keep the largest ordinary-kernel proof checks from overlapping.
+          LEAN_NUM_THREADS=1 RAYON_NUM_THREADS=1 lake build \
             HexConformance HexMvFactorizationTests NautyFFI/nautyffi_tests hextruncatedseries_emit_fixtures \
             hexmvpoly_emit_fixtures hexrealformula_emit_fixtures hexsparsepoly_emit_fixtures \
             hexmodular_emit_fixtures hexpolyzgcd_emit_fixtures \

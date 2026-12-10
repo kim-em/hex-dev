@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Run compiled matrix conformance against four native implementations.
+"""Run compiled matrix conformance against six native implementations.
 
 Use HEX_GROEBNER_SANITIZE=1 for ASan/UBSan, and optionally retain the generated
 project with HEX_GROEBNER_NATIVE_LOG_DIR. HEX_GROEBNER_TEST_LOADER and
 HEX_GROEBNER_TEST_LIBRARY_PATH select a matching libc loader on Nix hosts.
+HEX_GROEBNER_MATRIX_PROFILE selects regular, forced or packed; the latter two
+compile the test-only backend controls with dedicated drivers.
+HEX_GROEBNER_MATRIX_VARIANTS restricts the comma-separated implementation list.
 The ELF --wrap bindings include call counters so an unused instrumented object
 cannot produce a false passing sanitizer check.
 """
 from __future__ import annotations
 
 import json
+import hashlib
+import sys
 import os
 from pathlib import Path
 import platform
@@ -42,13 +47,89 @@ def sanitizer_libraries(cc: str) -> list[str]:
     return libraries
 
 
+def profile_main(profile: str) -> str:
+    if profile == "forced":
+        return FORCED_MAIN
+    if profile == "packed":
+        return PACKED_MAIN
+    raise ValueError("regular profile keeps its complete driver")
+
+
+FORCED_MAIN = """import HexGroebner.NativeChecks
+import HexGroebner.SparseBinaryConformance
+@[extern "hex_test_sparse_counts"] opaque sparseCounts : IO (UInt64 × UInt64 × UInt64 × UInt64 × UInt64)
+@[extern "hex_test_sparse_offsets"] opaque sparseOffsets (enabled : Bool) : IO Unit
+
+def main : IO UInt32 := do
+  let before ← sparseCounts
+  let seed ← Hex.Groebner.NativeChecks.readSeed
+  for offsets in [false,true] do
+    sparseOffsets offsets
+    match Hex.Groebner.SparseBinaryConformance.checkRandom (seed+(if offsets then 7 else 0)) with
+    | .error message => throw (IO.userError message)
+    | .ok () => pure ()
+    let smallBefore ← sparseCounts
+    if !Hex.Groebner.SparseBinaryConformance.runtimeChecks (seed+(if offsets then 7 else 0)) true then
+      throw (IO.userError "forced sparse F2 runtime mismatch")
+    if (← sparseCounts).1 < smallBefore.1+18 then
+      throw (IO.userError "forced sparse F2 small-frame hooks unused")
+  sparseOffsets false
+  if !Hex.Groebner.SparseBinaryConformance.shapeChecks ||
+      !Hex.Groebner.SparseBinaryConformance.cardinalityChecks ||
+      !Hex.Groebner.SparseBinaryConformance.malformedChecks then
+    throw (IO.userError "forced sparse F2 shape/cardinality/malformed mismatch")
+  let after ← sparseCounts
+  if after.1 ≤ before.1 || after.2.1 ≤ before.2.1 || after.2.2.1 ≤ before.2.2.1 ||
+      after.2.2.2.1 ≤ before.2.2.2.1 then throw (IO.userError "forced sparse F2 hooks unused")
+  IO.println s!"PASS forced sparse F2 small/large/budget/malformed/offset/ownership: {after}"
+  return 0
+"""
+PACKED_MAIN = """import HexGroebner.NativeChecks
+import HexGroebner.SparseBinaryConformance
+import HexGroebner.EliminationConformance
+@[extern "hex_test_binary_groups"] opaque binaryGroups : IO UInt64
+@[extern "hex_test_sparse_counts"] opaque sparseCounts : IO (UInt64 × UInt64 × UInt64 × UInt64 × UInt64)
+
+def main : IO UInt32 := do
+  let sparseBefore ← sparseCounts
+  let seed ← Hex.Groebner.NativeChecks.readSeed
+  match Hex.Groebner.SparseBinaryConformance.checkSelection seed true with
+  | .error message => throw (IO.userError message)
+  | .ok () => pure ()
+  let before ← binaryGroups
+  let some expected := Hex.Groebner.EliminationConformance.binaryGroupBoundary seed true |
+    throw (IO.userError "packed-only boundary mismatch")
+  if (← binaryGroups) != before+expected.toUInt64 then
+    throw (IO.userError "packed-only table count mismatch")
+  if (← sparseCounts).1 != sparseBefore.1 then
+    throw (IO.userError "packed-only control selected sparse")
+  IO.println "PASS packed-only physical/payload boundaries, budgets and ownership"
+  return 0
+"""
+
+
 def run() -> None:
     if platform.system() != "Linux":
         print("compiled matrix variants require ELF --wrap; ordinary Lean and standalone C checks still apply")
         return
+    sys.path.insert(0, str(ROOT))
+    from scripts.bench.groebner_checks import source_identity
+    identity = source_identity()
     started = time.monotonic()
+    profile = os.environ.get("HEX_GROEBNER_MATRIX_PROFILE", "regular")
+    if profile not in {"regular", "forced", "packed"}:
+        raise ValueError("unknown matrix conformance profile")
+    selected = os.environ.get("HEX_GROEBNER_MATRIX_VARIANTS")
+    names = selected.split(",") if selected else list(VARIANTS)
+    if not names or len(names) != len(set(names)) or any(name not in VARIANTS for name in names):
+        raise ValueError("unknown or duplicate matrix variants")
+    variants = {name: VARIANTS[name] for name in names}
+    defines = {"regular": [], "forced": ["-DHEX_GROEBNER_FORCE_SPARSE_BINARY"],
+               "packed": ["-DHEX_GROEBNER_KEEP_PACKED_BINARY"]}[profile]
     retained = os.environ.get("HEX_GROEBNER_NATIVE_LOG_DIR")
     directory = Path(retained).resolve() if retained else Path(tempfile.mkdtemp(prefix="hexgroebner-matrix-"))
+    if directory.exists() and any(directory.iterdir()):
+        raise ValueError("matrix conformance requires an empty retained directory")
     directory.mkdir(parents=True, exist_ok=True)
     cc = os.environ.get("CC", "cc")
     sanitize = os.environ.get("HEX_GROEBNER_SANITIZE", "0") == "1"
@@ -614,15 +695,59 @@ LEAN_EXPORT lean_obj_res hex_test_dense_counts(lean_obj_arg world) {
  return lean_io_result_mk_ok(out);
 }
 
+static uint64_t delayed_frames=0,delayed_updates=0,delayed_overflows=0,delayed_vectors=0;
+static int delayed_offset_enabled=0;
+static uint64_t delayed_quantum=UINT64_C(1)<<34,delayed_refused_work=0;
+#define HEX_GROEBNER_DELAYED_QUANTUM delayed_quantum
+#define HEX_GROEBNER_DELAYED_DEFERRED(work) (delayed_refused_work+=(work))
+#define HEX_GROEBNER_DELAYED_FRAME() (++delayed_frames)
+static uint64_t delayed_packet_widths[3]={0};
+#define HEX_GROEBNER_DELAYED_UPDATE(width) do { ++delayed_updates; if(width) { ++delayed_vectors; ++delayed_packet_widths[(width)==1?0:(width)==2?1:2]; } } while(0)
+#define HEX_GROEBNER_DELAYED_RESET(context) do { \
+ matrix_context *ctx=(context); \
+ if(delayed_offset_enabled) memset(lean_sarray_cptr(ctx->dense),0,(size_t)ctx->columns*8); \
+ else for(uint64_t col=0;col<ctx->columns;++col) assert(delayed_read(ctx,col)==0); \
+} while(0)
+#define HEX_GROEBNER_DELAYED_TARGET(context) do { \
+ if(delayed_offset_enabled) { \
+  matrix_context *ctx=(context); \
+  uint64_t offset; \
+  if(ctx->width==4) offset=(ctx->p-2)*ctx->p; \
+  else { \
+   uint64_t room=(ctx->columns+1)*(ctx->p-1)*(ctx->p-1)+(ctx->p-1); \
+   offset=((UINT64_MAX-room)/ctx->p)*ctx->p; \
+  } \
+  for(uint64_t col=0;col<ctx->columns;++col) delayed_write(ctx,col,delayed_read(ctx,col)+offset); \
+  ++delayed_overflows; \
+ } \
+} while(0)
+static uint64_t sparse_frames=0,sparse_updates=0,sparse_zero_checks=0,sparse_done_checks=0;
+static uint64_t sparse_quantum=UINT64_C(1)<<34,sparse_refused_work=0;
+static int sparse_offset_enabled=0;
+#define HEX_GROEBNER_SPARSE_QUANTUM sparse_quantum
+#define HEX_GROEBNER_SPARSE_FRAME() (++sparse_frames)
+#define HEX_GROEBNER_SPARSE_UPDATE() (++sparse_updates)
+#define HEX_GROEBNER_SPARSE_DEFERRED(work) (sparse_refused_work+=(work))
+#define HEX_GROEBNER_SPARSE_RESET(context) do { matrix_context *ctx=(context); if(sparse_offset_enabled) memset(lean_sarray_cptr(ctx->dense),0,(size_t)ctx->columns*8); else for(uint64_t col=0;col<ctx->columns;++col) assert(delayed_read(ctx,col)==0); ++sparse_zero_checks; } while(0)
+#define HEX_GROEBNER_SPARSE_TARGET(context) do { if(sparse_offset_enabled) { matrix_context *ctx=(context); for(uint64_t col=0;col<ctx->columns;++col) delayed_write(ctx,col,delayed_read(ctx,col)+(UINT64_MAX-UINT64_C(1))); } } while(0)
+#define HEX_GROEBNER_SPARSE_DONE(context) do { matrix_context *ctx=(context); for(uint64_t col=0;col<ctx->columns;++col) assert(sparse_offset_enabled?(delayed_read(ctx,col)&1)==0:delayed_read(ctx,col)==0); ++sparse_done_checks; } while(0)
 static uint64_t whole_accepted=0,whole_deferred=0,whole_joint=0,whole_independent=0;
 static uint64_t binary_frames=0,binary_scans=0,binary_bytes=0;
+static uint64_t binary_groups=0,binary_installed=0,binary_initialized=0;
+#define HEX_GROEBNER_BINARY_ROW_INSTALLED(packed) (++binary_installed,binary_initialized+=(packed))
+#define HEX_GROEBNER_BINARY_GROUPS(n) (binary_groups+=(n))
+static uint64_t binary_tables=0;
+#define HEX_GROEBNER_BINARY_TABLE_USED() (++binary_tables)
+static uint64_t binary_projects=0;
+#define HEX_GROEBNER_BINARY_PROJECT_USED() (++binary_projects)
 static uint64_t binary_sparse=0,binary_words=0,binary_high_words=0;
 #define HEX_GROEBNER_BINARY_SCAN_USED() (++binary_scans)
-#define HEX_GROEBNER_BINARY_PIVOTS_USED(n) (++binary_frames,binary_bytes+=lean_sarray_size(c.binary_rows))
+#define HEX_GROEBNER_BINARY_PIVOTS_USED(n) (++binary_frames,binary_bytes+=lean_sarray_size(c.binary_rows)+lean_sarray_size(c.binary_meta)+(c.project_rows?lean_sarray_size(c.project_rows):0)+(c.project_meta?lean_sarray_size(c.project_meta):0)+(c.project_table?lean_sarray_size(c.project_table):0))
 #define HEX_GROEBNER_BINARY_SPARSE_USED() (++binary_sparse)
 #define HEX_GROEBNER_BINARY_WORD_USED(id) (++binary_words,(id)>=1024?++binary_high_words:0)
 #define HEX_GROEBNER_MATRIX_ACCEPTED() (++whole_accepted,independent?++whole_independent:++whole_joint)
 #define HEX_GROEBNER_MATRIX_DEFERRED() (++whole_deferred)
+#define HEX_GROEBNER_BINARY_POISON 1
 #define lean_hex_groebner_eliminate_matrix hex_test_whole
 static uint64_t continuation_phases[8]={0},continuation_successes=0;
 /* cont_counts can leave its scalar cache partial for arbitrary Nat counters.
@@ -719,6 +844,21 @@ LEAN_EXPORT lean_obj_res hex_test_continuation_bounds(lean_obj_arg world) {
 #undef lean_hex_matrix_validate
 #undef lean_hex_matrix_zeros
 #undef lean_hex_groebner_eliminate_matrix
+LEAN_EXPORT lean_obj_res hex_test_sparse_offsets(uint8_t enabled,lean_obj_arg world) {
+ (void)world;sparse_offset_enabled=enabled;return lean_io_result_mk_ok(lean_box(0));
+}
+LEAN_EXPORT lean_obj_res hex_test_sparse_quantum(uint64_t cap,lean_obj_arg world) {
+ (void)world;sparse_quantum=cap;return lean_io_result_mk_ok(lean_box(0));
+}
+LEAN_EXPORT lean_obj_res hex_test_sparse_counts(lean_obj_arg world) {
+ (void)world;lean_object *last=lean_alloc_ctor(0,2,0),*third=lean_alloc_ctor(0,2,0);
+ lean_object *second=lean_alloc_ctor(0,2,0),*first=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(last,0,lean_box_uint64(sparse_done_checks));lean_ctor_set(last,1,lean_box_uint64(sparse_refused_work));
+ lean_ctor_set(third,0,lean_box_uint64(sparse_zero_checks));lean_ctor_set(third,1,last);
+ lean_ctor_set(second,0,lean_box_uint64(sparse_updates));lean_ctor_set(second,1,third);
+ lean_ctor_set(first,0,lean_box_uint64(sparse_frames));lean_ctor_set(first,1,second);
+ return lean_io_result_mk_ok(first);
+}
 static uint64_t primitive_validations=0,primitive_zeros=0;
 static uint64_t primitive_validate_admitted=0,primitive_validate_declined=0;
 static uint64_t primitive_zero_admitted=0,primitive_zero_declined=0;
@@ -767,6 +907,116 @@ LEAN_EXPORT lean_obj_res hex_test_binary_counts(lean_obj_arg world) {
  lean_ctor_set(tail,0,lean_box_uint64(binary_scans));lean_ctor_set(tail,1,lean_box_uint64(binary_bytes));
  lean_ctor_set(out,0,lean_box_uint64(binary_frames));lean_ctor_set(out,1,tail);
  return lean_io_result_mk_ok(out);
+}
+#include <sys/mman.h>
+#include <unistd.h>
+
+/* Put each borrowed array's final byte immediately before a protected page.
+   Each private kernel must read exactly its four or eight packet entries. */
+static int delayed_guard_test(void) {
+#if HEX_GROEBNER_AVX2
+ if(!hex_avx2_available()) return 1;
+ size_t page=(size_t)sysconf(_SC_PAGESIZE);
+ unsigned scatter_cases=0;
+ for(unsigned width=1;width<=4;width*=2) for(unsigned stride=1;stride<=6;stride+=5)
+  for(unsigned prime_case=0;prime_case<(width==4?3u:1u);++prime_case)
+  for(unsigned n=1;n<=18;++n) {
+   uint8_t *cm=mmap(NULL,page*2,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+   uint8_t *vm=mmap(NULL,page*2,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+   if(cm==MAP_FAILED || vm==MAP_FAILED) return 0;
+   if(mprotect(cm+page,page,PROT_NONE)||mprotect(vm+page,page,PROT_NONE)) return 0;
+   uint8_t *cols=cm+page-n*4,*vals=vm+page-n*width;
+   matrix_context ctx={0};ctx.columns=128;ctx.width=width;const uint32_t primes[]={65537,1000003,INT32_MAX};ctx.p=width==1?251:width==2?65521:primes[prime_case];ctx.modulus_squared=ctx.p*ctx.p;
+   ctx.dense=matrix_zeros(128*8);
+   uint64_t expected[128],factor=ctx.p-1;
+   for(unsigned col=0;col<128;++col) {
+    expected[col]=width==4?0:UINT64_MAX-(UINT64_C(1)<<40)+col;
+    delayed_write(&ctx,col,expected[col]);
+   }
+   for(unsigned j=0;j<n;++j) {
+    matrix_write(cols+j*4,4,j*stride);
+    matrix_write(vals+j*width,width,ctx.p-1-j);
+    if(j) {
+     /* Every full packet mixes no correction, correction, and the exact
+        p^2 boundary. Select by entry, so strided packets mix lanes too. */
+     uint64_t product=factor*(ctx.p-1-j);
+     if(width==4) {
+      expected[j*stride]=j%3==0?ctx.modulus_squared-ctx.p-j:
+          j%3==1?j:ctx.modulus_squared-product;
+      delayed_write(&ctx,j*stride,expected[j*stride]);
+     }
+     expected[j*stride]+=product;
+     if(width==4 && expected[j*stride]>=ctx.modulus_squared) expected[j*stride]-=ctx.modulus_squared;
+    }
+   }
+   uint8_t cb[72],vb[72];memcpy(cb,cols,n*4);memcpy(vb,vals,n*width);
+   delayed_pivot pivot={cols,vals,n,(n-1)*stride,0};
+   if(width==4) {
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    if(delayed_avx512_available()) {
+     delayed_update_wide_avx512(&ctx,&pivot,factor);++scatter_cases;
+    } else
+#endif
+    delayed_update_wide_avx2(&ctx,&pivot,factor);
+   }
+   else delayed_update_avx2(&ctx,&pivot,factor);
+   for(unsigned col=0;col<128;++col) if(delayed_read(&ctx,col)!=expected[col]) return 0;
+   if(memcmp(cb,cols,n*4)||memcmp(vb,vals,n*width)) return 0;
+   lean_dec(ctx.dense);munmap(cm,page*2);munmap(vm,page*2);
+  }
+ fprintf(stderr,"PASS direct AVX512F guard-page wide-prime cases: %u\\n",scatter_cases);
+#if !defined(HEX_GROEBNER_NO_AVX512)
+ if(delayed_avx512_available() && scatter_cases!=108) return 0;
+#endif
+#endif
+ return 1;
+}
+LEAN_EXPORT lean_obj_res hex_test_delayed_guard(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box(delayed_guard_test()));
+}
+LEAN_EXPORT lean_obj_res hex_test_delayed_width_packets(uint8_t width,lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(delayed_packet_widths[width==1?0:width==2?1:2]));
+}
+LEAN_EXPORT lean_obj_res hex_test_delayed_vectors(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(delayed_vectors));
+}
+LEAN_EXPORT lean_obj_res hex_test_delayed_available(lean_obj_arg world) {
+ (void)world;
+#if HEX_GROEBNER_AVX2
+ return lean_io_result_mk_ok(lean_box(hex_avx2_available()));
+#else
+ return lean_io_result_mk_ok(lean_box(0));
+#endif
+}
+
+LEAN_EXPORT lean_obj_res hex_test_delayed_quantum(uint64_t cap,lean_obj_arg world) {
+ (void)world;delayed_quantum=cap;return lean_io_result_mk_ok(lean_box(0));
+}
+LEAN_EXPORT lean_obj_res hex_test_delayed_refused(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(delayed_refused_work));
+}
+LEAN_EXPORT lean_obj_res hex_test_delayed_counts(lean_obj_arg world) {
+ (void)world;lean_object *tail=lean_alloc_ctor(0,2,0),*out=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(tail,0,lean_box_uint64(delayed_updates));lean_ctor_set(tail,1,lean_box_uint64(delayed_overflows));
+ lean_ctor_set(out,0,lean_box_uint64(delayed_frames));lean_ctor_set(out,1,tail);
+ return lean_io_result_mk_ok(out);
+}
+LEAN_EXPORT lean_obj_res hex_test_delayed_offsets(uint8_t enabled,lean_obj_arg world) {
+ (void)world;delayed_offset_enabled=enabled;return lean_io_result_mk_ok(lean_box(0));
+}
+LEAN_EXPORT lean_obj_res hex_test_binary_installed(lean_obj_arg world) {
+ (void)world;lean_object *out=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(out,0,lean_box_uint64(binary_installed));
+ lean_ctor_set(out,1,lean_box_uint64(binary_initialized));return lean_io_result_mk_ok(out);
+}
+LEAN_EXPORT lean_obj_res hex_test_binary_groups(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(binary_groups));
+}
+LEAN_EXPORT lean_obj_res hex_test_binary_tables(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(binary_tables));
+}
+LEAN_EXPORT lean_obj_res hex_test_binary_projects(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(binary_projects));
 }
 LEAN_EXPORT lean_obj_res hex_test_binary_paths(lean_obj_arg world) {
  (void)world;lean_object *out=lean_alloc_ctor(0,2,0),*tail=lean_alloc_ctor(0,2,0);
@@ -868,8 +1118,8 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_eliminate_matrix(uint64_t p,
   lean_object *cap=lean_ctor_get(limits,4);
   uint64_t allowance=lean_is_scalar(cap)?lean_unbox(cap):UINT64_MAX/2;
   int accepted=!lean_is_scalar(result);
-  const char *reason=accepted?"accepted":nc>16384||nr>16384||nt>1024?"shape":
-    logical>(UINT64_C(1)<<32)?"logical":physical>(UINT64_C(1)<<28)?"physical":
+  const char *reason=accepted?"accepted":nc>131072||nr>131072||nt>4096?"shape":
+    logical>(UINT64_C(1)<<38)?"logical":physical>(UINT64_C(1)<<34)?"physical":
     byte_upper<=allowance?"other_without_byte_refusal":"other_possible_byte_refusal";
   FILE *stream=fopen(path,"a");
   if(!stream) abort();
@@ -1016,6 +1266,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
   let hit ← inputTextFile (FilePath.mk HITCODE)
   let runtimeHeader ← inputTextFile (FilePath.mk RUNTIME_HEADER)
   let whole ← inputTextFile (FilePath.mk WHOLECODE)
+  let delayed ← inputTextFile (FilePath.mk DELAYED_HEADER)
   let continuation ← inputTextFile (FilePath.mk STATECODE)
   let inputs := ((source.zipWith (fun s _ => s) scan).zipWith (fun s _ => s) simd).zipWith (fun s _ => s) body
   let inputs := inputs.zipWith (fun s _ => s) wide
@@ -1023,6 +1274,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
   let inputs := inputs.zipWith (fun s _ => s) hit
   let inputs := (inputs.zipWith (fun s _ => s) whole).zipWith (fun s _ => s) continuation
   let inputs := inputs.zipWith (fun s _ => s) runtimeHeader
+  let inputs := inputs.zipWith (fun s _ => s) delayed
   buildO (pkg.dir / defaultBuildDir / (name ++ ".o")) inputs
     #["-isystem", (← getLeanIncludeDir).toString] flags
     (compiler := FilePath.mk COMPILER)
@@ -1032,6 +1284,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
             "BODY", json.dumps(str(source.parent / "matrix_scan_impl.h"))).replace(
             "WIDE_HEADER", json.dumps(str(source.parent / "matrix_avx512.h"))).replace(
             "ROW", json.dumps(str(source.parent / "row_update.c"))).replace("COMPILER", json.dumps(cc)).replace("TRIE", json.dumps(str(source.parent / "trie_lookup.h"))).replace("HITCODE", json.dumps(str(source.parent / "monomial_hit.c"))).replace("STATECODE", json.dumps(str(source.parent / "matrix_state.c"))).replace("WHOLECODE", json.dumps(str(source.parent / "matrix_eliminate.c")))
+        config = config.replace("DELAYED_HEADER", json.dumps(str(source.parent / "matrix_delayed.h")))
         flags = ["-O3", "-g", "-Wall", "-Wextra", "-Werror", "-fPIC", "-DLEAN_EXPORTING", "-DHEX_GROEBNER_ENABLE_AVX512"]
         if sanitize:
             flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer"]
@@ -1044,7 +1297,8 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                      "-Wl,--wrap=lean_hex_groebner_search_monomial",
                      "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_validate_trie"] + libraries
         targets = []
-        for variant, extra in VARIANTS.items():
+        variant_flags = {}
+        for variant, extra in variants.items():
             module = "Check" + variant
             target = "check" + variant
             targets.append(target)
@@ -1054,6 +1308,19 @@ import HexGroebner.SupportConformance
 import HexGroebner.SampledConformance
 import HexGroebner.DenseConformance
 import HexGroebner.DenseMatrixConformance
+import HexGroebner.DelayedConformance
+import HexGroebner.SparseBinaryConformance
+@[extern "hex_test_sparse_counts"] opaque sparseCounts : IO (UInt64 × UInt64 × UInt64 × UInt64 × UInt64)
+@[extern "hex_test_sparse_offsets"] opaque sparseOffsets (enabled : Bool) : IO Unit
+@[extern "hex_test_sparse_quantum"] opaque sparseQuantum (cap : UInt64) : IO Unit
+@[extern "hex_test_delayed_counts"] opaque delayedCounts : IO (UInt64 × UInt64 × UInt64)
+@[extern "hex_test_delayed_quantum"] opaque delayedQuantum (cap : UInt64) : IO Unit
+@[extern "hex_test_delayed_refused"] opaque delayedRefused : IO UInt64
+@[extern "hex_test_delayed_guard"] opaque delayedGuard : IO Bool
+@[extern "hex_test_delayed_vectors"] opaque delayedVectors : IO UInt64
+@[extern "hex_test_delayed_width_packets"] opaque delayedWidthPackets (width : UInt8) : IO UInt64
+@[extern "hex_test_delayed_available"] opaque delayedAvailable : IO Bool
+@[extern "hex_test_delayed_offsets"] opaque delayedOffsets (enabled : Bool) : IO Unit
 @[extern "hex_test_dense_counts"] opaque denseCounts : IO (UInt64 × UInt64 × UInt64)
 @[extern "hex_test_subtract_count"] opaque subtractCount : IO UInt64
 @[extern "hex_test_copy_bytes"] opaque copyBytes (input : @& ByteArray) : IO ByteArray
@@ -1064,6 +1331,7 @@ import HexGroebner.DenseMatrixConformance
 @[extern "hex_test_batch_insertions"] opaque batchInsertions : IO UInt64
 @[extern "hex_test_binary_counts"] opaque binaryCounts : IO (UInt64 × UInt64 × UInt64)
 @[extern "hex_test_binary_paths"] opaque binaryPaths : IO (UInt64 × UInt64 × UInt64)
+@[extern "hex_test_binary_installed"] opaque binaryInstalled : IO (UInt64 × UInt64)
 @[extern "hex_test_matrix_primitives"] opaque matrixPrimitives : IO (UInt64 × UInt64)
 @[extern "hex_test_primitive_admissions"] opaque primitiveAdmissions : IO ((UInt64 × UInt64) × (UInt64 × UInt64))
 @[extern "hex_test_remap_count"] opaque remapCount : IO UInt64
@@ -1086,6 +1354,7 @@ import HexGroebner.DenseMatrixConformance
 @[extern "hex_test_counts"] opaque counts : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_modes"] opaque wholeModes : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_counts"] opaque wholeCounts : IO (UInt64 × UInt64)
+@[extern "hex_test_delayed_refused"] opaque delayedRefusedWork : IO UInt64
 @[extern "hex_test_byte_count"] opaque byteCount : IO UInt64
 @[extern "hex_test_search_count"] opaque searchCount : IO UInt64
 @[extern "hex_test_accept_count"] opaque acceptedCount : IO UInt64
@@ -1169,6 +1438,10 @@ def checkMersenne : IO UInt64 := do
     throw (IO.userError "complete F4 did not exercise Mersenne vectors")
   return mersenne
 
+@[extern "hex_test_binary_groups"] opaque binaryGroups : IO UInt64
+@[extern "hex_test_binary_tables"] opaque binaryTables : IO UInt64
+@[extern "hex_test_binary_projects"] opaque binaryProjects : IO UInt64
+
 @[extern "hex_test_support_count"] opaque supportCount : IO UInt64
 @[extern "hex_test_support_aliases"] opaque supportAliases : IO Bool
 @[extern "hex_test_support_copies"] opaque supportCopies : IO UInt64
@@ -1201,9 +1474,6 @@ private def checkSupport : IO Unit := do
   let copiesBefore ← supportCopies
   let queuesBefore ← supportCount
   let clearsBefore ← supportClears
-  let symbolicSeed ← Hex.Groebner.NativeChecks.readSeed
-  if !Hex.Groebner.PairRowsConformance.bitmapChecks symbolicSeed then
-    throw (IO.userError "symbolic support bitmap closure mismatch")
   for native in [true,false] do
     if !Hex.Groebner.PairRowsConformance.chunkChecks seed native then
       throw (IO.userError "production support chunks or separate-tail allocation mismatch")
@@ -1214,7 +1484,94 @@ private def checkSupport : IO Unit := do
   IO.println s!"native support queue calls: {(← supportCount)-before}"
   checkSupportSystems
 
-private def checkBinary (seed : Nat) : IO Unit := do
+private def checkBinaryBuffers : IO Unit := do
+  if !(← delayedGuard) then throw (IO.userError "delayed exact packet/guard-page test failed")
+  let vectorsBefore ← delayedVectors
+  let widePacketsBefore ← delayedWidthPackets 4
+  let sparseBefore ← sparseCounts
+  let sparseSeed ← Hex.Groebner.NativeChecks.readSeed
+  for offsets in [false,true] do
+    sparseOffsets offsets
+    match Hex.Groebner.SparseBinaryConformance.checkRandom (sparseSeed+(if offsets then 7 else 0)) with
+    | .error message => throw (IO.userError message)
+    | .ok () => pure ()
+    match Hex.Groebner.SparseBinaryConformance.checkRuntime (sparseSeed+(if offsets then 7 else 0)) with
+    | .error message => throw (IO.userError message)
+    | .ok () => pure ()
+    match Hex.Groebner.SparseBinaryConformance.checkSelection (sparseSeed+(if offsets then 7 else 0)) with
+    | .error message => throw (IO.userError message)
+    | .ok () => pure ()
+  sparseOffsets false
+  if !Hex.Groebner.SparseBinaryConformance.shapeChecks ||
+      !Hex.Groebner.SparseBinaryConformance.cardinalityChecks ||
+      !Hex.Groebner.SparseBinaryConformance.malformedChecks then
+    throw (IO.userError "sparse F2 shape/cardinality/malformed boundary differs")
+  let some sparseWork := Hex.Groebner.SparseBinaryConformance.capChecks sparseSeed |
+    throw (IO.userError "sparse F2 ordinary quantum differs")
+  let refusedBefore := (← sparseCounts).2.2.2.2
+  sparseQuantum (sparseWork-1).toUInt64
+  if (Hex.Groebner.SparseBinaryConformance.capChecks (sparseSeed+7) (sparseWork-1)).isNone then
+    throw (IO.userError "sparse F2 bounded refusal/fallback differs")
+  let refusedAfter := (← sparseCounts).2.2.2.2
+  if refusedAfter ≤ refusedBefore || refusedAfter-refusedBefore > 2*(sparseWork-1).toUInt64 then
+    throw (IO.userError "sparse F2 discarded work missing or unbounded")
+  sparseQuantum sparseWork.toUInt64
+  if (Hex.Groebner.SparseBinaryConformance.capChecks (sparseSeed+14) sparseWork).isNone then
+    throw (IO.userError "sparse F2 exact native work boundary differs")
+  sparseQuantum (2^34)
+  let sparseAfter ← sparseCounts
+  if sparseAfter.1 ≤ sparseBefore.1 || sparseAfter.2.1 ≤ sparseBefore.2.1 ||
+      sparseAfter.2.2.1 ≤ sparseBefore.2.2.1 || sparseAfter.2.2.2.1 ≤ sparseBefore.2.2.2.1 then
+    throw (IO.userError "sparse F2 frames/updates/reset/final-state checks unused")
+  IO.println s!"sparse F2 frames/updates/reset/final-state/refused: {sparseAfter}"
+  let delayedBefore ← delayedCounts
+  let delayedSeed ← Hex.Groebner.NativeChecks.readSeed
+  for offsets in [false,true] do
+    delayedOffsets offsets
+    if !Hex.Groebner.DelayedConformance.runtimeChecks (delayedSeed+(if offsets then 7 else 0)) then
+      throw (IO.userError "delayed native/reference rows, inputs or budget cuts differ")
+  delayedOffsets false
+  if !Hex.Groebner.DelayedConformance.boundaryChecks delayedSeed ||
+      !Hex.Groebner.DelayedConformance.producerChecks delayedSeed then
+    throw (IO.userError "delayed high columns or full producer differs")
+  if !Hex.Groebner.DelayedConformance.denseChecks delayedSeed then
+    throw (IO.userError "delayed dense preparation charge or cap differs")
+  if !Hex.Groebner.DelayedConformance.scalarChecks delayedSeed then
+    throw (IO.userError "delayed matrix differs from fully scalar Lean")
+  for wide in [false,true] do
+    let some work := Hex.Groebner.DelayedConformance.wideChecks delayedSeed (2^34) wide |
+      throw (IO.userError "delayed widened coefficient/reducer counts differ")
+    delayedQuantum (work-1).toUInt64
+    if (Hex.Groebner.DelayedConformance.wideChecks (delayedSeed+17) (work-1) wide).isNone then
+      throw (IO.userError "delayed widened coefficient work refusal differs")
+    delayedQuantum work.toUInt64
+    if (Hex.Groebner.DelayedConformance.wideChecks (delayedSeed+34) work wide).isNone then
+      throw (IO.userError "delayed widened coefficient exact cap declined")
+    delayedQuantum (2^34)
+  let some wideWork := Hex.Groebner.DelayedConformance.wideChecks delayedSeed |
+    throw (IO.userError "delayed newly admitted reductions differ")
+  let refusedBefore ← delayedRefused
+  delayedQuantum (wideWork-1).toUInt64
+  if (Hex.Groebner.DelayedConformance.wideChecks (delayedSeed+17) (wideWork-1)).isNone then
+    throw (IO.userError "delayed late work refusal differs from capped reference")
+  if (← delayedRefused) ≤ refusedBefore then
+    throw (IO.userError "delayed late work refusal did no charged work")
+  delayedQuantum wideWork.toUInt64
+  if (Hex.Groebner.DelayedConformance.wideChecks (delayedSeed+34) wideWork).isNone then
+    throw (IO.userError "delayed exact work cap was declined")
+  delayedQuantum (2^34)
+  let delayedAfter ← delayedCounts
+  let vectorsAfter ← delayedVectors
+  if (← delayedAvailable) then
+    if (← delayedWidthPackets 4) ≤ widePacketsBefore then
+      throw (IO.userError "delayed wide four-lane packets unused")
+    if vectorsAfter ≤ vectorsBefore then throw (IO.userError "delayed AVX2 packet unused")
+  else if vectorsAfter != vectorsBefore then
+    throw (IO.userError "delayed unavailable AVX2 packet executed")
+  if delayedAfter.1 ≤ delayedBefore.1 || delayedAfter.2.1 ≤ delayedBefore.2.1 ||
+      delayedAfter.2.2 ≤ delayedBefore.2.2 then
+    throw (IO.userError "delayed frames, row updates or near-overflow controls unused")
+  IO.println s!"delayed frames/updates/near-overflow targets: {delayedAfter}"
   let allocationBefore ← binaryCounts
   let targetBefore ← binaryPaths
   let targetSeed ← Hex.Groebner.NativeChecks.readSeed
@@ -1226,16 +1583,62 @@ private def checkBinary (seed : Nat) : IO Unit := do
       allocationAfter.2.2 != allocationBefore.2.2+allocated.toUInt64 ||
       targetAfter.2.1 ≤ targetBefore.2.1 then
     throw (IO.userError "actual private allocation or target-built word pivot unused")
-  if !Hex.Groebner.EliminationConformance.binaryQuantum then
+  if !Hex.Groebner.EliminationConformance.binaryQuantum targetSeed then
     throw (IO.userError "F2 logical quantum or maximum target boundary mismatch")
   let before ← binaryCounts
+  let projectsBefore ← binaryProjects
+  let seed ← Hex.Groebner.NativeChecks.readSeed
+  let some allocated := Hex.Groebner.EliminationConformance.binaryAllocationChecks seed |
+    throw (IO.userError "projected private allocation/reference mismatch")
+  let after ← binaryCounts
+  if after.1 != before.1+2 || after.2.2 != before.2.2+allocated.toUInt64 ||
+      (← binaryProjects) != projectsBefore+2 then
+    throw (IO.userError "projected private buffer payload differs")
+
+private def checkBinary (seed : Nat) : IO Unit := do
+  let symbolicSeed ← Hex.Groebner.NativeChecks.readSeed
+  if !Hex.Groebner.PairRowsConformance.bitmapChecks symbolicSeed then
+    throw (IO.userError "symbolic support bitmap closure mismatch")
+  checkBinaryBuffers
+  let groupsBefore ← binaryGroups
+  let groupSeed ← Hex.Groebner.NativeChecks.readSeed
+  let some expectedGroups := Hex.Groebner.EliminationConformance.binaryGroupChecks groupSeed |
+    throw (IO.userError "known-pivot groups/reference mismatch")
+  if (← binaryGroups) != groupsBefore+expectedGroups.toUInt64 then
+    throw (IO.userError "native known-pivot group count differs")
+  if !Hex.Groebner.EliminationConformance.binaryTableBoundary seed then
+    throw (IO.userError "former physical-work boundary replay mismatch")
+  let boundaryBefore ← binaryGroups
+  let some boundaryGroups := Hex.Groebner.EliminationConformance.binaryGroupBoundary groupSeed |
+    throw (IO.userError "current grouped physical-work boundary mismatch")
+  if (← binaryGroups) != boundaryBefore+boundaryGroups.toUInt64 then
+    throw (IO.userError "current physical boundary missed table-saving admission")
+  if !Hex.Groebner.EliminationConformance.binaryHighChecks groupSeed then
+    throw (IO.userError "highest-word dense projection/reference mismatch")
+  let tableBefore ← binaryTables
+  if !Hex.Groebner.EliminationConformance.binaryTableChecks seed then
+    throw (IO.userError "known-pivot XOR table/reference mismatch")
+  if (← binaryTables) ≤ tableBefore then throw (IO.userError "known-pivot XOR table unused")
+  if !Hex.Groebner.EliminationConformance.binaryRandomChecks seed then
+    throw (IO.userError "seeded wide projection/reference mismatch")
+  let projectionBefore ← binaryProjects
+  if !Hex.Groebner.EliminationConformance.binaryProjectChecks seed then
+    throw (IO.userError "known-pivot projection/reference mismatch")
+  if (← binaryProjects) ≤ projectionBefore then
+    throw (IO.userError "known-pivot projection unused")
+  let before ← binaryCounts
   let pathsBefore ← binaryPaths
+  let installedBefore ← binaryInstalled
   if !Hex.Groebner.EliminationConformance.binaryChecks seed ||
       !Hex.Groebner.EliminationConformance.binaryLargeChecks seed ||
       !Hex.Groebner.EliminationConformance.binaryWorkChecks seed then
     throw (IO.userError "private packed F2 frame/reference mismatch")
   let after ← binaryCounts
   let pathsAfter ← binaryPaths
+  let installedAfter ← binaryInstalled
+  let initialized := installedAfter.2-installedBefore.2
+  if initialized == 0 || initialized ≥ installedAfter.1-installedBefore.1 then
+    throw (IO.userError "mixed frames did not skip sparse packed-row initialization")
   if pathsAfter.1 ≤ pathsBefore.1 || pathsAfter.2.1 ≤ pathsBefore.2.1 ||
       pathsAfter.2.2 ≤ pathsBefore.2.2 then
     throw (IO.userError "private F2 sparse or word pivot update unused")
@@ -1587,18 +1990,23 @@ def main : IO Unit := do
     throw (IO.userError "sampled F4 did not exercise instrumented combination/scan/gather")
   IO.println s!"sampled native calls: subtract={afterSubtract-beforeSubtract}, scan={afterScan-beforeScan}, gather={afterGather-beforeGather}"
 '''.replace("VECTOR", "false" if variant.startswith("Scalar") else "true").replace("WIDE", "true" if variant in ("Native", "Remainder") else "false"))
+            if profile != "regular":
+                (directory / (module + ".lean")).write_text(profile_main(profile))
+            extra = extra + defines
+            variant_flags[variant] = flags + extra
             config += f'''\ntarget probe{variant} pkg : FilePath := probeO pkg "{variant}" #{json.dumps(flags + extra)}
 lean_exe {target} where
   root := `{module}
   moreLinkObjs := #[probe{variant}]
   moreLinkArgs := #{json.dumps(link_args)}
 '''
-        usage_inputs = os.environ.get("HEX_GROEBNER_USAGE_INPUT_DIR")
+        usage_inputs = os.environ.get("HEX_GROEBNER_USAGE_INPUT_DIR") if profile == "regular" else None
         if usage_inputs:
             (directory / "Usage.lean").write_text('''import HexGroebner.Driver.Run
 @[extern "hex_test_dense_counts"] opaque denseCounts : IO (UInt64 × UInt64 × UInt64)
 @[extern "hex_test_dense_admitted"] opaque denseAdmitted : IO UInt64
 @[extern "hex_test_whole_counts"] opaque wholeCounts : IO (UInt64 × UInt64)
+@[extern "hex_test_delayed_refused"] opaque delayedRefusedWork : IO UInt64
 @[extern "hex_test_avx512_count"] opaque avx512Count : IO UInt64
 def main (args : List String) : IO UInt32 := do
   let status ← Hex.Groebner.Driver.run args
@@ -1606,9 +2014,11 @@ def main (args : List String) : IO UInt32 := do
   let packets ← avx512Count
   let admitted ← denseAdmitted
   let (accepted,declined) ← wholeCounts
+  let refusedWork ← delayedRefusedWork
   (← IO.getStderr).putStrLn (Lean.Json.mkObj [
     ("avx512Packets",Lean.toJson packets),("prepares",Lean.toJson prepares),("admitted",Lean.toJson admitted),
     ("scans",Lean.toJson scans),("updates",Lean.toJson updates),
+    ("delayedRefusedWork",Lean.toJson refusedWork),
     ("bulkAccepted",Lean.toJson accepted),("bulkDeclined",Lean.toJson declined)]).compress
   return status
 ''')
@@ -1617,13 +2027,28 @@ def main (args : List String) : IO UInt32 := do
   moreLinkObjs := #[probeNative]
   moreLinkArgs := #{json.dumps(link_args)}
 '''
+        (directory / "profile.json").write_text(json.dumps(dict(profile=profile,
+            variants=names,defines=defines,sanitize=sanitize),indent=2)+"\n")
         (directory / "lakefile.lean").write_text(config)
-        print("matrix variants compiler:", subprocess.check_output([cc, "--version"], text=True).splitlines()[0], flush=True)
-        subprocess.run(["lake", "build", *targets, *(["usage"] if usage_inputs else [])], cwd=directory, check=True)
+        compiler_version = subprocess.check_output([cc, "--version"], text=True)
+        print("matrix variants compiler:", compiler_version.splitlines()[0], flush=True)
+        generated = ["lakefile.lean", "probe.c", *("Check"+name+".lean" for name in names)]
+        if usage_inputs: generated.append("Usage.lean")
+        generated_sha256 = {name: hashlib.sha256((directory/name).read_bytes()).hexdigest()
+                            for name in generated}
+        build = subprocess.run(["lake", "build", *targets, *(["usage"] if usage_inputs else [])], cwd=directory)
+        status = dict(profile=profile, variants=names, defines=defines, sanitize=sanitize,
+                      compiler=cc, compiler_version=compiler_version, variant_flags=variant_flags,
+                      generated_sha256=generated_sha256,
+                      build_exit_code=build.returncode, results=[], **identity)
+        status_path = directory / "profile-status.json"
+        status_path.write_text(json.dumps(status, indent=2)+"\n")
+        build.check_returncode()
         env = dict(os.environ, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "detect_leaks=0"),
                    UBSAN_OPTIONS=os.environ.get("UBSAN_OPTIONS", "halt_on_error=1"),
                    LEAN_ABORT_ON_NONLINEAR="1")
         loader = os.environ.get("HEX_GROEBNER_TEST_LOADER")
+        results = []
         for target in targets:
             command = [str(directory / ".lake/build/bin" / target)]
             preload = libraries + ([os.environ["LD_PRELOAD"]] if os.environ.get("LD_PRELOAD") else [])
@@ -1636,7 +2061,12 @@ def main (args : List String) : IO UInt32 := do
             elif preload:
                 env["LD_PRELOAD"] = os.pathsep.join(preload)
             print(target, "ASan/UBSan" if sanitize else "ordinary", flush=True)
-            subprocess.run(command, env=env, check=True)
+            result = subprocess.run(command, env=env)
+            results.append(dict(variant=target.removeprefix("check"),exit_code=result.returncode))
+            assert source_identity() == identity
+            status["results"] = results
+            status_path.write_text(json.dumps(status, indent=2)+"\n")
+            result.check_returncode()
         if usage_inputs:
             output = directory / "usage-results"
             output.mkdir(exist_ok=False)

@@ -273,24 +273,115 @@ def reference (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (eliminate field limits columns reducers targets false sugars true independent).run {}
   ⟨result, stats⟩
 
-/-- A private bit matrix is used only by explicitly requested F2 frames. -/
+/-- Specialized F2 frames are used only when explicitly requested. -/
 def binaryEnabled (field : PrimeField) (limits : MatrixLimits) : Bool :=
   limits.binaryPivots && field.modulus == 2
 
+/-- Beyond the packed-frame dimensions, requested F2 frames use sparse pivots. -/
+def sparseBinary (field : PrimeField) (limits : MatrixLimits) (columns reducers : Nat) : Bool :=
+  binaryEnabled field limits && (columns > 131072 || reducers > 131072)
+
+/-- Exact modular UInt64 accumulation for explicitly requested prime fields. -/
+def delayedEnabled (field : PrimeField) (limits : MatrixLimits) : Bool :=
+  limits.delayedReduction && field.modulus > 2
+
+/-- Additional accumulator bytes and flat borrowed-pivot metadata. -/
+def delayedBytes (field : PrimeField) (columns reducers targets : Nat) : Nat :=
+  (8-field.width.bytes)*columns+40*min (reducers+targets) columns
+
 /-- Logical reference work cap, distinct from the physical word-operation cap. -/
 def frameQuantum (field : PrimeField) (limits : MatrixLimits) : Nat :=
-  if binaryEnabled field limits then 2^32 else 2^20
+  if binaryEnabled field limits then 2^38 else if delayedEnabled field limits then 2^34 else 2^20
 
-/-- Private pivot rows plus one accumulator, reserved against the parent peak. -/
-def binaryBytes (columns rows : Nat) : Nat := (min rows columns+1)*((columns+63)/64)*8
+/-- Large F2 frames project targets through known reducers in column order. -/
+def binaryProject (columns reducers targets : Nat) : Bool :=
+  columns ≥ 64 && reducers ≥ 4 && targets ≥ 64
+
+/-- Private pivot rows, accumulator, metadata, optional projected targets
+and one reusable sixteen-row XOR table,
+reserved against the parent peak. -/
+def binaryBytes (columns reducers targets : Nat) : Nat :=
+  let capacity := min (reducers+targets) columns
+  let words := (columns+63)/64
+  (capacity+1)*words*8+16*capacity+
+    if binaryProject columns reducers targets then targets*(words*8+16)+16*words*8 else 0
 
 /-- Word XORs, packing, validation and scalar scanning have this conservative
-shape bound. A pivot is visited at most once for each target. -/
+shape bound, including metadata packing. A pivot is visited at most once
+for each target. Projected frames additionally bound target-buffer initialization,
+copies, metadata, table construction, mask selection and known-head visits. -/
 def binaryBound (columns reducers targets entries : Nat) : Nat :=
   let rows := reducers+targets
   let words := (columns+63)/64
-  rows*words+3*entries+4*targets*columns+5*columns+
-    targets*(rows*words+64)+columns
+  rows*(words+8)+3*entries+4*targets*columns+5*columns+
+    targets*(rows*words+64)+columns+
+    if binaryProject columns reducers targets then targets*(columns+2*words+8)+((reducers+3)/4)*(16*words+512)+8*targets*reducers+5*columns else 0
+
+/-- Count exactly the groups consumed by column-ordered known-pivot tables.
+Sparse pivots interrupt a run; gaps and empty rows do not. -/
+def binaryGroups (columns : Nat) (reducers : Array SparseRow) : Nat := Id.run do
+  let mut slots := Array.replicate columns 0
+  for i in [:reducers.size] do
+    let row := reducers[i]!
+    if row.size != 0 then
+      let head := (Packed.read .u32 row.columns 0).toNat
+      if head ≥ columns || slots[head]! != 0 then return 0
+      slots := slots.set! head (i+1)
+  let mut run := 0
+  let mut groups := 0
+  for head in [:columns] do
+    let id := slots[head]!
+    if id != 0 then
+      let row := reducers[id-1]!
+      let last := (Packed.read .u32 row.columns (row.size-1)).toNat
+      if row.size > last/64-head/64+1 then
+        run := run+1
+        if run == 4 then
+          groups := groups+1
+          run := 0
+      else run := 0
+  return groups
+
+/-- A four-row table replaces four full-width row updates by at most one.
+Preparation and mask selection remain in the conservative bound. -/
+def binaryCost (columns : Nat) (reducers targets : Array SparseRow) (entries : Nat) : Nat :=
+  let full := binaryBound columns reducers.size targets.size entries
+  if binaryProject columns reducers.size targets.size then
+    full-3*((columns+63)/64)*targets.size*(binaryGroups columns reducers)
+  else full
+
+/-- Select sparse F2 only when packed private payload or a conservative lower
+bound proves that the packed frame must decline. Each four-row table consumes
+four dense known rows, so their count divided by four bounds all possible table
+savings. Header work is bounded by the packed dimension caps and parent work. -/
+private def preferSparse (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) : Bool := Id.run do
+  let rows := reducers.size + targets.size
+  if columns > 131072 || reducers.size > 131072 || targets.size > 4096 ||
+      columns > limits.columns || rows > limits.rows ||
+      limits.work < 2*rows+5*columns || limits.packedBytes < 5*columns then return false
+  let mut entries := 0
+  let mut dense := 0
+  for fromTarget in [false,true] do
+    for row in (if fromTarget then targets else reducers) do
+      if row.columns.size % 4 != 0 || row.size > 2^37 || entries+row.size > 2^37 then
+        return false
+      entries := entries+row.size
+      if !fromTarget && row.size != 0 then
+        let head := (Packed.read .u32 row.columns 0).toNat
+        let last := (Packed.read .u32 row.columns (row.size-1)).toNat
+        if head ≥ columns || last ≥ columns || last < head then return false
+        if row.size > last/64-head/64+1 then dense := dense+1
+  let saved := if binaryProject columns reducers.size targets.size then
+      3*((columns+63)/64)*targets.size*(dense/4) else 0
+  return binaryBytes columns reducers.size targets.size > limits.packedBytes ||
+    binaryBound columns reducers.size targets.size entries-saved > 2^34
+
+/-- Prefer sparse pivots for wide requested F2 frames and definite packed refusals. -/
+def selectSparse (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) : Bool :=
+  binaryEnabled field limits &&
+    (sparseBinary field limits columns reducers.size || preferSparse limits columns reducers targets)
 
 /-- Known reducers have distinct leading columns. The conservative work bound
 uses `65 * rows` for row visits and inversion products, `2 * entries` for
@@ -302,16 +393,26 @@ target because scanning advances through its leading column. The final
 `columns` covers pivot ordering. These deliberately overlapping bounds cover
 the sparse computation. Optional dense preparation adds separately charged work;
 `attemptPortable` also checks the final total against the selected frame quantum.
-Opt-in F2 frames additionally bound packing, scanning and word updates by `2^28`
-visits and reserve their complete temporary payload against the packed-byte allowance. -/
-def fits (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+Opt-in F2 frames additionally bound packing, scanning and word updates by `2^34`
+visits and reserve their complete temporary payload against the packed-byte allowance.
+Opt-in delayed frames over primes below `2^31` use these same dimension ceilings
+and a `2^38` conservative admission bound; successful reference work is at most
+`2^34`. Each accumulator cell receives at most one product per column, so it
+stays below `(p-1)+columns*(p-1)^2 < 2^50` for primes below `2^16`.
+Wider primes keep each cell below `p^2`; every sum is below `2*p^2 < 2^63`,
+and one correction preserves the residue modulo `p`. Private UInt64 accumulation and
+forty-byte pivot descriptors are reserved against the parent payload. -/
+private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) : Bool := Id.run do
   let rows := reducers.size + targets.size
   if USize.size != 2^64 then return false
-  let binary := binaryEnabled field limits
-  if columns > (if binary then 16384 else 4096) ||
-      reducers.size > (if binary then 16384 else 1024) ||
-      targets.size > (if binary then 1024 else 64) ||
+  if sparse && !binaryEnabled field limits then return false
+  let binary := binaryEnabled field limits && !sparse
+  let delayed := delayedEnabled field limits
+  let wide := binary || delayed || sparse
+  if columns > (if sparse then 2^20 else if wide then 131072 else 4096) ||
+      reducers.size > (if sparse then 2^20 else if wide then 131072 else 1024) ||
+      targets.size > (if wide then 4096 else 64) ||
       columns > limits.columns || rows > limits.rows ||
       (!sugars.isEmpty && sugars.size != rows) then return false
   if !(sugars.all (· < USize.size / 2)) then return false
@@ -325,8 +426,8 @@ def fits (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
       entries := entries + row.size
   let bound := rows * 65 + 2 * entries + columns * (field.width.bytes + 4) +
     targets.size * (entries + (targets.size + 3) * columns + 64) + columns
-  if bound > frameQuantum field limits then return false
-  if binary && binaryBound columns reducers.size targets.size entries > 2^28 then return false
+  if bound > (if delayed || sparse then 2^38 else frameQuantum field limits) then return false
+  if binary && binaryCost columns reducers targets entries > 2^34 then return false
   let mut seen := Array.replicate columns false
   for row in reducers do
     if row.size != 0 then
@@ -335,16 +436,49 @@ def fits (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
       seen := seen.set! column true
   return true
 
+/-- Native admission for the selected packed, sparse F2 or delayed prime frame. -/
+def fits (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) (sugars : Array Nat) : Bool :=
+  fitsWith (selectSparse field limits columns reducers targets) field limits columns reducers targets sugars
+
+/-- Sparse F2 admission, also used to compare the backend on smaller matrices. -/
+def fitsSparse (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) (sugars : Array Nat) : Bool :=
+  fitsWith true field limits columns reducers targets sugars
+
 /-- A successful bulk attempt has the complete reference result; unsupported
 inputs and reference failures retain the ordinary matrix boundary. -/
+private def attemptWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) (sugars : Array Nat) (independent : Bool) :
+    Option Result :=
+  if !(fitsWith sparse field limits columns reducers targets sugars) then none else
+    let result := reference field limits columns reducers targets sugars independent
+    if result.result.isOk && result.stats.work ≤ (if sparse then 2^34 else frameQuantum field limits) &&
+        (!binaryEnabled field limits || result.stats.packedBytes+
+          (if sparse then delayedBytes field columns reducers.size targets.size
+            else binaryBytes columns reducers.size targets.size) ≤ limits.packedBytes) &&
+        (!delayedEnabled field limits || result.stats.packedBytes+
+          delayedBytes field columns reducers.size targets.size ≤ limits.packedBytes) then some result else none
+
+/-- A complete successful attempt has the deterministic reference result. -/
 def attemptPortable (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) (independent : Bool) :
     Option Result :=
-  if !(fits field limits columns reducers targets sugars) then none else
-    let result := reference field limits columns reducers targets sugars independent
-    if result.result.isOk && result.stats.work ≤ frameQuantum field limits &&
-        (!binaryEnabled field limits || result.stats.packedBytes+
-          binaryBytes columns (reducers.size+targets.size) ≤ limits.packedBytes) then some result else none
+  attemptWith (selectSparse field limits columns reducers targets) field limits columns
+    reducers targets sugars independent
+
+/-- Portable sparse F2 backend, including exact payload and charged-work caps. -/
+def attemptSparsePortable (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) (sugars : Array Nat) (independent : Bool) :
+    Option Result :=
+  attemptWith true field limits columns reducers targets sugars independent
+
+/-- Packed F2 admission retained separately for backend conformance. -/
+def attemptPackedPortable (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) (sugars : Array Nat) (independent : Bool) :
+    Option Result :=
+  if binaryEnabled field limits then
+    attemptWith false field limits columns reducers targets sugars independent else none
 
 /-- On the 64-bit ABI, `PrimeField` is passed as its `UInt64` modulus; limits,
 column count, row arrays and sugars are borrowed Lean objects, and `independent`
@@ -352,9 +486,16 @@ is an unboxed Boolean. `Result` holds an `Except` matrix/remainder pair and eigh
 `Nat` counters. Native code returns `some` only for a complete successful
 reference result, including exact rows, aliases, sugars and counters. It admits
 ordinary frames with at most 4096 columns, 1024 known reducers, 64 targets and
-`2^20` charged work. Opt-in F2 frames admit at most 16384 columns, 16384 reducers
-and 1024 targets, with a `2^32` logical-work bound and a separate `2^28` bound
-on packing/scalar/word visits. Their private pivot/accumulator bytes must fit
+`2^20` charged work. Opt-in F2 frames admit at most 131072 columns, 131072 reducers
+and 4096 targets, with a `2^38` logical-work bound and a separate `2^34` bound
+on packing/scalar/word visits. Requested F2 frames above either packed dimension,
+or with a definite packed payload/word-bound refusal, use sparse borrowed pivot descriptors and UInt64 parity accumulators: at most
+`2^20` columns/reducers and 4096 targets, a `2^38` shape bound and `2^34` charged
+work. Their additional payload is `7*columns + 40*min(rows,columns)`. Duplicate
+heads decline at installation without allocating a larger bitmap. Delayed frames over every prime `3 ≤ p < 2^31`
+use the same dimension ceilings, a `2^38` conservative bound and `2^34` charged
+work cap. Requested M31 dense-pivot preparation retains the reference charges
+only within its existing 65536-column limit. Their private pivot/accumulator bytes must fit
 the packed-byte allowance in addition to the complete reference payload. Known leading
 columns are distinct. Large limits saturate above all
 possible accepted totals; non-machine-size sugars use checked Lean arithmetic.
@@ -364,8 +505,14 @@ shared reducer/target arrays. Unsupported shapes return `none` without changing
 inputs, and a reference-equivalent continuation runs after the native frame. A declined
 attempt's physical work is unreported; the continuation retains the reference counters. Ordinary-frame
 speculation is bounded by the remaining logical allowance and `2^20`; opt-in
-F2 packing and word visits have their separate shape bound. Without dense
-preparation or private F2 payload, the shape bound makes a charged decline imply
+F2 packing and word visits have their separate shape bound. Sparse F2 frames
+can discard at most the smaller of remaining parent work and `2^34` charged
+units before falling back; their private payload is released on every decline.
+Delayed frames
+have a `2^34` logical-work cap. Scan and gather leave the private accumulator
+zero for reuse. Their UInt64 accumulator and flat pivot metadata can
+also cause a late byte refusal, followed by the reference-equivalent continuation. Without dense
+preparation, private F2 payload or delayed frames, the shape bound makes a charged decline imply
 reference failure. F2 payload admission can decline a successful reference. With dense preparation, a successful reference may
 exceed the frame quantum and continue outside the frame. Such a declined
 prefix costs less than that frame's reference work; this can occur on multiple
@@ -381,9 +528,13 @@ theorem attemptPortable_spec (field : PrimeField) (limits : MatrixLimits) (colum
     (attemptPortable field limits columns reducers targets sugars independent).getD
       (reference field limits columns reducers targets sugars independent) =
       reference field limits columns reducers targets sugars independent := by
-  unfold attemptPortable
-  split <;> simp only [Option.getD_none]
-  split <;> rfl
+  have choose (test : Bool) (value : Result) :
+      (if test then some value else none).getD value = value := by
+    cases test <;> rfl
+  unfold attemptPortable attemptWith
+  split
+  · rfl
+  · exact choose _ _
 
 end Elimination
 

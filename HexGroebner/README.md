@@ -27,6 +27,8 @@ of at most 4096 packed identifiers. Shared and borrowed buffers retain their
 contents; disabling native monomial operations selects the portable definition.
 The [support-queue measurements](../reports/bench-results/hexgroebner-support.md)
 separate primitive timings, complete F4 candidate timings and independent checks.
+The [known-pivot projection measurements](../reports/bench-results/hexgroebner-tables.md)
+include exact four-row XOR tables, complete matrix comparisons and matched F4 controls.
 Joint matrix elimination stably orders targets by decreasing leading-column
 index, then increasing support size, retaining input order for equal keys.
 This starts with smaller leading monomials in the decreasing monomial column
@@ -36,6 +38,10 @@ traced production moves each target's derivation root with its polynomial.
 Known reducer pivots retain their contracts with either scheduling strategy.
 F4 checkpoints retain a `ReducerCache` of multiplied reducers from the same
 append-only monomial arena. Stable IDs survive exponent-width changes.
+Minimal-basis selection keeps the first representative of each minimal leading
+monomial. Its read-only scan accumulates work locally and commits the exact
+successful or exhausted prefix once. Traced and untraced drivers share this
+selection without changing carried derivations or monomial/scratch payloads.
 Monomial hash buckets and collision links use packed `UInt32` buffers. Hashes
 only filter candidates; exact exponent comparison decides equality. Index
 growth, rebuilding work and peak packed payload are charged before allocation.
@@ -60,7 +66,14 @@ mark, including when the table is shared. Other arena sharing retains Lean's
 nonlinearity diagnostics. The private exponent plan uses the conservative
 4096-coordinate scratch bound; successful insertion bytes are at most 5460,
 since `terms*(3*arity+1) ≤ 4096` and each coordinate uses at most four bytes.
-The complete private plan remains below 32 KiB.
+The complete private plan remains below 32 KiB. Independent product rows are
+prepared together, accumulating exact coordinate-weighted hashes. The planner
+reserves all coordinate work before traversal and retains each prepared row in
+private scratch until collision lookup and insertion planning finish. Source row
+pointers are computed once after identifier validation; the coordinate loop
+then reuses them without repeating row-index multiplications. A failed
+reservation or preparation leaves the table unchanged for scalar continuation.
+Successful batches retain the scalar model's complete final workspace and work.
 Shared and aliased buffers retain their original contents. Field/order metadata is checked before
 reuse, and the complete base payload identifies the basis polynomial. A cache
 hit checks the complete base polynomial, comparing at most 4096 bytes per native
@@ -241,25 +254,96 @@ requested preparation uses its bounded native provider. The polynomial
 certificate producer does not enable that low-level policy.
 This option does not establish a full-system speedup or the performance milestone.
 
-`Limits.binaryPivots` optionally uses private bit-packed pivots and an accumulator
-in untraced ordinary F2 matrix frames. It defaults to `false`; the deterministic
+`Limits.delayedReduction` optionally uses exact UInt64 accumulators for untraced
+matrices over primes `3 ≤ p < 2^31`. It defaults to `false`; the deterministic
+driver accepts `--delayed-reduction true|false` and records the requested policy.
+Each leading column is visited once, so each accumulator cell receives at most
+`columns` products bounded by `(p-1)^2` for primes below `2^16`. Wider primes
+keep each cell below `p^2`; a product and cell sum is below `2*p^2 < 2^63`,
+and one exact correction preserves its residue modulo `p`. Residues are taken before zero tests,
+inversion and normalization. AVX2 processes exact four-lane products and sums,
+with guarded contiguous loads/stores or gathers. Four-byte coefficients also
+use eight-lane AVX-512F updates when CPU support and OS register state permit;
+consecutive columns use vector loads/stores and other columns use gather/scatter.
+Rows with fewer than eight updates retain AVX2, and other hosts use scalar updates.
+This delayed-reduction dispatch is enabled independently of the opt-in sixteen-lane
+ordinary sparse scan described below. Measurements on the AMD EPYC 9455 support
+this choice; performance on other AVX-512 microarchitectures remains unmeasured.
+Native builds defining `HEX_GROEBNER_NO_AVX512` retain AVX2 without this path.
+All outputs, labels and logical counters agree with the reference route.
+The separate dimension ceilings are 131072 columns, 131072 known reducers and
+4096 targets, subject to a joint `2^38` conservative shape bound and `2^34`
+charged-work cap. Additional accumulator bytes and forty-byte pivot descriptors
+fit the parent's packed-byte allowance. Scan and gather leave the private
+accumulator zero for reuse. Private buffers never escape the call. Declined frames
+continue through the existing reference-equivalent routes; a late refusal may
+repeat a bounded prefix of physical work without changing logical counters.
+Cancellation is observed between calls. Other fields retain their existing route.
+Measured kernels, full-system cases, source bindings and raw samples are described
+in [the prime-field elimination report](../reports/bench-results/hexgroebner-prime.md).
+
+`Limits.binaryPivots` optionally uses specialized private workspaces
+in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
 driver accepts `--binary-pivots true|false` and records the requested policy.
 This preserves ordinary polynomial semantics, including distinct monomials
-`x` and `x²`. Other fields retain their existing route. Admission permits at
-most 16384 columns, 16384 reducers and 1024 targets, with bounds of `2^32`
-reference work and `2^28` packing/scalar/word visits. The private bitmap stores
+`x` and `x²`. Other fields retain their existing route. Packed admission permits at
+most 131072 columns, 131072 reducers and 4096 targets as separate dimension
+ceilings, subject to joint bounds of `2^38`
+reference work and `2^34` packing/scalar/word visits. The private bitmap stores
 at most the lesser of the row and column counts in pivot rows, plus one
-accumulator. Its complete payload fits the remaining packed-byte allowance
+accumulator. Each pivot also stores its length, final column and sugar in a
+private 16-byte metadata record, avoiding repeated object traversal during word
+updates. Frames with at least 64 columns, four known reducers and 64 targets
+first project every target through the known reducers in column order, then
+eliminate by target pivots in their original order. Private target bitmaps and
+last-column/sugar records preserve the reference scan extent and labels. Four
+consecutive dense known pivots use a reusable 16-row XOR table. Its triangular
+head-pattern map selects exactly the reference pivots; cancelled tails still
+retain every selected row's work, end column and sugar. A sparse pivot interrupts
+the group and uses its ordinary update. Their
+initialization, copies and reduction visits are included in the physical bound.
+Each group replaces at most four full-width known-row updates by one table
+update. Admission deducts that exact worst-case saving while retaining table
+construction and mask-selection charges. An early lower bound rejects frames
+whose prefix alone exceeds the cap; the complete check follows known-pivot
+installation and precedes target elimination. The physical cap is `2^34`.
+The bitmap and metadata payload fits the remaining packed-byte allowance
 alongside the complete sparse-reference charges. Those logical counters remain
 identical; the private buffers never escape the call. Sparse wide pivots toggle
-their explicit entries, while denser pivots use exact word XOR. Word scans and
-gathers decode the same byte layout on every host.
+their existing immutable column lists; denser pivots use exact word XOR.
+Only dense pivots initialize and populate
+their private packed row; all table members satisfy the same density test.
+The accumulator initializes separately. The complete virtual payload remains
+reserved against the parent allowance. Native conformance fills the initially
+uninitialized storage with a nonzero pattern to expose accidental sparse-row reads.
+Word scans and gathers decode the same byte layout on every host.
+
+Requested F₂ frames beyond 131072 columns or known reducers use sparse borrowed
+pivot descriptors and UInt64 parity accumulators. Their limits are `2^20`
+columns/reducers and 4096 targets, a `2^38` conservative shape bound and `2^34`
+charged work. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
+the parent allowance. Duplicate heads decline during installation; validation
+uses no larger stack bitmap. Within the packed dimension ceilings, a bounded
+header pass also selects sparse pivots when the packed private payload exceeds
+the parent allowance, or even maximal possible table savings leave more than
+`2^34` word visits. Every four-row table consumes four dense known reducers,
+so their count divided by four bounds the possible savings. Other F₂ frames
+keep their packed implementation. Selection precedes allocation and elimination;
+each call tries one backend. Packed-only conformance retains the original
+admission boundaries independently.
+Sparse-frame refusal releases the workspace and continues through the reference
+matrix path; the discarded charged prefix is bounded per frame.
+The [sparse F₂ measurements](../reports/bench-results/hexgroebner-sparse.md)
+retain complete matched outputs, packed-only controls, rejected experiments and
+the measured held-out gap to msolve.
 
 A byte-allowance refusal can discard a partially or fully processed native frame
 before the reference continuation succeeds. Speculation is bounded per frame;
 multiple matrix calls can incur it. The reservation is conservative: reference workspace charges coexist with the
 private accumulator allowance, and empty or sparse-only pivots still reserve
 bitmap rows. The certificate producer leaves this low-level policy disabled.
+A call has no cancellation point inside the native frame; the `2^34` visit
+ceiling is a finite work bound, not a wall-clock latency guarantee.
 This policy has no fastest-open-source claim.
 
 The packed-payload allowance is not a process-memory limit: it excludes
