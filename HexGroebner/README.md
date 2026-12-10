@@ -847,6 +847,60 @@ disconnected same-LCM pair components. Final certification independently checks
 the complete reduced-basis contract. See the retained
 [multiplied-row measurements](../reports/bench-results/hexgroebner-pair-rows.md).
 
+## Wider primes: design note
+
+Prime fields with `p ≥ 2^31` are not supported, and none are advertised.
+`PrimeField.bound` and `ZMod64.Bounds` reject them. The SPEC requires
+optimized support for every prime `2 ≤ p < 2^31`, which is delivered. It
+places larger machine-word primes in the performance programme, to be pursued
+with a lawful carrier, or with the existing carrier widened with proofs, and
+never by bypassing `ZMod64.Bounds`. Until that lands, release notes and
+performance claims state the 31-bit coverage explicitly. A lawful
+correctness-first route needs the following, in order:
+
+1. **Carrier.** `ZMod64.Bounds p` (`p < 2^31`) is what keeps every residue
+   product below `2^62`, and the rest of `HexModArith` relies on it. Widening
+   it affects every consumer. The less invasive route is
+   `HexModArith.WordMod ctx`: Montgomery residues over `HexArith.MontCtx` for
+   odd `m < 2^64`, with operations already proved correct modulo `m`. It
+   still needs `Lean.Grind.CommRing`, and `Lean.Grind.Field` for a prime
+   modulus (inverse laws). It also needs a Mathlib bridge `WordMod ctx ≃+* ZMod
+   m` in the theory layer. Characteristic two stays on the existing carrier.
+2. **Primality evidence.** `Hex.Nat.isPrimeTrial` costs about `√p` trial
+   divisions, which is infeasible near `2^64`. Wide contexts should take
+   supplied `Hex.Nat.Prime` evidence, for example from a checked HexPrimality
+   Pocklington certificate (`prime_of_checkPrime`). That adds a HexPrimality
+   dependency, which has to be recorded in the SPEC before it crosses the
+   library boundary.
+3. **Field metadata and storage.** Generalize `PrimeField` (bound and carrier
+   tag) so that contexts, traces, cache keys and serialized certificates
+   distinguish routes. Add an eight-byte coefficient `Width` lane to packed
+   polynomials and matrix rows.
+4. **Portable arithmetic first.** Today's scan, delayed-reduction and dense
+   kernels assume one- to four-byte residues. A product below `2^62`, or a
+   delayed cell below `2·p² < 2^63`, has to become a 128-bit product with
+   one Montgomery or Barrett reduction per update (`HexArith` wide
+   multiply), or a bounded 128-bit accumulator. The Lean elimination path
+   must be generic in the coefficient operations and lawful first. The
+   native SIMD and Mersenne (`2^31 − 1`) kernels stay 31-bit specializations
+   that report their selected route. Native 64-bit kernels follow only where
+   measurements justify them.
+5. **Sampling, certificates and theory.** Rejection draws must cover the full
+   field. The Boolean certificate checkers already use `Nat` arithmetic
+   modulo the stated prime. The `HexGroebnerTheory` statements
+   (`checkBasis_sound`, `basisWith_sound`, `denoteMod`) are stated through
+   `ZMod64 p` with `[ZMod64.Bounds p]`, so they have to be restated over the
+   new carrier or directly over `ZMod p`.
+6. **Testing.** Add wide-prime lanes such as `2^61 − 1` and `2^64 − 59` to
+   the conformance fields. Singular caps prime characteristic at `2^31 − 1`,
+   so SymPy is the in-CI independent oracle there. Add native/portable
+   comparisons on the new lane and boundary tests at `2^31`, `2^32` and
+   `2^63`.
+
+Wider primes mainly serve modular reconstruction over `ℚ`, which is out of
+scope here. This work therefore comes after the 31-bit milestone and the
+extension-field adapters, and changes no existing result.
+
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
