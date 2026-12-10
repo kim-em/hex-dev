@@ -320,6 +320,464 @@ def Irred {α : Type u} [One α] [Mul α] (p : α) : Prop :=
     ∀ g h, p = g * h →
       (∃ u, g * u = 1) ∨ (∃ u, h * u = 1)
 
+/-! # Specialization is a ring homomorphism -/
+
+private theorem foldl_add_init {α : Type} (g : α → Int) (l : List α) (c : Int) :
+    l.foldl (fun acc t => acc + g t) c =
+      c + l.foldl (fun acc t => acc + g t) 0 := by
+  induction l generalizing c with
+  | nil => simp
+  | cons t l ih =>
+      simp only [List.foldl_cons]
+      rw [ih (c + g t), ih (0 + g t)]
+      omega
+
+private theorem foldl_add_mul_left {α : Type} (g : α → Int) (l : List α)
+    (c : Int) :
+    l.foldl (fun acc t => acc + c * g t) 0 =
+      c * l.foldl (fun acc t => acc + g t) 0 := by
+  induction l with
+  | nil => simp
+  | cons t l ih =>
+      simp only [List.foldl_cons]
+      rw [foldl_add_init _ l (0 + c * g t), foldl_add_init _ l (0 + g t), ih]
+      grind
+
+private theorem foldl_add_flatMap {α β : Type} (xs : List α) (ys : List β)
+    (g : α → Int) (h : β → Int) :
+    (xs.flatMap fun x => ys.map fun y => (x, y)).foldl
+        (fun acc t => acc + g t.1 * h t.2) 0 =
+      xs.foldl (fun acc x => acc + g x) 0 *
+        ys.foldl (fun acc y => acc + h y) 0 := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+      rw [List.flatMap_cons, List.foldl_append, foldl_add_init _ _ _, ih,
+        List.foldl_map, foldl_add_mul_left h ys (g x), List.foldl_cons,
+        foldl_add_init _ xs (0 + g x)]
+      grind
+
+/-- Evaluation of integer polynomials is multiplicative. -/
+theorem eval_mul {k : Nat} {ord : Mono k → Mono k → Ordering}
+    [IsMonomialOrder ord] (x : Fin k → Int) (p q : MvPoly k Int ord) :
+    MvPoly.eval x (p * q) = MvPoly.eval x p * MvPoly.eval x q := by
+  let pairs := p.termsList.flatMap fun pt => q.termsList.map fun qt => (pt, qt)
+  have hmul : p * q = MvPoly.ofTerms (pairs.map fun t =>
+      (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)) := by
+    change MvPoly.mul p q = _
+    unfold MvPoly.mul MvPoly.ofTerms MvPoly.foldTerms pairs MvPoly.termsList
+    simp only [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map,
+      List.foldl_flatMap]
+  have hof : MvPoly.eval x (MvPoly.ofTerms (cmp := ord) (pairs.map fun t =>
+      (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2))) =
+      (pairs.map fun t => (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)).foldl
+        (fun acc t => acc + id t.2 * Mono.prod x t.1) 0 :=
+    MvPoly.eval₂_ofTerms id x rfl (fun _ _ => rfl) _
+  rw [hmul, hof, MvPoly.eval_eq, MvPoly.eval_eq, List.foldl_map]
+  have hcongr :
+      pairs.foldl (fun acc t =>
+          acc + id (t.1.2 * t.2.2) * Mono.prod x (Mono.mul t.1.1 t.2.1)) 0 =
+        pairs.foldl (fun acc t =>
+          acc + (t.1.2 * Mono.prod x t.1.1) * (t.2.2 * Mono.prod x t.2.1)) 0 := by
+    apply List.foldl_congr
+    intro acc t _
+    rw [Mono.prod_mul]
+    simp only [id]
+    grind
+  rw [hcongr]
+  exact foldl_add_flatMap p.termsList q.termsList
+    (fun pt => pt.2 * Mono.prod x pt.1) (fun qt => qt.2 * Mono.prod x qt.1)
+
+theorem evalHorner_zero {k : Nat} {ord : Mono k → Mono k → Ordering}
+    [IsMonomialOrder ord] (x : Fin k → Int) :
+    MvPoly.evalHorner x (0 : MvPoly k Int ord) = 0 := by
+  rw [MvPoly.evalHorner_eq, MvPoly.eval_eq]
+  rfl
+
+theorem evalHorner_add {k : Nat} {ord : Mono k → Mono k → Ordering}
+    [IsMonomialOrder ord] (x : Fin k → Int) (p q : MvPoly k Int ord) :
+    MvPoly.evalHorner x (p + q) =
+      MvPoly.evalHorner x p + MvPoly.evalHorner x q := by
+  rw [MvPoly.evalHorner_eq, MvPoly.evalHorner_eq, MvPoly.evalHorner_eq]
+  exact MvPoly.eval₂_add id x rfl (fun _ _ => rfl) p q
+
+theorem evalHorner_mul {k : Nat} {ord : Mono k → Mono k → Ordering}
+    [IsMonomialOrder ord] (x : Fin k → Int) (p q : MvPoly k Int ord) :
+    MvPoly.evalHorner x (p * q) =
+      MvPoly.evalHorner x p * MvPoly.evalHorner x q := by
+  rw [MvPoly.evalHorner_eq, MvPoly.evalHorner_eq, MvPoly.evalHorner_eq]
+  exact eval_mul x p q
+
+/-- The univariate image maps every recursive coefficient by evaluation. -/
+theorem imageAt_eq_map (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) :
+    imageAt i cmp' a p =
+      MvPoly.denseMapCoeffs (MvPoly.evalHorner a)
+        (MvPoly.toUnivariate i cmp' p) := by
+  apply DensePoly.ext_coeff
+  intro k
+  rw [imageAt_coeff, MvPoly.coeff_denseMapCoeffs _ (evalHorner_zero a)]
+
+theorem imageAt_mul (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) (p q : MvPoly (n + 1) Int cmp) :
+    imageAt i cmp' a (p * q) = imageAt i cmp' a p * imageAt i cmp' a q := by
+  rw [imageAt_eq_map, imageAt_eq_map, imageAt_eq_map,
+    MvPoly.toUnivariate_mul]
+  exact MvPoly.denseMapCoeffs_mul _ (evalHorner_zero a) (evalHorner_add a)
+    (evalHorner_mul a) _ _
+
+theorem imageAt_one (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) :
+    imageAt i cmp' a (1 : MvPoly (n + 1) Int cmp) = 1 := by
+  rw [imageAt_eq_map, ← MvPoly.constIn_one (R := Int) (cmp := cmp) i
+    (cmp' := cmp'), MvPoly.toUnivariate_constIn]
+  apply DensePoly.ext_coeff
+  intro k
+  rw [MvPoly.coeff_denseMapCoeffs _ (evalHorner_zero a), DensePoly.coeff_C]
+  cases k with
+  | zero =>
+      rw [ite_eq_left rfl, MvPoly.evalHorner_eq, MvPoly.eval_eq]
+      change List.foldl _ 0 (MvPoly.termsList (MvPoly.C (1 : Int))) = 1
+      rw [MvPoly.termsList_C]
+      simp [Mono.prod_zero]
+  | succ k =>
+      rw [ite_eq_right (by omega)]
+      exact (evalHorner_zero a).trans rfl
+
+theorem imageAt_zero (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) :
+    imageAt i cmp' a (0 : MvPoly (n + 1) Int cmp) = 0 := by
+  rw [imageAt_eq_map, MvPoly.toUnivariate_zero,
+    MvPoly.denseMapCoeffs_zero _ (evalHorner_zero a)]
+
+/-! # Degrees in the main variable -/
+
+theorem degreeOf_eq_natDegree (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (p : MvPoly (n + 1) Int cmp) :
+    MvPoly.degreeOf i p = (MvPoly.toUnivariate i cmp' p).natDegree := by
+  have h := degreeOf_ofUnivariate (cmp := cmp) i cmp'
+    (MvPoly.toUnivariate i cmp' p)
+  rwa [MvPoly.ofUnivariate_toUnivariate] at h
+
+theorem toUnivariate_ne_zero (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    {p : MvPoly (n + 1) Int cmp} (hp : p ≠ 0) :
+    MvPoly.toUnivariate i cmp' p ≠ 0 := by
+  intro h
+  apply hp
+  rw [← MvPoly.ofUnivariate_toUnivariate (cmp := cmp) i (cmp' := cmp') p, h]
+  simp [MvPoly.ofUnivariate]
+
+/-- Over the integers, degrees in one variable add under multiplication. -/
+theorem degreeOf_mul (i : Fin (n + 1))
+    {p q : MvPoly (n + 1) Int cmp} (hp : p ≠ 0) (hq : q ≠ 0) :
+    MvPoly.degreeOf i (p * q) = MvPoly.degreeOf i p + MvPoly.degreeOf i q := by
+  rw [degreeOf_eq_natDegree i Mono.lex, degreeOf_eq_natDegree i Mono.lex p,
+    degreeOf_eq_natDegree i Mono.lex q, MvPoly.toUnivariate_mul]
+  have hu : 0 < (MvPoly.toUnivariate i Mono.lex p).size :=
+    Nat.pos_of_ne_zero fun h => toUnivariate_ne_zero i Mono.lex hp
+      ((DensePoly.size_eq_zero_iff _).mp h)
+  have hv : 0 < (MvPoly.toUnivariate i Mono.lex q).size :=
+    Nat.pos_of_ne_zero fun h => toUnivariate_ne_zero i Mono.lex hq
+      ((DensePoly.size_eq_zero_iff _).mp h)
+  have hprod : (MvPoly.toUnivariate i Mono.lex p).leadingCoeff *
+      (MvPoly.toUnivariate i Mono.lex q).leadingCoeff ≠ 0 := by
+    intro hzero
+    rcases GcdDomainLaws.no_zero_div _ _ hzero with h | h
+    · exact DensePoly.leadingCoeff_ne_zero_of_pos_size _ hu h
+    · exact DensePoly.leadingCoeff_ne_zero_of_pos_size _ hv h
+  have hsize := DensePoly.size_mul_of_top_ne _ _ hu hv hprod
+  rw [DensePoly.natDegree_eq_size_sub_one, DensePoly.natDegree_eq_size_sub_one,
+    DensePoly.natDegree_eq_size_sub_one, hsize]
+  omega
+
+theorem le_natDegree_of_coeff_ne {F : ZPoly} {k : Nat}
+    (h : F.coeff k ≠ 0) : k ≤ F.natDegree := by
+  rw [DensePoly.natDegree_eq_size_sub_one]
+  have : k < F.size := by
+    rcases Nat.lt_or_ge k F.size with hk | hk
+    · exact hk
+    · exact False.elim (h (DensePoly.coeff_eq_zero_of_size_le F hk))
+  omega
+
+/-- Specialization never increases the main-variable degree. -/
+theorem natDegree_imageAt_le (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) :
+    (imageAt i cmp' a p).natDegree ≤ MvPoly.degreeOf i p := by
+  by_cases hF : (imageAt i cmp' a p).size = 0
+  · rw [DensePoly.natDegree_eq_size_sub_one, hF]
+    exact Nat.zero_le _
+  · have hpos : 0 < (imageAt i cmp' a p).size := Nat.pos_of_ne_zero hF
+    have hlast := DensePoly.coeff_last_ne_zero_of_pos_size _ hpos
+    rw [DensePoly.natDegree_eq_size_sub_one]
+    rcases Nat.lt_or_ge (MvPoly.degreeOf i p)
+        ((imageAt i cmp' a p).size - 1) with hlt | hge
+    · exfalso
+      apply hlast
+      rw [imageAt_coeff, DensePoly.coeff_eq_zero_of_size_le _
+        (Nat.le_trans (toUnivariate_size_le_degree i cmp' p) (by omega))]
+      exact evalHorner_zero a
+    · exact hge
+
+/-- The image coefficient at the main-variable degree is the evaluated
+leading coefficient. -/
+theorem imageAt_coeff_degreeOf (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) :
+    (imageAt i cmp' a p).coeff (MvPoly.degreeOf i p) =
+      MvPoly.eval a (lcIn i cmp' p) := by
+  rw [imageAt_coeff, toUnivariate_coeff_degree, MvPoly.evalHorner_eq]
+  rfl
+
+/-! # Irreducibility through specialization -/
+
+theorem natDegree_eq_zero_of_unit {F u : ZPoly} (h : F * u = 1) :
+    F.natDegree = 0 := by
+  have hF : F ≠ 0 := by
+    intro hF
+    rw [hF, DensePoly.zero_mul] at h
+    exact (by decide : (0 : ZPoly) ≠ 1) h
+  have hu : u ≠ 0 := by
+    intro hu
+    rw [hu, DensePoly.mul_comm_poly F 0, DensePoly.zero_mul] at h
+    exact (by decide : (0 : ZPoly) ≠ 1) h
+  have hsize := ZPoly.mul_size_eq_top_succ_of_nonzero F u
+    (ZPoly.size_pos_of_ne_zero F hF) (ZPoly.size_pos_of_ne_zero u hu)
+  have hone : (1 : ZPoly).size = 1 := rfl
+  rw [h, hone] at hsize
+  have hupos := ZPoly.size_pos_of_ne_zero u hu
+  rw [DensePoly.natDegree_eq_size_sub_one]
+  omega
+
+/-- A factor whose image is constant, inside a product whose image keeps its
+degree, is constant in the main variable. -/
+theorem degreeOf_eq_zero_of_image (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) {g h : MvPoly (n + 1) Int cmp}
+    (hnz : imageAt i cmp' a (g * h) ≠ 0)
+    (hdeg : (imageAt i cmp' a (g * h)).natDegree =
+      MvPoly.degreeOf i (g * h))
+    (hg0 : (imageAt i cmp' a g).natDegree = 0) :
+    MvPoly.degreeOf i g = 0 := by
+  have hg : g ≠ 0 := by
+    intro hg
+    apply hnz
+    rw [hg, MvPoly.zero_mul, imageAt_zero]
+  have hh : h ≠ 0 := by
+    intro hh
+    apply hnz
+    rw [hh, MvPoly.mul_zero, imageAt_zero]
+  rw [imageAt_mul] at hnz hdeg
+  have himg : (imageAt i cmp' a g * imageAt i cmp' a h).size =
+      (imageAt i cmp' a g).size + (imageAt i cmp' a h).size - 1 := by
+    apply ZPoly.mul_size_eq_top_succ_of_nonzero
+    · apply ZPoly.size_pos_of_ne_zero
+      intro hz
+      apply hnz
+      rw [hz, DensePoly.zero_mul]
+    · apply ZPoly.size_pos_of_ne_zero
+      intro hz
+      apply hnz
+      rw [hz, DensePoly.mul_comm_poly _ 0, DensePoly.zero_mul]
+  have hhle := natDegree_imageAt_le i cmp' a h
+  rw [degreeOf_mul i hg hh] at hdeg
+  rw [DensePoly.natDegree_eq_size_sub_one, himg] at hdeg
+  rw [DensePoly.natDegree_eq_size_sub_one] at hg0 hhle
+  omega
+
+theorem eq_C_of_natDegree_zero {R : Type} [Zero R] [DecidableEq R]
+    {p : DensePoly R} (h : p.natDegree = 0) :
+    p = DensePoly.C (p.coeff 0) := by
+  apply DensePoly.ext_coeff
+  intro k
+  rw [DensePoly.coeff_C]
+  cases k with
+  | zero => simp
+  | succ k =>
+      rw [ite_eq_right (by omega)]
+      apply DensePoly.coeff_eq_zero_of_size_le
+      rw [DensePoly.natDegree_eq_size_sub_one] at h
+      omega
+
+/-- A polynomial of degree zero in the main variable is a constant
+embedding. -/
+theorem eq_constIn_of_degreeOf_eq_zero (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    {g : MvPoly (n + 1) Int cmp} (hdeg : MvPoly.degreeOf i g = 0) :
+    ∃ c, g = MvPoly.constIn i cmp' c := by
+  have hview : MvPoly.toUnivariate i cmp' g =
+      DensePoly.C ((MvPoly.toUnivariate i cmp' g).coeff 0) :=
+    eq_C_of_natDegree_zero ((degreeOf_eq_natDegree i cmp' g).symm.trans hdeg)
+  refine ⟨(MvPoly.toUnivariate i cmp' g).coeff 0, ?_⟩
+  conv => lhs; rw [← MvPoly.ofUnivariate_toUnivariate (cmp := cmp) i
+    (cmp' := cmp') g, hview]
+  rfl
+
+/-- Every common divisor of the main-variable coefficients is a unit. -/
+def PrimIn (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) : Prop :=
+  ∀ d : MvPoly n Int cmp',
+    (∀ k, d ∣ (MvPoly.toUnivariate i cmp' p).coeff k) → d ∣ 1
+
+theorem primIn_of_contentIn (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    {p : MvPoly (n + 1) Int cmp} (h : MvPoly.contentIn i cmp' p = 1) :
+    PrimIn i cmp' p := fun d hd => h ▸ MvPoly.dvd_contentIn i cmp' p d hd
+
+/-- A main-variable-constant divisor of a primitive polynomial is a unit. -/
+theorem unit_of_degreeOf_eq_zero (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    {target g r : MvPoly (n + 1) Int cmp}
+    (hprim : PrimIn i cmp' target)
+    (htarget : target = g * r) (hdeg : MvPoly.degreeOf i g = 0) :
+    ∃ u, g * u = 1 := by
+  obtain ⟨c, hg⟩ := eq_constIn_of_degreeOf_eq_zero i cmp' hdeg
+  subst hg
+  have hdvd : c ∣ 1 := by
+    apply hprim
+    intro k
+    rw [htarget, MvPoly.coeff_constIn_mul]
+    exact (GcdDomainLaws.dvd_iff _ _).mpr ⟨_, rfl⟩
+  rcases (GcdDomainLaws.dvd_iff _ _).mp hdvd with ⟨v, hv⟩
+  refine ⟨MvPoly.constIn i cmp' v, ?_⟩
+  rw [← MvPoly.constIn_mul, ← hv, MvPoly.constIn_one]
+
+/-- Irreducibility of a degree-preserving image transfers to a divisor of a
+polynomial with unit content. -/
+theorem irred_of_image (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) {target f r : MvPoly (n + 1) Int cmp}
+    (hprim : PrimIn i cmp' target)
+    (htarget : target = f * r)
+    (hdeg : (imageAt i cmp' a f).natDegree = MvPoly.degreeOf i f)
+    (hirr : Irred (imageAt i cmp' a f)) : Irred f := by
+  have hnz : imageAt i cmp' a f ≠ 0 := by
+    intro hz
+    have h00 : imageAt i cmp' a f = (0 : ZPoly) * 0 := by
+      rw [hz, DensePoly.zero_mul]
+    rcases hirr.2 0 0 h00 with ⟨u, hu⟩ | ⟨u, hu⟩ <;>
+      (rw [DensePoly.zero_mul] at hu; exact (by decide : (0 : ZPoly) ≠ 1) hu)
+  constructor
+  · rintro ⟨u, hu⟩
+    apply hirr.1
+    refine ⟨imageAt i cmp' a u, ?_⟩
+    rw [← imageAt_mul, hu, imageAt_one]
+  · intro g h hgh
+    have hF : imageAt i cmp' a f =
+        imageAt i cmp' a g * imageAt i cmp' a h := by
+      rw [hgh, imageAt_mul]
+    rw [hgh] at hnz hdeg
+    rcases hirr.2 _ _ hF with hu | hu
+    · left
+      apply unit_of_degreeOf_eq_zero i cmp' hprim (r := h * r)
+        (by rw [htarget, hgh, MvPoly.mul_assoc])
+      exact degreeOf_eq_zero_of_image i cmp' a hnz hdeg
+        (natDegree_eq_zero_of_unit hu.choose_spec)
+    · right
+      rw [MvPoly.mul_comm g h] at hnz hdeg
+      apply unit_of_degreeOf_eq_zero i cmp' hprim (r := g * r)
+        (by rw [htarget, hgh, MvPoly.mul_comm g h, MvPoly.mul_assoc])
+      exact degreeOf_eq_zero_of_image i cmp' a hnz hdeg
+        (natDegree_eq_zero_of_unit hu.choose_spec)
+
+/-! # Extracting the input contract -/
+
+private theorem foldl_mul_init {k : Nat} {ord : Mono k → Mono k → Ordering}
+    [IsMonomialOrder ord] (l : List (MvPoly k Int ord)) (c : MvPoly k Int ord) :
+    l.foldl (· * ·) c = c * l.foldl (· * ·) 1 := by
+  induction l generalizing c with
+  | nil => simp [MvPoly.mul_one]
+  | cons x l ih =>
+      simp only [List.foldl_cons]
+      rw [ih (c * x), ih (1 * x), MvPoly.one_mul, MvPoly.mul_assoc]
+
+private theorem mvProduct_cons {k : Nat} {ord : Mono k → Mono k → Ordering}
+    [IsMonomialOrder ord] (x : MvPoly k Int ord) (xs : List (MvPoly k Int ord)) :
+    mvProduct (x :: xs) = x * mvProduct xs := by
+  unfold mvProduct
+  rw [List.foldl_cons, foldl_mul_init, MvPoly.one_mul]
+
+/-- Every listed factor divides the ordered product. -/
+theorem dvd_mvProduct {k : Nat} {ord : Mono k → Mono k → Ordering}
+    [IsMonomialOrder ord] :
+    ∀ (fs : List (MvPoly k Int ord)) (j : Nat), j < fs.length →
+      ∃ r, mvProduct fs = fs.getD j 0 * r
+  | [], _, hj => by simp at hj
+  | x :: xs, 0, _ => ⟨mvProduct xs, by rw [mvProduct_cons]; rfl⟩
+  | x :: xs, j + 1, hj => by
+      obtain ⟨r, hr⟩ := dvd_mvProduct xs j (by simpa using hj)
+      refine ⟨x * r, ?_⟩
+      rw [mvProduct_cons, hr, List.getD_cons_succ, ← MvPoly.mul_assoc,
+        MvPoly.mul_comm x, MvPoly.mul_assoc]
+
+private theorem imagesPositive_spec : ∀ {Fs : List ZPoly},
+    imagesPositive Fs = true →
+      ∀ j, j < Fs.length → 0 < (Fs.getD j 0).natDegree
+  | [], _, j, hj => by simp at hj
+  | F :: Fs, h, j, hj => by
+      simp only [imagesPositive, Bool.and_eq_true] at h
+      cases j with
+      | zero =>
+          rw [List.getD_cons_zero, DensePoly.natDegree_eq_degree?_getD]
+          cases hd : F.degree? with
+          | none => rw [hd] at h; exact absurd h.1 (by simp)
+          | some d =>
+              rw [hd] at h
+              simpa using h.1
+      | succ j =>
+          rw [List.getD_cons_succ]
+          exact imagesPositive_spec h.2 j (by simpa using hj)
+
+private theorem firstLeadingImage_spec (point : Fin n → Int) :
+    ∀ (j : Nat) (Fs : List ZPoly) (Ls : List (MvPoly n Int cmp')),
+      firstLeadingImage? point j Fs Ls = none →
+      ∀ k, k < Fs.length →
+        MvPoly.eval point (Ls.getD k 0) = (Fs.getD k 0).leadingCoeff
+  | _, [], [], _, k, hk => by simp at hk
+  | _, [], _ :: _, h, _, _ => by simp [firstLeadingImage?] at h
+  | _, _ :: _, [], h, _, _ => by simp [firstLeadingImage?] at h
+  | j, F :: Fs, L :: Ls, h, k, hk => by
+      unfold firstLeadingImage? at h
+      split at h
+      · contradiction
+      · rename_i hne
+        cases k with
+        | zero => simpa using hne
+        | succ k =>
+            exact firstLeadingImage_spec point (j + 1) Fs Ls h k
+              (by simpa using hk)
+
+/-- The input facts consumed by irreducibility transfer. -/
+private theorem valid_facts {inp : Input n cmp cmp'} (h : valid inp = true) :
+    (∀ j, j < inp.images.length → 0 < (inp.images.getD j 0).natDegree) ∧
+    (∀ j, j < inp.images.length →
+      MvPoly.eval inp.setup.point (inp.leading.getD j 0) =
+        (inp.images.getD j 0).leadingCoeff) := by
+  have hnone : failure? inp = none := Option.isNone_iff_eq_none.mp h
+  unfold failure? at hnone
+  simp only at hnone
+  split at hnone
+  · contradiction
+  rename_i harity
+  split at hnone
+  · contradiction
+  split at hnone
+  · contradiction
+  split at hnone
+  · contradiction
+  split at hnone
+  · contradiction
+  rename_i hlead
+  simp only [Bool.or_eq_true, not_or, Bool.not_eq_true'] at harity
+  exact ⟨imagesPositive_spec (by simpa using harity.2),
+    firstLeadingImage_spec inp.setup.point 0 _ _ hlead⟩
+
 /-- With a valid primitive input and irreducible integer images, every factor
 in a checked lift is irreducible.  Primitivity is measured by the actual
 named-variable content operation supplied by `HexMvGcd`. -/
@@ -331,6 +789,22 @@ theorem irreducible_of_image_irreducible
       Irred (inp.images.getD j 0)) :
     ∀ j, j < cert.factors.length →
       Irred (cert.factors.getD j 0) := by
-  sorry
+  obtain ⟨hlen, hprod, himage, hlead⟩ := check_sound h
+  obtain ⟨hpos, hlc⟩ := valid_facts hv
+  intro j hj
+  have hj' : j < inp.images.length := hlen ▸ hj
+  obtain ⟨r, hr⟩ := dvd_mvProduct cert.factors j hj
+  have hF := himage j hj'
+  apply irred_of_image inp.setup.main cmp' inp.setup.point
+    (primIn_of_contentIn _ cmp' hprim) (r := r)
+    (by rw [← hprod]; exact hr) ?_ (hF ▸ hirr j hj')
+  apply Nat.le_antisymm (natDegree_imageAt_le _ _ _ _)
+  apply le_natDegree_of_coeff_ne
+  rw [imageAt_coeff_degreeOf, hlead j hj', hlc j hj']
+  have hFpos := hpos j hj'
+  intro hzero
+  apply DensePoly.leadingCoeff_ne_zero_of_pos_size (inp.images.getD j 0)
+    (by rw [DensePoly.natDegree_eq_size_sub_one] at hFpos; omega)
+  exact hzero
 
 end Hex.MvHensel
