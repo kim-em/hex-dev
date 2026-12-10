@@ -117,9 +117,9 @@ well-founded measure, the basis is Gröbner. Reduced and product pairs, and
 chain pairs whose two cited pairs are already resolved, are covered directly.
 Proper-LCM chain and Gebauer–Möller omissions cite a middle member under the
 lexicographic measure (LCM, maximum basis index, installation level), where the
-level is zero for a retained equal-LCM representative, one for another member
-of its group, and one plus the replacement pair's level for a retirement
-omission; see the `Coverage` module docstring. `spoly_chain` (the monic
-specialization of `spoly_chain'`) and `lcm_lt` give the proper-divisor
+level is zero for an equal-LCM group's representative, one for another member
+of its group, and one plus the prior retirement-chain depth for a retirement
+omission; see the `Coverage` module docstring. `spoly_chain` is the monic
+specialization of `spoly_chain'`, and `lcm_lt` is the strict proper-divisor
 comparison. The executable producer invariant that discharges the coverage
 hypothesis for `PairQueue` remains outstanding.

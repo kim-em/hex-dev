@@ -21,14 +21,17 @@ pairs omitted because both chain pairs are already resolved (by
 `RepBelow.chain`). Pairs omitted by a proper-LCM chain or by Gebauer–Möller
 installation cite a middle member. The measure compares lexicographically the
 pair LCM in the monomial order, the larger basis index, and the level fixed at
-installation of the larger index (`Hex.Groebner.PairQueue.install`): zero for a
-retained equal-LCM representative, one for another member of its group, and
-one plus the level of the replacement pair for a pair omitted by retirement.
+installation of the larger index, as specified by the dependency contract of
+`Hex.Groebner.PairQueue.install`: zero for an equal-LCM group's representative
+(even if `M` later omits it), one for another member of its group, and one plus
+the prior retirement-chain depth for a pair omitted by retirement.
 `B_k` omissions decrease the LCM in both cited pairs; an `M` omission cites a
 new pair with smaller LCM and an old pair with smaller maximum index; an `F`
 omission cites the representative at the same LCM and index with smaller
 level, and a connecting pair with smaller maximum index. The measure is
-defined on unordered pairs; `RepBelow.symm` handles the orientation. -/
+defined on unordered pairs; `RepBelow.symm` handles the orientation. Showing
+that the executable queue meets this contract is the outstanding producer
+proof. -/
 
 namespace HexGroebnerTheory
 open MvPolynomial
