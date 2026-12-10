@@ -158,6 +158,15 @@ private def firstDivisor (table : @& MonomialTable) (divisors : @& Array Nat) (l
     else stop
 termination_by i => stop - i
 
+/-- Loop state of one Gebauer–Möller installation, updated in place. Each
+distinct LCM has a slot holding its chosen pair and whether it is a product pair. -/
+private structure Scan where
+  retained : Array Nat := #[]
+  retired : Bool := false
+  slots : Std.HashMap Nat Nat := {}
+  pairs : Array CriticalPair := #[]
+  products : Array Bool := #[]
+
 /-- Install minimal new LCMs using the Gebauer–Möller strategy (Becker and
 Weispfenning, algorithm UPDATE). Product pairs remain available as divisibility
 filters. Equal LCMs prefer a product pair, then the earliest basis index.
@@ -197,44 +206,53 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   queue := { queue with active := #[] }
   spend limits (new - queue.frontier)
   for i in [queue.frontier:new] do active := active.push i
-  let mut retained : Array Nat := #[]
-  let mut retired := false
-  let mut candidates : Std.HashMap Nat (CriticalPair × Bool) := {}
-  let mut lcms : Array Nat := #[]
+  let b := basis[new]!.polynomial.monomial 0
+  let sugarB := basis[new]!.sugar
+  let degreeB := (← get).table.degree b
+  let mut scan : Scan := {}
   for position in [:active.size] do
     let i := active[position]!
     let state ← get
     if state.statistics.pairs ≥ limits.pairs then throw (.exhausted .pairs)
-    set { state with statistics.pairs := state.statistics.pairs + 1 }
-    spend limits (context.variables + 1)
+    let work := state.statistics.work + (context.variables + 1)
+    if work > limits.work then
+      set { state with statistics.pairs := state.statistics.pairs + 1 }
+      throw (.exhausted .work)
+    set { state with statistics.pairs := state.statistics.pairs + 1, statistics.work := work }
     let a := basis[i]!.polynomial.monomial 0
-    let b := basis[new]!.polynomial.monomial 0
     let lcm ← combine limits .lcm a b
     if lcm == a then
-      if !retired then
+      if !scan.retired then
         spend limits position
-        retained := active.extract 0 position
-        retired := true
-    else if retired then retained := retained.push i
+        scan := { scan with retained := active.extract 0 position, retired := true }
+    else if scan.retired then scan := { scan with retained := scan.retained.push i }
     let table := (← get).table
     let product := coprime table a b
-    let sugar := max (basis[i]!.sugar + table.degree lcm - table.degree a)
-      (basis[new]!.sugar + table.degree lcm - table.degree b)
+    let degree := table.degree lcm
+    let sugar := max (basis[i]!.sugar + degree - table.degree a) (sugarB + degree - degreeB)
     let priority := match limits.scheduling with
-      | .degree => table.degree lcm
+      | .degree => degree
       | .sugar => sugar
-    let pair : CriticalPair := ⟨i, new, lcm, sugar, priority⟩
     if product then
       queue ← queue.resolve limits i new
       modify fun s => { s with statistics.productPairs := s.statistics.productPairs + 1 }
-    match candidates[lcm]? with
+    match scan.slots[lcm]? with
     | none =>
-      lcms := lcms.push lcm
-      candidates := candidates.insert lcm (pair, product)
-    | some (_, oldProduct) =>
+      scan := { scan with
+        slots := scan.slots.insert lcm scan.pairs.size
+        pairs := scan.pairs.push ⟨i, new, lcm, sugar, priority⟩
+        products := scan.products.push product }
+    | some slot =>
+      let oldProduct := scan.products[slot]!
       if !product || !oldProduct then
         modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
-      if product && !oldProduct then candidates := candidates.insert lcm (pair, true)
+      if product && !oldProduct then
+        scan := { scan with
+          pairs := scan.pairs.set! slot ⟨i, new, lcm, sugar, priority⟩
+          products := scan.products.set! slot true }
+  let retained := scan.retained
+  let retired := scan.retired
+  let lcms := scan.pairs.map (·.lcm)
   -- Divisibility implies non-strict mathematical monomial order, so every
   -- proper divisor occurs first. Stable IDs make equal-LCM groups exact.
   let ordered ← sort context limits lcms
@@ -248,7 +266,9 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
     let tested := firstDivisor table minimal lcm stop 0
     let dominated := tested < stop
     spendEach limits (if dominated then tested + 1 else minimal.size) charge
-    let (pair, product) := candidates[lcm]!
+    let slot := scan.slots[lcm]!
+    let pair := scan.pairs[slot]!
+    let product := scan.products[slot]!
     if dominated then
       if !product then
         modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
