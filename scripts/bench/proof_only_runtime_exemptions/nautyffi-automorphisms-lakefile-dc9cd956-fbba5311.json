@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "dc9cd956eae81d1a2484ef4f76c17f5b10ba4735",
+  "current_blob": "fbba53115d504c15e9d299485d3ca97f23d00e20",
+  "reason": "The only edit moves the test-only NautyFFI requirement to the revision adding the automorphism binding. No module in hex-dev imports NautyFFI: it is built only as its own nautyffi_tests executable. The hexgraphiso_cactus executable, the HexGraphIso libraries it imports, the in-tree hexnautyffi extern_lib and its build helpers are unchanged."
+}
