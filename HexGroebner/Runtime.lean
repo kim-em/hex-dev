@@ -109,6 +109,9 @@ structure Limits where
   passes `Elimination.prefersDelayed`. Traced and certificate-producing
   matrices keep the immediate route; both produce the same rows and counters. -/
   delayedReduction : Bool := true
+  /-- Threads for untraced delayed prime-field and sparse F2 matrix frames; values
+  above 255 use 255. Results and every counter are independent of this choice. -/
+  threads : Nat := 1
   /-- Use bounded packed monomial preparation and exact collision comparison. -/
   nativeMonomials : Bool := true
   /-- Enable minimal-LCM installation and proper-LCM chain pruning. -/

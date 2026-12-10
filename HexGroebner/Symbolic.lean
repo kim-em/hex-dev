@@ -169,7 +169,8 @@ private def matrixLimits (limits : Limits) (columns : Nat) (reducers : Array Spa
     packedBytes := remainingBytes + inputBytes
     work := limits.work - s.statistics.work
     densePivots := limits.densePivots, binaryPivots := limits.binaryPivots,
-      delayedReduction := limits.delayedReduction && Elimination.prefersDelayed columns reducers }
+      delayedReduction := limits.delayedReduction && Elimination.prefersDelayed columns reducers
+    threads := (min limits.threads 255).toUInt8 }
 
 private def matrixOutcome {α : Type} : Except MatrixError α → Computation α
   | .ok e => pure e
