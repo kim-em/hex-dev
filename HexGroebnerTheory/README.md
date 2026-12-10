@@ -103,7 +103,8 @@ candidate API remains unchecked.
 
 `Standard` defines `RepBelow G d f`: `f` is a combination of `G` whose
 products all lie strictly below `d`. Such representations are closed under the
-nonmonic chain identity `spoly_chain'` (`RepBelow.chain`, Buchberger's chain
+chain identity `spoly_chain'` (`Pairs`, arbitrary leading coefficients;
+`RepBelow.chain`, Buchberger's chain
 criterion, equal LCMs allowed) and exist for coprime leading monomials
 (`RepBelow.coprime`, the product criterion). `Criterion` proves
 `groebner_iff_repBelow`: a family is a Gröbner basis of its span exactly when
@@ -112,9 +113,13 @@ sufficiency proof adapts the upstream Buchberger proof, changing only the final
 degree estimate. `Coverage` proves `groebner_of_cover`: if every pair of an
 indexed nonzero basis either has such a representation or cites a middle member
 whose leading monomial divides the pair LCM and whose two pairs are smaller in a
-well-founded measure, the basis is Gröbner. Reduced and product pairs are
-covered directly; chain-criterion and Gebauer–Möller omissions cite a middle
-member under the lexicographic measure (LCM, maximum basis index, retirement
-depth). `spoly_chain` and `lcm_lt` remain the monic identity and proper-divisor
+well-founded measure, the basis is Gröbner. Reduced and product pairs, and
+chain pairs whose two cited pairs are already resolved, are covered directly.
+Proper-LCM chain and Gebauer–Möller omissions cite a middle member under the
+lexicographic measure (LCM, maximum basis index, installation level), where the
+level is zero for a retained equal-LCM representative, one for another member
+of its group, and one plus the replacement pair's level for a retirement
+omission; see the `Coverage` module docstring. `spoly_chain` (the monic
+specialization of `spoly_chain'`) and `lcm_lt` give the proper-divisor
 comparison. The executable producer invariant that discharges the coverage
 hypothesis for `PairQueue` remains outstanding.

@@ -16,10 +16,19 @@ divides the pair LCM and whose two pairs are smaller in a well-founded measure.
 Then every pair has a strict representation and the basis is Gröbner.
 
 This is the closure argument behind the Buchberger and Gebauer–Möller criteria.
-Reduced pairs and product-criterion pairs are covered directly; pairs omitted
-by the chain criterion or by Gebauer–Möller installation cite a middle member.
-The measure for Gebauer–Möller is the pair LCM, then the larger basis index,
-then the retirement depth, compared lexicographically. -/
+Reduced pairs and product-criterion pairs are covered directly, and so are
+pairs omitted because both chain pairs are already resolved (by
+`RepBelow.chain`). Pairs omitted by a proper-LCM chain or by Gebauer–Möller
+installation cite a middle member. The measure compares lexicographically the
+pair LCM in the monomial order, the larger basis index, and the level fixed at
+installation of the larger index (`Hex.Groebner.PairQueue.install`): zero for a
+retained equal-LCM representative, one for another member of its group, and
+one plus the level of the replacement pair for a pair omitted by retirement.
+`B_k` omissions decrease the LCM in both cited pairs; an `M` omission cites a
+new pair with smaller LCM and an old pair with smaller maximum index; an `F`
+omission cites the representative at the same LCM and index with smaller
+level, and a connecting pair with smaller maximum index. The measure is
+defined on unordered pairs; `RepBelow.symm` handles the orientation. -/
 
 namespace HexGroebnerTheory
 open MvPolynomial
@@ -43,7 +52,7 @@ theorem repBelow_of_cover {α : Type*} [Preorder α] [WellFoundedLT α] (μ : ι
     rintro i j rfl
     by_cases hij : i = j
     · subst hij
-      rw [show m.sPolynomial (g i) (g i) = 0 by simp [MonomialOrder.sPolynomial]]
+      rw [m.sPolynomial_self]
       exact RepBelow.zero _
     rcases cover i j hij with h | ⟨k, hk, hik, hkj⟩
     · exact h

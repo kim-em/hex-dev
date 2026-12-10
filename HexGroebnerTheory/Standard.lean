@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebnerTheory.Groebner
+public import HexGroebnerTheory.Pairs
 
 public section
 
@@ -92,24 +92,6 @@ theorem symm {f g : MvPolynomial σ K}
 
 end RepBelow
 
-/-- The S-polynomial chain identity for arbitrary nonzero leading coefficients. -/
-theorem spoly_chain' (f g h : MvPolynomial σ K)
-    (middle : m.degree h ≤ m.degree f ⊔ m.degree g) :
-    C (m.leadingCoeff h) * m.sPolynomial f g =
-      monomial ((m.degree f ⊔ m.degree g) - (m.degree f ⊔ m.degree h)) (m.leadingCoeff g) *
-        m.sPolynomial f h +
-      monomial ((m.degree f ⊔ m.degree g) - (m.degree h ⊔ m.degree g)) (m.leadingCoeff f) *
-        m.sPolynomial h g := by
-  have left : m.degree f ⊔ m.degree h ≤ m.degree f ⊔ m.degree g :=
-    sup_le le_sup_left middle
-  have right : m.degree h ⊔ m.degree g ≤ m.degree f ⊔ m.degree g :=
-    sup_le middle le_sup_right
-  simp only [MonomialOrder.sPolynomial_def, mul_sub, ← mul_assoc,
-    monomial_mul_monomial, C_mul_monomial,
-    tsub_add_tsub_cancel left le_sup_left, tsub_add_tsub_cancel left le_sup_right,
-    tsub_add_tsub_cancel right le_sup_left, tsub_add_tsub_cancel right le_sup_right]
-  ring_nf
-
 /-- **Buchberger's chain criterion** for strict representations: a middle
 polynomial whose leading monomial divides the pair LCM transfers strict
 representations of its two pairs to the original pair. Equal LCMs are allowed. -/
@@ -141,7 +123,7 @@ theorem RepBelow.coprime {G : Set (MvPolynomial σ K)} {f g : MvPolynomial σ K}
   classical
   by_cases fg : f = g
   · subst fg
-    rw [show m.sPolynomial f f = 0 by simp [MonomialOrder.sPolynomial]]
+    rw [m.sPolynomial_self]
     exact RepBelow.zero _
   have lcm : m.degree f ⊔ m.degree g = m.degree f + m.degree g := by
     ext x

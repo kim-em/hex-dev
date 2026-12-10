@@ -4,6 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Junyu Guo, Hao Shen, Kim Morrison
 -/
 
+/-
+Copyright (c) 2025 Junyu Guo and Hao Shen. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Junyu Guo, Hao Shen
+-/
+
 module
 
 public import HexGroebnerTheory.Standard
@@ -26,7 +32,7 @@ open MvPolynomial MonomialOrder MonomialOrder.IsRemainder MonomialOrder.IsGroebn
 variable {σ : Type*} {k : Type*} [Field k] {m : MonomialOrder σ}
 
 /-- **Buchberger's criterion** with strict LCM bounds (upstream predicate form). -/
-theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
+private theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
     (hsPoly : ∀ g₁ ∈ G, ∀ g₂ ∈ G,
       RepBelow m G (lcmSyn m g₁ g₂) (m.sPolynomial g₁ g₂)) :
     m.IsGroebnerBasis G (Ideal.span G) := by
@@ -90,7 +96,7 @@ theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
   let q (g₁ g₂ : G'.filter degFgEqA) := (hsPoly g₁ g₂).choose
   have hq (g₁ g₂ : G'.filter degFgEqA) := (hsPoly g₁ g₂).choose_spec
   simp_rw [show _ = q _ _ by unfold q; rfl] at hq
-  clear_value q -- clear its value to ensure we will not use it (optional)
+  clear_value q
   have h_q_support_subset_G (g₁ g₂) := (hq g₁ g₂).1
   have hbound (g₁ g₂) := (hq g₁ g₂).2.2
   replace hq (g₁ g₂ : G'.filter degFgEqA) := (hq g₁ g₂).2.1
@@ -108,7 +114,7 @@ theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
           apply Set.subset_union_of_subset_right
           exact Set.subset_iUnion₂_of_subset g₁ g₂ subset_rfl)]
   simp_rw [hq _ _] at h_sum_sPoly
-  clear hsPoly -- clear the infoview (optional)
+  clear hsPoly
   let c' g₁ g₂ := c g₁ g₂ • (m.leadingCoeff (f g₁) * m.leadingCoeff (f g₂))
   simp_rw [Finset.mul_sum, ← mul_assoc, Finset.smul_sum,
     ← smul_mul_assoc, smul_monomial, Finset.sum_comm (t:=G''), ← Finset.sum_mul,
@@ -123,15 +129,14 @@ theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
     intro h g
     rw [mul_comm]
     exact le_trans (Finset.le_sup (f := fun g ↦ m.toSyn <| m.degree <| ?f' g * g) g) le_sup_right
-  clear hp h_sum_sPoly -- remove them since they're long and will not be used anymore
+  clear hp h_sum_sPoly
   simp? [ha, Finset.sup_lt_iff h_a_gt_zero, add_mul] says
     simp only [Finset.univ_eq_attach, add_mul, sup_lt_iff, ha, Finset.sup_lt_iff h_a_gt_zero,
       true_and]
   intro g hg'
   apply lt_of_le_of_lt degree_add_le
   apply max_lt
-  · 
-    simp_rw [Finset.sum_mul]
+  · simp_rw [Finset.sum_mul]
     refine lt_of_le_of_lt m.degree_sum_le <| (Finset.sup_lt_iff h_a_gt_zero).mpr ?_
     simp? [-Finset.mem_filter, -Subtype.forall] says simp only [Finset.mem_attach, forall_const]
     intro g₁
@@ -154,8 +159,7 @@ theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
         ne_zero_of_degree_ne_zero <| m.toSyn.map_ne_zero_iff.mp <| hfgg₁ ▸ h_a_gt_zero.ne']
     · simp [m.degree_mul' <|
         ne_zero_of_degree_ne_zero <| m.toSyn.map_ne_zero_iff.mp <| hfgg₂ ▸ h_a_gt_zero.ne']
-  · 
-    wlog h : degFgEqA g
+  · wlog h : degFgEqA g
     · by_cases hg'G' : g ∈ G'
       · simp [h, lt', lt_of_le_of_ne (mul_comm (f g) g ▸ h_deg_le g hg'G') h]
       · simp [hg'G', h_a_gt_zero, lt', hf₀support]
