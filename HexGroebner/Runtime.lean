@@ -105,8 +105,10 @@ structure Limits where
   densePivots : Bool := false
   /-- Optional private packed F2 pivots in bounded untraced matrix frames. -/
   binaryPivots : Bool := false
-  /-- Optional exact delayed reduction for untraced prime-field matrices. -/
-  delayedReduction : Bool := false
+  /-- Exact delayed reduction for untraced prime-field matrices. Traced and
+  certificate-producing matrices keep the immediate route; both produce the
+  same rows and counters. -/
+  delayedReduction : Bool := true
   /-- Use bounded packed monomial preparation and exact collision comparison. -/
   nativeMonomials : Bool := true
   /-- Enable minimal-LCM installation and proper-LCM chain pruning. -/

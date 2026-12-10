@@ -312,9 +312,12 @@ requested preparation uses its bounded native provider. The polynomial
 certificate producer does not enable that low-level policy.
 This option does not establish a full-system speedup or the performance milestone.
 
-`Limits.delayedReduction` optionally uses exact UInt64 accumulators for untraced
-matrices over primes `3 ≤ p < 2^31`. It defaults to `false`; the deterministic
-driver accepts `--delayed-reduction true|false` and records the requested policy.
+`Limits.delayedReduction` uses exact UInt64 accumulators for untraced
+matrices over primes `3 ≤ p < 2^31`. It defaults to `true` for candidate
+production; traced and certificate-producing matrices keep immediate reduction.
+The deterministic driver accepts `--delayed-reduction true|false` and records
+the requested policy. The [default-policy measurements](../reports/bench-results/hexgroebner-delayed-default.md)
+compare both settings on medium development systems.
 Each leading column is visited once, so each accumulator cell receives at most
 `columns` products bounded by `(p-1)^2` for primes below `2^16`. Wider primes
 keep each cell below `p^2`; a product and cell sum is below `2*p^2 < 2^63`,
