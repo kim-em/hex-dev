@@ -63,6 +63,26 @@ fi
 "$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/pair_install_selftest.c -o "$row_probe_dir/install"
 "$row_probe_dir/install"
 
+# Multithreaded matrix frames against the sequential frame, linked to the Lean
+# runtime. HEX_GROEBNER_TSAN=1 adds a ThreadSanitizer build.
+lean_prefix="$(lean --print-prefix)"
+parallel_variants=(native scalar)
+if [ "${HEX_GROEBNER_TSAN:-0}" = 1 ]; then parallel_variants+=(tsan); fi
+for variant in "${parallel_variants[@]}"; do
+  parallel_flags=(-O2 -std=c11 -Wall -Wextra -Werror -I"$lean_prefix/include")
+  if [ "$variant" = scalar ]; then
+    parallel_flags+=(-DHEX_GROEBNER_NO_AVX2)
+  fi
+  if [ "$variant" = tsan ]; then
+    parallel_flags+=(-fsanitize=thread -fno-omit-frame-pointer)
+  elif [ "${HEX_GROEBNER_SANITIZE:-0}" = 1 ]; then
+    parallel_flags+=(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+  fi
+  "$row_probe_cc" "${parallel_flags[@]}" HexGroebner/ffi/matrix_parallel_selftest.c \
+    -o "$row_probe_dir/parallel-$variant" -L"$lean_prefix/lib/lean" -lleanshared \
+    -Wl,-rpath,"$lean_prefix/lib/lean" -lpthread
+  ASAN_OPTIONS=detect_leaks=0 TSAN_OPTIONS=halt_on_error=1 "$row_probe_dir/parallel-$variant"
+done
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then
   for matrix_profile in forced packed; do

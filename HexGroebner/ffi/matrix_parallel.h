@@ -47,6 +47,12 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 
+#ifndef HEX_GROEBNER_PARALLEL_STARTED
+#define HEX_GROEBNER_PARALLEL_STARTED() ((void)0)
+#endif
+#ifndef HEX_GROEBNER_PARALLEL_RESTART
+#define HEX_GROEBNER_PARALLEL_RESTART() ((void)0)
+#endif
 #ifndef HEX_GROEBNER_PARALLEL_MIN_TARGETS
 #define HEX_GROEBNER_PARALLEL_MIN_TARGETS 8
 #endif
@@ -213,6 +219,7 @@ static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg tar
         if(pthread_create(&f->workers[k].thread,NULL,parallel_main,&f->workers[k])) break;
         f->workers[k].started=1;
     }
+    HEX_GROEBNER_PARALLEL_STARTED();
     return 1;
 fail:
     parallel_stop(f,c);return 0;

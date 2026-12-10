@@ -599,7 +599,8 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
 }
 
 /* ABI: PrimeField is its unboxed uint64 modulus (prime 2 <= p < 2^31).
-   All five object arguments are borrowed: MatrixLimits has seven Nat fields and dense/binary/delayed Bool bytes,
+   All five object arguments are borrowed: MatrixLimits has seven Nat fields, dense/binary/delayed Bool bytes
+   and a threads byte (see matrix_parallel.h; it never changes the result),
    columns is Nat, rows are Lean Arrays of SparseRow(two ByteArrays), sugars is
    Array Nat. independent is uint8 Bool. Limits above Nat's scalar range saturate
    above every possible accepted total; sugars must be scalar Nats.
@@ -810,7 +811,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         /* A failed parallel target restarts sequentially from these counters. */
         uint64_t before[8];memcpy(before,c.stats,sizeof(before));
     retry:;
-#define TARGET_FAIL() do { if(concurrent) { parallel_stop(&parallel,&c);concurrent=0; \
+#define TARGET_FAIL() do { if(concurrent) { HEX_GROEBNER_PARALLEL_RESTART(); \
+        parallel_stop(&parallel,&c);concurrent=0; \
         memcpy(c.stats,before,sizeof(before)); \
         memset(lean_sarray_cptr(c.dense),0,lean_sarray_size(c.dense));goto retry; } goto defer; } while(0)
 #else
