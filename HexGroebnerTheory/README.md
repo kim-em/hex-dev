@@ -101,9 +101,20 @@ S-pair witnesses currently use explicit cofactor arrays; compression and
 efficient shared S-pair derivations remain required. The executable F4
 candidate API remains unchecked.
 
-The producer's pair-coverage proof also requires Buchberger's strict-LCM
-standard-representation criterion and closure under the installation measure
-(LCM, maximum basis index, representative priority). `buchberger_iff` instead
-states the full zero-remainder criterion, bounded by the S-polynomial degree.
-`spoly_chain` and `lcm_lt` provide the exact chain identity and proper-divisor
-comparison; they do not by themselves complete the producer invariant.
+`Standard` defines `RepBelow G d f`: `f` is a combination of `G` whose
+products all lie strictly below `d`. Such representations are closed under the
+nonmonic chain identity `spoly_chain'` (`RepBelow.chain`, Buchberger's chain
+criterion, equal LCMs allowed) and exist for coprime leading monomials
+(`RepBelow.coprime`, the product criterion). `Criterion` proves
+`groebner_iff_repBelow`: a family is a Gröbner basis of its span exactly when
+every S-polynomial has a representation strictly below its pair LCM. Its
+sufficiency proof adapts the upstream Buchberger proof, changing only the final
+degree estimate. `Coverage` proves `groebner_of_cover`: if every pair of an
+indexed nonzero basis either has such a representation or cites a middle member
+whose leading monomial divides the pair LCM and whose two pairs are smaller in a
+well-founded measure, the basis is Gröbner. Reduced and product pairs are
+covered directly; chain-criterion and Gebauer–Möller omissions cite a middle
+member under the lexicographic measure (LCM, maximum basis index, retirement
+depth). `spoly_chain` and `lcm_lt` remain the monic identity and proper-divisor
+comparison. The executable producer invariant that discharges the coverage
+hypothesis for `PairQueue` remains outstanding.

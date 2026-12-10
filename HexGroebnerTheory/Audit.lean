@@ -21,6 +21,7 @@ public import HexGroebnerTheory.Membership
 public import HexGroebnerTheory.Member
 public import HexGroebnerTheory.Basis
 public import HexGroebnerTheory.Termination
+public import HexGroebnerTheory.Coverage
 
 /-! The mathematical bridge and independent membership checker use only Lean's
 standard foundational axioms. No native success bit is a proof assumption. -/
@@ -94,3 +95,11 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.grows_wf
 /-- info: 'HexGroebnerTheory.extends_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.extends_wf
+/-- info: 'HexGroebnerTheory.RepBelow.chain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.RepBelow.chain
+/-- info: 'HexGroebnerTheory.RepBelow.coprime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.RepBelow.coprime
+/-- info: 'HexGroebnerTheory.groebner_iff_repBelow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.groebner_iff_repBelow
+/-- info: 'HexGroebnerTheory.groebner_of_cover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.groebner_of_cover
