@@ -125,16 +125,6 @@ def prefixNonMain (i : Fin (n + 1)) (count : Nat)
     decide (∀ j : Fin n, count ≤ j.val →
       Mono.degreeOf (remainingVar i j) m = 0)
 
-private theorem arrayOfFn_getD {R : Type} [Zero R] {size : Nat}
-    (f : Fin size → R) (k : Nat) :
-    (Array.ofFn f).getD k 0 = if h : k < size then f ⟨k, h⟩ else 0 := by
-  rw [Array.getD_eq_getD_getElem?, Array.getElem?_ofFn]
-  by_cases h : k < size
-  · rw [dite_eq_left h, dite_eq_left h]
-    rfl
-  · rw [dite_eq_right h, dite_eq_right h]
-    rfl
-
 private theorem arrayMap_getD {R S : Type} [Zero R] [Zero S]
     (f : R → S) (hzero : f 0 = 0) (a : Array R) (k : Nat) :
     (a.map f).getD k 0 = f (a.getD k 0) := by
@@ -142,24 +132,6 @@ private theorem arrayMap_getD {R S : Type} [Zero R] [Zero S]
   rw [Array.getD_eq_getD_getElem?]
   rw [Array.getElem?_map]
   cases h : a[k]? <;> simp [hzero]
-
-/-- Coefficients of an image are evaluations of recursive coefficients. -/
-theorem imageAt_coeff (i : Fin (n + 1))
-    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
-    (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) (k : Nat) :
-    (imageAt i cmp' a p).coeff k =
-      MvPoly.evalHorner a ((MvPoly.toUnivariate i cmp' p).coeff k) := by
-  unfold imageAt
-  rw [DensePoly.coeff_ofCoeffs]
-  have hzero : MvPoly.evalHorner a (0 : MvPoly n Int cmp') = 0 := by
-    rw [MvPoly.evalHorner_eq, MvPoly.eval_eq]
-    rfl
-  calc
-    _ = MvPoly.evalHorner a
-        ((MvPoly.toUnivariate i cmp' p).toArray.getD k 0) :=
-      arrayMap_getD (fun c => MvPoly.evalHorner a c) hzero _ _
-    _ = _ := congrArg (MvPoly.evalHorner a)
-      (DensePoly.toArray_getD (MvPoly.toUnivariate i cmp' p) k)
 
 private theorem prod_zero (a : Fin n → Int) :
     Mono.prod a (Mono.zero : Mono n) = 1 := by
@@ -173,150 +145,9 @@ private theorem prod_zero (a : Fin n → Int) :
         simp [Mono.zero], Mono.powBySq]
       simpa using ih
 
-/-- A generated dense polynomial with nonzero last coefficient retains the
-full generated size. -/
-private theorem size_ofFn_last {R : Type} [Zero R] [DecidableEq R]
-    {size : Nat} (hsize : 0 < size) (f : Fin size → R)
-    (hlast : f ⟨size - 1, by omega⟩ ≠ Zero.zero) :
-    (DensePoly.ofCoeffs (Array.ofFn f)).size = size := by
-  let p := DensePoly.ofCoeffs (Array.ofFn f)
-  change p.size = size
-  have hindex : size - 1 < size := by omega
-  have hcoeff : p.coeff (size - 1) = f ⟨size - 1, hindex⟩ := by
-    unfold p
-    rw [DensePoly.coeff_ofCoeffs]
-    exact (arrayOfFn_getD f (size - 1)).trans (by
-      rw [dite_eq_left hindex])
-  have hupper : p.size ≤ size := by
-    exact Nat.le_trans (DensePoly.size_ofCoeffs_le _) (by simp)
-  have hlower : size ≤ p.size := by
-    by_cases h : size ≤ p.size
-    · exact h
-    · exfalso
-      have hle : p.size ≤ size - 1 := by omega
-      have hzero := DensePoly.coeff_eq_zero_of_size_le p hle
-      apply hlast
-      exact hcoeff.symm.trans hzero
-  exact Nat.le_antisymm hupper hlower
-
-/-- A nonzero last generated coefficient survives dense normalization as the
-leading coefficient. -/
-private theorem leadingCoeff_ofFn_last {R : Type} [Zero R] [DecidableEq R]
-    {size : Nat} (hsize : 0 < size) (f : Fin size → R)
-    (hlast : f ⟨size - 1, by omega⟩ ≠ Zero.zero) :
-    (DensePoly.ofCoeffs (Array.ofFn f)).leadingCoeff =
-      f ⟨size - 1, by omega⟩ := by
-  let p := DensePoly.ofCoeffs (Array.ofFn f)
-  have hpSize : p.size = size := size_ofFn_last hsize f hlast
-  have hindex : size - 1 < size := by omega
-  have hcoeff : p.coeff (size - 1) = f ⟨size - 1, hindex⟩ := by
-    unfold p
-    rw [DensePoly.coeff_ofCoeffs]
-    exact (arrayOfFn_getD f (size - 1)).trans (by
-      rw [dite_eq_left hindex])
-  change p.leadingCoeff = f ⟨size - 1, by omega⟩
-  rw [DensePoly.leadingCoeff_eq_coeff_last p (by omega), hpSize, hcoeff]
-
-/-- Reassembly preserves the degree in the reinserted variable. -/
-theorem degreeOf_ofUnivariate (i : Fin (n + 1))
-    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
-    (q : DensePoly (MvPoly n Int cmp')) :
-    MvPoly.degreeOf i (MvPoly.ofUnivariate (cmp := cmp) i cmp' q) =
-      q.natDegree := by
-  let p := MvPoly.ofUnivariate (cmp := cmp) i cmp' q
-  by_cases hqzero : q.size = 0
-  · have hq : q = 0 := (DensePoly.size_eq_zero_iff q).mp hqzero
-    subst q
-    simp [MvPoly.ofUnivariate]
-  · have hqpos : 0 < q.size := Nat.pos_of_ne_zero hqzero
-    have hdegree : q.natDegree = q.size - 1 :=
-      DensePoly.natDegree_eq_size_sub_one q
-    rw [hdegree]
-    apply Nat.le_antisymm
-    · rw [MvPoly.degreeOf_eq]
-      unfold MvPoly.foldTerms
-      rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
-      change p.termsList.foldl
-        (fun d term => max d (Mono.degreeOf i term.1)) 0 ≤ q.size - 1
-      have hterm : ∀ term ∈ p.termsList,
-          Mono.degreeOf i term.1 ≤ q.size - 1 := by
-        intro term hmem
-        have hcoeff := MvPoly.coeff_eq_of_mem_terms p hmem
-        have hnonzero : term.2 ≠ 0 := by
-          intro hzero
-          have hmono : term.1 ∈ p.monomials := by
-            unfold MvPoly.monomials
-            exact List.mem_map.mpr ⟨term, hmem, rfl⟩
-          exact ((MvPoly.mem_monomials_iff term.1 p).mp hmono)
-            (hcoeff.trans hzero)
-        have hview := MvPoly.ofUnivariate_coeff (cmp := cmp) i q
-          (Mono.degreeOf i term.1) (MvPoly.removeVar i term.1)
-        rw [MvPoly.insertVar_removeVar] at hview
-        have hqcoeff : MvPoly.coeff (MvPoly.removeVar i term.1)
-            (q.coeff (Mono.degreeOf i term.1)) ≠ 0 := by
-          intro hzero
-          apply hnonzero
-          rw [← hcoeff, hview, hzero]
-        have hlt : Mono.degreeOf i term.1 < q.size := by
-          by_cases hlt : Mono.degreeOf i term.1 < q.size
-          · exact hlt
-          · have hzero := DensePoly.coeff_eq_zero_of_size_le q
-              (Nat.le_of_not_gt hlt)
-            rw [hzero] at hqcoeff
-            exact False.elim (hqcoeff (MvPoly.coeff_zero _))
-        omega
-      have fold_le : ∀ (terms : List (Mono (n + 1) × Int))
-          (init : Nat), init ≤ q.size - 1 →
-          (∀ term ∈ terms, Mono.degreeOf i term.1 ≤ q.size - 1) →
-          terms.foldl
-            (fun d term => max d (Mono.degreeOf i term.1)) init ≤
-            q.size - 1 := by
-        intro terms init hinit hterms
-        induction terms generalizing init with
-        | nil => exact hinit
-        | cons term terms ih =>
-            simp only [List.foldl_cons]
-            apply ih
-            · exact Nat.max_le.mpr ⟨hinit,
-                hterms term (List.mem_cons_self ..)⟩
-            · intro next hnext
-              exact hterms next (List.mem_cons_of_mem term hnext)
-      exact fold_le p.termsList 0 (by omega) hterm
-    · have htop := DensePoly.coeff_last_ne_zero_of_pos_size q hqpos
-      cases hlead : (q.coeff (q.size - 1)).leadingTerm with
-      | none =>
-          exact False.elim (htop
-            ((MvPoly.leadingTerm_eq_none_iff _).mp hlead))
-      | some term =>
-          rcases term with ⟨m, c⟩
-          have hsome :=
-            ((MvPoly.leadingTerm_eq_some_iff _ m c).mp hlead).1
-          have hm : m ∈ (q.coeff (q.size - 1)).monomials :=
-            (MvPoly.mem_monomials_iff_isSome m _).mpr (by
-              rw [hsome]
-              rfl)
-          have hpcoeff := MvPoly.ofUnivariate_coeff (cmp := cmp) i q
-            (q.size - 1) m
-          have hpmono : MvPoly.insertVar i (q.size - 1) m ∈ p.monomials :=
-            (MvPoly.mem_monomials_iff _ p).mpr (by
-              change MvPoly.coeff (MvPoly.insertVar i (q.size - 1) m) p ≠ 0
-              rw [hpcoeff]
-              exact (MvPoly.mem_monomials_iff m _).mp hm)
-          unfold MvPoly.monomials at hpmono
-          rcases List.mem_map.mp hpmono with ⟨entry, hentry, hfirst⟩
-          have hle := List.le_foldl_max_of_mem p.termsList
-            (fun term => Mono.degreeOf i term.1) (init := 0) hentry
-          rw [hfirst] at hle
-          rw [MvPoly.degreeOf_eq]
-          unfold MvPoly.foldTerms
-          rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
-          unfold p at hle
-          unfold MvPoly.termsList at hle
-          simpa only [MvPoly.degreeOf_insertVar] using hle
-
 /-- A recursive view has no coefficient beyond the selected-variable
 degree. -/
-theorem toUnivariate_size_le_degree (i : Fin (n + 1))
+private theorem toUnivariate_size_le_degree (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (p : MvPoly (n + 1) Int cmp) :
     (MvPoly.toUnivariate i cmp' p).size ≤ MvPoly.degreeOf i p + 1 := by
@@ -329,7 +160,7 @@ theorem toUnivariate_size_le_degree (i : Fin (n + 1))
 
 /-- The recursive coefficient at the selected-variable degree is its
 leading coefficient, including for the zero polynomial. -/
-theorem toUnivariate_coeff_degree (i : Fin (n + 1))
+private theorem toUnivariate_coeff_degree (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (p : MvPoly (n + 1) Int cmp) :
     (MvPoly.toUnivariate i cmp' p).coeff (MvPoly.degreeOf i p) =

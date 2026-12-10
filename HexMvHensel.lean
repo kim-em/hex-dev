@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 
+public import HexMvHensel.Hom
 public import HexMvHensel.Shift
 public import HexMvHensel.Modulus
 public import HexMvHensel.Uni
