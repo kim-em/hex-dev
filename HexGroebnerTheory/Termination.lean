@@ -25,9 +25,9 @@ that no member of `S` divides. A batch of insertions is one step. -/
 @[expose] def Grows (T S : Set (σ →₀ ℕ)) : Prop :=
   S ⊆ T ∧ ∃ a ∈ T, ∀ b ∈ S, ¬ b ≤ a
 
-/-- Leading-monomial growth terminates: there is no infinite sequence of sets
-each containing an exponent vector outside the monomial ideal of the previous
-one. The proof is Dickson's lemma. -/
+/-- Leading-monomial growth terminates: there is no infinite increasing
+sequence of sets each containing an exponent vector outside the monomial ideal
+of the previous one. The proof is Dickson's lemma. -/
 theorem grows_wf [Finite σ] : WellFounded (Grows (σ := σ)) := by
   rw [wellFounded_iff_isEmpty_descending_chain]
   refine ⟨fun ⟨S, hS⟩ => ?_⟩
