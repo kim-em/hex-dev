@@ -144,7 +144,7 @@ private theorem arrayMap_getD {R S : Type} [Zero R] [Zero S]
   cases h : a[k]? <;> simp [hzero]
 
 /-- Coefficients of an image are evaluations of recursive coefficients. -/
-private theorem imageAt_coeff (i : Fin (n + 1))
+theorem imageAt_coeff (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) (k : Nat) :
     (imageAt i cmp' a p).coeff k =
@@ -218,7 +218,7 @@ private theorem leadingCoeff_ofFn_last {R : Type} [Zero R] [DecidableEq R]
   rw [DensePoly.leadingCoeff_eq_coeff_last p (by omega), hpSize, hcoeff]
 
 /-- Reassembly preserves the degree in the reinserted variable. -/
-private theorem degreeOf_ofUnivariate (i : Fin (n + 1))
+theorem degreeOf_ofUnivariate (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (q : DensePoly (MvPoly n Int cmp')) :
     MvPoly.degreeOf i (MvPoly.ofUnivariate (cmp := cmp) i cmp' q) =
@@ -316,7 +316,7 @@ private theorem degreeOf_ofUnivariate (i : Fin (n + 1))
 
 /-- A recursive view has no coefficient beyond the selected-variable
 degree. -/
-private theorem toUnivariate_size_le_degree (i : Fin (n + 1))
+theorem toUnivariate_size_le_degree (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (p : MvPoly (n + 1) Int cmp) :
     (MvPoly.toUnivariate i cmp' p).size ≤ MvPoly.degreeOf i p + 1 := by
@@ -329,7 +329,7 @@ private theorem toUnivariate_size_le_degree (i : Fin (n + 1))
 
 /-- The recursive coefficient at the selected-variable degree is its
 leading coefficient, including for the zero polynomial. -/
-private theorem toUnivariate_coeff_degree (i : Fin (n + 1))
+theorem toUnivariate_coeff_degree (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (p : MvPoly (n + 1) Int cmp) :
     (MvPoly.toUnivariate i cmp' p).coeff (MvPoly.degreeOf i p) =
