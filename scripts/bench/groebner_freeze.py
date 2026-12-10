@@ -53,7 +53,11 @@ def msolve_build(source: Path, require_clean: bool = True) -> dict:
         if recorded.returncode == 0 and "String dump" in recorded.stdout:
             commands = recorded.stdout
     if "-march=native" in (source / "src/neogb/Makefile").read_text():
-        if commands is None or "-march=native" not in commands.split():
+        # Clang records -march=native verbatim; GCC records the resolved CPU (e.g. -march=znver4).
+        tuned = commands is not None and any(
+            word == "-march=native" or (word.startswith("-march=") and not word.startswith("-march=x86-64"))
+            for word in commands.split())
+        if not tuned:
             raise ValueError("requested native CPU tuning is absent from recorded engine commands")
     return {
         "commit": git("rev-parse", "HEAD").decode().strip(),

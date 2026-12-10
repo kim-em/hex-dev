@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Retain matched development sweeps of the standalone unchecked F4 driver.
 
-Supply a frozen binary/source manifest and suite JSON. Inputs are sibling files
-named <case>.json and <case>.ms. Each campaign uses adjacent AB then BA, one
-leased CPU on the Linux shared host and identical GNU-time wrappers. Complete outputs are independently
+Supply a frozen binary/source manifest and suite JSON. Legacy suites keep inputs
+as sibling files <case>.json and <case>.ms; fixed-corpus suites (the output of
+groebner_corpus.py) name each case's JSON input and are filtered with --split
+and --cases. With --comparator, arm B is msolve, Groebner.jl, Giac or Singular
+(see groebner_comparators.py), reading inputs rendered from the same JSON and
+returning complete reduced grevlex bases. Each campaign uses adjacent AB then
+BA, leased CPUs on the Linux shared host and identical GNU-time wrappers.
+--threads 1 (default) is the single-thread route; larger counts are a separate
+parallel mode in which Hex still runs its single algorithm thread. Complete outputs are independently
 parsed. Partial campaigns, failures and mismatches are retained and cannot
 establish coverage or leadership. Certificate generation/checking is excluded.
 """
@@ -18,6 +24,7 @@ from scripts.oracle.groebner_singular import polynomial, canonical, expression
 from scripts.bench.groebner_measure import FAMILY
 from scripts.bench.groebner_freeze import msolve_build
 from scripts.bench.sweep_freshness import fingerprint, index_listing
+from scripts.bench import groebner_comparators as comparators
 
 
 def read_rss(path):
@@ -84,6 +91,21 @@ def main():
     parser.add_argument("--msolve", type=Path)
     parser.add_argument("--msolve-source", type=Path)
     parser.add_argument("--msolve-mode", type=int, choices=[2, 42], default=2)
+    parser.add_argument("--comparator", choices=comparators.NAMES,
+                        help="external comparator for arm B; --msolve implies msolve")
+    parser.add_argument("--comparator-binary", type=Path,
+                        help="comparator executable (msolve: the source tree's .libs/msolve)")
+    parser.add_argument("--julia-project", type=Path)
+    parser.add_argument("--julia-depot", type=Path)
+    parser.add_argument("--julia-sysimage", type=Path, help="optional Groebner.jl PackageCompiler sysimage")
+    parser.add_argument("--groebnerjl-linalg", choices=["deterministic", "randomized", "las_vegas"],
+                        default="deterministic")
+    parser.add_argument("--singular-algorithm", choices=comparators.SINGULAR_ALGORITHMS, default="slimgb")
+    parser.add_argument("--threads", type=int, default=1,
+                        help="comparator algorithm threads and leased CPUs; Hex uses one thread")
+    parser.add_argument("--split", help="fixed-corpus split to measure (default primary)")
+    parser.add_argument("--cases", action="append", default=[],
+                        help="comma-separated case names to measure (repeatable); default all")
     parser.add_argument("--time", default=shutil.which("time"))
     args = parser.parse_args()
     if not 0 <= args.seed < 2**64 or not 1 <= args.block_rows <= 4096 or args.zero_tests < 1 or args.min_targets < 0 or (args.baseline_min_targets is not None and args.baseline_min_targets < 0):
@@ -102,8 +124,20 @@ def main():
     def sampled_arm(arm):
         return args.sampled and not (args.baseline and arm == "A" and not args.baseline_sampled)
 
-    if sum(map(bool, [args.reference, args.baseline, args.msolve])) != 1:
-        parser.error("select exactly one of --reference, --baseline or --msolve")
+    comparator = "msolve" if args.msolve else args.comparator
+    if args.msolve and args.comparator not in (None, "msolve"):
+        parser.error("--msolve conflicts with another --comparator")
+    if args.msolve and args.comparator_binary:
+        parser.error("give the msolve executable once")
+    comparator_binary = args.msolve or args.comparator_binary
+    if comparator and not comparator_binary:
+        parser.error("--comparator requires --comparator-binary")
+    if comparator == "groebnerjl" and not (args.julia_project and args.julia_depot):
+        parser.error("Groebner.jl requires --julia-project and --julia-depot")
+    if args.threads < 1 or (args.threads > 1 and comparator not in comparators.PARALLEL):
+        parser.error("parallel mode requires a comparator with a parallel route")
+    if sum(map(bool, [args.reference, args.baseline, comparator])) != 1:
+        parser.error("select exactly one of --reference, --baseline or --comparator/--msolve")
     if bool(args.baseline) != bool(args.baseline_manifest):
         parser.error("--baseline and --baseline-manifest are required together")
     if args.baseline_scheduling and not args.baseline:
@@ -120,7 +154,7 @@ def main():
         parser.error("binary pivot controls require the deterministic driver")
     if args.sampled and (args.hex_dense_pivots is not None or args.baseline_dense_pivots is not None):
         parser.error("dense pivot controls require the deterministic driver")
-    if args.msolve and not args.msolve_source:
+    if comparator == "msolve" and not args.msolve_source:
         parser.error("--msolve requires --msolve-source for provenance")
     if not args.time:
         parser.error("GNU time is required for child peak RSS")
@@ -130,9 +164,31 @@ def main():
     manifest = json.loads(args.manifest.read_text())
     root = args.suite.resolve().parent
     plan = json.loads(args.suite.read_text())
+    corpus = all("input" in case for case in plan["cases"])
+    if corpus:
+        split = args.split or "primary"
+        plan["cases"] = [case for case in plan["cases"] if case["split"] == split]
+    elif args.split:
+        parser.error("--split requires a fixed-corpus suite")
+    selected = [name for group in args.cases for name in group.split(",") if name]
+    if selected:
+        known = {case["name"] for case in plan["cases"]}
+        if not set(selected) <= known:
+            parser.error("unknown cases: " + ", ".join(sorted(set(selected) - known)))
+        plan["cases"] = [case for case in plan["cases"] if case["name"] in selected]
+    if not plan["cases"]:
+        parser.error("no cases selected")
+    timeout_seconds = plan["protocol"].get("timeout_seconds",
+                                           plan["protocol"].get("wall_seconds_per_process"))
+    comparator_options = {"msolve_mode": args.msolve_mode,
+                          "julia_project": args.julia_project.resolve() if args.julia_project else None,
+                          "julia_depot": args.julia_depot.resolve() if args.julia_depot else None,
+                          "julia_sysimage": args.julia_sysimage.resolve() if args.julia_sysimage else None,
+                          "groebnerjl_linalg": args.groebnerjl_linalg,
+                          "singular_algorithm": args.singular_algorithm}
     if not 0 <= args.start_index <= 4*len(plan["cases"]):
         parser.error("start index exceeds the fixed two-block process schedule")
-    mode = args.msolve_mode if args.msolve else None
+    mode = args.msolve_mode if comparator == "msolve" else None
     out = args.output.resolve()
     out.mkdir(exist_ok=False)
 
@@ -158,8 +214,24 @@ def main():
         return fingerprint(listing)
 
     check_sources()
-    cpu, lease = cpu_lease()
-    os.sched_setaffinity(0, {cpu})
+    leases = []
+    try:
+        for _ in range(args.threads):
+            leases.append(cpu_lease())
+    except RuntimeError:
+        for _, held in leases:
+            held.close()
+        raise
+    cpus = sorted(c for c, _ in leases)
+    cpu = cpus[0] if args.threads == 1 else cpus
+
+    class Leases:
+        def close(self):
+            for _, held in leases:
+                held.close()
+
+    lease = Leases()
+    os.sched_setaffinity(0, set(cpus))
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     if sha(args.hex.resolve()) != manifest["binary_sha256"][candidate_key]:
         parser.error("Hex binary differs from frozen manifest")
@@ -180,13 +252,27 @@ def main():
     inputs = out / "inputs"
     inputs.mkdir()
     shutil.copy2(args.suite, inputs / args.suite.name)
+    if corpus:
+        (inputs / "selected-cases.json").write_text(
+            json.dumps([c["name"] for c in plan["cases"]], indent=2) + "\n")
     for case in plan["cases"]:
-        for extension in [".json", ".ms"]:
-            shutil.copy2(
-                root / (case["name"] + extension), inputs / (case["name"] + extension)
-            )
+        if corpus:
+            source = root / case["input"]
+            assert sha(source) == case["input_sha256"], "corpus input differs from its suite hash"
+            shutil.copy2(source, inputs / (case["name"] + ".json"))
+        else:
+            for extension in [".json"] + ([".ms"] if comparator in (None, "msolve") else []):
+                shutil.copy2(
+                    root / (case["name"] + extension), inputs / (case["name"] + extension)
+                )
+        if comparator and (corpus or comparator != "msolve"):
+            payload = json.loads((inputs / (case["name"] + ".json")).read_text())
+            assert (payload["p"], payload["variables"], payload["order"]) == (
+                case["p"], case["variables"], "grevlex"), "comparator input metadata differs"
+            (inputs / (case["name"] + comparators.EXTENSION[comparator])).write_text(
+                comparators.render(comparator, payload, args.threads, comparator_options))
     root = inputs
-    if mode:
+    if mode and not corpus:
         for case in plan["cases"]:
             payload = json.loads((root / (case["name"] + ".json")).read_text())
             assert payload["order"] == "grevlex", "msolve mode requires grevlex"
@@ -230,31 +316,33 @@ def main():
             "invalid explicit Hex resource limits"
         cliargs = [part for key, value in specified.items() for part in ["--" + key, str(value)]]
     binaries = {
-        "A": (args.hex if mode else args.baseline or args.reference).resolve(),
-        "B": (args.msolve if mode else args.hex).resolve(),
+        "A": (args.hex if comparator else args.baseline or args.reference).resolve(),
+        "B": (comparator_binary if comparator else args.hex).resolve(),
     }
     environments = {arm: dict(env) for arm in ["A", "B"]}
+    if comparator:
+        environments["B"] = comparators.environment(comparator, env, args.threads, comparator_options)
     scheduling = {
         "A": args.hex_scheduling
-        if mode
+        if comparator
         else args.baseline_scheduling
         if args.baseline
         else args.hex_scheduling,
-        "B": None if mode else args.hex_scheduling,
+        "B": None if comparator else args.hex_scheduling,
     }
     dense_pivots = {
-        "A": args.hex_dense_pivots if mode or not args.baseline else args.baseline_dense_pivots,
-        "B": None if mode else args.hex_dense_pivots,
+        "A": args.hex_dense_pivots if comparator or not args.baseline else args.baseline_dense_pivots,
+        "B": None if comparator else args.hex_dense_pivots,
     }
     delayed_reduction = {
-        "A": args.hex_delayed_reduction if mode or not args.baseline else args.baseline_delayed_reduction,
-        "B": None if mode else args.hex_delayed_reduction,
+        "A": args.hex_delayed_reduction if comparator or not args.baseline else args.baseline_delayed_reduction,
+        "B": None if comparator else args.hex_delayed_reduction,
     }
     binary_pivots = {
-        "A": args.hex_binary_pivots if mode or not args.baseline else args.baseline_binary_pivots,
-        "B": None if mode else args.hex_binary_pivots,
+        "A": args.hex_binary_pivots if comparator or not args.baseline else args.baseline_binary_pivots,
+        "B": None if comparator else args.hex_binary_pivots,
     }
-    if mode:
+    if comparator == "msolve":
         library_path = str(args.msolve_source.resolve() / "src/neogb/.libs")
         inherited = environments["B"].get("LD_LIBRARY_PATH", "")
         environments["B"]["LD_LIBRARY_PATH"] = library_path + (
@@ -263,7 +351,15 @@ def main():
     m = {
         **manifest,
         "cpu": cpu,
-        "threads": 1,
+        "threads": args.threads,
+        "hex_threads": 1,
+        "comparator": comparator,
+        "comparator_options": {k: str(v) if isinstance(v, Path) else v
+                               for k, v in comparator_options.items()} if comparator else None,
+        "comparator_provenance": comparators.provenance(comparator, comparator_binary, comparator_options)
+        if comparator and comparator != "msolve" else None,
+        "selected_cases": [c["name"] for c in plan["cases"]],
+        "corpus_split": (args.split or "primary") if corpus else None,
         "requested_scheduling": scheduling,
         "requested_dense_pivots": dense_pivots,
         "requested_binary_pivots": binary_pivots,
@@ -271,6 +367,7 @@ def main():
         "host": os.uname().nodename,
         "load_start": os.getloadavg(),
         "suite_sha256": sha(args.suite),
+        "timeout_seconds": timeout_seconds,
         "schedule": "two fixed blocks, adjacent AB then BA per input; retain all completed samples",
         "start_index": args.start_index,
         "expected_schedule_size": 4*len(plan["cases"]),
@@ -295,12 +392,14 @@ def main():
         "protocol": {
             **plan["protocol"],
             "A": "Hex unchecked candidate"
-            if mode
+            if comparator
             else "previous unchecked candidate driver"
             if args.baseline
             else "identical driver, full initialization",
-            "B": f"msolve direct ELF, mode {mode}"
+            "B": f"msolve direct ELF, mode {mode}, {args.threads} thread(s)"
             if mode
+            else f"{comparator}, {args.threads} thread(s)"
+            if comparator
             else "new unchecked candidate driver"
             if args.baseline
             else "identical driver, minimal initialization",
@@ -314,6 +413,8 @@ def main():
                 "scripts/oracle/groebner_singular.py",
                 "scripts/oracle/common.py",
                 "scripts/bench/sweep_freshness.py",
+                "scripts/bench/groebner_comparators.py",
+                "scripts/bench/groebner_julia_driver.jl",
             ]
         },
         "child_environment": {
@@ -342,9 +443,19 @@ def main():
         )
     if args.sampled:
         m["contract"] = ("Full unchecked reduced candidates, with explicit sampled F4 using SplitMix64 full-field rejection draws and total-zero stopping, without a probability bound. The --baseline arm uses the recorded deterministic or sampled producer; --reference compares two initializers of the same sampled driver; an msolve arm retains its recorded mode. Random-state and sampling metadata are checked against each producer's controls. Complete mathematical bases and common field/order/batch metadata must agree outside timing. Candidate timing includes canonicalization, F4 and interreduction. Process timing also includes initialization, parsing, full output and identical GNU-time wrappers. Certificate generation, independent certification and kernel checking are excluded; no checked-computation speedup is claimed. One algorithm thread, matched resource caps, adjacent AB then BA, all completed samples retained.")
+    if comparator and comparator != "msolve":
+        m["contract"] = (
+            f"Full unchecked Hex reduced candidates against {comparator}'s complete reduced grevlex basis "
+            "over the same prime field and variable precedence, rendered from the same JSON input. "
+            "Whole-process wall time includes launch, startup, parse, computation and full output under "
+            "identical GNU-time wrappers. Comparator outputs are scaled to monic form before comparison "
+            "(count retained). Groebner.jl additionally reports an in-process call time after a same-field "
+            "warm-up (comparator_nanos), compared separately with Hex candidateNanos. "
+            f"Comparator threads {args.threads}; Hex runs one algorithm thread. Matched resource caps, "
+            "adjacent AB then BA, every completed sample retained. No certificate generation or kernel checking.")
     if mode:
         ms = args.msolve_source.resolve()
-        assert args.msolve.resolve() == (ms / ".libs/msolve").resolve(), (
+        assert comparator_binary.resolve() == (ms / ".libs/msolve").resolve(), (
             "execute the recorded source tree's .libs/msolve ELF directly"
         )
         m["msolve_build"] = msolve_build(ms)
@@ -366,8 +477,18 @@ def main():
             },
         )
     libc = ctypes.CDLL(None, use_errno=True)
-    libc.pidfd_open.argtypes = [ctypes.c_int, ctypes.c_uint]
-    libc.pidfd_open.restype = ctypes.c_int
+    try:
+        libc.pidfd_open.argtypes = [ctypes.c_int, ctypes.c_uint]
+        libc.pidfd_open.restype = ctypes.c_int
+    except AttributeError:
+        # glibc before 2.36 lacks the wrapper; Python's os.pidfd_open uses the syscall.
+        def raw_pidfd_open(pid, flags):
+            try:
+                return os.pidfd_open(pid, flags)
+            except OSError as error:
+                ctypes.set_errno(error.errno)
+                return -1
+        libc = type("Libc", (), {"pidfd_open": staticmethod(raw_pidfd_open)})()
 
     def limits():
         os.setsid()
@@ -394,22 +515,11 @@ def main():
                     rss = out / (prefix + ".rss")
                     basisfile = out / (prefix + ".basis")
                     program = (
-                        [
-                            str(binaries[arm]),
-                            "-g",
-                            "2",
-                            "-t",
-                            "1",
-                            "-l",
-                            str(mode),
-                            "-v",
-                            "2",
-                            "-f",
-                            str(root / (case["name"] + ".ms")),
-                            "-o",
-                            str(basisfile),
-                        ]
-                        if mode and arm == "B"
+                        comparators.command(
+                            comparator, binaries[arm],
+                            root / (case["name"] + comparators.EXTENSION[comparator]),
+                            basisfile, args.threads, comparator_options)
+                        if comparator and arm == "B"
                         else [
                             str(binaries[arm]),
                             *cliargs,
@@ -439,13 +549,14 @@ def main():
                             stderr=stderr,
                             env=environments[arm],
                             preexec_fn=limits,
+                            cwd=out,  # Giac writes session files into its working directory
                         )
                         fd = libc.pidfd_open(proc.pid, 0)
                         if fd < 0:
                             raise OSError(ctypes.get_errno(), "pidfd_open")
                         try:
                             ready, _, _ = select.select(
-                                [fd], [], [], plan["protocol"]["timeout_seconds"]
+                                [fd], [], [], timeout_seconds
                             )
                             if not ready:
                                 timeout = True
@@ -475,22 +586,10 @@ def main():
                     }
                     if proc.returncode == 0:
                         try:
-                            if mode and arm == "B":
-                                data = "".join(
-                                    line
-                                    for line in basisfile.read_text().splitlines()
-                                    if not line.startswith("#")
-                                ).strip()
-                                assert data.startswith("[") and data.endswith("]:")
-                                body = data[1:-2].strip()
-                                bases[arm] = (
-                                    sorted(
-                                        polynomial(text, case["variables"], case["p"])
-                                        for text in body.split(",")
-                                    )
-                                    if body
-                                    else []
-                                )
+                            if comparator and arm == "B":
+                                bases[arm], extras = comparators.parse(
+                                    comparator, out / (prefix + ".stdout"), basisfile, case, args.threads)
+                                record.update(extras)
                             else:
                                 payload = json.loads(
                                     (out / (prefix + ".stdout")).read_text()
@@ -571,7 +670,7 @@ def main():
                     pair_records.append(record)
                     print(prefix, record["status"], round(elapsed / 1e6, 2), flush=True)
                 equal = len(bases) == 2 and bases["A"] == bases["B"]
-                if not mode and len(results) == 2:
+                if not comparator and len(results) == 2:
                     if args.sampled and args.baseline and (not args.baseline_sampled or minimum_targets("A") != minimum_targets("B")):
                         common = ["kind","p","variables","order","batchSize"]
                         equal = equal and all(results["A"][key] == results["B"][key] for key in common)
@@ -616,6 +715,8 @@ def main():
             lease.close()
     ratios = []
     families = {}
+    fields = {}
+    inner = {}
     for case in plan["cases"]:
         for block in [0, 1]:
             a, b = [
@@ -629,12 +730,18 @@ def main():
             if a is not None and b is not None and a["status"] == b["status"] == "ok" and a["complete_basis_equal"]:
                 r = (
                     a["wall_nanos"] / b["wall_nanos"]
-                    if mode
+                    if comparator
                     else b["wall_nanos"] / a["wall_nanos"]
                 )
                 ratios.append(r)
                 families.setdefault(case["family"], []).append(r)
+                fields.setdefault(str(case["p"]), []).append(r)
+                if comparator and "comparator_nanos" in b and "statistics" in a:
+                    inner.setdefault(case["family"], []).append(
+                        a["statistics"]["candidate_nanos"] / b["comparator_nanos"])
     g = lambda v: math.exp(sum(map(math.log, v)) / len(v)) if v else None
+    solved = {arm: sorted({s["case"] for s in m["samples"] if s["arm"] == arm and s["status"] == "ok"})
+              for arm in ["A", "B"]}
     summary = {
         "cpu": cpu,
         "samples": len(m["samples"]),
@@ -649,8 +756,8 @@ def main():
         },
         "timeouts": sum(s["status"] == "timeout" for s in m["samples"]),
         "failed_processes": sum(s["status"] != "ok" for s in m["samples"]),
-        "ratio_direction": "Hex/msolve process"
-        if mode
+        "ratio_direction": f"Hex/{comparator} process"
+        if comparator
         else "candidate/baseline process"
         if args.baseline
         else "minimal/full process",
@@ -662,6 +769,15 @@ def main():
         "family_balanced_geomean": g([g(v) for v in families.values()])
         if set(families) == {c["family"] for c in plan["cases"]}
         else None,
+        "per_field": {k: g(v) for k, v in fields.items()},
+        "solved_cases": {arm: len(v) for arm, v in solved.items()},
+        "unsolved_cases": {arm: sorted({c["name"] for c in plan["cases"]} - set(v))
+                           for arm, v in solved.items()},
+        "in_process": {
+            "ratio_direction": "Hex candidateNanos / comparator in-process call after warm-up",
+            "per_family": {k: g(v) for k, v in inner.items()},
+            "family_balanced_geomean": g([g(v) for v in inner.values()]),
+        } if inner else None,
         "peak_rss_kib": {
             arm: max(
                 (

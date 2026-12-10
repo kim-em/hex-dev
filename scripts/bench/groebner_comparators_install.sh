@@ -17,6 +17,8 @@
 #              checked), -O2 -march=native; conda-forge's newest Giac
 #              package (2.1.0.1) is not installable against current NTL.
 #   Singular   conda-forge binary package (generic x86-64 build flags).
+#   mathicgb   not built by default: surveyed, but its CLI returns
+#              non-reduced bases and its F4 reducer needs p < 2^16.
 #   GNU time   conda-forge, for the harness's peak-RSS wrapper.
 #
 # GamBa, Magma and FGb are not installable here: GamBa's partially closed
@@ -25,6 +27,7 @@
 set -euo pipefail
 
 PREFIX=${1:-$HOME/opt/hex-comparators}
+HERE=$(cd "$(dirname "$0")" && pwd)
 MSOLVE_COMMIT=037477e36e264cafb3cc673f8fda7b15fbe2d49c
 GROEBNER_JL_VERSION=0.10.12
 JULIA_VERSION=1.13.5
@@ -84,6 +87,16 @@ if [ ! -f julia-project/Manifest.toml ]; then
     > julia-install.log 2>&1
 fi
 
+# Optional Groebner.jl sysimage: removes package loading and most JIT from
+# the process boundary. Its workload is cyclic-5/6, not corpus inputs.
+if [ ! -f groebner-sysimage.so ]; then
+  mkdir -p julia-tools
+  JULIA_DEPOT_PATH="$PREFIX/julia-depot" "julia-$JULIA_VERSION/bin/julia" --project="$PREFIX/julia-tools" \
+    --startup-file=no -e 'using Pkg; Pkg.add(name="PackageCompiler"); using PackageCompiler;
+      create_sysimage(["Groebner"]; project=ARGS[1], sysimage_path=ARGS[2], precompile_execution_file=ARGS[3])' \
+    "$PREFIX/julia-project" "$PREFIX/groebner-sysimage.so" "$HERE/groebner_julia_precompile.jl" > sysimage.log 2>&1
+fi
+
 # Giac.
 if [ ! -x giac-2.1.0/bin/giac ]; then
   curl -fsSL "https://www-fourier.univ-grenoble-alpes.fr/~parisse/debian/dists/stable/main/source/$GIAC_TARBALL" \
@@ -113,6 +126,7 @@ HEX_CMP_MSOLVE=$PREFIX/msolve/.libs/msolve
 HEX_CMP_JULIA=$PREFIX/julia-$JULIA_VERSION/bin/julia
 HEX_CMP_JULIA_PROJECT=$PREFIX/julia-project
 HEX_CMP_JULIA_DEPOT=$PREFIX/julia-depot
+HEX_CMP_JULIA_SYSIMAGE=$PREFIX/groebner-sysimage.so
 HEX_CMP_GIAC=$PREFIX/giac-2.1.0/bin/giac
 HEX_CMP_SINGULAR=$PREFIX/env/bin/Singular
 HEX_CMP_CCWRAP=$PREFIX/ccwrap
