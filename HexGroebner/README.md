@@ -158,6 +158,38 @@ This example needs the additional basis polynomial `y² - x`; checking only
 ideal-membership identities for the two original generators would miss that
 S-pair obligation. Candidate production alone supplies no Lean ideal theorem.
 
+### Extension-field adapters
+
+An `Adapter` fixes an exact field presentation: characteristic, degree,
+defining polynomial, route and the natural code of every element. Certificates
+store codes, and every checker (`Setting.checkBasis`, `checkDivision`,
+`Setting.checkMember`, `Setting.checkNonmember`) is the prime-field checker
+run over the adapter's code arithmetic; prime contexts are the special case
+`Coefficients.prime p`. `Adapter.gfq` presents a `HexGFqField` quotient field
+`F_p[a]/(f)` by the base-`p` digits of reduced representatives, retaining the
+`hf` positive-degree and irreducibility evidence. `Adapter.gf2n` presents the
+packed single-word field `HexGF2.GF2n` by its bit pattern, with carry-less
+multiplication; `Adapter.binary?` admits raw words only for `0 < n < 64` and a
+modulus passing the checked Rabin test, rejecting constant, oversized and
+reducible moduli. Equal cardinalities do not make presentations
+interchangeable: the defining polynomial is part of the adapter identity.
+
+These fields use the generic route (`Route.extension` or `Route.binary`): a
+certified Buchberger engine with the product and chain criteria, accessed by
+`Adapter.computeWith`, `basisWith`, `certifyWith`, `divideWith` and
+`memberWith`. Every success carries an accepted complete certificate.
+`HexGroebnerTheory.Presentation.gfq` and `Presentation.gf2n` present the Mathlib
+fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
+`memberWith_sound` give the reduced basis, normal form and membership answers
+for any presentation of the adapter's codes.
+
+Coverage is partial. The F4 kernels, packed coefficient widths and native
+paths are prime-field only; the generic route is a lawful fallback and is
+roughly 300–800 times slower than Singular on cyclic-5 over the tested
+extensions. `GF2nPoly` (packed fields above 63 bits) has no adapter yet.
+msolve supports prime fields only, so Singular is the extension-field
+comparator.
+
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
 Its immutable identity retains the generators, field, order and seed. Input
 normalization, each F4 round and final interreduction are atomic basis/pair

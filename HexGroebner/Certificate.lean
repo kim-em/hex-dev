@@ -7,7 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Runtime
-public import HexMvPoly.KernelResidue
+public import HexGroebner.Coefficients
 
 @[expose] public section
 
@@ -42,47 +42,64 @@ structure Derivation where
 
 /-- Evaluate one node against previously evaluated nodes. Invalid indices,
 noncanonical scalar residues or noncanonical factors are rejected. -/
-def evaluate (p n : Nat) (generators values : Array Polynomial) : Node → Option Polynomial
+def evaluate (C : Coefficients) (n : Nat) (generators values : Array Polynomial) :
+    Node → Option Polynomial
   | .zero => some []
   | .generator index => generators[index]?
   | .add left right => do
     let a ← values[left]?
     let b ← values[right]?
-    return Hex.MvPoly.Kernel.addMod p a b
+    return C.addPoly a b
   | .scale coefficient source => do
-    if coefficient ≥ p then none else
+    if coefficient ≥ C.size then none else
       let a ← values[source]?
-      return Hex.MvPoly.Kernel.smulMod p coefficient a
+      return C.smulPoly coefficient a
   | .multiply factor source => do
-    if !Hex.MvPoly.Kernel.isCanonicalMod p n factor then none else
+    if !C.isCanonical n factor then none else
       let a ← values[source]?
-      return Hex.MvPoly.Kernel.mulMod p factor a
+      return C.mulPoly factor a
 
 /-- Evaluate a derivation in order, sharing every previously computed polynomial.
 A reference to the current or a later node is out of bounds and rejected. -/
-def replay (p n : Nat) (generators : Array Polynomial) :
+def replay (C : Coefficients) (n : Nat) (generators : Array Polynomial) :
     List Node → Array Polynomial → Option (Array Polynomial)
   | [], values => some values
   | node :: nodes, values => do
-    let value ← evaluate p n generators values node
-    replay p n generators nodes (values.push value)
+    let value ← evaluate C n generators values node
+    replay C n generators nodes (values.push value)
 
 end Certificate
 
+/-- Coefficient codes, variable count and monomial order fixed by one
+certificate check. Prime computations use residues; field adapters supply
+their own code arithmetic. -/
+structure Setting where
+  coefficients : Coefficients
+  variables : Nat
+  order : TermOrder := .grevlex
+
+/-- The residue certificate setting of a prime-field computation context. -/
+def Context.setting (context : Context) : Setting :=
+  ⟨.prime context.field.modulus.toNat, context.variables, context.order⟩
+
 /-- Independently replay a positive ideal-membership witness. Input polynomials,
-the target and every explicit multiplication factor must be canonical residue
+the target and every explicit multiplication factor must be canonical code
 term lists. Acceptance proves a formal polynomial identity, without requiring
 or claiming a complete Gröbner basis. -/
-def checkDerivation (context : Context) (generators : Array Certificate.Polynomial)
+def Setting.checkDerivation (s : Setting) (generators : Array Certificate.Polynomial)
     (target : Certificate.Polynomial) (certificate : Certificate.Derivation) : Bool :=
-  let p := context.field.modulus.toNat
-  let n := context.variables
-  if !generators.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
-      !Hex.MvPoly.Kernel.isCanonicalMod p n target then false else
-    match Certificate.replay p n generators certificate.nodes #[] with
+  let C := s.coefficients
+  let n := s.variables
+  if !generators.toList.all (C.isCanonical n) || !C.isCanonical n target then false else
+    match Certificate.replay C n generators certificate.nodes #[] with
     | none => false
     | some values => match values[certificate.root]? with
       | none => false
       | some value => Hex.MvPoly.Kernel.beq value target
+
+/-- Positive derivation replay over the context's prime field. -/
+def checkDerivation (context : Context) (generators : Array Certificate.Polynomial)
+    (target : Certificate.Polynomial) (certificate : Certificate.Derivation) : Bool :=
+  context.setting.checkDerivation generators target certificate
 
 end Hex.Groebner

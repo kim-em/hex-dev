@@ -21,12 +21,12 @@ structure Containment where
 
 /-- Replay a shared derivation and compare every target with its explicit root.
 Malformed references, noncanonical polynomials and mismatched root counts fail. -/
-def checkContainment (p n : Nat) (generators targets : Array Polynomial)
+def checkContainment (C : Coefficients) (n : Nat) (generators targets : Array Polynomial)
     (certificate : Containment) : Bool :=
-  if !generators.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
-      !targets.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
+  if !generators.toList.all (C.isCanonical n) ||
+      !targets.toList.all (C.isCanonical n) ||
       certificate.roots.size != targets.size then false else
-    match replay p n generators certificate.nodes #[] with
+    match replay C n generators certificate.nodes #[] with
     | none => false
     | some values => (List.finRange targets.size).all fun i =>
       match values[certificate.roots[i.val]?.getD values.size]? with

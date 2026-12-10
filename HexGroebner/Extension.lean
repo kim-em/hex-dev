@@ -1,0 +1,460 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexGroebner.Adapter
+public import HexGroebner.CertificateBasis
+public import HexGroebner.CertificateNonmember
+public import HexGroebner.Member
+
+@[expose] public section
+
+/-! The generic field-adapter route.
+
+This route computes reduced Gröbner bases over any `Adapter`, using only the
+adapter's code arithmetic and inverse. It is the lawful fallback for fields
+without a specialized kernel: the explicit finite extensions of `HexGFqField`
+and the packed characteristic-two fields of `HexGF2`. Polynomials are term
+lists in decreasing order for the selected monomial order. Pairs are
+processed in increasing LCM order with the product and chain criteria, and
+the result is interreduced and made monic.
+
+Every successful result is certified: production records shared derivations
+of each basis element from the generators, cofactors of each generator in the
+basis and a bounded representation of every final S-polynomial, and the
+independent `Setting.checkBasis` replay must accept them. Candidates, division
+results and membership witnesses use the same checkers as the prime route.
+Work is bounded by an explicit allowance; exhaustion is reported separately
+from invalid input and rejection. -/
+
+namespace Hex.Groebner
+namespace Extension
+
+open Certificate (Node)
+
+/-- A term list in strictly decreasing computation order. -/
+abbrev Poly := List (List Nat × Nat)
+
+/-- Failure of a generic computation. -/
+inductive Error where
+  /-- Input polynomial `index` is not a canonical code list. -/
+  | invalid (index : Nat)
+  /-- The work allowance was consumed. -/
+  | exhausted
+  /-- An internal invariant failed; no result is claimed. -/
+  | internal
+  deriving BEq, Repr, Inhabited
+
+/-- Work counter and shared derivation nodes. -/
+structure State where
+  work : Nat := 0
+  nodes : Array Node := #[]
+
+/-- Bounded generic computation. -/
+abbrev M := ExceptT Error (StateM State)
+
+/-- Allowance for the generic route, in term operations. -/
+structure Limits where
+  work : Nat := 100000000
+  deriving Repr, Inhabited
+
+variable (A : Adapter) (order : TermOrder) (limits : Limits)
+
+/-- Charge work before performing it. -/
+def spend (amount : Nat) : M Unit := do
+  let s ← get
+  if s.work + amount > limits.work then throw .exhausted
+  set { s with work := s.work + amount }
+
+/-- Record a derivation node and return its index. -/
+def record (node : Node) : M Nat := do
+  let s ← get
+  set { s with nodes := s.nodes.push node }
+  return s.nodes.size
+
+/-- Comparison in the selected order. -/
+@[inline] def cmp (a b : List Nat) : Ordering := Certificate.compare order a b
+
+/-- Sort a code list into decreasing computation order. -/
+def sortPoly (f : Certificate.Polynomial) : Poly :=
+  f.mergeSort fun a b => (cmp order a.1 b.1).isGE
+
+/-- Sort into the descending-lex certificate storage. -/
+def toCertificate (f : Poly) : Certificate.Polynomial :=
+  f.mergeSort fun a b => (Hex.MvPoly.Kernel.expCmp a.1 b.1).isGE
+
+/-- `f + c * x^e * g` for terms in decreasing order. Exponent sums preserve
+the order of `g`, so the result is one linear merge. -/
+def axpy (f : Poly) (c : Nat) (e : List Nat) (g : Poly) : Poly := Id.run do
+  let C := A.coefficients
+  let g := g.filterMap fun t =>
+    let d := C.mul c t.2
+    if d == 0 then none else some (e.zipWith (· + ·) t.1, d)
+  let mut out : Poly := []
+  let mut a := f
+  let mut b := g
+  for _ in [:f.length + g.length] do
+    match a, b with
+    | [], _ => break
+    | _, [] => break
+    | s :: ss, t :: ts =>
+      match cmp order s.1 t.1 with
+      | .gt => out := s :: out; a := ss
+      | .lt => out := t :: out; b := ts
+      | .eq =>
+        let d := C.add s.2 t.2
+        if d != 0 then out := (s.1, d) :: out
+        a := ss
+        b := ts
+  return out.reverse ++ a ++ b
+
+/-- Exponent-wise divisibility. -/
+@[inline] def divides (a b : List Nat) : Bool := Certificate.divides a b
+
+/-- Exponent-wise quotient, for `a ∣ b`. -/
+@[inline] def quotient (b a : List Nat) : List Nat := b.zipWith (· - ·) a
+
+/-- Exponent-wise least common multiple. -/
+@[inline] def lcm (a b : List Nat) : List Nat := a.zipWith max b
+
+/-- A polynomial with its derivation node. -/
+structure Tracked where
+  poly : Poly
+  node : Nat
+  deriving Inhabited
+
+/-- Record `f + c * x^e * g` as shared derivation nodes. -/
+def step (f : Tracked) (c : Nat) (e : List Nat) (g : Tracked) : M Tracked := do
+  spend limits (f.poly.length + g.poly.length + 1)
+  let product ← record (.multiply [(e, c)] g.node)
+  let node ← record (.add f.node product)
+  return ⟨axpy A order f.poly c e g.poly, node⟩
+
+/-- Make a nonzero polynomial monic. -/
+def monic (f : Tracked) : M Tracked := do
+  match f.poly with
+  | [] => return f
+  | t :: _ =>
+    if t.2 == 1 then return f
+    spend limits f.poly.length
+    let c := A.inv t.2
+    let node ← record (.scale c f.node)
+    return ⟨f.poly.filterMap fun s =>
+      let d := A.coefficients.mul c s.2
+      if d == 0 then none else some (s.1, d), node⟩
+
+/-- Fully reduce `f` by monic divisors, recording every step. Terms that no
+leading monomial divides move into the remainder. -/
+def reduce (divisors : Array Tracked) (f : Tracked) : M Tracked := do
+  let neg := A.coefficients.neg
+  let mut active := f
+  let mut done : Poly := []
+  let mut fuel := limits.work
+  while true do
+    if fuel = 0 then throw .exhausted
+    fuel := fuel - 1
+    match active.poly with
+    | [] => break
+    | t :: ts =>
+      spend limits (divisors.size + 1)
+      match divisors.find? (fun g => match g.poly with
+          | [] => false
+          | h :: _ => divides h.1 t.1) with
+      | some g =>
+        let h := g.poly.head!
+        active ← step A order limits active (neg t.2) (quotient t.1 h.1) g
+      | none =>
+        done := t :: done
+        active := { active with poly := ts }
+  return { active with poly := done.reverse }
+
+/-- Critical pair, ordered by its LCM. -/
+structure Pair where
+  left : Nat
+  right : Nat
+  lcm : List Nat
+  deriving Inhabited
+
+/-- Insert a pair keeping increasing LCM order, ties by insertion. -/
+def insertPair (pairs : List Pair) (q : Pair) : List Pair :=
+  let (before, after) := pairs.span fun r => (cmp order r.lcm q.lcm).isLE
+  before ++ q :: after
+
+/-- The S-polynomial of monic tracked polynomials. -/
+def spoly (f g : Tracked) (m : List Nat) : M Tracked := do
+  let one := 1
+  let neg := A.coefficients.neg one
+  let a := quotient m f.poly.head!.1
+  let b := quotient m g.poly.head!.1
+  -- `x^a f - x^b g`, starting from the empty polynomial.
+  let start ← record .zero
+  let left ← step A order limits ⟨[], start⟩ one a f
+  step A order limits left neg b g
+
+/-- Buchberger's algorithm with the product and chain criteria. -/
+def groebner (inputs : Array Tracked) : M (Array Tracked) := do
+  let mut basis : Array Tracked := #[]
+  let mut pairs : List Pair := []
+  let mut queue := inputs.toList
+  let mut fuel := limits.work
+  while true do
+    if fuel = 0 then throw .exhausted
+    fuel := fuel - 1
+    -- Reduce the next input or S-polynomial.
+    let next ← match queue with
+      | f :: fs => do queue := fs; pure (some f)
+      | [] => match pairs with
+        | [] => pure none
+        | q :: qs => do
+          pairs := qs
+          let f := basis[q.left]!
+          let g := basis[q.right]!
+          pure (some (← spoly A order limits f g q.lcm))
+    let some f := next | break
+    let r ← reduce A order limits basis f
+    if r.poly.isEmpty then continue
+    let r ← monic A limits r
+    let h := r.poly.head!.1
+    let k := basis.size
+    -- Chain criterion against the new leading monomial.
+    pairs := pairs.filter fun q =>
+      !(divides h q.lcm &&
+        q.lcm != lcm basis[q.left]!.poly.head!.1 h &&
+        q.lcm != lcm basis[q.right]!.poly.head!.1 h)
+    for i in [:k] do
+      match basis[i]!.poly with
+      | [] => pure ()
+      | g :: _ =>
+        let m := lcm g.1 h
+        spend limits 1
+        -- Product criterion: coprime leading monomials need no pair.
+        if m != g.1.zipWith (· + ·) h then
+          pairs := insertPair order pairs ⟨i, k, m⟩
+    basis := basis.push r
+  -- Keep minimal leading monomials, then interreduce.
+  let heads := basis.map fun g => g.poly.head!.1
+  let mut minimal : Array Tracked := #[]
+  for i in [:basis.size] do
+    let redundant := (List.range basis.size).any fun j =>
+      j != i && divides heads[j]! heads[i]! && (heads[j]! != heads[i]! || j < i)
+    if !redundant then minimal := minimal.push basis[i]!
+  let mut reduced : Array Tracked := #[]
+  for i in [:minimal.size] do
+    let g := minimal[i]!
+    let others := (minimal.toList.eraseIdx i).toArray
+    match g.poly with
+    | [] => throw .internal
+    | t :: ts =>
+      let tail ← reduce A order limits others { g with poly := ts }
+      -- The leading term is unchanged; rebuild `t + tail`.
+      reduced := reduced.push ⟨t :: tail.poly, tail.node⟩
+  return reduced.qsort fun a b => cmp order a.poly.head!.1 b.poly.head!.1 == .gt
+
+/-- Division of `f` by monic `divisors`: quotients and remainder, both in
+decreasing order. -/
+def divide (divisors : Array Poly) (f : Poly) : M (Array Poly × Poly) := do
+  let neg := A.coefficients.neg
+  let mut quotients : Array Poly := Array.replicate divisors.size []
+  let mut active := f
+  let mut remainder : Poly := []
+  let mut fuel := limits.work
+  while true do
+    if fuel = 0 then throw .exhausted
+    fuel := fuel - 1
+    match active with
+    | [] => break
+    | t :: ts =>
+      spend limits (divisors.size + 1)
+      match (List.range divisors.size).find? (fun i => match divisors[i]! with
+          | [] => false
+          | h :: _ => divides h.1 t.1) with
+      | some i =>
+        let h := divisors[i]!.head!
+        let c := A.coefficients.mul t.2 (A.inv h.2)
+        let e := quotient t.1 h.1
+        spend limits (active.length + divisors[i]!.length)
+        quotients := quotients.modify i fun q => (e, c) :: q
+        active := axpy A order active (neg c) e divisors[i]!
+      | none =>
+        remainder := t :: remainder
+        active := ts
+  return (quotients.map List.reverse, remainder.reverse)
+
+/-- Validate canonical code lists and convert them to computation order. -/
+def validate (n : Nat) (generators : Array Certificate.Polynomial) : M (Array Poly) := do
+  let mut result := #[]
+  for i in [:generators.size] do
+    spend limits (generators[i]!.length + 1)
+    if !A.coefficients.isCanonical n generators[i]! then throw (.invalid i)
+    result := result.push (sortPoly order generators[i]!)
+  return result
+
+/-- Shared derivation of `Σ qᵢ basisᵢ` with the basis as derivation inputs. -/
+def combination (quotients : Array Poly) : M Nat := do
+  let mut root ← record .zero
+  for i in [:quotients.size] do
+    if !quotients[i]!.isEmpty then
+      let product ← record (.multiply (toCertificate quotients[i]!) (← record (.generator i)))
+      root ← record (.add root product)
+  return root
+
+/-- Unchecked candidate and complete certificate data. -/
+structure Produced where
+  basis : Array Certificate.Polynomial
+  certificate : Certificate.Basis
+
+/-- Compute a reduced basis and its complete certificate. -/
+def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
+  let inputs ← validate A order limits n generators
+  let mut tracked := #[]
+  for i in [:inputs.size] do
+    tracked := tracked.push ⟨inputs[i]!, ← record (.generator i)⟩
+  let reduced ← groebner A order limits tracked
+  let forward : Certificate.Containment := ⟨(← get).nodes.toList, reduced.map (·.node)⟩
+  let basis := reduced.map (·.poly)
+  let polynomials := basis.map toCertificate
+  -- Cofactors of every generator in the basis.
+  modify fun s => { s with nodes := #[] }
+  let mut roots := #[]
+  for f in inputs do
+    let (quotients, remainder) ← divide A order limits basis f
+    if !remainder.isEmpty then throw .internal
+    roots := roots.push (← combination quotients)
+  let backward : Certificate.Containment := ⟨(← get).nodes.toList, roots⟩
+  -- Bounded representations of every ordered final S-polynomial.
+  let mut pairs := #[]
+  for i in [:polynomials.size] do
+    let mut row := #[]
+    for j in [:polynomials.size] do
+      let s := Certificate.sPolynomial A.coefficients order polynomials[i]! polynomials[j]!
+      spend limits (s.length + 1)
+      let (quotients, remainder) ← divide A order limits basis (sortPoly order s)
+      if !remainder.isEmpty then throw .internal
+      row := row.push (quotients.map toCertificate)
+    pairs := pairs.push row
+  return ⟨polynomials, ⟨forward, backward, pairs⟩⟩
+
+end Extension
+
+namespace Adapter
+
+open Extension
+
+/-- A reduced basis accepted by the independent complete-certificate check,
+tied to the adapter, variables, order and original generators. -/
+structure Basis (A : Adapter) (n : Nat) (order : TermOrder)
+    (generators : Array Certificate.Polynomial) where
+  polynomials : Array Certificate.Polynomial
+  certificate : Certificate.Basis
+  accepted : (A.setting n order).checkBasis generators polynomials certificate = true
+
+/-- Outcome of a checked generic computation. -/
+inductive Result (A : Adapter) (n : Nat) (order : TermOrder)
+    (generators : Array Certificate.Polynomial) where
+  /-- Certified reduced basis and consumed work. -/
+  | success (basis : Basis A n order generators) (work : Nat)
+  /-- Input polynomial `index` is not a canonical code list. -/
+  | invalid (index : Nat)
+  /-- The supplied candidate differs from the reduced basis, or replay failed. -/
+  | rejected (work : Nat)
+  /-- The work allowance was consumed. -/
+  | exhausted (work : Nat)
+  /-- An internal invariant failed; no result is claimed. -/
+  | internal (work : Nat)
+
+variable (A : Adapter) (n : Nat) (order : TermOrder) (limits : Extension.Limits)
+
+/-- Unchecked reduced-basis candidate over the adapter's field. -/
+def computeWith (generators : Array Certificate.Polynomial) :
+    Except Extension.Error (Array Certificate.Polynomial) :=
+  match (produce A order limits n generators).run.run {} with
+  | (.ok value, _) => .ok value.basis
+  | (.error e, _) => .error e
+
+/-- Classify a production run, accepting only certified results. -/
+def classify {generators : Array Certificate.Polynomial}
+    (expected : Option (Array Certificate.Polynomial)) :
+    Except Extension.Error Produced × Extension.State → Result A n order generators
+  | (.ok value, s) =>
+    if expected.all (· == value.basis) then
+      if h : (A.setting n order).checkBasis generators value.basis value.certificate = true then
+        .success ⟨value.basis, value.certificate, h⟩ s.work
+      else .rejected s.work
+    else .rejected s.work
+  | (.error (.invalid i), _) => .invalid i
+  | (.error .exhausted, s) => .exhausted s.work
+  | (.error .internal, s) => .internal s.work
+
+/-- Compute and independently certify the reduced basis of canonical code
+generators in descending lex storage. -/
+def basisWith (generators : Array Certificate.Polynomial) : Result A n order generators :=
+  classify A n order none ((produce A order limits n generators).run.run {})
+
+/-- Certify an explicit candidate against the original generators. The
+candidate is validated, compared with the computed reduced basis and accepted
+only through complete certificate replay. -/
+def certifyWith (generators candidate : Array Certificate.Polynomial) :
+    Result A n order generators :=
+  match (validate A order limits n candidate).run.run {} with
+  | (.error (.invalid _), _) => .rejected 0
+  | (.error .exhausted, s) => .exhausted s.work
+  | (.error .internal, s) => .internal s.work
+  | (.ok _, _) => classify A n order (some candidate) ((produce A order limits n generators).run.run {})
+
+/-- Division data accepted by the independent division check. -/
+structure Division (A : Adapter) (n : Nat) (order : TermOrder)
+    (divisors : Array Certificate.Polynomial) (dividend : Certificate.Polynomial) where
+  value : Certificate.Division
+  accepted : Certificate.checkDivision A.coefficients n order divisors dividend value = true
+
+/-- Divide by the polynomials of a certified basis. The result is accepted only
+after independent reconstruction, degree and irreducibility checks; then its
+remainder is the normal form. -/
+def divideWith {generators : Array Certificate.Polynomial} (basis : Basis A n order generators)
+    (dividend : Certificate.Polynomial) :
+    Except Extension.Error (Division A n order basis.polynomials dividend) :=
+  let action : M Certificate.Division := do
+    let f ← validate A order limits n #[dividend]
+    let divisors := basis.polynomials.map (sortPoly order)
+    let (quotients, remainder) ← divide A order limits divisors f[0]!
+    return ⟨quotients.map toCertificate, toCertificate remainder⟩
+  match action.run.run {} with
+  | (.error e, _) => .error e
+  | (.ok value, _) =>
+    if h : Certificate.checkDivision A.coefficients n order basis.polynomials dividend value = true then
+      .ok ⟨value, h⟩
+    else .error .internal
+
+/-- A checked membership classification against a certified basis. -/
+inductive Membership (A : Adapter) (n : Nat) (order : TermOrder)
+    (generators : Array Certificate.Polynomial) (target : Certificate.Polynomial) where
+  /-- Accepted positive certificate. -/
+  | member (witness : Certificate.Member)
+      (accepted : (A.setting n order).checkMember generators target witness = true)
+  /-- Accepted negative certificate. -/
+  | nonmember (witness : Certificate.Nonmember)
+      (accepted : (A.setting n order).checkNonmember generators target witness = true)
+
+/-- Decide ideal membership of a canonical target with a checked witness. -/
+def memberWith {generators : Array Certificate.Polynomial} (basis : Basis A n order generators)
+    (target : Certificate.Polynomial) :
+    Except Extension.Error (Membership A n order generators target) := do
+  let division ← divideWith A n order limits basis target
+  if Hex.MvPoly.Kernel.isZero division.value.remainder then
+    let witness : Certificate.Member :=
+      .combination ⟨basis.polynomials, basis.certificate.forward, division.value⟩
+    if h : (A.setting n order).checkMember generators target witness = true then
+      return .member witness h
+    else throw .internal
+  else
+    let witness : Certificate.Nonmember := ⟨basis.polynomials, basis.certificate, division.value⟩
+    if h : (A.setting n order).checkNonmember generators target witness = true then
+      return .nonmember witness h
+    else throw .internal
+
+end Adapter
+end Hex.Groebner

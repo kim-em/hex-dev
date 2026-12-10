@@ -45,14 +45,19 @@ end Certificate
 S-pair degree bounds, canonical coefficients, reducedness and decreasing leading
 order are checked from literal data. This function does not rerun F4 and gives
 no special trust to the candidate producer or a native success flag. -/
+def Setting.checkBasis (s : Setting) (generators basis : Array Certificate.Polynomial)
+    (certificate : Certificate.Basis) : Bool :=
+  let C := s.coefficients
+  let n := s.variables
+  Certificate.checkContainment C n generators basis certificate.forward &&
+    Certificate.checkContainment C n basis generators certificate.backward &&
+    Certificate.checkShape s.order basis &&
+    Certificate.checkPairs C n s.order basis certificate.pairs
+
+/-- Complete basis replay over the context's prime field. -/
 def checkBasis (context : Context) (generators basis : Array Certificate.Polynomial)
     (certificate : Certificate.Basis) : Bool :=
-  let p := context.field.modulus.toNat
-  let n := context.variables
-  Certificate.checkContainment p n generators basis certificate.forward &&
-    Certificate.checkContainment p n basis generators certificate.backward &&
-    Certificate.checkShape context.order basis &&
-    Certificate.checkPairs p n context.order basis certificate.pairs
+  context.setting.checkBasis generators basis certificate
 
 /-- `checkBasis` with both shared derivations already replayed. -/
 def checkBasisFrom (context : Context) (generators basis : Array Certificate.Polynomial)

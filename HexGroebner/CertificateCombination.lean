@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexMvPoly.KernelResidue
+public import HexGroebner.Coefficients
 
 @[expose] public section
 
@@ -17,28 +17,29 @@ accumulator on its supported range and the portable body everywhere else. -/
 
 namespace Hex.Groebner.Certificate
 
-/-- Sum canonical residue polynomials with a tail-recursive accumulator,
+/-- Sum canonical code polynomials with a tail-recursive accumulator,
 without changing their storage order. -/
-def sum (p : Nat) (rows : List (Hex.MvPoly.Kernel.PolyList Nat)) : Hex.MvPoly.Kernel.PolyList Nat :=
-  rows.foldl (Hex.MvPoly.Kernel.addMod p) []
+def sum (C : Coefficients) (rows : List (Hex.MvPoly.Kernel.PolyList Nat)) :
+    Hex.MvPoly.Kernel.PolyList Nat :=
+  rows.foldl C.addPoly []
 
 /-- Products of a sparse quotient row with the addressed basis members, or none
 for an out-of-range index. -/
-def sparseProducts (p : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat)) :
+def sparseProducts (C : Coefficients) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat)) :
     List (Nat × Hex.MvPoly.Kernel.PolyList Nat) → Option (List (Hex.MvPoly.Kernel.PolyList Nat))
   | [] => some []
   | (k, q) :: rest => do
     let g ← basis[k]?
-    let rows ← sparseProducts p basis rest
-    return Hex.MvPoly.Kernel.mulMod p q g :: rows
+    let rows ← sparseProducts C basis rest
+    return C.mulPoly q g :: rows
 
 /-- Specification: every index is valid and the canonical sum of the products
 `q·basis[k]` equals `target` exactly as term lists. -/
-def combinationPortable (p : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
+def combinationPortable (C : Coefficients) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
     (quotients : List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : Hex.MvPoly.Kernel.PolyList Nat) : Bool :=
-  match sparseProducts p basis quotients with
+  match sparseProducts C basis quotients with
   | none => false
-  | some rows => Hex.MvPoly.Kernel.beq (sum p rows) target
+  | some rows => Hex.MvPoly.Kernel.beq (sum C rows) target
 
 /-- Canonical residue list with every exponent below `2^31`. -/
 def combinationFits (p n : Nat) (f : Hex.MvPoly.Kernel.PolyList Nat) : Bool :=
@@ -60,7 +61,7 @@ range and `none` outside it. -/
 def combinationAttemptPortable (p n : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
     (quotients : List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : Hex.MvPoly.Kernel.PolyList Nat) : Option Bool :=
   if combinationSupported p n basis quotients target then
-    some (combinationPortable p basis quotients target) else none
+    some (combinationPortable (.prime p) basis quotients target) else none
 
 /-- Native sparse accumulation (`lean_hex_groebner_combination`, in
 `ffi/combination.c`). All arguments are borrowed; no Lean object is retained
@@ -83,18 +84,30 @@ def combinationAttempt (p n : @& Nat) (basis : @& Array (Hex.MvPoly.Kernel.PolyL
     Option Bool :=
   combinationAttemptPortable p n basis quotients target
 
-/-- The checked identity, using the native accumulator where supported. -/
-def combination (p n : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
+/-- The checked identity over prime residues, using the native accumulator
+where supported. -/
+def combinationPrime (p n : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
     (quotients : List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : Hex.MvPoly.Kernel.PolyList Nat) : Bool :=
   match combinationAttempt p n basis quotients target with
   | some answer => answer
-  | none => combinationPortable p basis quotients target
+  | none => combinationPortable (.prime p) basis quotients target
+
+/-- The checked identity: native accumulation for prime residues on its
+supported range, the portable specification for every other code arithmetic. -/
+def combination (C : Coefficients) (n : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
+    (quotients : List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : Hex.MvPoly.Kernel.PolyList Nat) : Bool :=
+  match C with
+  | .prime p => combinationPrime p n basis quotients target
+  | C@(.ops ..) => combinationPortable C basis quotients target
 
 /-- The dispatching check denotes its portable specification. -/
-theorem combination_eq (p n : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
+theorem combination_eq (C : Coefficients) (n : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
     (quotients : List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : Hex.MvPoly.Kernel.PolyList Nat) :
-    combination p n basis quotients target = combinationPortable p basis quotients target := by
-  unfold combination combinationAttempt combinationAttemptPortable
-  split <;> rename_i h <;> split at h <;> simp_all
+    combination C n basis quotients target = combinationPortable C basis quotients target := by
+  cases C with
+  | ops => rfl
+  | prime p =>
+    unfold combination combinationPrime combinationAttempt combinationAttemptPortable
+    split <;> rename_i h <;> split at h <;> simp_all
 
 end Hex.Groebner.Certificate

@@ -32,24 +32,24 @@ theorem degreeLELeading_eq (order : TermOrder) (f g : Polynomial) :
 
 /-- Actual products for a cofactor representation, in basis order. Missing
 cofactors denote zero internally; the checker rejects a mismatched array size. -/
-def products (p : Nat) (basis cofactors : Array Polynomial) : List Polynomial :=
+def products (C : Coefficients) (basis cofactors : Array Polynomial) : List Polynomial :=
   List.ofFn fun i : Fin basis.size =>
-    Hex.MvPoly.Kernel.mulMod p (cofactors[i.val]?.getD []) basis[i]
+    C.mulPoly (cofactors[i.val]?.getD []) basis[i]
 
 /-- Check an exact zero-remainder representation, including the essential
 degree bound on every cofactor-times-divisor product. Unlike unrestricted
 ideal membership, this is suitable for Buchberger's criterion. This pure
 predicate performs no candidate production or native-only operation. -/
-def checkReduction (p n : Nat) (order : TermOrder) (basis cofactors : Array Polynomial)
+def checkReduction (C : Coefficients) (n : Nat) (order : TermOrder) (basis cofactors : Array Polynomial)
     (target : Polynomial) : Bool :=
   if basis.size != cofactors.size ||
-      !basis.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
-      !cofactors.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
-      !Hex.MvPoly.Kernel.isCanonicalMod p n target then false else
-    let rows := products p basis cofactors
+      !basis.toList.all (C.isCanonical n) ||
+      !cofactors.toList.all (C.isCanonical n) ||
+      !C.isCanonical n target then false else
+    let rows := products C basis cofactors
     let targetHead := leading order target
     rows.all (fun row => degreeLELeading order (leading order row) targetHead) &&
-      Hex.MvPoly.Kernel.beq (sum p rows) target
+      Hex.MvPoly.Kernel.beq (sum C rows) target
 
 /-- Exact pointwise coprimality of exponent lists of equal length. -/
 def coprime : List Nat → List Nat → Bool
@@ -73,13 +73,13 @@ identity `∑ q·basis[k] = target`. Only nonzero quotients need to be listed; a
 index may repeat, but a row has at most one entry per basis member, which bounds
 the recursion depth of compiled replay. The identity is decided by
 `combination`, whose specification is the canonical sum of the actual products. -/
-def checkQuotients (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
+def checkQuotients (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (heads : Array (Option (List Nat × Nat))) (quotients : List (Nat × Polynomial))
     (bound : List Nat) (target : Polynomial) : Bool :=
   decide (quotients.length ≤ basis.size) &&
-  quotients.all (fun entry => Hex.MvPoly.Kernel.isCanonicalMod p n entry.2 &&
+  quotients.all (fun entry => C.isCanonical n entry.2 &&
       productBelow order heads bound entry) &&
-    combination p n basis quotients target
+    combination C n basis quotients target
 
 /-- One S-pair justification, addressed by indices into the proposed basis.
 Pairs whose leading monomials are coprime need no entry (Buchberger's product
@@ -107,7 +107,7 @@ def record (s : Nat) (table : Array Bool) (i j : Nat) : Array Bool :=
   (table.set! (i * s + j) true).set! (j * s + i) true
 
 /-- Check one entry against the pairs justified by earlier entries. -/
-def checkPair (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
+def checkPair (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (heads : Array (Option (List Nat × Nat))) (table : Array Bool) : Pair → Option (Array Bool)
   | .reduce i j quotients =>
     match basis[i]?, basis[j]?, heads[i]?, heads[j]? with
@@ -115,8 +115,8 @@ def checkPair (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
       match lcm a.1 b.1 with
       | none => none
       | some bound =>
-        if checkQuotients p n order basis heads quotients bound
-            (sPolynomialHeads p f g (some a) (some b)) then
+        if checkQuotients C n order basis heads quotients bound
+            (sPolynomialHeads C f g (some a) (some b)) then
           some (record basis.size table i j)
         else none
     | _, _, _, _ => none
@@ -132,25 +132,25 @@ def checkPair (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
     | _, _, _ => none
 
 /-- Replay pair justifications in order. -/
-def checkPairList (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
+def checkPairList (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (heads : Array (Option (List Nat × Nat))) : Array Bool → List Pair → Option (Array Bool)
   | table, [] => some table
   | table, pair :: pairs => do
-    let table ← checkPair p n order basis heads table pair
-    checkPairList p n order basis heads table pairs
+    let table ← checkPair C n order basis heads table pair
+    checkPairList C n order basis heads table pairs
 
 /-- Every S-pair of a canonical, nonzero, monic basis is justified: by an
 explicit sparse quotient row, by the chain criterion through earlier justified
 pairs, or by coprime leading monomials. This pure predicate performs no
 candidate production or native-only operation. -/
-def checkPairs (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
+def checkPairs (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (pairs : List Pair) : Bool :=
   let heads := basis.map (leading order)
-  basis.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) &&
+  basis.toList.all (C.isCanonical n) &&
     heads.toList.all (fun head => match head with
       | some term => term.2 == 1
       | none => false) &&
-    match checkPairList p n order basis heads (Array.replicate (basis.size * basis.size) false) pairs with
+    match checkPairList C n order basis heads (Array.replicate (basis.size * basis.size) false) pairs with
     | none => false
     | some table => (List.range basis.size).all fun i => (List.range basis.size).all fun j =>
         known heads table i j

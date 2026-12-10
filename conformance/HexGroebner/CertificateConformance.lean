@@ -71,28 +71,28 @@ theorem accepted : checkDerivation context generators target witness = true := b
 
 -- Nonmonic leading coefficients must be crossed, even though production bases
 -- are monic. Both zero inputs and ordinary characteristic two remain exact.
-#guard Certificate.sPolynomial 7 .grevlex
+#guard Certificate.sPolynomial (.prime 7) .grevlex
   [([2, 0], 3), ([0, 1], 4)] [([1, 1], 2), ([0, 0], 5)] =
     [([1, 0], 6), ([0, 2], 1)]
-#guard Certificate.sPolynomial 7 .grevlex [] generators[0]! = []
-#guard Certificate.sPolynomial 7 .grevlex generators[0]! [] = []
-#guard Certificate.sPolynomial 2 .grevlex
+#guard Certificate.sPolynomial (.prime 7) .grevlex [] generators[0]! = []
+#guard Certificate.sPolynomial (.prime 7) .grevlex generators[0]! [] = []
+#guard Certificate.sPolynomial (.prime 2) .grevlex
   [([2, 0], 1), ([0, 1], 1)] [([1, 1], 1), ([0, 0], 1)] =
     [([1, 0], 1), ([0, 2], 1)]
 
 -- The correct identity -y*(x²-y) + x*(xy-1) has degree-three products.
 -- Its degree-two result is an ideal member but this is not a bounded reduction.
-#guard !Certificate.checkReduction 7 2 .grevlex generators
+#guard !Certificate.checkReduction (.prime 7) 2 .grevlex generators
   #[[([0, 1], 6)], [([1, 0], 1)]] target
-#guard Certificate.checkReduction 7 2 .grevlex (generators.push target)
+#guard Certificate.checkReduction (.prime 7) 2 .grevlex (generators.push target)
   #[[], [], [([0, 0], 1)]] target
-#guard !Certificate.checkReduction 7 2 .grevlex (generators.push target)
+#guard !Certificate.checkReduction (.prime 7) 2 .grevlex (generators.push target)
   #[[], [], [([0, 0], 7)]] target
-#guard !Certificate.checkReduction 7 2 .grevlex (generators.push target)
+#guard !Certificate.checkReduction (.prime 7) 2 .grevlex (generators.push target)
   #[[], []] target
-#guard !Certificate.checkReduction 7 2 .grevlex #[[([1], 1)]] #[[]] []
-#guard Certificate.checkReduction 7 2 .grevlex #[] #[] []
-#guard !Certificate.checkReduction 7 2 .grevlex #[] #[] target
+#guard !Certificate.checkReduction (.prime 7) 2 .grevlex #[[([1], 1)]] #[[]] []
+#guard Certificate.checkReduction (.prime 7) 2 .grevlex #[] #[] []
+#guard !Certificate.checkReduction (.prime 7) 2 .grevlex #[] #[] target
 
 def basis : Array Certificate.Polynomial := generators.push target
 
@@ -185,9 +185,9 @@ def nonreducedWitness : Certificate.Basis := {
   pairs := [.reduce 0 1 [(1, [([0, 1], 1)]), (2, [([0, 0], 6)])],
     .reduce 1 2 [(0, [([0, 0], 1)]), (1, [([0, 0], 6)])]] }
 
-#guard Certificate.checkContainment 7 2 generators nonreduced nonreducedWitness.forward
-#guard Certificate.checkContainment 7 2 nonreduced generators nonreducedWitness.backward
-#guard Certificate.checkPairs 7 2 .grevlex nonreduced nonreducedWitness.pairs
+#guard Certificate.checkContainment (.prime 7) 2 generators nonreduced nonreducedWitness.forward
+#guard Certificate.checkContainment (.prime 7) 2 nonreduced generators nonreducedWitness.backward
+#guard Certificate.checkPairs (.prime 7) 2 .grevlex nonreduced nonreducedWitness.pairs
 #guard !checkBasis context generators nonreduced nonreducedWitness
 #guard checkBasis context #[] #[] ⟨⟨[], #[]⟩, ⟨[], #[]⟩, []⟩
 #guard checkBasis context #[[]] #[] ⟨⟨[], #[]⟩, ⟨[.zero], #[0]⟩, []⟩

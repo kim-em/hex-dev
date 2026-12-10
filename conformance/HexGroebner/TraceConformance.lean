@@ -14,7 +14,7 @@ private def check : Bool := Id.run do
   let context : Context := ⟨field,2,.grevlex⟩
   let generators : Array RawPolynomial := #[#[⟨#[2,0],1⟩,⟨#[0,1],6⟩],#[⟨#[1,1],1⟩,⟨#[0,0],6⟩]]
   let .candidate value _ := Producer.computeWith context {} 1000000 generators | return false
-  return Certificate.checkContainment 7 2 value.generators value.polynomials value.forward
+  return Certificate.checkContainment (.prime 7) 2 value.generators value.polynomials value.forward
 
 #guard check
 
@@ -36,7 +36,7 @@ private def corpus : Bool := Id.run do
             let .candidate expected _ := computeWith context { batchInterreduce, scheduling } c.generators | return false
             let .candidate actual _ := Producer.computeWith context { batchInterreduce, scheduling } 1000000 c.generators | return false
             if actual.polynomials != expected.polynomials.map (canonical field.modulus.toNat) ||
-                !Certificate.checkContainment field.modulus.toNat c.variables actual.generators
+                !Certificate.checkContainment (.prime field.modulus.toNat) c.variables actual.generators
                   actual.polynomials actual.forward then return false
   return true
 

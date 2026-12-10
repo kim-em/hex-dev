@@ -26,6 +26,7 @@ public import HexGroebnerTheory.Coverage
 public import HexGroebnerTheory.Reference
 public import HexGroebnerTheory.LasVegas
 public import HexGroebnerTheory.Reuse
+public import HexGroebnerTheory.Adapter
 
 /-! The mathematical bridge and independent membership checker use only Lean's
 standard foundational axioms. No native success bit is a proof assumption. -/
@@ -61,8 +62,8 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.leading_degree
 /-- info: 'HexGroebnerTheory.Certificate.leading_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.leading_coefficient
-/-- info: 'HexMvPolyTheory.Kernel.residueEquiv_coeff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms HexMvPolyTheory.Kernel.residueEquiv_coeff
+/-- info: 'HexGroebnerTheory.Presentation.prime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Presentation.prime
 
 /-- info: 'HexGroebnerTheory.Certificate.sPolynomial_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.sPolynomial_eq
@@ -124,3 +125,17 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.Trace.basisWith_sound
 /-- info: 'HexGroebnerTheory.Trace.resumeWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Trace.resumeWith_sound
+
+/-- info: 'HexGroebnerTheory.Setting.checkBasis_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Setting.checkBasis_sound
+/-- info: 'HexGroebnerTheory.Presentation.gfq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Presentation.gfq
+-- `Presentation.gf2n` is not listed: the `HexGF2Theory` field instance on `GF2n`
+-- rests on carry-less multiplication laws in `HexGF2.Clmul` proved by
+-- `bv_decide`, whose native reduction axioms it inherits.
+/-- info: 'HexGroebnerTheory.Adapter.basisWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Adapter.basisWith_sound
+/-- info: 'HexGroebnerTheory.Adapter.divideWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Adapter.divideWith_sound
+/-- info: 'HexGroebnerTheory.Adapter.memberWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Adapter.memberWith_sound
