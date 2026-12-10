@@ -25,3 +25,4 @@ public import HexGroebnerTheory.NormalForm
 public import HexGroebnerTheory.Member
 public import HexGroebnerTheory.Membership
 public import HexGroebnerTheory.Basis
+public import HexGroebnerTheory.Termination
