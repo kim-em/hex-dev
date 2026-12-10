@@ -14,6 +14,10 @@ public import HexMvHensel.Uni
 public import HexMvHensel.Diophantine
 public import HexMvHensel.Seed
 public import HexMvHensel.Cert
+public import HexMvHensel.Frame
+public import HexMvHensel.Products
+public import HexMvHensel.Prefix
+public import HexMvHensel.Box
 public import HexMvHensel.Lift
 public import HexMvHensel.Unique
 public import HexMvHensel.Complete

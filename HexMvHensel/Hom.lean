@@ -323,8 +323,8 @@ theorem insertVar_eq_iff (i : Fin (n + 1)) (e : Nat) (m : Mono n)
   intro k hk
   simp [removeVar, Mono.zero]
 
-theorem degreeOf_unit (i j : Fin (n + 1)) :
-    Mono.degreeOf i (Mono.unit j : Mono (n + 1)) = if i = j then 1 else 0 :=
+theorem degreeOf_unit {k : Nat} (i j : Fin k) :
+    Mono.degreeOf i (Mono.unit j : Mono k) = if i = j then 1 else 0 :=
   Mono.getElem_unit j i
 
 @[simp] theorem removeVar_unit_self (i : Fin (n + 1)) :

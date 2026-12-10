@@ -130,9 +130,6 @@ theorem no_inverse_mod_prime {p : Nat} (hp : Hex.Nat.Prime p) {G H : ZPoly}
 
 /-! # Common divisors of the complementary products -/
 
-private theorem zMul_eq (f g : ZPoly) : zMul f g = f * g :=
-  (DensePoly.mul_eq_mulImpl f g).symm
-
 private theorem zAdd_eq (f g : ZPoly) : zAdd f g = f + g :=
   (DensePoly.add_eq_addImpl f g).symm
 
@@ -629,20 +626,12 @@ theorem eq_zero_of_vanish_within {i : Fin (n + 1)} {K : Nat}
 
 /-! # Products of tuples -/
 
-private theorem foldl_mul_eq (l : List (MvPoly (n + 1) Int cmp)) :
-    ∀ a : MvPoly (n + 1) Int cmp, l.foldl (· * ·) a = a * l.foldl (· * ·) 1 := by
-  induction l with
-  | nil => intro a; simp [MvPoly.mul_one]
-  | cons x l ih =>
-      intro a
-      simp only [List.foldl_cons]
-      rw [ih (a * x), ih (1 * x), MvPoly.one_mul, MvPoly.mul_assoc]
-
 theorem mvProduct_cons (x : MvPoly (n + 1) Int cmp)
     (l : List (MvPoly (n + 1) Int cmp)) :
     mvProduct (x :: l) = x * mvProduct l := by
   unfold mvProduct
-  rw [List.foldl_cons, MvPoly.one_mul, foldl_mul_eq]
+  rw [List.foldl_cons, MvPoly.one_mul]
+  exact Frame.foldl_mul_eq l x
 
 theorem mvProduct_eraseIdx :
     ∀ (l : List (MvPoly (n + 1) Int cmp)) (j : Nat) (hj : j < l.length),
@@ -803,22 +792,6 @@ theorem within_emb (F : ZPoly) : Within i 0 (emb (cmp := cmp) i cmp' F) := by
 
 /-! # Images at the origin -/
 
-private theorem foldl_mul_zero_of_mem {α : Type} (g : α → Int) :
-    ∀ (l : List α) (acc : Int), (∃ j ∈ l, g j = 0) →
-      l.foldl (fun acc j => acc * g j) acc = 0
-  | [], _, ⟨_, hj, _⟩ => by cases hj
-  | x :: l, acc, ⟨j, hj, hg⟩ => by
-      rw [List.foldl_cons]
-      rcases List.mem_cons.mp hj with rfl | hj
-      · rw [hg, Int.mul_zero]
-        have hz : ∀ (l : List α), l.foldl (fun acc j => acc * g j) 0 = 0 := by
-          intro l
-          induction l with
-          | nil => rfl
-          | cons y l ih => rw [List.foldl_cons, Int.zero_mul]; exact ih
-        exact hz l
-      · exact foldl_mul_zero_of_mem g l _ ⟨j, hj, hg⟩
-
 private theorem prod_origin_of_ne {m : Mono n} (hm : m ≠ Mono.zero) :
     Mono.prod (fun _ => (0 : Int)) m = 0 := by
   have hj : ∃ j : Fin n, m[j] ≠ 0 := by
@@ -833,7 +806,7 @@ private theorem prod_origin_of_ne {m : Mono n} (hm : m ≠ Mono.zero) :
     exact this
   rcases hj with ⟨j, hj⟩
   unfold Mono.prod
-  apply foldl_mul_zero_of_mem
+  apply Frame.foldl_mul_zero_of_mem
   refine ⟨j, List.mem_finRange j, ?_⟩
   rw [Mono.powBySq_eq_pow]
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hj
