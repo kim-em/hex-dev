@@ -268,6 +268,316 @@ private theorem solveUniGo_symCanonical (q : Nat) (hq : 0 < q)
               apply ih hlen' j
               simpa using hj
 
+/-! # Congruence algebra modulo `q`
+
+The contract proofs below work with "every coefficient is divisible by `q`"
+and with congruence modulo `q` and one further polynomial. Ring identities
+in `ZPoly` are discharged by `grind` through the dense-polynomial
+`Lean.Grind.CommRing` instance. -/
+
+/-- Every coefficient of `d` is divisible by `q`. -/
+private def QDvd (q : Nat) (d : ZPoly) : Prop :=
+  ∀ k, d.coeff k % (q : Int) = 0
+
+private theorem qdvd_iff {q : Nat} {f g : ZPoly} :
+    UniCongr q f g ↔ QDvd q (f - g) := by
+  unfold UniCongr QDvd
+  simp only [DensePoly.coeff_sub_ring]
+
+private theorem qdvd_zero (q : Nat) : QDvd q 0 := by
+  intro k
+  rw [DensePoly.coeff_zero]
+  rfl
+
+private theorem qdvd_of_eq {q : Nat} {a b : ZPoly} (h : a = b)
+    (ha : QDvd q a) : QDvd q b := h ▸ ha
+
+private theorem qdvd_add {q : Nat} {a b : ZPoly} (ha : QDvd q a)
+    (hb : QDvd q b) : QDvd q (a + b) := by
+  intro k
+  rw [DensePoly.coeff_add_semiring, Int.add_emod, ha k, hb k]
+  rfl
+
+private theorem qdvd_sub {q : Nat} {a b : ZPoly} (ha : QDvd q a)
+    (hb : QDvd q b) : QDvd q (a - b) := by
+  intro k
+  rw [DensePoly.coeff_sub_ring, Int.sub_emod, ha k, hb k]
+  rfl
+
+private theorem qdvd_mul {q : Nat} {a : ZPoly} (b : ZPoly)
+    (ha : QDvd q a) : QDvd q (a * b) := by
+  have hc := ZPoly.congr_mul a b 0 b q
+    (fun k => by
+      rw [DensePoly.coeff_zero]
+      simpa using ha k)
+    (ZPoly.congr_refl b q)
+  have h0 : (0 : ZPoly) * b = 0 := by grind
+  intro k
+  have hk := hc k
+  rw [h0, DensePoly.coeff_zero] at hk
+  simpa using hk
+
+private theorem symMod_dvd {q : Nat} (hq : 0 < q) (a : Int) :
+    (q : Int) ∣ Modular.symMod a q - a :=
+  Int.dvd_of_emod_eq_zero
+    (Int.emod_eq_emod_iff_emod_sub_eq_zero.mp (Modular.symMod_emod hq))
+
+private theorem symMod_eq_zero {q : Nat} (hq : 0 < q) {a : Int}
+    (h : (q : Int) ∣ a) : Modular.symMod a q = 0 := by
+  unfold Modular.symMod
+  rw [ite_eq_right (Nat.ne_of_gt hq)]
+  simp only [Int.emod_eq_zero_of_dvd h]
+  rw [ite_eq_right (by omega)]
+
+private theorem qdvd_reduce {q : Nat} (hq : 0 < q) (r : ZPoly) :
+    QDvd q (reduceUni q r - r) := by
+  intro k
+  rw [DensePoly.coeff_sub_ring, reduceUni_coeff]
+  exact Int.emod_eq_zero_of_dvd (symMod_dvd hq _)
+
+private theorem qdvd_reduce' {q : Nat} (hq : 0 < q) (r : ZPoly) :
+    QDvd q (r - reduceUni q r) := by
+  intro k
+  rw [DensePoly.coeff_sub_ring, reduceUni_coeff]
+  have h := symMod_dvd hq (r.coeff k)
+  apply Int.emod_eq_zero_of_dvd
+  obtain ⟨w, hw⟩ := h
+  exact ⟨-w, by rw [Int.mul_neg, ← hw]; omega⟩
+
+private theorem size_le_of_coeff {p : ZPoly} {n : Nat}
+    (h : ∀ k, n ≤ k → p.coeff k = 0) : p.size ≤ n := by
+  rcases Nat.lt_or_ge n p.size with hlt | hle
+  · exact absurd (h (p.size - 1) (by omega))
+      (DensePoly.coeff_last_ne_zero_of_pos_size p (by omega))
+  · exact hle
+
+private theorem size_reduceUni_le (q : Nat) (r : ZPoly) :
+    (reduceUni q r).size ≤ r.size := by
+  unfold reduceUni
+  refine Nat.le_trans (DensePoly.size_ofCoeffs_le _) ?_
+  simp
+
+/-- An integer with a Bezout certificate against `q`, i.e. a unit modulo `q`. -/
+private def UnitMod (q : Nat) (a : Int) : Prop :=
+  ∃ s t : Int, s * a + t * q = 1
+
+private theorem unitMod_of_gcd {q : Nat} {a : Int} (h : Int.gcd a q = 1) :
+    UnitMod q a := by
+  refine ⟨(pureIntExtGcd a q).2.1, (pureIntExtGcd a q).2.2, ?_⟩
+  have hb := pureIntExtGcd_bezout_proj a (q : Int)
+  rw [pureIntExtGcd_fst, h] at hb
+  simpa using hb
+
+private theorem gcd_of_unitMod {q : Nat} {a : Int} (h : UnitMod q a) :
+    Int.gcd a q = 1 := by
+  obtain ⟨s, t, hst⟩ := h
+  have ha := Int.gcd_dvd_left a (q : Int)
+  have hq := Int.gcd_dvd_right a (q : Int)
+  have h1 : ((Int.gcd a q : Nat) : Int) ∣ 1 := by
+    rw [← hst]
+    exact Int.dvd_add (Int.dvd_trans ha (Int.dvd_mul_left s a))
+      (Int.dvd_trans hq (Int.dvd_mul_left t _))
+  have := Int.eq_one_of_dvd_one (Int.natCast_nonneg _) h1
+  omega
+
+private theorem unitMod_mul {q : Nat} {a b : Int} (ha : UnitMod q a)
+    (hb : UnitMod q b) : UnitMod q (a * b) := by
+  obtain ⟨s, t, h⟩ := ha
+  obtain ⟨u, v, h'⟩ := hb
+  exact ⟨s * u, s * a * v + t * (u * b) + t * v * q, by grind⟩
+
+private theorem unitMod_congr {q : Nat} {a a' : Int} (ha : UnitMod q a)
+    (h : (q : Int) ∣ a' - a) : UnitMod q a' := by
+  obtain ⟨s, t, hst⟩ := ha
+  obtain ⟨w, hw⟩ := h
+  exact ⟨s, t - s * w, by grind⟩
+
+private theorem dvd_of_unitMod {q : Nat} {a b : Int} (hb : UnitMod q b)
+    (h : (q : Int) ∣ a * b) : (q : Int) ∣ a := by
+  obtain ⟨s, t, hst⟩ := hb
+  obtain ⟨w, hw⟩ := h
+  exact ⟨s * w + a * t, by grind⟩
+
+/-- Degree-bounded polynomials congruent to a multiple of a unit-leading
+polynomial are congruent to zero. -/
+private theorem qdvd_of_low {q : Nat} (hq : 1 < q) {m d A : ZPoly}
+    (hm : 0 < m.size) (hunit : UnitMod q (m.coeff (m.size - 1)))
+    (h : QDvd q (d - A * m))
+    (hlow : ∀ k, m.size - 1 ≤ k → d.coeff k = 0) : QDvd q d := by
+  have hq0 : 0 < q := by omega
+  let B := reduceUni q A
+  have hB : QDvd q (d - B * m) :=
+    qdvd_of_eq (by grind) (qdvd_add h (qdvd_mul m (qdvd_reduce' hq0 A)))
+  by_cases hB0 : B.size = 0
+  · have hz : B = 0 := (DensePoly.size_eq_zero_iff B).mp hB0
+    rw [hz] at hB
+    exact qdvd_of_eq (by grind) hB
+  · exfalso
+    have hBpos : 0 < B.size := Nat.pos_of_ne_zero hB0
+    have htop := ZPoly.coeff_mul_top B m hBpos hm
+    have hk := hB (B.size - 1 + (m.size - 1))
+    rw [DensePoly.coeff_sub_ring, hlow _ (by omega), htop, Int.zero_sub] at hk
+    have hdvd : (q : Int) ∣ B.coeff (B.size - 1) * m.coeff (m.size - 1) :=
+      Int.dvd_neg.mp (Int.dvd_of_emod_eq_zero hk)
+    have hlc := dvd_of_unitMod hunit hdvd
+    have hne := DensePoly.coeff_last_ne_zero_of_pos_size B hBpos
+    have hsym : B.coeff (B.size - 1) =
+        Modular.symMod (A.coeff (B.size - 1)) q := reduceUni_coeff q A _
+    have hle := Modular.symMod_le (a := A.coeff (B.size - 1)) hq0
+    rw [hsym] at hlc hne
+    apply hne
+    apply Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hlc
+    simp only [Int.natAbs_natCast]
+    omega
+
+/-! # The modular remainder -/
+
+private theorem zSub_eq (f g : ZPoly) : zSub f g = f - g := by
+  simp [zSub, ← DensePoly.sub_eq_subImpl]
+  rfl
+
+private theorem zMul_eq (f g : ZPoly) : zMul f g = f * g := by
+  simp [zMul, ← DensePoly.mul_eq_mulImpl]
+  rfl
+
+private theorem zAdd_eq (f g : ZPoly) : zAdd f g = f + g := by
+  simp [zAdd, ← DensePoly.add_eq_addImpl]
+  rfl
+
+private theorem cancel_eq (c : Int) (k : Nat) (g : ZPoly) :
+    DensePoly.scaleImpl c (DensePoly.shiftImpl k g) =
+      (DensePoly.C c * DensePoly.monomial k 1) * g := by
+  rw [← DensePoly.shift_eq_shiftImpl, ← DensePoly.scale_eq_scaleImpl,
+    ← DensePoly.monomial_one_mul_poly_eq_shift, ← ZPoly.C_mul_eq_scale]
+  grind
+
+private theorem cancel_coeff (c : Int) (k : Nat) (g : ZPoly) (t : Nat) :
+    (DensePoly.scaleImpl c (DensePoly.shiftImpl k g)).coeff t =
+      c * (if t < k then 0 else g.coeff (t - k)) := by
+  rw [← DensePoly.shift_eq_shiftImpl, ← DensePoly.scale_eq_scaleImpl,
+    DensePoly.coeff_scale c _ t (Int.mul_zero c), DensePoly.coeff_shift]
+  rfl
+
+/-- Each fuelled step cancels the leading coefficient modulo `q`. -/
+private theorem remUnitAux_spec {q : Nat} (hq : 1 < q) {g : ZPoly}
+    {inv : Int} (hg : 0 < g.size)
+    (hinv : (q : Int) ∣ inv * g.coeff (g.size - 1) - 1) :
+    ∀ fuel r, (reduceUni q r).size < g.size + fuel →
+      (remUnitAux q g inv fuel r).size < g.size ∧
+        ∃ A, QDvd q (r - remUnitAux q g inv fuel r - A * g)
+  | 0, r, h => by
+      have hq0 : 0 < q := by omega
+      simp only [remUnitAux]
+      exact ⟨by omega, 0, qdvd_of_eq (by grind) (qdvd_reduce' hq0 r)⟩
+  | fuel + 1, r, h => by
+      have hq0 : 0 < q := by omega
+      have hr1 := qdvd_reduce' hq0 r
+      simp only [remUnitAux]
+      generalize hr : reduceUni q r = r1 at h hr1
+      split
+      · rename_i hsmall
+        exact ⟨hsmall, 0, qdvd_of_eq (by grind) hr1⟩
+      · rename_i hbig
+        have hr1pos : 0 < r1.size := by omega
+        generalize hc : Modular.symMod (r1.leadingCoeff * inv) q = c
+        rw [zSub_eq]
+        have hcoef := cancel_coeff c (r1.size - g.size) g
+        generalize hX : DensePoly.scaleImpl c
+          (DensePoly.shiftImpl (r1.size - g.size) g) = X at hcoef
+        have hXeq : X = (DensePoly.C c *
+            DensePoly.monomial (r1.size - g.size) 1) * g := by
+          rw [← hX]
+          exact cancel_eq _ _ _
+        have hsize : (reduceUni q (r1 - X)).size < g.size + fuel := by
+          have hle : (reduceUni q (r1 - X)).size ≤ r1.size - 1 := by
+            apply size_le_of_coeff
+            intro t ht
+            rw [reduceUni_coeff, DensePoly.coeff_sub_ring, hcoef]
+            apply symMod_eq_zero hq0
+            rcases Nat.lt_or_ge t r1.size with htlt | htge
+            · have ht' : t = r1.size - 1 := by omega
+              subst ht'
+              rw [ite_eq_right (by omega)]
+              have hidx : r1.size - 1 - (r1.size - g.size) = g.size - 1 := by
+                omega
+              rw [hidx]
+              have hlead := DensePoly.leadingCoeff_eq_coeff_last r1 hr1pos
+              have hcd := symMod_dvd hq0 (r1.leadingCoeff * inv)
+              rw [hc, hlead] at hcd
+              obtain ⟨u, hu⟩ := hcd
+              obtain ⟨v, hv⟩ := hinv
+              exact ⟨-(u * g.coeff (g.size - 1)) -
+                r1.coeff (r1.size - 1) * v, by grind⟩
+            · rw [DensePoly.coeff_eq_zero_of_size_le r1 htge]
+              rw [ite_eq_right (by omega),
+                DensePoly.coeff_eq_zero_of_size_le g (by omega)]
+              exact ⟨0, show (0 : Int) - c * 0 = q * 0 by omega⟩
+          omega
+        obtain ⟨hout, A, hA⟩ := remUnitAux_spec hq hg hinv fuel (r1 - X) hsize
+        refine ⟨hout, A + DensePoly.C c *
+          DensePoly.monomial (r1.size - g.size) 1, ?_⟩
+        exact qdvd_of_eq (by rw [hXeq]; grind) (qdvd_add hr1 hA)
+
+private theorem invMod_spec {q : Nat} (hq : 1 < q) {a : Int}
+    (ha : UnitMod q a) :
+    ∃ inv, invMod? a q = some inv ∧ (q : Int) ∣ inv * a - 1 := by
+  have hg : Int.gcd a q = 1 := gcd_of_unitMod ha
+  have hq0 : 0 < q := by omega
+  refine ⟨Modular.symMod (pureIntExtGcd a q).2.1 q, ?_, ?_⟩
+  · unfold invMod?
+    rw [ite_eq_right (by omega)]
+    simp only [pureIntExtGcd_fst, hg]
+    rfl
+  · have hb := pureIntExtGcd_bezout_proj a (q : Int)
+    rw [pureIntExtGcd_fst, hg] at hb
+    obtain ⟨w, hw⟩ := symMod_dvd hq0 (pureIntExtGcd a q).2.1
+    exact ⟨w * a - (pureIntExtGcd a q).2.2, by
+      simp only [Int.natCast_one] at hb
+      grind⟩
+
+/-- The modular remainder succeeds for a unit-leading divisor, lands below the
+divisor's size, and differs from its input by a multiple of the divisor. -/
+private theorem remUnit_spec {q : Nat} (hq : 1 < q) (f F : ZPoly)
+    (hF : 0 < F.size) (hunit : UnitMod q (F.coeff (F.size - 1))) :
+    ∃ r, remUnit? q f F = some r ∧ r.size < F.size ∧
+      ∃ A, QDvd q (f - r - A * F) := by
+  have hq0 : 0 < q := by omega
+  have hlast : (reduceUni q F).coeff (F.size - 1) =
+      Modular.symMod (F.coeff (F.size - 1)) q := reduceUni_coeff q F _
+  have hlastne : (reduceUni q F).coeff (F.size - 1) ≠ 0 := by
+    rw [hlast]
+    intro hz
+    have hd := symMod_dvd hq0 (F.coeff (F.size - 1))
+    rw [hz, Int.zero_sub, Int.dvd_neg] at hd
+    have h1 := dvd_of_unitMod (a := 1) hunit (by rw [Int.one_mul]; exact hd)
+    have := Int.eq_one_of_dvd_one (Int.natCast_nonneg q) h1
+    omega
+  have hgsize : (reduceUni q F).size = F.size := by
+    apply Nat.le_antisymm (size_reduceUni_le q F)
+    rcases Nat.lt_or_ge (reduceUni q F).size F.size with hlt | hge
+    · exact absurd (DensePoly.coeff_eq_zero_of_size_le _ (by omega)) hlastne
+    · exact hge
+  have hgunit : UnitMod q ((reduceUni q F).coeff ((reduceUni q F).size - 1)) := by
+    rw [hgsize, hlast]
+    exact unitMod_congr hunit (symMod_dvd hq0 _)
+  have hglead : (reduceUni q F).leadingCoeff =
+      (reduceUni q F).coeff ((reduceUni q F).size - 1) :=
+    DensePoly.leadingCoeff_eq_coeff_last _ (by omega)
+  obtain ⟨inv, hinvEq, hinv⟩ := invMod_spec hq hgunit
+  have haux := remUnitAux_spec hq (g := reduceUni q F) (by omega) hinv
+    (f.size + 1) f (by
+      have := size_reduceUni_le q f
+      omega)
+  refine ⟨remUnitAux q (reduceUni q F) inv (f.size + 1) f, ?_, ?_, ?_⟩
+  · unfold remUnit?
+    simp only
+    rw [ite_eq_right (by omega), hglead, hinvEq]
+  · rw [← hgsize]
+    exact haux.1
+  · obtain ⟨A, hA⟩ := haux.2
+    exact ⟨A, qdvd_of_eq (by grind)
+      (qdvd_add hA (qdvd_mul A (qdvd_reduce hq0 F)))⟩
+
 /-! # Producing and lifting the partial-fraction tuple -/
 
 /-- Compute the inverse of the complementary product modulo image `j` over
@@ -370,6 +680,311 @@ def witnessOf? (s : Setup n) (images : List ZPoly) : Option (List ZPoly) := do
     some lifted.tuple
   else none
 
+/-! # Products and partial-fraction combinations -/
+
+/-- Right-nested product, the normal form for `uniProduct` and `complements`. -/
+private def prodR : List ZPoly → ZPoly
+  | [] => 1
+  | x :: xs => x * prodR xs
+
+private theorem foldl_zMul (a : ZPoly) (xs : List ZPoly) :
+    xs.foldl zMul a = a * prodR xs := by
+  induction xs generalizing a with
+  | nil =>
+      simp only [List.foldl, prodR]
+      grind
+  | cons x xs ih =>
+      simp only [List.foldl, prodR, ih, zMul_eq]
+      grind
+
+private theorem foldr_zMul (xs : List ZPoly) :
+    xs.foldr (fun x y => zMul x y) 1 = prodR xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.foldr, prodR]
+      rw [ih, zMul_eq]
+
+private theorem uniProduct_eq (xs : List ZPoly) : uniProduct xs = prodR xs := by
+  rw [uniProduct, foldl_zMul]
+  grind
+
+private theorem scanl_zMul (a b : ZPoly) (xs : List ZPoly) :
+    xs.scanl zMul (a * b) = (xs.scanl zMul b).map (a * ·) := by
+  induction xs generalizing b with
+  | nil => simp
+  | cons y ys ih =>
+      simp only [List.scanl_cons, List.map_cons]
+      rw [show zMul (a * b) y = a * zMul b y by rw [zMul_eq, zMul_eq]; grind, ih]
+
+/-- Suffix products, longest suffix first, as computed by `complementProducts`. -/
+private def suffixProducts (xs : List ZPoly) : List ZPoly :=
+  (xs.reverse.scanl (fun suffix x => zMul x suffix) 1).reverse
+
+private theorem suffixProducts_cons (x : ZPoly) (xs : List ZPoly) :
+    suffixProducts (x :: xs) = prodR (x :: xs) :: suffixProducts xs := by
+  unfold suffixProducts
+  rw [List.reverse_cons, List.scanl_append]
+  simp only [List.scanl_cons, List.scanl_nil, List.tail_cons,
+    List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
+    List.cons_append]
+  rw [List.foldl_reverse, foldr_zMul, zMul_eq]
+  rfl
+
+private theorem suffixProducts_eq (xs : List ZPoly) :
+    suffixProducts xs = prodR xs :: (suffixProducts xs).drop 1 := by
+  cases xs with
+  | nil => simp [suffixProducts, prodR]
+  | cons x xs => rw [suffixProducts_cons]; rfl
+
+private theorem zipWith_map_mul (x : ZPoly) : ∀ (P S : List ZPoly),
+    List.zipWith zMul (P.map (x * ·)) S = (List.zipWith zMul P S).map (x * ·)
+  | [], _ => rfl
+  | _ :: _, [] => rfl
+  | p :: P, s :: S => by
+      simp only [List.map_cons, List.zipWith_cons_cons]
+      rw [zipWith_map_mul x P S, zMul_eq, zMul_eq]
+      congr 1
+      grind
+
+private theorem complements_cons (x : ZPoly) (xs : List ZPoly) :
+    complements (x :: xs) =
+      prodR xs :: (complements xs).map (x * ·) := by
+  have hsuf : ∀ ys : List ZPoly,
+      (ys.reverse.scanl (fun suffix y => zMul y suffix) 1).reverse.drop 1 =
+        (suffixProducts ys).drop 1 := fun _ => rfl
+  unfold complements complementProducts
+  simp only [hsuf, List.scanl_cons]
+  rw [suffixProducts_cons, List.drop_succ_cons, List.drop_zero,
+    suffixProducts_eq xs, List.zipWith_cons_cons,
+    show zMul 1 x = x * 1 by rw [zMul_eq]; grind, scanl_zMul,
+    zipWith_map_mul, zMul_eq]
+  congr 1
+  grind
+
+private theorem getD_map_mul (x : ZPoly) : ∀ (l : List ZPoly) (j : Nat),
+    j < l.length → (l.map (x * ·)).getD j 0 = x * l.getD j 0
+  | [], _, h => absurd h (by simp)
+  | _ :: _, 0, _ => rfl
+  | _ :: l, j + 1, h => by
+      simp only [List.map_cons, List.getD_cons_succ]
+      exact getD_map_mul x l j (by simpa using h)
+
+private theorem getD_map_of_lt (f : ZPoly → ZPoly) : ∀ (l : List ZPoly) (j : Nat),
+    j < l.length → (l.map f).getD j 0 = f (l.getD j 0)
+  | [], _, h => absurd h (by simp)
+  | _ :: _, 0, _ => rfl
+  | _ :: l, j + 1, h => by
+      simp only [List.map_cons, List.getD_cons_succ]
+      exact getD_map_of_lt f l j (by simpa using h)
+
+private theorem complements_length : ∀ xs : List ZPoly,
+    (complements xs).length = xs.length
+  | [] => by simp [complements, complementProducts]
+  | x :: xs => by
+      rw [complements_cons]
+      simp [complements_length xs]
+
+private theorem complements_prod : ∀ (xs : List ZPoly) (j : Nat),
+    j < xs.length → xs.getD j 0 * (complements xs).getD j 0 = prodR xs
+  | [], _, h => absurd h (by simp)
+  | x :: xs, 0, _ => by
+      rw [complements_cons]
+      rfl
+  | x :: xs, j + 1, h => by
+      have hj : j < xs.length := by simpa using h
+      rw [complements_cons]
+      simp only [List.getD_cons_succ, prodR]
+      rw [getD_map_mul x _ j (by rw [complements_length]; exact hj)]
+      have := complements_prod xs j hj
+      grind
+
+private theorem complements_dvd : ∀ (xs : List ZPoly) (j k : Nat),
+    j < xs.length → k < xs.length → k ≠ j →
+      ∃ e, (complements xs).getD k 0 = xs.getD j 0 * e
+  | [], _, _, h, _, _ => absurd h (by simp)
+  | x :: xs, 0, 0, _, _, hne => absurd rfl hne
+  | x :: xs, j + 1, 0, hj, _, _ => by
+      have hj' : j < xs.length := by simpa using hj
+      refine ⟨(complements xs).getD j 0, ?_⟩
+      rw [complements_cons]
+      simp only [List.getD_cons_zero, List.getD_cons_succ]
+      exact (complements_prod xs j hj').symm
+  | x :: xs, 0, k + 1, _, hk, _ => by
+      have hk' : k < xs.length := by simpa using hk
+      refine ⟨(complements xs).getD k 0, ?_⟩
+      rw [complements_cons]
+      simp only [List.getD_cons_zero, List.getD_cons_succ]
+      exact getD_map_mul x _ k (by rw [complements_length]; exact hk')
+  | x :: xs, j + 1, k + 1, hj, hk, hne => by
+      have hj' : j < xs.length := by simpa using hj
+      have hk' : k < xs.length := by simpa using hk
+      obtain ⟨e, he⟩ := complements_dvd xs j k hj' hk' (by omega)
+      refine ⟨x * e, ?_⟩
+      rw [complements_cons]
+      simp only [List.getD_cons_succ]
+      rw [getD_map_mul x _ k (by rw [complements_length]; exact hk'), he]
+      grind
+
+private theorem prodR_unit {q : Nat} : ∀ xs : List ZPoly,
+    (∀ j, j < xs.length → 0 < (xs.getD j 0).size ∧
+      UnitMod q ((xs.getD j 0).coeff ((xs.getD j 0).size - 1))) →
+    0 < (prodR xs).size ∧
+      UnitMod q ((prodR xs).coeff ((prodR xs).size - 1))
+  | [], _ => by
+      have hs : (1 : ZPoly).size = 1 := by decide
+      have hc : (1 : ZPoly).coeff 0 = 1 := by decide
+      show 0 < (1 : ZPoly).size ∧
+        UnitMod q ((1 : ZPoly).coeff ((1 : ZPoly).size - 1))
+      rw [hs, Nat.sub_self, hc]
+      exact ⟨by omega, 1, 0, by omega⟩
+  | x :: xs, h => by
+      obtain ⟨hxs, hxu⟩ := h 0 (by simp)
+      obtain ⟨hps, hpu⟩ := prodR_unit xs (fun j hj => h (j + 1) (by simpa using hj))
+      simp only [List.getD_cons_zero] at hxs hxu
+      simp only [prodR]
+      have hsize := ZPoly.mul_size_eq_top_succ_of_nonzero x (prodR xs) hxs hps
+      rw [hsize]
+      refine ⟨by omega, ?_⟩
+      rw [show x.size + (prodR xs).size - 1 - 1 =
+          x.size - 1 + ((prodR xs).size - 1) by omega,
+        ZPoly.coeff_mul_top x (prodR xs) hxs hps]
+      exact unitMod_mul hxu hpu
+
+private theorem comb_acc (a : ZPoly) (l : List (ZPoly × ZPoly)) :
+    l.foldl (fun acc pair => zAdd acc (zMul pair.1 pair.2)) a =
+      a + l.foldl (fun acc pair => zAdd acc (zMul pair.1 pair.2)) 0 := by
+  induction l generalizing a with
+  | nil =>
+      simp only [List.foldl]
+      grind
+  | cons p l ih =>
+      simp only [List.foldl]
+      rw [ih (zAdd a _), ih (zAdd 0 _), zAdd_eq, zAdd_eq, zMul_eq]
+      grind
+
+private theorem comb_cons (x b : ZPoly) (xs bs : List ZPoly) :
+    uniCombination (x :: xs) (b :: bs) = x * b + uniCombination xs bs := by
+  unfold uniCombination
+  simp only [List.zip_cons_cons, List.foldl_cons]
+  rw [comb_acc, zAdd_eq, zMul_eq]
+  grind
+
+private theorem comb_nil (bs : List ZPoly) : uniCombination [] bs = 0 := by
+  unfold uniCombination
+  simp
+
+private theorem comb_multiple {m : ZPoly} : ∀ (xs bs : List ZPoly),
+    xs.length = bs.length →
+    (∀ k, k < bs.length → ∃ e, bs.getD k 0 = m * e) →
+    ∃ A, uniCombination xs bs = A * m
+  | [], _, _, _ => ⟨0, by rw [comb_nil]; grind⟩
+  | _ :: _, [], h, _ => by simp at h
+  | x :: xs, b :: bs, hl, h => by
+      obtain ⟨e, he⟩ := h 0 (by simp)
+      obtain ⟨A, hA⟩ := comb_multiple xs bs (by simpa using hl)
+        (fun k hk => h (k + 1) (by simpa using hk))
+      simp only [List.getD_cons_zero] at he
+      refine ⟨x * e + A, ?_⟩
+      rw [comb_cons, hA, he]
+      grind
+
+/-- Modulo `m`, a combination keeps only the term whose basis `m` does not
+divide. -/
+private theorem comb_isolate {m : ZPoly} : ∀ (xs bs : List ZPoly) (j : Nat),
+    xs.length = bs.length → j < bs.length →
+    (∀ k, k < bs.length → k ≠ j → ∃ e, bs.getD k 0 = m * e) →
+    ∃ A, uniCombination xs bs = xs.getD j 0 * bs.getD j 0 + A * m
+  | [], _, _, hl, hj, _ => by simp at hl; omega
+  | _ :: _, [], _, h, _, _ => by simp at h
+  | x :: xs, b :: bs, 0, hl, _, h => by
+      obtain ⟨A, hA⟩ := comb_multiple (m := m) xs bs (by simpa using hl)
+        (fun k hk => h (k + 1) (by simpa using hk) (by omega))
+      refine ⟨A, ?_⟩
+      rw [comb_cons, hA]
+      rfl
+  | x :: xs, b :: bs, j + 1, hl, hj, h => by
+      obtain ⟨e, he⟩ := h 0 (by simp) (by omega)
+      obtain ⟨A, hA⟩ := comb_isolate xs bs j (by simpa using hl)
+        (by simpa using hj)
+        (fun k hk hkj => h (k + 1) (by simpa using hk) (by omega))
+      simp only [List.getD_cons_zero] at he
+      refine ⟨x * e + A, ?_⟩
+      rw [comb_cons, hA, he]
+      simp only [List.getD_cons_succ]
+      grind
+
+/-- Termwise congruences modulo `(q, P)` add up. -/
+private theorem comb_rel {q : Nat} {P : ZPoly} : ∀ (xs ys bs : List ZPoly),
+    xs.length = bs.length → ys.length = bs.length →
+    (∀ k, k < bs.length → ∃ A,
+      QDvd q ((xs.getD k 0 - ys.getD k 0) * bs.getD k 0 - A * P)) →
+    ∃ A, QDvd q (uniCombination xs bs - uniCombination ys bs - A * P)
+  | [], [], _, _, _, _ =>
+      ⟨0, qdvd_of_eq (by simp only [comb_nil]; grind) (qdvd_zero q)⟩
+  | [], _ :: _, _, h1, h2, _ => by simp at h1 h2; omega
+  | _ :: _, [], _, h1, h2, _ => by simp at h1 h2; omega
+  | _ :: _, _ :: _, [], h1, _, _ => by simp at h1
+  | x :: xs, y :: ys, b :: bs, h1, h2, h => by
+      obtain ⟨A0, hA0⟩ := h 0 (by simp)
+      obtain ⟨A, hA⟩ := comb_rel xs ys bs (by simpa using h1)
+        (by simpa using h2) (fun k hk => h (k + 1) (by simpa using hk))
+      simp only [List.getD_cons_zero] at hA0
+      refine ⟨A0 + A, ?_⟩
+      rw [comb_cons, comb_cons]
+      exact qdvd_of_eq (by grind) (qdvd_add hA0 hA)
+
+private theorem comb_map (c : ZPoly) : ∀ (xs bs : List ZPoly),
+    uniCombination (xs.map (· * c)) bs = c * uniCombination xs bs
+  | [], bs => by rw [List.map_nil, comb_nil]; grind
+  | x :: xs, [] => by
+      unfold uniCombination
+      simp only [List.map_cons, List.zip_nil_right, List.foldl_nil]
+      grind
+  | x :: xs, b :: bs => by
+      rw [List.map_cons, comb_cons, comb_cons, comb_map c xs bs]
+      grind
+
+private theorem comb_low {n : Nat} : ∀ (xs bs : List ZPoly),
+    xs.length = bs.length →
+    (∀ k, k < bs.length → ∀ t, n ≤ t →
+      (xs.getD k 0 * bs.getD k 0).coeff t = 0) →
+    ∀ t, n ≤ t → (uniCombination xs bs).coeff t = 0
+  | [], _, _, _, t, _ => by
+      rw [comb_nil, DensePoly.coeff_zero]
+  | _ :: _, [], h, _, _, _ => by simp at h
+  | x :: xs, b :: bs, hl, h, t, ht => by
+      have h0 := h 0 (by simp) t ht
+      simp only [List.getD_cons_zero] at h0
+      rw [comb_cons, DensePoly.coeff_add_semiring, h0,
+        comb_low xs bs (by simpa using hl)
+          (fun k hk => h (k + 1) (by simpa using hk)) t ht]
+      rfl
+
+/-! # The univariate solver -/
+
+private theorem solveUniGo_length (q : Nat) (c : ZPoly) :
+    ∀ (images witness : List ZPoly), witness.length = images.length →
+      (solveUniGo q c images witness).length = images.length
+  | [], witness, _ => by cases witness <;> rfl
+  | _ :: _, [], h => by simp at h
+  | F :: Fs, s :: ss, h => by
+      simp only [solveUniGo, List.length_cons]
+      rw [solveUniGo_length q c Fs ss (by simpa using h)]
+
+private theorem solveUniGo_getD (q : Nat) (c : ZPoly) :
+    ∀ (images witness : List ZPoly) (j : Nat),
+      witness.length = images.length → j < images.length →
+      (solveUniGo q c images witness).getD j 0 =
+        (remUnit? q (zMul (witness.getD j 0) c) (images.getD j 0)).getD 0
+  | [], _, _, _, h => absurd h (by simp)
+  | _ :: _, [], _, h, _ => by simp at h
+  | F :: Fs, s :: ss, 0, _, _ => by
+      simp only [solveUniGo, List.getD_cons_zero]
+  | F :: Fs, s :: ss, j + 1, h, hj => by
+      simp only [solveUniGo, List.getD_cons_succ]
+      exact solveUniGo_getD q c Fs ss j (by simpa using h) (by simpa using hj)
+
 /-! # The checked mathematical contract -/
 
 /-- The direct hypotheses on the univariate data extracted from V1, V5 and
@@ -391,6 +1006,36 @@ structure UniValid (q : Nat) (images witness : List ZPoly) : Prop where
     (witness.getD j 0).natDegree <
       (images.getD j 0).natDegree
 
+private theorem UniValid.size {q : Nat} {images witness : List ZPoly}
+    (h : UniValid q images witness) (j : Nat) (hj : j < images.length) :
+    1 < (images.getD j 0).size := by
+  have := h.positiveDegree j hj
+  rw [DensePoly.natDegree_eq_size_sub_one] at this
+  omega
+
+private theorem UniValid.unit {q : Nat} {images witness : List ZPoly}
+    (h : UniValid q images witness) (j : Nat) (hj : j < images.length) :
+    UnitMod q ((images.getD j 0).coeff ((images.getD j 0).size - 1)) := by
+  have hu := h.unitLeading j hj
+  rw [DensePoly.leadingCoeff_eq_coeff_last _ (by have := h.size j hj; omega)]
+    at hu
+  exact unitMod_of_gcd hu
+
+/-- Component `j` of `solveUni` is the remainder of `σ_j * c` modulo `F_j`. -/
+private theorem solveUni_rem {q : Nat} {images witness : List ZPoly}
+    {c : ZPoly} (h : UniValid q images witness) (j : Nat)
+    (hj : j < images.length) :
+    ((solveUni q images witness c).getD j 0).size < (images.getD j 0).size ∧
+      ∃ A, QDvd q (witness.getD j 0 * c -
+        (solveUni q images witness c).getD j 0 - A * images.getD j 0) := by
+  obtain ⟨r, hr, hrs, A, hA⟩ := remUnit_spec h.modulus
+    (zMul (witness.getD j 0) c) _ (by have := h.size j hj; omega) (h.unit j hj)
+  unfold solveUni
+  rw [solveUniGo_getD q c images witness j h.lengths hj, hr]
+  simp only [Option.getD_some]
+  rw [zMul_eq] at hA
+  exact ⟨hrs, A, hA⟩
+
 /-- `solveUni` reconstructs every right-hand side below the product degree. -/
 theorem solveUni_spec {q : Nat} {images witness : List ZPoly} {c : ZPoly}
     (h : UniValid q images witness)
@@ -398,14 +1043,78 @@ theorem solveUni_spec {q : Nat} {images witness : List ZPoly} {c : ZPoly}
       (uniProduct images).natDegree) :
     UniCongr q
       (uniCombination (solveUni q images witness c) (complements images)) c := by
-  sorry
+  have hq := h.modulus
+  have hq0 : 0 < q := by omega
+  have hlb := complements_length images
+  have hls : (solveUni q images witness c).length = images.length :=
+    solveUniGo_length q c images witness h.lengths
+  rw [uniProduct_eq] at hc
+  have hPu := prodR_unit (q := q) images
+    (fun j hj => ⟨by have := h.size j hj; omega, h.unit j hj⟩)
+  obtain ⟨A, hA⟩ := comb_rel (q := q) (P := prodR images)
+    (solveUni q images witness c) (witness.map (· * c)) (complements images)
+    (by rw [hls, hlb]) (by rw [List.length_map, h.lengths, hlb]) (by
+      intro k hk
+      rw [hlb] at hk
+      obtain ⟨-, Ak, hAk⟩ := solveUni_rem (c := c) h k hk
+      refine ⟨0 - Ak, ?_⟩
+      have hP := complements_prod images k hk
+      rw [getD_map_of_lt _ _ k (by rw [h.lengths]; exact hk)]
+      exact qdvd_of_eq (by rw [← hP]; grind)
+        (qdvd_sub (qdvd_zero q) (qdvd_mul ((complements images).getD k 0) hAk)))
+  rw [comb_map] at hA
+  have hX := qdvd_iff.mp h.identity
+  have hred := qdvd_reduce hq0 c
+  have hD : QDvd q ((uniCombination (solveUni q images witness c)
+      (complements images) - reduceUni q c) - A * prodR images) :=
+    qdvd_of_eq (by grind) (qdvd_sub (qdvd_add hA (qdvd_mul c hX)) hred)
+  have hPsize : 1 < (prodR images).size := by
+    rw [DensePoly.natDegree_eq_size_sub_one,
+      DensePoly.natDegree_eq_size_sub_one] at hc
+    omega
+  have hlow : ∀ t, (prodR images).size - 1 ≤ t →
+      (uniCombination (solveUni q images witness c) (complements images) -
+        reduceUni q c).coeff t = 0 := by
+    intro t ht
+    rw [DensePoly.coeff_sub_ring]
+    have hcsize : (reduceUni q c).size ≤ (prodR images).size - 1 := by
+      rw [DensePoly.natDegree_eq_size_sub_one,
+        DensePoly.natDegree_eq_size_sub_one] at hc
+      omega
+    rw [DensePoly.coeff_eq_zero_of_size_le (reduceUni q c) (by omega)]
+    rw [comb_low (n := (prodR images).size - 1) _ _ (by rw [hls, hlb]) (by
+      intro k hk t ht
+      rw [hlb] at hk
+      obtain ⟨hs, -⟩ := solveUni_rem (c := c) h k hk
+      have hP := complements_prod images k hk
+      have hF := h.size k hk
+      have hbpos : 0 < ((complements images).getD k 0).size := by
+        rcases Nat.eq_zero_or_pos ((complements images).getD k 0).size with
+          hz | hz
+        · have hb0 := (DensePoly.size_eq_zero_iff _).mp hz
+          rw [hb0, show images.getD k 0 * (0 : ZPoly) = 0 by grind] at hP
+          rw [← hP] at hPsize
+          simp at hPsize
+        · exact hz
+      have hPs := ZPoly.mul_size_eq_top_succ_of_nonzero _ _
+        (by omega : 0 < (images.getD k 0).size) hbpos
+      rw [hP] at hPs
+      have hm := DensePoly.size_mul_le ((solveUni q images witness c).getD k 0)
+        ((complements images).getD k 0)
+      exact DensePoly.coeff_eq_zero_of_size_le _ (by omega)) t ht]
+    rfl
+  have hfin := qdvd_of_low hq (by omega) hPu.2 hD hlow
+  exact qdvd_iff.mpr (qdvd_of_eq (by grind) (qdvd_add hfin hred))
 
 /-- Each component returned by `solveUni` has degree below its image. -/
 theorem solveUni_degree {q : Nat} {images witness : List ZPoly} {c : ZPoly}
     (h : UniValid q images witness) (j : Nat) (hj : j < images.length) :
     ((solveUni q images witness c).getD j 0).natDegree <
       (images.getD j 0).natDegree := by
-  sorry
+  obtain ⟨hs, -⟩ := solveUni_rem (c := c) h j hj
+  have h2 := h.size j hj
+  rw [DensePoly.natDegree_eq_size_sub_one, DensePoly.natDegree_eq_size_sub_one]
+  omega
 
 /-- `solveUni` chooses the symmetric representative of each residue class. -/
 theorem solveUni_symCanonical {q : Nat} {images witness : List ZPoly}
@@ -427,7 +1136,36 @@ theorem solveUni_unique {q : Nat} {images witness tau : List ZPoly}
     ∀ j, j < images.length →
       UniCongr q (tau.getD j 0)
         ((solveUni q images witness c).getD j 0) := by
-  sorry
+  intro j hj
+  have hq := h.modulus
+  obtain ⟨hs, A3, hA3⟩ := solveUni_rem (c := c) h j hj
+  have hlb := complements_length images
+  have hdvd : ∀ k, k < (complements images).length → k ≠ j →
+      ∃ e, (complements images).getD k 0 = images.getD j 0 * e :=
+    fun k hk hkj => complements_dvd images j k hj (hlb ▸ hk) hkj
+  obtain ⟨A1, hA1⟩ := comb_isolate (m := images.getD j 0) tau
+    (complements images) j (by rw [hlb, hlen]) (by rw [hlb]; exact hj) hdvd
+  obtain ⟨A2, hA2⟩ := comb_isolate (m := images.getD j 0) witness
+    (complements images) j (by rw [hlb, h.lengths]) (by rw [hlb]; exact hj) hdvd
+  have hX := qdvd_iff.mp h.identity
+  have hY := qdvd_iff.mp hsum
+  rw [hA2] at hX
+  rw [hA1] at hY
+  have hF := h.size j hj
+  have hτ := hdegree j hj
+  rw [DensePoly.natDegree_eq_size_sub_one,
+    DensePoly.natDegree_eq_size_sub_one] at hτ
+  rw [qdvd_iff]
+  apply qdvd_of_low hq (m := images.getD j 0)
+    (A := tau.getD j 0 * A2 - witness.getD j 0 * A1 + A3) (by omega) (h.unit j hj)
+  · exact qdvd_of_eq (by grind)
+      (qdvd_sub (qdvd_add (qdvd_mul (witness.getD j 0) hY) hA3)
+        (qdvd_mul (tau.getD j 0) hX))
+  · intro k hk
+    rw [DensePoly.coeff_sub_ring,
+      DensePoly.coeff_eq_zero_of_size_le (tau.getD j 0) (by omega),
+      DensePoly.coeff_eq_zero_of_size_le _ (by omega)]
+    rfl
 
 /-- Two symmetric-canonical representatives of the same coefficientwise
 residue class are equal. -/
