@@ -90,6 +90,9 @@ traversal into Hex's canonical ascending lexicographic traversal.
   remainder.
 * ``squarefree`` — returns the sorted multiplicities from FLINT's squarefree
   factorisation of ``a``.
+* ``factor`` — returns ``{"content": c, "factors": [[terms, m], ...]}`` from
+  ``fmpz_mpoly_factor`` on ``a``: the signed integer content and each
+  irreducible factor with its multiplicity, in FLINT's order.
 * ``overhead`` — returns an empty term list without constructing a context;
   this is the steady-state framing / dispatch calibration.
 
@@ -453,6 +456,21 @@ def _fmpz_mpoly_squarefree(req: dict[str, Any]) -> list[int]:
     return sorted(int(multiplicity) for _factor, multiplicity in factors)
 
 
+def _fmpz_mpoly_factor(req: dict[str, Any]) -> dict[str, Any]:
+    ctx = _fmpz_mpoly_context(req)
+    polynomial = _fmpz_mpoly(ctx, req, "a")
+    if polynomial == 0:
+        raise ValueError("fmpz_mpoly factorisation of zero")
+    content, factors = polynomial.factor()
+    return {
+        "content": int(content),
+        "factors": [
+            [_fmpz_mpoly_encode(factor), int(multiplicity)]
+            for factor, multiplicity in factors
+        ],
+    }
+
+
 def _fmpz_mpoly_overhead(_req: dict[str, Any]) -> list[list[Any]]:
     return []
 
@@ -461,6 +479,7 @@ _FMPZ_MPOLY_OPS: dict[str, Callable[[dict[str, Any]], Any]] = {
     "gcd": _fmpz_mpoly_gcd,
     "divexact": _fmpz_mpoly_divexact,
     "squarefree": _fmpz_mpoly_squarefree,
+    "factor": _fmpz_mpoly_factor,
     "overhead": _fmpz_mpoly_overhead,
 }
 

@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import Hex.BenchOracle.Flint
+import HexMvFactor.Families
+import LeanBench
+
+/-!
+The FLINT `fmpz_mpoly_factor` arm of the `hex-mv-factor` comparisons.
+
+Requests go through the shared persistent python-flint driver
+(`scripts/oracle/flint_bench_driver.py`, op `fmpz_mpoly`/`factor`). Every
+FLINT registration sets `warmupFirstIter`, so each benchmark child starts the
+driver before its timed batch and reuses it across the inner repeats. The
+reply is put in the same canonical form as the Hex answer, so `compare`
+checks that the two systems agree up to units and factor order.
+`runFlintOverhead` measures the framing cost of one request without
+polynomial work.
+-/
+
+namespace Hex.MvFactorBench.Flint
+
+open Lean (Json JsonNumber)
+open Hex
+open Hex.MvPoly
+
+def termsJson {n : Nat} (p : P n) : Json :=
+  Json.arr <| (p.termsList.map fun term =>
+    Json.arr #[
+      Json.arr (term.1.toList.map fun e => Json.num (JsonNumber.fromNat e)).toArray,
+      Json.num (JsonNumber.fromInt term.2)]).toArray
+
+private def expect (context : String) : Except String α → IO α
+  | .ok value => return value
+  | .error msg => throw <| IO.userError s!"FLINT factor reply: {context}: {msg}"
+
+def jsonTerms (value : Json) : IO Terms := do
+  let encoded ← expect "terms" value.getArr?
+  encoded.toList.mapM fun term => do
+    match (← expect "term" term.getArr?).toList with
+    | [exps, coeff] =>
+        let exps ← (← expect "exponents" exps.getArr?).toList.mapM fun e =>
+          expect "exponent" e.getNat?
+        return (exps, ← expect "coefficient" coeff.getInt?)
+    | _ => throw <| IO.userError "FLINT factor reply: malformed term"
+
+/-- FLINT's factorization of `f`, in canonical form. -/
+def flintFactor {n : Nat} (f : P n) : IO Answer := do
+  let reply ← Hex.BenchOracle.Flint.runOp "fmpz_mpoly" "factor" #[
+    ("nvars", Json.num (JsonNumber.fromNat n)), ("a", termsJson f)]
+  let content ← expect "content" (reply.getObjValAs? Int "content")
+  let factors ← expect "factors" (reply.getObjVal? "factors" >>= Json.getArr?)
+  let factors ← factors.toList.mapM fun entry => do
+    match (← expect "factor" entry.getArr?).toList with
+    | [terms, m] => return (← jsonTerms terms, ← expect "multiplicity" m.getNat?)
+    | _ => throw <| IO.userError "FLINT factor reply: malformed factor"
+  return canonical content factors
+
+/-- Hex's factorization of `f`, in canonical form; a stopped search is an
+error, so the registration fails rather than hashing a partial answer. -/
+def hexFactor {n : Nat} (f : P n) : IO Answer :=
+  match MvFactor.factor? f with
+  | .ok D => return answerOf D.raw
+  | .error stopped =>
+      let reason := match stopped.reason with
+        | .zero => "zero"
+        | .point attempts _ => s!"point after {attempts} attempts"
+        | .lift _ => "lift"
+        | .recombine levels => s!"recombine at {levels} levels"
+        | .irreducible _ => "irreducible"
+        | .random _ => "random"
+      throw <| IO.userError s!"hex-mv-factor: factor? stopped: {reason}"
+
+/-- Steady-state framing and dispatch cost of one driver request. -/
+def runFlintOverhead (_ : Unit) : IO Nat := do
+  let _ ← Hex.BenchOracle.Flint.runOp "fmpz_mpoly" "overhead" #[]
+  return 7
+
+def hexConfig (family : String) (hash : UInt64) : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 5, maxSecondsPerCall := 60.0, minTotalSeconds := 0.2,
+    warmupFirstIter := true, expectedHash := some hash,
+    tags := #[scheduledHardwareTag, "mv-factor-comparator", family, "hex"] }
+
+def flintConfig (family : String) (hash : UInt64) : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 5, maxSecondsPerCall := 60.0, minTotalSeconds := 0.2,
+    warmupFirstIter := true, expectedHash := some hash,
+    tags := #[scheduledHardwareTag, "mv-factor-comparator", family, "flint"] }
+
+end Hex.MvFactorBench.Flint
