@@ -25,7 +25,7 @@ def validate_corpus(records):
         profiles[strategy][key] = value
         if strategy == "degree":
             unique.append(record)
-    if any(len(cases) != 567 for cases in profiles.values()):
+    if any(len(cases) != 980 for cases in profiles.values()):
         raise ValueError("incomplete scheduling corpus")
     if profiles["degree"].keys() != profiles["sugar"].keys():
         raise ValueError("different scheduling cases")

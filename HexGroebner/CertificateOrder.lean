@@ -16,12 +16,35 @@ computation order metadata. No packed/native-only operation is used here. -/
 
 namespace Hex.Groebner.Certificate
 
-/-- Global monomial comparison on exponent lists of the same validated arity. -/
-def compare (order : TermOrder) (a b : List Nat) : Ordering :=
+/-- Component-order comparison on exponent lists of the same validated arity. -/
+def baseCompare (order : BaseOrder) (a b : List Nat) : Ordering :=
   match order with
   | .lex => Hex.MvPoly.Kernel.expCmp a b
   | .grlex => (Ord.compare a.sum b.sum).then (Hex.MvPoly.Kernel.expCmp a b)
   | .grevlex => (Ord.compare a.sum b.sum).then (List.compareLex (fun x y : Nat => Ord.compare y x) a.reverse b.reverse)
+
+/-- Exponents of variables `start, …, start + size - 1`, reading zero past the end. -/
+def slice (start size : Nat) (a : List Nat) : List Nat :=
+  (List.range size).map fun i => a.getD (start + i) 0
+
+/-- Block-order comparison from variable `start`, mirroring `TermOrder.blockCmp`
+at arity `n`. -/
+def blockCompare (n : Nat) : Nat → List (BaseOrder × Nat) → BaseOrder →
+    List Nat → List Nat → Ordering
+  | start, [], rest, a, b =>
+      (baseCompare rest (slice start (n - start) a) (slice start (n - start) b)).then
+        (Hex.MvPoly.Kernel.expCmp a b)
+  | start, (order, size) :: blocks, rest, a, b =>
+      (baseCompare order (slice start size a) (slice start size b)).then
+        (blockCompare n (start + size) blocks rest a b)
+
+/-- Global monomial comparison on exponent lists of the same validated arity. -/
+def compare (order : TermOrder) (a b : List Nat) : Ordering :=
+  match order with
+  | .lex => baseCompare .lex a b
+  | .grlex => baseCompare .grlex a b
+  | .grevlex => baseCompare .grevlex a b
+  | .block blocks rest => blockCompare a.length 0 blocks rest a b
 
 /-- Tail-recursive maximum scan, using constant stack space in compiled replay. -/
 def leadingAux (order : TermOrder) (best : List Nat × Nat) : Polynomial → List Nat × Nat

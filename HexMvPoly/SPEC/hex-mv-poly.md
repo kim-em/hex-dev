@@ -177,6 +177,15 @@ mathematically derivable in greater generality from Dickson's lemma, but
 keeping it in the class makes termination available to algorithms
 without reproving it at each use.
 
+Block (product) orders are built from the same laws. `IsMonomialPreorder`
+keeps transitivity, multiplication compatibility, minimality of the constant
+monomial and well-foundedness but not antisymmetry; `Mono.onBlock start size
+cmp` compares the restriction to one variable block by a lawful order and is
+such a preorder, and `compareLex` of a monomial preorder with a monomial order
+is a monomial order. Consecutive blocks therefore compose into lawful
+elimination orders, and `Mono.freeOf_of_compareLex_onBlock` records the
+elimination property of a leading block.
+
 ## The monomial API
 
 `Mono n` is not just a key type: Gröbner work, factorization, and the

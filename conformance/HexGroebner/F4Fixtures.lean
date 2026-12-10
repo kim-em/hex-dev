@@ -19,7 +19,8 @@ private def polynomial (p : UInt64) (terms : Array (Int × Array Nat)) : RawPoly
   terms.map fun (c, exponents) => ⟨exponents, (c % (p.toNat : Int)).toNat.toUInt64⟩
 
 /-- Independent-oracle inputs include inhomogeneous, homogeneous, positive-
-dimensional, inconsistent and ordinary characteristic-two polynomial systems. -/
+dimensional, inconsistent, elimination and ordinary characteristic-two
+polynomial systems. -/
 def cases (field : PrimeField) : Array Case := Id.run do
   let poly := polynomial field.modulus
   let classic := #[poly #[(1, #[2, 0]), (-1, #[0, 1])], poly #[(1, #[1, 1]), (-1, #[0, 0])]]
@@ -56,6 +57,9 @@ def cases (field : PrimeField) : Array Case := Id.run do
         let c := ((seed + 1) * 1103515245 + (i + 3) * 12345 + (j + 1) * 69069 + i * j * 17) % 127
         ⟨exponents, (if (c + j) % 4 == 0 then 0 else c.toUInt64 % field.modulus)⟩
     cases := cases.push ⟨s!"generated-{seed}", 3, generators⟩
+  -- Implicitization of `(t², t³)`: eliminating `t` leaves `x³ - y²`.
+  cases := cases.push ⟨"implicitization", 3, #[poly #[(1, #[0, 1, 0]), (-1, #[2, 0, 0])],
+    poly #[(1, #[0, 0, 1]), (-1, #[3, 0, 0])]]⟩
   return cases
 
 end Hex.Groebner.F4Fixtures

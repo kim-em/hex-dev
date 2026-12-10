@@ -4,7 +4,7 @@ Mathlib-free finite-field F4 under [the governing contract](../SPEC/Libraries/he
 
 `Hex.Groebner.computeWith` performs deterministic prime-field F4 candidate
 production. Its explicit context fixes the prime field, variable count and
-lawful lex, grlex or grevlex order. Raw terms are validated, repeated monomials
+lawful lex, grlex, grevlex or block (elimination) order. Raw terms are validated, repeated monomials
 combined, zero coefficients removed and supports sorted. Critical pairs use
 explicit total-degree or sugar-degree batching and are held in a persistent leftist heap; product and resolved-dependency chain criteria
 discard unneeded pairs. Symbolic preprocessing closes a selected batch under a
@@ -463,7 +463,7 @@ check geometry before access and preserve borrowed source bytes under aliasing.
 The `*Arrays` benchmarks compare complete candidates on these two routes.
 
 Monomial ordering and divisibility use read-only native coordinate comparisons
-for arities through 4096 and u8/u16/u32 exponent storage. Cached degree and mask
+for lex, grlex and grevlex at arities through 4096 and u8/u16/u32 exponent storage. Cached degree and mask
 filters run first. Arbitrary-precision indices are checked before narrowing;
 complete row spans are checked before native reads. Larger arities and
 unsupported shapes retain the portable coordinate loops. The primitives have
@@ -961,6 +961,45 @@ Selected S-polynomial identities remain in the resulting row span, including
 disconnected same-LCM pair components. Final certification independently checks
 the complete reduced-basis contract. See the retained
 [multiplied-row measurements](../reports/bench-results/hexgroebner-pair-rows.md).
+
+## Block orders and elimination
+
+`TermOrder.block blocks rest` is the product order of consecutive variable
+blocks. `blocks` lists `(component, size)` pairs from variable `0`, most
+significant first, and `rest` orders every remaining variable, so coverage is
+complete by construction; a block past the arity is empty. Each component is
+`lex`, `grlex` or `grevlex` on its block, and the first block on which two
+monomials differ decides. The comparator is
+`compareLex (Mono.onBlock start size cmp) …` from
+[`HexMvPoly.BlockOrder`](../HexMvPoly/BlockOrder.lean), whose
+`IsMonomialOrder` instance is proved there (a single block is a monomial
+preorder; its lexicographic product with a monomial order is a monomial
+order). Interchange names list the blocks and the remaining component:
+`block [(.grevlex, k)] .grevlex` is `grevlex(k),grevlex`, Singular's
+`(dp(k),dp(n-k))` and msolve's elimination order. Packed comparison of block
+orders uses the portable coordinate loops; certificate replay compares
+explicit exponent-list slices, proved equal to the same comparator in
+`HexGroebnerTheory.Certificate.compare_eq`.
+
+A leading block eliminates its variables. `TermOrder.freeOf_of_block` states
+that a monomial not above a monomial free of the first block is free of it,
+and `HexGroebnerTheory.freeOf_support_of_degree` transports this to Mathlib:
+every monomial of `f` is free of the block once the ordered degree of `f` is.
+Hence the reduced basis polynomials free of the first block's variables are
+the reduced basis of the elimination ideal `I ∩ K[remaining variables]`.
+Implicitizing `(t², t³)` eliminates `t`:
+
+```lean
+def implicit : Hex.Groebner.ComputeResult :=
+  Hex.Groebner.computeWith ⟨field, 3, .block [(.grevlex, 1)] .grevlex⟩ {} #[
+    #[⟨#[0, 1, 0], 1⟩, ⟨#[2, 0, 0], 6⟩],   -- x - t²
+    #[⟨#[0, 0, 1], 1⟩, ⟨#[3, 0, 0], 6⟩]]   -- y - t³
+```
+
+The candidate basis meets `𝔽₇[x, y]` in exactly `x³ - y²`, checked by
+`F4Conformance`; `f4.jsonl` carries this system and every fixture system in
+`grevlex(1),grevlex` and `lex(1),grlex(1),grevlex`, compared with SymPy's
+`ProductOrder` and, when available, Singular product orderings.
 
 ## Standalone candidate computation
 

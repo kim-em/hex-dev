@@ -36,13 +36,18 @@ private def campaign : Bool := Id.run do
 
 -- Compare on explicitly sized vectors: no proof recovery from raw buffers is
 -- needed by clients that already know the fixed arity.
+/-- Named and block orders, including clipped, empty and overlong blocks. -/
+private def checkedOrders : List TermOrder :=
+  [.lex, .grlex, .grevlex, .block [(.grevlex, 1)] .grevlex, .block [(.lex, 1), (.grlex, 1)] .grevlex,
+    .block [(.grlex, 2)] .lex, .block [(.grevlex, 0), (.lex, 5)] .grlex, .block [(.grevlex, 2), (.grevlex, 64)] .lex]
+
 private def orderAgreement : Bool := Id.run do
   let mut t : MonomialTable := { arity := 3 }
   for k in [:100] do
     match t.intern #[(k / 25).toUInt64, (k / 5 % 5).toUInt64, (k % 5).toUInt64] 100 100000 with
     | .error _ => return false
     | .ok (_, next) => t := next
-  for order in [TermOrder.lex, .grlex, .grevlex] do
+  for order in checkedOrders do
     for i in [:100] do
       for j in [:100] do
         let a : Mono 3 := #v[i / 25, i / 5 % 5, i % 5]
@@ -71,13 +76,24 @@ def orderChecks : Bool := Id.run do
         for j in [:values.size] do
           let a : Mono n := Vector.ofFn (fun k => values[i]![k.val]!)
           let b : Mono n := Vector.ofFn (fun k => values[j]![k.val]!)
-          for order in [TermOrder.lex,.grlex,.grevlex] do
+          for order in checkedOrders do
             if table.compare order i j != order.cmp n a b then return false
           let divides := (values[i]!.toList.zip values[j]!.toList).all (fun (x,y) => x ≤ y)
           if table.divides i j != divides then return false
   return true
 
 #guard orderChecks
+
+-- Interchange names round-trip, and malformed block names are rejected.
+#guard checkedOrders.all fun order => TermOrder.ofName? order.name == some order
+#guard ["", "grevlex(2)", "grevlex(x),lex", "dp(1),grevlex", "grevlex(1,grevlex", ",grevlex"].all
+  fun name => TermOrder.ofName? name == none
+
+-- Elimination: an order with the leading block `x₀` ranks every monomial
+-- containing `x₀` above every monomial free of it.
+#guard (TermOrder.block [(.grevlex, 1)] .grevlex).cmp 3 #v[1, 0, 0] #v[0, 5, 5] == .gt
+#guard (TermOrder.block [(.grevlex, 1)] .grevlex).cmp 3 #v[0, 2, 0] #v[0, 1, 1] ==
+  TermOrder.grevlex.cmp 2 #v[2, 0] #v[1, 1]
 
 #guard campaign
 #guard orderAgreement

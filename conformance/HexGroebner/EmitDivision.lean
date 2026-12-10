@@ -21,10 +21,7 @@ private def canonical (p : Nat) (raw : RawPolynomial) : Certificate.Polynomial :
 
 private def dividend (p n seed : Nat) : Certificate.Polynomial := DivisionFixtures.dividend p n seed
 
-private def orderName : TermOrder → String
-  | .lex => "lex"
-  | .grlex => "grlex"
-  | .grevlex => "grevlex"
+private def orderName (order : TermOrder) : String := order.name
 
 private def emit : IO Unit := do
   for field in Fixtures.fields do

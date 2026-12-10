@@ -93,7 +93,7 @@ def main():
                 lean_output=record.get("value"), oracle_output=None,
                 oracle_name="SymPy reduced", oracle_version=sympy.__version__, diff=str(exc))
             raise SystemExit(f"{record.get('case')}: {exc}; replay: {path}") from exc
-    assert len(records) == 1288, f"incomplete division corpus: {len(records)}"
+    assert len(records) == 1330, f"incomplete division corpus: {len(records)}"
     assert {json.loads(line)["value"]["order"] for line in records} == {"lex", "grlex", "grevlex"}
     assert {json.loads(line)["value"]["p"] for line in records} == {2, 3, 7, 251, 257, 65521, 65537, 2147483647}
     nonzero_fields = {json.loads(line)["value"]["p"] for line in records

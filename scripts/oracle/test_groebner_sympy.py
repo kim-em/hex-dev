@@ -19,7 +19,7 @@ class GroebnerOracleTests(unittest.TestCase):
 
     def test_complete_scheduling_profiles(self):
         unique = validate_corpus(self.records)
-        self.assertEqual(len(unique), 567)
+        self.assertEqual(len(unique), 980)
         self.assertTrue(all(r["value"]["scheduling"] == "degree" for r in unique))
 
     def test_missing_scheduling_case(self):

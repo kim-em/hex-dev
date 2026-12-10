@@ -25,18 +25,56 @@ private theorem degree_eq_sum {n : Nat} (m : Mono n) : Mono.degree m = m.toList.
   rw [← mapped, List.sum_eq_foldl_nat, List.foldl_map]
   rfl
 
+/-- Component list comparison is exactly the existing lawful monomial comparison. -/
+theorem baseCompare_eq {n : Nat} (order : Hex.Groebner.BaseOrder) (a b : Mono n) :
+    Hex.Groebner.Certificate.baseCompare order a.toList b.toList = order.cmp n a b := by
+  cases order with
+  | lex => simp [Hex.Groebner.Certificate.baseCompare, Hex.Groebner.BaseOrder.cmp,
+      Mono.lex, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
+  | grlex => simp [Hex.Groebner.Certificate.baseCompare, Hex.Groebner.BaseOrder.cmp,
+      Mono.grlex, Mono.lex, compareLex, degree_eq_sum, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
+  | grevlex =>
+    simp [Hex.Groebner.Certificate.baseCompare, Hex.Groebner.BaseOrder.cmp,
+      Mono.grevlex, Mono.revlex, compareLex, degree_eq_sum]
+
+/-- List slices are the exponent lists of restricted monomials. -/
+theorem slice_eq {n : Nat} (start size : Nat) (m : Mono n) :
+    Hex.Groebner.Certificate.slice start size m.toList = (Mono.restrict start size m).toList := by
+  apply List.ext_getElem
+  · simp [Hex.Groebner.Certificate.slice]
+  · intro i hi hj
+    have hi' : i < size := by simpa [Hex.Groebner.Certificate.slice] using hi
+    simp only [Hex.Groebner.Certificate.slice, List.getElem_map, List.getElem_range,
+      Vector.getElem_toList, Mono.getElem_restrict _ _ _ _ hi']
+    by_cases h : start + i < n
+    · simp [h, List.getD_eq_getElem?_getD]
+    · simp [h, List.getD_eq_getElem?_getD]
+
+private theorem blockCompare_eq {n : Nat} (start : Nat) (blocks : List (Hex.Groebner.BaseOrder × Nat))
+    (rest : Hex.Groebner.BaseOrder) (a b : Mono n) :
+    Hex.Groebner.Certificate.blockCompare n start blocks rest a.toList b.toList =
+      Hex.Groebner.TermOrder.blockCmp n start blocks rest a b := by
+  induction blocks generalizing start with
+  | nil =>
+    simp only [Hex.Groebner.Certificate.blockCompare, Hex.Groebner.TermOrder.blockCmp,
+      compareLex, Mono.onBlock, slice_eq, baseCompare_eq]
+    simp [Mono.lex, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
+  | cons block blocks ih =>
+    obtain ⟨order, size⟩ := block
+    simp only [Hex.Groebner.Certificate.blockCompare, Hex.Groebner.TermOrder.blockCmp,
+      compareLex, Mono.onBlock, slice_eq, baseCompare_eq, ih]
+
 /-- List comparison is exactly the existing lawful monomial comparison. -/
 theorem compare_eq {n : Nat} (order : Hex.Groebner.TermOrder)
     (a b : Mono n) :
     Hex.Groebner.Certificate.compare order a.toList b.toList = order.cmp n a b := by
   cases order with
-  | lex => simp [Hex.Groebner.Certificate.compare, Hex.Groebner.TermOrder.cmp,
-      Mono.lex, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
-  | grlex => simp [Hex.Groebner.Certificate.compare, Hex.Groebner.TermOrder.cmp,
-      Mono.grlex, Mono.lex, compareLex, degree_eq_sum, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
-  | grevlex =>
-    simp [Hex.Groebner.Certificate.compare, Hex.Groebner.TermOrder.cmp,
-      Mono.grevlex, Mono.revlex, compareLex, degree_eq_sum]
+  | lex => exact baseCompare_eq .lex a b
+  | grlex => exact baseCompare_eq .grlex a b
+  | grevlex => exact baseCompare_eq .grevlex a b
+  | block blocks rest =>
+    simp only [Hex.Groebner.Certificate.compare, Vector.length_toList]
+    exact blockCompare_eq 0 blocks rest a b
 
 /-- Fixed-arity serialized exponents have the existing monomial comparison. -/
 theorem compare_mono {n : Nat} (order : Hex.Groebner.TermOrder) {a b : List Nat}
