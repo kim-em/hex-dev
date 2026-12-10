@@ -188,10 +188,78 @@ def _irred_value(record: dict[str, Any]) -> dict[str, Any]:
     ):
         constructor = "degreeOne"
     else:
-        # The non-linear fixtures have an irreducible degree-preserving image
-        # at the first (origin) point, so Lean's pre-Kronecker route is fixed.
-        constructor = "image"
+        constructor = _image_route(expression, generators)
     return {"irreducible": irreducible, "constructor": constructor}
+
+
+def _main_variable(expression, generators):
+    """The main variable Lean's rule picks: a constant leading coefficient,
+    then fewer leading-coefficient terms, then larger degree; ties keep the
+    earliest variable."""
+    import sympy as sp
+
+    def key(index: int):
+        variable = generators[index]
+        degree = sp.degree(expression, variable)
+        if degree <= 0:
+            return None
+        leading = sp.Poly(expression, variable).LC()
+        constant = sp.Poly(leading, *generators).is_ground
+        terms = len(sp.Poly(leading, *generators).terms())
+        return (0 if constant else 1, terms, -degree)
+
+    best = None
+    for index in range(len(generators)):
+        candidate = key(index)
+        if candidate is not None and (best is None or candidate < best[0]):
+            best = (candidate, index)
+    return generators[best[1]]
+
+
+IMAGE_SCOUTS = 4  # `Config.default.pointScouts`
+
+
+def _image_route(expression, generators) -> str | None:
+    """Which certificate Lean's irreducibility producer reaches for an
+    irreducible input with no degree-one variable, or ``None`` when the
+    answer depends on the seeded order within a shell.
+
+    Lean's image route walks the infinity-norm shells outward, each shell in
+    a seeded random order, and factors the image at the first
+    ``IMAGE_SCOUTS`` degree-preserving points of the main variable. It
+    certifies at the first irreducible image; if none is found the producer
+    falls through to the Kronecker route. Whole shells inside the scouting
+    budget are order-independent, so the outcome is determined unless the
+    budget ends inside a shell holding both kinds of image."""
+    import itertools
+
+    import sympy as sp
+
+    main = _main_variable(expression, generators)
+    others = [variable for variable in generators if variable != main]
+    leading = sp.Poly(expression, main).LC()
+    needed = IMAGE_SCOUTS
+    radius = 0
+    while needed > 0:
+        irreducible = reducible = 0
+        for values in itertools.product(range(-radius, radius + 1), repeat=len(others)):
+            if max((abs(v) for v in values), default=0) != radius:
+                continue
+            substitution = dict(zip(others, values))
+            if leading.subs(substitution) == 0:
+                continue
+            _content, factors = sp.factor_list(expression.subs(substitution), main)
+            if len(factors) == 1 and int(factors[0][1]) == 1:
+                irreducible += 1
+            else:
+                reducible += 1
+        if irreducible and reducible < needed:
+            return "image"
+        if irreducible + reducible > needed:
+            return "image" if reducible == 0 else (None if irreducible else "kronecker")
+        needed -= irreducible + reducible
+        radius += 1
+    return "kronecker"
 
 
 def _ordered_indices(arity: int, main: int) -> list[int]:
@@ -331,6 +399,11 @@ def check(
                 oracle_value: Any = _factor_value(input_record)
             elif operation == "mvirred":
                 oracle_value = _irred_value(input_record)
+                if oracle_value["constructor"] is None and lean_value.get(
+                    "constructor"
+                ) in ("image", "kronecker"):
+                    # Order-dependent route: only the decision is checked.
+                    oracle_value["constructor"] = lean_value["constructor"]
             elif operation == "mvpoint":
                 lean_value = _canonical_point_value(lean_value)
                 oracle_value = _canonical_point_value(_point_value(input_record))
