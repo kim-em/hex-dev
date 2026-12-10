@@ -14,6 +14,7 @@ public import HexMvHensel.Diophantine
 public import HexMvHensel.Seed
 public import HexMvHensel.Cert
 public import HexMvHensel.Lift
+public import HexMvHensel.Unique
 public import HexMvHensel.Complete
 
 public section
