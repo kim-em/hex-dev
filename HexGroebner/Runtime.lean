@@ -187,6 +187,20 @@ namespace Computation
   if work > limits.work then throw (.exhausted .work)
   set { s with statistics.work := work }
 
+/-- Exactly `count` successive `spend limits unit` calls, in one state update. On
+exhaustion the completed prefix of charges is retained, as in the sequential loop. -/
+def spendEach (limits : Limits) (count unit : Nat) : Computation Unit := do
+  if count == 0 then return
+  let s ← get
+  let work := s.statistics.work + count * unit
+  if work ≤ limits.work then
+    set { s with statistics.work := work }
+  else
+    -- Charges complete while they fit (none when `unit = 0`).
+    let done := (limits.work - s.statistics.work) / unit
+    set { s with statistics.work := s.statistics.work + done * unit }
+    throw (.exhausted .work)
+
 /-- Reserve packed payload before allocation, including current monomial arenas. -/
 def allocate (limits : Limits) (amount : Nat) : Computation Unit := do
   let s ← get
@@ -255,7 +269,7 @@ def queueSupport (limits : Limits) (support : ByteArray) : Computation Unit := d
   | .packedBytes => .exhausted .packedBytes
   | error => .representation error
 
-private def tableResult (limits : Limits)
+@[inline] private def tableResult (limits : Limits)
     (operation : MonomialTable → Nat → Nat → Nat → InternResult) : Computation Nat :=
   ExceptT.mk fun state =>
     let statistics := state.statistics
@@ -312,6 +326,19 @@ def inverse (field : PrimeField) (limits : Limits) (a : UInt64) : Computation UI
       a := ctx.mulMod a a
   return result
 
+/-- Merge the decreasing runs `source[left:middle]` and `source[right:stop]` into
+`destination[out:stop]`, preferring the left run on ties. Explicit arguments
+keep the loop state unboxed; a `for` loop would allocate a tuple per step. -/
+private def mergeRuns (table : @& MonomialTable) (order : TermOrder) (source : @& Array Nat)
+    (middle stop : Nat) (destination : Array Nat) (left right out : Nat) : Array Nat :=
+  if out < stop then
+    if left < middle && (right ≥ stop || table.compare order source[left]! source[right]! != .lt) then
+      mergeRuns table order source middle stop (destination.set! out source[left]!) (left+1) right (out+1)
+    else
+      mergeRuns table order source middle stop (destination.set! out source[right]!) left (right+1) (out+1)
+  else destination
+termination_by stop - out
+
 /-- Bottom-up stable merge sort of identifiers. Reserves the worst-case number
 of exponent comparisons before sorting; it never allocates exponent vectors. -/
 private def sortIds (table : MonomialTable) (order : TermOrder) (ids : Array Nat) : Array Nat := Id.run do
@@ -324,21 +351,12 @@ private def sortIds (table : MonomialTable) (order : TermOrder) (ids : Array Nat
       let start := block * 2 * width
       let middle := min (start + width) ids.size
       let stop := min (start + 2 * width) ids.size
-      let mut left := start
-      let mut right := middle
-      for out in [start:stop] do
-        if left < middle && (right ≥ stop || table.compare order source[left]! source[right]! != .lt) then
-          destination := destination.set! out source[left]!
-          left := left + 1
-        else
-          destination := destination.set! out source[right]!
-          right := right + 1
+      destination := mergeRuns table order source middle stop destination start middle start
     let old := source
     source := destination
     destination := old
     width := width * 2
   return source
-
 
 /-- Reserve comparisons before moving identifiers into the stable sort. -/
 def sort (context : Context) (limits : Limits) (ids : Array Nat) : Computation (Array Nat) := do

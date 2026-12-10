@@ -26,6 +26,21 @@ structure BasisElement where
 
 namespace Computation
 
+/-- Scan `leads[j:]` for an earlier or proper divisor of `leads[i]`, charging
+`charge` per visit. Returns `none` on exhaustion, with the exact charged prefix. -/
+private def redundant (table : @& MonomialTable) (leads : @& Array Nat) (i charge maxWork : Nat) :
+    Nat → Nat → Option Bool × Nat
+  | j, work =>
+    if j < leads.size then
+      let next := work + charge
+      if next > maxWork then (none, work) else
+      let other := leads[j]!
+      let leading := leads[i]!
+      if j != i && table.divides other leading && (other != leading || j < i) then (some true, next)
+      else redundant table leads i charge maxWork (j + 1) next
+    else (some false, work)
+termination_by j => leads.size - j
+
 /-- Retain the first representative of each minimal leading monomial.
 The polynomial argument is a constant-time projection from a basis entry.
 This read-only scan keeps work locally, committing the exact successful or
@@ -35,21 +50,16 @@ exhausted prefix once, without rebuilding the workspace at every comparison. -/
   ExceptT.mk fun state =>
     let table := state.table
     let charge := context.variables+1
+    let leads := basis.map fun g => (polynomial g).monomial 0
     let result : Except ComputeError (Array α) × Nat := Id.run do
       let mut work := state.statistics.work
       let mut minimal := #[]
       for i in [:basis.size] do
-        let leading := (polynomial basis[i]!).monomial 0
-        let mut redundant := false
-        for j in [:basis.size] do
-          let next := work+charge
-          if next > limits.work then return (.error (.exhausted .work),work)
-          work := next
-          let other := (polynomial basis[j]!).monomial 0
-          if j != i && table.divides other leading && (other != leading || j < i) then
-            redundant := true
-            break
-        if !redundant then minimal := minimal.push basis[i]!
+        match redundant table leads i charge limits.work 0 work with
+        | (none, charged) => return (.error (.exhausted .work), charged)
+        | (some found, charged) =>
+          work := charged
+          if !found then minimal := minimal.push basis[i]!
       return (.ok minimal,work)
     (result.1, { state with statistics.work := result.2 })
 
@@ -148,6 +158,13 @@ private def encode (context : Context) (limits : Limits) (nodes : Array DivisorN
     links := links++node.edges
   return Native.Trie.View.check context.variables data links maximum
 
+/-- Position of the first edge labelled `exponent` at or after `i`, or `count`. -/
+private def edge (edges : @& ByteArray) (exponent : UInt64) (count : Nat) : Nat → Nat
+  | i => if i < count then
+      if Packed.read .u32 edges (2 * i) == exponent then i else edge edges exponent count (i + 1)
+    else count
+termination_by i => count - i
+
 /-- Build the index once for a symbolic-preprocessing pass. Duplicate leading
 monomials retain the sparsest representative, with deterministic tie breaking. -/
 def build (context : Context) (limits : Limits) (basis : Array BasisElement) :
@@ -161,21 +178,18 @@ def build (context : Context) (limits : Limits) (basis : Array BasisElement) :
     let mut node := 0
     for coordinate in [:context.variables] do
       let exponent := table.exponent leading coordinate
-      let edges := nodes[node]!.edges
-      spend limits (edges.size / 8 + 1)
-      let mut child : Option Nat := none
-      for i in [:edges.size / 8] do
-        if Packed.read .u32 edges (2 * i) == exponent then
-          child := some (Packed.read .u32 edges (2 * i + 1)).toNat
-          break
-      match child with
-      | some id => node := id
-      | none =>
+      let count := nodes[node]!.edges.size / 8
+      spend limits (count + 1)
+      let child := edge nodes[node]!.edges exponent count 0
+      if child < count then
+        node := (Packed.read .u32 nodes[node]!.edges (2 * child + 1)).toNat
+      else
         allocate limits 8
         let id := nodes.size
         if id > 4294967295 then throw (.representation .index)
-        let edges := Packed.push .u32 (Packed.push .u32 edges exponent) id.toUInt64
-        nodes := nodes.modify node fun n => { n with edges }
+        -- `modify` moves the node out, so the edge buffer is extended in place.
+        nodes := nodes.modify node fun n =>
+          { n with edges := Packed.push .u32 (Packed.push .u32 n.edges exponent) id.toUInt64 }
         nodes := nodes.push { depth := coordinate + 1 }
         node := id
     spend limits 1
@@ -257,30 +271,44 @@ def find (context : Context) (limits : Limits) (index : ReducerIndex)
         state.statistics.work+native.work)
     (result, { state with statistics.work := work })
 
+/-- Depth-first divisor enumeration with explicit loop state and local work.
+`fuel` bounds the visited nodes; each trie node has one parent. -/
+private def collect (variables : Nat) (index : @& ReducerIndex) (table : @& MonomialTable)
+    (monomial maxWork : Nat) : Nat → Array Nat → Array Nat → Nat →
+    Except ComputeError (Array Nat) × Nat
+  | 0, _, result, work => (.ok result, work)
+  | fuel+1, pending, result, work =>
+    if pending.isEmpty then (.ok result, work) else
+    let node := pending.back!
+    let pending := pending.pop
+    if work + 1 > maxWork then (.error (.exhausted .work), work) else
+    let work := work + 1
+    let n := index.nodes[node]!
+    if n.depth == variables then
+      let result := if let some reducer := n.reducer then result.push reducer else result
+      collect variables index table monomial maxWork fuel pending result work
+    else
+      let exponent := table.exponent monomial n.depth
+      let count := n.edges.size / 8
+      if work + count > maxWork then (.error (.exhausted .work), work) else
+      let pending := Id.run do
+        let mut pending := pending
+        for i in [:count] do
+          if Packed.read .u32 n.edges (2 * i) ≤ exponent then
+            pending := pending.push (Packed.read .u32 n.edges (2 * i + 1)).toNat
+        return pending
+      collect variables index table monomial maxWork fuel pending result (work + count)
+
 /-- Enumerate indexed divisors rather than scanning the entire basis. The trie
 stores one representative per distinct leading monomial; F4 basis leading
-monomials are distinct. Every returned identifier passes the exact path tests. -/
+monomials are distinct. Every returned identifier passes the exact path tests.
+Work is accumulated locally and the exact charged prefix committed once. -/
 def divisors (context : Context) (limits : Limits) (index : ReducerIndex)
-    (monomial : Nat) : Computation (Array Nat) := do
-  let table := (← get).table
-  let mut pending := #[0]
-  let mut result := #[]
-  for _ in [:index.nodes.size] do
-    if pending.isEmpty then break
-    let node := pending.back!
-    pending := pending.pop
-    spend limits 1
-    let n := index.nodes[node]!
-    let coordinate := n.depth
-    if coordinate == context.variables then
-      if let some reducer := n.reducer then result := result.push reducer
-    else
-      let exponent := table.exponent monomial coordinate
-      spend limits (n.edges.size / 8)
-      for i in [:n.edges.size / 8] do
-        if Packed.read .u32 n.edges (2 * i) ≤ exponent then
-          pending := pending.push (Packed.read .u32 n.edges (2 * i + 1)).toNat
-  return result
+    (monomial : Nat) : Computation (Array Nat) :=
+  ExceptT.mk fun state =>
+    let (result, work) := collect context.variables index state.table monomial limits.work
+      index.nodes.size #[0] #[] state.statistics.work
+    (result, { state with statistics.work := work })
 
 end ReducerIndex
 end Hex.Groebner
