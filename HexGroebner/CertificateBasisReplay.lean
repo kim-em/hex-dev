@@ -75,21 +75,21 @@ private def evaluateContainment (context : Context) (budget : Budget)
     if !Hex.MvPoly.Kernel.beq value targets[i]! then throw .rejected
   reserveAgain budget before (← get)
 
-/-- Reserve pure cofactor reduction with previously validated divisor sizes.
+/-- Reserve one sparse quotient row with previously validated divisor sizes.
 This performs no divisor revalidation or polynomial multiplication. -/
-private def reserveReduction (context : Context) (budget : Budget) (divisorSizes : Array Nat)
-    (cofactors : Array Polynomial) (target : Polynomial) : Work Unit := do
+private def reserveQuotients (context : Context) (budget : Budget) (divisorSizes : Array Nat)
+    (quotients : List (Nat × Polynomial)) (target : Polynomial) : Work Unit := do
   spend budget 1
-  if cofactors.size != divisorSizes.size then throw .rejected
   witness context budget target
   let f ← Arithmetic.size budget target
   let width := (context.variables + 1) * (budget.exponentBits / 64 + 3)
   let mut total := 0
   let mut quotientTerms := 0
-  for i in [:divisorSizes.size] do
-    witness context budget cofactors[i]!
-    let a ← Arithmetic.size budget cofactors[i]!
-    let b := divisorSizes[i]!
+  for (k, q) in quotients do
+    spend budget 1
+    let some b := divisorSizes[k]? | throw .rejected
+    witness context budget q
+    let a ← Arithmetic.size budget q
     quotientTerms := quotientTerms+a
     let product := a*b
     let depth := a.log2+4
@@ -99,8 +99,8 @@ private def reserveReduction (context : Context) (budget : Budget) (divisorSizes
     total := total+product
     reserve budget context.variables (total+product)
     spend budget ((total+product+1)*width*4)
-  spend budget ((quotientTerms+f+divisorSizes.size+1)*width*4)
-  reserveBytes budget ((f+1)*context.variables*48 + divisorSizes.size*32)
+  spend budget ((quotientTerms+f+quotients.length+1)*width*4)
+  reserveBytes budget ((f+1)*context.variables*48 + quotients.length*32)
   spend budget ((total+f+1)*width*4)
 
 private def prepare (context : Context) (budget : Budget) (generators basis : Array Polynomial)
@@ -132,20 +132,25 @@ private def prepare (context : Context) (budget : Budget) (generators basis : Ar
   let width := (context.variables + 1) * (budget.exponentBits / 64 + 3)
   spend budget ((total + basis.size + 1) * (basis.size + 1) * width * 8)
   reserveBytes budget ((total + 1) * context.variables * 48 + basis.size * 64)
-  spend budget 1
-  if certificate.pairs.size != basis.size then throw .rejected
-  for i in [:basis.size] do
+  -- The justification table (one boxed word per slot) and final coverage scan.
+  checkAddress (64 + basis.size*basis.size*8)
+  reserveBytes budget (basis.size*basis.size*8 + 64)
+  spend budget ((basis.size*basis.size + 1) * width)
+  for pair in certificate.pairs do
     spend budget 1
-    if certificate.pairs[i]!.size != basis.size then throw .rejected
-    for j in [:basis.size] do
-      spend budget 1
-      let used ← get
-      if used.pairs ≥ budget.pairs then throw (.exhausted .pairs)
-      modify fun s => { s with pairs := s.pairs + 1 }
-      let a := heads[i]!
-      let b := heads[j]!
+    let used ← get
+    if used.pairs ≥ budget.pairs then throw (.exhausted .pairs)
+    modify fun s => { s with pairs := s.pairs + 1 }
+    match pair with
+    | .chain i j k =>
+      if i ≥ basis.size || j ≥ basis.size || k ≥ basis.size then throw .rejected
+      spend budget (width * 4)
+      -- The temporary pair LCM.
+      reserveBytes budget (context.variables * 48 + 64)
+    | .reduce i j quotients =>
+      if i ≥ basis.size || j ≥ basis.size then throw .rejected
       let beforeTarget ← get
-      let target ← match a,b with
+      let target ← match heads[i]!,heads[j]! with
         | some a, some b => do
           spend budget (width * 4)
           reserve budget context.variables 2
@@ -154,7 +159,7 @@ private def prepare (context : Context) (budget : Budget) (generators basis : Ar
           Arithmetic.subtract context budget left right
         | _,_ => pure []
       reserveAgain budget beforeTarget (← get)
-      reserveReduction context budget sizes certificate.pairs[i]![j]! target
+      reserveQuotients context budget sizes quotients target
 
 /-- Sealed identity and cumulative replay reservations. -/
 structure State where

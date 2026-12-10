@@ -165,16 +165,14 @@ theorem certificate_reduction :
 @[expose] def basisContext : Hex.Groebner.Context :=
   ⟨⟨7, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩, 2, .grevlex⟩
 
-/-- Shared ideal containments and all nine bounded final S-pair identities. -/
+/-- Shared ideal containments and sparse S-pair rows; the pair with coprime
+leading monomials needs no entry. -/
 @[expose] def basisWitness : Hex.Groebner.Certificate.Basis := {
   forward := ⟨[.generator 0, .generator 1,
     .multiply [([1, 0], 1)] 1, .multiply [([0, 1], 1)] 0,
     .scale 6 3, .add 2 4], #[0, 1, 5]⟩
   backward := ⟨[.generator 0, .generator 1], #[0, 1]⟩
-  pairs := #[
-    #[#[[], [], []], #[[], [], [([0, 0], 6)]], #[[([1, 0], 1)], [], [([0, 1], 6)]]],
-    #[#[[], [], [([0, 0], 1)]], #[[], [], []], #[[([0, 0], 1)], [], []]],
-    #[#[[([1, 0], 6)], [], [([0, 1], 1)]], #[[([0, 0], 6)], [], []], #[[], [], []]]] }
+  pairs := [.reduce 0 1 [(2, [([0, 0], 6)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
 
 /-- A complete Gröbner basis theorem obtained from literal-data kernel replay. -/
 theorem certificate_basis : IsReducedBasis basisContext certificateGenerators certificateBasis :=

@@ -88,7 +88,7 @@ private def finishMember (basis : CheckedBasis) (budget : Certificate.Budget)
     | true => return finishPositive basis budget target value hz usage
     | false =>
       let nodes := basis.forwardNodes+basis.backwardNodes
-      let pairs := basis.polynomials.size*basis.polynomials.size
+      let pairs := basis.certificate.pairs.length
       if usage.nodes+nodes > budget.nodes then return .exhausted .nodes ⟨.inr (value,usage)⟩
       if usage.pairs+pairs > budget.pairs then return .exhausted .pairs ⟨.inr (value,usage)⟩
       let usage := { usage with nodes := usage.nodes+nodes, pairs := usage.pairs+pairs }

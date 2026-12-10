@@ -14,6 +14,7 @@ public import HexGroebnerTheory.CertificateOrder
 public import HexGroebnerTheory.CertificateLeading
 public import HexGroebnerTheory.CertificatePair
 public import HexGroebnerTheory.CertificateReduction
+public import HexGroebnerTheory.CertificateCriterion
 public import HexGroebnerTheory.CertificateContainment
 public import HexGroebnerTheory.CertificateShape
 public import HexGroebnerTheory.CertificateBasis

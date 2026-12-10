@@ -34,11 +34,15 @@ product-degree bounds are zero-remainder representations in Mathlib.
 an exact ideal-membership identity whose products exceed the required bound.
 `CertificateContainment` proves shared ideal-containment replay sound.
 `CertificateShape` proves monicity, reducedness and decreasing leading order.
-`CertificateBasis` combines those results with all final S-pair obligations and
-Buchberger's criterion to prove `checkBasis_sound`. The postcondition is the
-reduced Gröbner basis of the original ideal, without producer provenance.
-`Examples.certificate_basis` proves a complete three-polynomial basis over 𝔽₇
-by ordinary kernel replay of both containments and all nine final pair identities.
+`CertificateCriterion` proves `checkPairs_sound`: sparse quotient rows, chain
+entries and coprime pairs all give representations strictly below the pair LCM
+(`RepBelow`, via `RepBelow.chain` and `RepBelow.coprime` from `Standard`), so
+`groebner_of_repBelow` (`Criterion`, below) applies.
+`CertificateBasis` combines those results to prove `checkBasis_sound`. The
+postcondition is the reduced Gröbner basis of the original ideal, without
+producer provenance. `Examples.certificate_basis` proves a complete
+three-polynomial basis over 𝔽₇ by ordinary kernel replay of both containments
+and two sparse pair rows; the third pair has coprime leading monomials.
 `checkBasis_unique` combines acceptance with reduced-basis uniqueness, so two
 accepted outputs for the same original ideal agree as formal polynomial sets.
 
@@ -97,9 +101,7 @@ contract. Pure
 `checkMember`, `checkBasis` and `checkNonmember` predicates have no operational
 allowance. Division and complete-basis verification provide separate bounded
 wrappers with cumulative nested-work reservations and sealed resumption.
-S-pair witnesses currently use explicit cofactor arrays; compression and
-efficient shared S-pair derivations remain required. The executable F4
-candidate API remains unchecked.
+The executable F4 candidate API remains unchecked.
 
 `Standard` defines `RepBelow G d f`: `f` is a combination of `G` whose
 products all lie strictly below `d`. Such representations are closed under the

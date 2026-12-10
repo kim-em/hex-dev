@@ -578,27 +578,35 @@ This data alone does not certify a Gröbner basis: both ideal containments,
 all final S-pair reductions and reducedness remain separate obligations.
 
 `Certificate.Basis` supplies shared derivations for both ideal containments and
-cofactor arrays for every ordered final S-pair. The Mathlib-free `checkBasis`
+an ordered list of S-pair justifications. The Mathlib-free `checkBasis`
 validates canonical residue lists, nonzero monic reduced output, decreasing
-leading order, both containments and every S-polynomial identity. It also checks
-that each cofactor-times-divisor product has degree at most that S-polynomial's
-actual degree, keeping zero separate from degree zero. Unrestricted ideal
-identities cannot replace this bound. `HexGroebnerTheory.checkBasis_sound`
+leading order, both containments and every S-pair. A `Pair.reduce` entry is a
+sparse quotient row: it lists only the nonzero quotients `(k, q)` of
+`S(gᵢ, gⱼ) = ∑ q·gₖ`, and every product must have leading monomial strictly
+below `lcm(lm gᵢ, lm gⱼ)` (an LCM representation, which a zero-remainder
+division always is). A `Pair.chain i j k` entry applies Buchberger's chain
+criterion: `lm gₖ` divides the pair LCM and the pairs `(i, k)` and `(k, j)` are
+justified by earlier entries. Pairs with coprime leading monomials need no
+entry (Buchberger's product criterion), and neither do diagonal or reversed
+pairs. The checker records justified pairs in a table and finally requires
+every pair to be recorded, coprime or diagonal. Unrestricted ideal identities
+cannot replace the LCM bound. `HexGroebnerTheory.groebner_of_repBelow`
+proves Buchberger's criterion for representations strictly below the pair LCM,
+`RepBelow.coprime` and `RepBelow.chain` prove both criteria, and `HexGroebnerTheory.checkBasis_sound`
 proves the complete semantic postcondition through the existing polynomial and
 order correspondences. Literal examples replay in the ordinary kernel.
 
-Pair replay validates the common basis once, and shape checking caches its
-leading terms. The initial dense pair witness still occupies Θ(|G|³) cofactor
-slots and checks both orientations and the diagonal. This type is provisional,
-not a stable interchange format. Sparse shared pair witnesses and triangular
-pair coverage remain necessary for large computations.
+The witness size is proportional to the explicitly reduced pairs and their
+nonzero quotients; coprime and chain-justified pairs cost no polynomial data.
+The final coverage scan and the justification table are quadratic in the basis
+size. Shared quotient derivations across pairs are not used.
 
 The pure predicates have no operational allowance. The separate
 `Certificate.BasisVerification.verifyWith` wrapper validates and reserves nested
 replay work, coefficient products, degree comparisons, shared derivations,
 term storage and certificate nodes/pairs before invoking `checkBasis`. Repeated
-preflight work is charged on resumption. Compressed S-pair derivations remain
-required. Candidate timing excludes certificate production and replay.
+preflight work is charged on resumption. Each pair entry counts once against
+the pair cap. Candidate timing excludes certificate production and replay.
 
 `divideWith` performs exact ordered division on canonical natural-residue term
 lists and returns explicit quotients plus an irreducible remainder. Divisors
@@ -670,8 +678,10 @@ packed polynomials, pair queue, reducer lookup, symbolic closure and exact
 matrix elimination. Shared `RowOp` derivations become polynomial certificate
 nodes. Independent tail reductions retain each target's coefficient one, so
 restoring its head gives the corresponding full derivation. Original-generator
-divisions construct the reverse containment, and every ordered final S-pair
-gets explicit degree-bounded cofactors. A bounded reverse reachability pass
+divisions construct the reverse containment. Final S-pairs are visited in
+increasing LCM order: coprime pairs are skipped, a pair with an already
+justified chain through some middle element gets a chain entry, and the rest
+get sparse quotient rows from division. A bounded reverse reachability pass
 drops unused forward nodes and renumbers the retained shared derivation before
 replay. Matrix provenance reserves logical bytes per operation actually recorded,
 then polynomial-node construction charges its separately allocated data. Complete
@@ -698,8 +708,8 @@ representation limits remain distinct.
 The prime-field route retains its current unsigned-32-bit exponent arena.
 Canonical inputs beyond that representation return an explicit exponent
 representation failure; a larger certificate exponent allowance does not
-silently narrow them. Wider representations, compressed/shared S-pair
-witnesses and more efficient certificate production remain required.
+silently narrow them. Wider representations and more efficient certificate
+production remain required.
 
 Verification:
 
