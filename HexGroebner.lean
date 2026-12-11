@@ -39,3 +39,4 @@ public import HexGroebner.CertificateNonmember
 public import HexGroebner.CertificateBasisReplay
 
 public import HexGroebner.Basis
+public import HexGroebner.LasVegas

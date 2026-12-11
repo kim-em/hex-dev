@@ -204,9 +204,32 @@ their selected rows and advanced random state.
 statistics and separate sampling counts. The candidate retains the initial random
 state, sampling controls and monomial-arena counts alongside the advanced state.
 Independent complete-basis certification
-remains necessary. The current route exposes candidate production and separate
-`certifyWith` validation; a checked retry/fallback driver remains to be implemented.
-The conformance corpus includes deliberate rank misses that certification rejects.
+remains necessary. The conformance corpus includes deliberate rank misses that
+certification rejects.
+
+`LasVegas.basisWith` is the checked probabilistic route. It runs seeded sampled
+F4, converts the decoded candidate and passes it to `Checked.certifyFrom`; only
+the resulting `Checked.Basis` receipt reaches `Result.success`, tagged with its
+route (`sampled k` or `deterministic`). A rejected candidate is retried from the
+advanced random state, attempt `k` using `zeroTests * 2^k` zero tests, up to
+`Config.attempts` (default two). A candidate that drew no random words is not
+retried. Then deterministic checked F4 runs within the remaining allowance.
+Internal sampled matrix failures go straight to that fallback. Conversion,
+every sampled attempt, certification and fallback share one cumulative
+work/allocation allowance; the pair, round, matrix-entry and matrix-row counts
+of sampled runs and of rejected traced certifications are subtracted from the
+corresponding parent caps of later stages, and a resumed call whose lowered cap
+is already exceeded reports exhaustion. The initial scheduling choice is sealed
+in the state.
+Exhaustion, address and representation failures expose a sealed `LasVegas.State`
+that retains the stage, its nested continuation, the next random state and the
+accumulated statistics. Invalid sampling configuration consumes no work or random
+words. `HexGroebnerTheory.LasVegas.basisWith_sound` follows from the receipt alone.
+
+Each sampled candidate goes through the candidate-first `certifyWith` checks, so
+a rank miss is usually rejected before any traced F4 run. A rejection reports the
+F4 counters of any traced run it made, which the Las Vegas route charges against
+later attempts.
 The [sampling measurements](../reports/bench-results/hexgroebner-sampling.md)
 retain the negative and inconclusive development campaigns. Sampling remains
 slower overall than deterministic F4 on that suite and is explicitly opt-in.
@@ -825,8 +848,7 @@ inside an active interval are still scanned. No performance leadership is
 claimed from these kernel or candidate measurements.
 
 Deterministic producer correctness/termination, finite-extension adapters,
-elimination block orders, the full pair-coverage proof, checked probabilistic
-computation, validated learning/traces, delayed reduction, additional SIMD and parallel kernels
+elimination block orders, the full pair-coverage proof, validated learning/traces, delayed reduction, additional SIMD and parallel kernels
 and balanced multi-comparator acceptance comparisons remain outstanding.
 Complete basis, division and both membership checkers and soundness proofs are
 available; standalone pure predicates have no operational allowance.

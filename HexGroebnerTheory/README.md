@@ -77,7 +77,9 @@ axioms.
 
 `Basis` proves `basisWith_sound` and `certifyWith_sound` for the exact original
 canonical inputs and supplied candidate. Their receipts carry independent
-acceptance, with no producer-provenance hypothesis. `GeneratedExample` replays
+acceptance, with no producer-provenance hypothesis. `LasVegas` proves
+`LasVegas.basisWith_sound` and `LasVegas.resumeWith_sound` for both the sampled
+and deterministic routes, with no hypothesis on the seed or generator. `GeneratedExample` replays
 a literal certificate produced by traced F4 and automatic cofactor generation
 in the ordinary kernel. Its literal data is shared with a Mathlib-free
 automatic-generation regression check. Its axiom audit uses the standard three
