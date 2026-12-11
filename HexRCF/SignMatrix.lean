@@ -54,7 +54,7 @@ real-polynomial evaluation. -/
 theorem evalSign_spec (p : ZPoly) (x : Dyadic) :
     SignType.sign (((evalSign p x).toInt : Int) : ℝ) =
       SignType.sign ((toPolyℝ p).eval (HexRealRootsTheory.Dyadic.toReal x)) := by
-  rw [evalSign, Sign.ofInt_spec, ← toReal_evalDyadic]
+  rw [evalSign, signAt_eq, Sign.ofInt_spec, ← toReal_evalDyadic]
   exact sign_dyadicSign _
 
 /-- A polynomial whose executable degree is not positive is constant after

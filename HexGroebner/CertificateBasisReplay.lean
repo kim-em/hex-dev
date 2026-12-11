@@ -112,7 +112,7 @@ private def reserveQuotients (context : Context) (budget : Budget) (native : Boo
   spend budget ((targetSize + 1) * w * 8)
   -- Two translated rows, the negated right row and their merge.
   reserve budget context.variables (3 * targetSize)
-  reserveBytes budget ((targetSize + 1) * context.variables * 48)
+  reserveBytes budget ((targetSize + 1) * context.variables * 96)
   let mut total := 0
   let mut quotientTerms := 0
   for (k, q) in quotients do
@@ -131,7 +131,7 @@ private def reserveQuotients (context : Context) (budget : Budget) (native : Boo
       let depth := a.log2+4
       reserve budget context.variables (product*depth)
       spend budget ((product*(depth+2)+a+b+1)*w*8)
-      reserveBytes budget ((product+1)*context.variables*48)
+      reserveBytes budget ((product+1)*context.variables*96)
       total := total+product
       reserve budget context.variables (total+product)
       spend budget ((total+product+1)*w*4)
@@ -171,7 +171,7 @@ private def prepare (context : Context) (budget : Budget) (generators basis : Ar
   reserveAgain budget beforeHeads afterHeads
   let width := width context budget
   spend budget ((total + basis.size + 1) * (basis.size + 1) * width * 8)
-  reserveBytes budget ((total + 1) * context.variables * 48 + basis.size * 64)
+  reserveBytes budget ((total + 1) * context.variables * 96 + basis.size * 64)
   -- The justification table (one boxed word per slot) and final coverage scan.
   checkAddress (64 + basis.size*basis.size*8)
   reserveBytes budget (basis.size*basis.size*8 + 64)

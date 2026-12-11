@@ -68,11 +68,14 @@ atom and carrier polynomials. -/
 @[expose]
 def check (atom carrier : ZPoly) (cert : CommonRootCert) : Bool :=
   decide (cert.scale ≠ 0) &&
-  DensePoly.beqCoeffs atom (cert.gcd * cert.atomFactor) &&
-  DensePoly.beqCoeffs carrier (cert.gcd * cert.carrierFactor) &&
-  DensePoly.beqCoeffs
-    (cert.atomCoeff * atom + cert.carrierCoeff * carrier)
-    (DensePoly.scale cert.scale cert.gcd) &&
+  CoeffList.eq (CoeffList.of atom)
+    (CoeffList.mul (CoeffList.of cert.gcd) (CoeffList.of cert.atomFactor)) &&
+  CoeffList.eq (CoeffList.of carrier)
+    (CoeffList.mul (CoeffList.of cert.gcd) (CoeffList.of cert.carrierFactor)) &&
+  CoeffList.eq
+    (CoeffList.add (CoeffList.mul (CoeffList.of cert.atomCoeff) (CoeffList.of atom))
+      (CoeffList.mul (CoeffList.of cert.carrierCoeff) (CoeffList.of carrier)))
+    (CoeffList.scale cert.scale (CoeffList.of cert.gcd)) &&
   cert.checkReplay
 
 /-- Proposition-level facts recovered from the common-root checker. -/
@@ -97,9 +100,13 @@ theorem check_sound {atom carrier : ZPoly} {cert : CommonRootCert}
     (h : cert.check atom carrier = true) : cert.Valid atom carrier := by
   simp only [check, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨hscale, hatom⟩, hcarrier⟩, hbezout⟩, hreplay⟩ := h
-  exact ⟨hscale, DensePoly.eq_of_beqCoeffs hatom,
-    DensePoly.eq_of_beqCoeffs hcarrier,
-    DensePoly.eq_of_beqCoeffs hbezout, checkReplay_sound hreplay⟩
+  exact ⟨hscale,
+    CoeffList.eq_sound (by coeff_list_denote)
+      (by coeff_list_denote) hatom,
+    CoeffList.eq_sound (by coeff_list_denote)
+      (by coeff_list_denote) hcarrier,
+    CoeffList.eq_sound (by coeff_list_denote)
+      (by coeff_list_denote) hbezout, checkReplay_sound hreplay⟩
 
 /-- A checked common-root polynomial is nonzero in both certificate branches. -/
 theorem gcd_ne_zero {atom carrier : ZPoly} {cert : CommonRootCert}

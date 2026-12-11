@@ -38,7 +38,7 @@ private def generators : Array Certificate.Polynomial := #[[([2,0],1),([0,1],6)]
   | .invalid 0 _ => true
   | _ => false
 #guard match Checked.certifyWith context {} generators #[[([1,0],1)]] with
-  | .rejected _ => true
+  | .rejected _ _ => true
   | _ => false
 
 private def resumes : Bool := Id.run do

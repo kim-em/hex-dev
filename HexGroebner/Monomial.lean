@@ -8,7 +8,7 @@ module
 
 public import HexGroebner.MonomialIndex
 public import HexGroebner.Native
-public import HexMvPoly.Mono
+public import HexMvPoly.BlockOrder
 public import Std.Data.HashMap
 
 public section
@@ -19,10 +19,54 @@ always inspect every exponent. Width changes preserve identifiers and hashes. -/
 
 namespace Hex.Groebner
 
-/-- Supported named global orders, with their existing Hex order laws. -/
-inductive TermOrder where
+/-- Component order of one variable block of a `TermOrder.block`. -/
+inductive BaseOrder where
   | lex | grlex | grevlex
   deriving BEq, Repr, DecidableEq, Inhabited
+
+/-- The mathematical comparator of a component order. -/
+@[expose] def BaseOrder.cmp (order : BaseOrder) (n : Nat) : Mono n → Mono n → Ordering :=
+  match order with
+  | .lex => Mono.lex
+  | .grlex => Mono.grlex
+  | .grevlex => Mono.grevlex
+
+/-- Component orders carry all global monomial-order laws. -/
+instance (order : BaseOrder) (n : Nat) : IsMonomialOrder (order.cmp n) := by
+  cases order <;> dsimp [BaseOrder.cmp] <;> infer_instance
+
+/-- Block descriptors are admissible when there is at least one block and
+every block has positive size. Every comparison then visits at most one block
+per variable, and block names never coincide with component names. -/
+def validBlocks (blocks : List (BaseOrder × Nat)) : Bool :=
+  !blocks.isEmpty && blocks.all (0 < ·.2)
+
+/-- Supported global orders, with their existing Hex order laws.
+
+`block blocks rest` is the product (elimination) order of consecutive
+variable blocks: `blocks` lists `(component, size)` from the most
+significant block, starting at variable `0`, and `rest` orders all remaining
+variables. Coverage is complete by construction. The first block on which two
+monomials differ decides; Singular's `(dp(k),dp(n-k))` and msolve's
+elimination order are `block [(.grevlex, k)] .grevlex`. Blocks are clipped to
+the arity, so a block past it is empty. The descriptors must satisfy
+`validBlocks`, checked by `decide` for literal orders. -/
+inductive TermOrder where
+  | lex | grlex | grevlex
+  | block (blocks : List (BaseOrder × Nat)) (rest : BaseOrder)
+      (valid : validBlocks blocks = true := by decide)
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Product comparator of consecutive blocks from variable `start`, each clipped
+to the arity. The final
+`lex` tie-break never fires on distinct monomials, because the blocks cover
+every variable, but it makes the laws independent of that coverage argument. -/
+@[expose] def TermOrder.blockCmp (n : Nat) : Nat → List (BaseOrder × Nat) → BaseOrder →
+    Mono n → Mono n → Ordering
+  | start, [], rest => compareLex (Mono.onBlock start (n - start) (rest.cmp _)) Mono.lex
+  | start, (order, size) :: blocks, rest =>
+      compareLex (Mono.onBlock start (min size (n - start)) (order.cmp _))
+        (blockCmp n (start + min size (n - start)) blocks rest)
 
 /-- The mathematical comparator carried by a named order. -/
 @[expose] def TermOrder.cmp (order : TermOrder) (n : Nat) : Mono n → Mono n → Ordering :=
@@ -30,10 +74,71 @@ inductive TermOrder where
   | .lex => Mono.lex
   | .grlex => Mono.grlex
   | .grevlex => Mono.grevlex
+  | .block blocks rest _ => TermOrder.blockCmp n 0 blocks rest
+
+/-- Name of a component order. -/
+def BaseOrder.name : BaseOrder → String
+  | .lex => "lex"
+  | .grlex => "grlex"
+  | .grevlex => "grevlex"
+
+/-- Parse a component-order name. -/
+def BaseOrder.ofName? : String → Option BaseOrder
+  | "lex" => some .lex
+  | "grlex" => some .grlex
+  | "grevlex" => some .grevlex
+  | _ => none
+
+/-- Interchange name: `lex`, `grlex`, `grevlex`, or comma-separated blocks
+`name(size)` followed by the remaining-variable component, for example
+`grevlex(2),grevlex`. -/
+def TermOrder.name : TermOrder → String
+  | .lex => "lex"
+  | .grlex => "grlex"
+  | .grevlex => "grevlex"
+  | .block blocks rest _ =>
+      String.intercalate "," (blocks.map (fun (o, k) => s!"{o.name}({k})") ++ [rest.name])
+
+/-- Parse an interchange name produced by `TermOrder.name`. -/
+def TermOrder.ofName? (name : String) : Option TermOrder :=
+  match name with
+  | "lex" => some .lex
+  | "grlex" => some .grlex
+  | "grevlex" => some .grevlex
+  | _ => do
+    let parts := name.splitOn ","
+    let rest ← BaseOrder.ofName? parts.getLast!
+    let blocks ← (parts.dropLast).mapM fun part => do
+      let [o, k] := part.splitOn "(" | none
+      guard (k.endsWith ")")
+      let size ← (k.dropEnd 1).toString.toNat?
+      return (← BaseOrder.ofName? o, size)
+    if h : validBlocks blocks then return .block blocks rest h else none
+
+/-- Block comparators are lawful monomial orders. -/
+instance TermOrder.instBlockCmp (n start : Nat) (blocks : List (BaseOrder × Nat))
+    (rest : BaseOrder) : IsMonomialOrder (TermOrder.blockCmp n start blocks rest) := by
+  induction blocks generalizing start with
+  | nil => dsimp [TermOrder.blockCmp]; infer_instance
+  | cons block blocks ih =>
+      obtain ⟨order, size⟩ := block
+      dsimp [TermOrder.blockCmp]
+      have := ih (start + size)
+      infer_instance
 
 /-- Named orders carry all global monomial-order laws, including well-foundedness. -/
 instance (order : TermOrder) (n : Nat) : IsMonomialOrder (order.cmp n) := by
   cases order <;> dsimp [TermOrder.cmp] <;> infer_instance
+
+/-- A leading block order eliminates its first block: a monomial not above a
+monomial free of those variables is free of them too. -/
+theorem TermOrder.freeOf_of_block {n size : Nat} {order : BaseOrder}
+    {blocks : List (BaseOrder × Nat)} {rest : BaseOrder} {valid} {a b : Mono n}
+    (ha : Mono.FreeOf size a)
+    (hb : (TermOrder.block ((order, size) :: blocks) rest valid).cmp n b a ≠ .gt) :
+    Mono.FreeOf size b :=
+  (Mono.freeOf_min size b).mp
+    (((Mono.freeOf_min size a).mpr ha).of_block_le (order.cmp _) _ hb)
 
 /-- Representation errors are distinct from the caller's resource allowance. -/
 inductive MonomialError where
@@ -82,6 +187,51 @@ structure InternResult where
 structure ProductResult where
   result : Except MonomialFailure ByteArray
   table : MonomialTable
+
+/-- Comparison of one clipped variable block `[start, stop)` of two exponent
+vectors read through `x` and `y`. -/
+@[inline] def BaseOrder.compareOn (order : BaseOrder) (x y : Nat → Nat) (start stop : Nat) :
+    Ordering := Id.run do
+  if order != .lex then
+    let mut d := 0
+    let mut e := 0
+    for i in [start:stop] do
+      d := d + x i
+      e := e + y i
+    let c := Ord.compare d e
+    if c != .eq then return c
+  for k in [:stop - start] do
+    let i := if order == .grevlex then stop - 1 - k else start + k
+    if x i != y i then
+      return if order == .grevlex then Ord.compare (y i) (x i) else Ord.compare (x i) (y i)
+  return .eq
+
+/-- Block-order comparison of two `n`-variable exponent vectors: consecutive
+clipped blocks, then the remaining variables, then the full lexicographic
+tie-break of `TermOrder.blockCmp`. Blocks past the arity are empty and are not
+visited; with `validBlocks`, at most one block per variable is visited. -/
+@[inline] def TermOrder.compareBlocksOn (blocks : List (BaseOrder × Nat)) (rest : BaseOrder)
+    (n : Nat) (x y : Nat → Nat) : Ordering := Id.run do
+  let mut start := 0
+  for (order, size) in blocks do
+    if start ≥ n then break
+    let stop := start + min size (n - start)
+    let d := order.compareOn x y start stop
+    if d != .eq then return d
+    start := stop
+  let d := rest.compareOn x y start n
+  if d != .eq then return d
+  return BaseOrder.lex.compareOn x y 0 n
+
+/-- Comparison of two exponent vectors of equal length in the chosen order;
+it agrees with `MonomialTable.compare` on the interned monomials. -/
+def TermOrder.compareExponents (order : TermOrder) (x y : Array Nat) : Ordering :=
+  let get := fun (v : Array Nat) i => v[i]!
+  match order with
+  | .lex => BaseOrder.lex.compareOn (get x) (get y) 0 x.size
+  | .grlex => BaseOrder.grlex.compareOn (get x) (get y) 0 x.size
+  | .grevlex => BaseOrder.grevlex.compareOn (get x) (get y) 0 x.size
+  | .block blocks rest _ => compareBlocksOn blocks rest x.size (get x) (get y)
 
 namespace MonomialTable
 
@@ -142,6 +292,9 @@ def divides (table : @& MonomialTable) (a b : Nat) : Bool := Id.run do
 decreasing order, while identifiers retain insertion order. -/
 def compare (table : @& MonomialTable) (order : TermOrder) (a b : Nat) : Ordering := Id.run do
   if a == b then return .eq
+  if let .block blocks rest _ := order then
+    return TermOrder.compareBlocksOn blocks rest table.arity
+      (fun i => (table.exponent a i).toNat) (fun i => (table.exponent b i).toNat)
   if order != .lex then
     let d := Ord.compare (table.degree a) (table.degree b)
     if d != .eq then return d

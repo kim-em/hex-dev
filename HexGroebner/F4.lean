@@ -58,21 +58,32 @@ private def install (context : Context) (limits : Limits) (basis : Array BasisEl
   for i in [start:basis.size] do queue ← queue.install context limits basis i
   return queue
 
-private def inputBasis (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
-    Computation Checkpoint := do
+/-- Normalized generators, in input order, and their autoreduced basis. -/
+private def reduceInput (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
+    Computation (Array Polynomial × Array BasisElement) := do
   spend limits raw.size
+  let mut normalized := #[]
   let mut inputs := #[]
   for i in [:raw.size] do
     let p ← Polynomial.normalize context limits i raw[i]!
     let sugar ← degree limits p
+    normalized := normalized.push p
     if p.size != 0 then inputs := inputs.push ⟨p, sugar⟩
   let matrix ← SymbolicMatrix.prepare context limits #[] inputs
-  let basis ← matrix.eliminate context limits
+  return (normalized, ← matrix.eliminate context limits)
+
+/-- Install the pair queue of an autoreduced input basis. -/
+private def start (context : Context) (limits : Limits) (basis : Array BasisElement) :
+    Computation Checkpoint := do
   if let some g ← unit limits basis then
     if limits.basis == 0 then throw (.exhausted .basis)
     return { basis := #[g], phase := .complete }
   let queue ← install context limits basis {} 0
   return { basis, queue, phase := .pairs }
+
+private def inputBasis (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
+    Computation Checkpoint := do
+  start context limits (← reduceInput context limits raw).2
 
 private structure Batch where
   pairs : Array CriticalPair

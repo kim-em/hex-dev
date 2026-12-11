@@ -76,7 +76,11 @@ Concretely:
   emit-fixture exes — including the `HexBerlekampZassenhausTheory`
   bridge required by integer-factorization correctness — followed by a
   separate memory-bounded `lake build HexManual` when manual or library Lean
-  inputs changed, and on every non-pull-request run). On pushes to `main` and on
+  inputs changed, and on every non-pull-request run). The conformance build
+  is memory-scheduled: the few conformance modules measured above 6 GiB of
+  peak memory are checked one at a time after their imports, and the rest
+  build two Lake jobs at a time; see the comment in `ci.yml` for the
+  measured figures. On pushes to `main` and on
   pull requests touching `HexConway/`, `HexConway.lean`, `HexGFq/`,
   `HexGFq.lean`, `HexGFqTheory/`, `HexGFqTheory.lean`, `scripts/conway/`, or
   `HexConway/SPEC/`, Conway and its companion first warm external imports, then
@@ -92,7 +96,10 @@ Concretely:
   `wait-all:` joins them and a fail-closed sentinel step fails the job
   unless both tails signalled success. The oracle tail sets
   `HEX_REQUIRE_ORACLES=1`, so a missing FLINT, PARI, or Conway Python package
-  is a hard failure rather than a successful `SKIP`.
+  is a hard failure rather than a successful `SKIP`. While bench verify,
+  which has a wallclock cap, is still running, the oracle tail uses one
+  oracle worker; when bench verify exits, for any reason, it widens to four
+  workers for the remaining tuples.
   **Bench verify runs on ubuntu**: per
   [SPEC/benchmarking.md §CI integration](benchmarking.md), `verify` is a
   smoke gate (does the bench module compile and run?), not a timing
@@ -115,6 +122,14 @@ Concretely:
   filter empty and run every oracle, library-specific gate, and bench verify.
   The oracle log records wall time for each tuple, and the bench log records
   wall time for each executable.
+  Within the selected HexGroebner F4 tuple, the replays of archived
+  measurement evidence (the sparse, buffer, wide-prime, prime and delayed
+  reports under `reports/bench-results/`) are deterministic functions of the
+  committed archives, reports and Python checkers. A pull request runs them
+  only when it changes `reports/bench-results/hexgroebner-*`,
+  `reports/bench-results/raw/f4-*`, `scripts/bench/`, `scripts/oracle/`,
+  `scripts/ci/run_oracles.sh` or `ci.yml`, or when its diff is unreadable or
+  empty; pushes to `main` and manual runs always replay them.
 - Conformance used to be a second workflow (`conformance.yml`). It was
   folded into this job because a separate workflow re-elaborated the
   entire hex graph on a second runner — pure duplicated compute. Sharing
@@ -397,6 +412,20 @@ which Verso's precompiled modules need) in a separate entry keyed only on the
 runner and the `lean-toolchain` and `lake-manifest.json` hash, saved after a
 successful build when that key has no entry yet.
 
+`ci.yml` similarly caches the compiled native objects of the packages whose
+oleans and C sources come from `lake exe cache get` (Mathlib, Batteries, Aesop
+and the other Mathlib dependencies): the `*.c.o.*` files under their
+`.lake/build/ir` directories, with their Lake hash and trace files, excluding
+TauCeti, whose objects are in the project snapshot. Executables that import
+Mathlib link about 3,000 of these objects, and the upstream cache does not
+supply them. The entry is keyed on the runner and the `lean-toolchain` and
+`lake-manifest.json` hash alone, and only a `main` push saves it, once all
+build steps have succeeded and when no entry exists for that key yet, so a
+partial set is never stored under the immutable key. It is about 200 MB
+uncompressed (about 30 MB compressed), so it does not displace the project
+snapshots. Lake still checks
+each restored object against its trace and recompiles any that do not match.
+
 Released mirrors may add TauCeti outputs with `dependency_caches` in the
 release manifest; the managed workflow checker
 requires identical restore and save paths for those packages' `lib/lean` and
@@ -420,7 +449,8 @@ Coverage:
 - `.lake/build/lib/lean` and `.lake/build/ir` — the project's own elaboration
   and IR outputs, including non-`Hex` namespaces such as `Examples`.
 - NOT Mathlib's build outputs — those come from `lake exe cache get`
-  and are handled separately (see § Mathlib cache is mandatory).
+  and are handled separately (see § Mathlib cache is mandatory), apart
+  from the dependency native objects in their own entry described above.
 
 Anti-patterns:
 
@@ -475,12 +505,45 @@ drift.
 
 ## Runners
 
-GitHub-hosted runners only at this stage: `ubuntu-latest`,
-`macos-latest`. Self-hosted runners would solve the concurrency
-problem but introduce maintenance burden, secrets management, and a
-trust boundary that this project hasn't decided on. If the
-single-job budget plus the cache discipline isn't enough, revisit
-self-hosted runners explicitly rather than drifting toward them.
+`ci.yml` runs on GitHub-hosted runners (`ubuntu-latest`, plus the macOS
+job) by default. When the hosted concurrency cap leaves pull requests
+queued, temporary self-hosted **burst runners** may take this
+repository's own pull requests. They change where the single `build`
+job runs, not the job-count budget: each pull request still holds one
+runner.
+
+- **Routing.** The `runs-on` expression sends a pull request to the
+  `hex-burst` label only while the repository variable
+  `HEX_BURST_RUNNER` is `1`, and only when its head branch is in this
+  repository and its author, actor and triggering actor are all
+  `kim-em`. Pushes to `main`, Pages and release workflows, and every
+  fork pull request stay on GitHub-hosted runners. A job already queued
+  for `hex-burst` stays queued if the runners go away, so set the
+  variable to `0` and let the queue drain before tearing down.
+- **Trust boundary.** The routing expression lives in the workflow file,
+  which a pull request can edit, so it is not the boundary. Admission is
+  enforced outside the repository: fork pull request workflows require
+  maintainer approval for all outside collaborators (repository Actions
+  setting), and `scripts/ci/burst-runner/supervise.sh`, run by the
+  maintainer, creates a host only for a queued `hex-burst` job of a
+  same-repository pull request whose actor and triggering actor are
+  `kim-em`, cancelling any other queued run that requests the label.
+  Each host also runs `guard.sh` as a root-owned job-started hook with
+  the same checks. The hook is defence in depth only: it runs with the
+  job's environment, which the workflow controls. Do not approve fork
+  workflow runs while routing is enabled.
+- **Hosts.** Every runner is a single-use just-in-time registration for
+  exactly one job on its own disposable EC2 instance, which terminates
+  when that job ends, so no job can affect a later one. Instances run
+  Ubuntu 24.04 in an isolated account with no inbound security-group
+  rules, no key pair, no instance profile and IMDSv2 only, and carry only
+  the `hex-burst` label. The runner user has passwordless `sudo`,
+  matching the hosted image the workflow assumes.
+  The supervisor launches hosts on demand up to a cap and terminates any
+  host older than a maximum age; `teardown.sh` disables routing, terminates
+  every host and removes leftover registrations.
+- **Caches.** Burst runners use the same `actions/cache` keys (Linux,
+  x64) and the mandatory Mathlib cache as hosted runners.
 
 ## How to add new CI work
 

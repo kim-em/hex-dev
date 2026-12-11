@@ -91,20 +91,24 @@ def containment (context : Context) (budget : Budget) (basis targets : Array Cer
 /-- Sort key of a monomial for a reduction whose monomials all have total
 degree below `bound`. In a graded order every exponent is then below `bound`,
 so the degree and exponents, in the order's comparison direction, are packed as
-digits of one number; lex keeps the exponent list. -/
+digits of one number; lex and block orders keep the exponent list. -/
 private def key (order : TermOrder) (bound : Nat) (e : List Nat) : Nat × List Nat :=
   match order with
-  | .lex => (0,e)
+  | .lex | .block .. => (0,e)
   | .grlex => (e.foldl (fun n x => n*bound+x) e.sum,[])
   | .grevlex => (e.foldr (fun x n => n*bound+(bound-1-x)) e.sum,[])
 
-private def compareKey (a b : Nat × List Nat) : Ordering :=
-  (Ord.compare a.1 b.1).then (Hex.MvPoly.Kernel.expCmp a.2 b.2)
+/-- Key comparison. Block-order keys are exponent lists compared in the order
+itself, since block monomials below the LCM need not have bounded degree. -/
+private def compareKey (order : TermOrder) (a b : Nat × List Nat) : Ordering :=
+  (Ord.compare a.1 b.1).then <| match order with
+    | .block .. => Certificate.compare order a.2 b.2
+    | _ => Hex.MvPoly.Kernel.expCmp a.2 b.2
 
 /-- Ordered dividend for S-pair reduction, keyed by `key`, largest monomial
 last; values are the exponents and coefficient. -/
 private abbrev Terms (context : Context) :=
-  Std.TreeMap (Nat × List Nat) (List Nat × Nat) compareKey
+  Std.TreeMap (Nat × List Nat) (List Nat × Nat) (compareKey context.order)
 
 /-- Add `c * x^shift * g` to the dividend, dropping cancelled terms. Every
 shifted exponent width is checked, as in `Arithmetic.multiply`, including for

@@ -75,6 +75,13 @@ def recursiveMap [CommSemiring R] [DecidableEq R]
     MvPolynomial.finSuccEquiv_coeff_coeff]
   rw [← monoEquiv_insertZero, coeff_toMvPolynomial]
 
+/-- Coefficients of the comparison map: the Mathlib coefficient at the image of a
+monomial is the executable coefficient. -/
+@[simp] theorem coeff_coeff_recursiveMap [CommSemiring R] [DecidableEq R]
+    (q : DensePoly (MvPoly n R cmp')) (e : Nat) (m : Mono n) :
+    ((recursiveMap q).coeff e).coeff (monoEquiv m) = (q.coeff e).coeff m := by
+  simp [recursiveMap]
+
 /-- The composite comparison map for the recursive view is injective. -/
 theorem recursiveMap_injective [CommSemiring R] [DecidableEq R] :
     Function.Injective (recursiveMap (R := R) (cmp' := cmp')) := by
