@@ -23,9 +23,9 @@ a finite family at **one** ordinary real point, or on a whole real
 neighbourhood. No field containing `ε` and no embedding of one into `ℝ` is
 needed. When the cell is root-free, the same signs hold on the whole real cell.
 
-The definitions, the certificate lemmas and the `*_field` realization
-theorems hold over any ordered field. The neighbourhood, ray and root-free
-forms use the topology of `ℝ`.
+The definitions, the certificate lemmas and the one-sided realization theorems
+`exists_right`, `exists_left` and their `_nhds` forms hold over any ordered
+field. The filter, ray and root-free forms use the topology of `ℝ`.
 
 The Taylor coefficients are `(hasseDeriv k q).eval r`. A certificate that
 already certifies signs at a selected real root `r` therefore supplies these
@@ -133,7 +133,7 @@ theorem exists_lowest (g : K[X]) : ∃ δ > 0, ∀ t, 0 < t → t < δ →
 
 /-- One right neighbourhood of `r` carries all `r+ε` signs of a finite family,
 in any ordered field. -/
-theorem exists_right_nhds_field (Q : List K[X]) (r : K) :
+theorem exists_right_nhds (Q : List K[X]) (r : K) :
     ∃ η > 0, ∀ x, r < x → x < r + η → ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = right q r := by
   induction Q with
   | nil => exact ⟨1, one_pos, fun _ _ _ q member => absurd member List.not_mem_nil⟩
@@ -150,7 +150,7 @@ theorem exists_right_nhds_field (Q : List K[X]) (r : K) :
 
 /-- One left neighbourhood of `r` carries all `r-ε` signs of a finite family,
 in any ordered field. -/
-theorem exists_left_nhds_field (Q : List K[X]) (r : K) :
+theorem exists_left_nhds (Q : List K[X]) (r : K) :
     ∃ η > 0, ∀ x, r - η < x → x < r → ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = left q r := by
   induction Q with
   | nil => exact ⟨1, one_pos, fun _ _ _ q member => absurd member List.not_mem_nil⟩
@@ -167,75 +167,37 @@ theorem exists_left_nhds_field (Q : List K[X]) (r : K) :
 
 /-- The sample `r+ε` below a finite upper boundary `b>r` is realized by one
 point of the cell `(r,b)` of any ordered field, jointly for the whole family. -/
-theorem exists_right_field (Q : List K[X]) {r b : K} (hb : r < b) :
+theorem exists_right (Q : List K[X]) {r b : K} (hb : r < b) :
     ∃ x, r < x ∧ x < b ∧ ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = right q r := by
-  obtain ⟨η, hη, near⟩ := exists_right_nhds_field Q r
+  obtain ⟨η, hη, near⟩ := exists_right_nhds Q r
   have positive := lt_min hη (sub_pos.mpr hb)
   refine ⟨r + min η (b - r) / 2, ?_, ?_, near _ ?_ ?_⟩
   all_goals linarith [min_le_left η (b - r), min_le_right η (b - r)]
 
 /-- The sample `r-ε` above a finite lower boundary `a<r` is realized by one
 point of the cell `(a,r)` of any ordered field, jointly for the whole family. -/
-theorem exists_left_field (Q : List K[X]) {a r : K} (ha : a < r) :
+theorem exists_left (Q : List K[X]) {a r : K} (ha : a < r) :
     ∃ x, a < x ∧ x < r ∧ ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = left q r := by
-  obtain ⟨η, hη, near⟩ := exists_left_nhds_field Q r
+  obtain ⟨η, hη, near⟩ := exists_left_nhds Q r
   have positive := lt_min hη (sub_pos.mpr ha)
   refine ⟨r - min η (r - a) / 2, ?_, ?_, near _ ?_ ?_⟩
   all_goals linarith [min_le_left η (r - a), min_le_right η (r - a)]
 
 end Ordered
 
-/-- Near zero a polynomial with nonzero constant term keeps that term's sign. -/
-private theorem eventually_sign_eval (h : ℝ[X]) (nonzero : h.eval 0 ≠ 0) :
-    ∀ᶠ t in 𝓝 (0 : ℝ), SignType.sign (h.eval t) = SignType.sign (h.eval 0) := by
-  have continuous : ContinuousAt (fun t => h.eval t) 0 := h.continuous.continuousAt
-  have positive : 0 < |h.eval 0| := abs_pos.mpr nonzero
-  have near := Metric.tendsto_nhds.mp continuous |h.eval 0| positive
-  filter_upwards [near] with t ht
-  exact sign_of_abs_sub_lt (by simpa [Real.dist_eq] using ht)
-
-/-- Signs of `g` near zero on each side, from its lowest nonzero coefficient. -/
-private theorem eventually_lowest (g : ℝ[X]) :
-    ∀ᶠ t in 𝓝 (0 : ℝ), (0 < t → SignType.sign (g.eval t) = SignType.sign g.trailingCoeff) ∧
-      (t < 0 → (SignType.sign (g.eval t) : Int) =
-        (-1) ^ g.natTrailingDegree * (SignType.sign g.trailingCoeff : Int)) := by
-  by_cases zero : g = 0
-  · subst zero
-    exact Eventually.of_forall fun t => by simp
-  obtain ⟨h, hg, h0⟩ := factor_trailing g
-  have nonzero : h.eval 0 ≠ 0 := by rw [h0]; exact mt trailingCoeff_eq_zero.mp zero
-  filter_upwards [eventually_sign_eval h nonzero] with t ht
-  constructor
-  · intro positive
-    conv_lhs => rw [hg]
-    rw [eval_mul, eval_pow, eval_X, sign_mul, ht, h0, sign_pow, sign_pos positive, one_pow,
-      mul_one]
-  · intro negative
-    conv_lhs => rw [hg]
-    rw [eval_mul, eval_pow, eval_X, sign_mul, ht, h0, sign_pow, sign_neg negative]
-    simp [mul_comm]
-
 /-- Every polynomial takes its `r+ε` sign throughout a right neighbourhood of `r`. -/
 theorem eventually_right (q : ℝ[X]) (r : ℝ) :
     ∀ᶠ x in 𝓝[>] r, (SignType.sign (q.eval x) : Int) = right q r := by
-  have shifted : Tendsto (fun x => x - r) (𝓝 r) (𝓝 0) := by
-    simpa using (tendsto_id.sub_const r : Tendsto (fun x : ℝ => x - r) (𝓝 r) (𝓝 (r - r)))
-  have near := (shifted.eventually (eventually_lowest (taylor r q)))
-  filter_upwards [nhdsWithin_le_nhds near, self_mem_nhdsWithin] with x hx (hr : r < x)
-  have value := (hx.1 (sub_pos.mpr hr))
-  rw [taylor_eval, sub_add_cancel] at value
-  rw [right, value]
+  obtain ⟨η, hη, near⟩ := exists_right_nhds [q] r
+  exact mem_nhdsGT_iff_exists_Ioo_subset.mpr ⟨r + η, lt_add_of_pos_right r hη,
+    fun x hx => near x hx.1 hx.2 q (List.mem_singleton_self q)⟩
 
 /-- Every polynomial takes its `r-ε` sign throughout a left neighbourhood of `r`. -/
 theorem eventually_left (q : ℝ[X]) (r : ℝ) :
     ∀ᶠ x in 𝓝[<] r, (SignType.sign (q.eval x) : Int) = left q r := by
-  have shifted : Tendsto (fun x => x - r) (𝓝 r) (𝓝 0) := by
-    simpa using (tendsto_id.sub_const r : Tendsto (fun x : ℝ => x - r) (𝓝 r) (𝓝 (r - r)))
-  have near := (shifted.eventually (eventually_lowest (taylor r q)))
-  filter_upwards [nhdsWithin_le_nhds near, self_mem_nhdsWithin] with x hx (hr : x < r)
-  have value := (hx.2 (sub_neg.mpr hr))
-  rw [taylor_eval, sub_add_cancel] at value
-  rw [left, right, value]
+  obtain ⟨η, hη, near⟩ := exists_left_nhds [q] r
+  exact mem_nhdsLT_iff_exists_Ioo_subset.mpr ⟨r - η, sub_lt_self r hη,
+    fun x hx => near x hx.1 hx.2 q (List.mem_singleton_self q)⟩
 
 private theorem eventually_lead (q : ℝ[X]) (l : Filter ℝ)
     (equivalent : (fun x => q.eval x) ~[l] fun x => q.leadingCoeff * x ^ q.natDegree)
@@ -277,42 +239,6 @@ private theorem eventually_list {l : Filter ℝ} (Q : List ℝ[X]) (s : ℝ[X] �
     (each : ∀ q, ∀ᶠ x in l, (SignType.sign (q.eval x) : Int) = s q) :
     ∀ᶠ x in l, ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = s q :=
   (Filter.eventually_all_finite Q.finite_toSet).mpr fun q _ => each q
-
-/-- One right neighbourhood of `r` carries all `r+ε` signs of a finite family. -/
-theorem exists_right_nhds (Q : List ℝ[X]) (r : ℝ) :
-    ∃ η > 0, ∀ x, r < x → x < r + η → ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = right q r := by
-  obtain ⟨u, hu, subset⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp
-    (eventually_list Q (right · r) (eventually_right · r))
-  exact ⟨u - r, sub_pos.mpr hu, fun x hr hx => subset ⟨hr, by linarith⟩⟩
-
-/-- One left neighbourhood of `r` carries all `r-ε` signs of a finite family. -/
-theorem exists_left_nhds (Q : List ℝ[X]) (r : ℝ) :
-    ∃ η > 0, ∀ x, r - η < x → x < r → ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = left q r := by
-  obtain ⟨l, hl, subset⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp
-    (eventually_list Q (left · r) (eventually_left · r))
-  exact ⟨r - l, sub_pos.mpr hl, fun x hx hr => subset ⟨by linarith, hr⟩⟩
-
-/-- The sample `r+ε` below a finite upper boundary `b>r` is realized by one
-ordinary real point of the cell `(r,b)`, jointly for the whole family. -/
-theorem exists_right (Q : List ℝ[X]) {r b : ℝ} (hb : r < b) :
-    ∃ x, r < x ∧ x < b ∧ ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = right q r := by
-  obtain ⟨η, hη, near⟩ := exists_right_nhds Q r
-  refine ⟨r + min η (b - r) / 2, ?_, ?_, near _ ?_ ?_⟩
-  all_goals have := lt_min hη (sub_pos.mpr hb)
-  all_goals have := min_le_left η (b - r)
-  all_goals have := min_le_right η (b - r)
-  all_goals linarith
-
-/-- The sample `r-ε` above a finite lower boundary `a<r` is realized by one
-ordinary real point of `(a,r)`, jointly for the whole family. -/
-theorem exists_left (Q : List ℝ[X]) {a r : ℝ} (ha : a < r) :
-    ∃ x, a < x ∧ x < r ∧ ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = left q r := by
-  obtain ⟨η, hη, near⟩ := exists_left_nhds Q r
-  refine ⟨r - min η (r - a) / 2, ?_, ?_, near _ ?_ ?_⟩
-  all_goals have := lt_min hη (sub_pos.mpr ha)
-  all_goals have := min_le_left η (r - a)
-  all_goals have := min_le_right η (r - a)
-  all_goals linarith
 
 /-- The sample `1/ε` above any real bound is realized by one ordinary real point. -/
 theorem exists_atTop (Q : List ℝ[X]) (a : ℝ) :

@@ -17,8 +17,8 @@ public section
 `Root.rightSign` and `Root.leftSign` compute the `LocalSign.right` and
 `LocalSign.left` signs of the interpreted polynomial at the selected real root.
 Consequently `Region.localSigns` agrees with the ordinary sample signs of every
-cell of a complete family, and therefore with the real signs at every point of
-that cell.
+cell of a complete family, and therefore with the signs at every point of that
+cell in the model.
 
 The theorems hold for a model in any ordered real closed field, including
 models of parents whose base contains infinitesimals. -/
@@ -118,7 +118,7 @@ private theorem lowest_spec (root : Root parent) (original : Model parent K) (p 
   scan_spec root original p p.size 0 p rfl (fun _ h => absurd h (Nat.not_lt_zero _))
     (fun nonzero => by simpa using natDegree_lt_size original p nonzero)
 
-/-- The native `r+ε` sign is the real Taylor sign at the selected root. -/
+/-- The native `r+ε` sign is the Taylor sign in the model at the selected root. -/
 theorem Root.rightSign_eq (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     root.rightSign p = LocalSign.right
       (HexPolyTheory.Interpret.interpret original.value original.zero_iff p) (root.denote original) := by
@@ -127,7 +127,7 @@ theorem Root.rightSign_eq (root : Root parent) (original : Model parent K) (p : 
     simp [LocalSign.right]
   · rw [Root.rightSign, nonzero.2, LocalSign.right_eq_of_derivative _ _ _ lower nonzero.1]
 
-/-- The native `r-ε` sign is the real Taylor sign with its parity factor. -/
+/-- The native `r-ε` sign is the Taylor sign in the model with its parity factor. -/
 theorem Root.leftSign_eq (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     root.leftSign p = LocalSign.left
       (HexPolyTheory.Interpret.interpret original.value original.zero_iff p) (root.denote original) := by
@@ -172,25 +172,25 @@ theorem Family.localSigns_eq {polynomials : List parent.Poly} (family : Family p
     have ordered := (family.regions_correct original _
       (sector present (fun _ h => by cases h))).1
     obtain ⟨x, above, below, signs⟩ :=
-      LocalSign.exists_right_field (polynomials.map interp) (ordered : lower.denote original < _)
+      LocalSign.exists_right (polynomials.map interp) (ordered : lower.denote original < _)
     rw [constant x ⟨above, below⟩]
     exact (map_signs polynomials lower.rightSign _ interp x signs
       (fun p => lower.rightSign_eq original p)).symm
   | right lower =>
-    obtain ⟨x, above, _, signs⟩ := LocalSign.exists_right_field (polynomials.map interp)
+    obtain ⟨x, above, _, signs⟩ := LocalSign.exists_right (polynomials.map interp)
       (lt_add_one (lower.denote original))
     rw [constant x above]
     exact (map_signs polynomials lower.rightSign _ interp x signs
       (fun p => lower.rightSign_eq original p)).symm
   | left upper =>
-    obtain ⟨x, _, below, signs⟩ := LocalSign.exists_left_field (polynomials.map interp)
+    obtain ⟨x, _, below, signs⟩ := LocalSign.exists_left (polynomials.map interp)
       (sub_one_lt (upper.denote original))
     rw [constant x below]
     exact (map_signs polynomials upper.leftSign _ interp x signs
       (fun p => upper.leftSign_eq original p)).symm
 
-/-- The infinitesimal sample signs of a cell are the real signs at every
-point of that cell. -/
+/-- The infinitesimal sample signs of a cell are the evaluation signs in the
+model at every point of that cell. -/
 theorem Family.localSigns_real {polynomials : List parent.Poly} (family : Family parent polynomials)
     (original : Model parent K) (region : Region parent) (present : region ∈ family.cells)
     (x : K) (inside : region.Mem original x) :

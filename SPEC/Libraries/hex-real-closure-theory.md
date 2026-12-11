@@ -660,11 +660,13 @@ first nonzero sign of the iterated derivatives at `r`. These are ordinary
 sign-at-root facts for a selected real root `r`, so a checker that certifies
 signs at `r` supplies an infinitesimal sample's real witness without
 constructing any field that contains `ε`. The definitions, the
-derivative lemmas and `exists_right_field`/`exists_left_field` hold over every
-ordered field. `Root.rightSign`/`leftSign` and `Sample.Region.localSigns`
-(`HexRealClosure/SampleSigns.lean`) compute these signs natively at a root
-boundary. `Family.localSigns_eq` proves that they equal the ordinary cell
-signs under any ordered real closed model. The `±1/ε` signs need only
+derivative lemmas and the one-sided `exists_right`/`exists_left` forms hold
+over every ordered field. `Root.rightSign`/`leftSign` and
+`Sample.Region.localSigns` (`HexRealClosure/SampleSigns.lean`) compute the
+`r±ε` signs natively at a root boundary. For every cell of a complete family
+`Sample.family parent Q` of the same polynomials, `Family.localSigns_eq` proves
+that they equal the ordinary cell signs under any ordered real closed model.
+Outside such a family they are only the signs just inside the boundary. The `±1/ε` signs need only
 leading coefficients and degrees. These lemmas take explicit real premises.
 Identifying an actual sample's recorded signs with them is the consumer's
 check.
