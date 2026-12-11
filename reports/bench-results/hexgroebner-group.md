@@ -9,8 +9,13 @@ leading column is nonzero in some lane updates all sixteen lanes with one
 AVX-512F (two AVX2, or scalar) Shoup multiply-subtract per pivot entry. The
 calling thread then finishes each remainder against earlier target pivots with
 the existing delayed scan. Bases, statistics and every counter equal the
-sequential frame's. `Limits.delayedReduction` now defaults to `true`, so the
-deterministic driver uses this route without flags.
+sequential frame's. `Limits.delayedReduction` now defaults to `true`, gated by
+the reducer-shape dispatch `Elimination.prefersDelayed` of #11076 (re-derived
+below), so the deterministic driver uses this route without flags. The
+whole-process arms below were measured before the gate was added; on these
+seven inputs the gate selects the delayed route for the same matrices that
+dominate their time (per-input matrix-time ratios with and without the gate agree
+to three decimals).
 
 ## Procedure
 
@@ -91,9 +96,74 @@ cost. On kat12 the remaining gap to default msolve is mostly msolve's
 algorithmic choice (its default run is 4.5 times faster than its own plain
 F4), not per-update cost.
 
+## Delayed dispatch with grouping
+
+`Elimination.prefersDelayed` (#11076) sends a candidate matrix to the delayed
+route only when its known reducer rows have mean length at least 20 and the
+reducer block has at least six entries per column. Grouping changes the delayed
+route's cost, so the per-matrix crossover was re-measured with this change
+applied: a local instrumented build (`instrumentation.diff` in the capsule)
+ran every untraced candidate matrix of the fifteen development inputs of #11076
+and five of the inputs above four times (delayed, immediate, immediate,
+delayed), one process per input on its own leased CPU of the shared host. The
+immediate arm is the ordinary route, including the bounded continuation for
+matrices the ordinary frame does not admit. Ratios are total matrix time
+against immediate reduction, per family (equal-weight geometric mean):
+
+| Rule | KLYZ | cyclic | dense-quadratic | eco | kat | minrank | noon | reimer | geomean |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| always delayed | 0.169 | 0.325 | 0.227 | 0.237 | 0.220 | 0.965 | 1.445 | 0.356 | 0.366 |
+| `prefersDelayed` (20, 6) | 0.169 | 0.325 | 0.227 | 0.237 | 0.226 | 0.908 | 1.000 | 0.358 | 0.348 |
+| length ≥ 16, ≥ 6 per column | 0.169 | 0.325 | 0.227 | 0.237 | 0.223 | 0.908 | 1.064 | 0.358 | 0.350 |
+| length ≥ 20, ≥ 4 per column | 0.169 | 0.325 | 0.227 | 0.237 | 0.224 | 0.908 | 1.042 | 0.357 | 0.350 |
+
+Always-delayed still makes Noon 1.31–1.58 times slower per input: its
+pair-batch matrices have mean reducer row length 8–17, and grouped delayed
+reduction takes 1.3–2.4 times as long on each of them. Every other family
+gains. Over the grid of length thresholds 0–20 and per-column thresholds 0–6,
+`prefersDelayed` has the lowest geometric mean and the only worst family at
+1.000, so this change keeps it unchanged as the default gate. The full grid is
+`xover-analysis.txt` in the capsule.
+
+## Native frame latency
+
+A delayed frame is one uninterrupted native call. Cancellation is observed only
+between calls, and a frame may charge up to `2^34` work units. The same
+instrumented build logged each native call's wall time. One process per input
+ran on its own leased CPU (1-minute load 64–106), two trials each:
+
+| Case | Longest frame (ms) | Its work | Wall, `2^34` cap (s) | Longest call, `2^29` cap (ms) | Wall, `2^29` cap (s) | Ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| eco11-31 | 62 | 1.6e8 | 0.65, 0.66 | 62 | 0.66, 0.65 | 1.00 |
+| dense-quadratic10-31 | 147 | 6.7e8 | 1.18, 1.18 | 126 (declined) | 3.05, 3.10 | 2.61 |
+| kat11-31 | 229 | 8.4e8 | 1.77, 1.76 | 171 | 4.33, 4.39 | 2.47 |
+| kat12-31 | 1097, 1257 | 5.3e9 | 11.42, 12.32 | 230 | 60.50, 63.43 | 5.22 |
+| KLYZ13-31 | 2026, 2006 | 6.2e9 | 27.22, 26.84 | 490 (declined) | 94.77, 95.69 | 3.52 |
+| reimer8-31 | 1667, 1612 | 5.2e9 | 31.24, 31.71 | 859 (declined) | 70.13, 72.26 | 2.26 |
+
+In the crossover run (twenty processes at once), the longest frames were
+KLYZ12-31 3.8 s, KLYZ13-31 2.2 s, reimer8-31 1.6 s and kat12-31 1.3 s. These
+frames charge about a third of the `2^34` cap, so a frame at the cap would run
+for several seconds. Grouping shortens every frame relative to the ungrouped
+delayed route, which had the same cap.
+
+Lowering the delayed frame cap to `2^29` (a build-time constant, both arms
+otherwise identical) does not fix this. Any frame above the cap declines and
+reruns through the bounded immediate continuation, which made the large
+inputs 2.3–5.2 times slower, losing more than grouping gains. A declined call
+also still runs for up to 0.86 s, because it spends the charged prefix plus
+the speculative grouped work leased from the same allowance before it
+declines. Bounding a frame near 250 ms without that cost needs a resumable
+delayed frame that returns to Lean between bounded slices of targets. This
+change does not implement that.
+
 ## Remaining elimination work
 
 The second phase (target pivots applied to a remainder) still uses the UInt64
 delayed accumulator with gathered pivot entries. The bounded `MatrixState`
 continuation, used for frames the delayed frame declines and for
 `delayedReduction := false`, is unchanged. Issue #10987 remains open.
+
+Raw records of the dispatch and latency measurements, with the instrumentation
+patch, runner and analysis scripts, are in
+[raw/group-dispatch-latency.tar.gz](raw/group-dispatch-latency.tar.gz).
