@@ -2,6 +2,10 @@
 # Get a second opinion from OpenAI Codex
 # Usage: codex-opinion "prompt" [working-dir]
 #        echo "context" | codex-opinion "prompt" [working-dir]
+#
+# Model: defaults to Sol (global.openai.gpt-6.2-sol). Override with the
+# CODEX_MODEL environment variable, e.g. CODEX_MODEL=global.openai.gpt-6.2-astra for really
+# hard proofs, or CODEX_MODEL= (empty) to use Codex's configured default.
 
 set -euo pipefail
 
@@ -9,6 +13,12 @@ set -euo pipefail
 if ! command -v codex &> /dev/null; then
     echo "Error: codex CLI not found. Install from https://github.com/openai/codex" >&2
     exit 1
+fi
+
+MODEL="${CODEX_MODEL-global.openai.gpt-6.2-sol}"
+MODEL_ARGS=()
+if [ -n "$MODEL" ]; then
+    MODEL_ARGS=(-m "$MODEL")
 fi
 
 PROMPT="${1:-Provide your analysis of this context}"
@@ -50,7 +60,7 @@ fi
 # Codex may read and run commands but only write inside the workspace
 cd "$WORKDIR"
 if git rev-parse --git-dir > /dev/null 2>&1; then
-    codex exec --sandbox workspace-write "$FULL_PROMPT"
+    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write "$FULL_PROMPT"
 else
-    codex exec --sandbox workspace-write --skip-git-repo-check "$FULL_PROMPT"
+    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write --skip-git-repo-check "$FULL_PROMPT"
 fi
