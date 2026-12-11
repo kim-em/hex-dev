@@ -275,7 +275,8 @@ Candidates specific to multivariate replay:
   product is one GMP multiplication;
 - checking pseudo-remainder and subresultant identities `lc^k · A = Q · B + R`
   modulo several large primes or at evaluation points, against exact
-  expansion;
+  expansion (sound only with a kernel-checked height bound below the product
+  of the primes, or with `deg + 1` points per variable);
 - per-cell theorems that reference shared literal constants for projection
   factors;
 - sign vectors packed two bits per sign;
