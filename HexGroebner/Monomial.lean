@@ -66,7 +66,7 @@ every variable, but it makes the laws independent of that coverage argument. -/
   | start, [], rest => compareLex (Mono.onBlock start (n - start) (rest.cmp _)) Mono.lex
   | start, (order, size) :: blocks, rest =>
       compareLex (Mono.onBlock start (min size (n - start)) (order.cmp _))
-        (blockCmp n (start + size) blocks rest)
+        (blockCmp n (start + min size (n - start)) blocks rest)
 
 /-- The mathematical comparator carried by a named order. -/
 @[expose] def TermOrder.cmp (order : TermOrder) (n : Nat) : Mono n → Mono n → Ordering :=
@@ -272,7 +272,7 @@ private def compareBlocks (table : @& MonomialTable) (blocks : List (BaseOrder �
   let mut start := 0
   for (order, size) in blocks do
     if start ≥ n then break
-    let stop := min n (start + size)
+    let stop := start + min size (n - start)
     let d := compareBlock table order start stop a b
     if d != .eq then return d
     start := stop

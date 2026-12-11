@@ -4,7 +4,9 @@
 Names are `lex`, `grlex`, `grevlex`, or block (product) orders such as
 `grevlex(2),grevlex`: consecutive leading variable blocks `name(size)`,
 most significant first, followed by the component ordering every remaining
-variable. Blocks are clipped to the arity and empty blocks are dropped.
+variable. As in Lean's `validBlocks`, a block order needs at least one block
+and every declared width must be positive. Blocks are clipped to the arity,
+and blocks past it are dropped.
 """
 from __future__ import annotations
 
@@ -23,12 +25,12 @@ def blocks(name: str, variables: int) -> list[tuple[str, int, int]]:
     result, start = [], 0
     for head in heads:
         match = re.fullmatch(r"(lex|grlex|grevlex)\((\d+)\)", head)
-        if not match:
+        if not match or int(match[2]) == 0:
             raise ValueError(f"unknown monomial order: {name}")
-        stop = min(variables, start + int(match[2]))
+        stop = start + min(int(match[2]), variables - start)
         if stop > start:
             result.append((match[1], start, stop))
-        start = max(start, stop)
+        start = stop
     if variables > start:
         result.append((rest, start, variables))
     return result

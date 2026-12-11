@@ -8,6 +8,7 @@ import sys
 
 from scripts.oracle.groebner_sympy import check
 from scripts.oracle.groebner_corpus import validate_corpus
+from scripts.oracle.groebner_order import blocks
 
 
 class GroebnerOracleTests(unittest.TestCase):
@@ -69,6 +70,14 @@ class GroebnerOracleTests(unittest.TestCase):
             for order in ("lex", "grlex", "grevlex"):
                 with self.subTest(prime=prime, order=order):
                     check(self.cases[f"p{prime}/{order}/missing-s-pair"])
+
+    def test_block_order_names(self):
+        self.assertEqual(blocks("grevlex(2),grevlex(64),lex", 3), [("grevlex", 0, 2), ("grevlex", 2, 3)])
+        self.assertEqual(blocks("lex(1),grlex", 4), [("lex", 0, 1), ("grlex", 1, 4)])
+        # Lean's `validBlocks` rejects empty block lists and zero widths.
+        for name in ("grevlex(0),lex", "lex(1),grlex(0),grevlex", ",grevlex", "grevlex(2)", "dp(1),lex"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                blocks(name, 3)
 
     def test_block_tail_order(self):
         # The three-variable tail of `elimination-4` separates grlex from grevlex.

@@ -27,15 +27,17 @@ def baseCompare (order : BaseOrder) (a b : List Nat) : Ordering :=
 by block and mirroring `TermOrder.blockCmp`. Blocks are clipped to the
 remaining exponents and comparison stops once these are exhausted, so each
 exponent is read a bounded number of times and at most one block per variable
-is visited. `x`, `y` are the whole exponent lists of the final lexicographic
-tie-break. -/
-def blockCompare (x y : List Nat) : List (BaseOrder × Nat) → BaseOrder →
+is visited. `m` is the number of remaining exponents; each declared width is
+clipped to it before use, so a huge width creates no large temporary. `x`, `y`
+are the whole exponent lists of the final lexicographic tie-break. -/
+def blockCompare (x y : List Nat) : List (BaseOrder × Nat) → BaseOrder → Nat →
     List Nat → List Nat → Ordering
-  | [], rest, a, b => (baseCompare rest a b).then (Hex.MvPoly.Kernel.expCmp x y)
-  | (order, size) :: blocks, rest, a, b =>
-      if a.isEmpty then Hex.MvPoly.Kernel.expCmp x y else
-        (baseCompare order (a.take size) (b.take size)).then
-          (blockCompare x y blocks rest (a.drop size) (b.drop size))
+  | [], rest, _, a, b => (baseCompare rest a b).then (Hex.MvPoly.Kernel.expCmp x y)
+  | (order, size) :: blocks, rest, m, a, b =>
+      if m = 0 then Hex.MvPoly.Kernel.expCmp x y else
+        let k := min size m
+        (baseCompare order (a.take k) (b.take k)).then
+          (blockCompare x y blocks rest (m - k) (a.drop k) (b.drop k))
 
 /-- Global monomial comparison on exponent lists of the same validated arity. -/
 def compare (order : TermOrder) (a b : List Nat) : Ordering :=
@@ -43,7 +45,7 @@ def compare (order : TermOrder) (a b : List Nat) : Ordering :=
   | .lex => baseCompare .lex a b
   | .grlex => baseCompare .grlex a b
   | .grevlex => baseCompare .grevlex a b
-  | .block blocks rest _ => blockCompare a b blocks rest a b
+  | .block blocks rest _ => blockCompare a b blocks rest a.length a b
 
 /-- Tail-recursive maximum scan, using constant stack space in compiled replay. -/
 def leadingAux (order : TermOrder) (best : List Nat × Nat) : Polynomial → List Nat × Nat
