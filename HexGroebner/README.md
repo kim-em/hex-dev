@@ -230,6 +230,32 @@ Each sampled candidate goes through the candidate-first `certifyWith` checks, so
 a rank miss is usually rejected before any traced F4 run. A rejection reports the
 F4 counters of any traced run it made, which the Las Vegas route charges against
 later attempts.
+
+`Trace.learnWith` runs deterministic F4 and also records a reusable trace:
+the supports of the normalized generators and of the autoreduced input basis,
+and for every pair batch its column map, the multiplied reducer and target rows
+and the supports and sugars of the new basis elements, together with the monomial arena,
+the pair scheduling and the final leading monomials. `Trace.applyWith` rebuilds
+exactly those rows from the current basis over any admitted prime, skipping
+pair selection, criteria and symbolic preprocessing; it installs no pairs. It
+checks the variable count, order and generator supports, the input-basis
+supports and sugars, that every rebuilt row lies within its recorded columns,
+the exact supports and sugars of every batch's new basis elements and the final
+leading monomials. Every recorded target is reduced again. The check is per
+batch, not per target: a changed cancellation is rejected when it changes the
+number, supports or sugars of the batch's new elements; otherwise the batch
+yields the same basis elements up to coefficients, and by induction a validated
+application builds the same matrices as fresh F4 on the new generators. A
+changed support, a vanished coefficient, an unlucky pivot or such a changed
+cancellation is reported as a `Trace.Mismatch`; it is never a completed answer.
+Application is one atomic bounded call whose exhaustion reports its counters,
+including the growth of its monomial arena beyond the trace's. The applied candidate is unchecked, and `Trace.basisWith`
+accepts it only through `Checked.certifyFrom`. A mismatch, an internal failure
+or a rejected candidate continues with deterministic checked F4 within the
+remaining allowance. A sealed `Trace.State` resumes every stage, keeps every
+F4 counter of an exhausted application charged and keeps the original
+scheduling. `HexGroebnerTheory.Trace.basisWith_sound` follows from the receipt
+alone.
 The [sampling measurements](../reports/bench-results/hexgroebner-sampling.md)
 retain the negative and inconclusive development campaigns. Sampling remains
 slower overall than deterministic F4 on that suite and is explicitly opt-in.
@@ -848,7 +874,7 @@ inside an active interval are still scanned. No performance leadership is
 claimed from these kernel or candidate measurements.
 
 Deterministic producer correctness/termination, finite-extension adapters,
-elimination block orders, the full pair-coverage proof, validated learning/traces, delayed reduction, additional SIMD and parallel kernels
+elimination block orders, the full pair-coverage proof, resumable trace learning and application, delayed reduction, additional SIMD and parallel kernels
 and balanced multi-comparator acceptance comparisons remain outstanding.
 Complete basis, division and both membership checkers and soundness proofs are
 available; standalone pure predicates have no operational allowance.

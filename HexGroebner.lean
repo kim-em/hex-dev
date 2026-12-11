@@ -40,3 +40,5 @@ public import HexGroebner.CertificateBasisReplay
 
 public import HexGroebner.Basis
 public import HexGroebner.LasVegas
+public import HexGroebner.Trace
+public import HexGroebner.TraceBasis

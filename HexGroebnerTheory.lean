@@ -35,3 +35,4 @@ public import HexGroebnerTheory.Preprocess
 public import HexGroebnerTheory.Interreduce
 public import HexGroebnerTheory.Reference
 public import HexGroebnerTheory.LasVegas
+public import HexGroebnerTheory.Reuse

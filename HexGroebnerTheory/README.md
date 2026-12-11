@@ -79,7 +79,9 @@ axioms.
 canonical inputs and supplied candidate. Their receipts carry independent
 acceptance, with no producer-provenance hypothesis. `LasVegas` proves
 `LasVegas.basisWith_sound` and `LasVegas.resumeWith_sound` for both the sampled
-and deterministic routes, with no hypothesis on the seed or generator. `GeneratedExample` replays
+and deterministic routes, with no hypothesis on the seed or generator. `Reuse` proves `Trace.basisWith_sound` and
+`Trace.resumeWith_sound` for checked trace reuse, with no hypothesis on the
+trace or the field it was learned over. `GeneratedExample` replays
 a literal certificate produced by traced F4 and automatic cofactor generation
 in the ordinary kernel. Its literal data is shared with a Mathlib-free
 automatic-generation regression check. Its axiom audit uses the standard three

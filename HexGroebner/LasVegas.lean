@@ -96,14 +96,15 @@ def State.random {context : Context} {generators : Array Certificate.Polynomial}
   | .sample _ _ inner => inner.random
   | _ => state.next
 
-private def effective (budget : Producer.Budget) : Certificate.Budget := { budget.certificate with
+/-- Certificate allowance sharing the smaller work, allocation and variable caps. -/
+def certificateBudget (budget : Producer.Budget) : Certificate.Budget := { budget.certificate with
   work := min budget.certificate.work budget.computation.work
   allocatedBytes := min budget.certificate.allocatedBytes budget.computation.packedBytes
   variables := min budget.certificate.variables budget.computation.variables }
 
 /-- F4 shape allowances not carried by certificate usage are reduced by the
 sampled counters already consumed, so nested routes share the parent caps. -/
-private def remaining (budget : Producer.Budget) (spent : Hex.Groebner.Statistics) : Producer.Budget :=
+def remaining (budget : Producer.Budget) (spent : Hex.Groebner.Statistics) : Producer.Budget :=
   { budget with computation := { budget.computation with
       pairs := budget.computation.pairs-spent.pairs
       rounds := budget.computation.rounds-spent.rounds
@@ -111,16 +112,17 @@ private def remaining (budget : Producer.Budget) (spent : Hex.Groebner.Statistic
       matrixRows := budget.computation.matrixRows-spent.matrixRows } }
 
 /-- Absolute limits for a sampled attempt that began after `base` was consumed. -/
-private def sampleLimits (budget : Producer.Budget) (spent : Hex.Groebner.Statistics)
+def nestedLimits (budget : Producer.Budget) (spent : Hex.Groebner.Statistics)
     (base : Certificate.Usage) : Limits :=
   let budget := remaining budget spent
-  let certificate := effective budget
+  let certificate := certificateBudget budget
   { budget.computation with
     work := certificate.work-base.work
     packedBytes := certificate.allocatedBytes-base.allocatedBytes
     variables := certificate.variables }
 
-private def addStatistics (a b : Hex.Groebner.Statistics) : Hex.Groebner.Statistics := { a with
+/-- Sum of cumulative F4 counters; peaks and the largest batch take the maximum. -/
+def addStatistics (a b : Hex.Groebner.Statistics) : Hex.Groebner.Statistics := { a with
   work := a.work+b.work, allocatedBytes := a.allocatedBytes+b.allocatedBytes, pairs := a.pairs+b.pairs
   rounds := a.rounds+b.rounds, matrixEntries := a.matrixEntries+b.matrixEntries
   matrixRows := a.matrixRows+b.matrixRows, matrixCalls := a.matrixCalls+b.matrixCalls
@@ -138,7 +140,7 @@ private def spent (statistics : Statistics) : Hex.Groebner.Statistics :=
 
 /-- A consumed shape counter above a (possibly lowered) parent cap. Equality
 leaves a zero allowance for later stages rather than an exhaustion. -/
-private def overspent (budget : Producer.Budget) (spent : Hex.Groebner.Statistics) : Option F4Resource :=
+def overspent (budget : Producer.Budget) (spent : Hex.Groebner.Statistics) : Option F4Resource :=
   if spent.pairs > budget.computation.pairs then some .pairs
   else if spent.rounds > budget.computation.rounds then some .rounds
   else if spent.matrixEntries > budget.computation.matrixEntries then some .matrixEntries
@@ -155,7 +157,7 @@ private def samplingFor (config : Config) (attempt : Nat) : Sampling.Config :=
 
 /-- Canonical certificate polynomial of a decoded candidate, charging the
 merge to the certificate allowance. Validation is repeated by certification. -/
-private def canonical (context : Context) (budget : Certificate.Budget) (raw : RawPolynomial) :
+def canonical (context : Context) (budget : Certificate.Budget) (raw : RawPolynomial) :
     Certificate.Work Certificate.Polynomial := do
   let count := raw.size
   let depth := count.log2+3
@@ -236,7 +238,7 @@ private def startAttempt (context : Context) (budget : Producer.Budget)
     Step context generators :=
   if attempt < state.config.attempts then
     let state := { state with statistics.attempts := state.statistics.attempts+1 }
-    let limits := sampleLimits budget (spent state.statistics) state.usage
+    let limits := nestedLimits budget (spent state.statistics) state.usage
     sampled context budget generators state attempt state.usage
       (complete limits (Sampled.computeWith context limits state.raw state.next
         (samplingFor state.config attempt) (minimumTargets := state.config.minimumTargets)))
@@ -266,7 +268,7 @@ private def advance (context : Context) (budget : Producer.Budget) (generators :
   if let some resource := overspent budget (spent state.statistics) then .inr (.computeExhausted resource state) else
   match state.stage with
   | .prepare =>
-    let cb := effective budget
+    let cb := certificateBudget budget
     match Certificate.checkUsage cb state.usage with
     | .error (.exhausted resource) => .inr (.certificateExhausted resource state)
     | .error _ => .inr (.internal state.usage state.statistics)
@@ -281,10 +283,10 @@ private def advance (context : Context) (budget : Producer.Budget) (generators :
       | .error .arithmetic => .inr (.representation .exponent state)
       | .error .rejected => .inr (.internal usage state.statistics)
   | .sample attempt base inner =>
-    let limits := sampleLimits budget (spent state.statistics) base
+    let limits := nestedLimits budget (spent state.statistics) base
     sampled context budget generators state attempt base (complete limits (Sampled.resumeWith limits inner))
   | .convert attempt value drew =>
-    let cb := effective (remaining budget (spent state.statistics))
+    let cb := certificateBudget (remaining budget (spent state.statistics))
     let (result,usage) := (value.polynomials.mapM (canonical context cb)).run state.usage
     let state := { state with usage }
     match result with
