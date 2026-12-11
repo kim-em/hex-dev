@@ -741,18 +741,18 @@ coordinates. A consumer whose samples are `r±ε` or `±1/ε` over fixed real
 coefficients can instead check signs at the selected real root `r`, or leading
 coefficients, and apply `LocalSign`.
 
-The frozen replay is over an actual native context `parent`. Its staged stages
-are checked by construction or by the checked readers. The replay consists of
-checked descriptors `d` and `Sample.Frozen` selected-sign packages: a
-descriptor, queries `qs` and `SelectedSigns d qs`. Given
-`following : parent.origin.base.Realization`, `Sample.realizeReplays` returns
-one ordinary reader with a closed arithmetic domain. That reader fixes every
-inherited real coefficient and preserves the signs of the requested values.
-Each descriptor has exactly one real root of its interpreted head in its
-interpreted interval with its Thom signs. Each frozen package has exactly one
-such root with the Thom signs followed by its recorded query signs.
-`Sample.realizeReplay` is the one-package case. The reached replay inventories
-and their zero reflection are derived internally.
+`Sample.realizeFrozen` is the final-context step. Its inputs are an actual
+native context `parent` and `following : parent.origin.base.Realization`, plus
+finitely many checked descriptors and `Sample.Frozen` packages (a descriptor,
+queries `qs` and `SelectedSigns d qs`) over `parent`. It returns one ordinary
+reader with a closed arithmetic domain. That reader fixes every inherited real
+coefficient and agrees with native signs and zero tests on the requested values
+and on every reached replay inventory. Each descriptor has exactly one real
+root of its interpreted head in its interpreted interval with its Thom signs.
+Each package has exactly one such root with the Thom signs followed by its
+recorded query signs. `Sample.realizeReplay` must additionally bind the tower's
+own coordinates: every stored parameter is positive, and every selected level's
+interpreted generator realizes that level's descriptor.
 
 `Transport.Inventory` enumerates the literal native coefficients, reduction
 scales and quotients, remainder-chain rows, endpoint evaluations and interval
@@ -779,9 +779,9 @@ inventory and consumes the closed-to-finite compatibility constructors.
 A nonempty moment test transports its reached powers and products through a
 reader that changes 2 to 3 and agrees at 0 and 1. No closed domain containing
 the unit supports that reader, since it fails addition at 1 + 1.
-`Sample.realizeReplays` constructs this arithmetic data for the retained
-replays of an accepted native tower. Zero packings reached by kernel assembly
-remain with that assembly.
+`Sample.realizeFrozen` constructs this arithmetic data for replays submitted
+in the final context. Binding it to the tower's own levels, and the reached zero
+packings, remain part of the `Sample.realizeReplay` contract.
 
 `Tower.Model.adjoin_inventory` chooses a native representative of the minimal
 polynomial classically and feeds it to the actual joint producer before
@@ -820,8 +820,9 @@ coefficients. `Context.realize_values` derives the native symbolic reference
 from the context's actual origin and provider history, returning an ordinary
 reader and its closed arithmetic domain without an ambient-model input
 premise. It constructs a symbolic ordered real-closed reference using
-`Ambient.ofField`; this is the relative realization route. `Sample.realizeReplays`
-derives its inputs from the retained replays of an accepted frozen tower.
+`Ambient.ofField`; this is the relative realization route. Deriving its
+inputs from an accepted frozen replay is the separate `Sample.realizeReplay`
+obligation above, whose final-context step is `Sample.realizeFrozen`.
 `Suffix.realize_values` states inherited-value preservation directly at the
 known suffix embedding; `Suffix.realize_packed` accepts the nominal base
 returned by the provider constructors. The `realValue_real`, `realValue_infinitesimal` and
@@ -869,7 +870,7 @@ real constants and infinitesimals followed by an algebraic suffix, so
 `Context.realize_values` applies to the supplied inventory of a context whose
 infinitesimals were added after selected roots. An interleaved exporter
 follows the retained inclusions natively into the final context. It submits
-every reached root condition, guard and sign to `Sample.realizeReplays` there,
+every reached root condition, guard and sign to `Sample.realizeFrozen` there,
 so a single reader realizes all of them. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
