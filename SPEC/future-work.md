@@ -1150,8 +1150,7 @@ This family extends exact real computation to the real closure of
 positive infinitesimals `εᵢ`. Its design follows [de Moura–Passmore, CADE
 2013](https://www.cl.cam.ac.uk/~gp351/infinitesimals.pdf) and is tracked by
 [#10143](https://github.com/kim-em/hex-dev/issues/10143). The family section
-fixes shared contracts; the directives below write the individual SPECs. It
-does not register or implement these libraries.
+fixes shared contracts; the individual SPECs below specify the libraries.
 
 #### Existing components and library boundaries
 
@@ -1658,8 +1657,9 @@ Implementation and integration are coordinated by
 [#10331](https://github.com/kim-em/hex-dev/issues/10331). That issue records
 owners, remaining deliverables and assignment dependencies. The diagram above
 is the library import contract, not a worker schedule. Publication into split
-repositories is a separate deliverable; full CAD and coverings are downstream
-projects rather than family completion requirements.
+repositories is a separate deliverable. Virtual substitution, coverings and
+full CAD (with McCallum and Lazard variants) are part of the same programme,
+sequenced after these libraries but not optional.
 
 | Computational SPEC | Companion SPEC |
 | --- | --- |
@@ -1729,86 +1729,98 @@ Lean code are independently written.
 
 ### Cylindrical algebraic decomposition
 
-Extend the univariate decision procedure of `hex-rcf` to sentences and
-quantifier elimination in a small number of variables. The compiled pipeline
-decomposes into components that largely exist:
+Extend the univariate decision procedure of `hex-rcf` to quantifier
+elimination over `ℝ` with arbitrary quantifier alternation, and to exploration
+of semialgebraic sets (cell counts, adjacency, sample points). This is the
+third multivariate procedure of the family, after
+[virtual substitution](Libraries/hex-virtual-subst.md) and
+[cylindrical coverings](Libraries/hex-coverings.md), which are implemented in
+parallel. Coverings certify only the cells a search visits and handle
+universal goals and alternation-free existentials. Full decompositions are
+for alternations and exploration. The three share the formula language, the
+projection arithmetic, the lifting primitive and the certificate checkers.
+
+The compiled pipeline decomposes into components that largely exist:
 
 - Projection. View a level-`k+1` polynomial as univariate in its main variable
   over `MvPoly k` (`toUnivariate`). Collins' operator takes, for every
-  reductum `r` of every polynomial `p` (truncations of `p` by successive
-  leading terms, which cover the degree drops when leading coefficients
-  vanish), the coefficients of `r`, the principal subresultant coefficients of
-  `(r, r')`, and the principal subresultant coefficients of `(r, s)` for
-  reducta `s` of the other polynomials; the chains come from `hex-resultant`
-  over `MvPoly` coefficients (`hex-mv-gcd` supplies the exact-division law
-  and already runs that chain), after squarefree and irreducible basis
-  reduction from `hex-mv-gcd` and `hex-mv-factor`. Use Collins' operator
-  first. McCallum, Brown, and Lazard shrink the projection set but change the
-  theorem, its side conditions, and (for Lazard) the lifting step, so each is
-  a separately certified variant rather than a search-time option.
+  reductum `r` of every polynomial (truncations by successive leading terms,
+  which cover the degree drops when leading coefficients vanish), the
+  coefficients of `r`, the principal subresultant coefficients of `(r, r')`,
+  and those of `(r, s)` for all reducta `s`. The chains come from
+  `hex-resultant` over `MvPoly` coefficients (`hex-mv-gcd` supplies the
+  exact-division law and already runs that chain). Squarefree and irreducible
+  basis reduction come from `hex-mv-gcd` and `hex-mv-factor`.
 - Base phase. `ZPoly.realAlgebraicRoots` and dyadic samples between roots.
 - Lifting. Substitute a sample point into each next-level polynomial to obtain
   a `RealAlgebraicPoly`, take `RealAlgebraicPoly.roots`, and choose samples
   between roots. Canonical `AlgebraicNumber` coordinates re-canonicalize at
-  every substitution, which is the known performance cliff; lazy
-  `AlgebraicRoot`s, `NumberTower` coordinates, and Thom encodings are the
-  alternatives. That choice is shared with
-  [#10142](https://github.com/kim-em/hex-dev/issues/10142) and
-  [#10143](https://github.com/kim-em/hex-dev/issues/10143) and should be made
-  once.
-- Sign evaluation at samples. Exact `RealAlgebraicNumber` arithmetic.
+  every substitution. Lazy `AlgebraicRoot`s, `NumberTower` coordinates and
+  Thom encodings are the alternatives. The choice is shared with the
+  real-closure family and coverings and is made by measurement.
+- Sign evaluation at samples. Exact `RealAlgebraicNumber` arithmetic, or the
+  sign-determination interfaces of hex-sign-det.
 - Cell semantics, sign rows, Boolean and quantifier folds. `hex-rcf`'s, by
-  induction on levels; cylindricity carries the fold across a quantifier
+  induction on levels. Cylindricity carries the fold across a quantifier
   block boundary.
 
-Correctness has one deep theorem and a large amount of replayable arithmetic.
-The theorem is delineability: over a connected cell on which the projection
-set is sign-invariant, each level polynomial either vanishes identically on
-the cylinder over the cell or has real roots given by finitely many
-continuous functions of constant multiplicity that never cross. For Collins'
-operator it needs continuity of the complex roots of a polynomial in its
-coefficients (the pinned Mathlib has the monic equal-degree case,
-`Polynomial.exists_roots_norm_sub_lt_of_norm_coeff_sub_lt`; multiplicity
-control, root functions, and the degree-drop cases remain), the relation
-between the first nonvanishing principal subresultant coefficient and the
-degree of the gcd (`hex-resultant-theory` has the resultant-zero and
-specialization facts only), and connectedness of sections and sectors over
-connected cells. Over `ℝ` that connectedness is topological; over an
-arbitrary real closed field intervals are not connected and the statement
-must use semialgebraic connectedness, so the first target is `ℝ`. Vermande's
-Rocq/MathComp proof (CPP 2026), the first formal correctness proof of CAD, is
-the reference for the statement shapes. The theorem is independent of every
-implementation choice and is the long pole; it belongs in a Tau Ceti roadmap,
-and the Hex companion that consumes it will import Tau Ceti. Nothing in this
-entry can be certified without it.
+**Theorems.** The deep results are proved in Tau Ceti
+(`TauCeti/Geometry/RealAlgebraic/`, roadmap
+[completed 2026-12-06](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/Completed/RealAlgebraicGeometry/STATUS.md)):
 
-The certificate must convince the kernel that the sample points meet every
-sign-invariant cell of the atom polynomials and that the atom signs at the
-samples are as claimed. Sign claims replay per sample. Completeness is the
-delineability theorem applied to literal polynomials that the kernel has
-checked are the required subresultant coefficients and leading coefficients:
-replay the subresultant chains with their multiplication-only recurrence
-witnesses level by level, as `hex-rcf` replays Sturm chains. Root isolation
-at each level over algebraic coefficients is then a Sturm replay over `ℚ(α)`,
-or a Thom-encoding replay with Tarski queries; this component has no Hex
-precedent and is the likely limit on replay cost. `hex-rcf`'s univariate
-replay already costs seconds per goal, and a multivariate design budgets from
-that baseline.
+| Result | Tau Ceti declaration |
+| --- | --- |
+| Collins delineability | `nonempty_delineation_of_signInvariant_collinsProjection` (`Projection/Delineability.lean`) |
+| Sign-invariant CAD existence | `exists_isCAD_signInvariant` (`CAD/Existence.lean`) |
+| Quantifier elimination over `ℝ` | `exists_isQF_realize_iff` (`Semialgebraic/QuantifierElimination.lean`) |
+| McCallum projection (well-oriented, order-invariant) | `exists_isCAD_orderAt_eq_of_isMcCallumWellOriented` (`CAD/McCallum/Basic.lean`) |
+| Lazard projection (valuation-invariant, no well-orientedness) | `exists_isCAD_lazardValuationReindex_eq` (`CAD/Lazard/Existence.lean`) |
 
-Sequencing: first the delineability theorem; in parallel an unverified
-compiled prototype of projection and lifting, measured on the standard small
-examples (Collins' circle and parabola pairs, Kahan's ellipse in the unit
-circle, a Davenport–Heintz family for the blowup) to fix the sample
-representation; then the certificate SPEC. Reserve full decompositions for
-quantifier elimination with alternations and for exploration. The tactic case
-(universal goals, and existential goals without alternation) should use
-[covering refutation](Libraries/hex-coverings.md), which shares the theorem,
-projection arithmetic, and lifting primitive but certifies only the cells a
-search visited.
+Thom's lemma, the Ben-Or–Kozen–Reif sign determination, Sturm–Tarski and the
+subresultant structure theorem are in the same development. The pin in
+`lake-manifest.json` (`1c497c3`) has delineability, the stack and cell
+lemmas, and the subresultant theory. The CAD existence, McCallum and Lazard
+theorems are on Tau Ceti `main` and need a repin. Vermande's Rocq/MathComp
+proof (CPP 2026) was the first formal correctness proof of CAD. It is not
+executable.
+
+**Certificates.** The certificate must convince the kernel that the cells
+cover the space, that each is sign-invariant for the atom polynomials, and
+that the atom signs at the samples are as claimed. Sign-invariance comes from
+delineability applied level by level to literal polynomials that the kernel
+has checked are the required projection members. The Hex-local glue that
+connects checked literals to the Tau Ceti statements (coordinate order, root
+indices, cell identification, fibre coverage and projection correspondence)
+is specified once in
+[hex-coverings](Libraries/hex-coverings.md#hex-local-glue-to-the-tau-ceti-theorems)
+and reused here. Root isolation at each level over algebraic coefficients is
+a Sturm or Thom-encoding replay over `ℚ(α)`. Quantifier elimination adds a
+checked construction of the output formula from the cell signs (for example
+Brown's solution formula construction or a projection-definable description).
+
+**Projection variants.** McCallum's and Lazard's operators shrink the
+projection set but change the theorem, its side conditions and (for Lazard)
+the lifting step, so each is a separately certified variant rather than a
+search-time option. McCallum requires order-invariance: sign-invariance of
+the McCallum projection is provably insufficient
+(`exists_signInvariant_mcCallumProjection_stackCells_not_signInvariant` in
+`Projection/McCallum/SignInvariant.lean`). The certificate must therefore
+carry order-invariance evidence and well-orientedness checks. Lazard's
+variant needs Lazard valuations at samples, and uses the reversed coordinate
+order of `lazardValuationReindex Fin.revPerm`. Collins comes first, since its
+theorem has the weakest hypotheses.
+
+**Performance.** Replay encodings are chosen by benchmarking a generous set of
+candidates, listed in
+[hex-coverings](Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
+Only measured numbers are reported. The standard small examples are Collins'
+circle and parabola pairs, Kahan's ellipse in the unit circle, and a
+Davenport–Heintz family for the doubly exponential growth.
 
 Dependencies: `hex-mv-poly`, `hex-mv-gcd`, `hex-mv-factor`, `hex-resultant`,
-`hex-real-roots`, `hex-real-algebraic`, `hex-number-field`, `hex-reflect`, and
-the shared [real-arithmetic formula language](Libraries/hex-real-formula.md).
+`hex-real-roots`, `hex-real-algebraic`, `hex-number-field`, `hex-sign-det`,
+`hex-reflect`, the shared [real-arithmetic formula language](Libraries/hex-real-formula.md),
+and Tau Ceti.
 
 ## Cross-cutting infrastructure
 

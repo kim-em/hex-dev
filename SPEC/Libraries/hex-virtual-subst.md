@@ -24,9 +24,8 @@ form, with equivalence on success. Then ship a compiled certificate producer
 and checker, reusing those same substitution lemmas. No algebraic-number,
 root-isolation, CAD, or cubic implementation is needed for the quadratic
 core. RCF is a companion fast path, not a core dependency. The new formula
-frontend and its beyond-H0 reifier work are implementation prerequisites,
-not blockers to writing this SPEC. No implementation or phase registration
-is part of this design change.
+frontend and its beyond-H0 reifier are prerequisites. The library is
+implemented in parallel with [hex-coverings](hex-coverings.md).
 
 ## Elimination sets
 
@@ -317,7 +316,7 @@ are specified in [hex-real-formula](hex-real-formula.md#relation-to-hex-rcf).
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
-Future CAD may consume any residual with the same equivalence contract.
+Full CAD may consume any residual with the same equivalence contract.
 Coverings may consume an existential refutation problem in their supported
 fragment; they cannot replace arbitrary quantifier alternation. Until those
 providers exist, fall-through returns a diagnostic and leaves the goal open.

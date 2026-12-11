@@ -58,7 +58,9 @@ algorithm following Basu–Pollack–Roy, not by cylindrical algebraic
 decomposition; Mahboubi's earlier Coq implementation of CAD (MSCS 2007) was
 never proved correct; Vermande's Rocq/MathComp development (CPP 2026) is the
 first formal correctness proof of CAD and the reference for the shape of the
-delineability statements. Nothing of this exists in Lean. On the solver side, Z3's `nlsat` (Jovanović–de Moura,
+delineability statements. In Lean, Tau Ceti proves Collins delineability,
+sign-invariant CAD existence, quantifier elimination over `ℝ`, and the McCallum
+and Lazard projection theorems, none of them executable. On the solver side, Z3's `nlsat` (Jovanović–de Moura,
 IJCAR 2012) and its `RCF` module (de Moura–Passmore, CADE 2013) are the
 reference designs for model-constructing search and for real closures with
 infinitesimals; QEPCAD B and Redlog (open source inside REDUCE) are the

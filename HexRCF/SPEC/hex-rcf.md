@@ -471,6 +471,15 @@ and option defaults follow them. The comparisons are in
 `reports/hexrcf-finite-default.md`, `reports/hexrcf-window-proofs.md`,
 `reports/hexrcf-precision-proofs.md` and `reports/hexrcf-irreducibility-cost.md`.
 
+The base replay is the first target for the candidate kernel encodings listed
+in [hex-coverings](../../SPEC/Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
+It checks with `decide` (`mkDecideProof` in `HexRCF/Tactic.lean`)
+over `Array ZPoly`, `&&` and `DensePoly.beqCoeffs` with match-compiled
+recursion (`HexRCF/SturmCheck.lean`). Candidates such as assigning
+`Lean.reflBoolTrue`, fuelled `Nat.rec` folds over raw `Nat`/`Int` operations
+and packed literals are compared against it on the tactic examples above, with
+paired arms.
+
 ## Relation to other libraries
 
 - [hex-real-roots](../../HexRealRoots/SPEC/hex-real-roots.md) and its theory
