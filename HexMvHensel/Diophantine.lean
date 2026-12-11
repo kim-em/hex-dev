@@ -184,14 +184,6 @@ def diophantine (q : Nat) (i : Fin (n + 1))
 
 /-! # Monomial coordinates -/
 
-/-- An inserted remaining variable is never the main variable. -/
-theorem remainingVar_ne (i : Fin (n + 1)) (y : Fin n) :
-    remainingVar i y ≠ i := by
-  intro h
-  have hv := congrArg Fin.val h
-  unfold remainingVar at hv
-  split at hv <;> simp at hv <;> omega
-
 /-- Distinct remaining variables are inserted at distinct positions. -/
 theorem remainingVar_inj {i : Fin (n + 1)} {y z : Fin n}
     (h : remainingVar i y = remainingVar i z) : y = z := by
@@ -323,9 +315,7 @@ theorem coeff_sliceVar (j : Fin (n + 1)) (e : Nat)
     Mono.degreeOf w (Mono.mul a b) = Mono.degreeOf w a + Mono.degreeOf w b :=
   Mono.getElem_mul a b w
 
-@[simp] theorem degreeOf_unit (w v : Fin (n + 1)) :
-    Mono.degreeOf w (Mono.unit v : Mono (n + 1)) = if w = v then 1 else 0 :=
-  Mono.getElem_unit v w
+attribute [simp] degreeOf_unit
 
 /-- Multiplication by a variable shifts its exponent by one. -/
 theorem coeff_mul_X (p : MvPoly (n + 1) Int cmp) (v : Fin (n + 1))
@@ -1019,13 +1009,6 @@ theorem coeff_reduceUni (q : Nat) (f : ZPoly) (k : Nat) :
   rw [DensePoly.coeff_ofCoeffs]
   exact (getD_map (fun c => Modular.symMod c q) (symMod_zero_left q) _ _).trans
     (congrArg (fun c => Modular.symMod c q) (DensePoly.toArray_getD f k))
-
-theorem size_le_of_coeff {p : ZPoly} {D : Nat}
-    (h : ∀ k, D ≤ k → p.coeff k = 0) : p.size ≤ D := by
-  apply Classical.byContradiction
-  intro hlt
-  have hpos : 0 < p.size := by omega
-  exact DensePoly.coeff_last_ne_zero_of_pos_size p hpos (h _ (by omega))
 
 /-- A support bound in the main variable bounds the degree of the reduced
 image. -/

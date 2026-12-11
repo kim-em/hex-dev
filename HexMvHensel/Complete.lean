@@ -357,37 +357,6 @@ private theorem foldl_add_flatMap {α β : Type} (xs : List α) (ys : List β)
         foldl_add_init _ xs (0 + g x)]
       grind
 
-/-- Evaluation of integer polynomials is multiplicative. -/
-theorem eval_mul {k : Nat} {ord : Mono k → Mono k → Ordering}
-    [IsMonomialOrder ord] (x : Fin k → Int) (p q : MvPoly k Int ord) :
-    MvPoly.eval x (p * q) = MvPoly.eval x p * MvPoly.eval x q := by
-  let pairs := p.termsList.flatMap fun pt => q.termsList.map fun qt => (pt, qt)
-  have hmul : p * q = MvPoly.ofTerms (pairs.map fun t =>
-      (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)) := by
-    change MvPoly.mul p q = _
-    unfold MvPoly.mul MvPoly.ofTerms MvPoly.foldTerms pairs MvPoly.termsList
-    simp only [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map,
-      List.foldl_flatMap]
-  have hof : MvPoly.eval x (MvPoly.ofTerms (cmp := ord) (pairs.map fun t =>
-      (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2))) =
-      (pairs.map fun t => (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)).foldl
-        (fun acc t => acc + id t.2 * Mono.prod x t.1) 0 :=
-    MvPoly.eval₂_ofTerms id x rfl (fun _ _ => rfl) _
-  rw [hmul, hof, MvPoly.eval_eq, MvPoly.eval_eq, List.foldl_map]
-  have hcongr :
-      pairs.foldl (fun acc t =>
-          acc + id (t.1.2 * t.2.2) * Mono.prod x (Mono.mul t.1.1 t.2.1)) 0 =
-        pairs.foldl (fun acc t =>
-          acc + (t.1.2 * Mono.prod x t.1.1) * (t.2.2 * Mono.prod x t.2.1)) 0 := by
-    apply List.foldl_congr
-    intro acc t _
-    rw [Mono.prod_mul]
-    simp only [id]
-    grind
-  rw [hcongr]
-  exact foldl_add_flatMap p.termsList q.termsList
-    (fun pt => pt.2 * Mono.prod x pt.1) (fun qt => qt.2 * Mono.prod x qt.1)
-
 theorem evalHorner_zero {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : Fin k → Int) :
     MvPoly.evalHorner x (0 : MvPoly k Int ord) = 0 := by
@@ -455,14 +424,6 @@ theorem imageAt_zero (i : Fin (n + 1))
     MvPoly.denseMapCoeffs_zero _ (evalHorner_zero a)]
 
 /-! # Degrees in the main variable -/
-
-theorem degreeOf_eq_natDegree (i : Fin (n + 1))
-    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
-    (p : MvPoly (n + 1) Int cmp) :
-    MvPoly.degreeOf i p = (MvPoly.toUnivariate i cmp' p).natDegree := by
-  have h := degreeOf_ofUnivariate (cmp := cmp) i cmp'
-    (MvPoly.toUnivariate i cmp' p)
-  rwa [MvPoly.ofUnivariate_toUnivariate] at h
 
 theorem toUnivariate_ne_zero (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']

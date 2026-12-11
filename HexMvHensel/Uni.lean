@@ -344,13 +344,6 @@ private theorem qdvd_reduce' {q : Nat} (hq : 0 < q) (r : ZPoly) :
   obtain ⟨w, hw⟩ := h
   exact ⟨-w, by rw [Int.mul_neg, ← hw]; omega⟩
 
-private theorem size_le_of_coeff {p : ZPoly} {n : Nat}
-    (h : ∀ k, n ≤ k → p.coeff k = 0) : p.size ≤ n := by
-  rcases Nat.lt_or_ge n p.size with hlt | hle
-  · exact absurd (h (p.size - 1) (by omega))
-      (DensePoly.coeff_last_ne_zero_of_pos_size p (by omega))
-  · exact hle
-
 private theorem size_reduceUni_le (q : Nat) (r : ZPoly) :
     (reduceUni q r).size ≤ r.size := by
   unfold reduceUni

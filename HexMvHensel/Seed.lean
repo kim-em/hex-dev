@@ -147,7 +147,7 @@ private theorem prod_zero (a : Fin n → Int) :
 
 /-- A recursive view has no coefficient beyond the selected-variable
 degree. -/
-private theorem toUnivariate_size_le_degree (i : Fin (n + 1))
+theorem toUnivariate_size_le_degree (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (p : MvPoly (n + 1) Int cmp) :
     (MvPoly.toUnivariate i cmp' p).size ≤ MvPoly.degreeOf i p + 1 := by
@@ -160,7 +160,7 @@ private theorem toUnivariate_size_le_degree (i : Fin (n + 1))
 
 /-- The recursive coefficient at the selected-variable degree is its
 leading coefficient, including for the zero polynomial. -/
-private theorem toUnivariate_coeff_degree (i : Fin (n + 1))
+theorem toUnivariate_coeff_degree (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (p : MvPoly (n + 1) Int cmp) :
     (MvPoly.toUnivariate i cmp' p).coeff (MvPoly.degreeOf i p) =
