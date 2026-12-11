@@ -20,23 +20,23 @@ Consequently `Region.localSigns` agrees with the ordinary sample signs of every
 cell of a complete family, and therefore with the real signs at every point of
 that cell.
 
-These theorems take an ordinary real model of the parent, which is the setting
-of `rcf`. For a parent whose base contains infinitesimals no such model exists.
-The native signs are still computed there, as in `LocalSampleTests`, but
-extending the proof to an arbitrary ordered real closed model needs an
-ordered-field form of `LocalSign`. -/
+The theorems hold for a model in any ordered real closed field, including
+models of parents whose base contains infinitesimals. -/
 
 namespace Hex.RealClosure.Tower
 open Polynomial
-variable {registry : BaseContext.Registry} {parent : Context registry}
+variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}
+variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]
 
-private theorem eq_zero_of_sign {a : ℝ} (h : (SignType.sign a : Int) = 0) : a = 0 := by
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
+private theorem eq_zero_of_sign {a : K} (h : (SignType.sign a : Int) = 0) : a = 0 := by
   rcases lt_trichotomy a 0 with h' | h' | h'
   · rw [sign_neg h'] at h; simp at h
   · exact h'
   · rw [sign_pos h'] at h; simp at h
 
-private theorem top_ne (P : ℝ[X]) (r : ℝ) (h : P ≠ 0) :
+omit [DecidableEq K] [IsRealClosed K] in
+private theorem top_ne (P : K[X]) (r : K) (h : P ≠ 0) :
     (derivative^[P.natDegree] P).eval r ≠ 0 := by
   have degree : (derivative^[P.natDegree] P).natDegree = 0 := by
     have := natDegree_iterate_derivative P P.natDegree
@@ -45,7 +45,8 @@ private theorem top_ne (P : ℝ[X]) (r : ℝ) (h : P ≠ 0) :
     Nat.descFactorial_self, nsmul_eq_mul]
   exact mul_ne_zero (by exact_mod_cast (Nat.factorial_pos _).ne') (leadingCoeff_ne_zero.mpr h)
 
-private theorem natDegree_lt_size (original : Model parent ℝ) (p : parent.Poly)
+omit [IsStrictOrderedRing K] [IsRealClosed K] in
+private theorem natDegree_lt_size (original : Model parent K) (p : parent.Poly)
     (h : HexPolyTheory.Interpret.interpret original.value original.zero_iff p ≠ 0) :
     (HexPolyTheory.Interpret.interpret original.value original.zero_iff p).natDegree < p.size := by
   apply Nat.lt_of_not_le
@@ -55,7 +56,7 @@ private theorem natDegree_lt_size (original : Model parent ℝ) (p : parent.Poly
     DensePoly.coeff_eq_zero_of_size_le p large]
   exact (original.zero_iff 0).mpr rfl
 
-private theorem scan_spec (root : Root parent) (original : Model parent ℝ) (p : parent.Poly) :
+private theorem scan_spec (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     ∀ fuel k (q : parent.Poly),
       HexPolyTheory.Interpret.interpret original.value original.zero_iff q =
         derivative^[k] (HexPolyTheory.Interpret.interpret original.value original.zero_iff p) →
@@ -107,7 +108,7 @@ private theorem scan_spec (root : Root parent) (original : Model parent ℝ) (p 
       rw [vanish] at sign
       exact zero (by simpa using sign)
 
-private theorem lowest_spec (root : Root parent) (original : Model parent ℝ) (p : parent.Poly) :
+private theorem lowest_spec (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     let P := HexPolyTheory.Interpret.interpret original.value original.zero_iff p
     let r := root.denote original
     (∀ j < (root.lowest p).1, (derivative^[j] P).eval r = 0) ∧
@@ -118,7 +119,7 @@ private theorem lowest_spec (root : Root parent) (original : Model parent ℝ) (
     (fun nonzero => by simpa using natDegree_lt_size original p nonzero)
 
 /-- The native `r+ε` sign is the real Taylor sign at the selected root. -/
-theorem Root.rightSign_eq (root : Root parent) (original : Model parent ℝ) (p : parent.Poly) :
+theorem Root.rightSign_eq (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     root.rightSign p = LocalSign.right
       (HexPolyTheory.Interpret.interpret original.value original.zero_iff p) (root.denote original) := by
   obtain ⟨lower, zero | nonzero⟩ := lowest_spec root original p
@@ -127,7 +128,7 @@ theorem Root.rightSign_eq (root : Root parent) (original : Model parent ℝ) (p 
   · rw [Root.rightSign, nonzero.2, LocalSign.right_eq_of_derivative _ _ _ lower nonzero.1]
 
 /-- The native `r-ε` sign is the real Taylor sign with its parity factor. -/
-theorem Root.leftSign_eq (root : Root parent) (original : Model parent ℝ) (p : parent.Poly) :
+theorem Root.leftSign_eq (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     root.leftSign p = LocalSign.left
       (HexPolyTheory.Interpret.interpret original.value original.zero_iff p) (root.denote original) := by
   obtain ⟨lower, zero | nonzero⟩ := lowest_spec root original p
@@ -140,8 +141,9 @@ theorem Root.leftSign_eq (root : Root parent) (original : Model parent ℝ) (p :
 
 namespace Sample
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem map_signs (polynomials : List parent.Poly) (f : parent.Poly → Int)
-    (s : ℝ[X] → Int) (interp : parent.Poly → ℝ[X]) (x : ℝ)
+    (s : K[X] → Int) (interp : parent.Poly → K[X]) (x : K)
     (signs : ∀ q ∈ polynomials.map interp, (SignType.sign (q.eval x) : Int) = s q)
     (same : ∀ p, f p = s (interp p)) :
     polynomials.map (fun p => (SignType.sign ((interp p).eval x) : Int)) = polynomials.map f := by
@@ -152,7 +154,7 @@ private theorem map_signs (polynomials : List parent.Poly) (f : parent.Poly → 
 /-- In every cell of a complete family, the infinitesimal sample signs equal
 the ordinary sample signs. -/
 theorem Family.localSigns_eq {polynomials : List parent.Poly} (family : Family parent polynomials)
-    (original : Model parent ℝ) (region : Region parent) (present : region ∈ family.cells) :
+    (original : Model parent K) (region : Region parent) (present : region ∈ family.cells) :
     region.localSigns polynomials = region.sample.signs polynomials := by
   have constant := (family.cell_signs original region present).2
   let interp := fun p : parent.Poly =>
@@ -170,18 +172,18 @@ theorem Family.localSigns_eq {polynomials : List parent.Poly} (family : Family p
     have ordered := (family.regions_correct original _
       (sector present (fun _ h => by cases h))).1
     obtain ⟨x, above, below, signs⟩ :=
-      LocalSign.exists_right (polynomials.map interp) (ordered : lower.denote original < _)
+      LocalSign.exists_right_field (polynomials.map interp) (ordered : lower.denote original < _)
     rw [constant x ⟨above, below⟩]
     exact (map_signs polynomials lower.rightSign _ interp x signs
       (fun p => lower.rightSign_eq original p)).symm
   | right lower =>
-    obtain ⟨x, above, _, signs⟩ := LocalSign.exists_right (polynomials.map interp)
+    obtain ⟨x, above, _, signs⟩ := LocalSign.exists_right_field (polynomials.map interp)
       (lt_add_one (lower.denote original))
     rw [constant x above]
     exact (map_signs polynomials lower.rightSign _ interp x signs
       (fun p => lower.rightSign_eq original p)).symm
   | left upper =>
-    obtain ⟨x, _, below, signs⟩ := LocalSign.exists_left (polynomials.map interp)
+    obtain ⟨x, _, below, signs⟩ := LocalSign.exists_left_field (polynomials.map interp)
       (sub_one_lt (upper.denote original))
     rw [constant x below]
     exact (map_signs polynomials upper.leftSign _ interp x signs
@@ -190,8 +192,8 @@ theorem Family.localSigns_eq {polynomials : List parent.Poly} (family : Family p
 /-- The infinitesimal sample signs of a cell are the real signs at every
 point of that cell. -/
 theorem Family.localSigns_real {polynomials : List parent.Poly} (family : Family parent polynomials)
-    (original : Model parent ℝ) (region : Region parent) (present : region ∈ family.cells)
-    (x : ℝ) (inside : region.Mem original x) :
+    (original : Model parent K) (region : Region parent) (present : region ∈ family.cells)
+    (x : K) (inside : region.Mem original x) :
     region.localSigns polynomials = polynomials.map (fun p => (SignType.sign
       ((HexPolyTheory.Interpret.interpret original.value original.zero_iff p).eval x) : Int)) := by
   rw [family.localSigns_eq original region present]
