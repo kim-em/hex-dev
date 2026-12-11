@@ -22,7 +22,12 @@ concurrency:
 # to duplicate the whole hex build across two workflows.
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Same-repository pull requests by kim-em run on the temporary burst
+    # runners while the HEX_BURST_RUNNER repository variable is '1'
+    # (SPEC/CI.md § Runners). Everything else stays GitHub-hosted. The
+    # runner host's job-started guard enforces the same rule, so this
+    # expression is routing, not the trust boundary.
+    runs-on: ${{ (vars.HEX_BURST_RUNNER == '1' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'kim-em' && github.actor == 'kim-em' && github.triggering_actor == 'kim-em') && 'hex-burst' || 'ubuntu-latest' }}
     # Force `shell: bash` on every run step so they all run under
     # `bash --noprofile --norc -eo pipefail` (an unspecified Linux run step is
     # only `bash -e`, without `pipefail`). The fail-closed sentinel logic below
@@ -100,8 +105,24 @@ jobs:
               esac
             done
           fi
+          # The archived HexGroebner F4 measurement replays (sparse, buffer,
+          # wide-prime, prime and delayed reports) are pure functions of their
+          # committed archives, reports and Python checkers, and take most of
+          # the oracle tail's longest tuple. A pull request replays them only
+          # when it changes one of those inputs; other events always do.
+          groebner_evidence=true
+          if [ -n "$base" ] && [ "${#changed[@]}" -gt 0 ]; then
+            groebner_evidence=false
+            for f in "${changed[@]}"; do
+              case "$f" in
+                reports/bench-results/hexgroebner-*|reports/bench-results/raw/f4-*|scripts/bench/*|scripts/oracle/*|scripts/ci/run_oracles.sh|.github/workflows/ci.yml)
+                  groebner_evidence=true ;;
+              esac
+            done
+          fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "build_manual=$build_manual" >> "$GITHUB_OUTPUT"
+          echo "groebner_evidence=$groebner_evidence" >> "$GITHUB_OUTPUT"
           python3 scripts/ci/classify_changed_libraries.py \
             --event "$EVENT_NAME" --base "$base" --github-output "$GITHUB_OUTPUT"
           manual_only="$(sed -n 's/^manual_only=//p' "$GITHUB_OUTPUT")"
@@ -322,6 +343,24 @@ jobs:
           restore-keys: |
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      # Compiled objects of the downloaded dependencies (Mathlib, Batteries,
+      # Aesop, ...). `lake exe cache get` supplies their oleans and C sources
+      # but not the objects, and every executable that imports Mathlib must
+      # link roughly 3,000 of them, which otherwise compiles serially for
+      # 10-15 minutes per run. They depend only on the toolchain and the
+      # manifest, so one entry per key is saved by main (see the save step
+      # below). Only the objects and their Lake trace files are cached, not
+      # the C sources that `cache get` restores anyway. TauCeti's objects are
+      # already in the project snapshot above.
+      - name: Restore dependency native objects
+        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        id: dep-native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/*/.lake/build/ir/**/*.c.o.*
+            !.lake/packages/TauCeti/**
+          key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       # --- Lake artifact cache (dormant unless the LAKE_CACHE_*_PUBLIC repo
       # variables are set). A rev-precise, cross-runner fallback to the
       # actions/cache restore above: when that misses (eviction, a new branch),
@@ -381,7 +420,7 @@ jobs:
       - name: Define the hex-dev cache + build target sets
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
         run: |
-          echo "HEX_LIB_TARGETS=HexBasic HexTruncatedSeries HexTruncatedSeriesTheory HexArith HexPoly HexPolyFast HexRationalFn HexRationalFnTheory HexOrderedFn HexOrderedFnTheory HexOrderedFnTests HexRationalFnKernelProbe HexMvPoly HexGroebner HexModArith HexGF2 HexPolyZ HexRoots HexResultant HexRealRootsTheoryReplayProbe HexSturm HexSignDet HexSignDetTheory HexSignDetTheoryProofProbe HexSignDetTheoryDiagnostics HexSturmTheory HexSturmTheoryTests HexRealClosure HexRealClosureTheory HexRealClosureTests HexRealClosureTheoryTests HexRCFProofProbe HexRealFormula HexRealFormulaTheory HexCoverings HexRCFRealFormula HexRCFRealCoefficients HexQuerySemantics RealClosureConsumer HexRealFormulaProofProbe HexPolyFp HexGFqRing HexGFqField HexBerlekamp HexHensel HexConway HexGFq HexPrimality HexECPP HexECPPTheory HexIntFactor HexIntFactorTests HexIntFactorMixedFrozen HexPrimalityKernelProbe HexPrimalityElabProbe HexPrimalityTheoryProofProbe HexECPPTheoryProofProbe HexIntFactorKernelProbe HexMvGcdKernelProbe HexMvFactorKernelProbe HexBerlekampZassenhaus HexRealRoots HexMatrix HexRowReduce HexPosDef HexPosDefTheory HexPosDefTheoryTests HexPosDefTheoryProofProbe HexDeterminant HexBareiss HexModularMatrix HexModularMatrixTheory HexRank HexDet HexHermite HexSmith HexCharPoly HexMinPoly HexPolySmith HexGramSchmidt HexLatticeEnum HexLatticeEnumTheory HexLatticeEnumTests HexPermGroup HexPermGroupTheory HexPermGroupTests HexLLL HexMatrixTheory HexRankTheory HexRankTests HexRankTheoryProofProbe HexGenericRank HexGenericRankTheory HexGenericRankTests HexGenericRankTheoryProofProbe HexBareissTheoryProofProbe HexPolyDet HexPolyDetTheory HexHermiteTheory HexSmithTheory HexSmithTests HexDetTheory HexCharPolyTheory HexMinPolyTheory HexStructuralTacticTests HexStructuralTacticProofProbe HexPolySmithTheory HexDeterminantalIdeal HexDeterminantalIdealTheory HexDeterminantalIdealTests HexDeterminantalIdealTheoryProofProbe HexGramSchmidtTheory HexLLLTheory HexBerlekampZassenhausTheory HexBerlekampZassenhausTheoryProofProbe HexBerlekampTheoryProofProbe HexPrimalityTheory HexIntFactorTheory HexIntFactorTheoryTests HexIntFactorTheoryProofProbe HexPolyFpTheory HexFactorizationModules HexRealRootsTheory HexGF2Theory HexGFqTheory HexMvPolyTheory HexMvPolyTheoryProofProbe HexMvPolyBenchSupport HexReflect HexReflectTheory HexKronecker HexKroneckerTheory HexKroneckerTests HexRCF HexRootsTheory HexResultantTheory HexNumberField HexNumberFieldTheory HexRealAlgebraic HexRealAlgebraicTheory HexRealAlgebraicTheoryTests HexNumberFieldTower HexNumberFieldTowerTheory HexReleaseTests HexReleaseExamples HexAggregateCheck HexGraphIsoProofProbe HexGraphIsoSparseProofProbe HexGraphIsoTheoryProofProbe HexPermGroupTheoryProofProbe HexPolyDetTheoryProofProbe HexCharPolyTheoryProofProbe" >> "$GITHUB_ENV"
+          echo "HEX_LIB_TARGETS=HexBasic HexTruncatedSeries HexTruncatedSeriesTheory HexArith HexPoly HexPolyFast HexRationalFn HexRationalFnTheory HexOrderedFn HexOrderedFnTheory HexOrderedFnTests HexRationalFnKernelProbe HexMvPoly HexGroebner HexModArith HexGF2 HexPolyZ HexRoots HexResultant HexRealRootsTheoryReplayProbe HexSturm HexSignDet HexSignDetTheory HexSignDetTheoryProofProbe HexSignDetTheoryDiagnostics HexSturmTheory HexSturmTheoryTests HexRealClosure HexRealClosureTheory HexRealClosureTests HexRealClosureTheoryTests HexRCFProofProbe HexRealFormula HexRealFormulaTheory HexCoverings HexCoveringsTheory HexRCFRealFormula HexRCFRealCoefficients HexQuerySemantics RealClosureConsumer HexRealFormulaProofProbe HexPolyFp HexGFqRing HexGFqField HexBerlekamp HexHensel HexConway HexGFq HexPrimality HexECPP HexECPPTheory HexIntFactor HexIntFactorTests HexIntFactorMixedFrozen HexPrimalityKernelProbe HexPrimalityElabProbe HexPrimalityTheoryProofProbe HexECPPTheoryProofProbe HexIntFactorKernelProbe HexMvGcdKernelProbe HexMvFactorKernelProbe HexBerlekampZassenhaus HexRealRoots HexMatrix HexRowReduce HexPosDef HexPosDefTheory HexPosDefTheoryTests HexPosDefTheoryProofProbe HexDeterminant HexBareiss HexModularMatrix HexModularMatrixTheory HexRank HexDet HexHermite HexSmith HexCharPoly HexMinPoly HexPolySmith HexGramSchmidt HexLatticeEnum HexLatticeEnumTheory HexLatticeEnumTests HexPermGroup HexPermGroupTheory HexPermGroupTests HexLLL HexMatrixTheory HexRankTheory HexRankTests HexRankTheoryProofProbe HexGenericRank HexGenericRankTheory HexGenericRankTests HexGenericRankTheoryProofProbe HexBareissTheoryProofProbe HexPolyDet HexPolyDetTheory HexHermiteTheory HexSmithTheory HexSmithTests HexDetTheory HexCharPolyTheory HexMinPolyTheory HexStructuralTacticTests HexStructuralTacticProofProbe HexPolySmithTheory HexDeterminantalIdeal HexDeterminantalIdealTheory HexDeterminantalIdealTests HexDeterminantalIdealTheoryProofProbe HexGramSchmidtTheory HexLLLTheory HexBerlekampZassenhausTheory HexBerlekampZassenhausTheoryProofProbe HexBerlekampTheoryProofProbe HexPrimalityTheory HexIntFactorTheory HexIntFactorTheoryTests HexIntFactorTheoryProofProbe HexPolyFpTheory HexFactorizationModules HexRealRootsTheory HexGF2Theory HexGFqTheory HexMvPolyTheory HexMvPolyTheoryProofProbe HexMvPolyBenchSupport HexReflect HexReflectTheory HexKronecker HexKroneckerTheory HexKroneckerTests HexRCF HexRootsTheory HexResultantTheory HexNumberField HexNumberFieldTheory HexRealAlgebraic HexRealAlgebraicTheory HexRealAlgebraicTheoryTests HexNumberFieldTower HexNumberFieldTowerTheory HexReleaseTests HexReleaseExamples HexAggregateCheck HexGraphIsoProofProbe HexGraphIsoSparseProofProbe HexGraphIsoTheoryProofProbe HexPermGroupTheoryProofProbe HexPolyDetTheoryProofProbe HexCharPolyTheoryProofProbe" >> "$GITHUB_ENV"
           echo "HEX_EXE_TARGETS=hexgroebner_compute hexgroebner_compute_full hexgroebner_bench hextruncatedseries_bench hexarith_bench hexpoly_bench hexpolyfast_bench hexrationalfn_bench hexorderedfn_bench hexpolysmith_bench hexmvpoly_bench hexrealformula_bench hexreflect_bench hexmvgcd_bench hexmvhensel_bench hexmvfactor_bench hexsparsepoly_bench hexpolyz_bench hexpolyfp_bench hexmodarith_bench hexmodular_bench hexgf2_bench hexgfqring_bench hexgfqfield_bench hexgfq_bench hexhensel_bench hexprimality_bench hexecpp_bench hexprimality_squfof_measure hexprimality_policy_probe hexprimality_field_probe hexprimality_factor_experiment hexprimality_fuel_probe hexintfactor_bench hexintfactor_field_bench hexberlekamp_bench hexbz_bench hexconway_bench hexconway_replay hexmatrix_bench hexgraphiso_bench hexpermgroup_bench hexstrassen_compare hexrowreduce_bench hexdeterminant_bench hexdeterminantalideal_bench hexbareiss_bench hexposdef_bench hexpolydet_bench hexmodularmatrix_bench hexrank_bench hexgenericrank_bench hexdet_bench hexcharpoly_bench hexminpoly_bench hexgramschmidt_bench hexlatticeenum_bench hexhermite_bench hexsmith_bench hexsigndet_bench hexsigndet_arithmetic_trace hexsigndet_interacting_trace hexsigndet_interacting_bench hexsigndet_nested_trace hexsturm_bench hexrealalgebraic_bench hexrealclosure_bench hexrealclosure_samples_bench hexrealclosure_trivial_bench hexrealclosure_phase4 hexrealclosure_normalization_bench hexrealclosure_nested_normalization hexrealclosure_codec_bytes hexrealroots_bench hexrcf_bench hexroots_bench hexresultant_bench hexnumberfield_bench hexnumberfieldtower_bench tower_factor_diff hexinterval_decision_bench hexroots_demo hex_interval_representation_spike hex_interval_center_spike hex_interval_scale_spike hex_interval_scheduler_spike hex_interval_policy_frontier_spike hex_arith_floor hexlll_bench hexlll_gram_bench hexlll_external_reduction hexbz_factor_service" >> "$GITHUB_ENV"
       - name: Decide whether to collect Conway rebuild evidence
         id: conway-rebuild
@@ -452,6 +491,7 @@ jobs:
         run: |
           python3 -m unittest scripts/conway/test_tools.py
           python3 scripts/conway/generate.py --check
+          python3 scripts/conway/minimality.py --check
           .lake/build/bin/hexconway_replay > reports/conway/ci-runtime.jsonl
       - name: Verify Conway rebuild provenance
         if: ${{ steps.conway-rebuild.outputs.collect == 'true' }}
@@ -473,8 +513,18 @@ jobs:
           python3 scripts/rcf/selected_literals.py --check
           free -h
           df -h "$GITHUB_WORKSPACE"
-          # Keep the largest ordinary-kernel proof checks from overlapping.
-          LEAN_NUM_THREADS=1 RAYON_NUM_THREADS=1 lake build \
+          # Memory schedule (Lake runs LEAN_NUM_THREADS jobs at once, and a
+          # module's peak memory does not depend on its own thread count).
+          # Sampled peak anonymous RSS: these four modules use 7-10.3 GiB
+          # each and are checked one at a time, after their imports; every
+          # other conformance module stays under 6 GiB, so the rest builds
+          # two at a time. Four-way overlap reached 12.2 GiB of anonymous
+          # memory locally, too close to the 16 GB runner, so do not raise it.
+          heavy=(+HexRCF.FiniteFieldCells +HexRCF.RealCoefficientsConformance
+            +HexGFq.CrossCheck +HexRCF.CellReplay.Algebraic.Refusals)
+          LEAN_NUM_THREADS=2 RAYON_NUM_THREADS=2 lake build "${heavy[@]/%/:deps}"
+          LEAN_NUM_THREADS=1 RAYON_NUM_THREADS=1 lake build "${heavy[@]}"
+          LEAN_NUM_THREADS=2 RAYON_NUM_THREADS=2 lake build \
             HexConformance HexMvFactorizationTests NautyFFI/nautyffi_tests hextruncatedseries_emit_fixtures \
             hexmvpoly_emit_fixtures hexrealformula_emit_fixtures hexcoverings_emit_fixtures hexsparsepoly_emit_fixtures \
             hexmodular_emit_fixtures hexpolyzgcd_emit_fixtures \
@@ -543,6 +593,19 @@ jobs:
           experiments/RealClosureAlgebraic/.lake/build/bin/refinementCheck > "$probe_dir/refinement.jsonl"
           python3 experiments/RealClosureAlgebraic/verify_policy.py --results "$probe_dir"
           python3 experiments/RealClosureAlgebraic/audit.py --live
+      # By this point every Mathlib-importing executable has been linked, so
+      # the dependency object set is complete. Saved once per toolchain and
+      # manifest, only after the build steps all succeeded, so a partial set
+      # is never frozen under the immutable key. Restore and save list exactly
+      # the same paths (SPEC/CI.md § Hex build cache).
+      - name: Save dependency native objects (main only)
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.dep-native-cache.outcome == 'success' && steps.dep-native-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/*/.lake/build/ir/**/*.c.o.*
+            !.lake/packages/TauCeti/**
+          key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       - name: Build HexManual
         if: steps.classify.outputs.build_manual == 'true'
         run: lake build HexManual
@@ -587,6 +650,8 @@ jobs:
           BENCH_VERIFY_HARD_CAP_SECONDS: "600"
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
         run: |
+          # Whatever the outcome, tell the oracle pool it may use every CPU.
+          trap 'touch "$RUNNER_TEMP/bench.done"' EXIT
           bash scripts/ci/check_bench_verify_budget.sh \
             HexTruncatedSeries=hextruncatedseries_bench \
             HexGroebner=hexgroebner_bench HexArith=hexarith_bench HexPoly=hexpoly_bench \
@@ -668,13 +733,19 @@ jobs:
         background: true
         env:
           # Bench verify runs concurrently under a hard wallclock cap.
-          # Keep one oracle and one emitter worker: two concurrent emitters
-          # with two workers each can occupy all four runner CPUs themselves.
+          # While it runs, keep one oracle and one emitter worker: two
+          # concurrent emitters with two workers each can occupy all four
+          # runner CPUs themselves. Once bench verify has finished, the pool
+          # widens to four workers (two emitter threads per later tuple).
           HEX_ORACLE_JOBS: "1"
           HEX_EMIT_JOBS: "1"
+          HEX_ORACLE_WIDE_JOBS: "4"
+          HEX_EMIT_WIDE_JOBS: "2"
+          HEX_ORACLE_WIDEN_FILE: ${{ runner.temp }}/bench.done
           # Missing comparator packages are release failures, not green skips.
           HEX_REQUIRE_ORACLES: "1"
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
+          HEX_GROEBNER_EVIDENCE: ${{ steps.classify.outputs.groebner_evidence }}
         run: |
           selected() { [ -z "$HEX_LIBRARY_FILTER" ] || [[ " $HEX_LIBRARY_FILTER " == *" $1 "* ]]; }
           echo "Conformance check library filter: ${HEX_LIBRARY_FILTER:-all libraries (no filter)}"

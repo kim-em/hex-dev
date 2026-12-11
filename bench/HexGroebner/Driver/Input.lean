@@ -34,11 +34,7 @@ def parseInput (j : Json) : Except String (Context × Array RawPolynomial) := do
         simpa [UInt64.toNat_ofNat, Nat.mod_eq_of_lt (by omega : modulus < 2^64)] using bound⟩
       let variables ← j.getObjValAs? Nat "variables"
       let order ← j.getObjValAs? String "order"
-      let order ← match order with
-        | "lex" => pure TermOrder.lex
-        | "grlex" => pure TermOrder.grlex
-        | "grevlex" => pure TermOrder.grevlex
-        | _ => throw "unknown monomial order"
+      let some order := TermOrder.ofName? order | throw "unknown monomial order"
       let generators ← j.getObjVal? "generators" >>= Json.getArr? >>= fun a =>
         a.mapM fun p => p.getArr? >>= fun a => a.mapM parseTerm
       return (⟨field,variables,order⟩,generators)

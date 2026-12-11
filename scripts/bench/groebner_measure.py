@@ -26,11 +26,12 @@ from scripts.bench.sweep_freshness import Family, fingerprint, index_listing
 
 FAMILY = Family(
     name="hexgroebner-f4",
-    include=("HexGroebner/", "HexGroebner.lean", "HexGroebnerNative.lean", "HexGroebnerMatrixNative.lean", "HexGroebnerTrieNative.lean", "HexGroebnerMonomialNative.lean", "HexGroebnerEliminationNative.lean", "HexGroebnerStateNative.lean", "HexArith/", "HexArith.lean",
+    include=("HexGroebner/", "HexGroebner.lean", "HexGroebnerNative.lean", "HexGroebnerMatrixNative.lean", "HexGroebnerTrieNative.lean", "HexGroebnerInstallNative.lean", "HexGroebnerMonomialNative.lean", "HexGroebnerEliminationNative.lean", "HexGroebnerStateNative.lean", "HexGroebnerCombinationNative.lean", "HexArith/", "HexArith.lean",
              "HexArithNative.lean", "HexModArith/", "HexModArith.lean",
              "HexModArithNative.lean", "HexBasic/", "HexBasic.lean", "HexMvPoly/",
              "HexMvPoly.lean", "bench/HexGroebner/", "lakefile.lean",
              "lake-manifest.json", "lean-toolchain", "scripts/bench/groebner_measure.py", "scripts/bench/groebner_cli_measure.py", "scripts/bench/groebner_freeze.py", "scripts/bench/cpu_lease.py",
+             "scripts/bench/groebner_comparators.py", "scripts/bench/groebner_julia_driver.jl",
              "scripts/oracle/groebner_singular.py", "scripts/oracle/common.py",
              "scripts/bench/sweep_freshness.py"),
     exclude=("HexGroebner/README.md", "HexArith/README.md", "HexModArith/README.md",

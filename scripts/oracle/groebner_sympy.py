@@ -19,10 +19,12 @@ from sympy.polys.orderings import monomial_key
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.oracle.common import write_failure
 from scripts.oracle.groebner_corpus import validate_corpus
+from scripts.oracle.groebner_order import sympy_order
 
 
 def check(value):
-    p, n, order = value["p"], value["variables"], value["order"]
+    p, n = value["p"], value["variables"]
+    order = sympy_order(value["order"], n)
     symbols = sympy.symbols(f"x0:{n}")
     def expression(terms):
         result = sympy.Integer(0)

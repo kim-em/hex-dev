@@ -13,7 +13,7 @@ private def context : Context :=
   ⟨⟨2, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩, 1, .grevlex⟩
 private def generators : Array Polynomial := #[[([2],1),([1],1)]]
 private def certificate : Basis :=
-  ⟨⟨[.generator 0],#[0]⟩,⟨[.generator 0],#[0]⟩,#[#[#[[]]]]⟩
+  ⟨⟨[.generator 0],#[0]⟩,⟨[.generator 0],#[0]⟩,[.reduce 0 0 []]⟩
 
 #guard match BasisVerification.verifyWith context {} generators generators certificate with
   | .checked value usage => value.polynomials == generators && usage.nodes == 2 && usage.pairs == 1
@@ -40,7 +40,7 @@ private def exhausts (budget : Budget) (resource : Resource) : Bool :=
   | .rejected _ => true
   | _ => false
 #guard match BasisVerification.verifyWith context {} generators generators
-    { certificate with pairs := #[] } with
+    { certificate with pairs := [.reduce 0 1 []] } with
   | .rejected _ => true
   | _ => false
 #guard match BasisVerification.verifyWith context {} #[[([2],2)]] generators certificate with
@@ -65,7 +65,7 @@ private def shared : Basis := { certificate with forward :=
     { shared with forward := ⟨[.generator 0,.scale 2 0],#[1]⟩ } with
   | .rejected _ => true
   | _ => false
-#guard match BasisVerification.verifyWith context {} #[] #[] ⟨⟨[],#[]⟩,⟨[],#[]⟩,#[]⟩ with
+#guard match BasisVerification.verifyWith context {} #[] #[] ⟨⟨[],#[]⟩,⟨[],#[]⟩,[]⟩ with
   | .checked _ _ => true
   | _ => false
 
@@ -75,8 +75,7 @@ namespace Hex.Groebner.Certificate.BasisCorpusTest
 open Hex.Groebner.CertificateConformance
 
 private def unbounded : Basis := { basisWitness with
-  pairs := basisWitness.pairs.set! 0
-    ((basisWitness.pairs[0]!).set! 1 #[[([0,1],1)],[([1,0],6)],[]]) }
+  pairs := [.reduce 0 1 [(0,[([0,1],1)]),(1,[([1,0],6)])], .reduce 1 2 [(0,[([0,0],1)])]] }
 
 private def corpus : List (Context × Array Polynomial × Array Polynomial × Basis) := [
   (context,generators,basis,basisWitness),
@@ -87,9 +86,11 @@ private def corpus : List (Context × Array Polynomial × Array Polynomial × Ba
   (context,generators,basis,{ basisWitness with backward := { basisWitness.backward with roots := #[0,0] } }),
   (context,generators,basis,{ basisWitness with forward := { basisWitness.forward with roots := #[0,1,99] } }),
   (context,generators,basis,{ basisWitness with forward := ⟨[.generator 7],#[0,0,0]⟩ }),
-  (context,generators,basis,{ basisWitness with pairs := #[] }),
-  (context,generators,basis,{ basisWitness with pairs := basisWitness.pairs.push basisWitness.pairs[0]! }),
-  (context,generators,basis,{ basisWitness with pairs := basisWitness.pairs.set! 0 #[] }),
+  (context,generators,basis,{ basisWitness with pairs := [] }),
+  (context,generators,basis,{ basisWitness with pairs := basisWitness.pairs ++ basisWitness.pairs.take 1 }),
+  (context,generators,basis,{ basisWitness with pairs := basisWitness.pairs.take 1 }),
+  (context,generators,basis,{ basisWitness with pairs := [.reduce 0 1 [(9,[])], .reduce 1 2 [(0,[([0,0],1)])]] }),
+  (context,generators,basis,{ basisWitness with pairs := [.reduce 0 1 [(2,[([0,0],6)])], .chain 1 2 0] }),
   (context,generators,basis,unbounded),
   (context,generators,nonreduced,nonreducedWitness),
   (context,generators,basis.reverse,basisWitness)]
@@ -101,7 +102,7 @@ private def corpus : List (Context × Array Polynomial × Array Polynomial × Ba
   | _ => false
 
 #guard match BasisVerification.verifyWith context {} generators basis basisWitness with
-  | .checked _ usage => usage.pairs == 9 && usage.nodes == 8
+  | .checked _ usage => usage.pairs == 2 && usage.nodes == 8
   | _ => false
 
 end Hex.Groebner.Certificate.BasisCorpusTest
@@ -115,10 +116,10 @@ private def larger : Bool := Id.run do
     [((List.range n).map fun j => if i == j then 1 else 0,1)]
   let nodes := (List.range n).map Node.generator
   let roots := Array.range n
-  let certificate : Basis := ⟨⟨nodes,roots⟩,⟨nodes,roots⟩,
-    Array.replicate n (Array.replicate n (Array.replicate n []))⟩
+  -- Pairwise coprime leading monomials need no pair entries.
+  let certificate : Basis := ⟨⟨nodes,roots⟩,⟨nodes,roots⟩,[]⟩
   match BasisVerification.verifyWith ctx {} basis basis certificate with
-  | .checked _ usage => return usage.pairs == n*n && usage.nodes == 2*n
+  | .checked _ usage => return usage.pairs == 0 && usage.nodes == 2*n
   | _ => return false
 
 #guard larger

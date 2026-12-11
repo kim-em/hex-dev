@@ -941,7 +941,11 @@ companion. Their own conformance, proofs, Liouville fixture and library-local
 runtime measurements remain required by their respective contracts.
 
 Phase 4 must report `tower8` isolation and an adjacent clean-versus-eager
-normalization ablation with identical inputs and semantic outcomes. Record
+normalization ablation with identical inputs and semantic outcomes. The
+archived `tower8.py` registers `π` and `e` as total-mode tower constants, and a
+validated registration of both needs `e` transcendental over `ℚ(π)`, an open
+problem; without such a caller-supplied registration (§Exploration), archived
+`tower8` execution and its clean/eager pair are reported as unsupported. Record
 coefficient bit sizes and stored degrees, scalar inversions, gcd/xgcd work,
 splits/transports, bound attempts, bisection nodes, BKR query/matrix work,
 coefficient-sign calls and evidence size. Separate Yun, query production,

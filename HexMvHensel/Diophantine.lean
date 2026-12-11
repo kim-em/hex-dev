@@ -184,14 +184,6 @@ def diophantine (q : Nat) (i : Fin (n + 1))
 
 /-! # Monomial coordinates -/
 
-/-- An inserted remaining variable is never the main variable. -/
-theorem remainingVar_ne (i : Fin (n + 1)) (y : Fin n) :
-    remainingVar i y ≠ i := by
-  intro h
-  have hv := congrArg Fin.val h
-  unfold remainingVar at hv
-  split at hv <;> simp at hv <;> omega
-
 /-- Distinct remaining variables are inserted at distinct positions. -/
 theorem remainingVar_inj {i : Fin (n + 1)} {y z : Fin n}
     (h : remainingVar i y = remainingVar i z) : y = z := by
@@ -207,11 +199,11 @@ theorem degreeOf_removeVar (i : Fin (n + 1)) (u : Mono (n + 1)) (y : Fin n) :
   split <;> simp_all
 
 /-- Monomials are determined by their exponents. -/
-theorem mono_ext {a b : Mono (n + 1)}
+theorem mono_ext {k : Nat} {a b : Mono k}
     (h : ∀ w, Mono.degreeOf w a = Mono.degreeOf w b) : a = b := by
   apply Vector.ext
-  intro k hk
-  exact h ⟨k, hk⟩
+  intro l hl
+  exact h ⟨l, hl⟩
 
 /-- Away from the inserted coordinate, insertion ignores the inserted
 exponent. -/
@@ -319,13 +311,11 @@ theorem coeff_sliceVar (j : Fin (n + 1)) (e : Nat)
       exact degreeOf_setDeg j 0 t.1
 
 /-- Exponents of a monomial product add. -/
-@[simp] theorem degreeOf_monoMul (w : Fin (n + 1)) (a b : Mono (n + 1)) :
+@[simp] theorem degreeOf_monoMul {k : Nat} (w : Fin k) (a b : Mono k) :
     Mono.degreeOf w (Mono.mul a b) = Mono.degreeOf w a + Mono.degreeOf w b :=
   Mono.getElem_mul a b w
 
-@[simp] theorem degreeOf_unit (w v : Fin (n + 1)) :
-    Mono.degreeOf w (Mono.unit v : Mono (n + 1)) = if w = v then 1 else 0 :=
-  Mono.getElem_unit v w
+attribute [simp] degreeOf_unit
 
 /-- Multiplication by a variable shifts its exponent by one. -/
 theorem coeff_mul_X (p : MvPoly (n + 1) Int cmp) (v : Fin (n + 1))
@@ -476,7 +466,7 @@ private theorem foldl_mul_eq_zero {α : Type} (xs : List α) (f : α → Int)
         · exact absurd hfy hx
         · exact ih _ ⟨y, hy, hfy⟩
 
-private theorem prod_zero_point {k : Nat} (m : Mono k) :
+theorem prod_zero_point {k : Nat} (m : Mono k) :
     Mono.prod (fun _ => (0 : Int)) m = if m = Mono.zero then 1 else 0 := by
   split
   · rename_i hm
@@ -592,8 +582,9 @@ theorem DegLe.mul {v : Fin (n + 1)} {A B : Nat} {p q : MvPoly (n + 1) Int cmp}
     (hq b ((MvPoly.mem_monomials_iff _ _).mp hb))
 
 /-- The polynomial degree is bounded by any support bound. -/
-theorem degreeOf_le {v : Fin (n + 1)} {D : Nat} {p : MvPoly (n + 1) Int cmp}
-    (hp : DegLe v D p) : MvPoly.degreeOf v p ≤ D := by
+theorem degreeOf_le {k : Nat} {order : Mono k → Mono k → Ordering} [IsMonomialOrder order]
+    {v : Fin k} {D : Nat} {p : MvPoly k Int order}
+    (hp : ∀ u, MvPoly.coeff u p ≠ 0 → Mono.degreeOf v u ≤ D) : MvPoly.degreeOf v p ≤ D := by
   rw [MvPoly.degreeOf_eq]
   unfold MvPoly.foldTerms
   rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
@@ -603,7 +594,7 @@ theorem degreeOf_le {v : Fin (n + 1)} {D : Nat} {p : MvPoly (n + 1) Int cmp}
     apply hp
     have hmono : t.1 ∈ p.monomials := List.mem_map.mpr ⟨t, ht, rfl⟩
     exact (MvPoly.mem_monomials_iff _ _).mp hmono
-  have fold_le : ∀ (ts : List (Mono (n + 1) × Int)) (init : Nat), init ≤ D →
+  have fold_le : ∀ (ts : List (Mono k × Int)) (init : Nat), init ≤ D →
       (∀ t ∈ ts, Mono.degreeOf v t.1 ≤ D) →
       ts.foldl (fun d t => max d (Mono.degreeOf v t.1)) init ≤ D := by
     intro ts
@@ -851,7 +842,7 @@ theorem embedUni_zero (i : Fin (n + 1)) :
 
 /-! # The image at the origin -/
 
-private theorem coeff_zero_mul {k : Nat} {order : Mono k → Mono k → Ordering}
+theorem coeff_zero_mul {k : Nat} {order : Mono k → Mono k → Ordering}
     [IsMonomialOrder order] (a b : MvPoly k Int order) :
     MvPoly.coeff Mono.zero (a * b) =
       MvPoly.coeff Mono.zero a * MvPoly.coeff Mono.zero b := by
@@ -1005,10 +996,6 @@ theorem solveUni_length {q : Nat} {images witness : List ZPoly} {c : ZPoly}
           simp only [List.length_cons, Nat.add_right_cancel_iff] at h
           simp [solveUniGo, ih h]
 
-private theorem symMod_zero_left (q : Nat) : Modular.symMod 0 q = 0 := by
-  unfold Modular.symMod
-  split <;> simp_all
-
 private theorem symMod_eq_zero {a : Int} {q : Nat} (hq : 0 < q)
     (h : a % (q : Int) = 0) : Modular.symMod a q = 0 :=
   Modular.symMod_unique (by simp; omega) (by rw [h]; rfl)
@@ -1017,15 +1004,8 @@ theorem coeff_reduceUni (q : Nat) (f : ZPoly) (k : Nat) :
     (reduceUni q f).coeff k = Modular.symMod (f.coeff k) q := by
   unfold reduceUni
   rw [DensePoly.coeff_ofCoeffs]
-  exact (getD_map (fun c => Modular.symMod c q) (symMod_zero_left q) _ _).trans
+  exact (getD_map (fun c => Modular.symMod c q) (symMod_zero q) _ _).trans
     (congrArg (fun c => Modular.symMod c q) (DensePoly.toArray_getD f k))
-
-theorem size_le_of_coeff {p : ZPoly} {D : Nat}
-    (h : ∀ k, D ≤ k → p.coeff k = 0) : p.size ≤ D := by
-  apply Classical.byContradiction
-  intro hlt
-  have hpos : 0 < p.size := by omega
-  exact DensePoly.coeff_last_ne_zero_of_pos_size p hpos (h _ (by omega))
 
 /-- A support bound in the main variable bounds the degree of the reduced
 image. -/
@@ -1043,7 +1023,7 @@ theorem natDegree_reduceUni_image (q : Nat) (i : Fin (n + 1)) {D : Nat}
       rw [MvPoly.degreeOf_insertVar] at hle
       omega
     rw [hzero]
-    exact symMod_zero_left q
+    exact symMod_zero q
   rw [DensePoly.natDegree_eq_size_sub_one]
   omega
 
@@ -1492,12 +1472,12 @@ theorem diophantine_spec {q : Nat} {i : Fin (n + 1)}
     apply MvPoly.ext
     intro u
     unfold reduceMod
-    rw [MvPoly.coeff_mapCoeffs (symMod_zero_left q), coeff_truncate, MvPoly.coeff_zero]
+    rw [MvPoly.coeff_mapCoeffs (symMod_zero q), coeff_truncate, MvPoly.coeff_zero]
     split
     · rename_i hu
       rw [MvPoly.coeff_sub]
       exact symMod_eq_zero (by omega) (hbox u hu)
-    · exact symMod_zero_left q
+    · exact symMod_zero q
   refine ⟨ans, comb ans bs, ?_, hsum, hbox, hdeg⟩
   unfold diophantine diophantinePrefix
   simp [Nat.not_le.mpr hq, hne, hwl, hbs, htake, haux, hbound, hcheck]

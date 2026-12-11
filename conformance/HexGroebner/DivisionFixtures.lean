@@ -25,10 +25,10 @@ def cases : Array Case := Id.run do
       CertificateConformance.basis,CertificateConformance.basisWitness⟩]
   for order in [TermOrder.lex,.grlex,.grevlex] do
     let ctx : Context := { c with order }
-    let identity : Certificate.Basis := ⟨⟨[.generator 0],#[0]⟩,⟨[.generator 0],#[0]⟩,#[#[#[[]]]]⟩
+    let identity : Certificate.Basis := ⟨⟨[.generator 0],#[0]⟩,⟨[.generator 0],#[0]⟩,[]⟩
     let x : Array Certificate.Polynomial := #[[([1,0],1)]]
     let one : Array Certificate.Polynomial := #[[([0,0],1)]]
-    output := output.push ⟨s!"zero/{reprStr order}",ctx,#[],#[],⟨⟨[],#[]⟩,⟨[],#[]⟩,#[]⟩⟩
+    output := output.push ⟨s!"zero/{reprStr order}",ctx,#[],#[],⟨⟨[],#[]⟩,⟨[],#[]⟩,[]⟩⟩
     output := output.push ⟨s!"unit/{reprStr order}",ctx,one,one,identity⟩
     output := output.push ⟨s!"linear/{reprStr order}",ctx,x,x,identity⟩
     let f2 : Context := ⟨⟨2,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,1,order⟩

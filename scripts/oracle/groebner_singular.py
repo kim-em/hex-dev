@@ -2,7 +2,8 @@
 """Independent reduced-basis oracle using Singular when available.
 
 Orders lp, Dp and dp match lex, grlex and grevlex with the written variable
-precedence. The ring is an ordinary polynomial ring, including characteristic
+precedence; block orders become Singular product orderings such as
+`(dp(1),dp(2))`. The ring is an ordinary polynomial ring, including characteristic
 two. SymPy separately checks the canonical basis ordering. This oracle compares
 every coefficient and exponent in each reduced basis, ignoring only the order
 of basis polynomials and the order of terms in Singular's printed expressions.
@@ -20,6 +21,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.oracle.common import write_failure
+from scripts.oracle.groebner_order import singular as singular_order
 
 
 def expression(terms):
@@ -66,7 +68,7 @@ def run(records, binary):
         if n == 0:
             continue
         names = ",".join(f"x{k}" for k in range(n))
-        order = {"lex": "lp", "grlex": "Dp", "grevlex": "dp"}[value["order"]]
+        order = singular_order(value["order"], n)
         inputs = ",".join(expression(f) for f in value["generators"]) or "0"
         commands += [f"ring r={value['p']},({names}),{order};", f"ideal I={inputs};",
                      "ideal B=interred(std(I));", f'print("CASE {i}");',

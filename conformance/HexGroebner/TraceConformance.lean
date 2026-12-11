@@ -94,3 +94,19 @@ private def matrixPrefix (native independent : Bool) : Bool := Id.run do
 #guard matrixPrefix true false
 #guard matrixPrefix false true
 #guard matrixPrefix true true
+
+/-- An explicit certificate term cap below the trace's need is resumable: the
+exhausted state completes under the default cap, which scales with
+`packedBytes`, and matches the uninterrupted run. -/
+private def termResume : Bool := Id.run do
+  let field : PrimeField := ⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let context : Context := ⟨field,2,.grevlex⟩
+  let generators : Array RawPolynomial := #[#[⟨#[2,0],1⟩,⟨#[0,1],6⟩],#[⟨#[1,1],1⟩,⟨#[0,0],6⟩]]
+  let .candidate direct _ := Producer.computeWith context {} 1000000 generators | return false
+  let .certificateExhausted .allocatedTerms state :=
+      Producer.resumeWith {} 1000000 (Producer.begin context generators) (termLimit := 1)
+    | return false
+  let .candidate resumed _ := Producer.resumeWith {} 1000000 state | return false
+  return resumed.polynomials == direct.polynomials && resumed.forward == direct.forward
+
+#guard termResume
