@@ -61,6 +61,13 @@ and the complete final workspace and table work. Errors, widening, index growth
 and unsupported geometry defer the unchanged table to scalar operations.
 Every slice uses the remaining parent allowances. Conformance compares the
 complete slice loop with the original scalar failure prefixes.
+For u8 and u16 arenas with full 64-bit hashes, the provider forms each
+product row in the arena's own width and compares packed rows directly. A
+coordinate beyond the width defers the whole batch, as the coordinate-array
+route does when it reaches that insertion. Collision links are read only when
+a chain continues. Results, tables, workspaces and work counters are
+unchanged; the [row-formation measurements](../reports/bench-results/hexgroebner-row-formation.md)
+also retain a rejected per-round release of the monomial arena.
 `productsWith_spec` proves the pure wrapper equal to its scalar model;
 conformance checks the C provider's result and exact admission decisions.
 Explicit borrowed-support aliases use controlled copies that preserve the linear

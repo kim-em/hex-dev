@@ -167,6 +167,19 @@ static inline int equal_products(unsigned width,uint64_t arity,uint64_t count,
         return 0;
     size_t stride=(size_t)arity*width;
     if(count>SIZE_MAX/stride || arena_bytes!=(size_t)count*stride) return 0;
+    /* Byte rows: sums are formed in unsigned int, so they cannot wrap. */
+    if(width==1) {
+        const uint8_t *y=arena+(size_t)multiplier*stride;
+        for(size_t i=(size_t)start;i<(size_t)(start+terms);++i) {
+            uint64_t a=read_le(base+4*i,4),b=read_le(result+4*i,4);
+            if(a>=count || b>=count) return 0;
+            const uint8_t *x=arena+(size_t)a*stride,*z=arena+(size_t)b*stride;
+            unsigned differ=0;
+            for(size_t j=0;j<(size_t)arity;++j) differ|=((unsigned)x[j]+y[j])^z[j];
+            if(differ) return 0;
+        }
+        return 1;
+    }
     for(size_t i=(size_t)start;i<(size_t)(start+terms);++i) {
         uint64_t a=read_le(base+4*i,4),b=read_le(result+4*i,4);
         if(a>=count || b>=count) return 0;

@@ -101,7 +101,7 @@ def run : IO Unit := do
   if !ProductBatchConformance.capacityChecks then
     throw (IO.userError "exact batch capacity admission mismatch")
   if !ProductBatchConformance.checks seed || !ProductBatchConformance.boundaryChecks seed ||
-      !ProductBatchConformance.malformedChecks seed then
+      !ProductBatchConformance.malformedChecks seed || !ProductBatchConformance.narrowChecks seed then
     throw (IO.userError "compiled monomial-product batch mismatch")
   if !ProductConformance.runtimeChecks seed then
     throw (IO.userError "compiled current-arena product conformance mismatch")

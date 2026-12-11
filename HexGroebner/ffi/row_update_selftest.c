@@ -180,6 +180,16 @@ static void check_bytes(void) {
 }
 
 static void check_products(void) {
+    /* A sum that exceeds the width never matches its truncation. */
+    for(unsigned width=1;width<=2;width*=2) {
+        uint8_t arena[6]={0},base[4],result[4];
+        uint64_t top=width==1?255:65535,x=top-55,y=100;
+        write_le(arena,width,x);write_le(arena+width,width,y);
+        write_le(arena+2*width,width,(x+y)&top);
+        write_le(base,4,0);write_le(result,4,2);
+        if(equal_products(width,1,3,1,0,1,arena,3*width,base,4,result,4))
+            fail("truncated product sum accepted");
+    }
     const size_t arities[]={1,2,3,63,64,65,4096};
     for(unsigned width=1;width<=4;width*=2) {
         for(size_t k=0;k<sizeof(arities)/sizeof(arities[0]);++k) {

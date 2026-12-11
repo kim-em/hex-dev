@@ -336,6 +336,55 @@ static int products_prepare(unsigned width,uint64_t arity,uint64_t count,uint64_
     return 1;
 }
 
+/* Narrow arenas (u8/u16 exponents, full 64-bit hashes) form each product row
+   directly in the arena's packed width, so an exact comparison is one memcmp.
+   A coordinate exceeding the width cannot equal a stored monomial and would
+   need widening on insertion, so the whole batch then defers, as the
+   coordinate-array route does at that insertion. Degrees, masks and hashes
+   combine the cached rows as in `products_prepare`. Returns 0 for an invalid
+   identifier, 2 for a width overflow and 1 on success. */
+static int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,uint64_t right,
+        const uint8_t *source,const uint8_t *metadata,const uint8_t *support,size_t start,
+        size_t terms,uint8_t *restrict rows,uint64_t *restrict degree,uint64_t *restrict mask,
+        uint64_t *restrict hash) {
+    size_t stride=(size_t)arity*width;
+    const uint8_t *mb=metadata+(size_t)right*24,*r=source+(size_t)right*stride;
+    uint64_t db=hit_read64(mb),kb=hit_read64(mb+8),hb=hit_read64(mb+16);
+    unsigned over=0;
+    for(size_t t=0;t<terms;++t) {
+        uint64_t id=read_le(support+(start+t)*4,4);
+        if(id>=count) return 0;
+        const uint8_t *ma=metadata+(size_t)id*24,*l=source+(size_t)id*stride;
+        degree[t]=hit_read64(ma)+db;mask[t]=hit_read64(ma+8)|kb;hash[t]=hit_read64(ma+16)+hb;
+        uint8_t *o=rows+t*stride;
+        if(width==1) {
+            for(size_t i=0;i<(size_t)arity;++i) {
+                unsigned z=(unsigned)l[i]+r[i];over|=z;o[i]=(uint8_t)z;
+            }
+        } else {
+            for(size_t i=0;i<(size_t)arity;++i) {
+                unsigned z=(unsigned)read_le(l+2*i,2)+(unsigned)read_le(r+2*i,2);
+                over|=z;write_le(o+2*i,2,z);
+            }
+        }
+    }
+    return over>>(8*width)?2:1;
+}
+
+/* The coordinate-array layout that `products_prepare` writes for one term. */
+static void products_expand_narrow(unsigned width,uint64_t arity,const uint8_t *row,
+        uint64_t degree,uint64_t mask,uint64_t hash,uint8_t *prepared) {
+    uint64_t largest=0;
+    for(size_t i=0;i<(size_t)arity;++i) {
+        uint64_t z=read_le(row+i*width,width);
+        products_write32(prepared+4*i,z);
+        if(z>largest) largest=z;
+    }
+    uint8_t *meta=prepared+(size_t)arity*4;
+    hit_write64(meta,degree);hit_write64(meta+8,mask);
+    hit_write64(meta+16,hash);write_le(meta+24,4,largest);
+}
+
 /* Consumes table on success only; NULL leaves its ownership with the caller. */
 static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
         b_lean_obj_arg monomial,b_lean_obj_arg start_arg,b_lean_obj_arg count_arg,
@@ -382,12 +431,24 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     uint64_t preparation=2*arity*terms;
     if(terms>sizeof(plan.prepared)/size || preparation>allowed-work || preparation>4096) return NULL;
     *visited_work=preparation;
-    if(!products_prepare(width,arity,count,right,lean_sarray_cptr(exponents),
+    /* Narrow rows occupy the upper half of the insertion buffer. Inserted rows
+       use at most terms*stride < 4096/3*2 bytes of its lower half. */
+    size_t stride=(size_t)arity*width;
+    uint8_t *rows=plan.exponents+sizeof(plan.exponents)/2;
+    int narrow=width<=2 && bits==64 && terms*stride<=sizeof(plan.exponents)/2;
+    uint64_t narrow_degree[64],narrow_mask[64],narrow_hash[64];
+    if(narrow) {
+        if(products_prepare_narrow(width,arity,count,right,lean_sarray_cptr(exponents),
+            lean_sarray_cptr(metadata),lean_sarray_cptr(support),start,terms,rows,
+            narrow_degree,narrow_mask,narrow_hash)!=1) return NULL;
+    } else if(!products_prepare(width,arity,count,right,lean_sarray_cptr(exponents),
         lean_sarray_cptr(metadata),bits,lean_sarray_cptr(support),start,terms,plan.prepared,size)) return NULL;
     work+=preparation;
+    const uint8_t *arena=lean_sarray_cptr(exponents);
     for(size_t term=0;term<terms;++term) {
-        const uint8_t *prepared=plan.prepared+term*size;
-        uint64_t hash=read_le(prepared+arity*4+16,4) |
+        uint8_t *prepared=plan.prepared+term*size;
+        const uint8_t *row=narrow?rows+term*stride:NULL;
+        uint64_t hash=narrow?narrow_hash[term]:read_le(prepared+arity*4+16,4) |
             (read_le(prepared+arity*4+20,4)<<32);
         if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
         size_t slot=(size_t)(hit_mix(hash)&(capacity-1));
@@ -402,24 +463,28 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
             uint64_t id=link-1,stored;
             if(id>=current) return NULL;
             if(id<count) {
-                link=read_le(lean_sarray_cptr(links)+(size_t)id*4,4);
                 const uint8_t *m=lean_sarray_cptr(metadata)+(size_t)id*24+16;
                 stored=read_le(m,4)|(read_le(m+4,4)<<32);
-            } else {
-                link=plan.links[id-count];stored=plan.hashes[id-count];
+            } else stored=plan.hashes[id-count];
+            if(stored==hash) {
+                if(arity>allowed-work || arity>4096-(work-initial)) return NULL;
+                work+=arity;*visited_work=work-initial;
+                int equal=narrow?memcmp(id<count?arena+(size_t)id*stride:
+                        plan.exponents+(size_t)(id-count)*stride,row,stride)==0:
+                    id<count?equal_monomial(width,arity,id,arena,
+                        lean_sarray_size(exponents),prepared,size):
+                    equal_monomial(width,arity,id-count,plan.exponents,
+                        (size_t)plan.inserted*arity*width,prepared,size);
+                if(equal) {found=id;break;}
             }
-            if(stored!=hash) continue;
-            if(arity>allowed-work || arity>4096-(work-initial)) return NULL;
-            work+=arity;*visited_work=work-initial;
-            int equal=id<count?equal_monomial(width,arity,id,lean_sarray_cptr(exponents),
-                lean_sarray_size(exponents),prepared,size):
-                equal_monomial(width,arity,id-count,plan.exponents,
-                    (size_t)plan.inserted*arity*width,prepared,size);
-            if(equal) {found=id;break;}
+            /* The successor is read only when the chain continues. */
+            link=id<count?read_le(lean_sarray_cptr(links)+(size_t)id*4,4):plan.links[id-count];
         }
         if(found==UINT64_MAX) {
             if(link || current>=UINT32_MAX || !lean_is_scalar(max_count) ||
                current>=lean_unbox(max_count) || current+1>capacity/2) return NULL;
+            if(narrow) products_expand_narrow(width,arity,row,narrow_degree[term],
+                narrow_mask[term],narrow_hash[term],prepared);
             uint64_t largest=read_le(prepared+arity*4+24,4);
             if((width==1 && largest>255) || (width==2 && largest>65535)) return NULL;
             uint64_t needed=(current+1)*(arity*width+28)+size+head_bytes;
@@ -438,6 +503,9 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
         }
         write_le(plan.output+term*4,4,found);
     }
+    /* The published workspace is the final term's coordinate-array layout. */
+    if(narrow) products_expand_narrow(width,arity,rows+(terms-1)*stride,narrow_degree[terms-1],
+        narrow_mask[terms-1],narrow_hash[terms-1],plan.prepared+(terms-1)*size);
     /* No input has changed. Acquire field ownership once, then publish the
        complete append. A borrowed support alias forces the same copy-on-write
        protection as an independently held snapshot. */
