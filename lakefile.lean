@@ -357,6 +357,7 @@ lean_lib HexRealFormulaTheory where
 
 @[default_target]
 lean_lib HexVirtualSubst where
+  precompileModules := true
 
 @[default_target]
 lean_lib HexVirtualSubstTheory where

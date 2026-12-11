@@ -134,7 +134,7 @@ error: virtual_subst: the refutation route needs a universal sentence
 example : ∃ x : ℝ, x ^ 2 = 2 := by virtual_subst (mode := .refute)
 
 /--
-error: virtual_subst: no refutation found within maxReplay = 1000000 nodes; the sentence may be false or an elimination declined
+error: virtual_subst: no refutation found within maxSearch = 100000 nodes; the sentence may be false or an elimination declined
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 > 0 := by virtual_subst (mode := .refute)

@@ -55,8 +55,12 @@ structure Config where
   maxNodes : Nat := 1000000
   maxTerms : Nat := 1000000
   /-- Rows of the sign truth table the certificate checker may replay per
-  quantifier, and the nodes the refutation producer may build. -/
-  maxReplay : Nat := 1000000
+  quantifier. Above it the producer proposes the exact output, which needs no
+  table. The default `3^5` keeps the kernel replay of every certificate probe
+  goal under a quarter of a second; `3^6` rows already take 2.7 s on one. -/
+  maxReplay : Nat := 243
+  /-- Nodes the refutation producer may build. -/
+  maxSearch : Nat := 100000
 
 declare_config_elab elabConfig Config
 
@@ -142,13 +146,15 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
       | match Kernel.qe 0 qsV φV budget with
         | .residual _ _ reason =>
           throwError "virtual_subst: {describe r budget reason}; the certificate producer declined"
-        | .success _ => throwError "virtual_subst: the certificate producer declined"
+        | .success _ => throwError "virtual_subst: the certificate producer declined; \
+            the default reflection route (omit `mode`) may succeed"
     match Kernel.decideCert qsV φV cert budget rows with
     | some false => return ← falseVerdict
     | none =>
       let why := match Kernel.failure 0 qsV φV cert budget rows with
         | some (_, .replayBudget) =>
-          m!"replayBudget: a sign table exceeds maxReplay = {rows} rows"
+          m!"replayBudget: a sign table exceeds maxReplay = {rows} rows; use the default \
+            reflection route (omit `mode`), or raise `maxReplay`"
         | some (_, reason) => describe r budget reason
         | none => m!"certificateRejected"
       throwError "virtual_subst: {why}; the certificate is not accepted"
@@ -166,8 +172,8 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
     let (qsV, φV) ← evalParts parts
     unless qsV.all (· == .forallReal) do
       throwError "virtual_subst: the refutation route needs a universal sentence"
-    let some ref := produceRefute budget qsV.length (expand [nnf false φV]) cfg.maxReplay
-      | throwError "virtual_subst: no refutation found within maxReplay = {cfg.maxReplay} \
+    let some ref := produceRefute budget qsV.length (expand [nnf false φV]) cfg.maxSearch
+      | throwError "virtual_subst: no refutation found within maxSearch = {cfg.maxSearch} \
           nodes; the sentence may be false or an elimination declined"
     unless Kernel.refuteSentence qsV φV ref budget do
       throwError "virtual_subst: certificateRejected: the produced refutation is not accepted \

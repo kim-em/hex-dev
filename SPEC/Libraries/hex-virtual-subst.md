@@ -19,6 +19,11 @@ the shared adapter in `HexRCF.RealFormula`, and implements the tactic.
 Generalization to an ordered field with `IsRealClosed` is a later theorem extension; arbitrary ordered
 fields do not suffice for quadratic root existence.
 
+`HexVirtualSubst` sets `precompileModules`: the tactic runs the eliminator and
+both producers during elaboration, and the interpreted run of a four-step
+prenex elimination that declines on degree takes about 100 s against 8 ms
+natively ([measurement](../../reports/20261211-virtual-subst-precompile.md)).
+
 Ship **exact reflection first**: a total, budgeted eliminator over the kernel
 form, with equivalence on success. Then ship a compiled certificate producer
 and checker, reusing those same substitution lemmas. No algebraic-number,
@@ -393,9 +398,12 @@ The companion exposes:
   `maxSteps` bounds its test points before substitution, and `maxNodes` and
   `maxTerms` bound the formula it produces. Default mode is reflection;
   `(mode := certificate)` replays the truth-table checker above on the prenex
-  form, with `maxReplay` bounding its rows per quantifier, and
-  `(mode := refute)` proves a universal sentence by a produced refutation of
-  its negated matrix.
+  form, with `maxReplay` bounding its rows per quantifier (default `243`, the
+  largest power of three measured to keep every certificate probe's kernel
+  replay under a quarter of a second), and `(mode := refute)` proves a
+  universal sentence by a produced refutation of its negated matrix, with
+  `maxSearch` bounding the producer's nodes. An over-budget certificate
+  diagnostic suggests the reflection route.
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 
