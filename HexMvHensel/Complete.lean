@@ -659,7 +659,7 @@ private theorem foldl_mul_init {k : Nat} {ord : Mono k → Mono k → Ordering}
       simp only [List.foldl_cons]
       rw [ih (c * x), ih (1 * x), MvPoly.one_mul, MvPoly.mul_assoc]
 
-private theorem mvProduct_cons {k : Nat} {ord : Mono k → Mono k → Ordering}
+private theorem mvProd_cons {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : MvPoly k Int ord) (xs : List (MvPoly k Int ord)) :
     mvProduct (x :: xs) = x * mvProduct xs := by
   unfold mvProduct
@@ -671,11 +671,11 @@ theorem dvd_mvProduct {k : Nat} {ord : Mono k → Mono k → Ordering}
     ∀ (fs : List (MvPoly k Int ord)) (j : Nat), j < fs.length →
       ∃ r, mvProduct fs = fs.getD j 0 * r
   | [], _, hj => by simp at hj
-  | x :: xs, 0, _ => ⟨mvProduct xs, by rw [mvProduct_cons]; rfl⟩
+  | x :: xs, 0, _ => ⟨mvProduct xs, by rw [mvProd_cons]; rfl⟩
   | x :: xs, j + 1, hj => by
       obtain ⟨r, hr⟩ := dvd_mvProduct xs j (by simpa using hj)
       refine ⟨x * r, ?_⟩
-      rw [mvProduct_cons, hr, List.getD_cons_succ, ← MvPoly.mul_assoc,
+      rw [mvProd_cons, hr, List.getD_cons_succ, ← MvPoly.mul_assoc,
         MvPoly.mul_comm x, MvPoly.mul_assoc]
 
 private theorem imagesPositive_spec : ∀ {Fs : List ZPoly},
@@ -716,7 +716,7 @@ private theorem firstLeadingImage_spec (point : Fin n → Int) :
               (by simpa using hk)
 
 /-- The input facts consumed by irreducibility transfer. -/
-private theorem valid_facts {inp : Input n cmp cmp'} (h : valid inp = true) :
+private theorem valid_degree_lc {inp : Input n cmp cmp'} (h : valid inp = true) :
     (∀ j, j < inp.images.length → 0 < (inp.images.getD j 0).natDegree) ∧
     (∀ j, j < inp.images.length →
       MvPoly.eval inp.setup.point (inp.leading.getD j 0) =
@@ -752,7 +752,7 @@ theorem irreducible_of_image_irreducible
     ∀ j, j < cert.factors.length →
       Irred (cert.factors.getD j 0) := by
   obtain ⟨hlen, hprod, himage, hlead⟩ := check_sound h
-  obtain ⟨hpos, hlc⟩ := valid_facts hv
+  obtain ⟨hpos, hlc⟩ := valid_degree_lc hv
   intro j hj
   have hj' : j < inp.images.length := hlen ▸ hj
   obtain ⟨r, hr⟩ := dvd_mvProduct cert.factors j hj
