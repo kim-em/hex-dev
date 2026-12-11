@@ -524,6 +524,8 @@ static lean_object *matrix_gather_binary(matrix_context *c,uint64_t first,uint64
    rows and pivot buffers remain immutable. Only the returned owned accumulator
    is recovered; intermediate result/state headers are released immediately. */
 #include "matrix_delayed.h"
+#include "matrix_parallel.h"
+#include "matrix_group.h"
 
 static int matrix_scan(matrix_context *c,uint64_t first,uint64_t *last,
         uint64_t *leading,uint64_t *sugar) {
@@ -598,7 +600,8 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
 }
 
 /* ABI: PrimeField is its unboxed uint64 modulus (prime 2 <= p < 2^31).
-   All five object arguments are borrowed: MatrixLimits has seven Nat fields and dense/binary/delayed Bool bytes,
+   All five object arguments are borrowed: MatrixLimits has seven Nat fields, dense/binary/delayed Bool bytes
+   and a threads byte (see matrix_parallel.h; it never changes the result),
    columns is Nat, rows are Lean Arrays of SparseRow(two ByteArrays), sugars is
    Array Nat. independent is uint8 Bool. Limits above Nat's scalar range saturate
    above every possible accepted total; sugars must be scalar Nats.
@@ -679,6 +682,12 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
         b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent) {
     matrix_context c={0};
+#ifdef HEX_GROEBNER_PARALLEL
+    parallel_frame parallel;
+    int concurrent=0;
+#endif
+    group_frame group;memset(&group,0,sizeof(group));
+    int grouped=0;
     if(sizeof(void*)!=8 || p<2 || p>=UINT64_C(2147483648) ||
        !lean_is_scalar(column_arg)) goto defer;
     c.p=p;c.width=p<=256?1:p<=65536?2:4;c.columns=lean_unbox(column_arg);
@@ -698,6 +707,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     c.quantum=c.sparse_binary?HEX_GROEBNER_SPARSE_QUANTUM:
         c.binary?BINARY_LOGICAL_QUANTUM:c.delayed?DELAYED_WORK_QUANTUM:MATRIX_QUANTUM;
     c.cache=p==INT32_MAX && lean_ctor_get_uint8(limits,7*sizeof(void*));
+    unsigned threads=lean_ctor_get_uint8(limits,7*sizeof(void*)+3);
+#ifndef HEX_GROEBNER_PARALLEL
+    (void)threads;
+#endif
     int wide=c.binary || c.delayed || c.sparse_binary;
     if(c.columns>(c.sparse_binary?1048576:wide?131072:4096) ||
        nr>(c.sparse_binary?1048576:wide?131072:1024) || nt>(wide?4096:64)) goto defer;
@@ -796,6 +809,29 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     c.slots=matrix_zeros((size_t)c.columns*4);
     c.pivots=matrix_empty();c.native_pivots=matrix_empty();c.remainders=matrix_empty();
     for(size_t i=0;i<rows;++i) {
+        if(i==nr) {
+            grouped=group_start(&group,&c,targets,sugars,nr,nt,ns,threads);
+#ifdef HEX_GROEBNER_PARALLEL
+            if(!grouped) concurrent=parallel_start(&parallel,&c,targets,sugars,nr,nt,ns,threads);
+#endif
+        }
+        /* A failed parallel or grouped target restarts sequentially from these
+           counters, with every speculative payload released. */
+        uint64_t before[8];memcpy(before,c.stats,sizeof(before));
+    retry:;
+#ifdef HEX_GROEBNER_PARALLEL
+#define STOP_PARALLEL() do { if(concurrent) { HEX_GROEBNER_PARALLEL_RESTART(); \
+        parallel_stop(&parallel,&c);concurrent=0; } } while(0)
+#define SPECULATING (concurrent || grouped)
+#else
+#define STOP_PARALLEL() ((void)0)
+#define SPECULATING grouped
+#endif
+#define TARGET_FAIL() do { if(SPECULATING) { STOP_PARALLEL(); \
+        if(grouped) {if(group.started) HEX_GROEBNER_PARALLEL_RESTART(); \
+            group_stop(&group,&c);grouped=0;} \
+        memcpy(c.stats,before,sizeof(before)); \
+        memset(lean_sarray_cptr(c.dense),0,lean_sarray_size(c.dense));goto retry; } goto defer; } while(0)
         if(c.project && i==nr) {
             uint64_t groups=matrix_binary_groups(&c);
             HEX_GROEBNER_BINARY_GROUPS(groups);
@@ -810,6 +846,9 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         uint64_t sugar=ns?lean_unbox(lean_array_cptr(sugars)[i]):0;
         if(!matrix_work(&c,1)) goto defer;
         if(!n) {
+#ifdef HEX_GROEBNER_PARALLEL
+            if(concurrent && target) {parallel_wait(&parallel,i-nr);parallel_finish(&parallel,i-nr);}
+#endif
             if(independent && target)
                 matrix_remainder(&c,matrix_row(matrix_zeros(0),matrix_zeros(0)),sugar);
             ++c.stats[7];++c.stats[5];continue;
@@ -836,7 +875,35 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
             }
             if(!matrix_install(&c,output,first,inverse,sugar,0)) goto defer;
         } else {
-            if(!c.project && !matrix_work(&c,n)) goto defer;
+            if(!c.project && !matrix_work(&c,n)) TARGET_FAIL();
+            uint64_t last=matrix_read(lean_sarray_cptr(cs)+(n-1)*4,4),leading=0;
+            if(grouped) {
+                group_job *job=group_wait(&group,i-nr);
+                if(job->failed) TARGET_FAIL();
+                const group_lane *lane=&job->lanes[job->taken];
+                uint64_t lead=group_take(&group,job,&c);
+                last=lane->last;sugar=lane->sugar;
+                if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,lane->updates))
+                    TARGET_FAIL();
+                c.stats[6]+=lane->reductions;
+                if(lead && !matrix_scan(&c,lead-1,&last,&leading,&sugar)) TARGET_FAIL();
+            } else
+#ifdef HEX_GROEBNER_PARALLEL
+            if(concurrent) {
+                parallel_slot *s=parallel_wait(&parallel,i-nr);
+                if(s->failed) {parallel_finish(&parallel,i-nr);TARGET_FAIL();}
+                uint64_t lead=s->lead;
+                last=s->last;sugar=s->sugar;
+                if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,s->updates)) {
+                    parallel_finish(&parallel,i-nr);TARGET_FAIL();
+                }
+                c.stats[6]+=s->reductions;
+                for(uint64_t j=0;j<s->size;++j) delayed_write(&c,s->columns[j],s->values[j]);
+                parallel_finish(&parallel,i-nr);
+                if(lead && !matrix_scan(&c,lead-1,&last,&leading,&sugar)) TARGET_FAIL();
+            } else
+#endif
+            {
             /* Scan and gather leave every production cell zero. Test-only
                offsets can reset their private accumulator before scattering. */
             if(c.sparse_binary) HEX_GROEBNER_SPARSE_RESET(&c);
@@ -850,7 +917,6 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
             }
             if(c.sparse_binary) HEX_GROEBNER_SPARSE_TARGET(&c);
             else if(c.delayed) HEX_GROEBNER_DELAYED_TARGET(&c);
-            uint64_t last=matrix_read(lean_sarray_cptr(cs)+(n-1)*4,4),leading=0;
             if(c.project) {
                 uint64_t t=i-nr;
                 memcpy(matrix_binary_dense(&c),lean_sarray_cptr(c.project_rows)+(size_t)t*c.words*8,
@@ -859,17 +925,18 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
                 sugar=matrix_binary_load(lean_sarray_cptr(c.project_meta)+t*16+8);
             }
             if(!matrix_scan(&c,first,&last,&leading,&sugar)) goto defer;
+            }
             if(leading) {
                 uint64_t col=leading-1,inverse=1;
-                if(col>=c.columns || last>=c.columns || col>last) goto defer;
+                if(col>=c.columns || last>=c.columns || col>last) TARGET_FAIL();
                 if(!independent && !c.binary && !c.sparse_binary && !matrix_inverse(&c,
                     (c.delayed?delayed_read(&c,col)%c.p:
                         matrix_read(lean_sarray_cptr(c.dense)+(size_t)col*c.width,c.width)),&inverse))
-                    goto defer;
+                    TARGET_FAIL();
                 lean_object *output=matrix_gather(&c,col,last,inverse);
-                if(!output) goto defer;
+                if(!output) TARGET_FAIL();
                 if(independent) matrix_remainder(&c,output,sugar);
-                else if(!matrix_install(&c,output,col,inverse,sugar,1)) goto defer;
+                else if(!matrix_install(&c,output,col,inverse,sugar,1)) TARGET_FAIL();
             } else {
                 if(independent)
                     matrix_remainder(&c,matrix_row(matrix_zeros(0),matrix_zeros(0)),sugar);
@@ -878,6 +945,13 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         }
         ++c.stats[5];
     }
+#ifdef HEX_GROEBNER_PARALLEL
+    if(concurrent) {parallel_stop(&parallel,&c);concurrent=0;}
+#endif
+    if(grouped) {group_stop(&group,&c);grouped=0;}
+#undef TARGET_FAIL
+#undef SPECULATING
+#undef STOP_PARALLEL
     if(c.sparse_binary) HEX_GROEBNER_SPARSE_DONE(&c);
     lean_object *ordered=matrix_empty();
     if(!independent) {
@@ -903,6 +977,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     lean_object *some=lean_alloc_ctor(1,1,0);lean_ctor_set(some,0,result);
     matrix_cleanup(&c);HEX_GROEBNER_MATRIX_ACCEPTED();return some;
 defer:
+#ifdef HEX_GROEBNER_PARALLEL
+    if(concurrent) parallel_stop(&parallel,&c);
+#endif
+    group_stop(&group,&c);
     if(c.sparse_binary) HEX_GROEBNER_SPARSE_DEFERRED(c.stats[0]);
     else if(c.delayed) HEX_GROEBNER_DELAYED_DEFERRED(c.stats[0]);
     matrix_cleanup(&c);HEX_GROEBNER_MATRIX_DEFERRED();return lean_box(0);

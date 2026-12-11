@@ -158,7 +158,8 @@ private def decode (context : Context) (limits : Limits) (columns : Array Nat)
     p.scale context limits factor
   return ⟨p,sugar⟩
 
-private def matrixLimits (limits : Limits) (entries inputBytes : Nat) : Computation MatrixLimits := do
+private def matrixLimits (limits : Limits) (columns : Nat) (reducers : Array SparseRow)
+    (entries inputBytes : Nat) : Computation MatrixLimits := do
   let s ← get
   let remainingBytes := limits.packedBytes - s.statistics.allocatedBytes - s.table.bytes
   return {
@@ -167,7 +168,9 @@ private def matrixLimits (limits : Limits) (entries inputBytes : Nat) : Computat
     outputEntries := limits.matrixEntries - s.statistics.matrixEntries - entries
     packedBytes := remainingBytes + inputBytes
     work := limits.work - s.statistics.work
-    densePivots := limits.densePivots, binaryPivots := limits.binaryPivots, delayedReduction := limits.delayedReduction }
+    densePivots := limits.densePivots, binaryPivots := limits.binaryPivots,
+      delayedReduction := limits.delayedReduction && Elimination.prefersDelayed columns reducers
+    threads := (min limits.threads 255).toUInt8 }
 
 private def matrixOutcome {α : Type} : Except MatrixError α → Computation α
   | .ok e => pure e
@@ -203,7 +206,7 @@ private def interreduce (context : Context) (limits : Limits) (columns : Nat)
   if s.statistics.matrixRows + targets.size > limits.matrixRows then throw (.exhausted .matrixRows)
   if s.statistics.matrixEntries + entries > limits.matrixEntries then
     throw (.exhausted .matrixEntries)
-  let outcome := eliminateWith context.field (← matrixLimits limits entries inputBytes) columns
+  let outcome := eliminateWith context.field (← matrixLimits limits columns #[] entries inputBytes) columns
     #[] (targets.map (·.1)) false (targets.map (·.2.2)) limits.nativeRows
   set { s with statistics := (s.statistics.recordMatrix outcome.stats
     (inputBytes := inputBytes) (rows := targets.size) (targets := targets.size)) }
@@ -224,7 +227,7 @@ private def solve (context : Context) (limits : Limits) (matrix : SymbolicMatrix
   let sugars := input.sugars
   let rows := reducers.size+targets.size
   let s ← get
-  let matrixLimits ← matrixLimits limits input.entries input.inputBytes
+  let matrixLimits ← matrixLimits limits matrix.columns.size reducers input.entries input.inputBytes
   let (result, stats) := if independent then
     let outcome := reduceRowsWith context.field matrixLimits matrix.columns.size reducers targets false sugars limits.nativeRows
     (outcome.result.map (fun e => e.rows.map fun r => (r.row, (1 : UInt64), r.sugar)), outcome.stats)

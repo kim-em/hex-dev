@@ -1,0 +1,156 @@
+[
+  {
+    "case": "KLYZ13-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base_default": [
+        "5dc1c6762dd7b97c9d22a7b3a47ffdcc0d1fd54f76b42b1a9636b484bc2c4e1d"
+      ],
+      "base_delayed": [
+        "5dc1c6762dd7b97c9d22a7b3a47ffdcc0d1fd54f76b42b1a9636b484bc2c4e1d"
+      ],
+      "grouped": [
+        "5dc1c6762dd7b97c9d22a7b3a47ffdcc0d1fd54f76b42b1a9636b484bc2c4e1d"
+      ],
+      "msolve_f4": [
+        "5dc1c6762dd7b97c9d22a7b3a47ffdcc0d1fd54f76b42b1a9636b484bc2c4e1d"
+      ],
+      "msolve_default": [
+        "5dc1c6762dd7b97c9d22a7b3a47ffdcc0d1fd54f76b42b1a9636b484bc2c4e1d"
+      ]
+    }
+  },
+  {
+    "case": "reimer8-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base_default": [
+        "0ddf51ba69275af64bf3978178bb583693f79778697503b140153051783c916e"
+      ],
+      "base_delayed": [
+        "0ddf51ba69275af64bf3978178bb583693f79778697503b140153051783c916e"
+      ],
+      "grouped": [
+        "0ddf51ba69275af64bf3978178bb583693f79778697503b140153051783c916e"
+      ],
+      "msolve_f4": [
+        "0ddf51ba69275af64bf3978178bb583693f79778697503b140153051783c916e"
+      ],
+      "msolve_default": [
+        "0ddf51ba69275af64bf3978178bb583693f79778697503b140153051783c916e"
+      ]
+    }
+  },
+  {
+    "case": "kat12-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base_default": [
+        "3118ef31e018fc2e3ca41e17a59dc7b23989fd8d6f20eccb1c3e032209a1a582"
+      ],
+      "base_delayed": [
+        "3118ef31e018fc2e3ca41e17a59dc7b23989fd8d6f20eccb1c3e032209a1a582"
+      ],
+      "grouped": [
+        "3118ef31e018fc2e3ca41e17a59dc7b23989fd8d6f20eccb1c3e032209a1a582"
+      ],
+      "msolve_f4": [
+        "3118ef31e018fc2e3ca41e17a59dc7b23989fd8d6f20eccb1c3e032209a1a582"
+      ],
+      "msolve_default": [
+        "3118ef31e018fc2e3ca41e17a59dc7b23989fd8d6f20eccb1c3e032209a1a582"
+      ]
+    }
+  },
+  {
+    "case": "kat11-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base_default": [
+        "b98d5b9c806dbadfe32e0cb54a52ad9334fbd4ecef5396799c5aad7d321e8761"
+      ],
+      "base_delayed": [
+        "b98d5b9c806dbadfe32e0cb54a52ad9334fbd4ecef5396799c5aad7d321e8761"
+      ],
+      "grouped": [
+        "b98d5b9c806dbadfe32e0cb54a52ad9334fbd4ecef5396799c5aad7d321e8761"
+      ],
+      "msolve_f4": [
+        "b98d5b9c806dbadfe32e0cb54a52ad9334fbd4ecef5396799c5aad7d321e8761"
+      ],
+      "msolve_default": [
+        "b98d5b9c806dbadfe32e0cb54a52ad9334fbd4ecef5396799c5aad7d321e8761"
+      ]
+    }
+  },
+  {
+    "case": "dense-quadratic10-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base_default": [
+        "eaa0d7a5fdd24ff4a9814216f3b7859b04715f5e784fdb51550e6a9a3da94fcc"
+      ],
+      "base_delayed": [
+        "eaa0d7a5fdd24ff4a9814216f3b7859b04715f5e784fdb51550e6a9a3da94fcc"
+      ],
+      "grouped": [
+        "eaa0d7a5fdd24ff4a9814216f3b7859b04715f5e784fdb51550e6a9a3da94fcc"
+      ],
+      "msolve_f4": [
+        "eaa0d7a5fdd24ff4a9814216f3b7859b04715f5e784fdb51550e6a9a3da94fcc"
+      ],
+      "msolve_default": [
+        "eaa0d7a5fdd24ff4a9814216f3b7859b04715f5e784fdb51550e6a9a3da94fcc"
+      ]
+    }
+  },
+  {
+    "case": "eco11-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base_default": [
+        "3fe2b91aaaacf16e9a4e67919298a5f291bc5c0d138ae0981d84fd6f4bd68ed1"
+      ],
+      "base_delayed": [
+        "3fe2b91aaaacf16e9a4e67919298a5f291bc5c0d138ae0981d84fd6f4bd68ed1"
+      ],
+      "grouped": [
+        "3fe2b91aaaacf16e9a4e67919298a5f291bc5c0d138ae0981d84fd6f4bd68ed1"
+      ],
+      "msolve_f4": [
+        "3fe2b91aaaacf16e9a4e67919298a5f291bc5c0d138ae0981d84fd6f4bd68ed1"
+      ],
+      "msolve_default": [
+        "3fe2b91aaaacf16e9a4e67919298a5f291bc5c0d138ae0981d84fd6f4bd68ed1"
+      ]
+    }
+  },
+  {
+    "case": "cyclic7-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base_default": [
+        "d2eb7de6cd3c6877e96c4dcc85d5f63d4bcb692a52f99e42773678a523a23ca9"
+      ],
+      "base_delayed": [
+        "d2eb7de6cd3c6877e96c4dcc85d5f63d4bcb692a52f99e42773678a523a23ca9"
+      ],
+      "grouped": [
+        "d2eb7de6cd3c6877e96c4dcc85d5f63d4bcb692a52f99e42773678a523a23ca9"
+      ],
+      "msolve_f4": [
+        "d2eb7de6cd3c6877e96c4dcc85d5f63d4bcb692a52f99e42773678a523a23ca9"
+      ],
+      "msolve_default": [
+        "d2eb7de6cd3c6877e96c4dcc85d5f63d4bcb692a52f99e42773678a523a23ca9"
+      ]
+    }
+  }
+]

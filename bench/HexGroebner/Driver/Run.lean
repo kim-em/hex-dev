@@ -14,7 +14,7 @@ open Lean
 
 namespace Hex.Groebner.Driver
 
-private def usage := "hexgroebner_compute [--route f4|signature] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--variables N] input.json"
+private def usage := "hexgroebner_compute [--route f4|signature] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] input.json"
 
 private def options : List String → Limits → Except String (String × Limits)
   | [filename], limits =>
@@ -63,6 +63,7 @@ private def options : List String → Limits → Except String (String × Limits
       | "--batch-size" => pure {limits with batchSize := max 1 amount}
       | "--basis" => pure {limits with basis := amount}
       | "--variables" => pure {limits with variables := amount}
+      | "--threads" => pure {limits with threads := amount}
       | _ => throw s!"unknown option {key}; {usage}"
     options rest limits
   | _, _ => .error usage
@@ -124,6 +125,7 @@ def run (args : List String) : IO UInt32 := do
         ("order",toJson order),
         ("binaryPivots",toJson limits.binaryPivots),
         ("delayedReduction",toJson limits.delayedReduction),
+        ("threads",toJson limits.threads),
         ("statistics",Driver.statistics stats),("candidateNanos",toJson (stop-start)),
         ("scheduling",toJson (match candidate.scheduling with | .degree => "degree" | .sugar => "sugar")),
         ("batchSize",toJson candidate.batchSize),("randomState",toJson candidate.randomState.toNat)]).compress
