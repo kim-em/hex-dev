@@ -656,6 +656,11 @@ libraries:
     mathlib: false
     done_through: 7
     status: active
+  HexCoverings:
+    deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField, HexSturm]
+    mathlib: false
+    done_through: 1
+    status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
     mathlib: false

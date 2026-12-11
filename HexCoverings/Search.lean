@@ -1,0 +1,354 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexCoverings.Projection
+public import HexCoverings.Lifting
+
+@[expose] public section
+
+/-!
+Model-constructing search by cylindrical algebraic coverings.
+
+This is the conflict-driven covering search of Ábrahám, Davenport, England
+and Kremer (JLAMP 2021), with Collins projection in place of McCallum's so
+that each cell explanation rests only on the Collins delineability theorem.
+At a sample prefix `s` of length `k` the search covers the real line of
+`x_k` by cells. A cell is either a *conflict*, on which the formula is false
+because every polynomial of a justification has invariant sign, or it carries
+a covering of `x_{k+1}` found recursively over its sample. The recursive
+covering is generalized to a cell by the Collins projection of the boundary
+polynomials of its children (the *characterization*). The search returns a
+model at the first sample where the formula evaluates to true.
+
+The search is untrusted. Its covering tree is the input to certificate
+export; nothing here is a soundness claim.
+-/
+
+namespace Hex.Coverings
+
+open Hex Hex.RealFormula
+
+variable {n : Nat}
+
+/-- One cell of a stack over a sample prefix: a section at a root, or an open
+sector between consecutive roots (`none` is an infinite end). -/
+inductive Cell where
+  | section (root : RAN)
+  | sector (lo hi : Option RAN)
+  deriving Inhabited
+
+namespace Cell
+
+/-- Exact membership of a coordinate value. -/
+def contains : Cell → RAN → Bool
+  | .section r, x => x == r
+  | .sector lo hi, x =>
+    (lo.all fun l => decide (l < x)) && (hi.all fun h => decide (x < h))
+
+/-- Finite endpoints. -/
+def endpoints : Cell → List RAN
+  | .section r => [r]
+  | .sector lo hi => lo.toList ++ hi.toList
+
+end Cell
+
+/-- Search data for one cell over a sample prefix of length `k`. -/
+structure CellInfo (n : Nat) where
+  /-- Stack cell in coordinate `x_k`. -/
+  cell : Cell
+  /-- Value of `x_k` used to classify the cell. -/
+  sample : RAN
+  /-- Normalized polynomials with main variable `x_k` whose stack contains
+  `cell`; their real roots over the prefix bound it. -/
+  boundary : List (Poly n)
+  /-- Normalized polynomials of level at most `k` that must be sign-invariant
+  on the base cell. -/
+  lower : List (Poly n)
+  deriving Inhabited
+
+/-- A covering tree: a conflict cell, or a cell with a covering of the next
+coordinate over its sample. -/
+inductive Tree (n : Nat) where
+  | conflict (info : CellInfo n)
+  | split (info : CellInfo n) (children : List (Tree n))
+  deriving Inhabited
+
+namespace Tree
+
+/-- Cell data at the root of a subtree. -/
+def info : Tree n → CellInfo n
+  | .conflict i | .split i _ => i
+
+/-- Number of cells in a forest. -/
+partial def size (ts : List (Tree n)) : Nat :=
+  ts.foldl (fun acc t => match t with
+    | .conflict _ => acc + 1
+    | .split _ cs => acc + 1 + size cs) 0
+
+/-- Maximum number of boundary polynomials in one cell. -/
+partial def maxBoundary (ts : List (Tree n)) : Nat :=
+  ts.foldl (fun acc t => match t with
+    | .conflict i => max acc i.boundary.length
+    | .split i cs => max acc (max i.boundary.length (maxBoundary cs))) 0
+
+end Tree
+
+/-- Resource bounds. Exhaustion returns `unknown`, never `unsat`. -/
+structure Budget where
+  /-- Maximum number of classified cells over the whole search. -/
+  cells : Nat := 2000
+  /-- Maximum number of samples tried per covering. -/
+  samplesPerLevel : Nat := 200
+  /-- Maximum total degree of a projection factor. -/
+  degree : Nat := 48
+  deriving Inhabited, Repr
+
+/-- Search outcome: an exact model, a covering tree of the first coordinate,
+or exhaustion. -/
+inductive SearchOutcome (n : Nat) where
+  | sat (model : Array RAN)
+  | unsat (cover : List (Tree n))
+  | unknown (reason : String)
+  deriving Inhabited
+
+/-! # Three-valued evaluation with justifications -/
+
+/-- Truth of a comparison at a sign. -/
+def _root_.Hex.RealFormula.Cmp.holds : Cmp → Int → Bool
+  | .eq, s => s == 0 | .ne, s => s != 0
+  | .lt, s => s < 0 | .le, s => s ≤ 0
+  | .gt, s => s > 0 | .ge, s => s ≥ 0
+
+/-- Kleene value with the atoms' factors that justify it. -/
+inductive KVal (n : Nat) where
+  | tt (just : List (Poly n))
+  | ff (just : List (Poly n))
+  | unknown
+
+/-- Maximum level of a justification. -/
+def justLevel (j : List (Poly n)) : Nat := j.foldl (fun a p => max a (Poly.level p)) 0
+
+/-- Prefer the justification with the lower level, then the shorter one. -/
+def better (a b : List (Poly n)) : List (Poly n) :=
+  let la := justLevel a
+  let lb := justLevel b
+  if la < lb then a else if lb < la then b
+  else if a.length ≤ b.length then a else b
+
+/-- Formula with each atom's factor set precomputed. -/
+inductive Prepared (n : Nat) where
+  | atom (p : Poly n) (cmp : Cmp) (level : Nat) (factors : List (Poly n))
+  | tt | ff
+  | not (p : Prepared n)
+  | and (p q : Prepared n)
+  | or (p q : Prepared n)
+  deriving Inhabited
+
+/-- Precompute levels and factors of every atom. -/
+def prepare : QF n → Prepared n
+  | .atom a => .atom a.p a.cmp (Poly.level a.p) (Poly.factors a.p)
+  | .tt => .tt | .ff => .ff
+  | .not p => .not (prepare p)
+  | .and p q => .and (prepare p) (prepare q)
+  | .or p q => .or (prepare p) (prepare q)
+
+/-- Three-valued evaluation at a sample of length `t.size`. Atoms of level
+above the sample length are unknown. -/
+def evalK (t : Array RAN) : Prepared n → KVal n
+  | .atom p c l fs =>
+    if l ≤ t.size then
+      if c.holds (Sample.sign t p) then .tt fs else .ff fs
+    else .unknown
+  | .tt => .tt [] | .ff => .ff []
+  | .not p => match evalK t p with
+    | .tt j => .ff j | .ff j => .tt j | .unknown => .unknown
+  | .and p q => match evalK t p, evalK t q with
+    | .ff a, .ff b => .ff (better a b)
+    | .ff a, _ | _, .ff a => .ff a
+    | .tt a, .tt b => .tt (union a b)
+    | _, _ => .unknown
+  | .or p q => match evalK t p, evalK t q with
+    | .tt a, .tt b => .tt (better a b)
+    | .tt a, _ | _, .tt a => .tt a
+    | .ff a, .ff b => .ff (union a b)
+    | _, _ => .unknown
+
+/-- Exact truth value of a formula at a full sample. -/
+def holdsAt (t : Array RAN) : QF n → Bool
+  | .atom a => a.cmp.holds (Sample.sign t a.p)
+  | .tt => true | .ff => false
+  | .not p => !holdsAt t p
+  | .and p q => holdsAt t p && holdsAt t q
+  | .or p q => holdsAt t p || holdsAt t q
+
+/-- Top-level conjunct atoms after negation normal form. -/
+def conjunctAtoms : QF n → List (Atom n)
+  | .atom a => [a]
+  | .and p q => conjunctAtoms p ++ conjunctAtoms q
+  | _ => []
+
+/-! # Cells and coverage -/
+
+/-- The cell of the stack of `ps` over `s` containing `x`. -/
+def cellAround (s : Array RAN) (ps : List (Poly n)) (x : RAN) : Cell := Id.run do
+  let mut lo : Option RAN := none
+  let mut hi : Option RAN := none
+  for p in ps do
+    for r in rootsOver s p do
+      match compare r x with
+      | .eq => return .section x
+      | .lt => lo := some (match lo with | none => r | some l => if l < r then r else l)
+      | .gt => hi := some (match hi with | none => r | some h => if r < h then r else h)
+  return .sector lo hi
+
+/-- Sorted distinct finite endpoints of a set of cells. -/
+def sortedEndpoints (cells : List Cell) : Array RAN :=
+  let all := cells.flatMap Cell.endpoints
+  let sorted := all.mergeSort fun a b => decide (a ≤ b)
+  sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
+
+/-- Slots of the line cut at sorted endpoints `e₀ < … < e_{m-1}`: slot `2i`
+is the open gap below `eᵢ` (slot `2m` the gap above the last endpoint) and
+slot `2i + 1` is `eᵢ` itself. A cell covers an inclusive slot range. -/
+def cellSlots (es : Array RAN) (c : Cell) : Nat × Nat :=
+  let idx (r : RAN) := (es.findIdx? (· == r)).getD 0
+  match c with
+  | .section r => (2 * idx r + 1, 2 * idx r + 1)
+  | .sector lo hi =>
+    (match lo with | none => 0 | some l => 2 * idx l + 2,
+     match hi with | none => 2 * es.size | some h => 2 * idx h)
+
+/-- The first slot covered by none of the ranges, trying gaps before
+endpoints. -/
+def freeSlot (slots : Nat) (ranges : List (Nat × Nat)) : Option Nat :=
+  let covered := ranges.foldl (fun acc (a, b) =>
+    (List.range (b + 1 - a)).foldl (fun acc i => acc.set! (a + i) true) acc)
+    (Array.replicate slots false)
+  let free := (List.range slots).filter fun i => !covered[i]!
+  match free.find? (· % 2 == 0) with
+  | some i => some i
+  | none => free.head?
+
+/-- A coordinate value covered by no cell: a rational in an open gap when
+one is free, otherwise a free endpoint. -/
+def uncovered (cells : List Cell) : Option RAN :=
+  let es := sortedEndpoints cells
+  (freeSlot (2 * es.size + 1) (cells.map (cellSlots es))).map fun i =>
+    if i % 2 == 1 then es[i / 2]!
+    else ratBetween (if i = 0 then none else es[i / 2 - 1]?) es[i / 2]?
+
+/-- Drop cells whose removal keeps the line covered, trying the cells with
+the most polynomials first. Coverage is decided on endpoint slots only. -/
+def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run do
+  let arr := ts.toArray
+  let es := sortedEndpoints (ts.map (·.info.cell))
+  let slots := 2 * es.size + 1
+  let ranges := arr.map fun t => cellSlots es t.info.cell
+  let cost (t : Tree n) := t.info.boundary.length + t.info.lower.length
+  let order := (List.range arr.size).mergeSort fun i j => cost arr[i]! ≥ cost arr[j]!
+  let mut keep := Array.replicate arr.size true
+  for i in order do
+    let trial := keep.set! i false
+    let kept := (List.range arr.size).filterMap fun j =>
+      if trial[j]! then some ranges[j]! else none
+    if (freeSlot slots kept).isNone then keep := trial
+  return (List.range arr.size).filterMap fun j => if keep[j]! then some arr[j]! else none
+
+/-- Split normalized polynomials into those with main variable `x_k` and
+those of lower level. -/
+def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :=
+  (ps.filter fun p => Poly.level p == k + 1, ps.filter fun p => Poly.level p ≤ k)
+
+/-- Characterization of a covering of `x_{k+1}`: the lower polynomials of
+its cells together with the Collins projection of their boundaries. Every
+member has level at most `k + 1`. `none` if projection failed. -/
+def characterize (k : Nat) (cover : List (Tree n)) : Option (List (Poly n)) :=
+  let bnd := cover.foldl (fun acc t => union acc t.info.boundary) []
+  let low := cover.foldl (fun acc t => union acc t.info.lower) []
+  (project (k + 1) bnd).map (union low)
+
+/-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
+`ps`, which all have level at most `k + 1`. -/
+def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
+  let (bnd, low) := splitLevel s.size ps
+  { cell := cellAround s bnd x, sample := x, boundary := bnd, lower := low }
+
+/-- Cells of `x_k` on which a top-level conjunct atom with main variable
+`x_k` is false. Factors of lower level stay in the cell's lower set. -/
+def atomConflicts (s : Array RAN) (atoms : List (Atom n)) : List (Tree n) :=
+  atoms.flatMap fun a =>
+    if Poly.level a.p != s.size + 1 then [] else
+    let (bnd, low) := splitLevel s.size (Poly.factors a.p)
+    let es := (bnd.foldl (fun acc p => acc ++ (rootsOver s p).toList) []).mergeSort
+      fun a b => decide (a ≤ b)
+    let es := es.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
+    let sectors := (List.range (es.size + 1)).map fun i =>
+      let lo := if i = 0 then none else es[i-1]?
+      let hi := es[i]?
+      (Cell.sector lo hi, ratBetween lo hi)
+    let sections := es.toList.map fun r => (Cell.section r, r)
+    (sectors ++ sections).filterMap fun (c, x) =>
+      if a.cmp.holds (Sample.sign (s.push x) a.p) then none
+      else some (.conflict { cell := c, sample := x, boundary := bnd, lower := low })
+
+/-- Mutable search counters. -/
+structure Stats where
+  cells : Nat := 0
+  projections : Nat := 0
+  deriving Inhabited, Repr
+
+/-- Covering search over the prefix `s`. -/
+def cover (φ : Prepared n) (atoms : List (Atom n)) (budget : Budget) :
+    Nat → Array RAN → StateM Stats (SearchOutcome n)
+  | 0, _ => return .unknown "depth fuel exhausted"
+  | fuel + 1, s => do
+    if (← get).cells ≥ budget.cells then return .unknown "cell budget exhausted"
+    let mut cells : List (Tree n) := atomConflicts s atoms
+    modify fun st => { st with cells := st.cells + cells.length }
+    for _ in [0:budget.samplesPerLevel] do
+      let st ← get
+      if st.cells ≥ budget.cells then return .unknown "cell budget exhausted"
+      match uncovered (cells.map (·.info.cell)) with
+      | none => return .unsat (pruneCover cells)
+      | some x =>
+        set { st with cells := st.cells + 1 }
+        let t := s.push x
+        match evalK t φ with
+        | .tt _ => return .sat (t ++ Array.replicate (n - t.size) 0)
+        | .ff j => cells := cells ++ [.conflict (explain s j x)]
+        | .unknown =>
+          if t.size ≥ n then return .unknown "undetermined formula at a full sample"
+          match ← cover φ atoms budget fuel t with
+          | .sat m => return .sat m
+          | .unknown r => return .unknown r
+          | .unsat children =>
+            modify fun st => { st with projections := st.projections + 1 }
+            let some r := characterize s.size children
+              | return .unknown "projection failed"
+            if r.any (fun p => p.totalDegree > budget.degree) then
+              return .unknown "projection degree budget exhausted"
+            cells := cells ++ [.split (explain s r x) children]
+    return .unknown "sample budget exhausted"
+
+/-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, returning the
+search statistics alongside the outcome. -/
+def searchWithStats (φ : QF n) (budget : Budget := {}) : SearchOutcome n × Stats :=
+  let ψ := φ.nnf
+  let prep := prepare ψ
+  if n = 0 then
+    match evalK #[] prep with
+    | .tt _ => (.sat #[], {})
+    | _ => (.unsat [], {})
+  else
+    (cover prep (conjunctAtoms ψ) budget (n + 1) #[]).run {}
+
+/-- Decide satisfiability of `φ` over `ℝⁿ` by covering search. -/
+def search (φ : QF n) (budget : Budget := {}) : SearchOutcome n :=
+  (searchWithStats φ budget).1
+
+end Hex.Coverings
