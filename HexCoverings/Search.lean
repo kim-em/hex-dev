@@ -106,6 +106,11 @@ structure Budget where
   samplesPerLevel : Nat := 200
   /-- Maximum total degree of a projection factor. -/
   degree : Nat := 48
+  /-- Maximum twice the main-variable degree of a projected boundary, an upper
+  bound on the size of its projection determinants. It is checked before the
+  projection is computed, because the Laplace determinant is factorial in this
+  size both in the search and in kernel replay of the refutation. -/
+  detSize : Nat := 8
   /-- Maximum product of coordinate degrees accepted by model export. -/
   exportDegree : Nat := 64
   /-- Maximum isolation refinements during model export. -/
@@ -332,6 +337,9 @@ def cover (φ : Prepared n) (atoms : List (Atom n)) (budget : Budget) :
           | .unknown r => return .unknown r
           | .unsat children =>
             modify fun st => { st with projections := st.projections + 1 }
+            let bnd := children.foldl (fun acc t => union acc t.info.boundary) []
+            if bnd.any (fun p => 2 * Poly.degIn (s.size + 1) p > budget.detSize) then
+              return .unknown "projection determinant budget exhausted"
             let r := characterize s.size children
             if r.any (fun p => p.totalDegree > budget.degree) then
               return .unknown "projection degree budget exhausted"

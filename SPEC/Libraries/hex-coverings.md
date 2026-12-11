@@ -56,11 +56,16 @@ and cell predicates are certificate atoms, not user syntax.
 `∃ ρ : Fin n → ℝ, φ.toProp ρ`. Refuting `¬G` proves `∀ ρ, G ρ`. A model of
 `G` proves `∃ ρ, G ρ`. A model of `¬G` is a counterexample, not a proof.
 
-The `real_arith` tactic tries exact closed evaluation, then `rcf` on a
-univariate residue without parameters, then virtual substitution when an
-eligible degree-at-most-two elimination exists, then coverings. Each step
-keeps its equivalence. Explicit backend selection is available for
-conformance and comparison.
+The `nra` tactic is the coverings backend's front end. It proves a
+quantifier-free goal under a block of universal or a block of existential
+real quantifiers, by kernel replay of a refutation of the negation or of a
+model certificate.
+
+The `real_arith` tactic is the eventual combined front door. It tries exact
+closed evaluation, then `rcf` on a univariate residue without parameters,
+then virtual substitution when an eligible degree-at-most-two elimination
+exists, then `nra`. Each step keeps its equivalence. Explicit backend
+selection is available for conformance and comparison.
 
 ## The Tau Ceti delineability theorem
 
@@ -310,6 +315,44 @@ Candidates specific to multivariate replay:
 - modular prefilters for nonzero leading coefficients;
 - supplied refinement depth instead of search in the kernel.
 
+Candidates from Vasily Ilin's
+[`Vilin97/breden-swift-hohenberg-lean`](https://github.com/Vilin97/breden-swift-hohenberg-lean)
+(`SwiftHohenberg/Breden/Certificate.lean`):
+
+- signed fixed-width coefficients packed into one `Nat` literal, decoded as
+  `(code >>> (w * k)) % 2 ^ w - 2 ^ (w - 1)`; each access shifts the whole
+  literal, so the cost at certificate sizes is measured;
+- the packed literal proved equal to an auditable `Array` literal by
+  `∀ i : Fin n, packed i = arr[i] := by decide +kernel`;
+- one shared power-of-two scale per certificate instead of a denominator per
+  entry, so every check is a cross-multiplied integer comparison and the
+  kernel never reduces `ℚ`;
+- a structural `sumUp f (n + 1) = sumUp f n + f n` over `ℕ → ℤ`, linked to
+  `Finset.sum` by one induction lemma;
+- per-index checks stated as `∀ i : Fin n, P i := by decide +kernel`, without
+  an obligation list;
+- producer-supplied witnesses such as products and cofactors, checked once by
+  equality and reused rather than recomputed;
+- a producer-supplied table of small per-entry slack bounds, each checked
+  locally, with one small sum of them.
+
+The packed literal, the shared power-of-two scale, per-index `Fin` checks and
+supplied products and cofactors are benchmarked against the raw-list
+encoding.
+
+Measured on coverings projection replay (`hexcoverings_det_bench`, paired
+AB/BA runs on one pinned CPU): the Laplace determinant against a
+kernel-reducible fraction-free Bareiss elimination on row lists, with a
+fuel-bounded exact quotient that reads leading terms off the increasing term
+lists. Over the 52 projected families of the corpus refutations the totals
+are within 10%: Laplace is 0.92 times Bareiss over six paired trials and 1.03
+times in a further single trial; Bareiss is faster on most `2 × 2` families
+and slower on most `4 × 4` ones. On a dense bivariate family of main degree
+`d`, Bareiss is 1.9 times Laplace at `d = 2` and 2.7 times at `d = 3`, about
+equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
+projection keeps Laplace, whose lawfulness is definitional, and the search
+refuses projections whose determinants exceed `Budget.detSize`.
+
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness
 `scripts/bench/rcf_kernel_replay.py`, paired against the previous checker):
@@ -366,7 +409,10 @@ timings are orientation for a different, uncertified obligation.
 ## Conformance and manual
 
 Fixtures record the normalized formula, variable order, literal certificate,
-expected verdict, tool versions and seeds. Verdicts are compared with pinned
+expected verdict, tool versions and seeds. Literal refutations run from
+kilobytes to megabytes, so a fixture records a refutation's size and hash,
+and a generated module of the conformance target replays a representative set
+of them in the kernel. Verdicts are compared with pinned
 Z3 `nlsat` or cvc5 (`if_available` in `ci`, at least one `required` in the
 `local` campaign), and univariate residues with python-flint, through
 `scripts/ci/run_oracles.sh` (see [testing](../testing.md), [CI](../CI.md)).

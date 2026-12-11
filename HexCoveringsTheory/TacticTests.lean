@@ -7,33 +7,47 @@ module
 
 public import HexCoveringsTheory.Tactic
 
-/-! Examples of the `coverings` tactic. -/
+/-! Examples of the `nra` tactic. -/
 
-example : ∃ x : ℝ, x * x = 2 := by coverings
+example : ∃ x : ℝ, x * x = 2 := by nra
 
-example : ∀ x : ℝ, x * x + 1 > 0 := by coverings
+example : ∀ x : ℝ, x * x + 1 > 0 := by nra
 
-example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by coverings
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by nra
 
-example : ∃ x y : ℝ, x * x + y * y < 1 ∧ x * y > 0 := by coverings
+example : ∃ x y : ℝ, x * x + y * y < 1 ∧ x * y > 0 := by nra
 
-example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by coverings
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
 
-example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by coverings
+example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by nra
 
-example : ∀ x y : ℝ, x * x + y * y ≥ 2 * x * y := by coverings
+example : ∀ x y : ℝ, x * x + y * y ≥ 2 * x * y := by nra
 
-/-- error: coverings: the goal is false; the search found a counterexample -/
+example (x : ℝ) : x * x + 1 > 0 := by nra
+
+example (x : ℝ) (hx : x > 0) : x * x * x > 0 := by nra
+
+example : ∀ x : ℝ, x > 1 → x * x > 1 := by
+  intro x hx
+  nra
+
+example (x : ℝ) (hx : x * x = 1) : ∀ y : ℝ, y * y = 1 → x * y ≤ 1 := by nra
+
+/-- error: nra: an existential goal may not mention real variables of the local context -/
 #guard_msgs in
-example : ∀ x : ℝ, x * x > 0 := by coverings
+example (x : ℝ) : ∃ y : ℝ, y > x := by nra
 
-/-- error: coverings: the goal is false; the formula has no real solution -/
+/-- error: nra: the goal is false; the search found a counterexample -/
 #guard_msgs in
-example : ∃ x : ℝ, x * x < 0 := by coverings
+example : ∀ x : ℝ, x * x > 0 := by nra
 
-public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by coverings
+/-- error: nra: the goal is false; the formula has no real solution -/
+#guard_msgs in
+example : ∃ x : ℝ, x * x < 0 := by nra
 
-public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by coverings
+public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
+
+public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra
 
 /-- info: 'circle_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

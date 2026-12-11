@@ -17,4 +17,4 @@ public import HexCoveringsTheory.TacticTests
 public section
 
 /-! Glue between Hex covering cells and Tau Ceti's Collins delineability theorem, and soundness
-of model and refutation certificates, and the `coverings` tactic. -/
+of model and refutation certificates, and the `nra` tactic. -/

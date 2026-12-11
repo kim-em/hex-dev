@@ -23,7 +23,9 @@ alternate the arm order `AB`/`BA`; every completed sample is printed.
 
 Usage: `hexcoverings_det_bench [trials] [dense=d]`; `dense=d` replaces the
 corpus by the projection of `dense d`. Pin the process to one CPU with
-`taskset`.
+`taskset`, from the repository root. The corpus families come from the cases
+whose committed fixture verdict is `unsat`; a case that no longer refutes or
+exports fails the run.
 -/
 
 open Lean Meta Hex Hex.RealFormula Hex.Coverings Hex.Coverings.Cert
@@ -135,6 +137,18 @@ def dense (d : Nat) : KPoly :=
     let c : Int := (b % 3 : Nat) - 1
     ([0, b], (b + 1 : Int)) :: (if c = 0 then [] else [([1, b], c)])
 
+/-- The corpus cases whose committed fixture verdict is `unsat`. -/
+def expectedUnsat : IO (List String) := do
+  let text ← IO.FS.readFile "conformance-fixtures/HexCoverings/search.jsonl"
+  let mut names := []
+  for line in text.splitOn "\n" do
+    if line.isEmpty then continue
+    let json ← IO.ofExcept (Json.parse line)
+    if (json.getObjValAs? String "verdict").toOption == some "unsat" then
+      names := (← IO.ofExcept (json.getObjValAs? String "case")) :: names
+  if names.isEmpty then throw <| IO.userError "no unsat fixture records"
+  return names
+
 /-- Kernel nanoseconds to check `arm k fam == expected`. -/
 def kernelTime (env : Environment) (arm : Name) (k : Nat) (fam expected : List KPoly)
     (index : Nat) : IO Nat := do
@@ -168,10 +182,13 @@ unsafe def run (args : List String) : IO UInt32 := do
       IO.eprintln s!"dense {d}: compiled Bareiss and Laplace projections differ"
       return 1
     jobs := jobs.push (s!"dense{d}", 1, fam, expected)
-  for case in (if scale then [] else Corpus.all) do
+  let unsat ← if scale then pure [] else expectedUnsat
+  for case in Corpus.all.filter (unsat.contains ·.name) do
     let φ := case.formula
-    let .unsat c := search φ | continue
-    let some cert := Cert.refutation φ c | continue
+    let .unsat c := search φ
+      | IO.eprintln s!"{case.name}: the search no longer refutes the formula"; return 1
+    let some cert := Cert.refutation φ c
+      | IO.eprintln s!"{case.name}: refutation export failed"; return 1
     for (k, fam) in (families 0 cert).eraseDups do
       let expected := laplace k fam
       unless bareiss k fam == expected do

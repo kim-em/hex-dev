@@ -11,15 +11,18 @@ public meta import HexCoverings.Solve
 public meta import HexRealFormulaTheory.Reify
 
 /-!
-# The `coverings` tactic
+# The `nra` tactic
 
-`coverings` proves a quantifier-free polynomial goal over `ℝ` under a block of universal or a
-block of existential real binders.
+`nra` proves a quantifier-free polynomial goal over `ℝ` under a block of universal or a
+block of existential real binders, by cylindrical coverings.
 
 * A universal goal `∀ x₁ … xₙ, G` (hypotheses among the binders are allowed) is proved by
   refuting `¬ G`: the search runs as compiled code, its refutation certificate is quoted as a
   literal, the kernel evaluates `Cert.checkRefutation`, and `checkRefutation_sound_not` concludes.
 * An existential goal `∃ x₁ … xₙ, G` is proved by a model certificate through `checkModel_sound`.
+
+Real variables of the local context, and the hypotheses depending on them, are reverted first,
+so they count as universal binders; an existential goal may not mention them.
 
 The shared reifier supplies the formula and its equivalence with the goal. A model of `¬ G`
 (a counterexample) or a refutation of an existential goal is reported, never used as a proof.
@@ -48,7 +51,7 @@ polynomial abbreviation `name`. Quoting reuses them: instance search in this Mat
 finds Mathlib's instances, which are definitionally equal but block kernel replay. -/
 def polyArgs (name : Name) : MetaM (Array (Option Expr)) := do
   let ty ← whnfR (mkConst name)
-  unless ty.isAppOfArity ``DensePoly 3 do throwError "coverings: unexpected {name}"
+  unless ty.isAppOfArity ``DensePoly 3 do throwError "nra: unexpected {name}"
   return ty.getAppArgs.map some
 
 def ofCoeffsExpr (name : Name) (coeffs : Expr) : MetaM Expr := do
@@ -170,8 +173,8 @@ def kernelCheck (check : Expr) : MetaM Expr := do
 def reifyQF (target : Expr) (params hyps : Array Expr) :
     MetaM (Expr × Expr × QF params.size) := do
   let r ← Reify.reify! target params hyps
-  let some qf := r.qf? | throwError "coverings: the goal body is not quantifier-free"
-  let some h := r.qfProof? | throwError "coverings: the goal body is not quantifier-free"
+  let some qf := r.qf? | throwError "nra: the goal body is not quantifier-free"
+  let some h := r.qfProof? | throwError "nra: the goal body is not quantifier-free"
   return (qf, h, ← evalQF params.size qf)
 
 /-- Prove a universal goal, after introducing its binders, by refuting the negated body. -/
@@ -184,7 +187,7 @@ def proveForall (goal : MVarId) : MetaM Unit := do
       let ty ← inferType (.fvar x)
       if ← isDefEq ty q(ℝ) then params := params.push (.fvar x)
       else if ← isProp ty then hyps := hyps.push (.fvar x)
-      else throwError "coverings: binder {Expr.fvar x} is neither real nor a hypothesis"
+      else throwError "nra: binder {Expr.fvar x} is neither real nor a hypothesis"
     let target ← instantiateMVars (← goal.getType)
     let (qf, h, φ) ← reifyQF target params hyps
     let n := params.size
@@ -198,19 +201,19 @@ def proveForall (goal : MVarId) : MetaM Unit := do
       let all ← mkAppM ``HexCoveringsTheory.checkRefutation_sound_not #[checked]
       let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp h ρ, mkApp all ρ]) hyps
       unless ← isDefEq (← inferType proof) target do
-        throwError "coverings: internal error: the proof does not match the goal"
+        throwError "nra: internal error: the proof does not match the goal"
       goal.assign proof
-    | .sat _ => throwError "coverings: the goal is false; the search found a counterexample"
-    | .unknown reason => throwError "coverings: failed: {reason}"
+    | .sat _ => throwError "nra: the goal is false; the search found a counterexample"
+    | .unknown reason => throwError "nra: failed: {reason}"
 
 /-- Rebuild the existential `t` over its last `n - i` real binders with witnesses
 `ρ i, …, ρ (n - 1)` and a proof `src` of the body. -/
 partial def introWitnesses (n : Nat) (ρ src t : Expr) (i : Nat) : MetaM Expr := do
   if i = n then
     unless ← isDefEq (← inferType src) t do
-      throwError "coverings: internal error: the witness does not match the goal"
+      throwError "nra: internal error: the witness does not match the goal"
     return src
-  let some (ty, p) := (← whnfR t).app2? ``Exists | throwError "coverings: internal error"
+  let some (ty, p) := (← whnfR t).app2? ``Exists | throwError "nra: internal error"
   let w := mkApp ρ (← Reify.quoteFin n i)
   let inner ← introWitnesses n ρ src (p.beta #[w]) (i + 1)
   return mkApp4 (mkConst ``Exists.intro [1]) ty p w inner
@@ -218,7 +221,7 @@ partial def introWitnesses (n : Nat) (ρ src t : Expr) (i : Nat) : MetaM Expr :=
 /-- Prove the existential `goal`, whose real binders are `xs` and whose body is `body`, from a
 model of the body. -/
 def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) : MetaM Unit := do
-  if xs.isEmpty then throwError "coverings: the goal is neither universal nor existential over ℝ"
+  if xs.isEmpty then throwError "nra: the goal is neither universal nor existential over ℝ"
   let (qf, h, φ) ← reifyQF body xs #[]
   let n := xs.size
   match solve φ with
@@ -234,8 +237,8 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) : MetaM Unit := d
         let src ← mkAppM ``Iff.mp #[mkApp h ρ, hρ]
         mkLambdaFVars #[ρ, hρ] (← introWitnesses n ρ src target 0)
     goal.assign (← mkAppM ``Exists.elim #[ex, proof])
-  | .unsat _ => throwError "coverings: the goal is false; the formula has no real solution"
-  | .unknown reason => throwError "coverings: failed: {reason}"
+  | .unsat _ => throwError "nra: the goal is false; the formula has no real solution"
+  | .unknown reason => throwError "nra: failed: {reason}"
 
 /-- Open the real existential binders of `t` as local constants, then prove the goal from a
 model of the body. -/
@@ -249,13 +252,27 @@ partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[]) : Me
 
 /-- Prove a quantifier-free polynomial goal over `ℝ` under universal or existential real binders
 by a kernel-checked coverings certificate. -/
-syntax (name := coveringsTac) "coverings" : tactic
+syntax (name := nraTac) "nra" : tactic
 
-@[tactic coveringsTac] def evalCoverings : Tactic := fun _ ↦ do
+/-- The real variables of the local context. -/
+def localReals (goal : MVarId) : MetaM (Array FVarId) := goal.withContext do
+  let mut xs := #[]
+  for d in ← getLCtx do
+    unless d.isImplementationDetail do
+      if ← isDefEq d.type q(ℝ) then xs := xs.push d.fvarId
+  return xs
+
+@[tactic nraTac] def evalNra : Tactic := fun _ ↦ do
   let goal ← getMainGoal
-  let target ← whnfR (← instantiateMVars (← goal.getType))
-  goal.withContext do
-    if target.isAppOfArity ``Exists 2 then proveExists goal target else proveForall goal
+  let target ← goal.withContext do whnfR (← instantiateMVars (← goal.getType))
+  let reals ← localReals goal
+  if target.isAppOfArity ``Exists 2 then
+    unless reals.isEmpty do
+      throwError "nra: an existential goal may not mention real variables of the local context"
+    goal.withContext do proveExists goal target
+  else
+    let (_, goal) ← goal.revert reals
+    goal.withContext do proveForall goal
   replaceMainGoal []
 
 end Hex.Coverings.Tactic

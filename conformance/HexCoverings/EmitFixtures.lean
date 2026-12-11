@@ -55,11 +55,16 @@ private def coord (v : RAN) : Json :=
 
 private def emitCase (case : Corpus.Case) : IO Unit := do
   let φ := case.formula
-  let (verdict, model, refuted) := match search φ with
+  let (verdict, model, refutation) := match search φ with
     | .sat m => ("sat", some m, none)
-    | .unsat c => ("unsat", none,
-        some ((Cert.refutation φ c).any (Cert.checkRefutation case.arity φ.kernelBody)))
+    | .unsat c => ("unsat", none, some (Cert.refutation φ c))
     | .unknown _ => ("unknown", none, none)
+  let refutation := refutation.map fun cert =>
+    cert.filter (Cert.checkRefutation case.arity φ.kernelBody)
+  let refuted := refutation.map Option.isSome
+  -- Literal refutations are recorded by size and hash: they run from kilobytes to
+  -- megabytes. `KernelRefutations` replays a representative set in the kernel.
+  let literalRefutation := refutation.join.map Literal.cover
   let checked := model.map fun m => holdsAt m φ
   -- The literal sample of the model certificate, checked by `checkModel`.
   let literal := model.bind fun m => (modelCert φ.kernelBody m).bind fun cert =>
@@ -78,7 +83,9 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
     ("body", body φ.kernelBody), ("verdict", toJson verdict),
     ("model", toJson (model.map fun m => m.toList.map coord)),
     ("modelChecked", toJson checked), ("certificate", toJson literal),
-    ("refutationChecked", toJson refuted)]).compress
+    ("refutationChecked", toJson refuted),
+    ("refutationBytes", toJson (literalRefutation.map String.utf8ByteSize)),
+    ("refutationHash", toJson (literalRefutation.map fun t => toString (hash t)))]).compress
 
 def run : IO Unit := Corpus.all.forM emitCase
 

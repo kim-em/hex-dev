@@ -24,9 +24,10 @@ Principal subresultant coefficients are determinants of the subresultant
 coefficient matrix, computed by `HexResultant`'s Laplace expansion. It is
 structurally recursive, so the kernel reduces it during certificate replay.
 A kernel-reducible fraction-free Bareiss elimination, with a fuel-bounded
-exact quotient, is slower in the kernel on the corpus projections in total.
-On dense families it overtakes Laplace only from about `8 × 8` matrices, where
-both take tens of seconds or more per family. The comparison is the manual
+exact quotient, is within 10% of Laplace in the kernel on the corpus
+projections. On dense families it overtakes Laplace only from about `8 × 8`
+matrices, where both take tens of seconds or more per family, so the search
+bounds the determinant size by `Budget.detSize`. The comparison is the manual
 driver `hexcoverings_det_bench`.
 -/
 
