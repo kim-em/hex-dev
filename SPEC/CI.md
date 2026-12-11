@@ -374,23 +374,40 @@ content hash; restoring a stale cache is safe because Lake
 re-elaborates any module whose source has changed and reuses
 anything that hasn't.
 
-The key prefix MUST include runner OS, runner architecture, and the
-hash of `lean-toolchain` plus `lake-manifest.json`. Lake can reconcile
-ordinary Hex source changes, but artifacts from a different Lean
-toolchain or dependency graph are not useful enough to justify their
-download. The remaining key components are the commit SHA, the run ID and
-the run attempt; cache entries are immutable, so a rerun of the same commit
-needs its own key to save a more complete snapshot. Restore tries the
-commit's prefix first and then the dependency-scoped prefix.
+The key is layered: runner OS, runner architecture, the hash of
+`lean-toolchain`, the hash of `lake-manifest.json`, the commit SHA, the run
+ID and the run attempt. Cache entries are immutable, so a rerun of the same
+commit needs its own key to save a more complete snapshot. Restore tries, in
+order, the commit's prefix, the manifest's prefix and the toolchain's prefix,
+each time taking the newest matching entry.
+
+The toolchain prefix MUST be the coarsest restore key. Every Lake trace
+mixes in the Lean toolchain, so a snapshot from another toolchain would
+rebuild in full and is not worth its download. The manifest is only a
+preference, not a boundary, because restoring a snapshot built against
+other dependency pins is sound for the same reason a stale Hex snapshot is.
+Lake records in each module's trace the traces of its imports, and those of
+a dependency's modules hash that dependency's sources, so a pin change
+invalidates exactly the modules that transitively import a changed module
+and nothing else. A bump of a test-only package such as NautyFFI therefore
+rebuilds no Hex module, since none imports it, a TauCeti bump rebuilds the
+TauCeti modules that changed and their importers, and a Mathlib bump keeps
+the Mathlib-free computational libraries. Without the toolchain fallback any
+pin change, however narrow, would rebuild the whole graph, which comes close
+to GitHub's 6-hour job limit.
 
 Every `main` push that is not cancelled and whose restore step completed
 saves a snapshot as soon as its build steps end, before the verification
 steps, whether or not a build or later step failed. Every Pages deploy that is
 not cancelled also saves a snapshot once it has built the manual, so the next
-deploy rebuilds only what changed since the previous one. Restored oleans
-are safe for the same reason a stale cache is: Lake rebuilds every module
-whose inputs changed. Waiting for a fully green run would leave pull
-requests rebuilding everything merged since the last green `main`, which is
+deploy rebuilds only what changed since the previous one. Pages snapshots use
+their own `lake-manual` prefix and only the Pages workflow restores them: a
+Pages snapshot need not hold the conformance, bench and experiment modules,
+and since a deploy finishes long before the CI run of the same commit, a
+shared prefix would make it the newest match, so CI would restore it and
+rebuild every conformance module. Restored oleans are safe for the same
+reason a stale cache is: Lake rebuilds every module whose inputs changed.
+Waiting for a fully green run would leave pull requests rebuilding everything merged since the last green `main`, which is
 hours of work whenever `main` is red or verification is slow. Pull-request caches
 are scoped to that PR's merge ref and cannot seed another PR, while a
 cache saved on the default branch is available to pull requests. Saving
@@ -419,7 +436,8 @@ and the other Mathlib dependencies): the `*.c.o.*` files under their
 TauCeti, whose objects are in the project snapshot. Executables that import
 Mathlib link about 3,000 of these objects, and the upstream cache does not
 supply them. The entry is keyed on the runner and the `lean-toolchain` and
-`lake-manifest.json` hash alone, and only a `main` push saves it, once all
+`lake-manifest.json` hashes alone, falls back to the toolchain's newest
+entry when the manifest changes, and only a `main` push saves it, once all
 build steps have succeeded and when no entry exists for that key yet, so a
 partial set is never stored under the immutable key. It is about 200 MB
 uncompressed (about 30 MB compressed), so it does not displace the project
@@ -457,9 +475,13 @@ Anti-patterns:
 - Keying on a content hash of the Hex source tree. The key changes
   on every commit, so the cache misses on every PR — buying
   nothing for what is otherwise the dominant build-time cost.
-- Omitting the toolchain and manifest from the restore prefix. That
-  downloads a large snapshot across a Lean or dependency upgrade even
-  though Lake must rebuild it.
+- Omitting the toolchain from the coarsest restore prefix. That
+  downloads a large snapshot across a Lean upgrade even though Lake must
+  rebuild all of it.
+- Making the manifest hash a hard boundary. One test-only pin bump then
+  rebuilds the whole graph.
+- Sharing a prefix between snapshots that cover different module sets.
+  Restore takes the newest match, which may be the smaller snapshot.
 - Saving on pull-request refs. Those snapshots consume quota but are
   not available to other pull requests.
 - Skipping the cache because "Lake should be fast." Lake from a

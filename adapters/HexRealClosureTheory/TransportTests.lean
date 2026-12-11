@@ -104,7 +104,7 @@ private def certificate : Hex.SignedRemainderChain (Hex.DensePoly Rat) :=
 
 example : read query.leadingCoeff = 0 ∧ query.leadingCoeff ≠ 0 := by decide +kernel
 private theorem accepted : Hex.SignedRemainderChain.check (fun a => sign (read a)) head query certificate = true := by
-  simp only [certificate, Hex.SignedRemainderChain.check, Hex.SignedRemainderChain.checkStep,
+  simp only [certificate, Hex.SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Hex.SignedRemainderChain.checkStep,
     Hex.SignedRemainderChain.subIsZero]
   simp only [head, second, last, quotient, coefficient]
   simp only [← Array.all_toList, Array.toList_range]

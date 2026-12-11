@@ -143,6 +143,7 @@ def signWitness (s : LiteralSample) (f : KPoly) : Option SignWitness := do
   let (q, r) := DensePoly.pseudoDivMod F s.m
   let scale : Int := if F.size < s.m.size then 1
     else s.m.leadingCoeff ^ (F.size - s.m.size + 1)
+  let (scale, q, r) := if scale < 0 then (-scale, -q, -r) else (scale, q, r)
   if r.isZero then
     return { scale, quotient := q, remainder := r, sign := 0, cert := s.count }
   let c ← IntTarskiCertificate.certify s.m r I
@@ -154,26 +155,5 @@ def modelCert (φ : Kernel.Body) (model : Array RAN) (budget : Budget := {}) :
   let sample ← exportSample model budget.exportDegree budget.exportFuel
   let signs ← (Kernel.atomPolys φ).mapM (signWitness sample)
   return { sample, signs }
-
-/-! # Decision with certificates -/
-
-/-- Solver outcome. A model is certified by `checkModel`; the refutation is
-the search's covering tree until the refutation certificate is exported. -/
-inductive Outcome (n : Nat) where
-  | sat (cert : ModelCert)
-  | unsat (cover : List (Tree n))
-  | unknown (reason : String)
-
-/-- Search, then export and self-check the model. -/
-def solve (φ : QF n) (budget : Budget := {}) : Outcome n :=
-  match search φ budget with
-  | .sat m =>
-    match modelCert φ.kernelBody m budget with
-    | some cert =>
-      if checkModel n φ.kernelBody cert then .sat cert
-      else .unknown "exported model rejected"
-    | none => .unknown "model export failed"
-  | .unsat c => .unsat c
-  | .unknown r => .unknown r
 
 end Hex.Coverings
