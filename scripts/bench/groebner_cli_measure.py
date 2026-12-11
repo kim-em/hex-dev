@@ -528,7 +528,8 @@ def main():
                                 if delayed_reduction[arm] is not None:
                                     assert payload["delayedReduction"] == (delayed_reduction[arm] == "true"), "requested delayed reduction was ignored"
                                 elif "delayedReduction" in payload:
-                                    assert payload["delayedReduction"] is False, "unexpected delayed reduction policy"
+                                    # The default policy depends on the driver's revision.
+                                    assert isinstance(payload["delayedReduction"], bool), "invalid delayed reduction policy"
                                 bases[arm] = canonical(payload["basis"])
                                 results[arm] = {
                                     k: v

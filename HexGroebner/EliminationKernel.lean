@@ -285,6 +285,17 @@ def sparseBinary (field : PrimeField) (limits : MatrixLimits) (columns reducers 
 def delayedEnabled (field : PrimeField) (limits : MatrixLimits) : Bool :=
   limits.delayedReduction && field.modulus > 2
 
+/-- Delayed accumulation saves one modular reduction per pivot product, but
+normalizes each column of every target's span and cannot skip zero runs like
+the immediate scan. F4 candidate matrices therefore use it only when known
+reducer rows are long (mean length at least 20) and the reducer block carries
+at least six entries per column. Both thresholds sit inside the flat region of
+the per-matrix crossover measured on the development systems; shorter or
+sparser frames keep immediate reduction. -/
+def prefersDelayed (columns : Nat) (reducers : Array SparseRow) : Bool :=
+  let entries := reducers.foldl (fun n r => n + r.size) 0
+  20 * reducers.size ≤ entries && 6 * columns ≤ entries
+
 /-- Additional accumulator bytes and flat borrowed-pivot metadata. -/
 def delayedBytes (field : PrimeField) (columns reducers targets : Nat) : Nat :=
   (8-field.width.bytes)*columns+40*min (reducers+targets) columns
