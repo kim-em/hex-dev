@@ -96,7 +96,10 @@ Concretely:
   `wait-all:` joins them and a fail-closed sentinel step fails the job
   unless both tails signalled success. The oracle tail sets
   `HEX_REQUIRE_ORACLES=1`, so a missing FLINT, PARI, or Conway Python package
-  is a hard failure rather than a successful `SKIP`.
+  is a hard failure rather than a successful `SKIP`. While bench verify,
+  which has a wallclock cap, is still running, the oracle tail uses one
+  oracle worker; when bench verify exits, for any reason, it widens to four
+  workers for the remaining tuples.
   **Bench verify runs on ubuntu**: per
   [SPEC/benchmarking.md §CI integration](benchmarking.md), `verify` is a
   smoke gate (does the bench module compile and run?), not a timing

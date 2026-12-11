@@ -598,6 +598,8 @@ jobs:
           BENCH_VERIFY_HARD_CAP_SECONDS: "600"
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
         run: |
+          # Whatever the outcome, tell the oracle pool it may use every CPU.
+          trap 'touch "$RUNNER_TEMP/bench.done"' EXIT
           bash scripts/ci/check_bench_verify_budget.sh \
             HexTruncatedSeries=hextruncatedseries_bench \
             HexGroebner=hexgroebner_bench HexArith=hexarith_bench HexPoly=hexpoly_bench \
@@ -679,10 +681,15 @@ jobs:
         background: true
         env:
           # Bench verify runs concurrently under a hard wallclock cap.
-          # Keep one oracle and one emitter worker: two concurrent emitters
-          # with two workers each can occupy all four runner CPUs themselves.
+          # While it runs, keep one oracle and one emitter worker: two
+          # concurrent emitters with two workers each can occupy all four
+          # runner CPUs themselves. Once bench verify has finished, the pool
+          # widens to four workers (two emitter threads per later tuple).
           HEX_ORACLE_JOBS: "1"
           HEX_EMIT_JOBS: "1"
+          HEX_ORACLE_WIDE_JOBS: "4"
+          HEX_EMIT_WIDE_JOBS: "2"
+          HEX_ORACLE_WIDEN_FILE: ${{ runner.temp }}/bench.done
           # Missing comparator packages are release failures, not green skips.
           HEX_REQUIRE_ORACLES: "1"
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
