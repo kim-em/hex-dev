@@ -92,8 +92,8 @@ leading-monomial ideal of the earlier nonzero members, the termination measure
 for F4 commits. Rounds that leave the basis unchanged need a separate
 queue-decrease argument.
 
-Deterministic F4 correctness and termination remain required by the same
-contract. Pure
+The executable refinement of `computeWith` to the reference F4 below remains
+required by the same contract. Pure
 `checkMember`, `checkBasis` and `checkNonmember` predicates have no operational
 allowance. Division and complete-basis verification provide separate bounded
 wrappers with cumulative nested-work reservations and sealed resumption.
@@ -123,3 +123,53 @@ omission; see the `Coverage` module docstring. `spoly_chain` is the monic
 specialization of `spoly_chain'`, and `lcm_lt` is the strict proper-divisor
 comparison. The executable producer invariant that discharges the coverage
 hypothesis for `PairQueue` remains outstanding.
+
+`Echelon`, `Preprocess`, `Interreduce` and `Reference` give the reference F4
+over `MvPolynomial σ K`, for a field `K` and a Mathlib `MonomialOrder σ`, with
+unbounded exponents and no budgets. Each round selects every pending pair,
+forms the two multiplied rows of each S-polynomial (`spair`), runs symbolic
+preprocessing in decreasing monomial order (`preprocess`), brings the rows to
+row-echelon form (`echelon`), and appends the echelon rows whose leading
+monomials are not leading monomials of the preprocessed rows (`fresh`). Pairs
+of new members are installed unless Buchberger's product or chain criterion
+discards them (`Keep`). `repBelow_of_mem` is the F4 reduction-to-zero
+argument: every member of the row span has a standard representation over the
+basis and the new rows. `step_wf` proves termination: a round with a new
+polynomial is an `Extends` step, and a round without one empties the queue.
+`groebner_of_inv` applies `groebner_of_cover` with the measure (pair LCM,
+larger index), and `interreduce_spec` minimizes and fully reduces the result.
+
+- `f4_spec`: `IsGroebnerBasis m {g | g ∈ f4 m F} (Ideal.span {f | f ∈ F}) ∧
+  IsReduced m {g | g ∈ f4 m F}`, for `[Finite σ]`.
+- `f4_eq`: `{g | g ∈ f4 m F}` equals every reduced Gröbner basis of the same
+  ideal (`reduced_unique`).
+
+The executable statement, `computeWith_refines`, is required but not yet
+stated in Lean. Fix a valid `context` with `n := context.variables` and prime
+`p`, let `m := toMonomialOrder (context.order.cmp n)`, and let
+`⟦r⟧ : MvPolynomial (Fin n) (ZMod p)` be the image of a raw polynomial under
+`toMvPoly` and the `HexMvPolyTheory` equivalence. For valid `generators`, with
+`F := generators.toList.map ⟦·⟧`:
+
+1. if `computeWith context limits generators randomState = .candidate c stats`,
+   then `{g | g ∈ c.polynomials.toList.map ⟦·⟧} = {g | g ∈ f4 m F}` and the
+   leading monomials of `c.polynomials` strictly decrease;
+2. there are allowances `L₀`, depending on `context`, `generators` and
+   `randomState`, such that every `limits` whose `Nat` fields dominate `L₀`
+   componentwise, with any `scheduling` and flags, gives `.candidate` or
+   `.representation` with a hard-cap error, never `.exhausted`, `.internal` or
+   `.invalid`.
+
+Part 1 does not follow from the reference rounds: degree and sugar batches,
+input echelonization and Gebauer–Möller retirement give different intermediate
+bases. It follows from a proof that the denoted candidate is a reduced Gröbner
+basis of `Ideal.span F`, using `repBelow_of_mem`, `groebner_of_cover` for the
+executable pair queue, and the executable finalization's minimization and
+full tail reduction, followed by `f4_eq`. Part 2 needs termination of the executable's own rounds
+(`extends_wf`) and bounds from that run, not from the reference run.
+
+`f4_spec` cannot be about `computeWith` itself, whose packed representation
+caps exponents at `2^32 − 1`: over `𝔽₇` in lex order with `x > y`,
+`{x − y^(2^31), x²}` has reduced basis `{x − y^(2^31), y^(2^32)}`, and
+`computeWith` returns `.representation .exponent` whenever the limits allow it
+to reach the product `y^(2^31) · (x − y^(2^31))`.
