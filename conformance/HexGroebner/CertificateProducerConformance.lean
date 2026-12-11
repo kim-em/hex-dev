@@ -18,3 +18,12 @@ private def certify (context : Context) (generators : Array RawPolynomial) : Boo
 
 #guard certify ⟨⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,2,.grevlex⟩
   #[#[⟨#[2,0],1⟩,⟨#[0,1],6⟩],#[⟨#[1,1],1⟩,⟨#[0,0],6⟩]]
+
+-- Elimination order on `(t,x,y)`: reductions below an LCM need not lower the degree.
+#guard certify ⟨⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,3,
+    .block [(.grevlex,1)] .grevlex⟩
+  #[#[⟨#[0,1,0],1⟩,⟨#[2,0,0],6⟩],#[⟨#[0,0,1],1⟩,⟨#[3,0,0],6⟩]]
+
+#guard certify ⟨⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,3,
+    .block [(.lex,1),(.grlex,1)] .grevlex⟩
+  #[#[⟨#[0,1,0],1⟩,⟨#[2,0,0],6⟩],#[⟨#[0,0,1],1⟩,⟨#[3,0,0],6⟩]]

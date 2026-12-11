@@ -25,18 +25,102 @@ private theorem degree_eq_sum {n : Nat} (m : Mono n) : Mono.degree m = m.toList.
   rw [← mapped, List.sum_eq_foldl_nat, List.foldl_map]
   rfl
 
+/-- Component list comparison is exactly the existing lawful monomial comparison. -/
+theorem baseCompare_eq {n : Nat} (order : Hex.Groebner.BaseOrder) (a b : Mono n) :
+    Hex.Groebner.Certificate.baseCompare order a.toList b.toList = order.cmp n a b := by
+  cases order with
+  | lex => simp [Hex.Groebner.Certificate.baseCompare, Hex.Groebner.BaseOrder.cmp,
+      Mono.lex, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
+  | grlex => simp [Hex.Groebner.Certificate.baseCompare, Hex.Groebner.BaseOrder.cmp,
+      Mono.grlex, Mono.lex, compareLex, degree_eq_sum, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
+  | grevlex =>
+    simp [Hex.Groebner.Certificate.baseCompare, Hex.Groebner.BaseOrder.cmp,
+      Mono.grevlex, Mono.revlex, compareLex, degree_eq_sum]
+
+/-- Dropping the first `start` exponents gives the remaining-variable block. -/
+theorem drop_toList {n : Nat} (start : Nat) (m : Mono n) :
+    m.toList.drop start = (Mono.restrict start (n - start) m).toList := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi hj
+    have hin : start + i < n := by simp at hi; omega
+    simp [Vector.getElem_toList, Mono.getElem_restrict _ _ _ _ (by simp at hj; exact hj), hin]
+
+/-- A clipped prefix of the remaining exponents is the clipped block. -/
+theorem take_drop_toList {n : Nat} (start size : Nat) (m : Mono n) :
+    (m.toList.drop start).take size =
+      (Mono.restrict start (min size (n - start)) m).toList := by
+  rw [drop_toList]
+  apply List.ext_getElem
+  · simp
+  · intro i hi hj
+    have hi' : i < min size (n - start) := by simpa using hj
+    have hin : start + i < n := by omega
+    simp [Vector.getElem_toList, Mono.getElem_restrict _ _ _ _ hi',
+      Mono.getElem_restrict _ _ _ _ (show i < n - start by omega), hin]
+
+/-- Blocks past the arity compare equal, leaving the lexicographic tie-break. -/
+private theorem blockCmp_of_le {n start : Nat} (h : n ≤ start)
+    (blocks : List (Hex.Groebner.BaseOrder × Nat)) (rest : Hex.Groebner.BaseOrder) (a b : Mono n) :
+    Hex.Groebner.TermOrder.blockCmp n start blocks rest a b = Mono.lex a b := by
+  have hblock (k : Nat) : Mono.restrict start k a = Mono.restrict start k b := by
+    apply Vector.ext
+    intro i hi
+    rw [Mono.getElem_restrict _ _ _ _ hi, Mono.getElem_restrict _ _ _ _ hi]
+    simp [show ¬ start + i < n by omega]
+  induction blocks generalizing start with
+  | nil =>
+    simp only [Hex.Groebner.TermOrder.blockCmp, compareLex, Mono.onBlock, hblock,
+      Std.ReflCmp.compare_self, Ordering.eq_then]
+  | cons block blocks ih =>
+    obtain ⟨order, size⟩ := block
+    simp only [Hex.Groebner.TermOrder.blockCmp, compareLex, Mono.onBlock, hblock,
+      Std.ReflCmp.compare_self, Ordering.eq_then]
+    exact ih (by omega) (fun k => by
+      apply Vector.ext
+      intro i hi
+      rw [Mono.getElem_restrict _ _ _ _ hi, Mono.getElem_restrict _ _ _ _ hi]
+      simp [show ¬ start + min size (n - start) + i < n by omega])
+
+private theorem blockCompare_eq {n : Nat} (start : Nat) (blocks : List (Hex.Groebner.BaseOrder × Nat))
+    (rest : Hex.Groebner.BaseOrder) (a b : Mono n) :
+    Hex.Groebner.Certificate.blockCompare a.toList b.toList blocks rest (n - start)
+        (a.toList.drop start) (b.toList.drop start) =
+      Hex.Groebner.TermOrder.blockCmp n start blocks rest a b := by
+  have hlex : Hex.MvPoly.Kernel.expCmp a.toList b.toList = Mono.lex a b := by
+    simp [Mono.lex, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
+  induction blocks generalizing start with
+  | nil =>
+    simp only [Hex.Groebner.Certificate.blockCompare, Hex.Groebner.TermOrder.blockCmp,
+      compareLex, Mono.onBlock, drop_toList, baseCompare_eq, hlex]
+  | cons block blocks ih =>
+    obtain ⟨order, size⟩ := block
+    by_cases h : n ≤ start
+    · simp only [Hex.Groebner.Certificate.blockCompare, show n - start = 0 by omega, ite_true, hlex]
+      exact (blockCmp_of_le h _ rest a b).symm
+    · have hk : min (min size (n - start)) (n - start) = min size (n - start) := by omega
+      have hm : n - start - min size (n - start) = n - (start + min size (n - start)) := by omega
+      have htake (m : Mono n) : (m.toList.drop start).take (min size (n - start)) =
+          (Mono.restrict start (min size (n - start)) m).toList := by
+        rw [take_drop_toList, hk]
+      have hdrop (m : Mono n) : (m.toList.drop start).drop (min size (n - start)) =
+          m.toList.drop (start + min size (n - start)) := by
+        rw [List.drop_drop, Nat.add_comm]
+      simp only [Hex.Groebner.Certificate.blockCompare, show ¬ n - start = 0 by omega, ite_false,
+        Hex.Groebner.TermOrder.blockCmp, compareLex, Mono.onBlock, htake, hdrop, hm,
+        baseCompare_eq, ih]
+
 /-- List comparison is exactly the existing lawful monomial comparison. -/
 theorem compare_eq {n : Nat} (order : Hex.Groebner.TermOrder)
     (a b : Mono n) :
     Hex.Groebner.Certificate.compare order a.toList b.toList = order.cmp n a b := by
   cases order with
-  | lex => simp [Hex.Groebner.Certificate.compare, Hex.Groebner.TermOrder.cmp,
-      Mono.lex, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
-  | grlex => simp [Hex.Groebner.Certificate.compare, Hex.Groebner.TermOrder.cmp,
-      Mono.grlex, Mono.lex, compareLex, degree_eq_sum, Hex.MvPoly.Kernel.expCmp_eq_compare, List.compare_eq_compareLex]
-  | grevlex =>
-    simp [Hex.Groebner.Certificate.compare, Hex.Groebner.TermOrder.cmp,
-      Mono.grevlex, Mono.revlex, compareLex, degree_eq_sum]
+  | lex => exact baseCompare_eq .lex a b
+  | grlex => exact baseCompare_eq .grlex a b
+  | grevlex => exact baseCompare_eq .grevlex a b
+  | block blocks rest _ =>
+    simpa only [Hex.Groebner.Certificate.compare, Hex.Groebner.TermOrder.cmp, List.drop_zero,
+      Vector.length_toList, Nat.sub_zero] using blockCompare_eq 0 blocks rest a b
 
 /-- Fixed-arity serialized exponents have the existing monomial comparison. -/
 theorem compare_mono {n : Nat} (order : Hex.Groebner.TermOrder) {a b : List Nat}

@@ -14,6 +14,15 @@ class DivisionOracleTests(unittest.TestCase):
     def test_ordinary_characteristic_two(self):
         check(self.value)
 
+    def test_block_order(self):
+        value = dict(p=7, variables=2, order="grevlex(1),grevlex",
+                     generators=[[[[1, 0], 1], [[0, 2], 6]]], dividend=[[[1, 1], 1]],
+                     quotients=[[[[0, 1], 1]]], remainder=[[[0, 3], 1]])
+        check(value)
+        value["order"] = "grevlex"
+        with self.assertRaises(ValueError):
+            check(value)
+
     def test_false_boolean_quotient(self):
         self.value["remainder"] = []
         with self.assertRaises(ValueError):

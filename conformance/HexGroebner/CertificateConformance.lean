@@ -99,10 +99,7 @@ def basis : Array Certificate.Polynomial := generators.push target
 def basisWitness : Certificate.Basis := {
   forward := ⟨witness.nodes, #[0, 1, 5]⟩
   backward := ⟨[.generator 0, .generator 1], #[0, 1]⟩
-  pairs := #[
-    #[#[[], [], []], #[[], [], [([0, 0], 6)]], #[[([1, 0], 1)], [], [([0, 1], 6)]]],
-    #[#[[], [], [([0, 0], 1)]], #[[], [], []], #[[([0, 0], 1)], [], []]],
-    #[#[[([1, 0], 6)], [], [([0, 1], 1)]], #[[([0, 0], 6)], [], []], #[[], [], []]]] }
+  pairs := [.reduce 0 1 [(2, [([0, 0], 6)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
 
 #guard checkBasis context generators basis basisWitness
 #guard !checkBasis { context with order := .lex } generators basis basisWitness
@@ -117,14 +114,60 @@ def basisWitness : Certificate.Basis := {
   forward := { basisWitness.forward with roots := #[0, 1, 99] } }
 #guard !checkBasis context generators basis { basisWitness with
   forward := ⟨[.generator 7], #[0, 0, 0]⟩ }
-#guard !checkBasis context generators basis { basisWitness with pairs := #[] }
+
+-- Malformed sparse S-pair witnesses. Missing pairs, out-of-range pair or
+-- quotient indices, noncanonical or wrong quotients and products reaching the
+-- pair LCM are all rejected; repeated and diagonal entries are harmless.
+#guard !checkBasis context generators basis { basisWitness with pairs := [] }
 #guard !checkBasis context generators basis { basisWitness with
-  pairs := basisWitness.pairs.push basisWitness.pairs[0]! }
+  pairs := basisWitness.pairs.take 1 }
+#guard checkBasis context generators basis { basisWitness with
+  pairs := basisWitness.pairs ++ basisWitness.pairs }
+#guard checkBasis context generators basis { basisWitness with
+  pairs := .reduce 1 1 [] :: basisWitness.pairs }
 #guard !checkBasis context generators basis { basisWitness with
-  pairs := basisWitness.pairs.set! 0 #[] }
+  pairs := .reduce 1 3 [] :: basisWitness.pairs }
 #guard !checkBasis context generators basis { basisWitness with
-  pairs := basisWitness.pairs.set! 0
-    ((basisWitness.pairs[0]!).set! 1 #[[([0, 1], 1)], [([1, 0], 6)], []]) }
+  pairs := [.reduce 0 1 [(3, [([0, 0], 6)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
+#guard !checkBasis context generators basis { basisWitness with
+  pairs := [.reduce 0 1 [(2, [([0, 0], 13)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
+#guard !checkBasis context generators basis { basisWitness with
+  pairs := [.reduce 0 1 [(2, [([0, 0], 5)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
+#guard !checkBasis context generators basis { basisWitness with
+  pairs := [.reduce 0 1 [(2, [([0, 0], 6), ([0, 0], 0)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
+-- `S(g₀, g₁) = y·g₀ - x·g₁` is exact, but both products reach the LCM x²y.
+#guard Certificate.checkQuotients 7 2 .grevlex basis (basis.map (Certificate.leading .grevlex))
+  [(0, [([0, 1], 1)]), (1, [([1, 0], 6)])] [2, 2] (Certificate.sPolynomial 7 .grevlex basis[0]! basis[1]!)
+#guard !Certificate.checkQuotients 7 2 .grevlex basis (basis.map (Certificate.leading .grevlex))
+  [(0, [([0, 1], 1)]), (1, [([1, 0], 6)])] [2, 1] (Certificate.sPolynomial 7 .grevlex basis[0]! basis[1]!)
+#guard !checkBasis context generators basis { basisWitness with
+  pairs := [.reduce 0 1 [(0, [([0, 1], 1)]), (1, [([1, 0], 6)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
+-- The chain middle must divide the pair LCM: lm g₀ = x² does not divide xy².
+#guard !checkBasis context generators basis { basisWitness with
+  pairs := [.reduce 0 1 [(2, [([0, 0], 6)])], .chain 1 2 0] }
+#guard !checkBasis context generators basis { basisWitness with
+  pairs := [.reduce 0 1 [(2, [([0, 0], 6)])], .chain 1 2 9] }
+
+-- Chain references must already be justified, so a chain cannot justify itself.
+def chained : Array Certificate.Polynomial := #[[([1, 0], 1)], [([0, 1], 1)], [([1, 1], 1)]]
+#guard Certificate.checkPairs 7 2 .grevlex chained [.reduce 1 2 [], .chain 0 2 1]
+#guard !Certificate.checkPairs 7 2 .grevlex chained [.chain 0 2 1, .reduce 1 2 []]
+#guard !Certificate.checkPairs 7 2 .grevlex chained [.chain 0 2 2, .reduce 1 2 []]
+#guard !Certificate.checkPairs 7 2 .grevlex chained [.reduce 1 2 []]
+#guard Certificate.checkPairs 7 2 .grevlex chained [.reduce 1 2 [], .reduce 0 2 []]
+-- Two chain entries citing each other form a cycle and are rejected.
+#guard !Certificate.checkPairs 7 2 .grevlex chained [.chain 0 2 1, .chain 1 2 0, .chain 0 2 1]
+-- A quotient row lists at most one entry per basis member.
+#guard Certificate.checkPairs 7 2 .grevlex chained [.reduce 1 2 [(0, []), (0, []), (0, [])], .chain 0 2 1]
+#guard !Certificate.checkPairs 7 2 .grevlex chained [.reduce 1 2 [(0, []), (0, []), (0, []), (0, [])], .chain 0 2 1]
+-- Coprimality and LCMs require exponent lists of equal length.
+#guard !Certificate.coprime [1] [0, 1]
+#guard !Certificate.coprime [0, 1] [1]
+#guard Certificate.coprime [1, 0] [0, 1]
+-- Nonmonic and zero basis members are rejected by the pair checker itself.
+#guard !Certificate.checkPairs 7 2 .grevlex #[[([1, 0], 2)]] []
+#guard !Certificate.checkPairs 7 2 .grevlex #[[]] []
+#guard Certificate.checkPairs 7 2 .grevlex #[[([1, 0], 1)], [([0, 1], 1)]] []
 
 #guard !Certificate.checkShape .grevlex (basis.reverse)
 #guard !Certificate.checkShape .grevlex (basis.push [])
@@ -139,24 +182,19 @@ def nonreduced : Array Certificate.Polynomial := basis.set! 0
 def nonreducedWitness : Certificate.Basis := {
   forward := ⟨witness.nodes ++ [.add 0 1], #[6, 1, 5]⟩
   backward := ⟨[.generator 0, .generator 1, .scale 6 1, .add 0 2], #[3, 1]⟩
-  pairs := #[
-    #[#[[], [], []], #[[], [([0, 1], 1)], [([0, 0], 6)]],
-      #[[([1, 0], 1)], target, [([0, 1], 6)]]],
-    #[#[[], [([0, 1], 6)], [([0, 0], 1)]], #[[], [], []],
-      #[[([0, 0], 1)], [([0, 0], 6)], []]],
-    #[#[[([1, 0], 6)], [([1, 0], 1), ([0, 2], 6)], [([0, 1], 1)]],
-      #[[([0, 0], 6)], [([0, 0], 1)], []], #[[], [], []]]] }
+  pairs := [.reduce 0 1 [(1, [([0, 1], 1)]), (2, [([0, 0], 6)])],
+    .reduce 1 2 [(0, [([0, 0], 1)]), (1, [([0, 0], 6)])]] }
 
 #guard Certificate.checkContainment 7 2 generators nonreduced nonreducedWitness.forward
 #guard Certificate.checkContainment 7 2 nonreduced generators nonreducedWitness.backward
 #guard Certificate.checkPairs 7 2 .grevlex nonreduced nonreducedWitness.pairs
 #guard !checkBasis context generators nonreduced nonreducedWitness
-#guard checkBasis context #[] #[] ⟨⟨[], #[]⟩, ⟨[], #[]⟩, #[]⟩
-#guard checkBasis context #[[]] #[] ⟨⟨[], #[]⟩, ⟨[.zero], #[0]⟩, #[]⟩
+#guard checkBasis context #[] #[] ⟨⟨[], #[]⟩, ⟨[], #[]⟩, []⟩
+#guard checkBasis context #[[]] #[] ⟨⟨[], #[]⟩, ⟨[.zero], #[0]⟩, []⟩
 #guard checkBasis context #[[([0, 0], 3)]] #[[([0, 0], 1)]] {
   forward := ⟨[.generator 0, .scale 5 0], #[1]⟩
   backward := ⟨[.generator 0, .scale 3 0], #[1]⟩
-  pairs := #[#[#[[]]]] }
+  pairs := [] }
 
 -- Ordinary F₂[x] retains x²+x as a nonzero generator, with no field equations.
 #guard checkBasis
@@ -164,6 +202,6 @@ def nonreducedWitness : Certificate.Basis := {
   #[[([2], 1), ([1], 1)]] #[[([2], 1), ([1], 1)]] {
     forward := ⟨[.generator 0], #[0]⟩
     backward := ⟨[.generator 0], #[0]⟩
-    pairs := #[#[#[[]]]] }
+    pairs := [] }
 
 end Hex.Groebner.CertificateConformance

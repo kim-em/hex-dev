@@ -106,6 +106,10 @@ structure Budget where
   samplesPerLevel : Nat := 200
   /-- Maximum total degree of a projection factor. -/
   degree : Nat := 48
+  /-- Maximum product of coordinate degrees accepted by model export. -/
+  exportDegree : Nat := 64
+  /-- Maximum isolation refinements during model export. -/
+  exportFuel : Nat := 12
   deriving Inhabited, Repr
 
 /-- Search outcome: an exact model, a covering tree of the first coordinate,

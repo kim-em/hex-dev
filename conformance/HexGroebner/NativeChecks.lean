@@ -24,6 +24,8 @@ import HexGroebner.ProductBatchConformance
 import HexGroebner.ProductConformance
 import HexGroebner.ReducerCacheConformance
 import HexGroebner.F4Conformance
+import HexGroebner.CombinationConformance
+import HexGroebner.InstallConformance
 
 namespace Hex.Groebner.NativeChecks
 
@@ -88,6 +90,9 @@ def run : IO Unit := do
     throw (IO.userError "compiled packed-chain search mismatch")
   if !(TrieConformance.runtimeChecks seed && TrieConformance.boundaryChecks && TrieConformance.largeChecks && TrieConformance.cacheChecks seed && TrieConformance.policyChecks) then
     throw (IO.userError "validated trie lookup mismatch")
+  if !(InstallConformance.runtimeChecks seed && InstallConformance.boundaryChecks &&
+      InstallConformance.f4Checks) then
+    throw (IO.userError "Gebauer-Moller installation plan mismatch")
   if !ScanConformance.zeroBoundaryChecks seed then
     throw (IO.userError "compiled zero-scan reservation boundary mismatch")
   if !ScanConformance.runtimeZeroChecks seed then
@@ -105,6 +110,8 @@ def run : IO Unit := do
     throw (IO.userError "compiled monomial-product batch mismatch")
   if !ProductConformance.runtimeChecks seed then
     throw (IO.userError "compiled current-arena product conformance mismatch")
+  if !CombinationConformance.runtimeChecks seed then
+    throw (IO.userError "compiled quotient-identity accumulator mismatch")
   if !ByteConformance.runtimeChecks then
     throw (IO.userError "compiled bounded-byte conformance mismatch")
   if !PackedWordConformance.runtimeChecks then

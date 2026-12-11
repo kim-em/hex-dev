@@ -146,7 +146,7 @@ private theorem nonMainDegree_le_parts (i : Fin (n + 1))
     intro j _
     exact (hcoord j).2
 
-private theorem symMod_zero (m : Nat) : Hex.Modular.symMod 0 m = 0 := by
+theorem symMod_zero (m : Nat) : Hex.Modular.symMod 0 m = 0 := by
   unfold Hex.Modular.symMod
   split <;> simp_all
 
