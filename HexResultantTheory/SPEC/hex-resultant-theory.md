@@ -1,4 +1,4 @@
-# hex-resultant-theory (depends on hex-resultant + hex-poly-theory + Mathlib)
+# hex-resultant-theory (depends on hex-resultant + hex-poly-theory + Mathlib + Tau Ceti)
 
 Theory companion for `hex-resultant`. It proves both the chain-level facts used
 for early number-field soundness and the full agreement of the executable
@@ -101,6 +101,17 @@ theorem coeffMinor_zero_eq_resultant [CommRing R] [DecidableEq R]
       Polynomial.resultant (HexPolyTheory.toPolynomial f)
         (HexPolyTheory.toPolynomial g)
         (m := formalDegree f) (n := formalDegree g)
+
+/-- At every index `j ≤ min m n`, with bounds dominating the dense sizes,
+    the coefficient minor is Tau Ceti's fixed-bound principal subresultant
+    coefficient, with no sign: the two matrices agree after reversing both
+    rows and columns. -/
+theorem coeffMinorAt_eq_psc [CommRing R] [DecidableEq R]
+    (m n j : Nat) (f g : DensePoly R) (hf : f.size ≤ m + 1)
+    (hg : g.size ≤ n + 1) (hj : j ≤ min m n) :
+    coeffMinorAt m n j j f g =
+      Polynomial.psc (HexPolyTheory.toPolynomial f)
+        (HexPolyTheory.toPolynomial g) m n j
 
 end Subresultant
 
@@ -312,7 +323,7 @@ HexResultantTheory/
   Basic.lean           : public theorem statements
   PseudoDivMod.lean    : reconstruction and one-step resultant transport
   Chain.lean           : common-root consequences of full agreement
-  Sylvester.lean       : subresultant minors and full agreement
+  Sylvester.lean       : subresultant minors as Tau Ceti `psc`; full agreement
   Specialize.lean      : bivariate specialization and norm corollaries
   Roots.lean           : root-product formula
   Discriminant.lean    : discriminant agreement and squarefree corollaries

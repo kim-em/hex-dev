@@ -9,8 +9,9 @@ Theory companion for
 that the executable subresultant algorithm computes `Polynomial.resultant`,
 together with the chain-level and specialization facts consumed by the
 number-field libraries. It depends on `hex-resultant`,
-[`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory), and
-Mathlib.
+[`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory),
+Mathlib, and [Tau Ceti](https://github.com/TauCetiProject/TauCeti) (for its
+principal subresultant coefficients `Polynomial.psc`).
 
 # Quickstart
 
