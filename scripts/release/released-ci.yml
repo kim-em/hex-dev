@@ -2986,6 +2986,24 @@ extra_workflows:
             - uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
               with:
                 tool-cache: false
+            # The runner has 16 GB of RAM and no swap. On the ubuntu-26.04 image the doc
+            # build fails as soon as the per-module `docInfo` wave starts: Lake's spawns of
+            # `git` for the `srcUri.github` facets return ENOMEM ("resource exhausted
+            # (error code: 12, not enough memory)"). The same toolchain, doc-gen4 revision
+            # and module count rendered on ubuntu-24.04. Swap raises both the memory the
+            # build can use and the kernel's commit limit that refuses those spawns. The
+            # sampler records the memory high-water mark, which the job prints at the end.
+            - name: Add swap and sample memory use
+              run: |
+                sudo fallocate -l 16G /swapfile
+                sudo chmod 600 /swapfile
+                sudo mkswap /swapfile
+                sudo swapon /swapfile
+                sysctl vm.overcommit_memory vm.overcommit_ratio
+                free -h
+                nohup sh -c 'while :; do free -m | awk -v t="$(date -u +%H:%M:%S)" \
+                  "/^Mem:/ {m=\$3} /^Swap:/ {print t, m, \$3}"; sleep 15; done' \
+                  > "$RUNNER_TEMP/memory.log" 2>&1 &
             - uses: actions/checkout@v4
               with:
                 fetch-depth: 0 # doc-gen4 source links need full history
@@ -3045,3 +3063,9 @@ extra_workflows:
               with:
                 path: docbuild/.lake/build
                 key: docs-deps-${{ runner.os }}-${{ steps.deps.outputs.key }}-${{ github.run_id }}
+            - name: Report peak memory use
+              if: always()
+              run: |
+                awk '{ if ($2 + $3 > peak) { peak = $2 + $3; at = $0 } }
+                  END { print "peak RAM+swap used (MiB), as time RAM swap:", at }' \
+                  "$RUNNER_TEMP/memory.log"
