@@ -39,8 +39,9 @@ charged before the sort. Independent normal forms retain their input order;
 traced production moves each target's derivation root with its polynomial.
 Known reducer pivots retain their contracts with either scheduling strategy.
 `Limits.threads` (default 1) parallelizes untraced delayed prime-field and
-sparse F2 matrix frames: helper threads reduce each target by the known
-reducers alone, and the calling thread finishes the targets in input order
+sparse F2 matrix frames: helper threads reduce targets by the known
+reducers alone (prime fields in the sixteen-target jobs described below),
+and the calling thread finishes the targets in input order
 against earlier target pivots. Since a row reduced to zero at every pivot
 column is unique, rows, decline decisions and every counter are identical for
 every thread count; a parallel failure restarts that target sequentially. The
@@ -324,7 +325,7 @@ This option does not establish a full-system speedup or the performance mileston
 matrices over primes `3 ≤ p < 2^31` whose known reducers have mean row length
 at least 20 and at least six entries per column (`Elimination.prefersDelayed`).
 Shorter or sparser reducer blocks keep immediate reduction, which is faster
-there. The policy defaults to `true` for candidate production; traced and
+there, with grouped known-pivot reduction as without it. The policy defaults to `true` for candidate production; traced and
 certificate-producing matrices keep immediate reduction. The deterministic
 driver accepts `--delayed-reduction true|false` and records the requested
 policy. The [default-policy measurements](../reports/bench-results/hexgroebner-delayed-default.md)
@@ -354,6 +355,26 @@ repeat a bounded prefix of physical work without changing logical counters.
 Cancellation is observed between calls. Other fields retain their existing route.
 Measured kernels, full-system cases, source bindings and raw samples are described
 in [the prime-field elimination report](../reports/bench-results/hexgroebner-prime.md).
+
+Delayed frames with at least 32 nonempty targets first reduce the targets by the
+known reducers in jobs of sixteen consecutive targets, following msolve's
+`reduce_dense_rows_by_known_pivots` (`HexGroebner/ffi/matrix_group.h`). A job
+keeps its targets in one interleaved UInt32 accumulator of canonical residues;
+each known pivot whose column is nonzero in some lane updates all sixteen lanes
+with one AVX-512F (or two AVX2, or scalar) Shoup multiply-subtract per entry,
+without gathers or scatters. The calling thread then moves each remainder into
+the UInt64 accumulator and finishes it against earlier target pivots with the
+delayed scan. Target pivots vanish at every known leading column, so the applied
+pivots, rows and every counter equal the sequential frame's. Jobs lease their
+work from the allowance remaining when grouping starts and reserve each pivot
+application before performing it; a lease exhaustion or any later failure
+releases the grouped payload and restarts the current target sequentially with
+its earlier counters. The payload, `(columns+8)+44*knownReducers+ring*(65*columns+8)`
+bytes with `ring = 1`, or `min(2*threads,jobs)` with helpers, is reserved against the
+packed-byte allowance while grouping; frames where it does not fit with helpers
+try one job buffer and otherwise run sequentially, so the portable body is
+unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
+retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
 in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic

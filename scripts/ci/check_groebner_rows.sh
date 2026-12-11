@@ -66,12 +66,14 @@ fi
 # Multithreaded matrix frames against the sequential frame, linked to the Lean
 # runtime. HEX_GROEBNER_TSAN=1 adds a ThreadSanitizer build.
 lean_prefix="$(lean --print-prefix)"
-parallel_variants=(native scalar)
+parallel_variants=(native avx2 scalar)
 if [ "${HEX_GROEBNER_TSAN:-0}" = 1 ]; then parallel_variants+=(tsan); fi
 for variant in "${parallel_variants[@]}"; do
   parallel_flags=(-O2 -std=c11 -Wall -Wextra -Werror -I"$lean_prefix/include")
   if [ "$variant" = scalar ]; then
     parallel_flags+=(-DHEX_GROEBNER_NO_AVX2)
+  elif [ "$variant" = avx2 ]; then
+    parallel_flags+=(-DHEX_GROEBNER_NO_AVX512)
   fi
   if [ "$variant" = tsan ]; then
     parallel_flags+=(-fsanitize=thread -fno-omit-frame-pointer)

@@ -144,10 +144,12 @@ target hexgroebnerEliminationO pkg : FilePath := do
   let simd ← inputTextFile (directory / "matrix_simd.h")
   let delayed ← inputTextFile (directory / "matrix_delayed.h")
   let parallel ← inputTextFile (directory / "matrix_parallel.h")
+  let group ← inputTextFile (directory / "matrix_group.h")
   let inputs := (source.zipWith (fun source _ => source) header).zipWith
     (fun source _ => source) simd
   let inputs := inputs.zipWith (fun source _ => source) delayed
   let inputs := inputs.zipWith (fun source _ => source) parallel
+  let inputs := inputs.zipWith (fun source _ => source) group
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "matrix_eliminate.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
