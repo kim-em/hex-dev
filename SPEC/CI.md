@@ -475,12 +475,35 @@ drift.
 
 ## Runners
 
-GitHub-hosted runners only at this stage: `ubuntu-latest`,
-`macos-latest`. Self-hosted runners would solve the concurrency
-problem but introduce maintenance burden, secrets management, and a
-trust boundary that this project hasn't decided on. If the
-single-job budget plus the cache discipline isn't enough, revisit
-self-hosted runners explicitly rather than drifting toward them.
+`ci.yml` runs on GitHub-hosted runners (`ubuntu-latest`, plus the macOS
+job) by default. When the hosted concurrency cap leaves pull requests
+queued, temporary self-hosted **burst runners** may take this
+repository's own pull requests. They change where the single `build`
+job runs, not the job-count budget: each pull request still holds one
+runner.
+
+- **Routing.** The `runs-on` expression sends a pull request to the
+  `hex-burst` label only while the repository variable
+  `HEX_BURST_RUNNER` is `1`, and only when its head branch is in this
+  repository and its author is `kim-em`. Pushes to `main`, Pages and
+  release workflows, and every fork pull request stay on GitHub-hosted
+  runners. Set the variable to `0` before tearing the runners down.
+- **Trust boundary.** The routing expression lives in the workflow file,
+  which a pull request can edit, so it is not the boundary. Each runner
+  host runs `scripts/ci/burst-runner/guard.sh` as a root-owned
+  job-started hook, which fails any job that is not a `kim-em`
+  push, dispatch or same-repository pull request before a workflow step
+  runs. Fork pull request workflows also require maintainer approval for
+  all outside collaborators (repository Actions setting).
+- **Hosts.** One runner per disposable EC2 instance in an isolated
+  account: Ubuntu 24.04, no inbound security-group rules, no key pair, no
+  instance profile, IMDSv2 only, registered with only the `hex-burst`
+  label. `scripts/ci/burst-runner/launch.sh` starts them and
+  `teardown.sh` terminates them and removes their registrations. The
+  runner user has passwordless `sudo`, matching the hosted image the
+  workflow assumes.
+- **Caches.** Burst runners use the same `actions/cache` keys (Linux,
+  x64) and the mandatory Mathlib cache as hosted runners.
 
 ## How to add new CI work
 
