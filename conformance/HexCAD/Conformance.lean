@@ -14,12 +14,14 @@ answer in quantifier-free real arithmetic.
 Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
 Covered operations:
 - Projection: `Projection.build`, plain and augmented.
-- Lifting and folds: `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
+- Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
 - Solution formulas: `solution`, `Term.admits`.
 - Entry points: `qe`, `truthValue`, in partial and full mode.
 Covered properties:
 - Cell counts of the full decompositions of the circle, a line and `x y`,
   derived by hand from their stacks.
+- Stack boundaries over irrational prefixes agree with root isolation over
+  the specialized algebraic coefficients.
 - Sector samples lie strictly between consecutive roots.
 - Each committed elimination agrees with its hand-derived answer at rational
   points on both sides of and at every boundary.
@@ -66,6 +68,41 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
 #guard let es := stackRoots #[] ([X 0 * X 0 - K 2, X 0] : List (RealFormula.Poly 1))
   es.size == 3 && (List.range 3).all fun i => decide (cellSample es (2 * i) < es[i]!) &&
     (i == 0 || decide (es[i - 1]! < cellSample es (2 * i)))
+
+/-! # Lifting over irrational prefixes
+
+`rootsOver` filters the real roots of an integer eliminant; the reference is
+root isolation over the specialized algebraic coefficients. -/
+
+private def sqrt2 : Coverings.RAN := (stackRoots #[] ([X 0 * X 0 - K 2] : List (RealFormula.Poly 1)))[1]!
+private def sqrt3 : Coverings.RAN :=
+  (stackRoots #[sqrt2] ([X 1 * X 1 - K 3] : List (RealFormula.Poly 2)))[1]!
+
+/-- `rootsOver` agrees with root isolation over the specialization. -/
+private def liftAgrees {N : Nat} (s : Array Coverings.RAN) (p : RealFormula.Poly N) : Bool :=
+  Coverings.rootsOver s p == Coverings.realRoots (Coverings.specialize s p)
+
+-- `y = √2`, `y² = √2` (roots `±2^(1/4)`), `y² = 2` (roots `±√2`, sharing the
+-- prefix's field) and `√2 y = 1`.
+#guard liftAgrees #[sqrt2] (X 1 - X 0 : RealFormula.Poly 2)
+#guard liftAgrees #[sqrt2] (X 1 * X 1 - X 0 : RealFormula.Poly 2)
+#guard liftAgrees #[sqrt2] (X 1 * X 1 - K 2 : RealFormula.Poly 2)
+#guard (Coverings.rootsOver #[sqrt2] (X 1 * X 1 - K 2 : RealFormula.Poly 2)).size == 2
+#guard liftAgrees #[sqrt2] (X 0 * X 1 - K 1 : RealFormula.Poly 2)
+-- `y² + √2 y + 1` has no real root.
+#guard liftAgrees #[sqrt2] (X 1 * X 1 + X 0 * X 1 + K 1 : RealFormula.Poly 2)
+-- The eliminant of `y² - √2 y - 1` also has the two real roots of the
+-- conjugate `y² + √2 y - 1`, which the filter drops.
+#guard liftAgrees #[sqrt2] (X 1 * X 1 - X 0 * X 1 - K 1 : RealFormula.Poly 2)
+-- Two irrational coordinates: `z = √2 √3` and `z² = √2 + √3`.
+#guard liftAgrees #[sqrt2, sqrt3] (X 2 - X 0 * X 1 : RealFormula.Poly 3)
+#guard liftAgrees #[sqrt2, sqrt3] (X 2 * X 2 - X 0 - X 1 : RealFormula.Poly 3)
+
+-- A conjugate prefix can make the eliminant vanish: `(u - v) y + u² - 2`
+-- over `(√2, -√2)` has the single root `0`, but over `(√2, √2)` it is zero.
+#guard let s := #[sqrt2, -sqrt2]
+  let p : RealFormula.Poly 3 := (X 0 - X 1) * X 2 + X 0 * X 0 - K 2
+  liftAgrees s p && Coverings.rootsOver s p == #[0]
 
 private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
   match decompose ps with | .ok D => some D.samples.size | .error _ => none

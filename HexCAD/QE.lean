@@ -59,7 +59,7 @@ def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
 point `#[]`, at which the matrix is evaluated directly. -/
 def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Stats) :=
   if N = 0 then .ok (#[], holdsAt #[] P.matrix, {}) else
-  match (liftStack P (N + 1) #[]).run {} with
+  match (liftStack P (N + 1) #[] #[]).run {} with
   | (.ok (ts, b), st) => .ok (ts, b, st)
   | (.error e, _) => .error e
 
@@ -72,12 +72,13 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
     let some proj := Projection.build matrix.polys augment
       | throw "projection failed: inexact division"
     let P : Problem N :=
-      { free := n, quantifiers := qs, matrix := matrix, prepared := prepare matrix
+      { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
+        prepared := Thunk.mk fun _ => prepare matrix
         projection := proj, mode := opts.mode, budget := opts.budget }
     let (root, truth, st) ← runLift P
     let cells := freeCells n root truth
     let factors := (proj.below n).toArray
-    let rows := cells.map fun c => (factors.map (Sample.sign c.sample), c.truth)
+    let rows := cells.map fun c => (c.signature, c.truth)
     match solution (factors.map (lower n)) rows with
     | none => return none
     | some ψ =>
@@ -117,7 +118,7 @@ structure Decomposition (N : Nat) where
 def decomposeWith {N : Nat} (proj : Projection N) (budget : Budget := {}) :
     Except String (Decomposition N) := do
   let P : Problem N :=
-    { free := N, quantifiers := #[], matrix := .tt, prepared := .tt
+    { free := N, quantifiers := #[], matrix := .tt, factored := some .tt, prepared := .pure .tt
       projection := proj, mode := .full, budget := budget }
   let (cells, _, stats) ← runLift P
   return { projection := proj, cells, stats }

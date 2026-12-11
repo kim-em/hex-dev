@@ -44,12 +44,23 @@ levels. Output is a `QF n`.
   sorted; cell `2i` is the sector below root `i`, cell `2i + 1` the section
   at it. Sectors are sampled at the simplest rational in the gap
   (`ratBetween`), sections at the canonical `RealAlgebraicNumber` root. The
-  base phase is the stack over the empty prefix.
-- **Truth and folds.** A full sample evaluates the matrix exactly
+  base phase is the stack over the empty prefix. Roots over an irrational
+  prefix come from `HexCoverings.rootsOver`: real roots of the integer
+  eliminant, kept when interval evaluation does not exclude zero and an exact
+  test confirms it.
+- **Factor signs.** Each cell records the signs of its level's factors at its
+  sample. A factor vanishes there exactly when it is nullified over the
+  prefix or the cell is a section at one of its roots, both known from the
+  stack construction; every other sign is nonzero and found by interval
+  evaluation at doubling precision, with exact evaluation as fallback.
+- **Truth and folds.** When every atom polynomial is a nonzero constant times
+  a product of powers of projection factors (the usual case, since the
+  factors of the atoms are projection factors), atom signs are products of
+  recorded factor signs; otherwise a full sample evaluates the matrix exactly
   (`holdsAt`). A cell of a bound coordinate is true when some (`∃`) or every
   (`∀`) cell of its stack is true. In partial mode (Collins and Hong 1991),
   the default, a bound-level cell whose matrix value is already fixed by the
-  atoms of level at most its own (`evalK`) is not lifted, and a stack fold
+  atoms of level at most its own is not lifted, and a stack fold
   stops at the first deciding cell. Free levels are always lifted to full
   stacks. `Mode.full` lifts everything.
 - **Solution formula** (`solution`). Each free cell has a signature: the

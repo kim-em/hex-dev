@@ -30,7 +30,9 @@ def y : RealFormula.Poly 2 := MvPoly.X 1
   (Collins' operator). The augmented variant closes the free levels under
   derivatives.
 - `liftStack` builds the stacks over the base phase and each sample, sampling
-  sectors at simplest rationals and sections at canonical roots, and folds
+  sectors at simplest rationals and sections at canonical roots, records
+  the factor signs of each cell (zeros from the stack, other signs by
+  interval evaluation), reads atom signs off them, and folds
   `∃`/`∀` over the bound levels. Partial mode (the default) skips cells
   whose truth value is already fixed and stops a fold once decided.
 - `solution` describes the true free cells by sign conditions on the

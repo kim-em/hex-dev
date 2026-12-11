@@ -22,6 +22,13 @@ root) and cell `2i + 1` is the section at `eᵢ`. Sectors are sampled at the
 simplest rational in the gap, sections at the root itself. The base phase is
 the stack over the empty prefix.
 
+Each cell records the signs of its level's factors at its sample. A factor
+vanishes there exactly when it is nullified over the prefix or the cell is a
+section at one of its roots, which the stack construction already knows;
+every other sign is nonzero and found by interval evaluation at increasing
+precision. Atoms are read as signed products of factors, so truth values need
+no exact arithmetic at the samples.
+
 Truth values are folded from the full samples upwards: a cell of a bound
 coordinate is true when some (`∃`) or every (`∀`) cell of its stack is. In
 *partial* mode (Collins and Hong 1991) a cell whose truth value is already
@@ -37,38 +44,173 @@ open Hex Hex.RealFormula Hex.Coverings
 
 variable {N : Nat}
 
+/-! # Signs of projection factors -/
+
+/-- Product of rational intervals. -/
+def imul (a b : Rat × Rat) : Rat × Rat :=
+  let ps := [a.1 * b.1, a.1 * b.2, a.2 * b.1, a.2 * b.2]
+  (ps.foldl min (a.1 * b.1), ps.foldl max (a.1 * b.1))
+
+/-- Rational enclosure of a polynomial from enclosures of the coordinates. -/
+def polyBox (bs : Array (Rat × Rat)) (p : Poly N) : Rat × Rat :=
+  p.termsList.foldl (fun acc (m, c) =>
+    let mb := (List.range bs.size).foldl (fun b i =>
+      (List.range (m.toArray.getD i 0)).foldl (fun b _ => imul b bs[i]!) b)
+      ((c : Rat), (c : Rat))
+    (acc.1 + mb.1, acc.2 + mb.2)) (0, 0)
+
+/-- Sign of a polynomial of level at most `t.size` that does not vanish at
+`t`: interval evaluation at doubling precision, then exact evaluation. -/
+def nonzeroSign (t : Array RAN) (p : Poly N) : Int :=
+  go 10 32
+where
+  go : Nat → Int → Int
+    | 0, _ => Sample.sign t p
+    | fuel + 1, prec =>
+      let (lo, hi) := polyBox (t.map (ratBounds · prec)) p
+      if decide (0 < lo) then 1 else if decide (hi < 0) then -1 else go fuel (2 * prec)
+
+/-- The stack of the level-`k` factors over a prefix of length `k`: the
+sorted distinct roots and, for each factor, the indices of its roots, or
+`none` if it is nullified over the prefix. -/
+structure Stack where
+  roots : Array RAN
+  zeros : Array (Option (Array Nat))
+
+/-- Build the stack of `ps` over `s`. -/
+def stackOf (s : Array RAN) (ps : Array (Poly N)) : Stack :=
+  let per : Array (Option (Array RAN)) := ps.map fun p =>
+    let cs := specialize s p
+    if cs.all (· == 0) then none else some (rootsOver.rootsWith s p cs)
+  let all := per.foldl (fun acc o => acc ++ o.getD #[]) #[]
+  let sorted := all.toList.mergeSort fun a b => decide (a ≤ b)
+  let es := sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
+  ⟨es, per.map (·.map (·.map (indexIn es)))⟩
+where
+  /-- Index of `r` in the sorted array `es`, by binary search. -/
+  indexIn (es : Array RAN) (r : RAN) : Nat := Id.run do
+    let mut lo := 0
+    let mut hi := es.size
+    for _ in [0:es.size.log2 + 2] do
+      if lo + 1 ≥ hi then break
+      let mid := (lo + hi) / 2
+      if decide (r < es[mid]!) then hi := mid else lo := mid
+    return lo
+
+/-- Signs of the stack's factors at the sample `t` of cell `i`. -/
+def Stack.signs (st : Stack) (ps : Array (Poly N)) (i : Nat) (t : Array RAN) : Array Int :=
+  ps.mapIdx fun j p => match st.zeros[j]! with
+    | none => 0
+    | some zs => if i % 2 = 1 && zs.contains (i / 2) then 0 else nonzeroSign t p
+
 /-- Sorted distinct real roots of the level-`k` factors over a prefix of
 length `k`. -/
 def stackRoots (s : Array RAN) (ps : List (Poly N)) : Array RAN :=
-  let all := ps.foldl (fun acc p => acc ++ rootsOver s p) #[]
-  let sorted := all.toList.mergeSort fun a b => decide (a ≤ b)
-  sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
+  (stackOf s ps.toArray).roots
 
 /-- Sample of cell `i` of the stack cut at the sorted roots `es`. -/
 def cellSample (es : Array RAN) (i : Nat) : RAN :=
   if i % 2 = 1 then es[i / 2]!
   else ratBetween (if i = 0 then none else es[i / 2 - 1]?) es[i / 2]?
 
+/-! # Atoms as products of projection factors -/
+
+/-- An atom whose polynomial is `c · ∏ f^e` over projection factors `f`,
+each given by its level `l` and index `j` there. -/
+structure AtomInfo where
+  cmp : Cmp
+  /-- Sign of the constant `c`. -/
+  unit : Int
+  /-- `(l, j, e)`. -/
+  factors : Array (Nat × Nat × Nat)
+  /-- Number of leading coordinates the atom depends on. -/
+  level : Nat
+
+/-- The matrix with atoms read through the factor table. -/
+inductive Matrix where
+  | atom (a : AtomInfo)
+  | tt | ff
+  | not (p : Matrix)
+  | and (p q : Matrix)
+  | or (p q : Matrix)
+
+/-- Express an atom over the factor table, or `none` if its factorization
+is not a constant times a product of table entries. -/
+def AtomInfo.ofAtom? (P : Projection N) (a : Atom N) : Option AtomInfo := do
+  if a.p = 0 then return ⟨a.cmp, 0, #[], 0⟩
+  let mut q := a.p
+  let mut fs : Array (Nat × Nat × Nat) := #[]
+  let mut level := 0
+  for f in Poly.factors a.p do
+    let l := Poly.level f - 1
+    let j ← (P.level l).findIdx? (· == f)
+    let mut e := 0
+    for _ in [0:a.p.totalDegree] do
+      match MvPoly.divExact? q f with
+      | some q' => q := q'; e := e + 1
+      | none => break
+    if e = 0 then none
+    fs := fs.push (l, j, e)
+    level := max level (l + 1)
+  let c ← constValue? q
+  if c = 0 then none
+  return ⟨a.cmp, if c < 0 then -1 else 1, fs, level⟩
+
+/-- Read every atom through the factor table, or `none`. -/
+def Matrix.ofQF? (P : Projection N) : QF N → Option Matrix
+  | .atom a => return .atom (← AtomInfo.ofAtom? P a)
+  | .tt => some .tt | .ff => some .ff
+  | .not p => return .not (← ofQF? P p)
+  | .and p q => return .and (← ofQF? P p) (← ofQF? P q)
+  | .or p q => return .or (← ofQF? P p) (← ofQF? P q)
+
+/-- Sign of an atom from the factor signs of the levels below `rows.size`,
+or `none` if it depends on a later coordinate. -/
+def AtomInfo.sign? (a : AtomInfo) (rows : Array (Array Int)) : Option Int :=
+  if a.level > rows.size then none
+  else some (a.factors.foldl (fun acc (l, j, e) => acc * rows[l]![j]! ^ e) a.unit)
+
+/-- Three-valued truth from the factor signs of the levels below `rows.size`. -/
+def Matrix.eval (rows : Array (Array Int)) : Matrix → Option Bool
+  | .atom a => (a.sign? rows).map a.cmp.holds
+  | .tt => some true | .ff => some false
+  | .not p => (p.eval rows).map (!·)
+  | .and p q => match p.eval rows, q.eval rows with
+    | some false, _ | _, some false => some false
+    | some true, some true => some true
+    | _, _ => none
+  | .or p q => match p.eval rows, q.eval rows with
+    | some true, _ | _, some true => some true
+    | some false, some false => some false
+    | _, _ => none
+
+/-! # Cells and lifting -/
+
 /-- A cell of the decomposition: its index in its stack, its sample
-coordinate, its truth value (for cells of bound coordinates and full
-samples) and its lifted stack. A cell that was not lifted has no children. -/
+coordinate, the signs of its level's projection factors at the sample, its
+truth value (for cells of bound coordinates and full samples) and its lifted
+stack. A cell that was not lifted has no children. -/
 inductive Tree where
-  | node (index : Nat) (sample : RAN) (truth : Bool) (children : Array Tree)
+  | node (index : Nat) (sample : RAN) (signs : Array Int) (truth : Bool)
+      (children : Array Tree)
   deriving Inhabited
 
 namespace Tree
 
-def index : Tree → Nat | .node i _ _ _ => i
-def sample : Tree → RAN | .node _ s _ _ => s
-def truth : Tree → Bool | .node _ _ t _ => t
-def children : Tree → Array Tree | .node _ _ _ cs => cs
+def index : Tree → Nat | .node i _ _ _ _ => i
+def sample : Tree → RAN | .node _ s _ _ _ => s
+def signs : Tree → Array Int | .node _ _ g _ _ => g
+def truth : Tree → Bool | .node _ _ _ t _ => t
+def children : Tree → Array Tree | .node _ _ _ _ cs => cs
 
 end Tree
 
-/-- A free cell: a cell of the last free coordinate, with its full sample and
-the truth value of the formula on it. -/
+/-- A free cell: a cell of the last free coordinate, with its full sample, its
+signature (the signs of the projection factors of the free levels, lowest
+level first) and the truth value of the formula on it. -/
 structure FreeCell where
   sample : Array RAN
+  signature : Array Int
   truth : Bool
   deriving Inhabited
 
@@ -101,10 +243,28 @@ structure Problem (N : Nat) where
   /-- Quantifier of coordinate `free + j`, outermost first. -/
   quantifiers : Array Quantifier
   matrix : QF N
-  prepared : Prepared N
+  /-- The matrix over the factor table; `none` falls back to exact
+  evaluation of the atoms at the samples. -/
+  factored : Option Matrix
+  /-- Prepared atoms for exact evaluation, built only when `factored` is
+  `none`. -/
+  prepared : Thunk (Prepared N)
   projection : Projection N
   mode : Mode
   budget : Budget
+
+/-- Truth value at a full sample. -/
+def Problem.holds (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Bool :=
+  match P.factored.bind (·.eval rows) with
+  | some b => b
+  | none => holdsAt t P.matrix
+
+/-- Truth value at a partial sample when the atoms of lower level fix it. -/
+def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Option Bool :=
+  match P.factored with
+  | some m => m.eval rows
+  | none => match evalK t P.prepared.get with
+    | .tt _ => some true | .ff _ => some false | .unknown => none
 
 abbrev LiftM := ExceptT String (StateM Stats)
 
@@ -114,37 +274,38 @@ def countCell (k : Nat) : LiftM Unit := do
     else st.cells
   set { st with cells := cells.modify k (· + 1) }
 
-/-- Lift over the prefix `s` of length `k`. Returns the lifted stack and the
-fold of its truth values (`true` for free levels, where it is unused). -/
-def liftStack (P : Problem N) : Nat → Array RAN → LiftM (Array Tree × Bool)
-  | 0, _ => throw "lifting fuel exhausted"
-  | fuel + 1, s => do
+/-- Lift over the prefix `s` of length `k`, whose factor signs at each level
+are `rows`. Returns the lifted stack and the fold of its truth values (`true`
+for free levels, where it is unused). -/
+def liftStack (P : Problem N) :
+    Nat → Array RAN → Array (Array Int) → LiftM (Array Tree × Bool)
+  | 0, _, _ => throw "lifting fuel exhausted"
+  | fuel + 1, s, rows => do
     let k := s.size
-    let es := stackRoots s (P.projection.level k)
+    let ps := (P.projection.level k).toArray
+    let st := stackOf s ps
     let bound := k ≥ P.free
     let q := P.quantifiers.getD (k - P.free) .existsReal
     let mut out : Array Tree := #[]
     let mut acc := match q with | .existsReal => false | .forallReal => true
-    for i in [0:2 * es.size + 1] do
+    for i in [0:2 * st.roots.size + 1] do
       countCell k
       if (← get).total > P.budget.cells then throw "cell budget exhausted"
-      let x := cellSample es i
+      let x := cellSample st.roots i
       let t := s.push x
+      let signs := st.signs ps i t
+      let rows' := rows.push signs
       let node ← if t.size = N then
-          pure (Tree.node i x (holdsAt t P.matrix) #[])
+          pure (Tree.node i x signs (P.holds rows' t) #[])
         else
-          let fixed : Option Bool :=
-            if P.mode = .partial && t.size ≥ P.free then
-              match evalK t P.prepared with
-              | .tt _ => some true | .ff _ => some false | .unknown => none
-            else none
+          let fixed := if P.mode = .partial && t.size ≥ P.free then P.fixed? rows' t else none
           match fixed with
           | some b => do
             modify fun st => { st with truncated := st.truncated + 1 }
-            pure (Tree.node i x b #[])
+            pure (Tree.node i x signs b #[])
           | none => do
-            let (cs, b) ← liftStack P fuel t
-            pure (Tree.node i x b cs)
+            let (cs, b) ← liftStack P fuel t rows'
+            pure (Tree.node i x signs b cs)
       out := out.push node
       if bound then
         acc := match q with
@@ -158,13 +319,15 @@ def liftStack (P : Problem N) : Nat → Array RAN → LiftM (Array Tree × Bool)
     return (out, if bound then acc else true)
 
 /-- The cells of the last free coordinate, in stack order, with their full
-samples. A formula without free coordinates has the single empty cell. -/
+samples and signatures. A formula without free coordinates has the single
+empty cell. -/
 partial def freeCells (free : Nat) (root : Array Tree) (rootTruth : Bool) : Array FreeCell :=
-  if free = 0 then #[⟨#[], rootTruth⟩] else go #[] root
+  if free = 0 then #[⟨#[], #[], rootTruth⟩] else go #[] #[] root
 where
-  go (s : Array RAN) (ts : Array Tree) : Array FreeCell :=
+  go (s : Array RAN) (sig : Array Int) (ts : Array Tree) : Array FreeCell :=
     ts.foldl (fun acc t =>
       let s' := s.push t.sample
-      if s'.size = free then acc.push ⟨s', t.truth⟩ else acc ++ go s' t.children) #[]
+      let sig' := sig ++ t.signs
+      if s'.size = free then acc.push ⟨s', sig', t.truth⟩ else acc ++ go s' sig' t.children) #[]
 
 end Hex.CAD
