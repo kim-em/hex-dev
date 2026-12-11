@@ -858,8 +858,8 @@ This SPEC implements neither a tactic nor multivariate CAD/coverings.
 ## Conformance and Phase-4 evidence
 
 Core conformance owns closed algebraic-tower execution, including nested
-root isolation, checked context reading, exploration and `tower8` over
-infinitesimals. All run on the same ordinary total representation kernels,
+root isolation, checked context reading, exploration and, given a caller
+registration of `π` and `e`, `tower8` over infinitesimals. All run on the same ordinary total representation kernels,
 without Mathlib. Companion tests establish their semantic correctness once
 actual Tau Ceti existence and sign-determination theorems are available.
 Computational differential agreement does not discharge those proof gates.
@@ -940,11 +940,18 @@ the workloads; they are not completion gates for `hex-ordered-fn` or its
 companion. Their own conformance, proofs, Liouville fixture and library-local
 runtime measurements remain required by their respective contracts.
 
-Phase 4 must report an adjacent clean-versus-eager normalization ablation
-with identical inputs and semantic outcomes. `tower8` is reported as an
-unsupported case: its executed stages use both `π` and `e` as tower
-coefficients, which requires `e` to be transcendental over `ℚ(π)`, an open
-problem, so no provider can supply the total-mode progress laws. Record
+Phase 4 must report `tower8` isolation and an adjacent clean-versus-eager
+normalization ablation with identical inputs and semantic outcomes, conditional
+on a caller registration of `π` and `e`. The archived `tower8.py` registers both
+as total-mode tower constants, so a validated registration needs `e`
+transcendental over `ℚ(π)`, an open problem. Without such a caller
+registration, the archived `tower8` execution and its clean/eager pair are
+recorded as unsupported, and that record discharges their Phase 4 reporting.
+The ablation is then reported on the supported matched clean/eager families of
+the Phase 4 report. Both arms must agree on ordered roots, multiplicities,
+selected-root identities and requested signs, and the families must contain
+products and divisions in which the two storage policies store different
+representatives. Record
 coefficient bit sizes and stored degrees, scalar inversions, gcd/xgcd work,
 splits/transports, bound attempts, bisection nodes, BKR query/matrix work,
 coefficient-sign calls and evidence size. Separate Yun, query production,

@@ -1640,9 +1640,10 @@ condition.
 The trivial-tower backend delegates to `hex-real-algebraic` where applicable;
 its generic backend must additionally agree by correspondence theorem and
 conformance. Benchmarks separate query production, BKR matrices, coefficient
-signs, isolation and kernel replay. Phase 4 reports `tower8` isolation and a
-clean-versus-eager normalization ablation, including coefficient sizes and gcd
-work. The paper's 0.28 s versus 30-minute timeout is a historical observation,
+signs, isolation and kernel replay. Phase 4 reports `tower8` isolation, conditional on a
+caller registration of `π` and `e` (which needs `e` transcendental over `ℚ(π)`,
+an open problem), and a clean-versus-eager normalization ablation, including
+coefficient sizes and gcd work. The paper's 0.28 s versus 30-minute timeout is a historical observation,
 not a host-independent target. Follow the shared-host, alternating adjacent
 comparison discipline in [benchmarking.md](benchmarking.md), retain every
 completed sample, and keep all bench imports Mathlib-free.
