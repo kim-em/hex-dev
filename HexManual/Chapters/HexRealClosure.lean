@@ -515,6 +515,15 @@ neither assert the inequalities for every positive real choice of `ε` and `δ`
 nor supply computational scaling evidence. The paper's introductory cases
 using π still require their caller-supplied provider.
 
+The library's `ExplorationTests` cover the remaining exploration examples over
+`ℚ(ε)`. They check `1 / ε > n` for fixed integers of both signs and
+`0 < ε < sqrt(ε) < 1` for the selected positive root of `X² - ε`. A second
+infinitesimal `δ`, adjoined after that root, lies below the fixed powers
+`ε^k` and `sqrt(ε)^k` for `k = 1, 2, 10, 50`. For the corrected paper
+Example 3, `(εX² - 1)(εX³ - 1)` has the three simple roots `-v < u < v`,
+where `u = ε^(-1/3)` and `v = ε^(-1/2)`. The signs of `P''' = 60ε²X² - 6ε` at
+these roots are `1, -1, 1`, which separates the two positive roots.
+
 # The Mathlib correspondence
 
 {name}`Hex.RealClosure.Tower.Model` interprets one native context in a
