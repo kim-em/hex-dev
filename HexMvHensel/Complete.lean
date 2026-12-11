@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexMvHensel.Lift
+public import HexMvHensel.Unique
 public import HexMvGcd.Gcd
 public import HexPolyZ.Mignotte
 
@@ -47,15 +48,15 @@ theorem coprimeRat_of_witness {inp : Input n cmp cmp'}
     (hjk : j ≠ k) :
     ∃ u v : DensePoly Rat,
       u * ZPoly.toRatPoly (inp.images.getD j 0) +
-        v * ZPoly.toRatPoly (inp.images.getD k 0) = 1 := by
-  sorry
+        v * ZPoly.toRatPoly (inp.images.getD k 0) = 1 :=
+  images_coprime h j k hj hk hjk
 
 /-- At most one exact factor tuple is compatible with a valid lift input. -/
 theorem lift_unique {inp : Input n cmp cmp'}
     {fs gs : List (MvPoly (n + 1) Int cmp)}
     (h : valid inp = true) (h1 : IsLiftOf inp fs)
-    (h2 : IsLiftOf inp gs) : fs = gs := by
-  sorry
+    (h2 : IsLiftOf inp gs) : fs = gs :=
+  lifts_eq h h1 h2
 
 /-! # Executable shifted coefficient bound -/
 
