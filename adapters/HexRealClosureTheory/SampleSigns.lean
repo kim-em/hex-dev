@@ -18,7 +18,13 @@ public section
 `LocalSign.left` signs of the interpreted polynomial at the selected real root.
 Consequently `Region.localSigns` agrees with the ordinary sample signs of every
 cell of a complete family, and therefore with the real signs at every point of
-that cell. -/
+that cell.
+
+These theorems take an ordinary real model of the parent, which is the setting
+of `rcf`. For a parent whose base contains infinitesimals no such model exists.
+The native signs are still computed there, as in `LocalSampleTests`, but
+extending the proof to an arbitrary ordered real closed model needs an
+ordered-field form of `LocalSign`. -/
 
 namespace Hex.RealClosure.Tower
 open Polynomial

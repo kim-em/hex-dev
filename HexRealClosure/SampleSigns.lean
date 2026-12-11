@@ -48,7 +48,11 @@ namespace Sample
 
 /-- Signs of a region's infinitesimal sample. A sector above a root boundary
 uses `r+ε`, and the left ray uses `r-ε` below its upper boundary. Sections and
-the whole line keep their ordinary samples. -/
+the whole line keep their ordinary samples.
+
+These are the signs just inside the finite boundary. They are the signs of the
+whole sector only when no polynomial has a root inside it, as for every cell
+of `Sample.family polynomials`, which is the setting of the companion theorem. -/
 @[expose] def Region.localSigns (region : Region parent) (polynomials : List parent.Poly) :
     List Int :=
   match region with
