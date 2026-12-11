@@ -6,10 +6,8 @@ Authors: Kim Morrison
 
 module
 
-public meta import Std.Tactic.BVDecide
 public import HexBasic
 public import HexGF2.Basic
-public import Std.Tactic.BVDecide
 
 public section
 
@@ -22,6 +20,64 @@ shim that may dispatch to architecture intrinsics, but the trusted contract is
 still exactly the `(hi, lo)` product returned by `pureClmul`.
 -/
 namespace Hex
+
+/-! Bit-level reasoning on `UInt64` words through `Nat.testBit` of `toNat`. -/
+
+/-- A `UInt64` has no bit set at or above position `64`. -/
+private theorem UInt64.testBit_toNat_of_ge (w : UInt64) {i : Nat} (hi : 64 ≤ i) :
+    w.toNat.testBit i = false :=
+  Nat.testBit_lt_two_pow
+    (Nat.lt_of_lt_of_le w.toNat_lt (Nat.pow_le_pow_right (by decide) hi))
+
+/-- Two words agree when all their bits below `64` agree. -/
+private theorem UInt64.eq_of_testBit_eq {x y : UInt64}
+    (h : ∀ i, i < 64 → x.toNat.testBit i = y.toNat.testBit i) : x = y := by
+  apply UInt64.toNat_inj.mp
+  apply Nat.eq_of_testBit_eq
+  intro i
+  by_cases hi : i < 64
+  · exact h i hi
+  · rw [UInt64.testBit_toNat_of_ge x (by omega), UInt64.testBit_toNat_of_ge y (by omega)]
+
+private theorem toUInt64_toNat_of_lt {s : Nat} (hs : s < 64) : s.toUInt64.toNat = s := by
+  have h : s < 2 ^ 64 := Nat.lt_trans hs (by decide)
+  simp [Nat.mod_eq_of_lt h]
+
+/-- The executable bit test `((w >>> i) &&& 1) != 0` is `Nat.testBit` on `toNat`. -/
+private theorem UInt64.bit_eq_testBit (w : UInt64) {i : Nat} (hi : i < 64) :
+    (((w >>> i.toUInt64) &&& 1) != 0) = w.toNat.testBit i := by
+  rw [GF2Poly.UInt64.bne_zero_eq_toNat_bne_zero, UInt64.toNat_and, UInt64.toNat_shiftRight]
+  simp only [toUInt64_toNat_of_lt hi, Nat.mod_eq_of_lt hi, UInt64.toNat_one,
+    Nat.and_one_is_mod, Nat.testBit, Nat.shiftRight_eq_div_pow]
+  cases Nat.mod_two_eq_zero_or_one (w.toNat / 2 ^ i) with
+  | inl h => simp [h]
+  | inr h => simp [h]
+
+private theorem UInt64.testBit_xor (x y : UInt64) (i : Nat) :
+    (x ^^^ y).toNat.testBit i = (x.toNat.testBit i ^^ y.toNat.testBit i) := by
+  rw [UInt64.toNat_xor, Nat.testBit_xor]
+
+private theorem UInt64.testBit_shiftLeft (a : UInt64) {s i : Nat} (hs : s < 64)
+    (hi : i < 64) :
+    (a <<< s.toUInt64).toNat.testBit i = (decide (s ≤ i) && a.toNat.testBit (i - s)) := by
+  rw [UInt64.toNat_shiftLeft]
+  simp only [toUInt64_toNat_of_lt hs, Nat.mod_eq_of_lt hs, Nat.testBit_mod_two_pow,
+    Nat.testBit_shiftLeft, hi, decide_true, Bool.true_and, ge_iff_le]
+
+private theorem UInt64.testBit_shiftRight (a : UInt64) {s : Nat} (hs : s < 64) (i : Nat) :
+    (a >>> s.toUInt64).toNat.testBit i = a.toNat.testBit (s + i) := by
+  rw [UInt64.toNat_shiftRight]
+  simp only [toUInt64_toNat_of_lt hs, Nat.mod_eq_of_lt hs, Nat.testBit_shiftRight]
+
+private theorem UInt64.testBit_oneHot {s : Nat} (hs : s < 64) (i : Nat) :
+    ((1 : UInt64) <<< s.toUInt64).toNat.testBit i = decide (s = i) := by
+  have hpow : 2 ^ s < 2 ^ 64 := Nat.pow_lt_pow_of_lt (by decide) hs
+  rw [UInt64.toNat_shiftLeft]
+  simp only [toUInt64_toNat_of_lt hs, Nat.mod_eq_of_lt hs, UInt64.toNat_one,
+    Nat.one_shiftLeft, Nat.mod_eq_of_lt hpow, Nat.testBit_two_pow]
+
+private theorem UInt64.testBit_zero (i : Nat) : (0 : UInt64).toNat.testBit i = false := by
+  simp
 
 /-- XOR the carry-less partial product `a * x^bitIdx` into the `(hi, lo)`
 accumulator. The caller must supply `bitIdx < 64`. -/
@@ -62,7 +118,11 @@ private theorem clmulAccumulateBit_xor_left
     clmulAccumulateBit (accX.1 ^^^ accY.1, accX.2 ^^^ accY.2) (x ^^^ y) bitIdx =
       ((clmulAccumulateBit accX x bitIdx).1 ^^^ (clmulAccumulateBit accY y bitIdx).1,
         (clmulAccumulateBit accX x bitIdx).2 ^^^ (clmulAccumulateBit accY y bitIdx).2) := by
-  by_cases h : bitIdx = 0 <;> simp [clmulAccumulateBit, h] <;> bv_decide
+  by_cases h : bitIdx = 0 <;>
+    simp only [clmulAccumulateBit, h, ↓reduceIte, UInt64.shiftLeft_xor,
+      UInt64.shiftRight_xor] <;>
+    ext1 <;> apply UInt64.eq_of_testBit_eq <;> intro i _ <;>
+    simp only [UInt64.testBit_xor, Bool.xor_assoc, Bool.xor_comm, Bool.xor_left_comm]
 
 /-- The partial-product fold is linear over bitwise XOR in the left word:
 folding `x ^^^ y` from componentwise-XORed seed accumulators equals the XOR of
@@ -416,7 +476,39 @@ private theorem foldl_oneHot_left_snd_eq_lowStep (a : UInt64) {hot : Nat}
           simp [clmulOneHotLeftLowStep, hset]
         simpa [hlowStep] using ih acc hltTail
 
-set_option maxHeartbeats 2000000 in
+/-- Bit `i` of the low-step fold over the first `n` bit positions of `a` is bit
+`i - hot` of `a`, provided `hot ≤ i` and `i - hot < n`. -/
+private theorem foldl_lowStep_testBit (a : UInt64) {hot : Nat} (hhot : hot < 64) :
+    ∀ n, n ≤ 64 → ∀ i, i < 64 →
+      ((List.range n).foldl (clmulOneHotLeftLowStep hot a) 0).toNat.testBit i =
+        (decide (hot ≤ i) && decide (i - hot < n) && a.toNat.testBit (i - hot)) := by
+  intro n
+  induction n with
+  | zero => intro _ i _; simp
+  | succ n ih =>
+    intro hn i hi
+    have hn64 : n < 64 := by omega
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    rw [clmulOneHotLeftLowStep, UInt64.bit_eq_testBit a hn64]
+    by_cases hb : a.toNat.testBit n = true
+    · by_cases hsum : hot + n < 64
+      · simp only [hb, hsum, ↓reduceIte]
+        rw [UInt64.testBit_xor, ih (by omega) i hi,
+          UInt64.testBit_oneHot hsum]
+        by_cases h1 : hot ≤ i <;> by_cases h2 : i - hot = n <;> by_cases h3 : i - hot < n <;>
+          by_cases h4 : i - hot < n + 1 <;> by_cases h5 : hot + n = i <;>
+          simp [h1, h2, h3, h4, h5, hb] <;> omega
+      · simp only [hb, hsum, ↓reduceIte]
+        rw [ih (by omega) i hi]
+        by_cases h1 : hot ≤ i <;> by_cases h2 : i - hot = n <;> by_cases h3 : i - hot < n <;>
+          by_cases h4 : i - hot < n + 1 <;>
+          simp [h1, h2, h3, h4, hb] <;> omega
+    · simp only [hb, Bool.false_eq_true, ↓reduceIte]
+      rw [ih (by omega) i hi]
+      by_cases h1 : hot ≤ i <;> by_cases h2 : i - hot = n <;> by_cases h3 : i - hot < n <;>
+          by_cases h4 : i - hot < n + 1 <;>
+          simp [h1, h2, h3, h4, hb] <;> omega
+
 /-- Low word of pure carry-less multiplication with an in-word monomial on the
 left. -/
 theorem pureClmul_oneHot_left_snd (a : UInt64) {bit : Nat} (hbit : bit < 64) :
@@ -427,26 +519,14 @@ theorem pureClmul_oneHot_left_snd (a : UInt64) {bit : Nat} (hbit : bit < 64) :
     (by
       intro bitIdx hmem
       exact List.mem_range.mp hmem)]
-  have hcases : bit = 0 ∨ bit = 1 ∨ bit = 2 ∨ bit = 3 ∨ bit = 4 ∨ bit = 5 ∨
-      bit = 6 ∨ bit = 7 ∨ bit = 8 ∨ bit = 9 ∨ bit = 10 ∨ bit = 11 ∨
-      bit = 12 ∨ bit = 13 ∨ bit = 14 ∨ bit = 15 ∨ bit = 16 ∨ bit = 17 ∨
-      bit = 18 ∨ bit = 19 ∨ bit = 20 ∨ bit = 21 ∨ bit = 22 ∨ bit = 23 ∨
-      bit = 24 ∨ bit = 25 ∨ bit = 26 ∨ bit = 27 ∨ bit = 28 ∨ bit = 29 ∨
-      bit = 30 ∨ bit = 31 ∨ bit = 32 ∨ bit = 33 ∨ bit = 34 ∨ bit = 35 ∨
-      bit = 36 ∨ bit = 37 ∨ bit = 38 ∨ bit = 39 ∨ bit = 40 ∨ bit = 41 ∨
-      bit = 42 ∨ bit = 43 ∨ bit = 44 ∨ bit = 45 ∨ bit = 46 ∨ bit = 47 ∨
-      bit = 48 ∨ bit = 49 ∨ bit = 50 ∨ bit = 51 ∨ bit = 52 ∨ bit = 53 ∨
-      bit = 54 ∨ bit = 55 ∨ bit = 56 ∨ bit = 57 ∨ bit = 58 ∨ bit = 59 ∨
-      bit = 60 ∨ bit = 61 ∨ bit = 62 ∨ bit = 63 := by
-    omega
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [List.range, List.range.loop, List.foldl, clmulOneHotLeftLowStep] <;>
-    bv_decide
+  apply UInt64.eq_of_testBit_eq
+  intro i hi
+  rw [foldl_lowStep_testBit a hbit 64 (Nat.le_refl _) i hi]
+  split
+  · subst_vars
+    simp [hi]
+  · rw [UInt64.testBit_shiftLeft a hbit hi]
+    by_cases h : bit ≤ i <;> simp [h] <;> omega
 
 /-- High-word fold step for the one-hot left word `1 <<< hot`: XOR
 `1 <<< (hot + bitIdx - 64)` into the high word when bit `bitIdx` of `a` is set and
@@ -510,7 +590,39 @@ private theorem foldl_oneHot_left_fst_eq_highStep (a : UInt64) {hot : Nat}
           simp [clmulOneHotLeftHighStep, hset]
         simpa [hhighStep] using ih acc hltTail
 
-set_option maxHeartbeats 2000000 in
+/-- Bit `i` of the high-step fold over the first `n` bit positions of `a` is bit
+`i + 64 - hot` of `a`, provided that position is below `n`. -/
+private theorem foldl_highStep_testBit (a : UInt64) {hot : Nat} (hhot : hot < 64) :
+    ∀ n, n ≤ 64 → ∀ i, i < 64 →
+      ((List.range n).foldl (clmulOneHotLeftHighStep hot a) 0).toNat.testBit i =
+        (decide (i + 64 - hot < n) && a.toNat.testBit (i + 64 - hot)) := by
+  intro n
+  induction n with
+  | zero => intro _ i _; simp
+  | succ n ih =>
+    intro hn i hi
+    have hn64 : n < 64 := by omega
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    rw [clmulOneHotLeftHighStep, UInt64.bit_eq_testBit a hn64]
+    by_cases hb : a.toNat.testBit n = true
+    · by_cases hsum : hot + n < 64
+      · simp only [hb, hsum, ↓reduceIte]
+        rw [ih (by omega) i hi]
+        by_cases h2 : i + 64 - hot = n <;> by_cases h3 : i + 64 - hot < n <;>
+          by_cases h4 : i + 64 - hot < n + 1 <;>
+          simp [h2, h3, h4, hb] <;> omega
+      · simp only [hb, hsum, ↓reduceIte]
+        rw [UInt64.testBit_xor, ih (by omega) i hi,
+          UInt64.testBit_oneHot (by omega)]
+        by_cases h2 : i + 64 - hot = n <;> by_cases h3 : i + 64 - hot < n <;>
+          by_cases h4 : i + 64 - hot < n + 1 <;> by_cases h5 : hot + n - 64 = i <;>
+          simp [h2, h3, h4, h5, hb] <;> omega
+    · simp only [hb, Bool.false_eq_true, ↓reduceIte]
+      rw [ih (by omega) i hi]
+      by_cases h2 : i + 64 - hot = n <;> by_cases h3 : i + 64 - hot < n <;>
+          by_cases h4 : i + 64 - hot < n + 1 <;>
+          simp [h2, h3, h4, hb] <;> omega
+
 /-- High word of pure carry-less multiplication with an in-word monomial on the
 left. -/
 theorem pureClmul_oneHot_left_fst (a : UInt64) {bit : Nat} (hbit : bit < 64) :
@@ -521,26 +633,18 @@ theorem pureClmul_oneHot_left_fst (a : UInt64) {bit : Nat} (hbit : bit < 64) :
     (by
       intro bitIdx hmem
       exact List.mem_range.mp hmem)]
-  have hcases : bit = 0 ∨ bit = 1 ∨ bit = 2 ∨ bit = 3 ∨ bit = 4 ∨ bit = 5 ∨
-      bit = 6 ∨ bit = 7 ∨ bit = 8 ∨ bit = 9 ∨ bit = 10 ∨ bit = 11 ∨
-      bit = 12 ∨ bit = 13 ∨ bit = 14 ∨ bit = 15 ∨ bit = 16 ∨ bit = 17 ∨
-      bit = 18 ∨ bit = 19 ∨ bit = 20 ∨ bit = 21 ∨ bit = 22 ∨ bit = 23 ∨
-      bit = 24 ∨ bit = 25 ∨ bit = 26 ∨ bit = 27 ∨ bit = 28 ∨ bit = 29 ∨
-      bit = 30 ∨ bit = 31 ∨ bit = 32 ∨ bit = 33 ∨ bit = 34 ∨ bit = 35 ∨
-      bit = 36 ∨ bit = 37 ∨ bit = 38 ∨ bit = 39 ∨ bit = 40 ∨ bit = 41 ∨
-      bit = 42 ∨ bit = 43 ∨ bit = 44 ∨ bit = 45 ∨ bit = 46 ∨ bit = 47 ∨
-      bit = 48 ∨ bit = 49 ∨ bit = 50 ∨ bit = 51 ∨ bit = 52 ∨ bit = 53 ∨
-      bit = 54 ∨ bit = 55 ∨ bit = 56 ∨ bit = 57 ∨ bit = 58 ∨ bit = 59 ∨
-      bit = 60 ∨ bit = 61 ∨ bit = 62 ∨ bit = 63 := by
-    omega
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [List.range, List.range.loop, List.foldl, clmulOneHotLeftHighStep] <;>
-    bv_decide
+  apply UInt64.eq_of_testBit_eq
+  intro i hi
+  rw [foldl_highStep_testBit a hbit 64 (Nat.le_refl _) i hi]
+  split
+  · subst_vars
+    simp [show ¬ i + 64 < 64 by omega]
+  · rw [UInt64.testBit_shiftRight a (by omega)]
+    have hidx : i + 64 - bit = 64 - bit + i := by omega
+    rw [hidx]
+    by_cases h : 64 - bit + i < 64
+    · simp [h]
+    · simp [h, UInt64.testBit_toNat_of_ge a (Nat.le_of_not_gt h)]
 
 /-- Pure carry-less multiplication with an in-word monomial on the left. -/
 theorem pureClmul_oneHot_left (a : UInt64) {bit : Nat} (hbit : bit < 64) :
@@ -662,8 +766,7 @@ private theorem xorPair_assoc (x y z : UInt64 × UInt64) :
   cases x
   cases y
   cases z
-  simp [xorPair]
-  constructor <;> bv_decide
+  simp [xorPair, UInt64.xor_assoc]
 
 /-- Fold step that XORs the monomial `x^bit` into the accumulator exactly when
 bit `bit` of `w` is set, leaving it unchanged otherwise. Folding this over all
@@ -681,11 +784,41 @@ re-expressing the word as the XOR of its one-hot monomials. -/
 def wordBitFold (w : UInt64) : UInt64 :=
   (List.range 64).foldl (wordBitXorStep w) 0
 
+/-- Bit `i` of the reconstruction fold over the first `n` bit positions is bit
+`i` of `w` when `i < n`, and clear otherwise. -/
+private theorem foldl_wordBitXorStep_testBit (w : UInt64) :
+    ∀ n, n ≤ 64 → ∀ i, i < 64 →
+      ((List.range n).foldl (wordBitXorStep w) 0).toNat.testBit i =
+        (decide (i < n) && w.toNat.testBit i) := by
+  intro n
+  induction n with
+  | zero => intro _ i _; simp
+  | succ n ih =>
+    intro hn i hi
+    have hn64 : n < 64 := by omega
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    rw [wordBitXorStep, UInt64.bit_eq_testBit w hn64]
+    by_cases hb : w.toNat.testBit n = true
+    · simp only [hb, ↓reduceIte]
+      rw [UInt64.testBit_xor, ih (by omega) i hi, UInt64.testBit_oneHot hn64]
+      rcases Nat.lt_trichotomy i n with h | rfl | h
+      · simp [h, show i < n + 1 by omega, show n ≠ i by omega]
+      · simp [hb]
+      · simp [show ¬ i < n by omega, show ¬ i < n + 1 by omega, show n ≠ i by omega]
+    · simp only [hb, Bool.false_eq_true, ↓reduceIte]
+      rw [ih (by omega) i hi]
+      rcases Nat.lt_trichotomy i n with h | rfl | h
+      · simp [h, show i < n + 1 by omega]
+      · simp [hb]
+      · simp [show ¬ i < n by omega, show ¬ i < n + 1 by omega]
+
 /-- The bit-by-bit reconstruction recovers the original word: `wordBitFold w = w`. -/
 private theorem wordBitFold_eq (w : UInt64) : wordBitFold w = w := by
-  unfold wordBitFold wordBitXorStep
-  simp [List.range, List.range.loop, List.foldl]
-  bv_decide
+  apply UInt64.eq_of_testBit_eq
+  intro i hi
+  unfold wordBitFold
+  rw [foldl_wordBitXorStep_testBit w 64 (Nat.le_refl _) i hi]
+  simp [hi]
 
 /-- Fold step accumulating the partial product `clmul (x^bit) y` (one-hot on the
 left factor) into `acc` when bit `bit` of `w` is set. Folded over all bits this

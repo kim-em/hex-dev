@@ -8,6 +8,7 @@ module
 
 public import HexGF2.Basic
 public import HexGF2.Clmul
+import all HexGF2.Clmul
 public import HexGF2.Multiply.MulWords
 import all HexGF2.Multiply.WordBits
 import all HexGF2.Multiply.WordFold
@@ -824,10 +825,42 @@ def oneHotBitWord (word : UInt64) (bit : Nat) : UInt64 :=
   else
     0
 
+/-- Bit `i` of the XOR of the one-hot contributions of the first `n` bit
+positions of `word` is bit `i` of `word` when `i < n`, and clear otherwise. -/
+private theorem xorWordList_oneHotBitWords_testBit (word : UInt64) :
+    ∀ n, n ≤ 64 → ∀ i, i < 64 →
+      (xorWordList ((List.range n).map (fun bit => oneHotBitWord word bit))).toNat.testBit i =
+        (decide (i < n) && word.toNat.testBit i) := by
+  intro n
+  induction n with
+  | zero => intro _ i _; simp [xorWordList]
+  | succ n ih =>
+    intro hn i hi
+    have hn64 : n < 64 := by omega
+    rw [List.range_succ, List.map_append, xorWordList_append, UInt64.testBit_xor,
+      ih (by omega) i hi]
+    simp only [List.map_cons, List.map_nil, xorWordList, UInt64.xor_zero, oneHotBitWord,
+      wordBitAt, UInt64.bit_eq_testBit word hn64]
+    by_cases hb : word.toNat.testBit n = true
+    · simp only [hb, ↓reduceIte]
+      rw [UInt64.testBit_oneHot hn64]
+      rcases Nat.lt_trichotomy i n with h | rfl | h
+      · simp [h, show i < n + 1 by omega, show n ≠ i by omega]
+      · simp [hb]
+      · simp [show ¬ i < n by omega, show ¬ i < n + 1 by omega, show n ≠ i by omega]
+    · simp only [hb, Bool.false_eq_true, ↓reduceIte]
+      rw [UInt64.testBit_zero]
+      rcases Nat.lt_trichotomy i n with h | rfl | h
+      · simp [h, show i < n + 1 by omega]
+      · simp [hb]
+      · simp [show ¬ i < n by omega, show ¬ i < n + 1 by omega]
+
 private theorem xorWordList_oneHotBitWords_eq (word : UInt64) :
     xorWordList ((List.range 64).map (fun bit => oneHotBitWord word bit)) = word := by
-  simp [xorWordList, oneHotBitWord, wordBitAt, List.range, List.range.loop]
-  bv_decide
+  apply UInt64.eq_of_testBit_eq
+  intro i hi
+  rw [xorWordList_oneHotBitWords_testBit word 64 (Nat.le_refl _) i hi]
+  simp [hi]
 
 private theorem clmulCoeffAt_zero_word_right (idx : Nat) (x : UInt64) (n : Nat) :
     clmulCoeffAt idx x 0 n = false :=
