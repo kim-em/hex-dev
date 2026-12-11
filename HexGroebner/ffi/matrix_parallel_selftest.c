@@ -215,8 +215,97 @@ static void check_chain(void) {
     lean_dec(reference);lean_dec(rs);lean_dec(ts);lean_dec(ss);
 }
 
+/* Saved frame states: cursors, status, pivots, remainders, rank and counters. */
+static int same_frame(lean_object *a,lean_object *b) {
+    lean_object *x=lean_ctor_get(a,1),*y=lean_ctor_get(b,1);
+    if(lean_ctor_get_uint8(x,7*sizeof(void*))!=lean_ctor_get_uint8(y,7*sizeof(void*)) ||
+       !same_nat(lean_ctor_get(x,0),lean_ctor_get(y,0)) || !same_nat(lean_ctor_get(x,4),lean_ctor_get(y,4)) ||
+       !same_nat(lean_ctor_get(x,6),lean_ctor_get(y,6)) ||
+       !same_bytes(lean_ctor_get(x,1),lean_ctor_get(y,1))) return 0;
+    for(unsigned i=0;i<8;++i)
+        if(!same_nat(lean_ctor_get(lean_ctor_get(x,5),i),lean_ctor_get(lean_ctor_get(y,5),i))) return 0;
+    lean_object *px=lean_ctor_get(x,2),*py=lean_ctor_get(y,2);
+    if(lean_array_size(px)!=lean_array_size(py)) return 0;
+    for(size_t i=0;i<lean_array_size(px);++i)
+        if(!same_row(lean_ctor_get(lean_array_cptr(px)[i],0),lean_ctor_get(lean_array_cptr(py)[i],0))) return 0;
+    lean_object *rx=lean_ctor_get(x,3),*ry=lean_ctor_get(y,3);
+    if(lean_array_size(rx)!=lean_array_size(ry)) return 0;
+    for(size_t i=0;i<lean_array_size(rx);++i)
+        if(!same_row(lean_ctor_get(lean_array_cptr(rx)[i],0),lean_ctor_get(lean_array_cptr(ry)[i],0))) return 0;
+    return 1;
+}
+static lean_object *frame_open(uint64_t p,lean_object *l,lean_object *cs,lean_object *rs,
+        lean_object *ts,lean_object *ss,uint8_t independent) {
+    lean_inc(l);lean_inc(cs);lean_inc(rs);lean_inc(ts);lean_inc(ss);
+    return lean_hex_groebner_frame_start(p,l,cs,rs,ts,ss,independent);
+}
+static uint8_t frame_status(lean_object *f) {
+    return lean_ctor_get_uint8(lean_ctor_get(f,1),7*sizeof(void*));
+}
+
+/* Run a frame to completion in slices. Every other call resumes a shared
+   frame, which must be left unchanged and must continue exactly like the
+   exclusive one; the result must equal the whole-frame call's. */
+static unsigned frame_calls=0;
+static void frame_run(uint64_t p,lean_object *l,lean_object *cs,lean_object *rs,lean_object *ts,
+        lean_object *ss,uint8_t independent,uint64_t slice,lean_object *whole) {
+    lean_object *f=frame_open(p,l,cs,rs,ts,ss,independent),*s=lean_uint64_to_nat(slice);
+    unsigned k=0;
+    while(frame_status(f)==FRAME_RUNNING) {
+        if(++k%2) {
+            lean_inc(f);
+            lean_object *a=lean_hex_groebner_frame_resume(f,s);
+            lean_inc(f);
+            lean_object *b=lean_hex_groebner_frame_resume(f,s);
+            assert(same_frame(a,b) && frame_status(f)==FRAME_RUNNING);
+            lean_dec(b);lean_dec(f);f=a;
+        } else f=lean_hex_groebner_frame_resume(f,s);
+        ++frame_calls;
+    }
+    lean_object *r=lean_hex_groebner_frame_result(f);
+    assert(same_result(r,whole));
+    lean_dec(r);lean_dec(f);lean_dec(s);++checked;
+}
+
+static void check_frames(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt) {
+    lean_object *rs,*ts,*ss;
+    build(p,columns,span,nt,&rs,&ts,&ss);
+    lean_object *cs=lean_box(columns);
+    uint64_t slices[]={0,1,37,1000,UINT64_MAX};
+    for(uint8_t independent=0;independent<2;++independent) {
+        lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<30,1,0);
+        lean_object *reference=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
+        lean_dec(l);
+        assert(!lean_is_scalar(reference));
+        uint64_t work=stat(reference,0),bytes=stat(reference,3),output=stat(reference,2);
+        uint64_t scratch=(8-(p<=256?1:p<=65536?2:4))*columns+40*(lean_array_size(rs)+nt<columns?lean_array_size(rs)+nt:columns);
+        lean_dec(reference);
+        uint64_t cuts[][3]={{UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<30},{work,bytes+scratch,output},
+            {work-1,bytes+scratch,output},{work/2,bytes+scratch,output},
+            {work,bytes+scratch-1,output},{work,bytes+scratch,output-1}};
+        unsigned counts[]={1,4};
+        for(unsigned c=0;c<6;++c) for(unsigned t=0;t<2;++t) {
+            l=limits(cuts[c][0],cuts[c][1],cuts[c][2],counts[t],0);
+            lean_object *whole=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
+            for(unsigned k=0;k<sizeof(slices)/sizeof(slices[0]);++k)
+                frame_run(p,l,cs,rs,ts,ss,independent,slices[k],whole);
+            lean_dec(whole);lean_dec(l);
+        }
+    }
+    lean_dec(rs);lean_dec(ts);lean_dec(ss);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    uint64_t frame_primes[]={3,65521,2147483647};
+    uint64_t frame_shapes[][2]={{1,9},{97,40},{301,100}};
+    for(unsigned i=0;i<3;++i)
+        for(unsigned j=0;j<3;++j)
+            check_frames(frame_primes[i],frame_shapes[j][0],400,frame_shapes[j][1]);
+    empty_runs=1;
+    check_frames(65521,150,400,400);
+    empty_runs=0;
+    assert(frame_calls>1000);
     uint64_t primes[]={3,251,257,65521,65537,2147483647};
     uint64_t shapes[][2]={{1,9},{40,7},{97,9},{150,40},{301,100},{600,300}};
     for(unsigned i=0;i<sizeof(primes)/sizeof(primes[0]);++i)
@@ -230,7 +319,7 @@ int main(void) {
     empty_runs=0;
     check_chain();
     assert(started && restarts && atomic_load(&group_updates));
-    printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts, %llu grouped lane updates\n",
-        checked,started,restarts,(unsigned long long)atomic_load(&group_updates));
+    printf("parallel matrix frames: %u comparisons, %u resumed calls, %u parallel starts, %u sequential restarts, %llu grouped lane updates\n",
+        checked,frame_calls,started,restarts,(unsigned long long)atomic_load(&group_updates));
     return 0;
 }

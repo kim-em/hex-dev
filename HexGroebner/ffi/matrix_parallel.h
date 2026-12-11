@@ -6,16 +6,19 @@
 
 /* Multithreaded target reduction for delayed prime-field and sparse F2 frames.
 
-   Every target row is first reduced, independently and in parallel, by the
-   known reducers alone (the reducer pivots installed before any target). The
-   main thread then visits the targets in their input order and finishes each
-   one with the ordinary sequential scan, which can now only apply pivots
-   installed by earlier targets, followed by the ordinary gather/installation.
+   Every target row from `base` is first reduced, independently and in
+   parallel, by the known pivots alone: those installed before the first target
+   of the current native call (the reducer pivots in a whole-frame call, and
+   also earlier target pivots when a resumed frame starts at target `base`).
+   The main thread then visits the targets in their input order and finishes
+   each one with the ordinary sequential scan, which can now only apply pivots
+   installed by earlier targets of the call, followed by the ordinary
+   gather/installation.
 
    Results and counters equal the sequential frame exactly:
    - Pivots have distinct leading columns and are monic, so a row reduced to
-     zero at every pivot column is unique. Target pivots are themselves zero at
-     every known pivot column, so finishing the partially reduced row with the
+     zero at every pivot column is unique. Target pivots installed during the
+     call are themselves zero at every known pivot column, so finishing the partially reduced row with the
      earlier target pivots yields that same remainder, the same leading column
      and the same set of applied pivots (hence the same reductions and sugar).
    - The scan charges blocks from its first column through its final active
@@ -33,8 +36,11 @@
      the calling thread restarts that target sequentially, as above. A helper's
      charge for a target is at most the sequential scan charge for it, so this
      costs speed only under allowances near the frame's total, and speculative
-     helper work never exceeds the remaining allowance, even when the frame
-     declines.
+     helper work in one native call never exceeds the allowance remaining
+     when that call starts, even when the frame declines. A resumable frame
+     (Frame.resume) joins its helpers when it pauses and discards the at most
+     `ring` remainders reduced beyond its cursor; the next call reduces them
+     again under its own budget. Counters never include speculative work.
 
    Thread count is an execution parameter only. Helpers never allocate or
    reference-count Lean objects: they read borrowed immutable target rows,
@@ -221,13 +227,13 @@ static void parallel_stop(parallel_frame *f,matrix_context *c) {
     c->scratch-=f->bytes;f->bytes=0;
 }
 
-/* Start helpers once every known reducer is installed. Returns 0, with no
-   state change, if the frame should run sequentially. */
+/* Start helpers at target `base`, once every pivot installed before it is
+   known. Returns 0, with no state change, if the frame should run sequentially. */
 static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg targets,
-        b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads) {
+        b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads,uint64_t base) {
     memset(f,0,sizeof(*f));
-    /* Without known reducers the helpers would only copy rows. */
-    if(threads<2 || nt<HEX_GROEBNER_PARALLEL_MIN_TARGETS || !(c->delayed || c->sparse_binary) ||
+    /* Without known pivots the helpers would only copy rows. */
+    if(threads<2 || nt<HEX_GROEBNER_PARALLEL_MIN_TARGETS || base>=nt || !(c->delayed || c->sparse_binary) ||
        c->binary || c->project || !c->columns || !c->rank) return 0;
     uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
     if(c->stats[0]>=cap) return 0;
@@ -251,7 +257,7 @@ static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg tar
     }
     f->known=matrix_zeros((size_t)c->columns*4);
     memcpy(lean_sarray_cptr(f->known),lean_sarray_cptr(c->slots),(size_t)c->columns*4);
-    atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
+    atomic_init(&f->next,base);atomic_init(&f->done,base);atomic_init(&f->stop,0);
     atomic_init(&f->budget,cap-c->stats[0]);
     for(unsigned k=0;k<threads;++k) {
         parallel_worker *w=&f->workers[k];
