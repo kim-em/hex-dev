@@ -34,13 +34,17 @@ namespace Hex.Groebner.Driver.Certify
 private def usage :=
   "hexgroebner_certify [--emit-lean FILE] [--emit-baseline FILE] [--emit-max-terms N] input.json"
 
-@[noinline] private def time (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do
+/-- Time one stage; its duration is also reported on stderr as soon as it ends,
+so a run stopped by an external timeout still records its completed stages. -/
+@[noinline] private def time (stage : String) (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do
   let start ← IO.monoNanosNow
   let value := action ()
   let n := force value
   let stop ← IO.monoNanosNow
   -- Keep the forced size observable so the value cannot be discarded.
   if n == 0xFFFFFFFFFFFF then IO.println ""
+  IO.eprintln s!"stage {stage} {stop-start}"
+  (← IO.getStderr).flush
   return (value, stop-start)
 
 private def terms (polynomials : Array Certificate.Polynomial) : Nat :=
@@ -115,13 +119,13 @@ def run (args : List String) : IO UInt32 := do
     nodes := 10^10
     pairs := 10^10 }
   let nodeLimit := 10^10
-  let (fast,candidateNanos) ← time (fun _ => computeWith context limits raw) fun
+  let (fast,candidateNanos) ← time "candidate" (fun _ => computeWith context limits raw) fun
     | .candidate c _ => c.polynomials.size+1
     | _ => 1
   let .candidate _ _ := fast | do IO.eprintln "candidate production failed"; return 3
   -- The standalone traced runs use the same forward-derivation term allowance
   -- as the checked calls below.
-  let (traced,tracedNanos) ← time (fun _ => Producer.resumeWith limits nodeLimit
+  let (traced,tracedNanos) ← time "traced" (fun _ => Producer.resumeWith limits nodeLimit
       (Producer.begin context raw (scheduling := limits.scheduling)) budget.allocatedTerms) fun
     | .candidate c _ => c.polynomials.size+c.forward.nodes.length+1
     | _ => 1
@@ -136,15 +140,15 @@ def run (args : List String) : IO UInt32 := do
       | .candidate .. => "candidate"
     IO.eprintln s!"traced F4 failed: {reason}"; return 3
   let basis := candidate.polynomials
-  let (backward,backwardNanos) ← time
+  let (backward,backwardNanos) ← time "backward"
     (fun _ => (Producer.containment context budget basis candidate.generators).run {})
     fun (r,_) => match r with | .ok c => c.nodes.length+1 | .error _ => 1
-  let (pairs,pairNanos) ← time (fun _ => (Producer.pairWitnesses context budget basis).run {})
+  let (pairs,pairNanos) ← time "pairs" (fun _ => (Producer.pairWitnesses context budget basis).run {})
     fun (r,_) => match r with | .ok ps => ps.length+1 | .error _ => 1
   let (.ok backward,backwardUsage) := backward | do IO.eprintln "reverse containment failed"; return 3
   let (.ok pairs,pairUsage) := pairs | do IO.eprintln "pair witnesses failed"; return 3
   let cover := basis.filterMap (Certificate.leading context.order ·) |>.map (·.1)
-  let (guided,guidedNanos) ← time
+  let (guided,guidedNanos) ← time "guided"
     (fun _ => Producer.resumeWith limits nodeLimit
       (Producer.begin context raw (scheduling := limits.scheduling) (cover := cover)) budget.allocatedTerms)
     fun
@@ -154,7 +158,7 @@ def run (args : List String) : IO UInt32 := do
     | .candidate c s => (s.rounds, c.polynomials == basis)
     | _ => (0,false)
   let certificate : Certificate.Basis := ⟨candidate.forward,backward,pairs⟩
-  let (verified,verifyNanos) ← time
+  let (verified,verifyNanos) ← time "verify"
     (fun _ => Certificate.BasisVerification.verifyWith context budget candidate.generators basis certificate)
     fun | .checked _ u => u.work % 1000+1 | _ => 1
   let (accepted,verifyWork) := match verified with | .checked _ u => (true,u.work) | _ => (false,0)
@@ -166,10 +170,10 @@ def run (args : List String) : IO UInt32 := do
     | .address _ => "address"
     | .internal _ => "internal"
   let checkedLimits : BasisLimits := { computation := limits, certificate := budget }
-  let (certified,certifyNanos) ← time
+  let (certified,certifyNanos) ← time "certify"
     (fun _ => Hex.Groebner.certifyWith context checkedLimits candidate.generators basis)
     fun | .success _ u => u.work % 1000+1 | _ => 1
-  let (complete,basisNanos) ← time (fun _ => Hex.Groebner.basisWith context checkedLimits candidate.generators)
+  let (complete,basisNanos) ← time "basis" (fun _ => Hex.Groebner.basisWith context checkedLimits candidate.generators)
     fun | .success _ u => u.work % 1000+1 | _ => 1
   let (certifyOk,certifyWork) := match certified with | .success _ u => (true,u.work) | _ => (false,0)
   let (basisOk,basisWork) := match complete with | .success _ u => (true,u.work) | _ => (false,0)

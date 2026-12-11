@@ -114,21 +114,33 @@ local notation "m" => toMonomialOrder (order.cmp n)
 local notation "PairRep " G:max f:max g:max =>
   RepBelow (m) G (lcmSyn (m) f g) (MonomialOrder.sPolynomial (m) f g)
 
-/-- An accepted product row is zero or strictly below the bound. -/
-theorem below_sound {bound : List Nat} {row : Polynomial} (hr : Canonical row)
-    (hl : bound.length = n) (h : below order bound row = true) :
-    denote row = 0 ∨ (m).toSyn ((m).degree (denote row)) <
+/-- An accepted quotient entry has a product that is zero or strictly below the
+bound: the product's degree is at most the sum of the two leading monomials. -/
+theorem productBelow_sound {basis : Array Polynomial} (hb : ∀ g ∈ basis, Canonical g)
+    {bound : List Nat} (hl : bound.length = n) {k : Nat} {q : Polynomial} (hk : k < basis.size)
+    (hq : Canonical q) (h : productBelow order (basis.map (leading order)) bound (k, q) = true) :
+    denote q * denote basis[k] = 0 ∨ (m).toSyn ((m).degree (denote q * denote basis[k])) <
       (m).toSyn (HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n bound)) := by
-  cases ht : leading order row with
+  have hg := hb _ (Array.getElem_mem hk)
+  cases ha : leading order q with
   | none =>
     left
-    rw [leading_eq_none.mp ht, HexMvPolyTheory.Kernel.denoteMod_nil]
-  | some t =>
-    right
-    have hc : compare order t.1 bound = .lt := by simpa [below, ht] using h
-    rw [compare_mono order (hr.1.1 _ (leading_mem ht)) hl] at hc
-    rw [leading_degree order hr ht]
-    exact (compare_lt (order.cmp n) _ _).mp hc
+    rw [leading_eq_none.mp ha, HexMvPolyTheory.Kernel.denoteMod_nil, zero_mul]
+  | some a =>
+    cases hc : leading order basis[k] with
+    | none =>
+      simp [productBelow, ha, Array.getElem?_map, Array.getElem?_eq_getElem hk, hc] at h
+    | some b =>
+      right
+      have hc' : compare order (Hex.MvPoly.Kernel.addExp a.1 b.1) bound = .lt := by
+        simpa [productBelow, ha, Array.getElem?_map, Array.getElem?_eq_getElem hk, hc] using h
+      have la : a.1.length = n := hq.1.1 _ (leading_mem ha)
+      have lb : b.1.length = n := hg.1.1 _ (leading_mem hc)
+      rw [compare_mono order (Hex.MvPoly.Kernel.length_addExp la lb) hl] at hc'
+      have hlt := (compare_lt (order.cmp n) _ _).mp hc'
+      rw [Hex.MvPoly.Kernel.mono_addExp la lb, HexMvPolyTheory.monoEquiv_mul,
+        ← leading_degree order hq ha, ← leading_degree order hg hc] at hlt
+      exact lt_of_le_of_lt (MonomialOrder.degree_mul_le) hlt
 
 omit [Hex.ZMod64.Bounds p] in
 private theorem sparseProducts_canonical {basis : Array Polynomial}
@@ -155,7 +167,8 @@ private theorem sparseProducts_denote [Fact p.Prime] {basis : Array Polynomial}
     ∀ {quotients : List (Nat × Polynomial)} {rows : List Polynomial},
       (∀ e ∈ quotients, Canonical e.2) → sparseProducts p basis quotients = some rows →
         ∃ l : List (MvPolynomial (Fin n) (ZMod p) × MvPolynomial (Fin n) (ZMod p)),
-          (∀ e ∈ l, e.2 ∈ Set.range fun k : Fin basis.size => denote basis[k]) ∧
+          (∀ e ∈ l, ∃ k q, (k, q) ∈ quotients ∧ ∃ hk : k < basis.size,
+            e = (denote q, denote basis[k])) ∧
           rows.map (fun row => denote row) = l.map fun e => e.1 * e.2
   | [], rows, _, h => by
     simp only [sparseProducts, Option.some.injEq] at h
@@ -170,8 +183,9 @@ private theorem sparseProducts_denote [Fact p.Prime] {basis : Array Polynomial}
     refine ⟨(denote q, denote basis[k]) :: l, ?_, ?_⟩
     · intro e he'
       rcases List.mem_cons.mp he' with rfl | he'
-      · exact ⟨⟨k, hk⟩, rfl⟩
-      · exact hl e he'
+      · exact ⟨k, q, by simp, hk, rfl⟩
+      · obtain ⟨k', q', hm, hk', rfl⟩ := hl e he'
+        exact ⟨k', q', List.mem_cons_of_mem _ hm, hk', rfl⟩
     · rw [List.map_cons, he, HexMvPolyTheory.Kernel.denoteMod_mulMod p (cmp := order.cmp n)
         (hq (k, q) (by simp)) (hb _ (Array.getElem_mem hk))]
       rfl
@@ -182,28 +196,32 @@ theorem checkQuotients_sound [Fact p.Prime] {basis : Array Polynomial}
     {bound : List Nat} {target : Polynomial} (ht : Canonical target) (hl : bound.length = n)
     {f g : MvPolynomial (Fin n) (ZMod p)} (hs : denote target = (m).sPolynomial f g)
     (hd : HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n bound) = (m).degree f ⊔ (m).degree g)
-    (h : checkQuotients p n order basis quotients bound target = true) :
+    (h : checkQuotients p n order basis (basis.map (leading order)) quotients bound target = true) :
     PairRep (Set.range fun k : Fin basis.size => denote basis[k]) f g := by
-  simp only [checkQuotients, Bool.and_eq_true] at h
+  simp only [checkQuotients, Bool.and_eq_true, combination_eq, combinationPortable] at h
   obtain ⟨⟨-, hq⟩, h⟩ := h
-  have hq : ∀ e ∈ quotients, Canonical e.2 := fun e he =>
-    Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (List.all_eq_true.mp hq e he)
+  have hq' : ∀ e ∈ quotients, Canonical e.2 ∧
+      productBelow order (basis.map (leading order)) bound e = true := fun e he => by
+    have := List.all_eq_true.mp hq e he
+    simp only [Bool.and_eq_true] at this
+    exact ⟨Hex.MvPoly.Kernel.isCanonicalMod_iff.mp this.1, this.2⟩
   cases hr : sparseProducts p basis quotients with
   | none => simp [hr] at h
   | some rows =>
-    simp only [hr, Bool.and_eq_true] at h
-    have hc := sparseProducts_canonical hb hq hr
-    obtain ⟨l, hlG, he⟩ := sparseProducts_denote order hb hq hr
+    simp only [hr] at h
+    have hc := sparseProducts_canonical hb (fun e he => (hq' e he).1) hr
+    obtain ⟨l, hlG, he⟩ := sparseProducts_denote order hb (fun e he => (hq' e he).1) hr
     have identity := (HexMvPolyTheory.Kernel.beq_mod_iff p (cmp := order.cmp n)
-      (sum_canonical _ hc) ht).mp h.2
+      (sum_canonical _ hc) ht).mp h
     rw [sum_denote order _ hc, hs] at identity
-    refine RepBelow.of_list l hlG (by rw [← identity, he]) ?_
-    intro e hel
-    have : e.1 * e.2 ∈ rows.map (fun row => denote row) := by
-      rw [he]; exact List.mem_map_of_mem hel
-    obtain ⟨row, hrow, hrow'⟩ := List.mem_map.mp this
-    rw [← hrow', lcmSyn, ← hd]
-    exact below_sound order (hc row hrow) hl (List.all_eq_true.mp h.1 row hrow)
+    refine RepBelow.of_list l (fun e hel => ?_) (by rw [← identity, he]) ?_
+    · obtain ⟨k, q, -, hk, rfl⟩ := hlG e hel
+      exact ⟨⟨k, hk⟩, rfl⟩
+    · intro e hel
+      obtain ⟨k, q, hm, hk, rfl⟩ := hlG e hel
+      rw [lcmSyn, ← hd]
+      obtain ⟨cq, hbq⟩ := hq' (k, q) hm
+      exact productBelow_sound order hb hl hk cq hbq
 
 private theorem slot_inj {s i j a b : Nat} (hj : j < s) (hb : b < s)
     (h : a * s + b = i * s + j) : a = i ∧ b = j := by

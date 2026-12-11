@@ -584,7 +584,20 @@ leading order, both containments and every S-pair. A `Pair.reduce` entry is a
 sparse quotient row: it lists only the nonzero quotients `(k, q)` of
 `S(gᵢ, gⱼ) = ∑ q·gₖ`, and every product must have leading monomial strictly
 below `lcm(lm gᵢ, lm gⱼ)` (an LCM representation, which a zero-remainder
-division always is). A `Pair.chain i j k` entry applies Buchberger's chain
+division always is). The bound is checked as `lm q · lm gₖ < lcm`, which
+dominates the product's degree, so no product is formed for it. The identity
+is decided by `Certificate.combination`, whose specification
+(`combinationPortable`) is the canonical sum of the actual products; compiled
+replay uses the approved native sparse accumulator `combinationAttempt` on its
+supported range (`2 ≤ p < 2^32`, canonical inputs, exponents below `2^31`):
+one hash update per product term into a table keyed by exact exponent vectors,
+with native-versus-portable agreement checked by `CombinationConformance`.
+Slots use multilinear hashes with weights drawn per call, so the expected probe
+count per update is constant on every input, crafted or not; the answer never
+depends on the weights. Replay reserves the native estimate for a row only when
+every validated exponent is below `2^30`, which keeps the S-polynomial target
+(whose coordinates are sums of two basis coordinates) inside the native range.
+A `Pair.chain i j k` entry applies Buchberger's chain
 criterion: `lm gₖ` divides the pair LCM and the pairs `(i, k)` and `(k, j)` are
 justified by earlier entries. Pairs with coprime leading monomials need no
 entry (Buchberger's product criterion), and neither do diagonal or reversed
@@ -604,7 +617,13 @@ size. Shared quotient derivations across pairs are not used.
 The pure predicates have no operational allowance. The separate
 `Certificate.BasisVerification.verifyWith` wrapper validates and reserves nested
 replay work, coefficient products, degree comparisons, shared derivations,
-term storage and certificate nodes/pairs before invoking `checkBasis`. Repeated
+term storage and certificate nodes/pairs. Each shared derivation is replayed
+once, node by node after its reservation, by the same `evaluate` as the pure
+checker; the replayed values carry their `replay` equation, so the final
+`checkBasisFrom` reuses them (`checkBasis_eq_from`) instead of evaluating the
+derivations again. Quotient identities are charged for the native accumulator
+when every validated exponent is below `2^31`, and for the portable list
+summation otherwise. Repeated
 preflight work is charged on resumption. Each pair entry counts once against
 the pair cap. Candidate timing excludes certificate production and replay.
 
