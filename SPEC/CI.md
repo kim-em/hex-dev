@@ -397,6 +397,20 @@ which Verso's precompiled modules need) in a separate entry keyed only on the
 runner and the `lean-toolchain` and `lake-manifest.json` hash, saved after a
 successful build when that key has no entry yet.
 
+`ci.yml` similarly caches the compiled native objects of the packages whose
+oleans and C sources come from `lake exe cache get` (Mathlib, Batteries, Aesop
+and the other Mathlib dependencies): the `*.c.o.*` files under their
+`.lake/build/ir` directories, with their Lake hash and trace files, excluding
+TauCeti, whose objects are in the project snapshot. Executables that import
+Mathlib link about 3,000 of these objects, and the upstream cache does not
+supply them. The entry is keyed on the runner and the `lean-toolchain` and
+`lake-manifest.json` hash alone, and only a `main` push saves it, once all
+build steps have succeeded and when no entry exists for that key yet, so a
+partial set is never stored under the immutable key. It is about 200 MB
+uncompressed (about 30 MB compressed), so it does not displace the project
+snapshots. Lake still checks
+each restored object against its trace and recompiles any that do not match.
+
 Released mirrors may add TauCeti outputs with `dependency_caches` in the
 release manifest; the managed workflow checker
 requires identical restore and save paths for those packages' `lib/lean` and
@@ -420,7 +434,8 @@ Coverage:
 - `.lake/build/lib/lean` and `.lake/build/ir` — the project's own elaboration
   and IR outputs, including non-`Hex` namespaces such as `Examples`.
 - NOT Mathlib's build outputs — those come from `lake exe cache get`
-  and are handled separately (see § Mathlib cache is mandatory).
+  and are handled separately (see § Mathlib cache is mandatory), apart
+  from the dependency native objects in their own entry described above.
 
 Anti-patterns:
 
