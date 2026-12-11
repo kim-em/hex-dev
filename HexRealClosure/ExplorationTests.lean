@@ -52,7 +52,7 @@ private def run : IO Unit := do
   let delta := enlarged.parameter
   let s := enlarged.conversion.value root.value
   let e := enlarged.conversion.value (root.embed epsilon)
-  require (next.signature.base.infinitesimals == root.context.signature.base.infinitesimals + 1 &&
+  require (next.signature.base == (Context.base rational.infinitesimal.infinitesimal).signature.base &&
       next.signature.roots.length == root.context.signature.roots.length)
     "enlargement did not add one infinitesimal below the retained root"
   require (next.sign delta == 1 && next.sign s == 1 && s * s == e &&

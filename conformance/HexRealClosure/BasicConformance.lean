@@ -27,6 +27,16 @@ private def descriptor {parent : Context registry} (root : Tower.Root parent) : 
     throw (IO.userError "selected-root replay failed")
   return Tower.rootData parent.codec data
 
+/-- The descriptor fields consumed by the oracle, after the native replay check. -/
+private def descriptorFields {parent : Context registry} (root : Tower.Root parent) : IO Json := do
+  let .selected data _ _ := root | throw (IO.userError "expected a selected algebraic root")
+  unless data.raw.check parent.sign parent.signature data.evidence do
+    throw (IO.userError "selected-root replay failed")
+  let value := parent.codec
+  return .arr #[Tower.contextCodec parent.signature |>.encode data.raw.context,
+    SignDet.Codec.poly value data.raw.head, SignDet.Codec.endpoint value data.raw.lower,
+    SignDet.Codec.endpoint value data.raw.upper, Json.of data.raw.indices, Json.of data.raw.signs]
+
 /-- Exact introductory examples from de Moura–Passmore, CADE 2013, section 4.
 The selected square root is retained while adding the later infinitesimal.
 The corrected paper Example 3 records its three selected roots and `P'''` signs. -/
@@ -135,7 +145,7 @@ def main : IO Unit := do
   emit (object [("case", .string "paper example 3"),
     ("head", .arr (example3.toArray.map base1.codec.encode)),
     ("roots", .array (← example3Roots.foldrM
-      (fun entry rest => return Json.Values.cons (← descriptor entry.root) rest) .nil)),
+      (fun entry rest => return Json.Values.cons (← descriptorFields entry.root) rest) .nil)),
     ("multiplicities", Json.of (example3Roots.map (·.multiplicity))),
     ("third_derivative_signs", Json.of example3Signs)])
 

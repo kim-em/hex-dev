@@ -110,6 +110,8 @@ class BasicTests(unittest.TestCase):
         self.reject(lambda rows: rows[3]['roots'].pop())
         self.reject(lambda rows: rows[3]['multiplicities'].__setitem__(0, 2))
         self.reject(lambda rows: rows[3]['third_derivative_signs'].__setitem__(1, 1))
+        self.reject(lambda rows: rows[3]['third_derivative_signs'].__setitem__(0, True))
+        self.reject(lambda rows: rows[3]['roots'][0].append([1]))
         self.reject(lambda rows: rows[3]['head'].__setitem__(0, rows[3]['head'][2]))
         def swap_thom(rows):
             # Select the other positive root with the middle root's descriptor.
