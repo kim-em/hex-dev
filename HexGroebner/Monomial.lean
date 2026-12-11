@@ -35,6 +35,12 @@ inductive BaseOrder where
 instance (order : BaseOrder) (n : Nat) : IsMonomialOrder (order.cmp n) := by
   cases order <;> dsimp [BaseOrder.cmp] <;> infer_instance
 
+/-- Block descriptors are admissible when there is at least one block and
+every block has positive size. Every comparison then visits at most one block
+per variable, and block names never coincide with component names. -/
+def validBlocks (blocks : List (BaseOrder × Nat)) : Bool :=
+  !blocks.isEmpty && blocks.all (0 < ·.2)
+
 /-- Supported global orders, with their existing Hex order laws.
 
 `block blocks rest` is the product (elimination) order of consecutive
@@ -42,21 +48,25 @@ variable blocks: `blocks` lists `(component, size)` from the most
 significant block, starting at variable `0`, and `rest` orders all remaining
 variables. Coverage is complete by construction. The first block on which two
 monomials differ decides; Singular's `(dp(k),dp(n-k))` and msolve's
-elimination order are `block [(.grevlex, k)] .grevlex`. A block past the
-arity is empty. -/
+elimination order are `block [(.grevlex, k)] .grevlex`. Blocks are clipped to
+the arity, so a block past it is empty. The descriptors must satisfy
+`validBlocks`, checked by `decide` for literal orders. -/
 inductive TermOrder where
   | lex | grlex | grevlex
   | block (blocks : List (BaseOrder × Nat)) (rest : BaseOrder)
-  deriving BEq, Repr, DecidableEq, Inhabited
+      (valid : validBlocks blocks = true := by decide)
+  deriving Repr, DecidableEq, Inhabited
 
-/-- Product comparator of consecutive blocks from variable `start`. The final
+/-- Product comparator of consecutive blocks from variable `start`, each clipped
+to the arity. The final
 `lex` tie-break never fires on distinct monomials, because the blocks cover
 every variable, but it makes the laws independent of that coverage argument. -/
 @[expose] def TermOrder.blockCmp (n : Nat) : Nat → List (BaseOrder × Nat) → BaseOrder →
     Mono n → Mono n → Ordering
   | start, [], rest => compareLex (Mono.onBlock start (n - start) (rest.cmp _)) Mono.lex
   | start, (order, size) :: blocks, rest =>
-      compareLex (Mono.onBlock start size (order.cmp size)) (blockCmp n (start + size) blocks rest)
+      compareLex (Mono.onBlock start (min size (n - start)) (order.cmp _))
+        (blockCmp n (start + size) blocks rest)
 
 /-- The mathematical comparator carried by a named order. -/
 @[expose] def TermOrder.cmp (order : TermOrder) (n : Nat) : Mono n → Mono n → Ordering :=
@@ -64,7 +74,7 @@ every variable, but it makes the laws independent of that coverage argument. -/
   | .lex => Mono.lex
   | .grlex => Mono.grlex
   | .grevlex => Mono.grevlex
-  | .block blocks rest => TermOrder.blockCmp n 0 blocks rest
+  | .block blocks rest _ => TermOrder.blockCmp n 0 blocks rest
 
 /-- Name of a component order. -/
 def BaseOrder.name : BaseOrder → String
@@ -86,7 +96,7 @@ def TermOrder.name : TermOrder → String
   | .lex => "lex"
   | .grlex => "grlex"
   | .grevlex => "grevlex"
-  | .block blocks rest =>
+  | .block blocks rest _ =>
       String.intercalate "," (blocks.map (fun (o, k) => s!"{o.name}({k})") ++ [rest.name])
 
 /-- Parse an interchange name produced by `TermOrder.name`. -/
@@ -103,8 +113,7 @@ def TermOrder.ofName? (name : String) : Option TermOrder :=
       guard (k.endsWith ")")
       let size ← (k.dropEnd 1).toString.toNat?
       return (← BaseOrder.ofName? o, size)
-    guard !blocks.isEmpty
-    return .block blocks rest
+    if h : validBlocks blocks then return .block blocks rest h else none
 
 /-- Block comparators are lawful monomial orders. -/
 instance TermOrder.instBlockCmp (n start : Nat) (blocks : List (BaseOrder × Nat))
@@ -124,11 +133,12 @@ instance (order : TermOrder) (n : Nat) : IsMonomialOrder (order.cmp n) := by
 /-- A leading block order eliminates its first block: a monomial not above a
 monomial free of those variables is free of them too. -/
 theorem TermOrder.freeOf_of_block {n size : Nat} {order : BaseOrder}
-    {blocks : List (BaseOrder × Nat)} {rest : BaseOrder} {a b : Mono n}
+    {blocks : List (BaseOrder × Nat)} {rest : BaseOrder} {valid} {a b : Mono n}
     (ha : Mono.FreeOf size a)
-    (hb : (TermOrder.block ((order, size) :: blocks) rest).cmp n b a ≠ .gt) :
+    (hb : (TermOrder.block ((order, size) :: blocks) rest valid).cmp n b a ≠ .gt) :
     Mono.FreeOf size b :=
-  Mono.freeOf_of_compareLex_onBlock (order.cmp size) _ ha hb
+  (Mono.freeOf_min size b).mp
+    (((Mono.freeOf_min size a).mpr ha).of_block_le (order.cmp _) _ hb)
 
 /-- Representation errors are distinct from the caller's resource allowance. -/
 inductive MonomialError where
@@ -254,17 +264,19 @@ private def compareBlock (table : @& MonomialTable) (order : BaseOrder) (start s
 
 /-- Packed block-order comparison: consecutive clipped blocks, then the
 remaining variables, then the full lexicographic tie-break of
-`TermOrder.blockCmp`. -/
+`TermOrder.blockCmp`. Blocks past the arity are empty and are not visited;
+with `validBlocks`, at most one block per variable is visited. -/
 private def compareBlocks (table : @& MonomialTable) (blocks : List (BaseOrder × Nat))
     (rest : BaseOrder) (a b : Nat) : Ordering := Id.run do
   let n := table.arity
   let mut start := 0
   for (order, size) in blocks do
+    if start ≥ n then break
     let stop := min n (start + size)
-    let d := compareBlock table order (min n start) stop a b
+    let d := compareBlock table order start stop a b
     if d != .eq then return d
-    start := start + size
-  let d := compareBlock table rest (min n start) n a b
+    start := stop
+  let d := compareBlock table rest start n a b
   if d != .eq then return d
   return compareBlock table .lex 0 n a b
 
@@ -272,7 +284,7 @@ private def compareBlocks (table : @& MonomialTable) (blocks : List (BaseOrder �
 decreasing order, while identifiers retain insertion order. -/
 def compare (table : @& MonomialTable) (order : TermOrder) (a b : Nat) : Ordering := Id.run do
   if a == b then return .eq
-  if let .block blocks rest := order then return compareBlocks table blocks rest a b
+  if let .block blocks rest _ := order then return compareBlocks table blocks rest a b
   if order != .lex then
     let d := Ord.compare (table.degree a) (table.degree b)
     if d != .eq then return d

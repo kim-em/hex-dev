@@ -23,20 +23,19 @@ def baseCompare (order : BaseOrder) (a b : List Nat) : Ordering :=
   | .grlex => (Ord.compare a.sum b.sum).then (Hex.MvPoly.Kernel.expCmp a b)
   | .grevlex => (Ord.compare a.sum b.sum).then (List.compareLex (fun x y : Nat => Ord.compare y x) a.reverse b.reverse)
 
-/-- Exponents of variables `start, …, start + size - 1`, reading zero past the end. -/
-def slice (start size : Nat) (a : List Nat) : List Nat :=
-  (List.range size).map fun i => a.getD (start + i) 0
-
-/-- Block-order comparison from variable `start`, mirroring `TermOrder.blockCmp`
-at arity `n`. -/
-def blockCompare (n : Nat) : Nat → List (BaseOrder × Nat) → BaseOrder →
+/-- Block-order comparison of the remaining exponents `a`, `b`, consumed block
+by block and mirroring `TermOrder.blockCmp`. Blocks are clipped to the
+remaining exponents and comparison stops once these are exhausted, so each
+exponent is read a bounded number of times and at most one block per variable
+is visited. `x`, `y` are the whole exponent lists of the final lexicographic
+tie-break. -/
+def blockCompare (x y : List Nat) : List (BaseOrder × Nat) → BaseOrder →
     List Nat → List Nat → Ordering
-  | start, [], rest, a, b =>
-      (baseCompare rest (slice start (n - start) a) (slice start (n - start) b)).then
-        (Hex.MvPoly.Kernel.expCmp a b)
-  | start, (order, size) :: blocks, rest, a, b =>
-      (baseCompare order (slice start size a) (slice start size b)).then
-        (blockCompare n (start + size) blocks rest a b)
+  | [], rest, a, b => (baseCompare rest a b).then (Hex.MvPoly.Kernel.expCmp x y)
+  | (order, size) :: blocks, rest, a, b =>
+      if a.isEmpty then Hex.MvPoly.Kernel.expCmp x y else
+        (baseCompare order (a.take size) (b.take size)).then
+          (blockCompare x y blocks rest (a.drop size) (b.drop size))
 
 /-- Global monomial comparison on exponent lists of the same validated arity. -/
 def compare (order : TermOrder) (a b : List Nat) : Ordering :=
@@ -44,7 +43,7 @@ def compare (order : TermOrder) (a b : List Nat) : Ordering :=
   | .lex => baseCompare .lex a b
   | .grlex => baseCompare .grlex a b
   | .grevlex => baseCompare .grevlex a b
-  | .block blocks rest => blockCompare a.length 0 blocks rest a b
+  | .block blocks rest _ => blockCompare a b blocks rest a b
 
 /-- Tail-recursive maximum scan, using constant stack space in compiled replay. -/
 def leadingAux (order : TermOrder) (best : List Nat × Nat) : Polynomial → List Nat × Nat

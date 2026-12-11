@@ -60,6 +60,13 @@ def cases (field : PrimeField) : Array Case := Id.run do
   -- Implicitization of `(t², t³)`: eliminating `t` leaves `x³ - y²`.
   cases := cases.push ⟨"implicitization", 3, #[poly #[(1, #[0, 1, 0]), (-1, #[2, 0, 0])],
     poly #[(1, #[0, 0, 1]), (-1, #[3, 0, 0])]]⟩
+  -- Four variables `t, x, y, z`: in the three-variable tail block the grlex and
+  -- grevlex reduced bases differ (`x*z` versus `y²` decide differently), so
+  -- product orders with `Dp` and `dp` tails are distinguished.
+  cases := cases.push ⟨"elimination-4", 4, #[
+    poly #[(1, #[0, 1, 0, 1]), (-1, #[0, 0, 2, 0]), (1, #[1, 0, 0, 0])],
+    poly #[(1, #[0, 0, 1, 1]), (-1, #[0, 2, 0, 0])],
+    poly #[(1, #[1, 0, 1, 0]), (-1, #[0, 0, 0, 2])]]⟩
   return cases
 
 end Hex.Groebner.F4Fixtures

@@ -156,6 +156,15 @@ instance instCompareLexOrder (first : Mono n → Mono n → Ordering)
 /-- Exponent-zero test on the first `k` variables. -/
 def FreeOf (k : Nat) (m : Mono n) : Prop := ∀ i : Fin n, i.val < k → m[i] = 0
 
+/-- Only the first `n` variables exist, so a leading block may be clipped to
+the arity. -/
+theorem freeOf_min (k : Nat) (m : Mono n) : FreeOf (min k n) m ↔ FreeOf k m := by
+  constructor
+  · intro h i hi
+    exact h i (by have := i.isLt; omega)
+  · intro h i hi
+    exact h i (by omega)
+
 /-- A restricted leading block vanishes exactly when the monomial is free of
 the block's variables. -/
 theorem restrict_eq_zero_iff (k : Nat) (m : Mono n) :
@@ -176,9 +185,9 @@ theorem restrict_eq_zero_iff (k : Nat) (m : Mono n) :
 /-- Elimination property of a block order whose leading block is the first
 `k` variables: every monomial not above a monomial free of those variables is
 itself free of them. -/
-theorem freeOf_of_compareLex_onBlock {k : Nat} (cmp : Mono k → Mono k → Ordering)
-    [IsMonomialOrder cmp] (rest : Mono n → Mono n → Ordering) {a b : Mono n}
-    (ha : FreeOf k a) (hb : compareLex (onBlock 0 k cmp) rest b a ≠ .gt) : FreeOf k b := by
+theorem FreeOf.of_block_le {k : Nat} {a b : Mono n} (ha : FreeOf k a)
+    (cmp : Mono k → Mono k → Ordering) [IsMonomialOrder cmp] (rest : Mono n → Mono n → Ordering)
+    (hb : compareLex (onBlock 0 k cmp) rest b a ≠ .gt) : FreeOf k b := by
   rw [← restrict_eq_zero_iff] at ha ⊢
   unfold compareLex onBlock at hb
   rw [ha] at hb

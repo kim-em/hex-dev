@@ -12,6 +12,7 @@ from sympy.polys.orderings import monomial_key
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.oracle.common import write_failure
+from scripts.oracle.groebner_order import sympy_order
 
 
 def canonical(poly, p, n):
@@ -24,7 +25,8 @@ def canonical(poly, p, n):
 
 
 def check(value):
-    p, n, order = value["p"], value["variables"], value["order"]
+    p, n = value["p"], value["variables"]
+    order = sympy_order(value["order"], n)
     divisors, dividend = value["generators"], value["dividend"]
     quotients, remainder = value["quotients"], value["remainder"]
     assert len(quotients) == len(divisors)
@@ -93,8 +95,9 @@ def main():
                 lean_output=record.get("value"), oracle_output=None,
                 oracle_name="SymPy reduced", oracle_version=sympy.__version__, diff=str(exc))
             raise SystemExit(f"{record.get('case')}: {exc}; replay: {path}") from exc
-    assert len(records) == 1330, f"incomplete division corpus: {len(records)}"
-    assert {json.loads(line)["value"]["order"] for line in records} == {"lex", "grlex", "grevlex"}
+    assert len(records) == 1778, f"incomplete division corpus: {len(records)}"
+    assert {json.loads(line)["value"]["order"] for line in records} == {
+        "lex", "grlex", "grevlex", "grevlex(1),grevlex"}
     assert {json.loads(line)["value"]["p"] for line in records} == {2, 3, 7, 251, 257, 65521, 65537, 2147483647}
     nonzero_fields = {json.loads(line)["value"]["p"] for line in records
                       if json.loads(line)["value"]["dividend"]}

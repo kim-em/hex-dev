@@ -36,10 +36,12 @@ private def campaign : Bool := Id.run do
 
 -- Compare on explicitly sized vectors: no proof recovery from raw buffers is
 -- needed by clients that already know the fixed arity.
-/-- Named and block orders, including clipped, empty and overlong blocks. -/
+/-- Named and block orders, including clipped and overlong blocks and blocks
+past the arity. -/
 private def checkedOrders : List TermOrder :=
   [.lex, .grlex, .grevlex, .block [(.grevlex, 1)] .grevlex, .block [(.lex, 1), (.grlex, 1)] .grevlex,
-    .block [(.grlex, 2)] .lex, .block [(.grevlex, 0), (.lex, 5)] .grlex, .block [(.grevlex, 2), (.grevlex, 64)] .lex]
+    .block [(.grlex, 2)] .lex, .block [(.lex, 5)] .grlex, .block [(.grevlex, 2), (.grevlex, 64)] .lex,
+    .block [(.grlex, 1), (.grevlex, 1), (.lex, 1), (.grlex, 1), (.grevlex, 3)] .lex]
 
 private def orderAgreement : Bool := Id.run do
   let mut t : MonomialTable := { arity := 3 }
@@ -86,8 +88,13 @@ def orderChecks : Bool := Id.run do
 
 -- Interchange names round-trip, and malformed block names are rejected.
 #guard checkedOrders.all fun order => TermOrder.ofName? order.name == some order
-#guard ["", "grevlex(2)", "grevlex(x),lex", "dp(1),grevlex", "grevlex(1,grevlex", ",grevlex"].all
+#guard ["", "grevlex(2)", "grevlex(x),lex", "dp(1),grevlex", "grevlex(1,grevlex", ",grevlex",
+    "grevlex(0),lex", "lex(1),grlex(0),grevlex"].all
   fun name => TermOrder.ofName? name == none
+
+-- Block descriptors need at least one block, each of positive size, so a
+-- block order never shares a name with a component order.
+#guard !validBlocks [] && !validBlocks [(.lex, 1), (.grlex, 0)] && validBlocks [(.lex, 1)]
 
 -- Elimination: an order with the leading block `x₀` ranks every monomial
 -- containing `x₀` above every monomial free of it.

@@ -183,7 +183,7 @@ monomial and well-foundedness but not antisymmetry; `Mono.onBlock start size
 cmp` compares the restriction to one variable block by a lawful order and is
 such a preorder, and `compareLex` of a monomial preorder with a monomial order
 is a monomial order. Consecutive blocks therefore compose into lawful
-elimination orders, and `Mono.freeOf_of_compareLex_onBlock` records the
+elimination orders, and `Mono.FreeOf.of_block_le` records the
 elimination property of a leading block.
 
 ## The monomial API

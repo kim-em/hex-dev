@@ -170,11 +170,11 @@ theorem freeOf_support_of_degree {k : Nat} (first : Mono k → Mono k → Orderi
     (HexMvPolyTheory.monoEquiv.symm
       ((toMonomialOrder (compareLex (Mono.onBlock 0 k first) rest)).degree f))).mpr
     (by simpa using hle)
-  have hfree := Mono.freeOf_of_compareLex_onBlock first rest
+  have hfree := Mono.FreeOf.of_block_le
     (a := HexMvPolyTheory.monoEquiv.symm
       ((toMonomialOrder (compareLex (Mono.onBlock 0 k first) rest)).degree f))
     (b := HexMvPolyTheory.monoEquiv.symm d)
-    (fun i hi => (key _ i).trans (hf i hi))
+    (fun i hi => (key _ i).trans (hf i hi)) first rest
     (fun hgt => by rw [hgt] at hab; exact absurd hab (by decide))
   intro i hi
   exact (key d i).symm.trans (hfree i hi)

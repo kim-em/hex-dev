@@ -967,18 +967,25 @@ the complete reduced-basis contract. See the retained
 `TermOrder.block blocks rest` is the product order of consecutive variable
 blocks. `blocks` lists `(component, size)` pairs from variable `0`, most
 significant first, and `rest` orders every remaining variable, so coverage is
-complete by construction; a block past the arity is empty. Each component is
-`lex`, `grlex` or `grevlex` on its block, and the first block on which two
-monomials differ decides. The comparator is
-`compareLex (Mono.onBlock start size cmp) …` from
+complete by construction. Blocks are clipped to the arity; a block past it is
+empty. The constructor requires `validBlocks`: at least one block, each of
+positive size (checked by `decide` for literals and by `TermOrder.ofName?`).
+A comparison therefore visits at most one block per variable, so packed and
+certificate comparisons cost `O(arity)` whatever the descriptors, within a
+constant factor of the per-comparison work reserved by sorting and certificate
+replay. Each component is `lex`, `grlex` or `grevlex` on its block, and the first block on
+which two monomials differ decides. The comparator is
+`compareLex (Mono.onBlock start (min size (n - start)) cmp) …` from
 [`HexMvPoly.BlockOrder`](../HexMvPoly/BlockOrder.lean), whose
 `IsMonomialOrder` instance is proved there (a single block is a monomial
 preorder; its lexicographic product with a monomial order is a monomial
 order). Interchange names list the blocks and the remaining component:
 `block [(.grevlex, k)] .grevlex` is `grevlex(k),grevlex`, Singular's
 `(dp(k),dp(n-k))` and msolve's elimination order. Packed comparison of block
-orders uses the portable coordinate loops; certificate replay compares
-explicit exponent-list slices, proved equal to the same comparator in
+orders uses the portable coordinate loops; like the packed lex, grlex and
+grevlex comparisons, it is checked against the mathematical comparator by
+`MonomialConformance` rather than proved. Certificate replay consumes the
+exponent lists block by block, proved equal to the same comparator in
 `HexGroebnerTheory.Certificate.compare_eq`.
 
 A leading block eliminates its variables. `TermOrder.freeOf_of_block` states
@@ -998,8 +1005,12 @@ def implicit : Hex.Groebner.ComputeResult :=
 
 The candidate basis meets `𝔽₇[x, y]` in exactly `x³ - y²`, checked by
 `F4Conformance`; `f4.jsonl` carries this system and every fixture system in
-`grevlex(1),grevlex` and `lex(1),grlex(1),grevlex`, compared with SymPy's
-`ProductOrder` and, when available, Singular product orderings.
+`grevlex(1),grevlex`, `lex(1),grlex` and `lex(1),grlex(1),grevlex`, compared
+with SymPy's `ProductOrder` and, when available, Singular product orderings.
+The four-variable `elimination-4` system has a three-variable tail block in
+which the grlex and grevlex reduced bases differ, so the fixtures distinguish
+Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
+`grevlex(1),grevlex`.
 
 ## Standalone candidate computation
 

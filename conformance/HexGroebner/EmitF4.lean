@@ -25,9 +25,10 @@ private def polynomial (p : RawPolynomial) : String := array (p.map term)
 private def orderName (order : TermOrder) : String := order.name
 
 /-- Global orders, including elimination block orders matching Singular's
-`(dp(1),dp(n-1))` and a three-block `(lp(1),Dp(1),dp(n-2))`. -/
+`(dp(1),dp(n-1))`, `(lp(1),Dp(n-1))` and a three-block `(lp(1),Dp(1),dp(n-2))`. -/
 private def orders : List TermOrder :=
-  [.lex, .grlex, .grevlex, .block [(.grevlex, 1)] .grevlex, .block [(.lex, 1), (.grlex, 1)] .grevlex]
+  [.lex, .grlex, .grevlex, .block [(.grevlex, 1)] .grevlex, .block [(.lex, 1)] .grlex,
+    .block [(.lex, 1), (.grlex, 1)] .grevlex]
 
 private def canonical (p : Nat) (raw : RawPolynomial) : Certificate.Polynomial :=
   raw.foldl (fun f term => if term.coefficient == 0 then f else
