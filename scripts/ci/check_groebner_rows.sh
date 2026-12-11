@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Check bounded monomial operations, modular reduction and exact optional SIMD.
+# Check bounded monomial operations, pair-installation plans, modular reduction
+# and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -56,6 +57,8 @@ if [ "${HEX_GROEBNER_SANITIZE:-0}" = 1 ]; then
 fi
 "$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/trie_selftest.c -o "$row_probe_dir/trie"
 "$row_probe_dir/trie"
+"$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/pair_install_selftest.c -o "$row_probe_dir/install"
+"$row_probe_dir/install"
 
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then

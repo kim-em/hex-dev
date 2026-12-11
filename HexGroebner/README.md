@@ -904,10 +904,19 @@ and termination proofs remain required.
 retain both tested data structures, per-family regressions and the matched
 remaining gap to msolve.
 
-GM installation interns LCMs even for pairs later omitted by its criteria.
-Those stable monomials remain in the arena and count against `monomials` and
-`packedBytes`; a GM run can exhaust an allowance that suffices for the reference
-route. Native execution, pair criteria, final reduction and batch-cap controls
+GM installation plans each new element's pairs on transient LCM exponent
+vectors (`Native.Install.plan`, a bounded native frame in `ffi/pair_install.h`
+with the portable `planReference`): equal-LCM grouping, the product and
+retirement tests, the increasing-order sort and the minimal-LCM divisor tests
+read only the borrowed exponent arena. Only a queued pair interns its LCM, so
+omitted and product pairs add no stable monomials. Each considered pair charges
+`2 * (variables + 1)` work units; the sort reservation, divisor tests, product
+resolutions and queued-pair interning keep their earlier charges. The native
+frame admits at most 16384 pairs and 2^22 pair-exponents; larger or
+`nativeMonomials := false` installations use the reference plan, with identical
+results and charges. The interned LCMs of queued pairs still count against
+`monomials` and `packedBytes`; a GM run can exhaust an allowance that suffices
+for the reference route. Native execution, pair criteria, final reduction and batch-cap controls
 may change on resume; allowances remain absolute cumulative bounds. Scheduling
 is fixed when the computation starts and retained by its sealed continuations.
 

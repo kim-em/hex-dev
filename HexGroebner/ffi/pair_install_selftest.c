@@ -1,0 +1,181 @@
+/* Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+   Released under Apache 2.0 license as described in the file LICENSE.
+   Authors: Kim Morrison */
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
+#define HEX_GROEBNER_NO_LEAN
+#define HEX_GROEBNER_INSTALL_SELFTEST
+#include "pair_install.h"
+#include <stdio.h>
+#if defined(__linux__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
+/* Compares install_scan with an independent quadratic model: linear-search
+   grouping, insertion sort and the same minimal-LCM test order. Read-only
+   guard-page buffers catch overreads, underreads and writes to borrowed data. */
+
+static void require(int condition,const char *message) {
+    if(!condition) {fprintf(stderr,"pair_install_selftest: %s\n",message);exit(1);}
+}
+static void put(uint8_t *out,unsigned width,uint64_t value) {
+    for(unsigned i=0;i<width;++i) out[i]=(uint8_t)(value>>(8*i));
+}
+struct buffer {uint8_t *data,*mapping;size_t size,mapped;};
+static struct buffer buffer_new(size_t size,unsigned end) {
+    struct buffer out={0};out.size=size;
+#if defined(__linux__)
+    size_t page=(size_t)sysconf(_SC_PAGESIZE),body=((size+page-1)/page)*page;
+    if(!body) body=page;
+    out.mapped=body+2*page;
+    out.mapping=mmap(NULL,out.mapped,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    require(out.mapping!=MAP_FAILED,"mmap");
+    require(!mprotect(out.mapping+page,body,PROT_READ|PROT_WRITE),"mprotect write");
+    out.data=out.mapping+page+(end?body-size:0);
+#else
+    (void)end;out.mapping=calloc(size+1,1);require(out.mapping!=NULL,"allocation");out.data=out.mapping;
+#endif
+    memset(out.data,0,size);return out;
+}
+static void readonly(struct buffer *b) {
+#if defined(__linux__)
+    size_t page=(size_t)sysconf(_SC_PAGESIZE);
+    require(!mprotect(b->mapping+page,b->mapped-2*page,PROT_READ),"mprotect read");
+#else
+    (void)b;
+#endif
+}
+static void release(struct buffer b) {
+#if defined(__linux__)
+    require(!munmap(b.mapping,b.mapped),"munmap");
+#else
+    free(b.mapping);
+#endif
+}
+
+static uint64_t state=0x243f6a8885a308d3u;
+static uint64_t next(void) {state=state*6364136223846793005u+1442695040888963407u;return state>>33;}
+
+static uint32_t get(const uint8_t *arena,unsigned width,uint64_t arity,uint64_t id,uint64_t i) {
+    return install_read(arena+(id*arity+i)*width,width);
+}
+
+/* x < y in the term order; vectors given by explicit (a,b) pairs. */
+static int model_less(uint8_t order,const uint32_t *x,const uint32_t *y,uint64_t arity) {
+    uint64_t d=0,e=0;
+    for(uint64_t i=0;i<arity;++i) {d+=x[i];e+=y[i];}
+    if(order!=0 && d!=e) return d<e;
+    for(uint64_t k=0;k<arity;++k) {
+        uint64_t i=order==2?arity-1-k:k;
+        if(x[i]!=y[i]) return order==2?y[i]<x[i]:x[i]<y[i];
+    }
+    return 0;
+}
+
+static void check(uint8_t order,unsigned width,uint64_t arity,uint64_t count,uint64_t b,
+        const struct buffer *arena,const uint32_t *leads,uint64_t n) {
+    struct install_plan plan=install_scan(order,width,arity,count,b,arena->data,arena->size,leads,n);
+    require(plan.status==1,"admitted plan completes");
+    uint32_t *v=malloc((n?n:1)*arity*4),*rep=malloc((n?n:1)*4),*sorted=malloc((n?n:1)*4);
+    uint8_t *rp=malloc(n?n:1),*flags=malloc(n?n:1);
+    uint32_t m=0,dups=0,retire=(uint32_t)n,products=0;
+    require(v && rep && sorted && rp && flags,"model allocation");
+    for(uint64_t p=0;p<n;++p) {
+        uint32_t *w=v+(size_t)m*arity;
+        int product=1,divided=1;
+        for(uint64_t i=0;i<arity;++i) {
+            uint32_t x=get(arena->data,width,arity,leads[p],i),y=get(arena->data,width,arity,b,i);
+            w[i]=x>y?x:y;
+            if(x && y) product=0;
+            if(y>x) divided=0;
+        }
+        flags[p]=(uint8_t)((product?1:0)|(divided?4:0));
+        if(divided && retire==n) retire=(uint32_t)p;
+        if(product) {require(plan.products[products]==p,"product position");++products;}
+        uint32_t g=0;
+        while(g<m && memcmp(v+(size_t)g*arity,w,arity*4)) ++g;
+        if(g==m) {rep[m]=(uint32_t)p;rp[m]=(uint8_t)product;++m;}
+        else {
+            if(!product || !rp[g]) {++dups;flags[p]|=2;}
+            if(product && !rp[g]) {rep[g]=(uint32_t)p;rp[g]=1;}
+        }
+    }
+    require(products==plan.product_count,"product count");
+    require(dups==plan.duplicates && retire==plan.retire && m==plan.group_count,"plan summary");
+    require(!memcmp(flags,plan.flags,n),"position flags");
+    for(uint32_t g=0;g<m;++g) {
+        uint32_t k=g;
+        while(k>0 && model_less(order,v+(size_t)g*arity,v+(size_t)sorted[k-1]*arity,arity)) {sorted[k]=sorted[k-1];--k;}
+        sorted[k]=g;
+    }
+    uint32_t kept=0,*minimal=malloc((m?m:1)*4);
+    require(minimal!=NULL,"model minimal allocation");
+    for(uint32_t k=0;k<m;++k) {
+        uint32_t g=sorted[k],tested=kept;
+        for(uint32_t t=0;t<kept && tested==kept;++t) {
+            uint64_t i=0;
+            while(i<arity && v[(size_t)minimal[t]*arity+i]<=v[(size_t)g*arity+i]) ++i;
+            if(i==arity) tested=t;
+        }
+        int dominated=tested<kept;
+        if(!dominated) minimal[kept++]=g;
+        require(plan.groups[3*k]==rep[g] && plan.groups[3*k+1]==tested &&
+            plan.groups[3*k+2]==(uint32_t)((rp[g]?1:0)|(dominated?2:0)),"group record");
+    }
+    free(minimal);free(v);free(rep);free(sorted);free(rp);free(flags);
+    install_release(&plan);
+}
+
+static void random_case(unsigned width,uint64_t arity,uint64_t count,uint64_t n,unsigned end) {
+    struct buffer arena=buffer_new(count*arity*width,end);
+    uint64_t top=width==1?255:width==2?65535:UINT32_MAX;
+    for(uint64_t id=0;id<count;++id)
+        for(uint64_t i=0;i<arity;++i) {
+            uint64_t r=next()%5;
+            put(arena.data+(id*arity+i)*width,width,r<2?0:top-(r-2));
+        }
+    readonly(&arena);
+    uint32_t *leads=malloc((n?n:1)*4);
+    require(leads!=NULL,"leads allocation");
+    for(uint64_t p=0;p<n;++p) leads[p]=(uint32_t)(next()%count);
+    for(uint8_t order=0;order<4;++order) check(order,width,arity,count,(uint32_t)(next()%count),&arena,leads,n);
+    free(leads);release(arena);
+}
+
+static void boundaries(void) {
+    struct buffer arena=buffer_new(4*2,1);
+    put(arena.data,1,1);put(arena.data+2,1,2);
+    readonly(&arena);
+    uint32_t leads[2]={0,1};
+    struct install_plan p;
+    p=install_scan(0,3,2,4,0,arena.data,arena.size,leads,2);require(p.status==3,"width");
+    p=install_scan(0,1,0,4,0,arena.data,arena.size,leads,2);require(p.status==3,"zero arity");
+    p=install_scan(0,1,4097,4,0,arena.data,arena.size,leads,2);require(p.status==3,"arity cap");
+    p=install_scan(0,1,2,UINT64_C(1)<<32,0,arena.data,arena.size,leads,2);require(p.status==3,"count cap");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size,leads,16385);require(p.status==3,"position cap");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size-1,leads,2);require(p.status==0,"arena geometry");
+    p=install_scan(0,1,2,4,4,arena.data,arena.size,leads,2);require(p.status==0,"new identifier");
+    leads[1]=4;
+    p=install_scan(0,1,2,4,0,arena.data,arena.size,leads,2);require(p.status==0,"lead identifier");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size,leads,0);require(p.status==1 && p.group_count==0 && p.retire==0,"empty");
+    install_release(&p);
+    release(arena);
+}
+
+int main(void) {
+    boundaries();
+    unsigned widths[3]={1,2,4};
+    uint64_t arities[7]={1,2,3,8,64,65,300};
+    for(unsigned w=0;w<3;++w)
+        for(unsigned a=0;a<7;++a)
+            for(unsigned end=0;end<2;++end) {
+                random_case(widths[w],arities[a],1+next()%40,next()%120,end);
+                random_case(widths[w],arities[a],3,200,end);
+            }
+    /* Full admission bound: 16384 positions of arity 256. */
+    random_case(1,256,64,16384,1);
+    puts("pair_install_selftest: passed");
+    return 0;
+}

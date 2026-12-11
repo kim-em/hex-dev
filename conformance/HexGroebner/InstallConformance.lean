@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexGroebner
+
+/-! Native-versus-portable conformance of the Gebauer–Möller installation plan,
+and of complete F4 runs and their exhaustion prefixes with the native plan on
+and off. -/
+
+namespace Hex.Groebner.InstallConformance
+open Computation
+open Native.Install
+
+private def field : PrimeField := ⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+private def limits : Limits := { work := 1000000000,packedBytes := 1000000000 }
+
+private def same (a b : Plan) : Bool :=
+  a.flags.data == b.flags.data && a.groups.data == b.groups.data &&
+    a.products.data == b.products.data && a.duplicates == b.duplicates &&
+    a.retire == b.retire && a.status == b.status
+
+private def next (state : Nat) : Nat := (state*6364136223846793005+1442695040888963407) % 2^64
+
+/-- Compare the native frame with its portable model on one table snapshot. -/
+private def compareAt (table : MonomialTable) (leads : Array Nat) (new : Nat) : Bool := Id.run do
+  for order in [0,1,2,7] do
+    let a := scan order.toUInt8 table.width.bytes.toUInt8 table.arity.toUInt64 table.count.toUInt64
+      new.toUInt64 table.exponents leads
+    let b := scanPortable order.toUInt8 table.width.bytes.toUInt8 table.arity.toUInt64 table.count.toUInt64
+      new.toUInt64 table.exponents leads
+    if !same a b then return false
+    let reference := planReference order.toUInt8 table.width.bytes table.arity table.count new
+      table.exponents leads
+    if b.status == 1 && !same b reference then return false
+  return true
+
+/-- Random tables over three exponent widths and many arities. Small exponent
+ranges force equal LCMs, products, retirements and divisibility chains. -/
+def runtimeChecks (seed : Nat) : Bool := Id.run do
+  let mut state := seed+17
+  for n in [1,2,3,5,8,63,64,65,300] do
+    for base in [0,254,65534] do
+      let mut values : Array (Array UInt64) := #[]
+      for _ in [:48] do
+        let mut v : Array UInt64 := #[]
+        for _ in [:n] do
+          state := next state
+          let r := (state / 2^33) % 5
+          v := v.push (if r < 2 then 0 else (base + r - 2).toUInt64)
+        values := values.push v
+      let trial : Computation Bool := do
+        let mut ids : Array Nat := #[]
+        for v in values do ids := ids.push (← intern limits v)
+        let table := (← get).table
+        for k in [:12] do
+          let leads := (ids.extract 0 (4*k)).filter (· != ids[4*k]!)
+          if !compareAt table leads ids[4*k]! then return false
+          let doubled := leads ++ leads.reverse
+          if !compareAt table doubled ids[4*k+1]! then return false
+        return true
+      match trial.run { table := { arity := n }, statistics := {} } with
+      | (.ok true,_) => pure ()
+      | _ => return false
+  return true
+
+/-- Admission and invalid-geometry statuses agree with the portable model. -/
+def boundaryChecks : Bool := Id.run do
+  for n in [1,2,4096,4097] do
+    let trial : Computation Bool := do
+      let a ← intern limits (Array.replicate n 1)
+      let b ← intern limits ((Array.replicate n 0).set! 0 3)
+      let table := (← get).table
+      let full := 4194304 / n
+      for positions in [0,1,full,full+1,16384,16385] do
+        let leads := Array.replicate positions a
+        if !compareAt table leads b then return false
+        let plan := scanPortable 0 table.width.bytes.toUInt8 table.arity.toUInt64 table.count.toUInt64
+          b.toUInt64 table.exponents leads
+        let admitted := n ≤ 4096 && positions ≤ 16384 && positions*n ≤ 4194304
+        if (plan.status == 3) == admitted then return false
+      for leads in [#[a,b,2],#[a,2^64],#[a,2^70]] do
+        if !compareAt table leads b then return false
+      if !compareAt table #[a] 2 then return false
+      for arena in [table.exponents.extract 0 (table.exponents.size-1),{}] do
+        for width in [0,1,3,4] do
+          let x := scan 0 width.toUInt8 table.arity.toUInt64 table.count.toUInt64 b.toUInt64 arena #[a]
+          let y := scanPortable 0 width.toUInt8 table.arity.toUInt64 table.count.toUInt64 b.toUInt64 arena #[a]
+          if !same x y then return false
+      return true
+    match trial.run { table := { arity := n }, statistics := {} } with
+    | (.ok true,_) => pure ()
+    | _ => return false
+  return true
+
+private def system (n : Nat) : Array RawPolynomial :=
+  (Array.range n).map fun k => (Array.range n).map fun i =>
+    ⟨(Array.range n).map fun j => if j == (i+k) % n then 1 + (i+k)%2 else if j == i then 1 else 0,
+      ((i+k) % 6 + 1).toUInt64⟩
+
+/-- Cyclic-n: elementary cyclic sums of consecutive products, and the product minus one. -/
+private def cyclic (n : Nat) : Array RawPolynomial :=
+  ((Array.range (n-1)).map fun d => (Array.range n).map fun i =>
+    ⟨(Array.range n).map fun j => if (j+n-i) % n ≤ d then 1 else 0,1⟩).push
+    #[⟨Array.replicate n 1,1⟩,⟨Array.replicate n 0,6⟩]
+
+private def agree : ComputeResult → ComputeResult → Bool
+  | .candidate x u,.candidate y v => x.polynomials == y.polynomials && u == v
+  | .exhausted r x,.exhausted s y => r == s && x.workspace.statistics == y.workspace.statistics
+  | _,_ => false
+
+/-- Complete F4 runs and exhausted work and pair prefixes agree with the native
+plan on and off, including all counters. -/
+def f4Checks : Bool := Id.run do
+  for n in [2,3,4] do
+    for order in [TermOrder.lex,.grlex,.grevlex] do
+      let context : Context := ⟨field,n,order⟩
+      for generators in [system n,cyclic n] do
+        let full := computeWith context {} generators
+        if !agree full (computeWith context { nativeMonomials := false } generators) then return false
+        let .candidate _ total := full | continue
+        let step := max 1 (total.work / 120)
+        for k in [:121] do
+          for pairs in [1000000,total.pairs/2] do
+            if !agree (computeWith context { work := k*step,pairs } generators)
+                (computeWith context { work := k*step,pairs,nativeMonomials := false } generators) then
+              return false
+  return true
+
+end Hex.Groebner.InstallConformance
