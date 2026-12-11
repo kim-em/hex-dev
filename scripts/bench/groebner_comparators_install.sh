@@ -27,7 +27,11 @@
 set -euo pipefail
 
 PREFIX=${1:-$HOME/opt/hex-comparators}
+mkdir -p "$PREFIX"
+PREFIX=$(cd "$PREFIX" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
+MICROMAMBA_VERSION=2.10.0
+MICROMAMBA_SHA256=9a97976244929bbae28fb1fae504e74a3e7e6d1932870e3a03321f01b7fbd07b
 MSOLVE_COMMIT=037477e36e264cafb3cc673f8fda7b15fbe2d49c
 GROEBNER_JL_VERSION=0.10.12
 JULIA_VERSION=1.13.5
@@ -41,7 +45,8 @@ cd "$PREFIX"
 export MAMBA_ROOT_PREFIX="$PREFIX/mamba"
 
 if [ ! -x mm/bin/micromamba ]; then
-  curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/latest -o dl/micromamba.tar.bz2
+  curl -fsSL "https://micro.mamba.pm/api/micromamba/linux-64/$MICROMAMBA_VERSION" -o dl/micromamba.tar.bz2
+  echo "$MICROMAMBA_SHA256  dl/micromamba.tar.bz2" | sha256sum -c -
   mkdir -p mm && tar xjf dl/micromamba.tar.bz2 -C mm bin/micromamba
 fi
 MM="$PREFIX/mm/bin/micromamba"
@@ -61,7 +66,8 @@ E="$PREFIX/env"
 BUILD_PATH="$PREFIX/env-cc/bin:$E/bin:$PATH"
 
 # msolve.
-if [ ! -x msolve/.libs/msolve ]; then
+# The stamp is written only after `make check` passes, so a failed check reruns.
+if [ "$(cat msolve-check.passed 2>/dev/null)" != "$MSOLVE_COMMIT" ]; then
   [ -d msolve ] || git clone -q https://github.com/algebraic-solving/msolve.git "$PREFIX/msolve"
   git -C "$PREFIX/msolve" checkout -q "$MSOLVE_COMMIT"
   ( cd msolve && export PATH="$BUILD_PATH" &&
@@ -70,6 +76,7 @@ if [ ! -x msolve/.libs/msolve ]; then
       CPPFLAGS="-I$E/include" LDFLAGS="-L$E/lib -Wl,-rpath,$E/lib" &&
     make -j"$JOBS" && make -j"$JOBS" check ) > msolve-build.log 2>&1
   grep -E "^# (TOTAL|PASS|FAIL)" msolve-build.log
+  echo "$MSOLVE_COMMIT" > msolve-check.passed
 fi
 
 # Julia and Groebner.jl.
@@ -120,15 +127,15 @@ printf '#!/bin/sh\nexec /usr/bin/cc -D_GNU_SOURCE "$@"\n' > ccwrap/cc
 chmod +x ccwrap/cc
 
 cat > comparators.env <<EOF
-HEX_CMP_TIME=$PREFIX/env/bin/time
-HEX_CMP_MSOLVE_SOURCE=$PREFIX/msolve
-HEX_CMP_MSOLVE=$PREFIX/msolve/.libs/msolve
-HEX_CMP_JULIA=$PREFIX/julia-$JULIA_VERSION/bin/julia
-HEX_CMP_JULIA_PROJECT=$PREFIX/julia-project
-HEX_CMP_JULIA_DEPOT=$PREFIX/julia-depot
-HEX_CMP_JULIA_SYSIMAGE=$PREFIX/groebner-sysimage.so
-HEX_CMP_GIAC=$PREFIX/giac-2.1.0/bin/giac
-HEX_CMP_SINGULAR=$PREFIX/env/bin/Singular
-HEX_CMP_CCWRAP=$PREFIX/ccwrap
+HEX_CMP_TIME='$PREFIX/env/bin/time'
+HEX_CMP_MSOLVE_SOURCE='$PREFIX/msolve'
+HEX_CMP_MSOLVE='$PREFIX/msolve/.libs/msolve'
+HEX_CMP_JULIA='$PREFIX/julia-$JULIA_VERSION/bin/julia'
+HEX_CMP_JULIA_PROJECT='$PREFIX/julia-project'
+HEX_CMP_JULIA_DEPOT='$PREFIX/julia-depot'
+HEX_CMP_JULIA_SYSIMAGE='$PREFIX/groebner-sysimage.so'
+HEX_CMP_GIAC='$PREFIX/giac-2.1.0/bin/giac'
+HEX_CMP_SINGULAR='$PREFIX/env/bin/Singular'
+HEX_CMP_CCWRAP='$PREFIX/ccwrap'
 EOF
 cat comparators.env

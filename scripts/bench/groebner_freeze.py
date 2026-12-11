@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -136,7 +137,8 @@ def main() -> None:
         executables += [("bench", "hexgroebner_bench")]
     options = (["-KhexGroebnerAVX512=true"] if args.avx512 else [])
     options += (["-KhexGroebnerCC="+args.native_cc] if args.native_cc else [])
-    command = ["lake", *(["-R", *options] if options else []),
+    # -v logs every native compile command, so the effective C flags are retained.
+    command = ["lake", "-v", *(["-R", *options] if options else []),
                "build", *[target for _, target in executables]]
     tree = subprocess.check_output(["git", "write-tree"], cwd=ROOT, text=True).strip()
     parent = subprocess.check_output(
@@ -178,6 +180,10 @@ def main() -> None:
                     stderr=subprocess.STDOUT,
                     check=True,
                 )
+            native_commands = sorted({
+                line.split("> ", 1)[-1].strip().replace(str(checkout), "<source>")
+                for line in (output / "build.log").read_text().splitlines()
+                if re.search(r"\s-c\s", line) and re.search(r"\.c(\s|$)", line)})
             for name, target in executables:
                 original = checkout / ".lake/build/bin" / target
                 shutil.copy2(original, binaries / name)
@@ -217,6 +223,7 @@ def main() -> None:
         "source_fingerprint": fingerprint(listing),
         "native_options": {"hexGroebnerAVX512": args.avx512, "hexGroebnerCC": args.native_cc},
         "compilers": compilers,
+        "native_compile_commands": native_commands,
         "compiler_inputs": compiler_inputs,
         "source_manifest": listing,
         "commit": subprocess.check_output(

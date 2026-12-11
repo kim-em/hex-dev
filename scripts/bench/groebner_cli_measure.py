@@ -91,6 +91,9 @@ def main():
     parser.add_argument("--msolve", type=Path)
     parser.add_argument("--msolve-source", type=Path)
     parser.add_argument("--msolve-mode", type=int, choices=[2, 42], default=2)
+    parser.add_argument("--msolve-signature-f4", type=int, choices=[-1, 0, 1, 2],
+                        help="pass --signature-f4 to msolve; omitted runs msolve's default "
+                        "(signature-based F4 first, -1, over prime fields below 2^31)")
     parser.add_argument("--comparator", choices=comparators.NAMES,
                         help="external comparator for arm B; --msolve implies msolve")
     parser.add_argument("--comparator-binary", type=Path,
@@ -180,7 +183,10 @@ def main():
         parser.error("no cases selected")
     timeout_seconds = plan["protocol"].get("timeout_seconds",
                                            plan["protocol"].get("wall_seconds_per_process"))
+    if args.msolve_signature_f4 is not None and comparator != "msolve":
+        parser.error("--msolve-signature-f4 requires the msolve comparator")
     comparator_options = {"msolve_mode": args.msolve_mode,
+                          "msolve_signature_f4": args.msolve_signature_f4,
                           "julia_project": args.julia_project.resolve() if args.julia_project else None,
                           "julia_depot": args.julia_depot.resolve() if args.julia_depot else None,
                           "julia_sysimage": args.julia_sysimage.resolve() if args.julia_sysimage else None,
@@ -396,7 +402,9 @@ def main():
             else "previous unchecked candidate driver"
             if args.baseline
             else "identical driver, full initialization",
-            "B": f"msolve direct ELF, mode {mode}, {args.threads} thread(s)"
+            "B": f"msolve direct ELF, mode {mode}, signature F4 "
+            f"{'default' if args.msolve_signature_f4 is None else args.msolve_signature_f4}, "
+            f"{args.threads} thread(s)"
             if mode
             else f"{comparator}, {args.threads} thread(s)"
             if comparator
@@ -490,13 +498,22 @@ def main():
                 return -1
         libc = type("Libc", (), {"pidfd_open": staticmethod(raw_pidfd_open)})()
 
-    def limits():
-        os.setsid()
-        resource.setrlimit(
-            resource.RLIMIT_AS, (plan["protocol"]["address_space_bytes"],) * 2
-        )
-        output_bytes = plan["protocol"].get("output_bytes_per_file", 64 * 1024**2)
-        resource.setrlimit(resource.RLIMIT_FSIZE, (output_bytes,) * 2)
+    output_bytes = plan["protocol"].get("output_bytes_per_file", 64 * 1024**2)
+    m["output_bytes_per_file"] = output_bytes
+    # Hex runs one algorithm thread, so in parallel mode only the comparator
+    # arm sees every leased CPU; Hex stays on the first.
+    affinity = {arm: set(cpus) if comparator and arm == "B" else {cpus[0]} for arm in ["A", "B"]}
+    m["arm_affinity"] = {arm: sorted(v) for arm, v in affinity.items()}
+
+    def limits(arm):
+        def apply():
+            os.setsid()
+            os.sched_setaffinity(0, affinity[arm])
+            resource.setrlimit(
+                resource.RLIMIT_AS, (plan["protocol"]["address_space_bytes"],) * 2
+            )
+            resource.setrlimit(resource.RLIMIT_FSIZE, (output_bytes,) * 2)
+        return apply
 
     finished_schedule = False
     m["campaign_status"] = "running"
@@ -548,7 +565,7 @@ def main():
                             stdout=stdout,
                             stderr=stderr,
                             env=environments[arm],
-                            preexec_fn=limits,
+                            preexec_fn=limits(arm),
                             cwd=out,  # Giac writes session files into its working directory
                         )
                         fd = libc.pidfd_open(proc.pid, 0)
@@ -575,10 +592,13 @@ def main():
                         "schedule_index": schedule_index,
                         "command": command,
                         "wall_nanos": elapsed,
+                        # GNU time reports a child killed by RLIMIT_FSIZE as 128 + SIGXFSZ.
                         "status": "timeout"
                         if timeout
                         else "ok"
                         if proc.returncode == 0
+                        else "output_limit"
+                        if proc.returncode in (128 + signal.SIGXFSZ, -signal.SIGXFSZ)
                         else "failed",
                         "returncode": proc.returncode,
                         "peak_rss_kib": read_rss(rss),
@@ -595,6 +615,9 @@ def main():
                                     (out / (prefix + ".stdout")).read_text()
                                 )
                                 assert payload["kind"] == "unchecked_candidate"
+                                if comparator:
+                                    assert (payload["p"], payload["variables"], payload["order"]) == (
+                                        case["p"], case["variables"], "grevlex"), "Hex output metadata differs"
                                 selected = payload.get("scheduling")
                                 if selected is None:
                                     assert (
@@ -666,6 +689,12 @@ def main():
                             record["error"] = str(error)
                             bases.pop(arm, None)
                             results.pop(arm, None)
+                    if arm in bases:
+                        # Same canonical encoding on both arms, so equality stays checkable
+                        # when the raw outputs are later omitted from a capsule.
+                        record["canonical_basis_sha256"] = hashlib.sha256(
+                            json.dumps(bases[arm], separators=(",", ":")).encode()).hexdigest()
+                        record["basis_polynomials"] = len(bases[arm])
                     checkpoint_sample(out, m, record)
                     pair_records.append(record)
                     print(prefix, record["status"], round(elapsed / 1e6, 2), flush=True)
@@ -740,8 +769,15 @@ def main():
                     inner.setdefault(case["family"], []).append(
                         a["statistics"]["candidate_nanos"] / b["comparator_nanos"])
     g = lambda v: math.exp(sum(map(math.log, v)) / len(v)) if v else None
-    solved = {arm: sorted({s["case"] for s in m["samples"] if s["arm"] == arm and s["status"] == "ok"})
+    # Solved means completed in both blocks; one-block completions are reported apart.
+    ok_blocks = {}
+    for s in m["samples"]:
+        if s["status"] == "ok":
+            ok_blocks.setdefault((s["arm"], s["case"]), set()).add(s["block"])
+    solved = {arm: sorted(c["name"] for c in plan["cases"] if ok_blocks.get((arm, c["name"])) == {0, 1})
               for arm in ["A", "B"]}
+    one_block = {arm: sorted(c["name"] for c in plan["cases"] if len(ok_blocks.get((arm, c["name"]), ())) == 1)
+                 for arm in ["A", "B"]}
     summary = {
         "cpu": cpu,
         "samples": len(m["samples"]),
@@ -755,6 +791,7 @@ def main():
             for arm in ["A", "B"]
         },
         "timeouts": sum(s["status"] == "timeout" for s in m["samples"]),
+        "output_limits": sum(s["status"] == "output_limit" for s in m["samples"]),
         "failed_processes": sum(s["status"] != "ok" for s in m["samples"]),
         "ratio_direction": f"Hex/{comparator} process"
         if comparator
@@ -771,6 +808,7 @@ def main():
         else None,
         "per_field": {k: g(v) for k, v in fields.items()},
         "solved_cases": {arm: len(v) for arm, v in solved.items()},
+        "one_block_cases": one_block,
         "unsolved_cases": {arm: sorted({c["name"] for c in plan["cases"]} - set(v))
                            for arm, v in solved.items()},
         "in_process": {

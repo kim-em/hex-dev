@@ -13,6 +13,9 @@ are rejected rather than silently run on one thread.
 Routes:
 
 - msolve: `-g 2 -l <mode> -t <threads>`, full reduced grevlex basis, no FGLM.
+  Without `--msolve-signature-f4`, msolve runs its default, which over prime
+  fields below 2^31 starts with signature-based F4 (`--signature-f4 -1`);
+  `--msolve-signature-f4 0` is the plain F4 variant.
 - groebnerjl: Groebner.jl low-level `groebner(ring, monoms, coeffs)`,
   `ordering=DegRevLex()`, `reduced=true`, `linalg=:deterministic` by default,
   `tasks=<threads>`, Julia started with `-t <threads>`; see
@@ -86,15 +89,17 @@ def render(name, payload, threads, options):
             f"ideal I={','.join(expression(f) for f in gens)};",
             f"ideal B={algorithm}(I);",
             'print("BASIS_BEGIN");', "int k;",
-            'for(k=1;k<=ncols(B);k++){if(B[k]!=0){print("POLY "+string(B[k]/leadcoef(B[k])));}}',
+            'for(k=1;k<=ncols(B);k++){if(B[k]!=0){print("POLY "+string(B[k]));}}',
             'print("BASIS_END");', "quit;", ""])
     raise ValueError(name)
 
 
 def command(name, binary, source, basis, threads, options):
     if name == "msolve":
+        signature = ([] if options.get("msolve_signature_f4") is None
+                     else ["--signature-f4", str(options["msolve_signature_f4"])])
         return [str(binary), "-g", "2", "-t", str(threads), "-l", str(options["msolve_mode"]),
-                "-v", "2", "-f", str(source), "-o", str(basis)]
+                *signature, "-v", "2", "-f", str(source), "-o", str(basis)]
     if name == "groebnerjl":
         sysimage = [f"--sysimage={options['julia_sysimage']}"] if options.get("julia_sysimage") else []
         return [str(binary), *sysimage, f"--project={options['julia_project']}", "--startup-file=no",
@@ -112,6 +117,7 @@ def environment(name, base, threads, options):
     if name == "groebnerjl":
         env.update(JULIA_DEPOT_PATH=str(options["julia_depot"]), JULIA_NUM_THREADS=str(threads),
                    JULIA_PKG_OFFLINE="true")
+        env.pop("GROEBNER_NO_THREADED", None)  # would make Groebner.jl ignore tasks=T
     return env
 
 
@@ -136,11 +142,23 @@ def parse(name, stdout_path, basis_path, case, threads):
     n, p = case["variables"], case["p"]
     extras = {}
     if name == "msolve":
-        data = "".join(line for line in Path(basis_path).read_text().splitlines()
-                       if not line.startswith("#")).strip()
+        lines = Path(basis_path).read_text().splitlines()
+        header = {key.strip("# "): value.strip() for key, _, value in
+                  (line.partition(":") for line in lines if line.startswith("#") and ":" in line)}
+        assert header.get("field characteristic") == str(p), "msolve field differs"
+        assert header.get("variable order") == ", ".join(f"x{i}" for i in range(n)), (
+            "msolve variable order differs")
+        assert header.get("monomial order") == "graded reverse lexicographical", "msolve order differs"
+        length = re.fullmatch(r"(\d+) elements?( sorted.*)?", header.get("length of basis", ""))
+        assert length, "msolve basis length missing"
+        data = "".join(line for line in lines if not line.startswith("#")).strip()
         assert data.startswith("[") and data.endswith("]:"), "invalid msolve output"
         body = data[1:-2].strip()
-        polys = [polynomial(text, n, p) for text in body.split(",")] if body else []
+        texts = body.split(",") if body else []
+        assert all(t.strip() and not t.strip().endswith(("+", "-", "*", "^")) for t in texts), (
+            "malformed msolve polynomial")
+        polys = [polynomial(text, n, p) for text in texts]
+        assert len(polys) == int(length[1]), "msolve basis length differs from its header"
     elif name == "groebnerjl":
         lines = Path(basis_path).read_text().splitlines()
         assert lines[0].split() == [str(p), str(n)], "Groebner.jl output header differs"
@@ -162,6 +180,9 @@ def parse(name, stdout_path, basis_path, case, threads):
                 extras[key] = int(value)
             elif key == "groebner_version":
                 extras[key] = value
+        assert extras.get("basis_size") == len(polys), "Groebner.jl basis size differs from its output"
+        assert extras.get("julia_threads") == threads, "Julia did not start the requested threads"
+        assert extras.get("comparator_nanos", 0) > 0, "missing Groebner.jl in-process time"
     elif name == "giac":
         text = Path(stdout_path).read_text()
         lines = text.splitlines()
@@ -172,21 +193,23 @@ def parse(name, stdout_path, basis_path, case, threads):
         assert len(vectors) == 1 and len(lines) == 4, "expected one complete Giac vector"
         vector = vectors[0].rstrip(",")
         assert vector.startswith("[") and vector.endswith("]"), "expected one complete Giac vector"
+        assert all(int(m) == p for m in re.findall(r"%\s*(\d+)", vector)), "Giac modulus differs"
         body = re.sub(r"%\s*\d+", "", vector[1:-1])
-        polys = [polynomial(f, n, p) for f in body.split(",") if f.strip()]
+        elements = body.split(",") if body.strip() else []
+        assert all(f.strip() for f in elements), "empty Giac basis element"
+        polys = [polynomial(f, n, p) for f in elements]
     elif name == "singular":
-        polys, inside = [], False
+        polys, state = [], "before"
         for line in Path(stdout_path).read_text().splitlines():
-            if line == "BASIS_BEGIN":
-                inside = True
-            elif line == "BASIS_END":
-                inside = False
-                extras["complete"] = True
-            elif inside and line.startswith("POLY "):
+            if line == "BASIS_BEGIN" and state == "before":
+                state = "inside"
+            elif line == "BASIS_END" and state == "inside":
+                state = "after"
+            elif state == "inside" and line.startswith("POLY "):
                 polys.append(polynomial(line[5:], n, p))
             elif line.strip():
                 raise AssertionError(f"unexpected Singular output: {line}")
-        assert extras.pop("complete", False), "truncated Singular output"
+        assert state == "after", "truncated Singular output"
     else:
         raise ValueError(name)
     scaled = 0

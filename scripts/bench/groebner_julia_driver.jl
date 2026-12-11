@@ -45,7 +45,9 @@ end
 function write_system(path, p, n, monoms, coeffs)
     open(path, "w") do io
         println(io, p, " ", n)
+        length(monoms) == length(coeffs) || error("basis monomial/coefficient count")
         for (ms, cs) in zip(monoms, coeffs)
+            length(ms) == length(cs) || error("polynomial monomial/coefficient count")
             println(io, length(ms))
             for (m, c) in zip(ms, cs)
                 println(io, c, " ", join(m, " "))

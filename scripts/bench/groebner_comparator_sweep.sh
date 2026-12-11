@@ -6,7 +6,9 @@
 # FREEZE is a `groebner_freeze.py` output directory (Hex `compute` binary and
 # manifest), SUITE a fixed-corpus `suite.json`, OUT a new directory receiving
 # one `groebner_cli_measure.py` campaign per comparator. COMPARATORs default
-# to all of msolve, groebnerjl, giac and singular. Comparator paths come from
+# to all of msolve, msolve-f4, groebnerjl, giac and singular: `msolve` is
+# msolve's default (signature-based F4 first over primes below 2^31) and
+# `msolve-f4` the same binary with `--signature-f4 0`. Comparator paths come from
 # the `comparators.env` written by `groebner_comparators_install.sh`
 # (HEX_CMP_ENV, default $HOME/opt/hex-comparators/comparators.env).
 #
@@ -17,9 +19,9 @@
 # sysimage. Each campaign is an ordinary groebner_cli_measure.py run.
 set -uo pipefail
 
-[ $# -ge 3 ] || { sed -n 2,18p "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n 2,21p "$0"; exit 2; }
 FREEZE=$1 SUITE=$2 OUT=$3; shift 3
-COMPARATORS=("$@"); [ ${#COMPARATORS[@]} -gt 0 ] || COMPARATORS=(msolve groebnerjl giac singular)
+COMPARATORS=("$@"); [ ${#COMPARATORS[@]} -gt 0 ] || COMPARATORS=(msolve msolve-f4 groebnerjl giac singular)
 # shellcheck disable=SC1090
 source "${HEX_CMP_ENV:-$HOME/opt/hex-comparators/comparators.env}"
 THREADS=${THREADS:-1}
@@ -27,9 +29,12 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$OUT"
 
 run() {
-  local cmp=$1 extra=()
+  local cmp=$1 engine=$1 extra=()
   case $cmp in
     msolve) extra=(--comparator-binary "$HEX_CMP_MSOLVE" --msolve-source "$HEX_CMP_MSOLVE_SOURCE");;
+    msolve-f4) engine=msolve
+               extra=(--comparator-binary "$HEX_CMP_MSOLVE" --msolve-source "$HEX_CMP_MSOLVE_SOURCE"
+                      --msolve-signature-f4 0);;
     groebnerjl) extra=(--comparator-binary "$HEX_CMP_JULIA" --julia-project "$HEX_CMP_JULIA_PROJECT"
                        --julia-depot "$HEX_CMP_JULIA_DEPOT")
                 [ "${JULIA_SYSIMAGE:-1}" = 0 ] || extra+=(--julia-sysimage "$HEX_CMP_JULIA_SYSIMAGE");;
@@ -39,16 +44,21 @@ run() {
   esac
   python3 "$root/scripts/bench/groebner_cli_measure.py" \
     --manifest "$FREEZE/manifest.json" --hex "$FREEZE/binaries/compute" --suite "$SUITE" \
-    --time "$HEX_CMP_TIME" --hex-scheduling degree --comparator "$cmp" "${extra[@]}" \
+    --time "$HEX_CMP_TIME" --hex-scheduling degree --comparator "$engine" "${extra[@]}" \
     --threads "$THREADS" ${SPLIT:+--split "$SPLIT"} ${CASES:+--cases "$CASES"} \
     --output "$OUT/$cmp" > "$OUT/$cmp.log" 2>&1
-  echo "$cmp exit $?"
+  local status=$?
+  echo "$cmp exit $status"
+  return $status
 }
 
+# Exit nonzero if any requested campaign fails, including concurrent ones.
+failed=0 pids=()
 for cmp in "${COMPARATORS[@]}"; do
   if [ "$THREADS" -gt 1 ] && [ "$cmp" = singular ]; then
     echo "singular skipped: no parallel route"; continue
   fi
-  if [ "${CONCURRENT:-0}" = 1 ]; then run "$cmp" & else run "$cmp"; fi
+  if [ "${CONCURRENT:-0}" = 1 ]; then run "$cmp" & pids+=($!); else run "$cmp" || failed=1; fi
 done
-wait
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+exit $failed
