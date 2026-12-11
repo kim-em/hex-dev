@@ -6,8 +6,8 @@ case, retaining every completed process: candidate and wall nanoseconds,
 child peak RSS, the host load average before and after each process, exit
 status and the SHA-256 of the complete reduced basis and of the statistics.
 `summarize` recomputes per-pair B/A ratios from those samples, checks that
-every pair has identical bases and logical counters (`work` may differ only
-when `--work-may-differ` is given) and prints equal-family geometric means.
+every pair has identical bases and logical counters (except those named by
+`--may-differ`) and prints equal-family geometric means.
 """
 import argparse
 import hashlib
@@ -104,7 +104,7 @@ def summarize(args):
                 if a["basis_sha256"] != b["basis_sha256"]:
                     raise SystemExit(f"bases differ: {case} block {block}")
                 for key in a["statistics"]:
-                    if a["statistics"][key] != b["statistics"][key] and not (args.work_may_differ and key == "work"):
+                    if a["statistics"][key] != b["statistics"][key] and key not in args.may_differ.split(","):
                         raise SystemExit(f"{key} differs: {case} block {block}")
                 rows.append(dict(campaign=directory.name, case=case, family=family[case], p=field[case],
                                  candidate=b["candidate_nanos"] / a["candidate_nanos"],
@@ -140,7 +140,7 @@ def main():
     r.add_argument("--timeout", type=float, default=300)
     s = sub.add_parser("summarize")
     s.add_argument("campaigns", type=Path, nargs="+")
-    s.add_argument("--work-may-differ", action="store_true")
+    s.add_argument("--may-differ", default="", help="comma-separated counters allowed to differ")
     args = parser.parse_args()
     run(args) if args.command == "run" else summarize(args)
 
