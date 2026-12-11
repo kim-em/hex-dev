@@ -14,7 +14,7 @@ Oracle: none (core); pinned Z3 4.15.4.0 verdicts and model checks through
 Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
-- Projection: `Poly.det`, `Poly.psc`, `collinsRaw`, `project`.
+- Projection: `Poly.det`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
@@ -59,7 +59,7 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard
   let f : RealFormula.Poly 2 := y * y - c 2
   let g : RealFormula.Poly 2 := y * y * y - y + c 1
-  let r := (Poly.psc (Poly.toDense 1 f) (Poly.toDense 1 g) 2 3 0).getD 0
+  let r := (Poly.psc (Poly.toDense 1 f) (Poly.toDense 1 g) 2 3 0)
   let rf : DensePoly Int := DensePoly.ofList [-2, 0, 1]
   let rg : DensePoly Int := DensePoly.ofList [1, -1, 0, 1]
   let res := DensePoly.resultant rf rg
@@ -72,15 +72,15 @@ private def verdict {n : Nat} : SearchOutcome n → String
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard
-  let p := (project 1 [x * x + y * y - c 1]).getD []
+  let p := project 1 [x * x + y * y - c 1]
   p.contains (x - c 1) && p.contains (x + c 1)
 
 -- Resultant of two circles: the common `x = 1/2` appears.
-#guard ((project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).getD []).contains
+#guard (project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).contains
   (c 2 * x - c 1)
 
 -- `(x - y)²` projects to constants only (its coefficients `1, -2x, x²`).
-#guard project 1 [(x - y) * (x - y)] == some [x]
+#guard project 1 [(x - y) * (x - y)] == [x]
 
 /-! # Lifting -/
 
