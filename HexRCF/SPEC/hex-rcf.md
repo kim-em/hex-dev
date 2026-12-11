@@ -471,14 +471,23 @@ and option defaults follow them. The comparisons are in
 `reports/hexrcf-finite-default.md`, `reports/hexrcf-window-proofs.md`,
 `reports/hexrcf-precision-proofs.md` and `reports/hexrcf-irreducibility-cost.md`.
 
-The base replay is the first target for the candidate kernel encodings listed
-in [hex-coverings](../../SPEC/Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
-It checks with `decide` (`mkDecideProof` in `HexRCF/Tactic.lean`)
-over `Array ZPoly`, `&&` and `DensePoly.beqCoeffs` with match-compiled
-recursion (`HexRCF/SturmCheck.lean`). Candidates such as assigning
-`Lean.reflBoolTrue`, fuelled `Nat.rec` folds over raw `Nat`/`Int` operations
-and packed literals are compared against it on the tactic examples above, with
-paired arms.
+The base replay's kernel encoding was chosen by paired measurement of the
+candidates listed in [hex-coverings](../../SPEC/Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark)
+(`scripts/bench/rcf_kernel_replay.py`; `reports/hexrcf-kernel-replay.md`).
+Endpoint signs and Sturm sign variations (`signAt`, `varAt` in
+`HexRCF/SignAtCheck.lean`) are `List.rec`/`Int.rec`/`Nat.rec` folds over raw
+`Int` and `Nat` operations, using homogenized integer Horner at `n/2^k`.
+Polynomial identities are computed and compared on raw coefficient lists
+(`HexRCF/CoeffListCheck.lean`) instead of as `DensePoly` expressions. Both have
+match-compiled `@[csimp]` twins for compiled code and soundness lemmas
+(`signAt_eq`, `varAt_eq`, `CoeffList.eq_sound`). The proof of
+`check … = true` is `Lean.reflBoolTrue`. Against the previous `decide` proof
+over `Dyadic` evaluation and `DensePoly.beqCoeffs`, kernel time is 0.25–0.44
+times on the tactic examples, 0.18–0.25 times at degree ten and 0.04
+times for `x^32 = 2`; `reflBoolTrue` alone gives 0.92–1.07 and alternative
+literal forms of the certificate change it by at most a few percent. After
+this change `proveGoal` elaboration takes longer than the kernel check on every
+measured goal.
 
 ## Relation to other libraries
 
