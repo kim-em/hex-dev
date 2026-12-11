@@ -28,7 +28,7 @@ set -euo pipefail
 
 PREFIX=${1:-$HOME/opt/hex-comparators}
 mkdir -p "$PREFIX"
-PREFIX=$(cd "$PREFIX" && pwd)
+PREFIX=$(cd "$PREFIX" && pwd -P)
 HERE=$(cd "$(dirname "$0")" && pwd)
 MICROMAMBA_VERSION=2.10.0
 MICROMAMBA_SHA256=9a97976244929bbae28fb1fae504e74a3e7e6d1932870e3a03321f01b7fbd07b
@@ -115,9 +115,14 @@ if [ ! -x giac-2.1.0/bin/giac ]; then
       --disable-gsl --disable-lapack --disable-png --disable-samplerate --disable-curl --disable-ecm \
       --disable-glpk --disable-micropy --disable-quickjs CC=gcc CXX=g++ \
       CFLAGS="-O2 -march=native -frecord-gcc-switches" CXXFLAGS="-O2 -march=native -frecord-gcc-switches" \
-      CPPFLAGS="-I$E/include" LDFLAGS="-L$E/lib -Wl,-rpath,$E/lib" &&
+      CPPFLAGS="-I$E/include" LDFLAGS="-L$E/lib -Wl,-rpath,$PREFIX/giac-2.1.0/lib -Wl,-rpath,$E/lib" &&
     make -j"$JOBS" && make install ) > giac-build.log 2>&1
 fi
+# Any other libgiac on the rpath (e.g. a conda giac package in env/lib) would
+# silently replace the engine.
+loaded=$(ldd "$PREFIX/giac-2.1.0/bin/icas" | awk '$1 == "libgiac.so.0" {print $3}')
+[ "$(readlink -f "$loaded")" = "$(readlink -f "$PREFIX/giac-2.1.0/lib/libgiac.so.0")" ] ||
+  { echo "Giac loads $loaded, not its own libgiac" >&2; exit 1; }
 
 # Some hosts' glibc hides RTLD_DEFAULT without _GNU_SOURCE, which breaks the
 # HexLLL FFI object that Lake builds alongside the Groebner driver. Put

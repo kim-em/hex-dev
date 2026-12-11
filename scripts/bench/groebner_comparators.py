@@ -251,7 +251,12 @@ def provenance(name, binary, options):
     elif name == "giac":
         result = subprocess.run([str(binary), "--version"], capture_output=True, text=True)
         record["version"] = (result.stdout + result.stderr).strip()
+        # The engine is the libgiac the dynamic loader resolves, which must be
+        # the one installed beside the binary (not, e.g., a conda package's).
+        loaded = [path for path in record["shared_libraries"] if Path(path).name == "libgiac.so.0"]
         lib = binary.parent.parent / "lib/libgiac.so.0"
+        if len(loaded) != 1 or Path(loaded[0]).resolve() != lib.resolve():
+            raise ValueError(f"Giac loads {loaded}, not its own {lib}")
         if lib.exists():
             record["libgiac_sha256"] = sha(lib.resolve())
             recorded = subprocess.run(["readelf", "-p", ".GCC.command.line", str(lib.resolve())],
