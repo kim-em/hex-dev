@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "4b3c40e1edf3096e2b1e1ce323840ae5c79da57a",
+  "current_blob": "d30cb0e51f45ff25f900c37f60e6afd97f3a0698",
+  "reason": "The v4.37.0-rc2 hex-factor record was measured at lakefile 4b3c40e1. Rebasing onto main and parking HexECPPTheory change only two factorization blocks: the test-only NautyFFI requirement moves to main's c3aa3d03 revision (no factorization library or hexbz_factor_service imports NautyFFI), and HexReleaseTests drops the HexECPPTheory.Tests glob until TauCeti supports Mathlib v4.37.0-rc2 (TauCetiProject/TauCeti#56588). HexReleaseTests is a test library that the factorization service does not import. The factorization service, its libraries, package options and native build helpers are unchanged."
+}

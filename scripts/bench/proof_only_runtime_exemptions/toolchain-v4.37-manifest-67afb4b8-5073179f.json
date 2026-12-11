@@ -1,0 +1,6 @@
+{
+  "path": "lake-manifest.json",
+  "baseline_blob": "67afb4b8bf992c5b410df56cf1a0dad434b8f648",
+  "current_blob": "5073179f128315dfe99ec89627930c4f8d04509c",
+  "reason": "The v4.37.0-rc2 hex-factor record was measured at lockfile 67afb4b8. The only change since is main's NautyFFI revision advancing from ec859701 to c3aa3d03. The import closure of HexBench.FactorService contains no NautyFFI module, so its nautyffi extern_lib is not linked into hexbz_factor_service, and every other dependency keeps its revision. The measured factorization binary is unchanged."
+}
