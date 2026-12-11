@@ -30,7 +30,7 @@ require TauCeti from git
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "56a005855ea17e0b0958f73ec801ae140b0a1679"
+    "ccbef15ebdb41c2addfac682131f83c75904c3c1"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
