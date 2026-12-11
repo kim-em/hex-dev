@@ -687,13 +687,30 @@ replay. Matrix provenance reserves logical bytes per operation actually recorded
 then polynomial-node construction charges its separately allocated data. Complete
 independent `checkBasis` replay precedes success.
 
-The current `certifyWith` implementation reruns traced F4 and compares its
-canonical output with the supplied candidate before generating the certificate.
-It does not use the external producer's seed or internal state, but still needs
-a full F4 rerun within its allowance. Candidate-only certificate generation with
-early shape, containment and S-pair checks remains required. Checking an existing
-supplied complete certificate through `BasisVerification.verifyWith` does not
-rerun F4. Rejection and exhaustion never produce a checked basis.
+`certifyWith` checks the supplied candidate first, before any F4 run: reduced
+monic sorted shape, division of every input by the candidate with zero remainder
+(the reverse containment), and a zero reduction or criterion for every candidate
+S-pair. Any failure rejects the candidate. It uses neither the external
+producer's seed nor its internal state. These witnesses are retained for the
+final certificate.
+
+The forward containment, expressing each candidate member in terms of the
+inputs, is the one obligation that cannot be read off the candidate. It is an
+ideal-membership lifting problem: finding cofactors for `g ∈ ⟨F⟩` needs a
+Gröbner basis computation of `⟨F⟩` with cofactor tracking, or an equivalent
+solve of a Macaulay system of multiples of `F` at a sufficient degree, which in
+general costs no less than F4 itself. The cheapest sound route used here is
+traced F4 guided by the candidate. Once its working basis `B` has leading
+monomials generating the candidate's, the remaining pair rounds are skipped and
+traced interreduction runs directly. Since `⟨B⟩ ⊆ ⟨F⟩ ⊆ ⟨G⟩`, the candidate `G`
+is a Gröbner basis and `⟨lm B⟩ ⊇ ⟨lm G⟩`, the leading-term ideals agree and
+`⟨B⟩ = ⟨G⟩`. So `B` is already a Gröbner basis and interreduces to `G`. This
+skips the trailing rounds whose pairs all reduce to zero, but not the rounds
+that discover the basis. The guidance only shortens the traced run: the
+canonical comparison with the candidate and complete independent replay still
+decide acceptance. Checking an existing supplied complete certificate through
+`BasisVerification.verifyWith` does not rerun F4. Rejection and exhaustion never
+produce a checked basis.
 
 The traced producer is separate from the fast unchecked candidate route.
 Certificate production and final replay are separately charged and reported;

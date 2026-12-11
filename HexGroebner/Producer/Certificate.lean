@@ -156,10 +156,43 @@ def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certifica
     table := (table.set! (i*s+j) true).set! (j*s+i) true
   return pairs.toList
 
+/-- Witnesses generated directly from a supplied candidate before any F4 run:
+its reverse containment and S-pair justifications, for the canonical
+generators and candidate basis they were computed against. -/
+structure Prepared where
+  generators : Array Certificate.Polynomial
+  basis : Array Certificate.Polynomial
+  backward : Certificate.Containment
+  pairs : List Certificate.Pair
+  deriving Inhabited
+
+/-- Charge retained witness structure once against the node and pair caps. -/
+private def count (budget : Budget) (prepared : Prepared) : Certificate.Work Unit := do
+  for _ in prepared.backward.nodes do
+    spend budget 1
+    let used ← get
+    if used.nodes ≥ budget.nodes then throw (.exhausted .nodes)
+    modify fun s => { s with nodes := s.nodes+1 }
+  for _ in prepared.pairs do
+    spend budget 1
+    let used ← get
+    if used.pairs ≥ budget.pairs then throw (.exhausted .pairs)
+    modify fun s => { s with pairs := s.pairs+1 }
+
 /-- Separate certificate generation from a traced F4 candidate. Quotients and
-S-pair witnesses remain untrusted until complete independent basis replay. -/
-def assemble (context : Context) (budget : Budget) (candidate : Candidate) :
-    Certificate.Work Certificate.Basis := do
+S-pair witnesses remain untrusted until complete independent basis replay.
+Witnesses prepared from the same candidate polynomials and generators are
+reused rather than regenerated. -/
+def assemble (context : Context) (budget : Budget) (candidate : Candidate)
+    (prepared : Option Prepared := none) : Certificate.Work Certificate.Basis := do
+  if let some prepared := prepared then
+    let mut total := 0
+    for f in candidate.generators do total := total+(← Arithmetic.size budget f)
+    for f in candidate.polynomials do total := total+(← Arithmetic.size budget f)
+    spend budget ((total+1)*(context.variables+1))
+    if prepared.generators == candidate.generators && prepared.basis == candidate.polynomials then
+      count budget prepared
+      return ⟨candidate.forward,prepared.backward,prepared.pairs⟩
   let backward ← containment context budget candidate.polynomials candidate.generators
   let pairs ← pairWitnesses context budget candidate.polynomials
   return ⟨candidate.forward,backward,pairs⟩
@@ -172,6 +205,7 @@ structure CertState where
   usage : Usage
   nodeBase : Nat
   pairBase : Nat
+  prepared : Option Prepared := none
 
 inductive CertResult where
   | success (basis : CheckedBasis) (usage : Usage)
@@ -202,7 +236,7 @@ def resumeCertifyWith (budget : Budget) (initial : CertState) : CertResult := Id
       count := count+1
       if initial.nodeBase+count > budget.nodes then throw (.exhausted .nodes)
     modify fun s => { s with nodes := initial.nodeBase+count }
-    assemble initial.candidate.context budget initial.candidate
+    assemble initial.candidate.context budget initial.candidate initial.prepared
   let (result,usage) := action.run { initial.usage with nodes := initial.nodeBase,pairs := initial.pairBase }
   let state := { initial with usage }
   match result with
@@ -218,7 +252,8 @@ def resumeCertifyWith (budget : Budget) (initial : CertState) : CertResult := Id
     | .address replay => return .address { state with usage := replay.usage }
     | .internal usage => return .internal usage
 
-def certifyFrom (budget : Budget) (candidate : Candidate) (usage : Usage) : CertResult :=
-  resumeCertifyWith budget ⟨candidate,usage,usage.nodes,usage.pairs⟩
+def certifyFrom (budget : Budget) (candidate : Candidate) (usage : Usage)
+    (prepared : Option Prepared := none) : CertResult :=
+  resumeCertifyWith budget ⟨candidate,usage,usage.nodes,usage.pairs,prepared⟩
 
 end Hex.Groebner.Producer

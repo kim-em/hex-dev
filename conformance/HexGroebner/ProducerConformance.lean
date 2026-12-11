@@ -85,25 +85,83 @@ private def parentNodes : Bool := Id.run do
 
 #guard parentNodes
 
-/-- A wrong but canonical candidate pays its comparison cost before F4. -/
+/-- A wrong but canonical candidate is rejected by the candidate-first shape,
+containment and S-pair checks, before any F4 run. Its rejection cost is below
+the cost of the F4 computation alone, and is reproduced exactly under an exact
+budget and on resumption after exhaustion. -/
 private def comparisonBudget : Bool := Id.run do
   let wrong : Array Certificate.Polynomial := #[
     [([2,0],1),([0,1],6)], [([1,1],1),([0,0],6)], [([1,0],6),([0,2],2)]]
   let .candidate _ statistics := computeWith context {} 1000000 generators | return false
   let .rejected total := certifyWith context {} generators wrong | return false
-  let validation : Certificate.Work Unit := do
-    for polynomial in wrong do Certificate.Arithmetic.validate context {} 0 polynomial
-  let (.ok _, validationUsage) := validation.run {} | return false
-  -- The equal prefix visits six terms: twelve coordinates and six coefficients.
-  if total.work < statistics.work + validationUsage.work + 18 then return false
+  if total.work ≥ statistics.work then return false
   let .rejected exact := certifyWith context { certificate.work := total.work } generators wrong
     | return false
   if exact.work != total.work then return false
-  let state ← match certifyWith context { certificate.work := statistics.work } generators wrong with
+  let state ← match certifyWith context { certificate.work := total.work-1 } generators wrong with
     | .computeExhausted .work state | .certificateExhausted .work state => pure state
     | _ => return false
   let .rejected resumed := resumeBasisWith {} state | return false
   return resumed.work ≥ total.work
+
+/-- Each candidate-first obligation rejects on its own: a nonreduced candidate,
+a Gröbner basis of a larger ideal (reverse containment holds but F4 output
+differs), a basis of a smaller ideal (an input does not reduce to zero) and a
+non-Gröbner generating set (an S-pair does not reduce to zero). -/
+private def earlyRejections : Bool := Id.run do
+  let .success expected _ _ := basisWith context {} generators | return false
+  let cases : List (Array Certificate.Polynomial) := [
+    expected.polynomials.set! 0 [([2,0],1),([1,1],1),([0,1],6),([0,0],6)],
+    #[[([0,0],1)]],
+    #[[([1,0],6),([0,2],1)]],
+    expected.generators]
+  cases.all fun wrong => match certifyWith context {} generators wrong with
+    | .rejected _ => true
+    | _ => false
+
+#guard earlyRejections
+
+/-- Shape, reverse-containment and S-pair failures reject before any F4 round:
+they are rejected even with no round allowance. A Gröbner basis of a larger
+ideal passes those checks and needs the traced run to be told apart. -/
+private def beforeF4 : Bool := Id.run do
+  let .success expected _ _ := basisWith context {} generators | return false
+  let budget : Budget := { computation.rounds := 0 }
+  let early : List (Array Certificate.Polynomial) := [
+    expected.polynomials.set! 0 [([2,0],1),([1,1],1),([0,1],6),([0,0],6)],
+    #[[([1,0],6),([0,2],1)]],
+    expected.generators]
+  let rejected := early.all fun wrong => match certifyWith context budget generators wrong with
+    | .rejected usage => usage.nodes == 0
+    | _ => false
+  let larger := match certifyWith context budget generators #[[([0,0],1)]] with
+    | .computeExhausted .rounds _ => true
+    | _ => false
+  return rejected && larger
+
+#guard beforeF4
+
+/-- The guided traced run stops at the candidate: one pair round certifies the
+correct candidate, while unguided F4 needs two. Exhaustion at any work cap,
+including inside a coverage test, resumes to the same accepted basis. -/
+private def guided : Bool := Id.run do
+  let .success expected _ _ := basisWith context {} generators | return false
+  let one : Budget := { computation.rounds := 1 }
+  let .computeExhausted .rounds _ := basisWith context one generators | return false
+  let .success accepted total _ := certifyWith context one generators expected.polynomials
+    | return false
+  if accepted.polynomials != expected.polynomials then return false
+  for work in List.range (total.work+1) do
+    let budget : Budget := { one with certificate.work := work }
+    match certifyWith context budget generators expected.polynomials with
+    | .success value _ _ => if value.polynomials != expected.polynomials then return false
+    | .computeExhausted _ state | .certificateExhausted _ state =>
+      let .success value _ _ := resumeBasisWith {} state | return false
+      if value.polynomials != expected.polynomials then return false
+    | _ => return false
+  return true
+
+#guard guided
 
 #guard comparisonBudget
 
