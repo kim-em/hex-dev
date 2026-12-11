@@ -21,8 +21,8 @@ block of existential real binders, by cylindrical coverings.
   literal, the kernel evaluates `Cert.checkRefutation`, and `checkRefutation_sound_not` concludes.
 * An existential goal `∃ x₁ … xₙ, G` is proved by a model certificate through `checkModel_sound`.
 
-Real variables of the local context, and the hypotheses depending on them, are reverted first,
-so they count as universal binders; an existential goal may not mention them.
+For a universal goal the real variables of the local context are parameters and its
+hypotheses that reify over them are antecedents. An existential goal may not mention them.
 
 The shared reifier supplies the formula and its equivalence with the goal. A model of `¬ G`
 (a counterexample) or a refutation of an existential goal is reported, never used as a proof.
@@ -177,17 +177,32 @@ def reifyQF (target : Expr) (params hyps : Array Expr) :
   let some h := r.qfProof? | throwError "nra: the goal body is not quantifier-free"
   return (qf, h, ← evalQF params.size qf)
 
-/-- Prove a universal goal, after introducing its binders, by refuting the negated body. -/
+/-- The real variables of the local context, in context order. -/
+def localReals : MetaM (Array Expr) := do
+  let mut xs := #[]
+  for d in ← getLCtx do
+    unless d.isImplementationDetail || d.isLet do
+      if ← isDefEq d.type q(ℝ) then xs := xs.push d.toExpr
+  return xs
+
+/-- Prove a universal goal, after introducing its binders, by refuting the negated body. The
+real variables of the local context are the parameters. The antecedents are the introduced
+hypotheses and the hypotheses of the local context that reify on their own over the
+parameters. -/
 def proveForall (goal : MVarId) : MetaM Unit := do
   let (fvars, goal) ← goal.intros
   goal.withContext do
-    let mut params := #[]
-    let mut hyps := #[]
     for x in fvars do
       let ty ← inferType (.fvar x)
-      if ← isDefEq ty q(ℝ) then params := params.push (.fvar x)
-      else if ← isProp ty then hyps := hyps.push (.fvar x)
-      else throwError "nra: binder {Expr.fvar x} is neither real nor a hypothesis"
+      unless (← isDefEq ty q(ℝ)) || (← isProp ty) do
+        throwError "nra: binder {Expr.fvar x} is neither real nor a hypothesis"
+    let params ← localReals
+    let mut hyps := #[]
+    for d in ← getLCtx do
+      if d.isImplementationDetail || d.isLet || !(← isProp d.type) then continue
+      if fvars.contains d.fvarId then hyps := hyps.push d.toExpr
+      else if let .ok r ← Reify.reify (← instantiateMVars d.type) params then
+        if r.qf?.isSome then hyps := hyps.push d.toExpr
     let target ← instantiateMVars (← goal.getType)
     let (qf, h, φ) ← reifyQF target params hyps
     let n := params.size
@@ -254,25 +269,15 @@ partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[]) : Me
 by a kernel-checked coverings certificate. -/
 syntax (name := nraTac) "nra" : tactic
 
-/-- The real variables of the local context. -/
-def localReals (goal : MVarId) : MetaM (Array FVarId) := goal.withContext do
-  let mut xs := #[]
-  for d in ← getLCtx do
-    unless d.isImplementationDetail do
-      if ← isDefEq d.type q(ℝ) then xs := xs.push d.fvarId
-  return xs
-
 @[tactic nraTac] def evalNra : Tactic := fun _ ↦ do
   let goal ← getMainGoal
-  let target ← goal.withContext do whnfR (← instantiateMVars (← goal.getType))
-  let reals ← localReals goal
-  if target.isAppOfArity ``Exists 2 then
-    unless reals.isEmpty do
-      throwError "nra: an existential goal may not mention real variables of the local context"
-    goal.withContext do proveExists goal target
-  else
-    let (_, goal) ← goal.revert reals
-    goal.withContext do proveForall goal
+  goal.withContext do
+    let target ← whnfR (← instantiateMVars (← goal.getType))
+    if target.isAppOfArity ``Exists 2 then
+      if (← localReals).any fun x => target.containsFVar x.fvarId! then
+        throwError "nra: an existential goal may not mention real variables of the local context"
+      proveExists goal target
+    else proveForall goal
   replaceMainGoal []
 
 end Hex.Coverings.Tactic

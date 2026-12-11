@@ -262,6 +262,8 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) :
   | fuel + 1, s, path, children => do
     let k := s.size
     let fam := children.foldl (fun acc t => union acc t.info.boundary) []
+    -- Replay recomputes this projection with the Laplace determinant.
+    guard (budget.detSizeOk k fam)
     let famK := fam.map (toK (k + 1))
     let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=

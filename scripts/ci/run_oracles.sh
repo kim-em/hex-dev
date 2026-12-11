@@ -297,6 +297,21 @@ run_tuple() {
     return 1
   fi
 
+  # The kernel replay modules embed exported certificates; regenerate them from
+  # the case names recorded in their headers and compare.
+  if [ "$lib" = "HexCoverings" ]; then
+    local mode_name module names
+    for mode_name in models refutations; do
+      module="conformance/HexCoverings/Kernel${mode_name^}.lean"
+      names=$(sed -n "s/^\`hexcoverings_emit_fixtures lean-$mode_name \(.*\)\`.*/\1/p" "$module")
+      if [ -z "$names" ] ||
+          ! ".lake/build/bin/$emit" "lean-$mode_name" $names | diff -u "$module" -; then
+        echo "FAIL: $lib :: $module diverges from a fresh export"
+        return 1
+      fi
+    done
+  fi
+
   if [ "$oracle" = "scripts/oracle/real_closure_repr.py" ]; then
     local repr_fresh="$work_dir/HexRealClosure-ReprChecks.lean"
     if ! python3 "$oracle" --lean-checks "$fresh" >"$repr_fresh" ||

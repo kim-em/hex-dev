@@ -147,7 +147,9 @@ def expectedUnsat : IO (List String) := do
     if (json.getObjValAs? String "verdict").toOption == some "unsat" then
       names := (← IO.ofExcept (json.getObjValAs? String "case")) :: names
   if names.isEmpty then throw <| IO.userError "no unsat fixture records"
-  return names
+  unless names.eraseDups.length == names.length do
+    throw <| IO.userError "duplicate unsat fixture case names"
+  return names.reverse
 
 /-- Kernel nanoseconds to check `arm k fam == expected`. -/
 def kernelTime (env : Environment) (arm : Name) (k : Nat) (fam expected : List KPoly)
@@ -183,7 +185,9 @@ unsafe def run (args : List String) : IO UInt32 := do
       return 1
     jobs := jobs.push (s!"dense{d}", 1, fam, expected)
   let unsat ← if scale then pure [] else expectedUnsat
-  for case in Corpus.all.filter (unsat.contains ·.name) do
+  for name in unsat do
+    let some case := Corpus.all.find? (·.name == name)
+      | IO.eprintln s!"{name}: unsat fixture case missing from the corpus"; return 1
     let φ := case.formula
     let .unsat c := search φ
       | IO.eprintln s!"{case.name}: the search no longer refutes the formula"; return 1

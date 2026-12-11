@@ -100,7 +100,7 @@ def leanModel (index : Nat) (name : String) : IO (Option String) := do
     IO.eprintln "compiled check failed"; return none
   let certText := Literal.model cert
   return some s!"
-/-- `{name}`: certificate {certText.length} bytes. -/
+/-- `{name}`: certificate {certText.utf8ByteSize} bytes. -/
 def formula{index} : Kernel.Body := {Literal.body φ.kernelBody}
 
 def certificate{index} : ModelCert := {certText}
@@ -119,7 +119,7 @@ def leanRefutation (index : Nat) (name : String) : IO (Option String) := do
     IO.eprintln "compiled check failed"; return none
   let certText := Literal.cover cert
   return some s!"
-/-- `{name}`: certificate {certText.length} bytes. -/
+/-- `{name}`: certificate {certText.utf8ByteSize} bytes. -/
 def rformula{index} : Kernel.Body := {Literal.body φ.kernelBody}
 
 def refutation{index} : Cert.RefutationCert := {certText}

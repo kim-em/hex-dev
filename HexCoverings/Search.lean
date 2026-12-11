@@ -117,6 +117,11 @@ structure Budget where
   exportFuel : Nat := 12
   deriving Inhabited, Repr
 
+/-- Every member of a family to be projected in coordinate `k` is within the
+determinant budget. -/
+def Budget.detSizeOk (budget : Budget) (k : Nat) (family : List (Poly n)) : Bool :=
+  family.all fun p => 2 * Poly.degIn k p ≤ budget.detSize
+
 /-- Search outcome: an exact model, a covering tree of the first coordinate,
 or exhaustion. -/
 inductive SearchOutcome (n : Nat) where
@@ -338,7 +343,7 @@ def cover (φ : Prepared n) (atoms : List (Atom n)) (budget : Budget) :
           | .unsat children =>
             modify fun st => { st with projections := st.projections + 1 }
             let bnd := children.foldl (fun acc t => union acc t.info.boundary) []
-            if bnd.any (fun p => 2 * Poly.degIn (s.size + 1) p > budget.detSize) then
+            unless budget.detSizeOk (s.size + 1) bnd do
               return .unknown "projection determinant budget exhausted"
             let r := characterize s.size children
             if r.any (fun p => p.totalDegree > budget.degree) then

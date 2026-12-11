@@ -33,6 +33,12 @@ example : ∀ x : ℝ, x > 1 → x * x > 1 := by
 
 example (x : ℝ) (hx : x * x = 1) : ∀ y : ℝ, y * y = 1 → x * y ≤ 1 := by nra
 
+example (x : ℝ) : ∃ y : ℝ, y * y = 2 := by nra
+
+example (h : (1 : ℝ) < 0) : (2 : ℝ) < 0 := by nra
+
+example (n : Nat) (hn : n = 0) (x : ℝ) (hx : x * x < 0) : x > 5 := by nra
+
 /-- error: nra: an existential goal may not mention real variables of the local context -/
 #guard_msgs in
 example (x : ℝ) : ∃ y : ℝ, y > x := by nra
@@ -40,6 +46,10 @@ example (x : ℝ) : ∃ y : ℝ, y > x := by nra
 /-- error: nra: the goal is false; the search found a counterexample -/
 #guard_msgs in
 example : ∀ x : ℝ, x * x > 0 := by nra
+
+/-- error: nra: failed: refutation export failed -/
+#guard_msgs in
+example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
 
 /-- error: nra: the goal is false; the formula has no real solution -/
 #guard_msgs in
