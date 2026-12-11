@@ -74,12 +74,13 @@ theorem finSuccEquiv'_coeff_coeff (i : Fin (n + 1)) (f : MvPolynomial (Fin (n + 
       f.coeff (Finsupp.equivMapDomain i.cycleRange.symm (d.cons e)) := by
   rw [finSuccEquiv'_eq, AlgEquiv.trans_apply, MvPolynomial.finSuccEquiv_coeff_coeff,
     MvPolynomial.renameEquiv_apply]
-  obtain ⟨g, hg⟩ : ∃ g, g = Finsupp.equivMapDomain i.cycleRange.symm (d.cons e) := ⟨_, rfl⟩
-  have h : d.cons e = g.mapDomain i.cycleRange := by
-    rw [hg, ← Finsupp.equivMapDomain_eq_mapDomain]
+  have h : d.cons e =
+      (Finsupp.equivMapDomain i.cycleRange.symm (d.cons e)).mapDomain i.cycleRange := by
+    rw [← Finsupp.equivMapDomain_eq_mapDomain]
     ext j
     simp
-  rw [← hg, h, MvPolynomial.coeff_rename_mapDomain _ i.cycleRange.injective]
+  conv_lhs => rw [h]
+  rw [MvPolynomial.coeff_rename_mapDomain _ i.cycleRange.injective]
 
 /-- Inserting the exponent `e` at position `i` of a Hex monomial is the Mathlib exponent vector
 read by `MvPolynomial.finSuccEquiv' R i`. -/

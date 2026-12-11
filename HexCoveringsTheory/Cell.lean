@@ -165,6 +165,18 @@ namespace Cell
 
 variable [TopologicalSpace X] (D : TauCeti.Delineation P) {x₀ : X} {c : Cell ι}
 
+/-- Every point of the cylinder lies in a section or a sector of the stack. -/
+theorem _root_.HexCoveringsTheory.exists_isStackCell_mem (z : X × ℝ) :
+    ∃ E, IsStackCell D E ∧ z ∈ E := by
+  have hz : z ∈ (⋃ i, sectionSet D.root i) ∪ ⋃ j, sectorSet D.root j := by
+    rw [iUnion_sectionSet_union_iUnion_sectorSet fun x ↦ (D.strictMono_root x).monotone]
+    trivial
+  rcases hz with hz | hz
+  · obtain ⟨i, hi⟩ := mem_iUnion.1 hz
+    exact ⟨_, Or.inl ⟨i, rfl⟩, hi⟩
+  · obtain ⟨j, hj⟩ := mem_iUnion.1 hz
+    exact ⟨_, Or.inr ⟨j, rfl⟩, hj⟩
+
 /-- **Cell identification.** A cell valid at one sample of the base is a section or a sector of
 the stack of `D`, over the whole base. -/
 theorem isStackCell (hc : c.Valid P x₀) : IsStackCell D (c.set P) := by
@@ -178,13 +190,9 @@ theorem isStackCell (hc : c.Valid P x₀) : IsStackCell D (c.set P) := by
       obtain ⟨k, hk, hroot'⟩ := Delineation.exists_isRoot D i x₀
       exact hroot k _ hk hroot'
     -- the sample point lies in a sector of the stack, since it is not a stack root
-    have hmem : (x₀, t₀) ∈ (⋃ i, sectionSet D.root i) ∪ ⋃ j, sectorSet D.root j := by
-      rw [iUnion_sectionSet_union_iUnion_sectorSet fun x ↦ (D.strictMono_root x).monotone]
-      trivial
-    rcases hmem with hmem | hmem
-    · obtain ⟨i, hi⟩ := mem_iUnion.1 hmem
-      exact absurd (by rw [mem_sectionSet] at hi; exact hi ▸ ⟨hlo, hhi⟩) (hno i)
-    obtain ⟨j, hj⟩ := mem_iUnion.1 hmem
+    obtain ⟨E, ⟨i, rfl⟩ | ⟨j, rfl⟩, hj⟩ := exists_isStackCell_mem D (x₀, t₀)
+    · rw [mem_sectionSet] at hj
+      exact absurd (hj ▸ ⟨hlo, hhi⟩) (hno i)
     rw [mem_sectorSet] at hj
     have hlt (i : Fin D.count) : D.root i x₀ < t₀ ↔ i.castSucc < j := by
       refine ⟨fun h ↦ not_le.1 fun hji ↦ (hj.2 i hji).not_gt h, hj.1 i⟩
@@ -233,15 +241,7 @@ theorem cover (D : TauCeti.Delineation P) {cells : Set (Cell ι)} (hvalid : ∀ 
     (hcover : ∀ t, ∃ c ∈ cells, (x₀, t) ∈ c.set P) (z : X × ℝ) :
     ∃ c ∈ cells, z ∈ c.set P := by
   -- `z` lies in a stack cell `E`, which meets the fibre over `x₀`
-  have hz : z ∈ (⋃ i, sectionSet D.root i) ∪ ⋃ j, sectorSet D.root j := by
-    rw [iUnion_sectionSet_union_iUnion_sectorSet fun x ↦ (D.strictMono_root x).monotone]
-    trivial
-  obtain ⟨E, hE, hzE⟩ : ∃ E, IsStackCell D E ∧ z ∈ E := by
-    rcases hz with hz | hz
-    · obtain ⟨i, hi⟩ := mem_iUnion.1 hz
-      exact ⟨_, Or.inl ⟨i, rfl⟩, hi⟩
-    · obtain ⟨j, hj⟩ := mem_iUnion.1 hz
-      exact ⟨_, Or.inr ⟨j, rfl⟩, hj⟩
+  obtain ⟨E, hE, hzE⟩ := exists_isStackCell_mem D z
   obtain ⟨t, ht⟩ := hE.exists_mem D x₀
   obtain ⟨c, hc, htc⟩ := hcover t
   exact ⟨c, hc, (hE.eq_of_mem D ((c.isStackCell D (hvalid c hc))) ht htc) ▸ hzE⟩

@@ -17,10 +17,12 @@ coordinate last. Its family `F : Finset (MvPolynomial (Fin n) A)[X]` consists of
 polynomials with the last variable singled out (`MvPolynomial.finSuccEquiv' A (Fin.last n)`, or
 for Hex integer polynomials `recursiveMap (toUnivariate (Fin.last n) Mono.lex p)`).
 
-The hypotheses of every theorem here are exactly what the level induction supplies: the base
-is preconnected and every element of the Collins projection of `F` is sign-invariant on it.
-Tau Ceti's `nonempty_delineation_of_signInvariant_collinsProjection` then provides the common
-stack, and the conclusions are stated only in terms of `Cell.Valid` at one sample `x₀ ∈ S`:
+`Cell.toSet` is the semantic definition of a cell over `S` in `ℝ^(n + 1)`. Every theorem here
+assumes what the level induction supplies: the base is preconnected and every element of the
+Collins projection of `F` is sign-invariant on it. Tau Ceti's
+`nonempty_delineation_of_signInvariant_collinsProjection` then provides the common stack. The
+remaining premises are checkable at one sample `x₀ ∈ S`: `Cell.Valid`, membership of the
+polynomial in `F` for sign-invariance, and coverage of the fibre over `x₀` for coverage:
 
 * `Cell.signInvariant_eval₂` / `Cell.signInvariant_eval`: every polynomial of the level is
   sign-invariant on a valid cell;

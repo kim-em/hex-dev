@@ -141,12 +141,6 @@ The glue is bookkeeping, with no new mathematics. In dependency order:
   sign-invariant on it, and it is connected over a connected base.
 - **V. Fibre coverage.** If valid cells cover the fibre over `x₀`, they cover
   the cylinder over the base.
-
-The level-facing forms (`Cell.toSet`, `Cell.signInvariant_eval₂`,
-`Cell.signInvariant_eval` for Hex integer polynomials, `Cell.isConnected_toSet`
-and `Cell.cover_toSet`) take only a preconnected base and sign-invariance of
-`F.collinsProjection` on it. They obtain the delineation internally, and every
-other hypothesis is `Cell.Valid` at one sample.
 - **P. Projection correspondence.** Hex's literal subresultant minors equal
   Tau Ceti's `psc` up to a fixed sign and reindexing. HexResultantTheory has
   only `j = 0` (`coeffMinorAt_zero_eq_resultant`), with rows ordered top-down
@@ -155,7 +149,15 @@ other hypothesis is `Cell.Valid` at one sample.
   `c * q = q'` for a nonzero integer `c`, so sign-invariance of a stored
   representative `q'` gives that of `q`. This is the largest piece.
 
-R and V are general facts about `Delineation` and may be upstreamed to Tau
+The level-facing forms are stated for the semantic cells `Cell.toSet` in
+`ℝ^(n + 1)`: `Cell.signInvariant_eval₂` (and `Cell.signInvariant_eval` for Hex
+integer polynomials), `Cell.isConnected_toSet` and `Cell.cover_toSet`. Each
+assumes a preconnected base and sign-invariance of `F.collinsProjection` on it,
+and obtains the delineation internally. The other premises are checked at one
+sample: `Cell.Valid`, membership of the polynomial in `F` for sign-invariance,
+and coverage of the sample fibre for coverage.
+
+R, C and V are general facts about `Delineation` and may be upstreamed to Tau
 Ceti. Nothing else is needed from the Tau Ceti roadmap for the first version.
 
 ## Literal samples and checked export
