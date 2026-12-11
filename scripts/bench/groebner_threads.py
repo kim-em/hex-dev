@@ -156,7 +156,7 @@ def main():
     journal = args.out / "samples.jsonl"
     import threading
     lock = threading.Lock()
-    host = dict(cpus=os.cpu_count(), uname=os.uname()._asdict(),
+    host = dict(cpus=os.cpu_count(), uname=list(os.uname()), cpu_model=next((l.split(":",1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), None),
                 hex_sha256=hashlib.sha256(args.hex.read_bytes()).hexdigest(),
                 msolve_sha256=hashlib.sha256(args.msolve.read_bytes()).hexdigest() if args.msolve else None,
                 threads=threads, trials=args.trials, jobs=args.jobs, started=time.time())
