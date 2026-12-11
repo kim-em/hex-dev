@@ -76,7 +76,11 @@ Concretely:
   emit-fixture exes — including the `HexBerlekampZassenhausTheory`
   bridge required by integer-factorization correctness — followed by a
   separate memory-bounded `lake build HexManual` when manual or library Lean
-  inputs changed, and on every non-pull-request run). On pushes to `main` and on
+  inputs changed, and on every non-pull-request run). The conformance build
+  is memory-scheduled: the few conformance modules measured above 6 GiB of
+  peak memory are checked one at a time after their imports, and the rest
+  build two Lake jobs at a time; see the comment in `ci.yml` for the
+  measured figures. On pushes to `main` and on
   pull requests touching `HexConway/`, `HexConway.lean`, `HexGFq/`,
   `HexGFq.lean`, `HexGFqTheory/`, `HexGFqTheory.lean`, `scripts/conway/`, or
   `HexConway/SPEC/`, Conway and its companion first warm external imports, then
