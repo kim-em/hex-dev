@@ -24,6 +24,9 @@ theorem quadRoot : ∀ a b c : ℝ, (∃ x : ℝ, a * x ^ 2 + b * x + c = 0) ↔
     (a = 0 ∧ (b ≠ 0 ∨ c = 0)) ∨ (a ≠ 0 ∧ b ^ 2 - 4 * a * c ≥ 0) := by virtual_subst
 
 example : ∀ a : ℝ, (∃ x : ℝ, x ^ 2 = a) ↔ a ≥ 0 := by virtual_subst
+-- Quantifier-free biconditionals, closed and under a free parameter.
+example : True ↔ (1 : ℝ) < 2 := by virtual_subst
+example (x : ℝ) : (x > 0 ↔ 0 < x) ∧ (x = 1 → x ≥ 1) := by virtual_subst
 example : (∃ x : ℝ, x ^ 2 < 0) ∨ ∀ y : ℝ, y ^ 2 + 1 > 0 := by virtual_subst
 
 -- SPEC example 3.

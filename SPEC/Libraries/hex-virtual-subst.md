@@ -362,7 +362,8 @@ Recompute degrees after every step. Equal adjacent quantifiers may be
 permuted with a proof and explicit coordinate maps; never commute an
 existential across a universal. Compositional rewriting of an innermost
 quantified frontend subformula uses the same exact theorem before global
-prenex conversion, particularly for biconditionals.
+prenex conversion, particularly for biconditionals: `Kernel.nested` eliminates
+each side of a `↔` node once and combines the quantifier-free results.
 
 A stalled computation returns `residual p reason`; if no progress was made,
 `p` is the original input. Both constructors are computational data. The

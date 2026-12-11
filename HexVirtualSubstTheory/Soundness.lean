@@ -226,6 +226,7 @@ def Tree.toProp : (n : Nat) → Tree → (Fin n → ℝ) → Prop
   | n, .not t, ρ => ¬ t.toProp n ρ
   | n, .and s t, ρ => s.toProp n ρ ∧ t.toProp n ρ
   | n, .or s t, ρ => s.toProp n ρ ∨ t.toProp n ρ
+  | n, .iff s t, ρ => (s.toProp n ρ ↔ t.toProp n ρ)
   | n, .quant .existsReal t, ρ => ∃ x, t.toProp (n + 1) (append ρ x)
   | n, .quant .forallReal t, ρ => ∀ x, t.toProp (n + 1) (append ρ x)
 
@@ -263,6 +264,17 @@ theorem nested_correct {n : Nat} {t : Tree} {ψ : Formula} {budget : Budget}
           iht ht]; rfl
       · cases h
     · cases h
+  | iff s t ihs iht =>
+    simp only [Kernel.nested] at h
+    split at h
+    · rename_i hs
+      split at h
+      · rename_i ht; cases h
+        rw [toProp_iff_holds, holds_mkAnd, holds_mkOr, holds_mkOr, holds_mkNot, holds_mkNot,
+          ← toProp_iff_holds, ← toProp_iff_holds, ihs hs, iht ht]
+        simp only [Tree.toProp]; tauto
+      · cases h
+    · cases h
   | quant q t ih =>
     simp only [Kernel.nested] at h
     split at h
@@ -291,6 +303,7 @@ def toTree : Scoped n → Kernel.Tree
   | .not p => .not (toTree p)
   | .and p q => .and (toTree p) (toTree q)
   | .or p q => .or (toTree p) (toTree q)
+  | .iff p q => .iff (toTree p) (toTree q)
   | .quant q p => .quant q (toTree p)
 
 theorem toTree_correct (p : Scoped n) (ρ : Fin n → ℝ) :
@@ -300,6 +313,7 @@ theorem toTree_correct (p : Scoped n) (ρ : Fin n → ℝ) :
   | not p ih => exact not_congr (ih ρ)
   | and p q ihp ihq => exact and_congr (ihp ρ) (ihq ρ)
   | or p q ihp ihq => exact or_congr (ihp ρ) (ihq ρ)
+  | iff p q ihp ihq => exact iff_congr (ihp ρ) (ihq ρ)
   | quant q p ih =>
     cases q
     · exact exists_congr fun x => ih _

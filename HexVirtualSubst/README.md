@@ -29,7 +29,8 @@ open Hex.VirtualSubst Hex.RealFormula
   sign tables, producing integer-polynomial atoms only.
 - `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe` and `Kernel.decide?` are the
   budgeted list-form entry points; `Kernel.nested` and `Kernel.decideTree`
-  eliminate quantified subformulas under connectives, innermost first; `elim` and `qe` are the public `QF` and
+  eliminate quantified subformulas under connectives, innermost first, and each
+  side of a `Tree.iff` once; `elim` and `qe` are the public `QF` and
   `Prenex` wrappers. Declines carry a stable `Reason` such as
   `degreeExceeded coordinate degree bound`. Atoms are normalized before the
   degree check, and each `Budget` field limits one elimination step.

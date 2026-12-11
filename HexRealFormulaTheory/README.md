@@ -63,8 +63,9 @@ at the supplied syntax location.
 
 `Scoped.toPrenex` first handles Boolean polarity, including quantifier
 dualization under negation. Its correctness theorem holds at every free
-valuation. The scoped form lets future elimination tactics rewrite an
-innermost subformula without first duplicating all quantifiers in an `↔`.
+valuation. `Scoped.iff` is a constructor that `Scoped.toPrenex` expands, so an
+elimination tactic can rewrite an innermost subformula without first
+duplicating the quantifiers of either side of an `↔`.
 
 ## Elimination consumers
 

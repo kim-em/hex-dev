@@ -1573,7 +1573,9 @@ lean_lib HexVirtualSubstRouteProbes where
     `HexVirtualSubstTheory.ProofProbe.Routes.Lower3Reflect,
     `HexVirtualSubstTheory.ProofProbe.Routes.Lower3Certificate,
     `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Reflect,
-    `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Certificate].map Glob.one
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Certificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.QuadRootExpanded,
+    `HexVirtualSubstTheory.ProofProbe.Routes.QuadRootIff].map Glob.one
 
 lean_lib HexRealFormulaProofProbe where
   srcDir := "bench"

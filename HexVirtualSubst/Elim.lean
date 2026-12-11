@@ -145,6 +145,7 @@ inductive Tree where
   | not (t : Tree)
   | and (s t : Tree)
   | or (s t : Tree)
+  | iff (s t : Tree)
   | quant (q : Quantifier) (t : Tree)
   deriving Repr
 
@@ -171,6 +172,13 @@ def nested (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult Formula :=
       | .success χ => .success (mkOr ψ χ)
       | .declined r => .declined r
     | .declined r => .declined r
+  | .iff s t =>
+    match nested n s budget with
+    | .success ψ =>
+      match nested n t budget with
+      | .success χ => .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ))
+      | .declined r => .declined r
+    | .declined r => .declined r
   | .quant q t =>
     match nested (n + 1) t budget with
     | .success ψ => elimQuant q n ψ budget
@@ -180,7 +188,7 @@ def nested (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult Formula :=
 def Tree.nodeCount : Tree → Nat
   | .body φ => Formula.nodeCount φ
   | .not t | .quant _ t => t.nodeCount + 1
-  | .and s t | .or s t => s.nodeCount + t.nodeCount + 1
+  | .and s t | .or s t | .iff s t => s.nodeCount + t.nodeCount + 1
 
 /-- Decide a closed tree by nested elimination. -/
 def decideTree (t : Tree) (budget : Budget := {}) : Option Bool :=

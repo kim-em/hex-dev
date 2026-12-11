@@ -43,7 +43,13 @@ SPEC = SweepSpec(
                   module(f"{case}{mode}"),
                   {"goal": goal, "copies": 3, "reference": "reflect",
                    "candidate": mode.lower()})
-        for case, (goal, modes) in CASES.items() for mode in modes),
+        for case, (goal, modes) in CASES.items() for mode in modes) + (
+        # SPEC example 2 with `↔` (each side eliminated once) against the same
+        # goal written as two implications, which reifies to the expansion the
+        # biconditional had before it became a scoped constructor.
+        ProbePair("QuadRoot-expanded-iff", module("QuadRootExpanded"), module("QuadRootIff"),
+                  {"goal": "SPEC example 2", "copies": 3, "reference": "expanded",
+                   "candidate": "iff"}),),
     probe_target="HexVirtualSubstRouteProbes",
     schema="hex-virtual-subst-routes-v1",
     measurement="adjacent-alternating-fresh-module-build",

@@ -67,7 +67,9 @@ out-of-range variable at decode time, including in zero or unused terms.
 `not` is allowed in output formulas. `nnf` pushes it to atoms, complementing
 comparisons (`eq/ne`, `lt/ge`, `le/gt`), with a pointwise equivalence theorem.
 Implication and biconditional are frontend constructs expanded into Boolean
-connectives with proofs. Conversion to DNF is optional and budgeted; no
+connectives with proofs. The scoped tree keeps `↔` as a node, so a consumer
+can eliminate each operand once; prenex conversion expands it to
+`(¬p ∨ q) ∧ (¬q ∨ p)`. Conversion to DNF is optional and budgeted; no
 consumer may assume a polynomial-size DNF exists. DAG sharing is an execution
 optimization with an acyclic, bounds-checked decode into these semantics.
 

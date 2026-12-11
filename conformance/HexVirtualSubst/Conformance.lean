@@ -175,11 +175,15 @@ private def recip : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .eq
 #guard Kernel.decideTree (.quant all (.or (.body (.atom [([1], 1)] .le))
   (.quant ex (.body (.and (.atom [([0, 1], 1)] .gt) (.atom [([0, 1], 2), ([1, 0], -1)] .lt)))))) ==
   some true
--- `∀ a, (∃ x, x² = a) ↔ a ≥ 0`, with the existential copied by the biconditional.
+-- `∀ a, (∃ x, x² = a) ↔ a ≥ 0`, as a biconditional node (each side eliminated once)
+-- and as its expansion (the existential eliminated twice); the decisions agree.
 private def sqrtEx : Kernel.Tree := .quant ex (.body (.atom [([0, 2], 1), ([1, 0], -1)] .eq))
 private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
+#guard Kernel.decideTree (.quant all (.iff sqrtEx nonneg)) == some true
 #guard Kernel.decideTree (.quant all (.and (.or (.not sqrtEx) nonneg) (.or (.not nonneg) sqrtEx))) ==
   some true
+#guard Kernel.decideTree (.quant all (.iff sqrtEx (.not nonneg))) == some false
+#guard (Kernel.Tree.iff sqrtEx nonneg).nodeCount == sqrtEx.nodeCount + nonneg.nodeCount + 1
 -- A leaf of the wrong arity, and a cubic leaf, are declined.
 #guard Kernel.decideTree (.quant ex (.body (.atom [([1, 0], 1)] .eq))) == none
 #guard Kernel.nested 0 (.quant ex (.body (.atom [([3], 1), ([0], -2)] .eq))) matches
