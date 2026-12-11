@@ -1725,6 +1725,8 @@ HexMvHensel/
   Prefix.lean       -- omitting absent variables from the diophantine solve
   Box.lean          -- box congruences, first-order product expansion
   Lift.lean         -- the stage loop, reconstruction, lift, liftWith
+  Fiber.lean        -- main-variable fibres; uniqueness of lifts modulo q
+  Reduced.lean      -- computed coefficients are symmetric residues in the box
   Cert.lean         -- Cert, check, soundness, uniqueness, irreducibility
 HexMvHensel.lean
 HexMvHenselTheory/

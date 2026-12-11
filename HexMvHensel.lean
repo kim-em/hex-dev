@@ -20,6 +20,8 @@ public import HexMvHensel.Prefix
 public import HexMvHensel.Box
 public import HexMvHensel.Lift
 public import HexMvHensel.Unique
+public import HexMvHensel.Fiber
+public import HexMvHensel.Reduced
 public import HexMvHensel.Complete
 
 public section

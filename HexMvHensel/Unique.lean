@@ -1336,14 +1336,14 @@ theorem degreeOf_eq_of_image {f : MvPoly (n + 1) Int cmp} {F : ZPoly}
       exact evalHorner_zero' a)
   omega
 
-private theorem shift_one (i : Fin (n + 1)) (a : Fin n → Int) :
+theorem shift_one (i : Fin (n + 1)) (a : Fin n → Int) :
     shift i a (1 : MvPoly (n + 1) Int cmp) = 1 := by
   have h := shift_mul i a (1 : MvPoly (n + 1) Int cmp) (unshift i a 1)
   rw [MvPoly.one_mul, unshift_shift] at h
   calc shift i a 1 = shift i a 1 * 1 := (MvPoly.mul_one _).symm
     _ = 1 := h.symm
 
-private theorem mvProduct_map_shift (i : Fin (n + 1)) (a : Fin n → Int) :
+theorem mvProduct_map_shift (i : Fin (n + 1)) (a : Fin n → Int) :
     ∀ l : List (MvPoly (n + 1) Int cmp),
       mvProduct (l.map (shift i a)) = shift i a (mvProduct l)
   | [] => (shift_one i a).symm

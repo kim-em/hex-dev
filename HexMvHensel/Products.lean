@@ -170,6 +170,55 @@ theorem dot_map {β : Type} [Lean.Grind.CommRing β] (f : α → β)
   | a :: as, b :: bs => by
       rw [dot_cons, List.map_cons, List.map_cons, dot_cons, hadd, hmul, dot_map f hadd hmul hzero]
 
+/-- Mixed partial products for the telescoping difference of two ordered
+products: entry `j` is `s_0 ⋯ s_(j-1) · g_(j+1) ⋯ g_(k-1)`. -/
+def tele : List α → List α → List α
+  | s :: ss, _ :: gs => prod gs :: (tele ss gs).map (s * ·)
+  | _, _ => []
+
+theorem prod_sub_prod :
+    ∀ (ss gs : List α), ss.length = gs.length →
+      prod ss - prod gs = dot (List.zipWith (· - ·) ss gs) (tele ss gs)
+  | [], [], _ => by
+      show prod ([] : List α) - prod [] = 0
+      rw [prod_nil]
+      grind
+  | s :: ss, g :: gs, h => by
+      rw [prod_cons, prod_cons, List.zipWith_cons_cons, tele, dot_cons, dot_map_left_mul,
+        ← prod_sub_prod ss gs (by simpa using h)]
+      grind
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+
+theorem tele_map {β : Type} [Lean.Grind.CommRing β] (f : α → β)
+    (hmul : ∀ a b, f (a * b) = f a * f b) (hone : f 1 = 1) :
+    ∀ (ss gs : List α) (Fs : List β), ss.map f = Fs → gs.map f = Fs →
+      (tele ss gs).map f = complementProducts (· * ·) 1 Fs
+  | [], [], [], _, _ => by
+      show ([] : List β) = _
+      rw [complementProducts_nil]
+  | s :: ss, g :: gs, F :: Fs, hs, hg => by
+      simp only [List.map_cons, List.cons.injEq] at hs hg
+      rw [tele, List.map_cons, complementProducts_cons, prod_map f hmul hone, hg.2, List.map_map,
+        ← tele_map f hmul hone ss gs Fs hs.2 hg.2, List.map_map]
+      congr 1
+      apply List.map_congr_left
+      intro z _
+      simp only [Function.comp_apply]
+      rw [hmul, hs.1]
+  | [], _, _ :: _, hs, _ => by simp at hs
+  | _ :: _, _, [], hs, _ => by simp at hs
+  | _, [], _ :: _, _, hg => by simp at hg
+  | _, _ :: _, [], _, hg => by simp at hg
+
+theorem length_tele : ∀ (ss gs : List α), ss.length = gs.length → (tele ss gs).length = ss.length
+  | [], [], _ => rfl
+  | s :: ss, g :: gs, h => by
+      rw [tele, List.length_cons, List.length_map, length_tele ss gs (by simpa using h),
+        List.length_cons]
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+
 end CommRing
 
 end Hex.MvHensel.Frame
