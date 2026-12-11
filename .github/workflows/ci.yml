@@ -474,8 +474,18 @@ jobs:
           python3 scripts/rcf/selected_literals.py --check
           free -h
           df -h "$GITHUB_WORKSPACE"
-          # Keep the largest ordinary-kernel proof checks from overlapping.
-          LEAN_NUM_THREADS=1 RAYON_NUM_THREADS=1 lake build \
+          # Memory schedule (Lake runs LEAN_NUM_THREADS jobs at once, and a
+          # module's peak memory does not depend on its own thread count).
+          # Sampled peak anonymous RSS: these four modules use 7-10.3 GiB
+          # each and are checked one at a time, after their imports; every
+          # other conformance module stays under 6 GiB, so the rest builds
+          # two at a time. Four-way overlap reached 12.2 GiB of anonymous
+          # memory locally, too close to the 16 GB runner, so do not raise it.
+          heavy=(+HexRCF.FiniteFieldCells +HexRCF.RealCoefficientsConformance
+            +HexGFq.CrossCheck +HexRCF.CellReplay.Algebraic.Refusals)
+          LEAN_NUM_THREADS=2 RAYON_NUM_THREADS=2 lake build "${heavy[@]/%/:deps}"
+          LEAN_NUM_THREADS=1 RAYON_NUM_THREADS=1 lake build "${heavy[@]}"
+          LEAN_NUM_THREADS=2 RAYON_NUM_THREADS=2 lake build \
             HexConformance HexMvFactorizationTests NautyFFI/nautyffi_tests hextruncatedseries_emit_fixtures \
             hexmvpoly_emit_fixtures hexrealformula_emit_fixtures hexcoverings_emit_fixtures hexsparsepoly_emit_fixtures \
             hexmodular_emit_fixtures hexpolyzgcd_emit_fixtures \
