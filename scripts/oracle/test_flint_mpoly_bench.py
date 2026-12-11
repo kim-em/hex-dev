@@ -27,6 +27,9 @@ class _FakePoly:
         del other
         return _FakePoly({(1, 0): 1, (0, 0): 2}), _FakePoly({})
 
+    def factor(self):
+        return -2, [(_FakePoly({(1, 0): 1, (0, 0): 1}), 2)]
+
     def factor_squarefree(self):
         return 1, [(_FakePoly({(1, 0): 1}), 3), (_FakePoly({(0, 1): 1}), 1)]
 
@@ -145,6 +148,23 @@ class FlintMpolyBenchTests(unittest.TestCase):
             multiplicities = driver._dispatch({**base, "op": "squarefree"})
         self.assertEqual(quotient, [[[0, 0], 2], [[1, 0], 1]])
         self.assertEqual(multiplicities, [1, 3])
+
+    def test_factor_returns_content_and_multiplicities(self) -> None:
+        request = {
+            "family": "fmpz_mpoly",
+            "op": "factor",
+            "nvars": 2,
+            "a": [[[2, 0], -2]],
+        }
+        with (
+            mock.patch.object(driver, "_require_flint"),
+            mock.patch.object(driver, "flint", _FakeFlint),
+        ):
+            answer = driver._dispatch(request)
+        self.assertEqual(
+            answer,
+            {"content": -2, "factors": [[[[[0, 0], 1], [[1, 0], 1]], 2]]},
+        )
 
     def test_rational_gcd_round_trips_reduced_coefficients(self) -> None:
         request = {

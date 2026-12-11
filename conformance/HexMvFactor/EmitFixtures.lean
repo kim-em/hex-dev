@@ -136,6 +136,27 @@ private def emitFactorCases : IO Unit := do
   emitFactor "factor/arity-five" "lex"
     ((x5 + X 1 + X 2 + 1) * (x5 + X 3 + X 4 + 2))
 
+  /- The repeated factor `(y + 1)²` lies entirely in the content in `x`. -/
+  emitFactor "factor/repeated-in-content" "lex" ((y + 1) ^ 2 * (x + y))
+  /- Recombination: at every point the default scouting examines one of the
+  factors `x² - g_j(y)·x - c_j` has a split image, so the product reaches the
+  lift with more images than factors and only grouped recombination
+  assembles them (two factors with three images, three with up to five). -/
+  let r1 := x ^ 2 - (y ^ 3 - y) * x - 1
+  let r2 := x ^ 2 - C 2 * (y ^ 2 - 4) * x - 4
+  let r3 := x ^ 2 - C 3 * (y ^ 2 - 1) * x - 9
+  emitFactor "factor/recombination-two" "lex" (r1 * r2)
+  emitFactor "factor/recombination-three" "lex" (r1 * r2 * r3)
+  /- Coefficients beyond the starting modulus estimate's comfortable range. -/
+  let big : Int := 2 ^ 70
+  emitFactor "factor/large-coefficients" "lex"
+    ((x + C big * y + 1) * (x - y + C (big + 3)))
+  /- Every point with `|y| ≤ 6` has a non-squarefree image, so the point
+  search must reach the outermost default shells. -/
+  let g := (List.range 6).foldl
+    (fun acc k => acc * (y * y - C (Int.ofNat ((k + 1) * (k + 1))))) y
+  emitFactor "factor/far-points" "lex" (((x + 1) ^ 2 + g * (x + 3)) * (x + y + 2))
+
   let gx : MvPoly 2 Int Mono.grlex := X 0
   let gy : MvPoly 2 Int Mono.grlex := X 1
   emitFactor "factor/grlex-order" "grlex"
@@ -153,8 +174,17 @@ private def emitIrredCases : IO Unit := do
   emitIrred "irred/monomial-leading" "lex" (y * x ^ 2 + x + y + 1)
   emitIrred "irred/nonconstant-leading" "lex" ((y + 1) * x ^ 2 + x + y)
   emitIrred "irred/reducible" "lex" ((x + 1) * (y + 1))
+  /- Irreducible, but its image is `x² - 1` at every point the image route
+  scouts, so only the Kronecker route certifies it. -/
+  emitIrred "irred/kronecker-only" "lex"
+    (x ^ 2 - y * (y * y - 1) * (y * y - 4) * x - 1)
   let x3 : MvPoly 3 Int Mono.lex := X 0
   emitIrred "irred/arity-three" "lex" (x3 + X 1 + X 2 + 1)
+  /- Degree two in every variable, so no `degreeOne` certificate applies. -/
+  emitIrred "irred/arity-three-monomial-leading" "lex"
+    (X 1 ^ 2 * x3 ^ 2 + x3 + X 2 ^ 2 + 1)
+  emitIrred "irred/arity-three-nonconstant-leading" "lex"
+    ((X 1 ^ 2 + X 2 ^ 2) * x3 ^ 2 + x3 + X 1 ^ 2 + 1)
   let x4 : MvPoly 4 Int Mono.lex := X 0
   emitIrred "irred/arity-four" "lex" (x4 + X 1 + X 2 + X 3 + 1)
   let x5 : MvPoly 5 Int Mono.lex := X 0
@@ -171,6 +201,12 @@ private def emitPointCases : IO Unit := do
   emitPoint "point/not-squarefree" atZero ((x + 1) ^ 2 + y)
   emitPoint "point/unlucky-split" atNegOne (x ^ 2 + y)
   emitPoint "point/unlucky-recovery" atOne (x ^ 2 + y)
+  /- The leading coefficients `y + 1` and `y + 2` evaluate to `1` and `2` at
+  the origin; the unit value cannot carry Wang's non-divisor condition. -/
+  emitPoint "point/leading-unit-value" atZero
+    (((y + 1) * x + 1) * ((y + 2) * x + 3))
+  emitFactor "factor/leading-unit-value" "lex"
+    (((y + 1) * x + 1) * ((y + 2) * x + 3))
   emitPoint "point/split-leading-content" atFive
     ((C 2 * y * x + 1) * (C 3 * x + y))
 

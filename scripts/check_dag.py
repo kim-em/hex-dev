@@ -111,6 +111,8 @@ UMBRELLA_BUILD_TARGETS = {
     "HexIntFactorFieldConformance",
     "HexMvGcdKernelProbe",
     "HexMvGcdBenchSupport",
+    "HexMvFactorBenchSupport",
+    "HexMvFactorKernelProbe",
     "HexRationalFnBenchSupport",
     "HexRationalFnKernelProbe",
     "HexMvPolyBenchSupport",

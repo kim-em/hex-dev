@@ -1207,6 +1207,15 @@ lean_lib HexMvGcdBenchSupport where
     `HexMvGcd.ComparatorCases, `HexMvGcd.Comparators,
     `HexMvGcd.Profile, `HexMvGcdFlint, `HexMvGcdSingular]
 
+lean_lib HexMvFactorBenchSupport where
+  srcDir := "bench"
+  globs := #[`HexMvHensel.Families, `HexMvFactor.Families,
+    `HexMvFactor.Flint]
+
+lean_lib HexMvFactorKernelProbe where
+  srcDir := "bench"
+  globs := #[`HexMvHensel.Kernel, `HexMvFactor.Kernel]
+
 lean_lib HexMvPolyBenchSupport where
   srcDir := "bench"
   globs := #[`HexMvPolyCorpus, `HexMvPoly.Sorted, `HexMvPoly.SortedTests]
@@ -2426,6 +2435,14 @@ lean_exe hexreflect_bench where
 lean_exe hexmvgcd_bench where
   srcDir := "bench"
   root := `HexMvGcd.Bench
+
+lean_exe hexmvhensel_bench where
+  srcDir := "bench"
+  root := `HexMvHensel.Bench
+
+lean_exe hexmvfactor_bench where
+  srcDir := "bench"
+  root := `HexMvFactor.Bench
 
 lean_exe hextruncatedseries_bench where
   srcDir := "bench"

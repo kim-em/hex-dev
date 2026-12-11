@@ -64,6 +64,8 @@ BUILD_ONLY_LIBS = {
     "HexIntFactorFieldConformance",
     "HexMvGcdKernelProbe",
     "HexMvGcdBenchSupport",
+    "HexMvFactorBenchSupport",
+    "HexMvFactorKernelProbe",
     "HexRationalFnBenchSupport",
     "HexRationalFnKernelProbe",
     "HexMvPolyBenchSupport",
