@@ -1017,6 +1017,56 @@ which the grlex and grevlex reduced bases differ, so the fixtures distinguish
 Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 `grevlex(1),grevlex`.
 
+## Signature-based F4
+
+`Limits.route := .signature` selects signature-based F4
+(`HexGroebner/Signature/`) for degree reverse lexicographic order over primes
+`2 < p < 2^31`; other contexts return `.invalid .route`. The default route is
+plain F4. The route and the labelled phase's batch size are fixed when a computation
+starts: resuming with a different route is `ComputeError.route`, and the
+resuming limits' batch size is ignored in the labelled phase. Handover to plain
+F4 is not implemented, so a signature run never hands over.
+
+Input generators are brought to reduced row echelon form and sorted by
+increasing leading monomial; they are the indexed generators `fᵢ` with
+signatures `eᵢ`. A signature `t·eᵢ` is stored as its index and multiplier with a
+cached Schreyer monomial `t·lm(fᵢ)`, in packed `UInt32` buffers. Signatures
+compare in the Schreyer order (Schreyer monomials in grevlex, then indices).
+Each element carries the rank of its sig-lead ratio class, assigned by binary
+search with renumbering charged to the work allowance.
+
+Syzygy signatures are kept as one minimal set per index: principal syzygies
+of every new element against every generator (for generators, their Koszul
+syzygies), coprime regular pairs and rows reduced to zero. Each new element is
+paired with every earlier element; equal-ratio pairs are not formed, and a pair
+signature divisible by a syzygy signature of its index is discarded. Rounds take
+the pending signatures of least Schreyer degree, as an increasing-signature
+prefix of at most `batchSize` distinct signatures, with every pending copy,
+when the batch size caps the degree class. A signature yields one row
+`a·g` for the element of largest ratio whose signature divides it (rewrite
+criterion). Symbolic preprocessing adds for each monomial one reducer row, the
+multiple of the element of least ratio whose leading monomial divides it, unless
+its signature is not below the largest selected signature. Rows are sorted by
+signature, and reduced in that order by `SymbolicMatrix.ordered`: a row whose
+leading column is free is installed as a pivot, unreduced, and any other row is
+reduced by the pivots of earlier rows. A reducer row repeating an earlier row's
+signature is only a pivot. A reducer row whose leading column was free gives no
+new element; a selected row keeping a
+leading monomial that no element of smaller ratio than its rewriter divides is
+consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+basis then goes through plain F4's final minimisation and interreduction.
+
+The result is an unchecked candidate. Signatures are untrusted producer data:
+`certifyWith` checks the candidate without reading them. No termination or
+completeness claim is made for the route. `Statistics.route` and
+`Statistics.signature` record the route and the counts of pairs, signatures,
+syzygies, rewritten and 1-singular signatures, rows and zero reductions.
+`scripts/bench/groebner_signature_check.py` compares complete bases with plain
+F4 and Singular on driver inputs. The
+[first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
+compare zero reductions, matrix sizes and candidate time with plain F4 and
+default msolve.
+
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
@@ -1060,6 +1110,7 @@ states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
+`--route f4` is the default; `--route signature` selects signature-based F4.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
