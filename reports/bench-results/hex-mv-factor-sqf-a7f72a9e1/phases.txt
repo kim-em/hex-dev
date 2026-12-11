@@ -1,0 +1,38 @@
+Hex.MvFactorBench.runDenseSqf3r2e2    [fixed] repeats=5
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=a7f72a9-dirty, 2026-12-11T03:16:24Z, host=dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com
+  repeat 0  10.207 ms  (×2^5, total 326.631 ms)
+  repeat 1  10.275 ms  (×2^5, total 328.787 ms)
+  repeat 2  10.334 ms  (×2^5, total 330.695 ms)
+  repeat 3  10.471 ms  (×2^5, total 335.076 ms)
+  repeat 4  10.279 ms  (×2^5, total 328.942 ms)
+  median: 10.279 ms    min: 10.207 ms    max: 10.471 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 68_944 kB..69_756 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runDenseSplit3r2e2    [fixed] repeats=3
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=a7f72a9-dirty, 2026-12-11T03:16:29Z, host=dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com
+  repeat 0  4.544 ms  (×2^4, total 72.706 ms)
+  repeat 1  4.529 ms  (×2^4, total 72.469 ms)
+  repeat 2  4.451 ms  (×2^4, total 71.213 ms)
+  median: 4.529 ms    min: 4.451 ms    max: 4.544 ms
+  hash: all repeats agree
+  observed hash: 0x2
+  expected hash: matches
+  peak RSS: 68_816 kB..68_984 kB (across 3 ok repeat(s))
+
+Hex.MvFactorBench.runDenseSplit4r2e2    [fixed] repeats=5
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=a7f72a9-dirty, 2026-12-11T03:16:30Z, host=dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com
+  repeat 0  70.518 ms  (×2^2, total 282.073 ms)
+  repeat 1  69.268 ms  (×2^2, total 277.073 ms)
+  repeat 2  70.997 ms  (×2^2, total 283.990 ms)
+  repeat 3  70.169 ms  (×2^2, total 280.676 ms)
+  repeat 4  71.075 ms  (×2^2, total 284.301 ms)
+  median: 70.518 ms    min: 69.268 ms    max: 71.075 ms
+  hash: all repeats agree
+  observed hash: 0x2
+  expected hash: matches
+  peak RSS: 68_852 kB..69_508 kB (across 5 ok repeat(s))
+
+exported to /tmp/sqf-ab/out/phases.json
