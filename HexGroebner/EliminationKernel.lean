@@ -515,11 +515,13 @@ possible accepted totals; non-machine-size sugars use checked Lean arithmetic.
 least eight targets reduce targets by the known reducers on helper threads, then
 finish them in input order on the calling thread (`HexGroebner/ffi/matrix_parallel.h`).
 The option, rows and every counter equal the sequential frame's; a parallel
-failure restarts that target sequentially. The parallel payload of
-`(8*threads+4+12*min(4*threads,targets))*columns` bytes is additionally reserved
-against the packed-byte allowance, and frames where it does not fit run
-sequentially, so the portable body ignores the thread count. Helpers never
-allocate or reference-count Lean objects.
+failure restarts that target sequentially. With `T = min(threads, targets)`, the
+parallel payload of `(8*T+4+12*min(4*T,targets))*columns` bytes is additionally
+reserved against the packed-byte allowance, and frames where it does not fit run
+sequentially, so the portable body ignores the thread count. Helper reductions
+lease their work from the allowance remaining when they start, so speculative
+work never exceeds it even when the frame declines. Helpers never allocate or
+reference-count Lean objects.
 
 The matrix owns its dense workspace; all inputs remain immutable, including
 shared reducer/target arrays. Unsupported shapes return `none` without changing

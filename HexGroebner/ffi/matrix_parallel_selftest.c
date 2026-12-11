@@ -16,8 +16,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 void lean_initialize_runtime_module(void);
+#include <stdatomic.h>
+#include <stdint.h>
 static unsigned started=0,restarts=0;
-#define HEX_GROEBNER_PARALLEL_STARTED() (++started)
+/* Charged helper work in the current parallel frame and its leased budget. */
+static uint64_t budget=0;
+static _Atomic uint64_t spent=0;
+#define HEX_GROEBNER_PARALLEL_STARTED(b) (++started,budget=(b),atomic_store(&spent,0))
+#define HEX_GROEBNER_PARALLEL_SPENT(n) atomic_fetch_add(&spent,(n))
+#define HEX_GROEBNER_PARALLEL_STOPPED() assert(atomic_load(&spent)<=budget)
 #define HEX_GROEBNER_PARALLEL_RESTART() (++restarts)
 #include "matrix_eliminate.c"
 
@@ -165,6 +172,32 @@ static void check(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt) {
     lean_dec(rs);lean_dec(ts);lean_dec(ss);
 }
 
+/* A chain of reducers e_i+e_{i+1} makes every target e_0 apply all of them.
+   Under allowances that run out inside the targets, helper work must stay
+   within the allowance remaining when the helpers start (asserted on stop). */
+static void check_chain(void) {
+    const uint64_t p=3,columns=129;
+    uint32_t cols[2];uint64_t vals[2]={1,1};
+    lean_object *rs=matrix_empty(),*ts=matrix_empty(),*ss=matrix_empty();
+    for(uint32_t h=0;h+1<columns;++h) {cols[0]=h;cols[1]=h+1;rs=lean_array_push(rs,row(cols,vals,2,1));}
+    cols[0]=0;
+    for(unsigned t=0;t<8;++t) ts=lean_array_push(ts,row(cols,vals,1,1));
+    lean_object *cs=lean_box(columns);
+    lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<30,1,0);
+    lean_object *reference=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,0);
+    lean_dec(l);
+    assert(!lean_is_scalar(reference));
+    uint64_t work=stat(reference,0);
+    for(uint64_t w=work>2000?work-2000:0;w<=work;w+=7) {
+        lean_object *sl=limits(w,UINT64_C(1)<<34,UINT64_C(1)<<30,1,0),*pl=limits(w,UINT64_C(1)<<34,UINT64_C(1)<<30,4,0);
+        lean_object *x=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,0);
+        lean_object *y=lean_hex_groebner_eliminate_matrix(p,pl,cs,rs,ts,ss,0);
+        assert(same_result(x,y));
+        lean_dec(x);lean_dec(y);lean_dec(sl);lean_dec(pl);++checked;
+    }
+    lean_dec(reference);lean_dec(rs);lean_dec(ts);lean_dec(ss);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     uint64_t primes[]={3,251,257,65521,65537,2147483647};
@@ -174,6 +207,7 @@ int main(void) {
             check(primes[i],shapes[j][0],400,shapes[j][1]);
     check(2,131073,150,9);
     check(2,131073,150,64);
+    check_chain();
     assert(started && restarts);
     printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts\n",checked,started,restarts);
     return 0;

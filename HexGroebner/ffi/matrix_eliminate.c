@@ -866,6 +866,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
 #ifdef HEX_GROEBNER_PARALLEL
             if(concurrent) {
                 parallel_slot *s=parallel_wait(&parallel,i-nr);
+                if(s->failed) {parallel_finish(&parallel,i-nr);TARGET_FAIL();}
                 uint64_t lead=s->lead;
                 last=s->last;sugar=s->sugar;
                 if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,s->updates)) {

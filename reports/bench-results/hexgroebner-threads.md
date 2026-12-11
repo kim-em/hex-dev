@@ -29,8 +29,8 @@ Each charge is a monotone increment against a fixed cap. A parallel failure
 restores the counters from before the current target, joins the helpers and
 redoes that target sequentially. Declines and their counters therefore match the
 sequential frame too, and the Lean body (`attemptPortable`) ignores the thread
-count. The private payload is
-`(8*threads+4+12*min(4*threads,targets))*columns` bytes. It is reserved against
+count. With `T = min(threads, targets)`, the private payload is
+`(8*T+4+12*min(4*T,targets))*columns` bytes. It is reserved against
 the packed-byte allowance on top of the frame's existing scratch, and a frame
 it does not fit runs sequentially.
 
@@ -43,9 +43,11 @@ pthread version keeps the existing bound and ownership. Helpers read borrowed
 immutable rows and a private copy of the known slots. They write only their own
 accumulators, which the calling thread allocates, and malloc'd remainder slots.
 They never allocate or reference-count Lean objects. Publication uses
-release/acquire atomics. Helpers stay at most `4*threads` targets ahead, so the
-unreported speculative work after a failure is bounded by the reference work of
-that many targets. Charged work, admission bounds and the `2^34` cap are
+release/acquire atomics. Helpers stay at most `4*threads` targets ahead, and
+each helper reduction runs under a lease from the work allowance remaining when
+the helpers start. A reduction that outgrows its lease restarts that target
+sequentially, so unreported speculative work never exceeds that allowance, even
+when the frame declines. Charged work, admission bounds and the `2^34` cap are
 unchanged, and cancellation is still observed between calls. Windows and
 `HEX_GROEBNER_NO_THREADS` builds keep the sequential route. No Lean `Task`
 prototype was measured; this choice follows from the frame's structure.

@@ -16,7 +16,6 @@ import argparse
 import hashlib
 import json
 import os
-import resource
 import subprocess
 import sys
 import time
@@ -53,14 +52,15 @@ def parse_msolve(path: Path, case: dict):
 
 
 def run_one(command, cpus, timeout, out: Path):
-    def child():
-        os.sched_setaffinity(0, cpus)
-        resource.setrlimit(resource.RLIMIT_AS, (32 * 2**30, 32 * 2**30))
+    # Affinity and the address-space limit are applied by exec'd launchers, not
+    # a preexec_fn: cases run on concurrent Python threads, where forking and
+    # running Python code before exec can deadlock.
+    command = ["taskset", "-c", ",".join(map(str, cpus)), "prlimit", f"--as={32 * 2**30}", "--", *command]
     env = dict(os.environ, MIMALLOC_ALLOW_THP="0", OMP_NUM_THREADS=str(len(cpus)))
     load = os.getloadavg()
     start = time.monotonic_ns()
     with (out.with_suffix(".stdout")).open("w") as stdout:
-        proc = subprocess.Popen(command, stdout=stdout, stderr=subprocess.DEVNULL, preexec_fn=child, env=env)
+        proc = subprocess.Popen(command, stdout=stdout, stderr=subprocess.DEVNULL, env=env)
         try:
             _, status, usage = os.wait4(proc.pid, 0) if timeout is None else wait_timeout(proc, timeout)
         except subprocess.TimeoutExpired:
@@ -99,6 +99,7 @@ def campaign(case_path: Path, args, threads, journal, lock):
             msolve_input(case, ms)
         arms = [("hex", t) for t in threads] + ([("msolve", t) for t in threads] if args.msolve else [])
         bases, counters = {}, {}
+        expected = digests = hex_runs = hex_statistics = 0
         for trial in range(args.trials):
             order = arms if trial % 2 == 0 else list(reversed(arms))
             for position, (program, t) in enumerate(order):
@@ -110,6 +111,7 @@ def campaign(case_path: Path, args, threads, journal, lock):
                                "-f", str(ms), "-o", str(prefix.with_suffix(".basis"))]
                 record = dict(case=name, p=case["p"], program=program, threads=t, trial=trial,
                               position=position, cpus=cpus[:t], command=command)
+                expected += 1
                 record.update(run_one(command, cpus[:t], args.timeout, prefix))
                 if record["status"] == "ok":
                     if program == "hex":
@@ -122,7 +124,10 @@ def campaign(case_path: Path, args, threads, journal, lock):
                             counters.setdefault(json.dumps(payload["statistics"], sort_keys=True), []).append(t)
                     else:
                         record["basis_sha256"] = basis_digest(parse_msolve(prefix.with_suffix(".basis"), case))
+                    if "statistics" in record:
+                        hex_statistics += 1
                     if "basis_sha256" in record:
+                        digests += 1
                         bases.setdefault(record["basis_sha256"], []).append(f"{program}-{t}")
                 prefix.with_suffix(".stdout").unlink(missing_ok=True)
                 prefix.with_suffix(".basis").unlink(missing_ok=True)
@@ -131,10 +136,13 @@ def campaign(case_path: Path, args, threads, journal, lock):
                         stream.write(json.dumps(record) + "\n")
                         stream.flush()
                         os.fsync(stream.fileno())
+                hex_runs += program == "hex"
                 print(name, program, t, trial, record["status"],
                       f"{record['wall_nanos']/1e9:.3f}s", flush=True)
-        return dict(case=name, equal_bases=len(bases) == 1, bases=bases,
-                    equal_counters=len(counters) <= 1, cpus=cpus)
+        # Equality claims need every arm to have produced a basis (and every
+        # Hex arm its statistics); a failed or timed-out arm is a mismatch.
+        return dict(case=name, equal_bases=len(bases) == 1 and digests == expected, bases=bases,
+                    equal_counters=len(counters) == 1 and hex_statistics == hex_runs, cpus=cpus)
     finally:
         for _, lease in leases:
             lease.close()

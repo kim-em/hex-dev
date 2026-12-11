@@ -27,6 +27,14 @@
      the parallel route restores the counters from before the current target,
      stops the helpers and redoes that target sequentially, so declines and
      their counters are exactly the sequential frame's.
+   - Each helper reduction runs under a lease, a share of one budget equal to
+     the work allowance remaining when the helpers start; unused work is
+     returned. A reduction that outgrows its lease publishes a failed slot and
+     the calling thread restarts that target sequentially, as above. A helper's
+     charge for a target is at most the sequential scan charge for it, so this
+     costs speed only under allowances near the frame's total, and speculative
+     helper work never exceeds the remaining allowance, even when the frame
+     declines.
 
    Thread count is an execution parameter only. Helpers never allocate or
    reference-count Lean objects: they read borrowed immutable target rows,
@@ -38,7 +46,7 @@
    in addition to the existing frame scratch; when it does not fit, the frame
    runs sequentially. Helpers reduce at most `ring` targets ahead of the main
    thread, so speculative unreported work after a failure is bounded by the
-   reference work of that many targets. */
+   reference work of that many targets and by the leased budget. */
 
 #if !defined(_WIN32) && !defined(HEX_GROEBNER_NO_THREADS)
 #define HEX_GROEBNER_PARALLEL 1
@@ -48,7 +56,13 @@
 #include <stdlib.h>
 
 #ifndef HEX_GROEBNER_PARALLEL_STARTED
-#define HEX_GROEBNER_PARALLEL_STARTED() ((void)0)
+#define HEX_GROEBNER_PARALLEL_STARTED(budget) ((void)(budget))
+#endif
+#ifndef HEX_GROEBNER_PARALLEL_SPENT
+#define HEX_GROEBNER_PARALLEL_SPENT(work) ((void)(work))
+#endif
+#ifndef HEX_GROEBNER_PARALLEL_STOPPED
+#define HEX_GROEBNER_PARALLEL_STOPPED() ((void)0)
 #endif
 #ifndef HEX_GROEBNER_PARALLEL_RESTART
 #define HEX_GROEBNER_PARALLEL_RESTART() ((void)0)
@@ -61,6 +75,7 @@ typedef struct {
     uint32_t *columns;
     uint64_t *values;
     uint64_t size,lead,last,sugar,reductions,updates;
+    int failed;
     _Atomic uint64_t ready;
 } parallel_slot;
 
@@ -76,10 +91,11 @@ struct parallel_frame {
     b_lean_obj_arg targets,sugars;
     uint64_t nr,nt,ns,ring,bytes;
     unsigned count;
+    int started;
     lean_object *known;
     parallel_slot *slots;
     parallel_worker *workers;
-    _Atomic uint64_t next,done;
+    _Atomic uint64_t next,done,budget;
     _Atomic int stop;
 };
 
@@ -91,23 +107,51 @@ static void parallel_pause(unsigned *spins) {
     } else {*spins=0;sched_yield();}
 }
 
-/* Reduce target t by the known pivots only and publish the remainder. */
+/* Take a share of the remaining helper budget; zero when it is exhausted. */
+static uint64_t parallel_lease(parallel_frame *f) {
+    uint64_t b=atomic_load_explicit(&f->budget,memory_order_relaxed),l;
+    do {
+        if(!b) return 0;
+        l=b/f->count;
+        if(!l) l=b;
+    } while(!atomic_compare_exchange_weak_explicit(&f->budget,&b,b-l,
+        memory_order_relaxed,memory_order_relaxed));
+    return l;
+}
+
+/* Reduce target t by the known pivots only and publish the remainder, or a
+   failed slot if the target's charge exceeds the helper's lease. */
 static void parallel_reduce(parallel_frame *f,matrix_context *w,uint64_t t) {
     parallel_slot *s=&f->slots[t%f->ring];
     lean_object *row=lean_array_cptr(f->targets)[t];
     lean_object *cs=lean_ctor_get(row,0),*vs=lean_ctor_get(row,1);
     uint64_t n=lean_sarray_size(cs)/4,size=0,lead=0,last=0;
     uint64_t sugar=f->ns?lean_unbox(lean_array_cptr(f->sugars)[f->nr+t]):0;
-    w->stats[0]=0;w->stats[6]=0;
+    w->stats[0]=0;w->stats[6]=0;s->failed=0;
     if(n) {
+        uint64_t lease=parallel_lease(f);
+        w->limits[5]=lease;
+        if(!lease) {
+            s->failed=1;
+            atomic_store_explicit(&s->ready,t+1,memory_order_release);
+            return;
+        }
         const uint8_t *ids=lean_sarray_cptr(cs),*values=lean_sarray_cptr(vs);
         for(uint64_t j=0;j<n;++j)
             delayed_write(w,matrix_read(ids+(size_t)j*4,4),matrix_read(values+(size_t)j*w->width,w->width));
         uint64_t first=matrix_read(ids,4);
         last=matrix_read(ids+(size_t)(n-1)*4,4);
-        /* The private context has no caps, so the scan always completes. */
-        if(w->sparse_binary) sparse_scan(w,first,&last,&lead,&sugar);
-        else delayed_scan(w,first,&last,&lead,&sugar);
+        int complete=w->sparse_binary?sparse_scan(w,first,&last,&lead,&sugar):
+            delayed_scan(w,first,&last,&lead,&sugar);
+        HEX_GROEBNER_PARALLEL_SPENT(w->stats[0]);
+        if(!complete) {
+            /* The lease is consumed; the partial scan leaves arbitrary cells. */
+            memset(lean_sarray_cptr(w->dense),0,lean_sarray_size(w->dense));
+            s->failed=1;
+            atomic_store_explicit(&s->ready,t+1,memory_order_release);
+            return;
+        }
+        atomic_fetch_add_explicit(&f->budget,lease-w->stats[0],memory_order_relaxed);
         s->updates=w->stats[0]-(last+1-first);
         /* The scan normalized every column of [first,last] and cleared every
            pivot column; this gather leaves the accumulator zero. */
@@ -172,6 +216,7 @@ static void parallel_stop(parallel_frame *f,matrix_context *c) {
         for(uint64_t k=0;k<f->ring;++k) {free(f->slots[k].columns);free(f->slots[k].values);}
         free(f->slots);f->slots=NULL;
     }
+    if(f->started) {HEX_GROEBNER_PARALLEL_STOPPED();f->started=0;}
     if(f->known) {lean_dec(f->known);f->known=NULL;}
     c->scratch-=f->bytes;f->bytes=0;
 }
@@ -181,8 +226,11 @@ static void parallel_stop(parallel_frame *f,matrix_context *c) {
 static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg targets,
         b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads) {
     memset(f,0,sizeof(*f));
+    /* Without known reducers the helpers would only copy rows. */
     if(threads<2 || nt<HEX_GROEBNER_PARALLEL_MIN_TARGETS || !(c->delayed || c->sparse_binary) ||
-       c->binary || c->project || !c->columns) return 0;
+       c->binary || c->project || !c->columns || !c->rank) return 0;
+    uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
+    if(c->stats[0]>=cap) return 0;
     if(threads>nt) threads=(unsigned)nt;
     uint64_t ring=4*(uint64_t)threads;
     if(ring>nt) ring=nt;
@@ -204,22 +252,27 @@ static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg tar
     f->known=matrix_zeros((size_t)c->columns*4);
     memcpy(lean_sarray_cptr(f->known),lean_sarray_cptr(c->slots),(size_t)c->columns*4);
     atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
+    atomic_init(&f->budget,cap-c->stats[0]);
     for(unsigned k=0;k<threads;++k) {
         parallel_worker *w=&f->workers[k];
         w->frame=f;w->ctx=*c;
         w->ctx.dense=NULL;w->ctx.pivots=NULL;w->ctx.native_pivots=NULL;w->ctx.remainders=NULL;
         w->ctx.slots=f->known;
         for(unsigned j=0;j<8;++j) w->ctx.stats[j]=0;
-        w->ctx.limits[5]=UINT64_MAX;w->ctx.quantum=UINT64_MAX;
+        /* Each reduction is capped by its lease from the shared budget. */
+        w->ctx.limits[5]=0;w->ctx.quantum=UINT64_MAX;
         w->ctx.dense=matrix_zeros((size_t)c->columns*8);
     }
     f->bytes=bytes;c->scratch+=bytes;
     /* Worker 0's context belongs to the main thread. */
+    unsigned helpers=0;
     for(unsigned k=1;k<threads;++k) {
         if(pthread_create(&f->workers[k].thread,NULL,parallel_main,&f->workers[k])) break;
-        f->workers[k].started=1;
+        f->workers[k].started=1;++helpers;
     }
-    HEX_GROEBNER_PARALLEL_STARTED();
+    if(!helpers) goto fail;
+    f->started=1;
+    HEX_GROEBNER_PARALLEL_STARTED(cap-c->stats[0]);
     return 1;
 fail:
     parallel_stop(f,c);return 0;
