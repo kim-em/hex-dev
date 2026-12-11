@@ -89,3 +89,10 @@ With the term cap derived from `packedBytes`, traced F4 now completes on all
 three. Within the cap, KLYZ13 spends the time in candidate production and
 traced F4. dense-quadratic10 and eco11 spend more than 280 s generating S-pair
 witnesses.
+
+These arms were measured with #11082 at `683494b34`. In that driver the
+standalone traced stage used the default term cap, which is why the base arm
+stops on the three inputs above. After rebasing onto the later #11082 head
+`4933adffe`, one `rebased` sample each (CPU 128) gave replay work 7.15G / 3633 ms
+for cyclic7 and 1.02G / 407 ms for kat8, the same as the `new` arm. Pair-witness
+time in those samples was 8.9 s for cyclic7 and 3.5 s for kat8.
