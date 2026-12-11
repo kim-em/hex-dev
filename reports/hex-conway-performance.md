@@ -28,9 +28,10 @@ as verified coverage.
 
 ## Measurement contract
 
-The designated machine is **chungus2**, an AMD EPYC 9455 (48 physical cores,
-96 logical CPUs), Linux x86-64, with approximately 125 GiB RAM. The toolchain
-is `leanprover/lean4:v4.34.0-rc2`. Controlled builds set
+Measurements run on the shared measurement host. The accepted-scope runs
+below were taken on an AMD EPYC 9455 (48 physical cores, 96 logical CPUs),
+Linux x86-64, with approximately 125 GiB RAM, and toolchain
+`leanprover/lean4:v4.34.0-rc2`. Controlled builds set
 `LEAN_NUM_THREADS=8`, with Lake's default scheduling. The final generator
 uses four serial import chains per polynomial-proof family; each compatibility
 chain follows its primitivity chain. Factor-prime proofs form one serial chain.
@@ -50,12 +51,13 @@ unfinished rebuild and cannot establish verified coverage.
 
 Every linked JSON contains the exact pair list, toolchain, machine, thread
 settings, source and input hashes, wall time, per-module timings, output sizes
-by suffix, and links to compressed verbose logs and GNU time output. Lake's
-module times include elaboration, kernel checking and output generation;
-they are rounded by Lake and their sum is **not** build wall time.
+by suffix, and links to compressed verbose logs and resource-usage output.
+Lake's module times include elaboration, kernel checking and output
+generation; they are rounded by Lake and their sum is **not** build wall time.
 
-Memory has two distinct measures: GNU time's maximum child RSS and the maximum
-sampled sum of RSS over the process tree (sample interval 0.1 seconds). The
+Memory has two distinct measures: the maximum child RSS that `wait4` reports
+for the build process and the maximum sampled sum of RSS over the process
+tree (sample interval 0.1 seconds). The
 latter captures simultaneous compiler processes but can count shared mappings
 more than once. The original baseline records only maximum child RSS because
 the first tree sampler did not traverse children belonging to other threads.
@@ -411,7 +413,7 @@ measures each initial clean build once, and reuses its outputs for subsequent
 targets. A 1800-second limit and conservative 14-GiB summed-RSS guard bound each
 hosted measurement. Summed RSS can count shared mappings more than once; it is
 not an exact physical-memory limit. The 300-second acceptance ceiling belongs
-to the designated machine, not these hosted observations.
+to the shared measurement host, not these hosted observations.
 
 ## Compiled runtime evidence
 
