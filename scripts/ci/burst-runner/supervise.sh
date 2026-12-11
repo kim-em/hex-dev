@@ -24,9 +24,11 @@ while true; do
       log "expiring $id"; aws ec2 terminate-instances --instance-ids "$id" >/dev/null || true
     fi
   done <<< "$hosts"
-  # Idle registered runners will take the next queued job without a new host.
-  idle=$(gh api "repos/$repo/actions/runners" --paginate \
-    -q '[.runners[] | select((.name|startswith("hex-burst-")) and .status=="online" and (.busy|not))] | length' 2>/dev/null || echo 0)
+  # Every live host that is not running a job (booting or idle) will take
+  # the next queued job, so only busy hosts are unavailable.
+  busy=$(gh api "repos/$repo/actions/runners" --paginate \
+    -q '[.runners[] | select((.name|startswith("hex-burst-")) and .busy)] | length' 2>/dev/null) || { log "runner list failed"; sleep 60; continue; }
+  idle=$(( live - busy ))
   wanted=0
   for run in $(gh api "repos/$repo/actions/runs?status=queued&per_page=100" -q '.workflow_runs[].id' 2>/dev/null); do
     n=$(gh api "repos/$repo/actions/runs/$run/jobs" \
