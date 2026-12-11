@@ -325,12 +325,15 @@ This option does not establish a full-system speedup or the performance mileston
 matrices over primes `3 ≤ p < 2^31` whose known reducers have mean row length
 at least 20 and at least six entries per column (`Elimination.prefersDelayed`).
 Shorter or sparser reducer blocks keep immediate reduction, which is faster
-there, with grouped known-pivot reduction as without it. The policy defaults to `true` for candidate production; traced and
-certificate-producing matrices keep immediate reduction. The deterministic
-driver accepts `--delayed-reduction true|false` and records the requested
-policy. The [default-policy measurements](../reports/bench-results/hexgroebner-delayed-default.md)
+there, with grouped known-pivot reduction as without it. The policy defaults to
+`true` for candidate production; traced and certificate-producing matrices keep
+immediate reduction. The deterministic driver accepts
+`--delayed-reduction true|false` and records the requested policy. The
+low-level `MatrixLimits.delayedReduction` still defaults to `false`. The
+[default-policy measurements](../reports/bench-results/hexgroebner-delayed-default.md)
 give the per-matrix crossover and compare the dispatch with immediate reduction
-on medium development systems.
+on medium development systems; the [grouped-kernel report](../reports/bench-results/hexgroebner-group.md)
+re-derives it with grouping.
 Each leading column is visited once, so each accumulator cell receives at most
 `columns` products bounded by `(p-1)^2` for primes below `2^16`. Wider primes
 keep each cell below `p^2`; a product and cell sum is below `2*p^2 < 2^63`,
@@ -366,11 +369,15 @@ without gathers or scatters. The calling thread then moves each remainder into
 the UInt64 accumulator and finishes it against earlier target pivots with the
 delayed scan. Target pivots vanish at every known leading column, so the applied
 pivots, rows and every counter equal the sequential frame's. Jobs lease their
-work from the allowance remaining when grouping starts and reserve each pivot
-application before performing it; a lease exhaustion or any later failure
+work from the allowance remaining when grouping starts and reserve every loaded
+entry, visited known head, pivot application and remainder scan before
+performing it; a lease exhaustion or any later failure
 releases the grouped payload and restarts the current target sequentially with
-its earlier counters. The payload, `(columns+8)+44*knownReducers+ring*(65*columns+8)`
-bytes with `ring = 1`, or `min(2*threads,jobs)` with helpers, is reserved against the
+its earlier counters. Jobs are released in order, including jobs whose targets
+are all empty, before their buffers are reused. The payload,
+`(columns+8)+44*knownReducers+ring*(65*columns+71+job)+threads*worker` bytes
+(`job` and `worker` are the private job and thread records) with `ring = 1`, or
+`min(2*threads,jobs)` with helpers, is reserved against the
 packed-byte allowance while grouping; frames where it does not fit with helpers
 try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
