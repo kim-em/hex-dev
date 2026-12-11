@@ -168,7 +168,9 @@ def solve (context : Context) (limits : Limits) (nodeLimit : Nat)
     let some index := derivation | throw (.matrix .dimensions)
     let some root := nodes[index]? | throw (.matrix .dimensions)
     resolved := resolved.push (row,multiplier,sugar,root)
-  let pivots ← if independent || !monic || resolved.size < 2 then pure resolved else
+  let skip := independent || !monic || resolved.size < 2 ||
+    SymbolicMatrix.unitPivot (← lift get).table matrix.columns (resolved.back?.map (·.1) |>.getD {})
+  let pivots ← if skip then pure resolved else
     interreduce context limits nodeLimit matrix.columns.size resolved
   let mut output := #[]
   for (row,multiplier,sugar,root) in pivots do

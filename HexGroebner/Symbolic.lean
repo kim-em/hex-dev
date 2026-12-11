@@ -182,6 +182,11 @@ private def matrixOutcome {α : Type} : Except MatrixError α → Computation α
     | .traceNodes => throw (.matrix (.exhausted .traceNodes))
   | .error e => throw (.matrix e)
 
+/-- Whether the last, lowest new pivot is the unit monomial. F4 then discards every
+other pivot, so back-substitution would only consume allowances. -/
+def unitPivot (table : MonomialTable) (columns : Array Nat) (row : SparseRow) : Bool :=
+  row.size != 0 && table.degree (columns[(Packed.read .u32 row.columns 0).toNat]?.getD 0) == 0
+
 /-- Back-substitute among the new monic pivots, so they are in reduced echelon form
 among themselves. The pivots, in ascending leading column, re-enter elimination as
 targets in descending leading column. Each is then fully reduced by the already
@@ -209,7 +214,7 @@ private def interreduce (context : Context) (limits : Limits) (columns : Nat)
 /-- Run the matrix kernel within the remaining parent allowances. Its validated
 input payload is already live, so only workspace and output payload are newly
 charged to the cumulative allocation counter. Joint monic elimination then
-interreduces the new pivots. -/
+back-substitutes among the new pivots, unless one is the unit. -/
 private def solve (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     (monic independent : Bool) :
     Computation (Array BasisElement) := do
@@ -230,16 +235,19 @@ private def solve (context : Context) (limits : Limits) (matrix : SymbolicMatrix
   set { s with statistics := (s.statistics.recordMatrix stats
     (inputBytes := input.inputBytes) (rows := rows) (targets := targets.size)) }
   let rows ← matrixOutcome result
-  let rows ← if independent || !monic || rows.size < 2 then pure rows else
-    interreduce context limits matrix.columns.size rows
+  let skip := independent || !monic || rows.size < 2 ||
+    unitPivot (← get).table matrix.columns (rows.back?.map (·.1) |>.getD {})
+  let rows ← if skip then pure rows else interreduce context limits matrix.columns.size rows
   let mut output := #[]
   for (row,multiplier,sugar) in rows do
     output := output.push (← decode context limits matrix.columns row multiplier sugar monic)
   return output
 
 /-- Joint target elimination. Return new target rows spanning the quotient by
-reducer rows. Rows are monic by default; `monic := false` undoes each pivot's
-normalization. Targets are stably ordered by decreasing leading-column index,
+reducer rows. Rows are monic by default and then back-substituted among
+themselves, so new pivots are in reduced echelon form relative to each other
+(skipped when one is the unit). `monic := false` undoes each pivot's normalization
+and skips back-substitution, so its rows are echelon only. Targets are stably ordered by decreasing leading-column index,
 then increasing support size, before using preceding target pivots. -/
 def eliminate (context : Context) (limits : Limits) (matrix : SymbolicMatrix) (monic := true) :
     Computation (Array BasisElement) := solve context limits matrix monic false

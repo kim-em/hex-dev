@@ -1,6 +1,6 @@
 # Back-substitution among new pivots
 
-Each F4 round's new monic pivots are put into reduced echelon form among themselves before they enter the basis: they re-enter elimination as targets in descending leading column, with no known reducers. Leading columns, monic scalars and pivot order are unchanged, and the certified producer mirrors the step with provenance. Complete reduced bases are unchanged; matrix work and the matrix counters differ.
+Each deterministic F4 round's new monic pivots are put into reduced echelon form among themselves before they enter the basis (skipped when one is the unit, which ends the computation): they re-enter elimination as targets in descending leading column, with no known reducers. Leading columns, monic scalars and pivot order are unchanged, and the certified producer mirrors the step with provenance. Complete reduced bases are unchanged; matrix work and the matrix counters differ.
 
 A is the frozen main build `2c9954dcc45d` and B the frozen candidate `0f99045dd026`. Both arms run identical CLI options with `MIMALLOC_ALLOW_THP=0` on one leased CPU, trial-major: every case AB, then every case BA. The shared AMD EPYC 9R14 host (192 CPUs) runs other work concurrently. Predeclared from a one-run unpinned 12-way screen of frozen main over all 90 primary cases (120 s cap): every case that completed, plus Eco-14/Eco-15 over F2 as in the preceding campaigns. 77 cases, 2 adjacent pairs each.
 
