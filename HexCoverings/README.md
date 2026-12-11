@@ -1,0 +1,72 @@
+# hex-coverings
+
+Quantifier-free satisfiability over `ℝ` in several variables by
+model-constructing search with cylindrical cell explanations, specified in
+[SPEC/Libraries/hex-coverings.md](../SPEC/Libraries/hex-coverings.md). The
+library is Mathlib-free and incubating in the
+[Hex monorepo](https://github.com/kim-em/hex-dev).
+
+```lean
+import HexCoverings
+
+open Hex Hex.RealFormula Hex.Coverings
+
+def x : RealFormula.Poly 2 := MvPoly.X 0
+def y : RealFormula.Poly 2 := MvPoly.X 1
+
+-- `(x - y)² < 0` has no real solution: the search returns a covering.
+#guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
+  | .unsat _ => true | _ => false
+
+-- `x² = 2 ∧ y² = x ∧ y > 0` has the exact model `(√2, ⁴√2)`.
+#guard match search (.and (.atom ⟨x * x - 2, .eq⟩)
+    (.and (.atom ⟨y * y - x, .eq⟩) (.atom ⟨y, .gt⟩)) : QF 2) with
+  | .sat m => holdsAt m (.atom ⟨y * y - x, .eq⟩ : QF 2) | _ => false
+```
+
+## Search
+
+`search φ budget` decides `∃ ρ : Fin n → ℝ, φ ρ` for `φ : QF n`, assigning
+coordinates in index order. It returns an exact model of canonical
+`RealAlgebraicNumber` coordinates, a covering tree, or `unknown` when the
+budget is exhausted. It never returns `unsat` on exhaustion.
+
+The algorithm is the cylindrical algebraic coverings search of Ábrahám,
+Davenport, England and Kremer (JLAMP 2021). Over a sample prefix it covers
+the next coordinate by stack cells. A cell either falsifies the formula
+because every polynomial of a three-valued justification has invariant sign
+(a conflict), or it carries a recursive covering of the next coordinate. The
+recursive covering generalizes to the cell through the **Collins** projection
+of its children's boundary polynomials, so explanations rest only on the
+Collins delineability theorem the SPEC cites, not on McCallum's
+well-orientedness. Top-level conjunct atoms contribute their false cells
+directly, and redundant cells are pruned before each projection.
+
+- `Poly.coeffsIn`, `reductaIn`, `derivIn`, `normalize` and `factors` give the
+  recursive view of `RealFormula.Poly n` in a chosen coordinate. Factoring
+  uses the checked bounded `HexMvFactor` factorizer.
+- `Poly.psc k f g df dg j` is the `j`-th principal subresultant coefficient
+  in coordinate `k`, a determinant computed by fraction-free elimination with
+  `HexMvGcd` exact division. `collinsRaw` and `project` give the Collins
+  projection over the reducta, before and after factoring.
+- `specialize`, `rootsOver` and `nullified` lift over a canonical sample,
+  with exact rational and integer fast paths before
+  `RealAlgebraicPoly.roots`. `ratBetween` chooses the simplest rational in a
+  gap.
+- `holdsAt` evaluates a formula exactly at a full sample.
+
+The search is untrusted producer code. Certificates and their kernel checkers
+are separate, and are specified in the SPEC.
+
+## Verification
+
+```sh
+lake build HexCoverings HexCoverings.Conformance hexcoverings_emit_fixtures
+.lake/build/bin/hexcoverings_emit_fixtures > /tmp/coverings.jsonl
+python3 scripts/oracle/coverings_z3.py /tmp/coverings.jsonl
+```
+
+The fixtures hold the SPEC's sample corpus, small classical instances and a
+seeded random family. The pinned Z3 4.15.4.0 oracle decides each formula
+independently and checks every model at the unique root of each
+coordinate's isolating interval.

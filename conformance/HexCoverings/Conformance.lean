@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexCoverings
+import HexCoverings.Corpus
+import HexResultant
+
+/-!
+Oracle: none (core); pinned Z3 4.15.4.0 verdicts and model checks through
+`scripts/oracle/coverings_z3.py` (CI).
+Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
+Covered operations:
+- Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
+- Projection: `Poly.det`, `Poly.psc`, `collinsRaw`, `project`.
+- Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
+- Search: `search`, `holdsAt`, the covering tree and its cell data.
+Covered properties:
+- `psc 0` agrees with `HexResultant` resultants after specialization to integers.
+- Projection contains the leading coefficient, discriminant and resultant factors.
+- Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
+- Rational sample points lie strictly inside their gaps.
+- Every `unsat` covering's top-level cells cover the real line.
+Covered edge cases:
+- Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
+  algebraic samples of degree four, equal pairs and three-variable instances.
+-/
+
+open Hex Hex.RealFormula Hex.Coverings
+
+private def x : RealFormula.Poly 2 := MvPoly.X 0
+private def y : RealFormula.Poly 2 := MvPoly.X 1
+private def c (k : Int) : RealFormula.Poly 2 := MvPoly.C k
+
+private def verdict {n : Nat} : SearchOutcome n → String
+  | .sat _ => "sat" | .unsat _ => "unsat" | .unknown _ => "unknown"
+
+/-! # Recursive views -/
+
+#guard Poly.level (c 3) == 0 && Poly.level x == 1 && Poly.level (x * y) == 2
+#guard Poly.level (y * y - 1) == 2
+#guard (Poly.coeffsIn 1 (x * y * y + c 2 * y - x)).toList == [-x, c 2, x]
+#guard Poly.reductaIn 1 (x * y * y + c 2 * y - x) == [x * y * y + c 2 * y - x, c 2 * y - x, -x]
+#guard Poly.reductaIn 1 (0 : RealFormula.Poly 2) == []
+#guard Poly.derivIn 1 (x * y * y + c 2 * y - x) == c 2 * x * y + c 2
+#guard Poly.normalize (c (-6) * x * y + c 4) == c 3 * x * y - c 2
+#guard Poly.factors ((x - y) * (x - y) * c 5) == [x - y] ||
+  Poly.factors ((x - y) * (x - y) * c 5) == [y - x]
+#guard Poly.factors (c 7) == []
+
+/-! # Projection -/
+
+-- `psc₀` of two univariate polynomials is their resultant (up to sign).
+#guard
+  let f : RealFormula.Poly 2 := y * y - c 2
+  let g : RealFormula.Poly 2 := y * y * y - y + c 1
+  let r := Poly.psc 1 f g 2 3 0
+  let rf : DensePoly Int := DensePoly.ofList [-2, 0, 1]
+  let rg : DensePoly Int := DensePoly.ofList [1, -1, 0, 1]
+  let res := DensePoly.resultant rf rg
+  r == c res || r == c (-res)
+
+-- A nonsquare determinant needing a pivot swap.
+#guard Poly.det #[#[0, c 1], #[c 1, 0]] == c (-1)
+#guard Poly.det #[#[x, y], #[c 1, c 1]] == x - y
+#guard Poly.det (#[] : Array (Array (RealFormula.Poly 2))) == 1
+
+-- The projection of the unit circle contains `x² - 1` (discriminant factors).
+#guard
+  let p := project 1 [x * x + y * y - c 1]
+  p.contains (x - c 1) && p.contains (x + c 1)
+
+-- Resultant of two circles: the common `x = 1/2` appears.
+#guard (project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).contains
+  (c 2 * x - c 1)
+
+-- `(x - y)²` projects to constants only (its coefficients `1, -2x, x²`).
+#guard project 1 [(x - y) * (x - y)] == [x]
+
+/-! # Lifting -/
+
+#guard (rootsOver #[RealAlgebraicNumber.ofRat (1 / 2)] (x * x + y * y - c 1)).size == 2
+#guard (rootsOver #[RealAlgebraicNumber.ofRat 2] (x * x + y * y - c 1)).size == 0
+#guard nullified #[0] (x * y) && !nullified #[1] (x * y)
+#guard (rootsOver #[0] (x * y)).size == 0
+#guard simplestBetween (some (1 / 3)) (some (1 / 2)) == 2 / 5
+#guard simplestBetween (some (-5 / 2)) (some (-2)) == -7 / 3
+#guard simplestBetween none (some (-7 / 2)) == -4
+#guard simplestBetween (some 0) none == 1
+#guard
+  let r := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
+  let m := ratBetween (some r[0]!) (some r[1]!)
+  m == 0 && r[0]! < m && m < r[1]!
+#guard
+  let r := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
+  let m := ratBetween (some r[1]!) none
+  r[1]! < m
+
+/-! # Search -/
+
+-- Committed verdicts for the named corpus; every model satisfies its formula
+-- exactly and every top-level covering covers the line.
+#guard
+  let checks := Corpus.named.map fun case =>
+    let r := search case.formula
+    let ok := match r with
+      | .sat m => m.size == case.arity && holdsAt m case.formula
+      | .unsat cover => case.arity == 0 || (uncovered (cover.map (·.info.cell))).isNone
+      | .unknown _ => false
+    (case.name, verdict r, ok)
+  checks.all (·.2.2) && checks.map (fun t => (t.1, t.2.1)) == [
+    ("square-negative", "unsat"), ("sum-squares-negative", "unsat"),
+    ("hyperbola-quadrant", "unsat"), ("nlsat-example5", "sat"),
+    ("circle-parabola", "unsat"), ("circle-parabola-model", "sat"),
+    ("two-circles", "unsat"), ("two-circles-model", "sat"),
+    ("kahan-specialization", "unsat"), ("kahan-specialization-model", "sat"),
+    ("tower4", "unsat"), ("tower4-model", "sat"), ("tower8", "unsat"),
+    ("disjunction", "sat"), ("negated-implication", "unsat"),
+    ("sphere-section", "sat"), ("sphere-product", "unsat"),
+    ("constant-false", "unsat"), ("constant-true", "sat")]
+
+-- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
+#guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
+  | .unsat cover => cover.length ≥ 1 && Tree.size cover ≥ 3
+  | _ => false

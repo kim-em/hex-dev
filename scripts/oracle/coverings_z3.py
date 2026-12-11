@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Check HexCoverings satisfiability verdicts and models with pinned Z3.
+
+Pin: z3-solver 4.15.4.0 and numeric runtime version (4, 15, 4, 0).
+
+For every record the oracle rebuilds the formula from its normalized integer
+terms and decides it with Z3's nonlinear real arithmetic (`qfnra`, nlsat).
+A Lean `sat` or `unsat` verdict must agree with a definite Z3 verdict; Lean's
+`unknown` and Z3's `unknown` are not disagreements. A `sat` record must also
+carry an exact model: each coordinate is an exact rational or the unique root
+of its integer polynomial in an open rational interval. Z3 checks uniqueness
+of that root and that the formula holds at the selected point.
+
+Mode: `if_available`. A missing `z3` import is a SKIP unless
+`HEX_REQUIRE_ORACLES=1`.
+"""
+
+from __future__ import annotations
+
+import argparse
+from fractions import Fraction
+from importlib.metadata import version
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
+
+VERSION = "z3-solver 4.15.4.0"
+DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
+REQUIRED = {
+    "square-negative", "nlsat-example5", "circle-parabola", "two-circles",
+    "kahan-specialization", "sphere-section", "tower4", "tower8",
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise OracleMismatch(message)
+
+
+def rat(value):
+    require(isinstance(value, list) and len(value) == 2 and
+            all(type(v) is int for v in value) and value[1] > 0, "malformed rational")
+    return Fraction(value[0], value[1])
+
+
+def poly(z3, terms, xs):
+    require(isinstance(terms, list), "malformed terms")
+    total = z3.RealVal(0)
+    for mono, coeff in terms:
+        require(type(coeff) is int and len(mono) == len(xs), "malformed term")
+        t = z3.RealVal(coeff)
+        for x, e in zip(xs, mono):
+            require(type(e) is int and e >= 0, "malformed exponent")
+            for _ in range(e):
+                t = t * x
+        total = total + t
+    return total
+
+
+def formula(z3, body, xs):
+    op = body["op"]
+    if op == "atom":
+        p = poly(z3, body["terms"], xs)
+        return {"eq": p == 0, "ne": p != 0, "lt": p < 0, "le": p <= 0,
+                "gt": p > 0, "ge": p >= 0}[body["cmp"]]
+    if op == "true":
+        return z3.BoolVal(True)
+    if op == "false":
+        return z3.BoolVal(False)
+    if op == "not":
+        return z3.Not(formula(z3, body["arg"], xs))
+    if op in ("and", "or"):
+        a, b = formula(z3, body["left"], xs), formula(z3, body["right"], xs)
+        return z3.And(a, b) if op == "and" else z3.Or(a, b)
+    raise OracleMismatch(f"unknown connective {op}")
+
+
+def solve(z3, constraints):
+    s = z3.SolverFor("QF_NRA")
+    s.set("timeout", 20000)
+    s.add(*constraints)
+    return str(s.check())
+
+
+def coordinate(z3, x, coord):
+    if "rat" in coord:
+        q = rat(coord["rat"])
+        return [x == z3.RealVal(f"{q.numerator}/{q.denominator}")], None
+    coeffs = coord["poly"]
+    require(isinstance(coeffs, list) and len(coeffs) >= 2 and
+            all(type(c) is int for c in coeffs), "malformed minimal polynomial")
+    lo, hi = rat(coord["lo"]), rat(coord["hi"])
+    require(lo < hi, "empty isolating interval")
+
+    def value(v):
+        return sum((z3.RealVal(c) * v ** i for i, c in enumerate(coeffs)), z3.RealVal(0))
+
+    def inside(v):
+        return z3.And(v > z3.RealVal(f"{lo.numerator}/{lo.denominator}"),
+                      v < z3.RealVal(f"{hi.numerator}/{hi.denominator}"))
+
+    other = z3.Real(f"{x}_other")
+    unique = [value(x) == 0, inside(x), value(other) == 0, inside(other), other != x]
+    return [value(x) == 0, inside(x)], unique
+
+
+def check_record(z3, record):
+    require(record.get("schema") == "hex-coverings" and record.get("version") == 1,
+            "foreign schema")
+    n = record["arity"]
+    require(type(n) is int and n >= 0 and record["order"] == [f"x{i}" for i in range(n)],
+            "malformed variable order")
+    xs = [z3.Real(f"x{i}") for i in range(n)]
+    phi = formula(z3, record["body"], xs)
+    verdict = record["verdict"]
+    require(verdict in ("sat", "unsat", "unknown"), "malformed verdict")
+    expected = solve(z3, [phi])
+    if verdict != "unknown" and expected != "unknown":
+        require(verdict == expected, f"Lean {verdict}, Z3 {expected}")
+    if verdict == "sat":
+        model = record["model"]
+        require(isinstance(model, list) and len(model) == n, "missing model")
+        require(record.get("modelChecked") is True, "Lean did not check its model")
+        point = []
+        for x, coord in zip(xs, model):
+            fixed, unique = coordinate(z3, x, coord)
+            if unique is not None:
+                require(solve(z3, unique) == "unsat", f"interval for {x} is not isolating")
+            point += fixed
+        require(solve(z3, point + [z3.Not(phi)]) == "unsat", "model falsifies the formula")
+    else:
+        require(record["model"] is None, "model on a non-sat verdict")
+    return expected
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", nargs="?")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--profile", default="ci")
+    parser.add_argument("--seed", type=int, default=20261211)
+    parser.add_argument("--failure-dir", type=Path, default=ROOT / "conformance-failures")
+    args = parser.parse_args()
+    try:
+        import z3
+    except ImportError:
+        if os.environ.get("HEX_REQUIRE_ORACLES") == "1":
+            print("FAIL HexCoverings: z3 is required", file=sys.stderr)
+            return 1
+        print("SKIP HexCoverings: z3-solver unavailable")
+        return 0
+    if not (version("z3-solver") == "4.15.4.0" and z3.get_version() == (4, 15, 4, 0)):
+        print(f"FAIL HexCoverings: requires {VERSION}", file=sys.stderr)
+        return 1
+    source = args.source or (DEFAULT if args.check else None)
+    stream = Path(source).open() if source else sys.stdin
+    seen, failures, counts = set(), 0, {}
+    try:
+        for line in stream:
+            record = json.loads(line)
+            case = record.get("case")
+            try:
+                require(isinstance(case, str) and case not in seen, "duplicate or missing case")
+                seen.add(case)
+                expected = check_record(z3, record)
+                key = (record["verdict"], expected)
+                counts[key] = counts.get(key, 0) + 1
+            except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
+                failures += 1
+                write_failure(args.failure_dir, library="HexCoverings", profile=args.profile,
+                              seed=args.seed, case_id=str(case), kind="search",
+                              input_record=record, lean_output=record.get("verdict"),
+                              oracle_output=None, oracle_name="Z3 nlsat",
+                              oracle_version=VERSION, diff=str(exc))
+                print(f"FAIL {case}: {exc}", file=sys.stderr)
+        missing = REQUIRED - seen
+        if missing:
+            failures += 1
+            print(f"FAIL missing cases: {sorted(missing)}", file=sys.stderr)
+    finally:
+        if source:
+            stream.close()
+    summary = ", ".join(f"{lean}/{z}={c}" for (lean, z), c in sorted(counts.items()))
+    print(f"HexCoverings: {len(seen)} cases, {failures} failures ({VERSION}; Lean/Z3 {summary})")
+    return int(failures != 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

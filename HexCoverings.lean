@@ -1,0 +1,16 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexCoverings.Basic
+public import HexCoverings.Projection
+public import HexCoverings.Lifting
+public import HexCoverings.Search
+
+public section
+
+/-! Real-arithmetic satisfiability by cylindrical algebraic coverings. -/

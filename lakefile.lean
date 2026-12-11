@@ -473,6 +473,9 @@ lean_lib HexRealRoots where
 lean_lib HexSturm where
 
 @[default_target]
+lean_lib HexCoverings where
+
+@[default_target]
 lean_lib HexSignDet where
 
 @[default_target]
@@ -1570,6 +1573,7 @@ lean_lib HexConformance where
       `HexRealClosureTheory.SignEvidenceConformance].map Glob.one
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
+    ++ #[`HexCoverings.Corpus, `HexCoverings.Conformance].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 
@@ -1961,6 +1965,10 @@ lean_exe hexsigndet_field_checks where
 lean_exe hexrealformula_emit_fixtures where
   srcDir := "conformance"
   root := `HexRealFormula.EmitFixtures
+
+lean_exe hexcoverings_emit_fixtures where
+  srcDir := "conformance"
+  root := `HexCoverings.EmitFixtures
 
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"
