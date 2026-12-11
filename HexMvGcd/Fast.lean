@@ -219,15 +219,34 @@ def checkedCandidate? {n : Nat} {R : Type u}
   if candidate == 0 then none
   else
     let normalized := polyNormalize candidate
-    let cofL := quotient f normalized
-    let cofR := quotient h normalized
-    let coprime := match unitDiffCert? cofL cofR with
-      | some cert => cert
-      | none => match unitRemainderCert? cofL cofR with
-        | some cert => cert
-        | none => (prsCert cofL cofR).coprime
-    let cert := GcdCert.mk normalized cofL cofR coprime
-    if checkGcd f h cert then some cert else none
+    -- Fail-fast exact division rejects a non-divisor before any coprimality
+    -- evidence is built for meaningless cofactors.
+    match divExact? f normalized, divExact? h normalized with
+    | some cofL, some cofR =>
+        let coprime := match unitDiffCert? cofL cofR with
+          | some cert => cert
+          | none => match unitRemainderCert? cofL cofR with
+            | some cert => cert
+            | none => (prsCert cofL cofR).coprime
+        let cert := GcdCert.mk normalized cofL cofR coprime
+        if checkGcd f h cert then some cert else none
+    | _, _ => none
+
+private theorem checkGcd_of_gate {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    {f h : MvPoly n R cmp} {proposed cert : GcdCert n R cmp}
+    (hcert : (if checkGcd f h proposed then some proposed else none) =
+      some cert) :
+    checkGcd f h cert = true := by
+  by_cases hcheck : checkGcd f h proposed = true
+  · rw [ite_eq_left hcheck] at hcert
+    rw [← Option.some.inj hcert]
+    exact hcheck
+  · rw [ite_eq_right hcheck] at hcert
+    contradiction
 
 /-- Every candidate returned by `checkedCandidate?` has passed the complete
 multivariate certificate checker. -/
@@ -243,24 +262,9 @@ theorem checkedCandidate?_checks {n : Nat} {R : Type u}
   · simp only [checkedCandidate?, hzero, ↓reduceIte] at hcert
     contradiction
   · simp only [checkedCandidate?, hzero, Bool.false_eq_true, ↓reduceIte] at hcert
-    let normalized := polyNormalize candidate
-    let cofL := quotient f normalized
-    let cofR := quotient h normalized
-    let coprime := match unitDiffCert? cofL cofR with
-      | some witness => witness
-      | none => match unitRemainderCert? cofL cofR with
-        | some witness => witness
-        | none => (prsCert cofL cofR).coprime
-    let proposed := GcdCert.mk normalized cofL cofR coprime
-    change (if checkGcd f h proposed then some proposed else none) =
-      some cert at hcert
-    by_cases hcheck : checkGcd f h proposed = true
-    · rw [ite_eq_left hcheck] at hcert
-      have heq : proposed = cert := Option.some.inj hcert
-      rw [← heq]
-      exact hcheck
-    · rw [ite_eq_right hcheck] at hcert
-      contradiction
+    split at hcert
+    · exact checkGcd_of_gate hcert
+    · contradiction
 
 /-- Offer a strict one-step polynomial remainder as a gcd candidate.  Exact
 division and coprimality replay remain the acceptance gate; a division which
@@ -299,12 +303,16 @@ def intCoeffHom (prime : ZMod64.Prime) :
 /-- A one-prime coprimality attempt at fixed arity, returning the advanced
 random state even when the image is inconclusive.  The coefficient
 homomorphism is explicit certificate data, so the same recursion serves
-integers and polynomial coefficients evaluated into their ground field. -/
+integers and polynomial coefficients evaluated into their ground field.
+
+With `exact = false` an inconclusive image in a coefficient-content fold
+abandons the attempt; with `exact = true` that step falls back to the
+deterministic PRS certificate. -/
 structure CoprimeOpsAt (R : Type u) [Lean.Grind.CommRing R]
     (n : Nat) where
   tryAt : (cmp : Mono n → Mono n → Ordering) →
     [IsMonomialOrder cmp] → (P : ZMod64.Prime) →
-    @CoeffHom R P.m _ _ _ _ P.bounds → Rand →
+    @CoeffHom R P.m _ _ _ _ P.bounds → (exact : Bool) → Rand →
     MvPoly n R cmp → MvPoly n R cmp →
     Option (CoprimeCert n R cmp) × Rand
 
@@ -312,16 +320,72 @@ structure CoprimeOpsAt (R : Type u) [Lean.Grind.CommRing R]
 def coprimeBase {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] : CoprimeOpsAt R 0 where
-  tryAt := fun cmp _ _ _ rand f h =>
+  tryAt := fun cmp _ _ _ _ rand f h =>
     let cert := baseCoprime cmp f h
     (if checkCoprime f h cert then some cert else none, rand)
+
+/-- Up to `fuel` one-prime image attempts at fresh points, threading the
+random state through each inconclusive attempt. -/
+def coprimeRetry {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
+    (lower : CoprimeOpsAt R n) (cmp : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp] (prime : ZMod64.Prime)
+    (φ : @CoeffHom R prime.m _ _ _ _ prime.bounds) (exact : Bool)
+    (a b : MvPoly n R cmp) : Nat → Rand → Option (CoprimeCert n R cmp)
+  | 0, _ => none
+  | fuel + 1, rand =>
+      let run := lower.tryAt cmp prime φ exact rand a b
+      match run.1 with
+      | some coprime => some coprime
+      | none => coprimeRetry lower cmp prime φ exact a b fuel run.2
+
+/-- Lower-arity gcd step for the content folds of route 1.  Coefficients of
+a coprime pair are usually coprime after route 0's common monomial and
+scalar factor is removed, so the one-prime image test is retried at a few
+fresh points on the reduced pair.  If it stays inconclusive, an exact
+attempt falls back to the deterministic PRS certificate and a non-exact one
+gives up.  Nothing here is replayed: `tryCoprimeCert?` checks the assembled
+certificate once, including every nested content step. -/
+def coprimeContentGcd? {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (lower : CoprimeOpsAt R n) (cmp : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp] (prime : ZMod64.Prime)
+    (φ : @CoeffHom R prime.m _ _ _ _ prime.bounds) (exact : Bool)
+    (rand : Rand) (a b : MvPoly n R cmp) : Option (GcdCert n R cmp) :=
+  let fallback : Option (GcdCert n R cmp) :=
+    if exact || n ≤ 1 then some (prsCert a b) else none
+  match structuralCert? a b with
+  | some cert => some cert
+  | none =>
+      match structuralReduction? a b with
+      | none => fallback
+      | some reduced =>
+          match coprimeRetry lower cmp prime φ exact
+              reduced.left reduced.right 8 rand with
+          | none => fallback
+          | some coprime =>
+              some (GcdCert.mk reduced.factor reduced.left reduced.right
+                coprime)
+
+/-- Coefficient-content fold with a partial step producer; `none` as soon as
+one step is unavailable. -/
+def contentCert? {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
+    (produce : MvPoly n R cmp → MvPoly n R cmp → Option (GcdCert n R cmp))
+    (coeffs : List (MvPoly n R cmp)) : Option (ContentCert n R cmp) := do
+  let pair ← coeffs.foldlM
+    (fun state q => do
+      let step ← produce state.1 q
+      pure (step.gcd, step :: state.2))
+    ((0 : MvPoly n R cmp), ([] : List (GcdCert n R cmp)))
+  pure (.ofSteps pair.1 pair.2.reverse)
 
 /-- One recursive modular image and coefficient-content descent. -/
 def coprimeStep {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
     (lower : CoprimeOpsAt R n) : CoprimeOpsAt R (n + 1) where
-  tryAt := fun cmp _ prime φ rand f h =>
+  tryAt := fun cmp _ prime φ exact rand f h =>
     letI : ZMod64.Bounds prime.m := prime.bounds
     letI : ZMod64.PrimeModulus prime.m :=
       ZMod64.primeModulusOfPrime prime.prime
@@ -346,18 +410,18 @@ def coprimeStep {n : Nat} {R : Type u}
           else
             let alpha := DensePoly.scaleImpl scalar⁻¹ xg.left
             let beta := DensePoly.scaleImpl scalar⁻¹ xg.right
-            let left := contentCertWith (fun a b => prsCert a b)
-              fView.toArray.toList
-            let right := contentCertWith (fun a b => prsCert a b)
-              hView.toArray.toList
-            let restRun := lower.tryAt Mono.lex prime φ rand'
-              left.value right.value
-            match restRun.1 with
-            | none => (none, restRun.2)
-            | some rest =>
-                let cert := CoprimeCert.split main Mono.lex prime φ points
-                  alpha beta left right rest
-                (if checkCoprime f h cert then some cert else none, restRun.2)
+            let content := coprimeContentGcd? lower Mono.lex prime φ exact rand'
+            match contentCert? content fView.toArray.toList,
+                contentCert? content hView.toArray.toList with
+            | some left, some right =>
+                let restRun := lower.tryAt Mono.lex prime φ exact rand'
+                  left.value right.value
+                match restRun.1 with
+                | none => (none, restRun.2)
+                | some rest =>
+                    (some (CoprimeCert.split main Mono.lex prime φ points
+                      alpha beta left right rest), restRun.2)
+            | _, _ => (none, rand')
 
 /-- Construct the per-variable modular coprimality route. -/
 def coprimeOps {R : Type u}
@@ -375,9 +439,9 @@ def tryCoprimeCert? {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
     (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
-    (rand : Rand) (f h : MvPoly n R cmp) :
+    (exact : Bool) (rand : Rand) (f h : MvPoly n R cmp) :
     Option (GcdCert n R cmp) × Rand :=
-  let run := (coprimeOps (R := R) n).tryAt cmp P φ rand f h
+  let run := (coprimeOps (R := R) n).tryAt cmp P φ exact rand f h
   match run.1 with
   | none => (none, run.2)
   | some coprime =>
@@ -388,25 +452,31 @@ def tryCoprimeCert? {n : Nat} {R : Type u}
 attempt. -/
 def intCoprimeLoop {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    (f h : MvPoly n Int cmp) :
+    (exact : Bool) (f h : MvPoly n Int cmp) :
     List ZMod64.Prime → Nat → Rand →
       Option (GcdCert n Int cmp) × Rand
   | _, 0, rand => (none, rand)
   | [], _, rand => (none, rand)
   | prime :: primes, fuel + 1, rand =>
-      let run := tryCoprimeCert? prime (intCoeffHom prime) rand f h
+      let run := tryCoprimeCert? prime (intCoeffHom prime) exact rand f h
       match run.1 with
       | some cert => (some cert, run.2)
-      | none => intCoprimeLoop f h primes fuel run.2
+      | none => intCoprimeLoop exact f h primes fuel run.2
 
 /-- Route 1 over integers: one image gcd per variable, with all image degree,
-Bezout, content, and recursive certificates replayed by `checkGcd`. -/
+Bezout, content, and recursive certificates replayed by `checkGcd`.  A first
+pass over the prime supply abandons a prime whose content folds stay
+inconclusive, which at the smallest primes is common and would otherwise cost
+a lower-arity PRS run; only if that pass fails does a second, exact pass
+allow the PRS fallback. -/
 def intTryCoprimeCert? {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (primeFuel : Nat) (rand : Rand) (f h : MvPoly n Int cmp) :
     Option (GcdCert n Int cmp) × Rand :=
   let supply := smallPrimeSupply 47 primeFuel
-  intCoprimeLoop f h supply primeFuel rand
+  match intCoprimeLoop false f h supply primeFuel rand with
+  | (some cert, rand') => (some cert, rand')
+  | (none, rand') => intCoprimeLoop true f h supply primeFuel rand'
 
 /-- Integer route 1 on an already route-0-reduced problem. -/
 def intFastProposal {n : Nat}
@@ -454,8 +524,12 @@ def primeFastProposal {n p : Nat} [hp : ZMod64.Bounds p]
     GcdProposal n (@ZMod64 p hp) cmp :=
   let P : ZMod64.Prime :=
     { m := p, bounds := hp, prime := ZMod64.PrimeModulus.prime }
-  let run := tryCoprimeCert? P primeCoeffHom cfg.rand f h
-  ⟨run.1, run.2⟩
+  let first := tryCoprimeCert? P primeCoeffHom false cfg.rand f h
+  match first.1 with
+  | some cert => ⟨some cert, first.2⟩
+  | none =>
+      let run := tryCoprimeCert? P primeCoeffHom true first.2 f h
+      ⟨run.1, run.2⟩
 
 /-- Route 1 for `FpPoly` coefficients on an already route-0-reduced problem.
 One random field point defines the total evaluation homomorphism carried by
@@ -472,8 +546,12 @@ def fpFastProposal {n p : Nat} [hp : ZMod64.Bounds p]
   | .error error => ⟨none, randErrorState cfg.rand error⟩
   | .ok (value, rand') =>
       let point := ZMod64.ofNat p value
-      let run := tryCoprimeCert? P (fpCoeffHom point) rand' f h
-      ⟨run.1, run.2⟩
+      let first := tryCoprimeCert? P (fpCoeffHom point) false rand' f h
+      match first.1 with
+      | some cert => ⟨some cert, first.2⟩
+      | none =>
+          let run := tryCoprimeCert? P (fpCoeffHom point) true first.2 f h
+          ⟨run.1, run.2⟩
 
 /-! Sampling pins: a non-power-of-two modulus gets one bounded draw per
 coordinate, with deterministic values and exactly the corresponding advanced
