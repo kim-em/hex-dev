@@ -60,8 +60,8 @@ def beq (p q : BPoly) : Bool :=
 
 /-- The derivative in `x`. -/
 def deriv (p : BPoly) : BPoly :=
-  DensePoly.ofCoeffs ((Array.range (p.size - 1)).map fun k =>
-    LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1))
+  DensePoly.ofCoeffs ((List.range (p.size - 1)).map fun k =>
+    LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1)).toArray
 
 /-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`. -/
 def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=

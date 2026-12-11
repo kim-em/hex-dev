@@ -153,13 +153,13 @@ theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivat
   ext n
   rw [Hex.Coverings.BPoly.deriv, coeff_ofCoeffs, coeff_derivative, coeff_spec]
   by_cases hn : n < p.size - 1
-  · rw [Array.getD_eq_getD_getElem?, Array.getElem?_map, Array.getElem?_range, ite_eq_left hn]
+  · rw [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map, List.getElem?_range hn]
     simp only [Option.map_some, Option.getD_some, toPolyℝ_mul, eval_mul, toPolyℝ_constZ,
       eval_C]
     push_cast
     ring
-  · rw [Array.getD_eq_getD_getElem?, Array.getElem?_map, Array.getElem?_range, ite_eq_right hn,
-      DensePoly.coeff_eq_zero_of_size_le p (by omega)]
+  · rw [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map,
+      List.getElem?_eq_none (by simp; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
     simp
 
 /-- The cleared evaluation `Σ_k p_k a^k d^{deg - k}` at `θ` is `D^deg · p(A / D)`. -/

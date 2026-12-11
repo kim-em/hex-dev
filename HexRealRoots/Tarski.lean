@@ -176,8 +176,8 @@ bindings are checked separately by the complete checker. -/
   SignedRemainderChain.check sign p f cert.remainders &&
     decide (cert.lowerSigns = signs sign endpointSigns cert.remainders.chain a) &&
     decide (cert.upperSigns = signs sign endpointSigns cert.remainders.chain b) &&
-    cert.lowerSigns.all (fun s => -1 ≤ s && s ≤ 1) &&
-    cert.upperSigns.all (fun s => -1 ≤ s && s ≤ 1) &&
+    cert.lowerSigns.toList.all (fun s => -1 ≤ s && s ≤ 1) &&
+    cert.upperSigns.toList.all (fun s => -1 ≤ s && s ≤ 1) &&
     decide (cert.lowerVariations = signVar cert.lowerSigns.toList) &&
     decide (cert.upperVariations = signVar cert.upperSigns.toList) &&
     decide (value = (cert.lowerVariations : Int) - cert.upperVariations)
@@ -210,7 +210,7 @@ theorem check_eq [DecidableEq E] [DecidableEq Ctx]
     decide (cert.lowerVariations = signVar cert.lowerSigns.toList) &&
     decide (cert.upperVariations = signVar cert.upperSigns.toList) &&
     decide (value = (cert.lowerVariations : Int) - cert.upperVariations)) := by
-  simp only [check, checkBindings, checkDomain, checkQuery, Bool.and_assoc]
+  simp only [check, checkBindings, checkDomain, checkQuery, Array.all_toList, Bool.and_assoc]
 
 end TarskiCertificate
 

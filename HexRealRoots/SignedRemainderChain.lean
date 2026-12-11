@@ -225,8 +225,8 @@ recurrences and the terminal zero identity. No gcd or chain producer runs. -/
   !p.isZero && decide (0 < n) && decide (n ≤ p.size) &&
     decide (cert.chain[0]? = some p) &&
     decide (cert.degrees = Hex.Array.map' DensePoly.natDegree cert.chain) &&
-    cert.chain.all (fun r => !r.isZero) &&
-    (Array.range (n - 1)).all (fun i =>
+    cert.chain.toList.all (fun r => !r.isZero) &&
+    (List.range (n - 1)).all (fun i =>
       (cert.chain.getD (i + 1) 0).size < (cert.chain.getD i 0).size) &&
     decide (sign cert.initial.leftScale = 1) && decide (sign cert.initial.rightScale = 1) &&
     subIsZero (DensePoly.scale cert.initial.leftScale (f * p.derivative))
@@ -234,7 +234,7 @@ recurrences and the terminal zero identity. No gcd or chain producer runs. -/
     if n = 1 then cert.steps.isEmpty && cert.terminal.isNone
     else
       decide (cert.steps.size + 2 = n) &&
-      (Array.range cert.steps.size).all (fun i =>
+      (List.range cert.steps.size).all (fun i =>
         checkStep sign (cert.chain.getD i 0) (cert.chain.getD (i + 1) 0)
           (cert.chain.getD (i + 2) 0) (cert.steps.getD i ⟨0, 0, 0⟩)) &&
       match cert.terminal with

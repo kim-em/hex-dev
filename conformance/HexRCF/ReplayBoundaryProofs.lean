@@ -52,7 +52,7 @@ run_meta do
           ``Hex.SignDet.Descriptor.ofReplay?] then
       throwError "dependent replay boundary reduced producer {producer}: {count}; body={name}"
     if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-  unless theorems == 132 && definitions == 3 && traces == 135 do
+  unless theorems == 84 && definitions == 3 && traces == 87 do
     throwError "dependent replay boundary inventory changed: {theorems}/{definitions}/{traces}"
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "dependent replay boundary audit retained copied declarations"

@@ -12,6 +12,7 @@ public import HexCoveringsTheory.Ambient
 public import HexCoveringsTheory.Model
 public import HexCoveringsTheory.Cover
 public import HexCoveringsTheory.Tactic
+public import HexCoveringsTheory.TacticTests
 
 public section
 

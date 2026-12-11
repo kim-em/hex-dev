@@ -87,7 +87,6 @@ BUILD_ONLY_LIBS = {
     "HexPolyDetTheoryProofProbe",
     "HexPolyDetTheoryDiagnostics",
     "HexKroneckerTests",
-    "HexCoveringsTheoryTests",
     "HexIntervalTheoryExperiment",
     "HexIntervalPntFks2Local",
     "HexIntervalPntFks2ConformanceLocal",

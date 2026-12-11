@@ -3,7 +3,9 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexCoveringsTheory.Tactic
+module
+
+public import HexCoveringsTheory.Tactic
 
 /-! Examples of the `coverings` tactic. -/
 
@@ -29,9 +31,9 @@ example : ∀ x : ℝ, x * x > 0 := by coverings
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by coverings
 
-theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by coverings
+public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by coverings
 
-theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by coverings
+public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by coverings
 
 /-- info: 'circle_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
