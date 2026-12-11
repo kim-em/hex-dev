@@ -133,10 +133,26 @@ def Step.apply : Step → Formula → Option Formula
         else none
       | _ => none) path
 
-/-- Apply a trace in order. -/
-def applyTrace : List Step → Formula → Option Formula
+/-- Terms in a step's witness polynomials. -/
+def Step.size : Step → Nat
+  | .fold _ => 0
+  | .scale _ _ _ q => q.length
+  | .guarded _ _ gs q => q.length + (gs.map fun g => g.1.length + g.2.length).sum
+
+/-- Within the node and term budgets. -/
+def fits (budget : Budget) (φ : Formula) : Bool :=
+  decide (Formula.nodeCount φ ≤ budget.maxNodes) && decide (Formula.termCount φ ≤ budget.maxTerms)
+
+/-- Apply a trace in order. Each step's witnesses and each intermediate formula
+must fit the budget. -/
+def applyTrace (budget : Budget) : List Step → Formula → Option Formula
   | [], φ => some φ
-  | s :: ss, φ => (s.apply φ).bind (applyTrace ss)
+  | s :: ss, φ =>
+    if s.size ≤ budget.maxTerms then
+      match s.apply φ with
+      | some ψ => if fits budget ψ then applyTrace budget ss ψ else none
+      | none => none
+    else none
 
 /-- A proposed elimination output with the trace rewriting the exact output
 towards it. -/
@@ -157,11 +173,10 @@ def checkElim (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget :
     (maxRows : Nat := 100000) : Bool :=
   match elimQuant q n φ budget with
   | .success χ =>
-    match applyTrace p.trace χ with
+    match applyTrace budget p.trace χ with
     | some χ =>
       let ψ := p.output
-      decide (ψ.Valid n) && decide (Formula.nodeCount ψ ≤ budget.maxNodes) &&
-        decide (Formula.termCount ψ ≤ budget.maxTerms) &&
+      decide (ψ.Valid n) && fits budget ψ && decide (p.trace.length ≤ budget.maxSteps) &&
         (decide (ψ = χ) ||
           signEquiv (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows)
     | none => false
@@ -194,16 +209,19 @@ def failure (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposa
     | none => failure (n + 1) qs φ rest budget maxRows
     | some χ =>
       if checkElim q n χ p budget maxRows then none else
+      if !(decide (p.output.Valid n) && fits budget p.output &&
+          decide (p.trace.length ≤ budget.maxSteps)) then
+        some (n, .certificateRejected) else
       match elimQuant q n χ budget with
       | .declined r => some (n, r)
       | .success χ' =>
-        match applyTrace p.trace χ' with
+        match applyTrace budget p.trace χ' with
         | none => some (n, .certificateRejected)
         | some χ' =>
           let ψ := p.output
           let ps := dedup (Formula.polys (Formula.normalizeAtoms χ') ++
             Formula.polys (Formula.normalizeAtoms ψ))
-          if decide (ψ.Valid n) && decide (maxRows < 3 ^ ps.length) then
+          if decide (maxRows < 3 ^ ps.length) then
             some (n, .replayBudget)
           else some (n, .certificateRejected)
   | _, _ => some (n, .certificateRejected)

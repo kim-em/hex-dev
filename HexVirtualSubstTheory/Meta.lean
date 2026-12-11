@@ -67,6 +67,7 @@ def quoteProposal (p : Proposal) : Expr :=
 
 def quoteLeaf : Leaf → Expr
   | .absurd i => mkApp (mkConst ``Leaf.absurd) (mkNatLit i)
+  | .constant i => mkApp (mkConst ``Leaf.constant) (mkNatLit i)
   | .clash i j => mkApp2 (mkConst ``Leaf.clash) (mkNatLit i) (mkNatLit j)
   | .combine ineqs eqs squares =>
     mkApp3 (mkConst ``Leaf.combine) (toExpr ineqs) (toExpr eqs) (toExpr squares)

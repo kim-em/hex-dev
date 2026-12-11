@@ -21,7 +21,7 @@ absorbed into comparisons). A refutation either
 - eliminates the last coordinate exactly and refutes the output (`elim`),
 - splits a disjunctive conjunct and refutes both cases (`branch`), or
 - closes the branch with a leaf rule on a chosen subset of the conjuncts:
-  a `false` conjunct, two comparisons of the same normalized polynomial that
+  a `false` conjunct, a failing constant comparison, two comparisons of the same normalized polynomial that
   no sign satisfies, or a linear combination
   `Σ λᵢ*pᵢ + Σ μⱼ*eⱼ + Σ sₖ²` that is a constant contradicting the premises
   `pᵢ ≥ 0` or `pᵢ > 0` (`λᵢ ≥ 0` constants, strictness needing a strict premise
@@ -60,6 +60,8 @@ def conj : List Formula → Formula
 inductive Leaf where
   /-- Conjunct `i` is `false`. -/
   | absurd (i : Nat)
+  /-- Conjunct `i` compares a constant polynomial, and the comparison fails. -/
+  | constant (i : Nat)
   /-- Conjuncts `i` and `j` compare the same normalized polynomial, and no
   sign satisfies both comparisons. -/
   | clash (i j : Nat)
@@ -116,6 +118,13 @@ def squareSum (ss : List ListPoly) : ListPoly :=
 /-- Check a leaf rule against a conjunct list. -/
 def Leaf.check (cs : List Formula) : Leaf → Bool
   | .absurd i => decide (cs[i]? = some .ff)
+  | .constant i =>
+    match cs[i]? with
+    | some (.atom p c) =>
+      match constVal? (MvPoly.Kernel.normalize p) with
+      | some v => !evalCmp c v
+      | none => false
+    | _ => false
   | .clash i j =>
     match cs[i]?, cs[j]? with
     | some (.atom p c), some (.atom q d) =>
@@ -150,12 +159,12 @@ def refute (budget : Budget) : (n : Nat) → List Formula → Refutation → Boo
 /-- Accept `r` as a refutation of `∃ x, φ` (arity `n + 1`, `x` the last
 coordinate) at every valuation of the first `n` coordinates. -/
 def checkRefute (n : Nat) (φ : Formula) (r : Refutation) (budget : Budget := {}) : Bool :=
-  refute budget (n + 1) (expand [nnf true φ]) r
+  decide (φ.Valid (n + 1)) && refute budget (n + 1) (expand [nnf true φ]) r
 
 /-- Accept `r` as a proof of the universal closure of the matrix `φ` of arity
 `n`, by refuting its negation. -/
 def proveForall (n : Nat) (φ : Formula) (r : Refutation) (budget : Budget := {}) : Bool :=
-  refute budget n (expand [nnf false φ]) r
+  decide (φ.Valid n) && refute budget n (expand [nnf false φ]) r
 
 /-- Prove a universal sentence by refuting the negation of its matrix. -/
 def refuteSentence (qs : List Quantifier) (φ : Formula) (r : Refutation) (budget : Budget := {}) :
@@ -171,19 +180,9 @@ def closedLeaf (cs : List Formula) : Option Leaf :=
   let rec go : Nat → List Formula → Option Leaf
     | _, [] => none
     | i, c :: rest =>
-      if c == .ff then some (.absurd i)
-      else
-        match inequality c, equality c with
-        | some _, _ =>
-          if (Leaf.combine [(i, 1)] [] []).check cs then some (.combine [(i, 1)] [] [])
-          else go (i + 1) rest
-        | _, some _ =>
-          if (Leaf.combine [] [(i, [([], -1)])] []).check cs then
-            some (.combine [] [(i, [([], -1)])] [])
-          else if (Leaf.combine [] [(i, [([], 1)])] []).check cs then
-            some (.combine [] [(i, [([], 1)])] [])
-          else go (i + 1) rest
-        | none, none => go (i + 1) rest
+      if decide (c = .ff) then some (.absurd i)
+      else if (Leaf.constant i).check cs then some (.constant i)
+      else go (i + 1) rest
   go 0 cs
 
 /-- The first disjunctive conjunct. -/
@@ -191,29 +190,37 @@ def firstOr (cs : List Formula) : Option Nat :=
   cs.findIdx? fun | .or .. => true | _ => false
 
 /-- Produce a refutation by eliminating every coordinate, innermost first, and
-then splitting disjunctions until each closed branch is contradictory. Returns
-`none` when an elimination declines or a closed branch is satisfiable. -/
-def produceRefute (budget : Budget := {}) : (n : Nat) → List Formula → (fuel : Nat) →
-    Option Refutation
-  | _, _, 0 => none
-  | n, cs, fuel + 1 =>
-    match closedLeaf cs with
-    | some r => some (.leaf r)
-    | none =>
-      match n with
-      | m + 1 =>
-        match Kernel.elim m (conj cs) budget with
-        | .success χ => (produceRefute budget m (expand [nnf true χ]) fuel).map .elim
-        | .declined _ => none
-      | 0 =>
-        match firstOr cs with
-        | some i =>
-          match cs[i]? with
-          | some (.or p q) => do
-            let l ← produceRefute budget 0 (expand (cs.set i p)) fuel
-            let r ← produceRefute budget 0 (expand (cs.set i q)) fuel
-            return .branch i l r
-          | _ => none
-        | none => none
+then splitting disjunctions until each closed branch is contradictory, with the
+remaining work. Every node costs one unit of `work`, shared between the two
+cases of a split. Returns `none` when an elimination declines, a closed branch
+is satisfiable, or the work runs out. -/
+partial def produceRefuteAux (budget : Budget) (n : Nat) (cs : List Formula) (work : Nat) :
+    Option (Refutation × Nat) :=
+  if work = 0 then none else
+  let work := work - 1
+  match closedLeaf cs with
+  | some r => some (.leaf r, work)
+  | none =>
+    match n with
+    | m + 1 =>
+      match Kernel.elim m (conj cs) budget with
+      | .success χ =>
+        (produceRefuteAux budget m (expand [nnf true χ]) work).map fun (r, w) => (.elim r, w)
+      | .declined _ => none
+    | 0 =>
+      match firstOr cs with
+      | some i =>
+        match cs[i]? with
+        | some (.or p q) => do
+          let (l, work) ← produceRefuteAux budget 0 (expand (cs.set i p)) work
+          let (r, work) ← produceRefuteAux budget 0 (expand (cs.set i q)) work
+          return (.branch i l r, work)
+        | _ => none
+      | none => none
+
+/-- `produceRefuteAux` without the remaining work. -/
+def produceRefute (budget : Budget := {}) (n : Nat) (cs : List Formula) (work : Nat := 100000) :
+    Option Refutation :=
+  (produceRefuteAux budget n cs work).map (·.1)
 
 end Hex.VirtualSubst

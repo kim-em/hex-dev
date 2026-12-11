@@ -54,7 +54,8 @@ structure Config where
   maxSteps : Nat := 100000
   maxNodes : Nat := 1000000
   maxTerms : Nat := 1000000
-  /-- Rows of the sign truth table the certificate checker may replay per quantifier. -/
+  /-- Rows of the sign truth table the certificate checker may replay per
+  quantifier, and the nodes the refutation producer may build. -/
   maxReplay : Nat := 1000000
 
 declare_config_elab elabConfig Config
@@ -165,9 +166,9 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
     let (qsV, φV) ← evalParts parts
     unless qsV.all (· == .forallReal) do
       throwError "virtual_subst: the refutation route needs a universal sentence"
-    let some ref := produceRefute budget qsV.length (expand [nnf false φV]) cfg.maxSteps
-      | throwError "virtual_subst: no refutation found; the sentence may be false or an \
-          elimination declined"
+    let some ref := produceRefute budget qsV.length (expand [nnf false φV]) cfg.maxReplay
+      | throwError "virtual_subst: no refutation found within maxReplay = {cfg.maxReplay} \
+          nodes; the sentence may be false or an elimination declined"
     unless Kernel.refuteSentence qsV φV ref budget do
       throwError "virtual_subst: certificateRejected: the produced refutation is not accepted \
         (implementation failure)"

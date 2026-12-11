@@ -299,6 +299,15 @@ private def guardOut : Formula := .and (.atom [([1, 0], 1)] .eq) (.atom [([0, 1]
   (out guardOut [.guarded [] [] [([([1, 0], 1)], [([0, 0], 2)])] [([0, 1], 1)]])
 #guard (Step.guarded [] [1] [([([1], 1)], [([0], 1)])] []).apply
   (.or (.atom [([1], 1)] .eq) (.atom [([1], 1)] .gt)) == none
+-- Traces are budgeted: witnesses and intermediate formulas must fit
+-- `maxTerms`, and the trace length `maxSteps`.
+#guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]]) { maxTerms := 0 }
+#guard !Kernel.checkElim ex 1 twoRecip
+  (out yNe [.scale [] 1 2 [([1], 1), ([0], 0), ([0], 0)], .fold []]) { maxTerms := 2 }
+#guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]]) { maxSteps := 0 }
+-- A proposal rejected on size is diagnosed as rejected, not as a replay limit.
+#guard Kernel.failure 1 [ex] unitRecip [out (.and yNe .tt)] { maxNodes := 2 } (maxRows := 2) ==
+  some (1, .certificateRejected)
 -- Folding normalizes and evaluates constant atoms; a bad path is rejected.
 #guard (Step.fold []).apply (.atom [([0], 1), ([0], -1)] .eq) == some .tt
 #guard (Step.fold [1]).apply (.not (.atom [([0], 1)] .eq)) == none
@@ -340,6 +349,17 @@ private def bothSigns : Formula := .and split (.atom [([1], 1)] .eq)
 -- A satisfiable formula has no refutation, and `elim` at arity zero rejects.
 #guard (produceRefute {} 2 (expand [nnf false (.atom sq .gt)]) 100).isNone
 #guard !Kernel.proveForall 0 .ff (.elim (.leaf (.absurd 0)))
+-- A failing constant comparison closes a branch; a true one does not.
+#guard Kernel.proveForall 0 (.atom [] .eq) (.leaf (.constant 0))
+#guard !Kernel.proveForall 0 (.atom [([0], 1)] .eq) (.leaf (.constant 0))
+-- Malformed input is rejected before any rule applies.
+#guard !Kernel.checkRefute 0 (.and .ff (.atom [([1, 1], 1)] .gt)) (.leaf (.absurd 0))
+#guard Kernel.checkRefute 0 (.and .ff (.atom [([1], 1)] .gt)) (.leaf (.absurd 0))
+-- The producer's work is shared between split cases.
+private def splits (k : Nat) : Formula :=
+  (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or .ff .ff)
+#guard (produceRefute {} 0 (expand [nnf true (splits 3)]) 100).isSome
+#guard (produceRefute {} 0 (expand [nnf true (splits 12)]) 100).isNone
 -- `refuteSentence` needs a universal prefix.
 #guard !Kernel.refuteSentence [ex] (.atom [([2], 1)] .ge) (.elim (.leaf (.absurd 0)))
 

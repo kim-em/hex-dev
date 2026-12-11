@@ -120,6 +120,17 @@ theorem Leaf.check_sound {cs : List Formula} {r : Leaf} (h : r.check cs = true) 
   | absurd i =>
     simp only [Leaf.check, decide_eq_true_eq] at h
     exact hcs _ (List.mem_of_getElem? h)
+  | constant i =>
+    simp only [Leaf.check] at h
+    split at h
+    · rename_i p c hi
+      split at h
+      · rename_i v hv
+        have hp := hcs _ (List.mem_of_getElem? hi)
+        simp only [holds, ← ev_normalize l p, ev_constVal hv, ← evalCmp_correct] at hp
+        simp [hp] at h
+      · cases h
+    · cases h
   | clash i j =>
     simp only [Leaf.check] at h
     split at h
@@ -210,6 +221,8 @@ theorem refute_sound {budget : Budget} :
 theorem checkRefute_sound {n : Nat} {φ : Formula} {r : Refutation} {budget : Budget}
     (h : checkRefute n φ r budget = true) (ρ : Fin n → ℝ) :
     ¬ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
+  simp only [checkRefute, Bool.and_eq_true] at h
+  replace h := h.2
   rintro ⟨x, hx⟩
   refine refute_sound h (append ρ x) ((holds_expand _ _).mpr fun c hc => ?_)
   simp only [List.mem_singleton] at hc
@@ -221,6 +234,8 @@ theorem checkRefute_sound {n : Nat} {φ : Formula} {r : Refutation} {budget : Bu
 theorem proveForall_sound {n : Nat} {φ : Formula} {r : Refutation} {budget : Budget}
     (h : proveForall n φ r budget = true) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp φ ρ := by
+  simp only [proveForall, Bool.and_eq_true] at h
+  replace h := h.2
   by_contra hφ
   refine refute_sound h ρ ((holds_expand _ _).mpr fun c hc => ?_)
   simp only [List.mem_singleton] at hc

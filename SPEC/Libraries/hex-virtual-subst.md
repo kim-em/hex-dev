@@ -268,8 +268,10 @@ of the last coordinate under `q`, applies the trace's checked steps to it
 (`fold`: normalization and constant folding; `scale`: `a*p = b*q` with
 `a, b ≠ 0`, reversing the comparison when `a*b < 0`; `guarded`: at a
 conjunction `G ∧ B`, `p - q = Σ hᵢ*gᵢ` inside `B` where each `gᵢ = 0` is a
-conjunct of `G`), checks that the output has arity `n` and is within
-`maxNodes` and `maxTerms`, and accepts when the output is the rewritten
+conjunct of `G`; every step's witnesses and every intermediate formula must
+fit `maxTerms` and `maxNodes`, and the trace has at most `maxSteps` steps),
+checks that the output has arity `n` and is within `maxNodes` and `maxTerms`,
+and accepts when the output is the rewritten
 formula or both normalized formulas agree on every sign assignment of at most
 `maxRows` rows (`Kernel.checkElim_sound`). Steps address one occurrence by a
 child-index path, so there is no global replacement and no polarity
@@ -313,11 +315,13 @@ checker, with a decreasing variable count. An unfinished branch rejects the
 certificate. RCF leaf proofs are composed in the Mathlib tactic through the
 adapter, not trusted as an unchecked Boolean in the core `checkRefute`.
 
-The implemented `Kernel.checkRefute n φ r` refutes `∃ x, φ` at arity `n + 1`
-by refuting the NNF conjunct list of `φ` (`Kernel.checkRefute_sound`). A
+The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
+refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
+(`Kernel.checkRefute_sound`). A
 refutation node either eliminates the last coordinate exactly and refutes the
 NNF of the output (`elim`), splits a disjunctive conjunct into two refuted
-cases (`branch`), or closes with a leaf: a `false` conjunct, a clash of two
+cases (`branch`), or closes with a leaf: a `false` conjunct, a failing
+constant comparison, a clash of two
 comparisons of one normalized polynomial that no sign satisfies, or the
 linear rule above with nonnegative integer multipliers on inequality
 premises, polynomial multipliers on equality premises, and added squares
@@ -325,8 +329,10 @@ premises, polynomial multipliers on equality premises, and added squares
 conjuncts it uses, which is the projection weakening; replacing a conjunct by
 a checked consequence is not implemented. `Kernel.proveForall` refutes the
 negated matrix of a universal closure, and `refuteSentence_correct` proves a
-universal sentence. The reference producer eliminates every coordinate and
-splits the constant branches, so it succeeds on a true universal sentence
+universal sentence. Checking costs one pass per certificate node, so the
+certificate's size bounds the replay. The reference producer eliminates every
+coordinate and splits the constant branches, charging every node to one work
+budget shared by both cases of a split (the tactic's `maxReplay`), so it succeeds on a true universal sentence
 whenever prenex elimination does; certificates with squares come from
 outside producers.
 

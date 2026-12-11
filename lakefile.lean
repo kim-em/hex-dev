@@ -1462,6 +1462,21 @@ lean_lib HexVirtualSubstTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexVirtualSubstTheory.ProofProbe.Examples].map Glob.one
 
+lean_lib HexVirtualSubstRouteProbes where
+  srcDir := "bench"
+  globs := #[`HexVirtualSubstTheory.ProofProbe.Routes.AmGmReflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.AmGmCertificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.AmGmRefute,
+    `HexVirtualSubstTheory.ProofProbe.Routes.DiscriminantReflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.DiscriminantCertificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.DiscriminantRefute,
+    `HexVirtualSubstTheory.ProofProbe.Routes.HalfBoundReflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.HalfBoundCertificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower3Reflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower3Certificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Reflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Certificate].map Glob.one
+
 lean_lib HexRealFormulaProofProbe where
   srcDir := "bench"
   globs := #[`HexRealFormulaTheory.ProofProbe.Support,

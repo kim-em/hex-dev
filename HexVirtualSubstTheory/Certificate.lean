@@ -235,13 +235,19 @@ theorem Step.apply_holds (s : Step) {φ φ' : Formula} (h : s.apply φ = some φ
         exact (modifyAt_holds (fun _ _ h => guardAtom_holds hg h) inner body body' hb).mpr hB
     · cases hψ
 
-theorem applyTrace_holds : ∀ (ss : List Step) {φ φ' : Formula}, applyTrace ss φ = some φ' →
-    ∀ l, holds l φ' ↔ holds l φ
+theorem applyTrace_holds {budget : Budget} : ∀ (ss : List Step) {φ φ' : Formula},
+    applyTrace budget ss φ = some φ' → ∀ l, holds l φ' ↔ holds l φ
   | [], _, _, h, _ => by cases h; rfl
   | s :: ss, φ, φ', h, l => by
-    simp only [applyTrace, Option.bind_eq_some_iff] at h
-    obtain ⟨χ, hχ, h⟩ := h
-    exact (applyTrace_holds ss h l).trans (s.apply_holds hχ l)
+    simp only [applyTrace] at h
+    split at h
+    · split at h
+      · rename_i χ hχ
+        split at h
+        · exact (applyTrace_holds ss h l).trans (s.apply_holds hχ l)
+        · cases h
+      · cases h
+    · cases h
 
 namespace Kernel
 
@@ -255,9 +261,10 @@ theorem checkElim_sound {q : Quantifier} {n : Nat} {φ : Formula} {p : Proposal}
     split at h
     · rename_i χ' hχ'
       simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+      replace h := h.2
       rw [← elimQuant_correct hχ ρ, toProp_iff_holds, toProp_iff_holds,
         ← applyTrace_holds _ hχ']
-      rcases h.2 with h | h
+      rcases h with h | h
       · rw [h]
       rw [← holds_normalizeAtoms _ p.output, ← holds_normalizeAtoms _ χ']
       exact (signEquiv_sound h _).symm
