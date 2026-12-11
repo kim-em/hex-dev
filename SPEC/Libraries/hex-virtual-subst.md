@@ -260,20 +260,26 @@ emit the unchanged exact output, avoiding this test. These are the permitted
 exact rules; there is no generic semantic-equivalence oracle inside
 `checkElim`. This route retains exactness through quantifier alternation.
 
-The implemented checker is the truth-table rule alone, applied against the
-regenerated exact output: `Kernel.checkElim q n φ ψ budget maxRows` runs the
-exact elimination of the last coordinate under `q`, checks that `ψ` has arity
-`n` and is within `maxNodes` and `maxTerms`, and accepts when `ψ` is the exact
-output or both normalized formulas agree on every sign assignment of at most
-`maxRows` rows (`Kernel.checkElim_sound`). `Kernel.checkPrefix` takes one
-proposal per quantifier in prefix order and checks innermost first, so each
-later elimination consumes the accepted (smaller) proposal;
-`decideCert_correct` closes sentences, and `Kernel.failure` diagnoses a
-rejection as `replayBudget` or `certificateRejected` at its coordinate. The
-reference producer removes repeated conjuncts and disjuncts and folds
-constants, proposing the exact output when the table would exceed the replay
-budget. Trace rules (point keys, scaling, guard-local rewrites) and
-`checkRefute` are not yet implemented.
+The implemented checker regenerates the exact output itself, so the
+producer never supplies point keys, coefficient witnesses, or branches: a
+proposal cannot omit a required point. A proposal is an output with a rewrite
+trace. `Kernel.checkElim q n φ p budget maxRows` runs the exact elimination
+of the last coordinate under `q`, applies the trace's checked steps to it
+(`fold`: normalization and constant folding; `scale`: `a*p = b*q` with
+`a, b ≠ 0`, reversing the comparison when `a*b < 0`; `guarded`: at a
+conjunction `G ∧ B`, `p - q = Σ hᵢ*gᵢ` inside `B` where each `gᵢ = 0` is a
+conjunct of `G`), checks that the output has arity `n` and is within
+`maxNodes` and `maxTerms`, and accepts when the output is the rewritten
+formula or both normalized formulas agree on every sign assignment of at most
+`maxRows` rows (`Kernel.checkElim_sound`). Steps address one occurrence by a
+child-index path, so there is no global replacement and no polarity
+condition. `Kernel.checkPrefix` takes one proposal per quantifier in prefix
+order and checks innermost first, so each later elimination consumes the
+accepted (smaller) proposal; `decideCert_correct` closes sentences, and
+`Kernel.failure` diagnoses a rejection as `replayBudget` or
+`certificateRejected` at its coordinate. The reference producer removes
+repeated conjuncts and disjuncts and folds constants with an empty trace,
+proposing the exact output when the table would exceed the replay budget.
 
 For `checkRefute`, the only semantic simplification extension is a checked
 **weakening** `D → W` of each disjunct; a refutation of `W` then refutes `D`.
@@ -306,6 +312,23 @@ existential elimination of remaining parameters recurses through the same
 checker, with a decreasing variable count. An unfinished branch rejects the
 certificate. RCF leaf proofs are composed in the Mathlib tactic through the
 adapter, not trusted as an unchecked Boolean in the core `checkRefute`.
+
+The implemented `Kernel.checkRefute n φ r` refutes `∃ x, φ` at arity `n + 1`
+by refuting the NNF conjunct list of `φ` (`Kernel.checkRefute_sound`). A
+refutation node either eliminates the last coordinate exactly and refutes the
+NNF of the output (`elim`), splits a disjunctive conjunct into two refuted
+cases (`branch`), or closes with a leaf: a `false` conjunct, a clash of two
+comparisons of one normalized polynomial that no sign satisfies, or the
+linear rule above with nonnegative integer multipliers on inequality
+premises, polynomial multipliers on equality premises, and added squares
+`sₖ²` as the separately checked nonnegative terms. A leaf names only the
+conjuncts it uses, which is the projection weakening; replacing a conjunct by
+a checked consequence is not implemented. `Kernel.proveForall` refutes the
+negated matrix of a universal closure, and `refuteSentence_correct` proves a
+universal sentence. The reference producer eliminates every coordinate and
+splits the constant branches, so it succeeds on a true universal sentence
+whenever prenex elimination does; certificates with squares come from
+outside producers.
 
 Dolzmann–Sturm equivalence-based simplification guides the **untrusted
 search only**. There is no trusted call to that simplifier. Even a
@@ -364,7 +387,9 @@ The companion exposes:
   `maxSteps` bounds its test points before substitution, and `maxNodes` and
   `maxTerms` bound the formula it produces. Default mode is reflection;
   `(mode := certificate)` replays the truth-table checker above on the prenex
-  form, with `maxReplay` bounding its rows per quantifier.
+  form, with `maxReplay` bounding its rows per quantifier, and
+  `(mode := refute)` proves a universal sentence by a produced refutation of
+  its negated matrix.
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 

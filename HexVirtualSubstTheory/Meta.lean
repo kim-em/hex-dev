@@ -7,7 +7,9 @@ Authors: Kim Morrison
 module
 
 public import HexVirtualSubstTheory.Soundness
+public import HexVirtualSubstTheory.Refute
 public meta import HexVirtualSubstTheory.Soundness
+public meta import HexVirtualSubstTheory.Refute
 public meta import HexRealFormulaTheory.Reify
 
 public meta section
@@ -43,6 +45,37 @@ def quoteFormula : Formula → Expr
   | .not p => mkApp (mkConst ``Kernel.Body.not) (quoteFormula p)
   | .and p q => mkApp2 (mkConst ``Kernel.Body.and) (quoteFormula p) (quoteFormula q)
   | .or p q => mkApp2 (mkConst ``Kernel.Body.or) (quoteFormula p) (quoteFormula q)
+
+private def quoteNatList (l : List Nat) : Expr := toExpr l
+
+/-- Quote a list of elements of the type `ty : Type`. -/
+def quoteList (ty : Expr) (xs : List Expr) : Expr :=
+  xs.foldr (fun x acc => mkApp3 (mkConst ``List.cons [0]) ty x acc)
+    (mkApp (mkConst ``List.nil [0]) ty)
+
+def quoteStep : Step → Expr
+  | .fold path => mkApp (mkConst ``Step.fold) (quoteNatList path)
+  | .scale path a b q =>
+    mkApp4 (mkConst ``Step.scale) (quoteNatList path) (toExpr a) (toExpr b) (toExpr q)
+  | .guarded path inner gs q =>
+    mkApp4 (mkConst ``Step.guarded) (quoteNatList path) (quoteNatList inner) (toExpr gs)
+      (toExpr q)
+
+def quoteProposal (p : Proposal) : Expr :=
+  mkApp2 (mkConst ``Proposal.mk) (quoteFormula p.output)
+    (quoteList (mkConst ``Step) (p.trace.map quoteStep))
+
+def quoteLeaf : Leaf → Expr
+  | .absurd i => mkApp (mkConst ``Leaf.absurd) (mkNatLit i)
+  | .clash i j => mkApp2 (mkConst ``Leaf.clash) (mkNatLit i) (mkNatLit j)
+  | .combine ineqs eqs squares =>
+    mkApp3 (mkConst ``Leaf.combine) (toExpr ineqs) (toExpr eqs) (toExpr squares)
+
+def quoteRefutation : Refutation → Expr
+  | .leaf r => mkApp (mkConst ``Refutation.leaf) (quoteLeaf r)
+  | .branch i l r =>
+    mkApp3 (mkConst ``Refutation.branch) (mkNatLit i) (quoteRefutation l) (quoteRefutation r)
+  | .elim r => mkApp (mkConst ``Refutation.elim) (quoteRefutation r)
 
 def quoteQuantifier : Quantifier → Expr
   | .existsReal => mkConst ``Quantifier.existsReal

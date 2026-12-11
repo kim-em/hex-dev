@@ -21,9 +21,15 @@ dependence between distinct polynomials is never used, so the test can only
 under-approximate equivalence. The table has `3^m` rows for `m` distinct
 polynomials and is bounded by an explicit replay budget.
 
-The unchanged exact output is always accepted without the table. The
-reference producer `simplify` removes repeated conjuncts and disjuncts and
-folds constants. The checker does not trust it.
+Before the table, a proposal's trace rewrites the exact output by checked
+exact rules: polynomial normalization with constant folding, scaling a
+comparison by a nonzero rational (reversing it if negative), and guard-local
+rewrites `p - q = Σ hᵢ*gᵢ` inside a conjunction whose other side contains the
+equalities `gᵢ = 0`. The rewritten output, unchanged if the trace is empty, is
+accepted without the table when it is the proposal itself.
+
+The reference producer `simplify` removes repeated conjuncts and disjuncts and
+folds constants, with an empty trace. The checker does not trust it.
 -/
 
 namespace Hex.VirtualSubst
@@ -59,68 +65,6 @@ def signEquiv (φ ψ : Formula) (maxRows : Nat) : Bool :=
   decide (3 ^ ps.length ≤ maxRows) &&
     (signVectors ps.length).all fun v => signEval (signOf ps v) φ == signEval (signOf ps v) ψ
 
-/-! # Checkers -/
-
-namespace Kernel
-
-/-- Accept `ψ` as the elimination of the last coordinate of `φ` (arity `n + 1`)
-under `q`, when it has arity `n`, is within the node and term budgets, and is
-the exact output or sign-equivalent to it. -/
-def checkElim (q : Quantifier) (n : Nat) (φ ψ : Formula) (budget : Budget := {})
-    (maxRows : Nat := 100000) : Bool :=
-  match elimQuant q n φ budget with
-  | .success χ =>
-    decide (ψ.Valid n) && decide (Formula.nodeCount ψ ≤ budget.maxNodes) &&
-      decide (Formula.termCount ψ ≤ budget.maxTerms) &&
-      (decide (ψ = χ) ||
-        signEquiv (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows)
-  | .declined _ => false
-
-/-- Check a certificate for the prefix `qs` over the free arity `n`: one
-proposed output per quantifier, in prefix order (the outermost quantifier's
-output first). Returns the outermost output. -/
-def checkPrefix (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Formula)
-    (budget : Budget := {}) (maxRows : Nat := 100000) : Option Formula :=
-  match qs, cert with
-  | [], [] => if decide (φ.Valid n) then some φ else none
-  | q :: qs, ψ :: rest =>
-    match checkPrefix (n + 1) qs φ rest budget maxRows with
-    | some χ => if checkElim q n χ ψ budget maxRows then some ψ else none
-    | none => none
-  | _, _ => none
-
-/-- Why `checkPrefix` rejects a certificate: the first failing step, innermost
-first, as its coordinate and reason. `replayBudget` means the sign table
-exceeds `maxRows`; `certificateRejected` means the proposal disagrees with the
-exact output on some sign assignment. A diagnostic only; nothing is proved
-about it. -/
-def failure (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Formula)
-    (budget : Budget := {}) (maxRows : Nat := 100000) : Option (Nat × Reason) :=
-  match qs, cert with
-  | [], [] => if decide (φ.Valid n) then none else some (n, .malformed)
-  | q :: qs, ψ :: rest =>
-    match checkPrefix (n + 1) qs φ rest budget maxRows with
-    | none => failure (n + 1) qs φ rest budget maxRows
-    | some χ =>
-      if checkElim q n χ ψ budget maxRows then none else
-      match elimQuant q n χ budget with
-      | .declined r => some (n, r)
-      | .success χ' =>
-        let ps := dedup (Formula.polys (Formula.normalizeAtoms χ') ++
-          Formula.polys (Formula.normalizeAtoms ψ))
-        if decide (ψ.Valid n) && decide (maxRows < 3 ^ ps.length) then some (n, .replayBudget)
-        else some (n, .certificateRejected)
-  | _, _ => some (n, .certificateRejected)
-
-/-- Decide a sentence from a certificate. -/
-def decideCert (qs : List Quantifier) (φ : Formula) (cert : List Formula)
-    (budget : Budget := {}) (maxRows : Nat := 100000) : Option Bool :=
-  (checkPrefix 0 qs φ cert budget maxRows).map evalClosed
-
-end Kernel
-
-/-! # The reference producer -/
-
 /-- Disjuncts of a formula. -/
 def disjuncts : Formula → List Formula
   | .or p q => disjuncts p ++ disjuncts q
@@ -130,6 +74,148 @@ def disjuncts : Formula → List Formula
 def conjuncts : Formula → List Formula
   | .and p q => conjuncts p ++ conjuncts q
   | p => [p]
+
+/-! # Rewrite traces -/
+
+/-- One checked rewrite of an atom, addressed by a path of child indices
+(`0` for the only or left child, `1` for the right child). -/
+inductive Step where
+  /-- Normalize the atom's polynomial and fold it if constant. -/
+  | fold (path : List Nat)
+  /-- Replace `p ⋈ 0` by `q ⋈' 0` where `a*p = b*q` with `a, b ≠ 0`; `⋈'` is
+  `⋈` reversed when `a*b < 0`. -/
+  | scale (path : List Nat) (a b : Int) (q : ListPoly)
+  /-- At `path`, a conjunction `G ∧ B`; replace the atom `p ⋈ 0` at `inner`
+  within `B` by `q ⋈ 0`, where `p - q = Σ hᵢ*gᵢ` and each `gᵢ = 0` is a
+  conjunct of `G`. The pairs are `(gᵢ, hᵢ)`. -/
+  | guarded (path inner : List Nat) (gs : List (ListPoly × ListPoly)) (q : ListPoly)
+  deriving DecidableEq, Repr
+
+/-- Apply `f` to the subformula at `path`. -/
+def modifyAt (f : Formula → Option Formula) : List Nat → Formula → Option Formula
+  | [], φ => f φ
+  | 0 :: path, .not p => (modifyAt f path p).map .not
+  | 0 :: path, .and p q => (modifyAt f path p).map (.and · q)
+  | 1 :: path, .and p q => (modifyAt f path q).map (.and p ·)
+  | 0 :: path, .or p q => (modifyAt f path p).map (.or · q)
+  | 1 :: path, .or p q => (modifyAt f path q).map (.or p ·)
+  | _, _ => none
+
+/-- `Σ hᵢ*gᵢ`. -/
+def combination (gs : List (ListPoly × ListPoly)) : ListPoly :=
+  gs.foldr (fun g acc => ListPoly.add (ListPoly.mul g.2 g.1) acc) []
+
+/-- Scale an atom: see `Step.scale`. -/
+def scaleAtom (a b : Int) (q : ListPoly) : Formula → Option Formula
+  | .atom p c =>
+    if a ≠ 0 ∧ b ≠ 0 ∧ MvPoly.Kernel.normalize (ListPoly.smul a p) = MvPoly.Kernel.normalize (ListPoly.smul b q) then
+      some (.atom q (if 0 < a * b then c else negCmp c))
+    else none
+  | _ => none
+
+/-- Rewrite an atom under guards: see `Step.guarded`. -/
+def guardAtom (gs : List (ListPoly × ListPoly)) (q : ListPoly) : Formula → Option Formula
+  | .atom p c =>
+    if MvPoly.Kernel.normalize (ListPoly.sub p q) = MvPoly.Kernel.normalize (combination gs) then some (.atom q c)
+    else none
+  | _ => none
+
+/-- Apply one step. -/
+def Step.apply : Step → Formula → Option Formula
+  | .fold path => modifyAt (fun
+      | .atom p c => some (mkAtom (MvPoly.Kernel.normalize p) c)
+      | _ => none) path
+  | .scale path a b q => modifyAt (scaleAtom a b q) path
+  | .guarded path inner gs q => modifyAt (fun
+      | .and g body =>
+        if gs.all fun h => (conjuncts g).any fun c => decide (c = .atom h.1 .eq) then
+          (modifyAt (guardAtom gs q) inner body).map (.and g ·)
+        else none
+      | _ => none) path
+
+/-- Apply a trace in order. -/
+def applyTrace : List Step → Formula → Option Formula
+  | [], φ => some φ
+  | s :: ss, φ => (s.apply φ).bind (applyTrace ss)
+
+/-- A proposed elimination output with the trace rewriting the exact output
+towards it. -/
+structure Proposal where
+  output : Formula
+  trace : List Step := []
+  deriving DecidableEq, Repr
+
+/-! # Checkers -/
+
+namespace Kernel
+
+/-- Accept the proposal `p` as the elimination of the last coordinate of `φ`
+(arity `n + 1`) under `q`, when its output has arity `n`, is within the node
+and term budgets, and is the exact output rewritten by its trace, or
+sign-equivalent to it. -/
+def checkElim (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget : Budget := {})
+    (maxRows : Nat := 100000) : Bool :=
+  match elimQuant q n φ budget with
+  | .success χ =>
+    match applyTrace p.trace χ with
+    | some χ =>
+      let ψ := p.output
+      decide (ψ.Valid n) && decide (Formula.nodeCount ψ ≤ budget.maxNodes) &&
+        decide (Formula.termCount ψ ≤ budget.maxTerms) &&
+        (decide (ψ = χ) ||
+          signEquiv (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows)
+    | none => false
+  | .declined _ => false
+
+/-- Check a certificate for the prefix `qs` over the free arity `n`: one
+proposed output per quantifier, in prefix order (the outermost quantifier's
+output first). Returns the outermost output. -/
+def checkPrefix (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget := {}) (maxRows : Nat := 100000) : Option Formula :=
+  match qs, cert with
+  | [], [] => if decide (φ.Valid n) then some φ else none
+  | q :: qs, p :: rest =>
+    match checkPrefix (n + 1) qs φ rest budget maxRows with
+    | some χ => if checkElim q n χ p budget maxRows then some p.output else none
+    | none => none
+  | _, _ => none
+
+/-- Why `checkPrefix` rejects a certificate: the first failing step, innermost
+first, as its coordinate and reason. `replayBudget` means the sign table
+exceeds `maxRows`; `certificateRejected` means the proposal disagrees with the
+exact output on some sign assignment or its trace does not apply. A
+diagnostic only; nothing is proved about it. -/
+def failure (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget := {}) (maxRows : Nat := 100000) : Option (Nat × Reason) :=
+  match qs, cert with
+  | [], [] => if decide (φ.Valid n) then none else some (n, .malformed)
+  | q :: qs, p :: rest =>
+    match checkPrefix (n + 1) qs φ rest budget maxRows with
+    | none => failure (n + 1) qs φ rest budget maxRows
+    | some χ =>
+      if checkElim q n χ p budget maxRows then none else
+      match elimQuant q n χ budget with
+      | .declined r => some (n, r)
+      | .success χ' =>
+        match applyTrace p.trace χ' with
+        | none => some (n, .certificateRejected)
+        | some χ' =>
+          let ψ := p.output
+          let ps := dedup (Formula.polys (Formula.normalizeAtoms χ') ++
+            Formula.polys (Formula.normalizeAtoms ψ))
+          if decide (ψ.Valid n) && decide (maxRows < 3 ^ ps.length) then
+            some (n, .replayBudget)
+          else some (n, .certificateRejected)
+  | _, _ => some (n, .certificateRejected)
+
+/-- Decide a sentence from a certificate. -/
+def decideCert (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget := {}) (maxRows : Nat := 100000) : Option Bool :=
+  (checkPrefix 0 qs φ cert budget maxRows).map evalClosed
+
+end Kernel
+
+/-! # The reference producer -/
 
 /-- Remove repeated conjuncts and disjuncts, folding constants. -/
 partial def simplify (φ : Formula) : Formula :=
@@ -145,19 +231,19 @@ innermost first, simplifying each output, and keep the exact output when the
 simplification would exceed the replay budget. Returns `none` when an
 elimination declines. -/
 def produce (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
-    (maxRows : Nat := 100000) : Option (List Formula) :=
+    (maxRows : Nat := 100000) : Option (List Proposal) :=
   match qs with
   | [] => some []
   | q :: qs =>
     match produce (n + 1) qs φ budget maxRows with
     | none => none
     | some cert =>
-      let inner := cert.head?.getD φ
+      let inner := (cert.head?.map (·.output)).getD φ
       match Kernel.elimQuant q n inner budget with
       | .success χ =>
         let ψ := simplify χ
-        let ψ := if Kernel.checkElim q n inner ψ budget maxRows then ψ else χ
-        some (ψ :: cert)
+        let ψ := if Kernel.checkElim q n inner { output := ψ } budget maxRows then ψ else χ
+        some ({ output := ψ } :: cert)
       | .declined _ => none
 
 end Hex.VirtualSubst

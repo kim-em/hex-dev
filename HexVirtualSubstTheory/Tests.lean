@@ -111,6 +111,32 @@ error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic boun
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst (mode := .certificate)
 
+-- The refutation route: the kernel checks a refutation of the negated matrix.
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (mode := .refute)
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by virtual_subst (mode := .refute)
+example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by
+  virtual_subst (mode := .refute) [h]
+/--
+info: Try this:
+  [apply] virtual_subst (mode := .refute)
+---
+info: route: refute; 0 parameter(s) closed, 1 binder(s), 0 node(s)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 ≥ 0 := by virtual_subst? (mode := .refute)
+
+/--
+error: virtual_subst: the refutation route needs a universal sentence
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 = 2 := by virtual_subst (mode := .refute)
+
+/--
+error: virtual_subst: no refutation found; the sentence may be false or an elimination declined
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 > 0 := by virtual_subst (mode := .refute)
+
 /-! # The meta-level API -/
 
 open Lean Meta in

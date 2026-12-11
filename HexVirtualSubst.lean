@@ -10,6 +10,7 @@ public import HexVirtualSubst.Basic
 public import HexVirtualSubst.Substitution
 public import HexVirtualSubst.Elim
 public import HexVirtualSubst.Certificate
+public import HexVirtualSubst.Refute
 
 public section
 

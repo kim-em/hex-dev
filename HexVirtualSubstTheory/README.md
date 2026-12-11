@@ -21,8 +21,10 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
   `qe_residual` for `QF` and `Prenex`.
 - `Arity`: every eliminator output is well formed at the reduced arity, so the
   public wrappers never decline as `malformed` (`elim_ne_malformed`).
-- `Certificate`: `signEquiv_sound`, `Kernel.checkElim_sound`,
+- `Certificate`: `signEquiv_sound`, `applyTrace_holds`, `Kernel.checkElim_sound`,
   `Kernel.checkPrefix_correct` and `decideCert_correct`.
+- `Refute`: `Kernel.refute_sound`, `Kernel.checkRefute_sound`,
+  `Kernel.proveForall_sound` and `refuteSentence_correct`.
 - `Meta`: `eliminate`, the meta-level QE API, returns the output formula (or
   residual) with a kernel-checked equivalence to the reified source.
 - `Tactic`: `virtual_subst` and `virtual_subst?`. The goal, with its free real
@@ -31,5 +33,7 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
   form (or, failing that, `Kernel.decide?` on its prenex form) and
   `decideScoped_correct` (or `decide_correct`) transports the result. A residual or a false closed
   result is reported and leaves the goal open. `(mode := certificate)` instead
-  has the kernel reduce `Kernel.decideCert` on produced certificates. Examples
+  has the kernel reduce `Kernel.decideCert` on produced certificates, and
+  `(mode := refute)` has it reduce `Kernel.refuteSentence` on a produced
+  refutation. Examples
   are in `Tests`; proof probes are in `bench/HexVirtualSubstTheory/ProofProbe`.

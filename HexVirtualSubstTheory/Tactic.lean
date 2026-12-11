@@ -28,7 +28,10 @@ and the reifier's equivalence transport the result to the goal. With
 `(mode := .certificate)` the reference producer proposes a simplified output
 for every quantifier of the prenex form, and the kernel reduces
 `Kernel.decideCert`, which replays each elimination and accepts a proposal
-only if it is sign-equivalent to the exact output (`decideCert_correct`). A closed computation of `false` is reported
+only if it is sign-equivalent to the exact output (`decideCert_correct`).
+With `(mode := .refute)` a universal sentence is proved by the reference
+refutation of its negated matrix, which the kernel checks by reducing
+`Kernel.refuteSentence` (`refuteSentence_correct`). A closed computation of `false` is reported
 and leaves the goal open.
 -/
 
@@ -38,10 +41,12 @@ open Lean Meta Elab Tactic
 open Hex.RealFormula
 open Hex.VirtualSubst.Meta
 
-/-- Proof routes: exact reflection, or a checked certificate for the prenex form. -/
+/-- Proof routes: exact reflection, a checked certificate for the prenex form,
+or a checked refutation of the negated matrix of a universal sentence. -/
 inductive Mode where
   | reflect
   | certificate
+  | refute
   deriving DecidableEq, Repr
 
 structure Config where
@@ -147,12 +152,33 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
         | none => m!"certificateRejected"
       throwError "virtual_subst: {why}; the certificate is not accepted"
     | some true =>
-    let certE ← mkListLit (mkConst ``Kernel.Body) (cert.map quoteFormula)
+    let certE := quoteList (mkConst ``Proposal) (cert.map quoteProposal)
     let lhs := mkApp5 (mkConst ``Kernel.decideCert) qs φ certE (quoteBudget budget) (mkNatLit rows)
     return ← finish "certificate" lhs
       (fun h => mkApp6 (mkConst ``decideCert_correct) r.formula certE (quoteBudget budget)
         (mkNatLit rows) h ρ)
-      (mkNatLit (cert.foldl (· + Formula.nodeCount ·) 0))
+      (mkNatLit (cert.foldl (· + Formula.nodeCount ·.output) 0))
+  if cfg.mode == .refute then
+    let parts ← mkAppM ``kernelParts #[r.formula]
+    let qs ← mkAppM ``Prod.fst #[parts]
+    let φ ← mkAppM ``Prod.snd #[parts]
+    let (qsV, φV) ← evalParts parts
+    unless qsV.all (· == .forallReal) do
+      throwError "virtual_subst: the refutation route needs a universal sentence"
+    let some ref := produceRefute budget qsV.length (expand [nnf false φV]) cfg.maxSteps
+      | throwError "virtual_subst: no refutation found; the sentence may be false or an \
+          elimination declined"
+    unless Kernel.refuteSentence qsV φV ref budget do
+      throwError "virtual_subst: certificateRejected: the produced refutation is not accepted \
+        (implementation failure)"
+    let refE := quoteRefutation ref
+    let lhs := mkApp4 (mkConst ``Kernel.refuteSentence) qs φ refE (quoteBudget budget)
+    let rhs := mkConst ``Bool.true
+    let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
+    let sentence := mkApp5 (mkConst ``refuteSentence_correct) r.formula refE (quoteBudget budget)
+      hEq ρ
+    let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence]) source
+    return (mkAppN closed (params ++ hyps), ⟨"refute", params.size, r.binders.size, 0⟩)
   -- Nested route: eliminate each quantified subformula over the variables in scope.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
   let nestedReason ← match ← evalNested (mkApp3 (mkConst ``Kernel.nested) (mkNatLit 0) tree

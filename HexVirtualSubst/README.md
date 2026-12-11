@@ -39,8 +39,14 @@ open Hex.VirtualSubst Hex.RealFormula
   when it is within the node and term budgets and is the regenerated exact
   output or equivalent to it by the sign truth table over its distinct
   normalized polynomials, within `maxRows` rows. `Kernel.failure` diagnoses a
-  rejection. `produce` is the untrusted reference producer (repeated conjuncts
-  and disjuncts removed, constants folded).
+  rejection. A proposal's trace first rewrites the exact output by checked
+  folding, rational scaling and guard-local identities. `produce` is the
+  untrusted reference producer (repeated conjuncts and disjuncts removed,
+  constants folded).
+- `Kernel.checkRefute`, `Kernel.proveForall` and `Kernel.refuteSentence` check
+  refutations: exact elimination steps, disjunction splits, and leaves closing
+  a branch by a `false` conjunct, a sign clash, or a linear combination with
+  squares. `produceRefute` is the reference producer.
 
 The equivalence theorems are in `HexVirtualSubstTheory`. Fixtures are emitted
 by `conformance/HexVirtualSubst/EmitFixtures.lean` and checked against pinned

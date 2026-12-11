@@ -27,6 +27,9 @@ theorem halfBound : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ 2 * δ < �
 theorem halfBoundCert : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ 2 * δ < ε := by
   virtual_subst (mode := .certificate)
 
+/-- SPEC example 1 by the refutation route. -/
+theorem amGmRefute : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (mode := .refute)
+
 /--
 info: 'Hex.VirtualSubst.ProofProbe.quadRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
