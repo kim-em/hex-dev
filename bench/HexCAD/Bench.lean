@@ -15,8 +15,8 @@ Fixed registrations run `qe` on the standard small CAD examples of the
 committed corpus (`conformance/HexCAD/Corpus.lean`): Collins' circle and
 parabola, Kahan's ellipse with free centre, the Davenport–Heintz formula,
 the general quadratic and an alternating sentence, and Kahan's ellipse under
-McCallum's operator. Each result hash covers the answer and the cell counts
-of the run.
+McCallum's and Lazard's operators. Each result hash covers the answer and
+the cell counts of the run.
 
 The parametric registration lifts the full decomposition of `ℝ²` for `n`
 lines in general position over their prepared projection set.
@@ -54,6 +54,8 @@ def circleParabolaQE : Unit → IO UInt64 := fun () => runCase "circle-parabola"
 def kahanCentreQE : Unit → IO UInt64 := fun () => runCase "kahan-centre"
 def kahanCentreMcCallumQE : Unit → IO UInt64 := fun () =>
   runCase "kahan-centre" { operator := .mcCallum }
+def kahanCentreLazardQE : Unit → IO UInt64 := fun () =>
+  runCase "kahan-centre" { operator := .lazard }
 def davenportHeintzQE : Unit → IO UInt64 := fun () => runCase "davenport-heintz"
 def quadraticRootQE : Unit → IO UInt64 := fun () => runCase "quadratic-root"
 def boundedAboveQE : Unit → IO UInt64 := fun () => runCase "bounded-above"
@@ -61,6 +63,7 @@ def boundedAboveQE : Unit → IO UInt64 := fun () => runCase "bounded-above"
 setup_fixed_benchmark circleParabolaQE where { expectedHash := some 0xa8b9893ba6bac33d }
 setup_fixed_benchmark kahanCentreQE where { expectedHash := some 0x59e6eec17903c3c3 }
 setup_fixed_benchmark kahanCentreMcCallumQE where { expectedHash := some 0x727b620141ee8ae3 }
+setup_fixed_benchmark kahanCentreLazardQE where { expectedHash := some 0x2a0af7b568aaa891 }
 setup_fixed_benchmark davenportHeintzQE where { expectedHash := some 0x11613206215f6e8a }
 setup_fixed_benchmark quadraticRootQE where { expectedHash := some 0x47fe04da73430963 }
 setup_fixed_benchmark boundedAboveQE where { expectedHash := some 0x5cea962d6a9bb439 }

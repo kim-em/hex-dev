@@ -35,8 +35,8 @@ levels. Output is a `QF n`.
   the matrix polynomials are filed by main variable. For `k = N - 1, …, 1`
   the factors with main variable `x_k` are projected by
   `Coverings.project k` (Collins' operator over all reducta, then
-  factoring), or by McCallum's operator when requested (see Projection
-  variants), and the factors of the result are filed at their levels. The
+  factoring), or by McCallum's or Lazard's operator when requested (see
+  Projection variants), and the factors of the result are filed at their levels. The
   augmented projection (Hong 1990) also closes the factor sets of the free
   levels under the factors of successive derivatives before they are
   projected.
@@ -173,15 +173,37 @@ lifting refuses a stack in which any factor is nullified over the prefix
 (stricter than well-orientedness, which only excludes nullification over
 cells of positive dimension; since the coefficients are projection factors,
 nullification at a sample is nullification over its cell). On either refusal
-`qeCore` reruns the attempt with Collins' operator. `Result.operator` records which
-operator produced the answer. Collins remains the default, and certificates
-remain Collins-only.
+`qeCore` reruns the attempt with Collins' operator. `Result.operator`
+records which operator produced the answer.
 
+Lazard's operator (`Operator.lazard`; Lazard 1994, proved by McCallum,
+Parusiński and Paunescu 2019) keeps the leading and trailing (lowest
+nonzero) coefficients of each factor besides the discriminants and
+resultants, and needs no well-orientedness. Over a sample `α` a factor that
+is nullified contributes the roots of its Lazard evaluation `lazardEval α f`
+to the stack: for `j = 0, 1, …` in turn, `f` is replaced by its
+lowest-order derivative in `x_j` that does not vanish identically at
+`x_0 = α_0, …, x_j = α_j` (dividing by `(x_j - α_j)^v` and substituting is
+`1 / v!` times the `v`-th derivative). The decomposition is
+Lazard-valuation-invariant, hence sign-invariant, for every squarefree
+basis; a nullified factor's sign is zero on every cell of the stack. As for
+McCallum, a level that is not a squarefree basis falls back to Collins.
+
+The squarefree-basis check accepts a level when every factor is primitive
+in its main variable (the gcd of its coefficients is constant) and every
+discriminant and pairwise resultant is nonzero. Under either smaller
+operator, a run that is not projection-definable even after augmentation is
+also rerun with Collins': factors nullified over a free cell can leave cells
+with equal signatures that Collins' projection separates.
+
+Collins remains the default, and certificates remain Collins-only.
 Certifying McCallum answers is a separate variant (see the governing text):
 the certificate must carry order-invariance evidence and the
-well-orientedness checks. Lazard's operator needs Lazard valuations at the
-samples and the reversed coordinate order. Their Tau Ceti theorems are on
-`main` only and need the same repin.
+well-orientedness checks. Certifying Lazard answers needs Lazard valuations
+at the samples and the reversed coordinate order of
+`lazardValuationReindex Fin.revPerm` (the valuation above is taken in
+`x_0, x_1, …`, the order in which Hex coordinates are eliminated last to
+first). Their Tau Ceti theorems are on `main` only and need the same repin.
 
 ## Conformance
 
@@ -189,7 +211,7 @@ samples and the reversed coordinate order. Their Tau Ceti theorems are on
 cell counts of full decompositions, solution-formula construction and
 refusal, and every committed elimination against its hand-derived answer at
 rational points. `hexcad_emit_fixtures` emits the corpus answers under
-Collins' operator and with McCallum's requested;
+each of Collins', McCallum's and Lazard's operators requested;
 `scripts/oracle/cad_z3.py` proves each answer equivalent to a committed
 reference answer with pinned Z3 (quantifier-free `nlsat`) and also asks Z3's
 quantified procedures for a counterexample to `φ ↔ ψ`, counting their

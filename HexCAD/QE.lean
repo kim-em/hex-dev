@@ -20,9 +20,12 @@ matrix polynomials with Collins' operator, lifts a (partial) decomposition,
 folds the quantifiers, and describes the true free cells by sign conditions
 on the projection factors of the free levels. If the plain projection is not
 projection-definable it retries with the augmented projection. Under
-McCallum's operator, an attempt whose projection levels are not squarefree
-bases or that meets a nullified factor is rerun with Collins'; each attempt
-has the full cell budget. `decompose` uses Collins' operator.
+McCallum's or Lazard's operator, an attempt whose projection levels are not
+squarefree bases, or (McCallum) that meets a nullified factor, is rerun with
+Collins', and so is a run that is not projection-definable even after
+augmentation: factors nullified over a free cell can hide signatures that
+Collins' larger projection separates. Each attempt has the full cell budget.
+`decompose` uses Collins' operator.
 
 `decompose ps` builds the full sign-invariant decomposition of `ℝᴺ` for a
 family, for exploration of semialgebraic sets.
@@ -41,8 +44,8 @@ structure Options where
   /-- Retry with the augmented projection when the plain projection is not
   projection-definable. -/
   augment : Bool := true
-  /-- Projection operator. Under McCallum's operator a nullified factor
-  makes the run fall back to Collins'. -/
+  /-- Projection operator. When McCallum's or Lazard's operator does not
+  apply, the run falls back to Collins'. -/
   operator : Operator := .collins
   deriving Inhabited
 
@@ -78,7 +81,7 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
   let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Result n)) := do
     let some proj := Projection.build matrix.polys augment op
-      | throw (if op = .mcCallum then mcCallumRefused else "projection failed: inexact division")
+      | throw (if op ≠ .collins then operatorRefused else "projection failed: inexact division")
     let P : Problem N :=
       { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
         prepared := Thunk.mk fun _ => prepare matrix
@@ -97,17 +100,23 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
         { formula := ψ, projection := proj.sizes, stats := st
           freeCells := cells.size, augmented := decide (augment > 0)
           operator := proj.operator }
-  let attempt (augment : Nat) : Except String (Option (Result n)) := do
-    match attemptWith augment opts.operator with
-    | .error e => if e == mcCallumRefused then attemptWith augment .collins else .error e
+  let attempt (op : Operator) (augment : Nat) : Except String (Option (Result n)) := do
+    match attemptWith augment op with
+    | .error e => if e == operatorRefused then attemptWith augment .collins else .error e
     | r => r
-  match ← attempt 0 with
+  let definable (op : Operator) : Except String (Option (Result n)) := do
+    match ← attempt op 0 with
+    | some r => return some r
+    | none => if !opts.augment || n = 0 then return none else attempt op n
+  match ← definable opts.operator with
   | some r => return r
   | none =>
-    if !opts.augment || n = 0 then throw "not projection-definable"
-    match ← attempt n with
+    -- Nullified factors at free levels can hide signatures that Collins'
+    -- larger projection separates.
+    match ← (if opts.operator = .collins then pure none else definable .collins) with
     | some r => return r
-    | none => throw "not projection-definable after augmentation"
+    | none => throw (if !opts.augment || n = 0 then "not projection-definable"
+        else "not projection-definable after augmentation")
 
 /-- A quantifier-free formula equivalent to a prenex formula over `ℝ`. -/
 def qe {n : Nat} (φ : Prenex n) (opts : Options := {}) : Except String (Result n) :=

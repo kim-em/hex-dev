@@ -77,15 +77,54 @@ structure Stack where
   roots : Array RAN
   zeros : Array (Option (Array Nat))
 
-/-- Build the stack of `ps` over `s`. -/
-def stackOf (s : Array RAN) (ps : Array (Poly N)) : Stack :=
-  let per : Array (Option (Array RAN)) := ps.map fun p =>
+/-- The terms of `p` grouped by their exponents in the coordinates after
+`x_j`, as polynomials in `x_0, …, x_j`. -/
+def groupAfter (j : Nat) (p : Poly N) : List (Poly N) :=
+  let low (m : Mono N) : Mono N :=
+    Vector.ofFn fun i => if i.val ≤ j then m.toArray.getD i.val 0 else 0
+  let groups := p.termsList.foldl (fun (acc : Std.HashMap (List Nat) (List (Mono N × Int))) (m, c) =>
+    acc.alter (m.toList.drop (j + 1)) fun ts => some ((low m, c) :: ts.getD [])) {}
+  groups.toList.map fun (_, ts) => MvPoly.ofTerms ts
+
+/-- The divided derivative `(1 / v!) ∂^v p / ∂x_j^v`, which has integer
+coefficients `binom(e, v)`. -/
+def divDerivIn (j v : Nat) (p : Poly N) : Poly N :=
+  MvPoly.ofTerms (p.termsList.filterMap fun (m, c) =>
+    let e := m.toArray.getD j 0
+    if e < v then none else some (Poly.setExp j (e - v) m, c * (Nat.choose e v : Int)))
+
+/-- Lazard's evaluation of `p` over the prefix `s` (McCallum, Parusiński and
+Paunescu 2019), as an integer polynomial whose specialization at `s` is not
+identically zero. For each prefix coordinate `x_j` in turn, `p` is replaced
+by its lowest-order divided derivative in `x_j` that does not vanish
+identically at `x_0 = s₀, …, x_j = s_j`: dividing by `(x_j - s_j)^v` and
+substituting `x_j = s_j` is the `v`-th divided derivative at `s_j`. -/
+def lazardEval (s : Array RAN) (p : Poly N) : Poly N := Id.run do
+  let mut g := p
+  for j in [0:s.size] do
+    let t := s.extract 0 (j + 1)
+    -- Differentiation in `x_j` commutes with grouping by the later exponents.
+    let groups := groupAfter j g
+    let mut v := 0
+    for _ in [0:Poly.degIn j g] do
+      if groups.all (fun q => Sample.eval t (divDerivIn j v q) == 0) then v := v + 1
+      else break
+    if v > 0 then g := divDerivIn j v g
+  return g
+
+/-- Build the stack of `ps` over `s`. Under Lazard's operator a nullified
+factor contributes the roots of its Lazard evaluation; its sign is still
+zero throughout the cylinder. -/
+def stackOf (s : Array RAN) (ps : Array (Poly N)) (op : Operator := .collins) : Stack :=
+  let per : Array (Option (Array RAN) × Array RAN) := ps.map fun p =>
     let cs := specialize s p
-    if cs.all (· == 0) then none else some (rootsOver.rootsWith s p cs)
-  let all := per.foldl (fun acc o => acc ++ o.getD #[]) #[]
+    if cs.all (· == 0) then
+      (none, if op = .lazard then rootsOver s (lazardEval s p) else #[])
+    else let rs := rootsOver.rootsWith s p cs; (some rs, rs)
+  let all := per.foldl (fun acc o => acc ++ o.2) #[]
   let sorted := all.toList.mergeSort fun a b => decide (a ≤ b)
   let es := sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
-  ⟨es, per.map (·.map (·.map (indexIn es)))⟩
+  ⟨es, per.map (·.1.map (·.map (indexIn es)))⟩
 where
   /-- Index of `r` in the sorted array `es`, by binary search. -/
   indexIn (es : Array RAN) (r : RAN) : Nat := Id.run do
@@ -222,7 +261,7 @@ inductive Mode where
 /-- Resource bounds. Exhaustion is reported, never a wrong answer. -/
 structure Budget where
   /-- Maximum number of cells constructed by one lifting run. `qe` makes at
-  most four runs (McCallum fallback, augmentation). -/
+  most six runs (operator fallback, augmentation). -/
   cells : Nat := 200000
   deriving Inhabited, Repr
 
@@ -269,10 +308,11 @@ def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : 
 
 abbrev LiftM := ExceptT String (StateM Stats)
 
-/-- The error raised when McCallum's operator does not apply: a projection
-level is not a squarefree basis or a projection factor is nullified. -/
-def mcCallumRefused : String :=
-  "McCallum's operator does not apply: not a squarefree basis, or a factor is nullified"
+/-- The error raised when McCallum's or Lazard's operator does not apply: a
+projection level is not a squarefree basis or, under McCallum's, a
+projection factor is nullified. -/
+def operatorRefused : String :=
+  "projection operator does not apply: not a squarefree basis, or a factor is nullified"
 
 
 def countCell (k : Nat) : LiftM Unit := do
@@ -290,9 +330,9 @@ def liftStack (P : Problem N) :
   | fuel + 1, s, rows => do
     let k := s.size
     let ps := (P.projection.level k).toArray
-    let st := stackOf s ps
+    let st := stackOf s ps P.projection.operator
     if P.projection.operator = .mcCallum && st.zeros.any (·.isNone) then
-      throw mcCallumRefused
+      throw operatorRefused
     let bound := k ≥ P.free
     let q := P.quantifiers.getD (k - P.free) .existsReal
     let mut out : Array Tree := #[]

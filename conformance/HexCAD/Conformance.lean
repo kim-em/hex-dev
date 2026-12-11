@@ -13,7 +13,8 @@ Oracle: none (core); pinned Z3 4.15.4.0 through `scripts/oracle/cad_z3.py`
 answer in quantifier-free real arithmetic.
 Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
 Covered operations:
-- Projection: `Projection.build`, plain and augmented, Collins and McCallum.
+- Projection: `Projection.build`, plain and augmented, Collins, McCallum and
+  Lazard; `lazardEval`.
 - Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
 - Solution formulas: `solution`, `Term.admits`.
 - Entry points: `qe`, `truthValue`, in partial and full mode.
@@ -26,7 +27,8 @@ Covered properties:
 - Each committed elimination agrees with its hand-derived answer at rational
   points on both sides of and at every boundary.
 - Partial and full mode return equivalent answers, and so do Collins' and
-  McCallum's operators, with fallback to Collins on a nullified factor.
+  McCallum's operators, with fallback to Collins on a nullified factor, and
+  Lazard's, which lifts over nullified factors by Lazard evaluation.
 - A solution formula is refused when a true and a false cell share a
   signature, and otherwise holds exactly at the true cells.
 Covered edge cases:
@@ -81,6 +83,15 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
   List (RealFormula.Poly 2))).isNone
 #guard (Projection.mcCallumRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
 #guard (Projection.mcCallumRaw 1 ([X 1 - X 0, X 1 + X 0] : List (RealFormula.Poly 2))).isSome
+-- Lazard's operator keeps only leading and trailing coefficients.
+#guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
+  List (RealFormula.Poly 2)) (op := .lazard)).map (·.sizes) == some [1, 1]
+#guard (Projection.build ([(X 0 * X 0 - K 1) * X 1 * X 1 + X 0 * X 1 + (X 0 - K 2)] :
+  List (RealFormula.Poly 2)) (op := .lazard)).map (·.sizes) == some [4, 1]
+#guard (Projection.lazardRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
+-- A coarse factor with content `x + 1` in the main variable is refused too.
+#guard (Projection.lazardRaw 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] :
+  List (RealFormula.Poly 2))).isNone
 
 /-! # Stacks and full decompositions -/
 
@@ -123,6 +134,18 @@ private def liftAgrees {N : Nat} (s : Array Coverings.RAN) (p : RealFormula.Poly
 #guard let s := #[sqrt2, -sqrt2]
   let p : RealFormula.Poly 3 := (X 0 - X 1) * X 2 + X 0 * X 0 - K 2
   liftAgrees s p && Coverings.rootsOver s p == #[0]
+
+/-! # Lazard evaluation -/
+
+-- `x y - a` over `a = x = 0`: nothing to divide in `a`, one factor `x` in
+-- `x`, leaving `y`.
+#guard (lazardEval #[0, 0] (X 1 * X 2 - X 0 : RealFormula.Poly 3)).termsList ==
+  (X 2 : RealFormula.Poly 3).termsList
+-- `(x₁² - 2) (y + x₀)` over `(1, √2)` is nullified; its Lazard evaluation is
+-- the `x₁`-derivative `2 x₁ (y + x₀)`, whose root over the sample is `-1`.
+#guard let p : RealFormula.Poly 3 := (X 1 * X 1 - K 2) * (X 2 + X 0)
+  let st := stackOf #[1, sqrt2] #[p] .lazard
+  st.roots == #[-1] && st.zeros.all (·.isNone) && (stackOf #[1, sqrt2] #[p]).roots.isEmpty
 
 private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
   match decompose ps with | .ok D => some D.samples.size | .error _ => none
@@ -176,6 +199,11 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
   { operator := .mcCallum }
 #guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2] { operator := .mcCallum }
 #guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2] { operator := .mcCallum } .collins
+-- Lazard's operator needs no fallback on the nullified `x y - a`.
+#guard agrees1 kahanCentre rfl (fun c => -3/4 ≤ c && c ≤ 3/4) [-1, -3/4, -1/2, 0, 3/4, 4/5]
+  { operator := .lazard }
+#guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2] { operator := .lazard }
+#guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2] { operator := .lazard }
 -- `x⁴ + x² - 1` has no rational root: the answer is false at every rational.
 #guard agrees1 circleParabola rfl (fun _ => false) [-1, 0, 1/2, 1, 2]
 -- `∃ x. a x² + b x + c = 0` at integer points of a small box.

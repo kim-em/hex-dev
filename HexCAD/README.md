@@ -28,8 +28,10 @@ def y : RealFormula.Poly 2 := MvPoly.X 1
 - `Projection.build` files the normalized irreducible factors of the matrix
   by main variable and projects each level with `Coverings.project`
   (Collins' operator). The augmented variant closes the free levels under
-  derivatives. McCallum's smaller operator is optional; `qe` falls back to
-  Collins when its factors are not a squarefree basis or one is nullified.
+  derivatives. McCallum's and Lazard's smaller operators are optional; `qe`
+  falls back to Collins when a level is not a squarefree basis or, under
+  McCallum's, a factor is nullified. Lazard's lifts over a nullified factor
+  by its Lazard evaluation (`lazardEval`).
 - `liftStack` builds the stacks over the base phase and each sample, sampling
   sectors at simplest rationals and sections at canonical roots, records
   the factor signs of each cell (zeros from the stack, other signs by

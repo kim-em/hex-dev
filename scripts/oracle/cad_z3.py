@@ -5,16 +5,16 @@ Pin: z3-solver 4.15.4.0 and numeric runtime version (4, 15, 4, 0).
 
 Each record carries a prenex formula (free arity, quantifier prefix, matrix
 over `x0, x1, ...` with binders after the free coordinates in prefix order)
-and Lean's quantifier-free answer `psi`, once with Collins' operator and once
-with McCallum's requested (`requested`; `operator` is the operator that
+and Lean's quantifier-free answer `psi`, with Collins', McCallum's and
+Lazard's operators requested (`requested`; `operator` is the operator that
 produced the answer after any fallback). Every committed case has a
 reference answer in `reference` below, derived by hand or taken from the
 literature for that case, never from Lean's output. The contract, uniform
 over all records:
 
 1. Lean returned an answer (a failure status is a failure), from Collins'
-   operator unless McCallum's was requested; each required case appears
-   under both requests.
+   operator or the requested one; each required case appears under every
+   request.
 2. Z3 proves `psi` equivalent to the reference answer: `psi xor ref` is
    unsatisfiable in quantifier-free nonlinear real arithmetic (nlsat).
 3. Z3 is also asked whether `exists free. phi xor psi` is satisfiable, with
@@ -42,6 +42,7 @@ from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
 
 VERSION = "z3-solver 4.15.4.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCAD/qe.jsonl"
+OPERATORS = ("collins", "mccallum", "lazard")
 REQUIRED = {
     "circle-parabola", "circle-parabola-sentence", "kahan-centre",
     "davenport-heintz", "quadratic-root", "sqrt-exists", "inverse-exists",
@@ -173,9 +174,8 @@ def main():
             key = (case, record.get("requested", "collins"))
             try:
                 require(isinstance(case, str) and key not in seen, "duplicate or missing case")
-                require(key[1] in ("collins", "mccallum") and
-                        record.get("operator") in ("collins", "mccallum") and
-                        (key[1] == "mccallum" or record["operator"] == "collins"),
+                require(key[1] in OPERATORS and
+                        record.get("operator") in ("collins", key[1]),
                         "malformed operator")
                 seen.add(key)
                 result = check_record(z3, record)
@@ -188,7 +188,7 @@ def main():
                               oracle_output=None, oracle_name="Z3 nlsat",
                               oracle_version=VERSION, diff=str(exc))
                 print(f"FAIL {case}: {exc}", file=sys.stderr)
-        missing = {(c, op) for c in REQUIRED for op in ("collins", "mccallum")} - seen
+        missing = {(c, op) for c in REQUIRED for op in OPERATORS} - seen
         if missing:
             failures += 1
             print(f"FAIL missing cases: {sorted(missing)}", file=sys.stderr)

@@ -14,7 +14,7 @@ Quantifier-elimination fixtures.
 Each record carries the prenex input (its free arity, quantifier prefix and
 normalized matrix over coordinates `x0, x1, …`, binders after the free
 coordinates in prefix order) and the quantifier-free formula `qe` returns,
-or the failure reason, once with Collins' operator and once with McCallum's
+or the failure reason, with Collins', McCallum's and Lazard's operators
 requested (`requested`, with `operator` the operator that produced the
 answer after any fallback). `scripts/oracle/cad_z3.py` checks every answer
 against a hand-derived reference answer with pinned Z3.
@@ -43,7 +43,7 @@ private def quant : Quantifier → String
   | .existsReal => "exists" | .forallReal => "forall"
 
 private def operator : Operator → String
-  | .collins => "collins" | .mcCallum => "mccallum"
+  | .collins => "collins" | .mcCallum => "mccallum" | .lazard => "lazard"
 
 private def emitCase (op : Operator) (case : Corpus.Case) : IO Unit := do
   let v := case.formula.toView
@@ -60,6 +60,7 @@ private def emitCase (op : Operator) (case : Corpus.Case) : IO Unit := do
 def run : IO Unit := do
   Corpus.all.forM (emitCase .collins)
   Corpus.all.forM (emitCase .mcCallum)
+  Corpus.all.forM (emitCase .lazard)
 
 end Hex.CAD.Emit
 

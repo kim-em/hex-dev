@@ -34,6 +34,13 @@ decomposition provided each level is a squarefree basis and no projection
 factor vanishes identically over a cell of positive dimension. `build`
 refuses a level that is not a squarefree basis, the lifting refuses any
 nullified factor, and `qe` then falls back to Collins.
+
+Lazard's operator (Lazard 1994, McCallum, Parusiński and Paunescu 2019)
+keeps only the leading and trailing coefficients besides discriminants and
+resultants, and needs no well-orientedness: a factor nullified over a sample
+is replaced in the stack by its Lazard evaluation there. The resulting
+decomposition is Lazard-valuation-invariant, hence sign-invariant, for every
+squarefree basis.
 -/
 
 namespace Hex.CAD
@@ -51,6 +58,11 @@ inductive Operator where
   resultants. Valid when no projection factor is nullified over a cell of
   the decomposition, which the lifting checks. -/
   | mcCallum
+  /-- Lazard's operator: leading and trailing coefficients, discriminants and
+  pairwise resultants. Valid for every squarefree basis (McCallum,
+  Parusiński and Paunescu 2019), with stacks over a sample cut at the roots
+  of the factors' Lazard evaluations. -/
+  | lazard
   deriving DecidableEq, Repr, Inhabited
 
 /-- Normalized irreducible projection factors, indexed by main variable:
@@ -101,15 +113,17 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
       levels := fileDerivs k levels f
   return levels
 
-/-- McCallum's projection of the factors `fam` of level `k + 1` (1998): the
-coefficients in `x_k` of each factor, its discriminant and the resultants of
-distinct factors, before factoring. McCallum's theorem needs a squarefree
-basis, and the bounded factorizer may return coarse factors, so a zero
-discriminant or resultant (a repeated or shared factor) gives `none`, as
-does a failed exact division. -/
-def mcCallumRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
+/-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
+`none` if the factors are not a squarefree basis of primitive polynomials
+or an exact division fails. The bounded factorizer may return coarse factors:
+one with a repeated or shared factor of positive degree in `x_k` has a zero
+discriminant or resultant, and one with a factor of degree zero in `x_k` has
+a nonconstant content. -/
+def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
+  for f in fam do
+    if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then none
   let views := fam.map fun f => (Poly.toDense k f, Poly.degIn k f)
-  let mut out : List (Poly N) := fam.flatMap fun f => (Poly.coeffsIn k f).toList
+  let mut out : List (Poly N) := []
   let mut rest := views
   for f in fam do
     let (vf, df) :: tl := rest | break
@@ -124,9 +138,24 @@ def mcCallumRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
       out := r :: out
   return out
 
+/-- McCallum's projection of the factors `fam` of level `k + 1` (1998): the
+coefficients in `x_k` of each factor and `discRes`, before factoring. -/
+def mcCallumRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
+  return (← discRes k fam) ++ fam.flatMap (fun f => (Poly.coeffsIn k f).toList)
+
+/-- Lazard's projection of the factors `fam` of level `k + 1` (1994; proved
+by McCallum, Parusiński and Paunescu 2019): the leading and trailing
+(lowest nonzero) coefficients in `x_k` of each factor and `discRes`, before
+factoring. -/
+def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
+  let ends := fam.flatMap fun f =>
+    let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
+    cs.head?.toList ++ cs.getLast?.toList
+  return (← discRes k fam) ++ ends
+
 /-- The projection set of `ps` under `op`, or `none` if an exact division of
-the subresultant computation failed or, under McCallum's operator, a level
-is not a squarefree basis. Levels below `augment` are closed under
+the subresultant computation failed or, under McCallum's or Lazard's
+operator, a level is not a squarefree basis. Levels below `augment` are closed under
 differentiation before they are projected. -/
 def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins) :
     Option (Projection N) := do
@@ -140,6 +169,7 @@ def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins) 
     let proj ← match op with
       | .collins => project k fam
       | .mcCallum => (mcCallumRaw k fam).map factorSet
+      | .lazard => (lazardRaw k fam).map factorSet
     levels := file levels proj
   return ⟨levels, op⟩
 
