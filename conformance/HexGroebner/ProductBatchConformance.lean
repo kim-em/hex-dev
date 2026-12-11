@@ -242,6 +242,32 @@ def insertionChecks (seed : Nat) : Bool := Id.run do
   if !check aliased future 1 0 2 1000 10000000 1000000000 true then return false
   return true
 
+/-- Narrow (u8/u16) arenas with full hashes compare packed product rows directly.
+Mixed coordinates over several row lengths cover stored hits, repeated virtual
+insertions and a slice whose later product exceeds the width after earlier hits
+and insertions; the reduced-hash route keeps the coordinate-array comparison. -/
+def narrowChecks (seed : Nat) : Bool := Id.run do
+  for arity in [2,7,8,9,17] do
+    for (top,bits) in [((200 : Nat),64),(200,3),(60000,64),(60000,3)] do
+      let mut table : MonomialTable := { arity,hashBits := bits }
+      for i in [:40] do
+        let values := (Array.range arity).map fun j =>
+          (if j % 3 == 0 then (i*(j+1)*(seed+5)) % top else (i+j) % 4).toUInt64
+        let next := table.internOwned values 1000 10000000 1000000000
+        let .ok _ := next.result | return false
+        table := next.table
+      let mut ids := #[]
+      for i in [:40] do ids := ids.push (i*7 % 40)
+      ids := ids ++ #[3,3,5,5,39]
+      let support := ids.foldl (fun b i => Packed.push .u32 b i.toUInt64) {}
+      for monomial in [0,1,2,20,39] do
+        for (start,count) in [(0,1),(0,8),(3,17),(0,40),(40,5),(30,15)] do
+          if !check table support monomial start count 1000 10000000 1000000000 true then return false
+  return true
+
+#guard narrowChecks 0
+#guard narrowChecks 3
+
 #guard insertionChecks 0
 
 #guard capacityChecks
