@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "bytes": 70712968,
+  "sha256": "75d5671a3b2bb40bc703f0299b44c15e06c651f23b1c1e2e2de9d89608b08765",
+  "parts": [
+    {
+      "file": "f4-interreduce-0f99045dd026.tar.xz.part00",
+      "bytes": 67108864,
+      "sha256": "c7167d260e9892fcc62707d76cf4a799de49cef30f96d877dd70d768ca13675e"
+    },
+    {
+      "file": "f4-interreduce-0f99045dd026.tar.xz.part01",
+      "bytes": 3604104,
+      "sha256": "b2aa47fd1631f96527b54864b84e5fad9533d8dea7a910d0b509031c677e06ce"
+    }
+  ]
+}
