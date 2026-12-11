@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexRCF.SturmCheck
+public import HexRCF.SignAt
 public import HexRealRootsTheory.LiteralChain
 
 public section
@@ -110,6 +111,7 @@ theorem count_eq_card_roots {f : ZPoly} {cert : SturmReplay}
     cert.count I =
       (HexRealRootsTheory.Literal.rootsIn
         (HexRealRootsTheory.toPolyℝ f) I).card := by
+  rw [count, varAt_eq, varAt_eq]
   exact HexRealRootsTheory.literalCount_eq_card_roots f cert.chain
     (squarefree_of_check h) (isChain_of_check h) I
 

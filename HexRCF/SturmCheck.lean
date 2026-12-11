@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealRoots.Var
+public import HexRCF.SignAtCheck
 
 public section
 
@@ -95,10 +96,11 @@ def check (f : ZPoly) (cert : SturmReplay) : Bool :=
   | _ => false
 
 /-- Literal Sturm variation drop across the dyadic interval
-`(I.lower, I.upper]`. -/
+`(I.lower, I.upper]`. The kernel-reduced `varAt` equals `Hex.sturmVarAt`
+(`HexRCF.SignAt`). -/
 @[expose]
 def count (cert : SturmReplay) (I : DyadicInterval) : Int :=
-  (Hex.sturmVarAt cert.chain I.lower : Int) - Hex.sturmVarAt cert.chain I.upper
+  (varAt cert.chain I.lower : Int) - varAt cert.chain I.upper
 
 /-- Literal Sturm variation drop from negative to positive infinity. -/
 @[expose]

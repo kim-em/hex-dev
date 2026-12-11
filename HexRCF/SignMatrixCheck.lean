@@ -51,10 +51,12 @@ def ofInt (value : Int) : Sign :=
 
 end Sign
 
-/-- Exact executable sign of an integer polynomial at a dyadic point. -/
+/-- Exact executable sign of an integer polynomial at a dyadic point. The
+kernel-reduced `signAt` equals `Hex.dyadicSign (p.evalDyadic x)`
+(`HexRCF.SignAt`). -/
 @[expose]
 def evalSign (p : ZPoly) (x : Dyadic) : Sign :=
-  Sign.ofInt (Hex.dyadicSign (p.evalDyadic x))
+  Sign.ofInt (signAt p x)
 
 /-- Coefficient-equality membership test for literal polynomials. This avoids
 the derived array equality that does not kernel-reduce through modules. -/
