@@ -1064,11 +1064,39 @@ Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 
 `Limits.route := .signature` selects signature-based F4
 (`HexGroebner/Signature/`) for degree reverse lexicographic order over primes
-`2 < p < 2^31`; other contexts return `.invalid .route`. The default route is
-plain F4. The route and the labelled phase's batch size are fixed when a computation
-starts: resuming with a different route is `ComputeError.route`, and the
-resuming limits' batch size is ignored in the labelled phase. Handover to plain
-F4 is not implemented, so a signature run never hands over.
+`2 < p < 2^31` without handover, for testing; other contexts return
+`.invalid .route`. `Limits.route := .auto` runs the same route under a handover
+policy, and runs plain F4 at once on other contexts (handover `.context`). The
+default route is plain F4. The route and the labelled phase's batch size are
+fixed when a computation starts: resuming with a different route is
+`ComputeError.route`, and the resuming limits' batch size is ignored in the
+labelled phase.
+
+The handover policy follows msolve's `sg_hand_over` (`src/neogb/sigf4.c`,
+037477e3). A handover discards the labelled state and restarts plain F4 from the
+input generators within the remaining allowances, charging the abandoned work.
+`Signature.F4.handover` states the gate; its counters are summed over a degree
+class (the rounds that take one selection degree's pending signatures, a single
+round unless the batch size caps it):
+
+| reason | test |
+|---|---|
+| `dense` | before elimination: at least 1000 signature rows and 10% of row-column positions nonzero |
+| `work` | elimination stops once a class exceeds 24 times the work of every earlier class, and `2^27` work |
+| `early` | first class with Schreyer-minus-lead degree 2: at least 25 new elements and zero reductions under 25% of them, or over 60% divisible |
+| `gap` | first class with degree gap 4: zero reductions under half the new elements, or over 60% divisible |
+| `outgrown` | at least 5 new elements, at least 80% divisible |
+| `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for elimination work `w` |
+
+A new element is divisible when an element older than its class has a leading
+monomial dividing its own. Three points differ from msolve:
+- the counters span a degree class, not a round;
+- work growth is measured against the largest earlier class, not the previous
+  round, so a small class between two large ones does not stop the next;
+- Hex elimination work units stand in for multiply-adds.
+
+`Statistics.signature.handover` and `handoverRound` record the reason and the
+committed labelled round that ended the phase.
 
 Input generators are brought to reduced row echelon form and sorted by
 increasing leading monomial; they are the indexed generators `fᵢ` with
@@ -1108,7 +1136,8 @@ syzygies, rewritten and 1-singular signatures, rows and zero reductions.
 F4 and Singular on driver inputs. The
 [first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
 compare zero reductions, matrix sizes and candidate time with plain F4 and
-default msolve.
+default msolve; the [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
+compare `auto` with plain and signature-only F4 over the corpus.
 
 ## Standalone candidate computation
 
@@ -1153,7 +1182,7 @@ states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
-`--route f4` is the default; `--route signature` selects signature-based F4.
+`--route f4` is the default; `--route signature` selects signature-based F4 without handover and `--route auto` with handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
