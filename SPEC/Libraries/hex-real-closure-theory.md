@@ -900,10 +900,14 @@ polynomial coefficient and refreshed descriptor, with the caller's target-side
 selected-sign replays and per-level packing records, to `Sample.realizeReplay`.
 A single reader therefore realizes all of them. An enlargement supplies its
 collection through `Enlargement.collection`, so the same theorem covers
-infinitesimals added after selected roots. Still required: building
-target-side selected-sign replays for every reached consumer query, and
-proving that the submitted family covers every root condition, guard, packing
-record and sign that a consumer reached. These theorems specialize finite sign
+infinitesimals added after selected roots. Its agreement is against the
+native target signs. Still required for the same reader: original-owner sign,
+zero and closed-domain laws pulled back along the retained inclusions;
+previous-context laws and the returned parameter handle after an enlargement;
+and the root law at a root request's carried generator. Assembling the
+target-side selected-sign replays and packing records from the reached
+original records, and proving that the submitted family covers every root
+condition, guard, packing record and sign a consumer reached, also remain. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

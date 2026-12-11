@@ -2409,9 +2409,10 @@ with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
 `Live.Collection.realizeReplay` (`adapters/HexRealClosureTheory/LiveReplay.lean`)
 follows each owner's retained inclusion into a gathered or enlarged
 collection's shared target and realizes every carried operand and refreshed
-descriptor with the same reader. Two things remain required: assembling
-target-side selected-sign replays for every reached consumer query, and
-proving that the submitted family is complete.
+descriptor with the same reader, against the native target signs. Several
+things remain required: owner-side and previous-context laws for that reader,
+assembly of target-side replays and packing records from the reached original
+records, and completeness of the submitted family.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

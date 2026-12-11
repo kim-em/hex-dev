@@ -160,9 +160,11 @@ and their zero reflection and returns one ordinary reader with these properties:
 is the interleaved exporter for an actual gathered or enlarged collection. It
 follows each owner's retained inclusion into the shared target, using the
 actual refreshed descriptors whose raw data is the mapped original, and
-realizes all of them with one reader. Assembling target-side selected-sign
-replays for every reached consumer query, and proving the submitted family
-complete, remain open.
+realizes all of them with one reader, against the native target signs.
+Several things remain open: owner-side and previous-context laws for that
+reader, the enlargement parameter handle, the root law at a carried
+generator, assembly of target-side replays and packings from reached original
+records, and completeness.
 Delivered `Specialize.realizeReplay` and `Specialize.selected_near` are one-step
 ingredients with a supplied ordered real embedding of the predecessor; they are
 not the recursive theorem. Relative realization chooses a new ordinary reader

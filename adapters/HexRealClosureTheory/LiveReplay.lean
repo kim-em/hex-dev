@@ -22,9 +22,9 @@ open Hex.SignDet
 variable {registry : BaseContext.Registry} {base : BaseContext.PackedContext registry}
 variable {request : Request registry}
 
-/-- Every operand, polynomial coefficient and refreshed descriptor carried
-into the shared target by the actual frame transports. -/
-@[expose] def Collection.carried (collection : Collection base request) :
+/-- Every operand and polynomial coefficient carried into the shared target by
+the actual frame transports. -/
+private def Collection.carried (collection : Collection base request) :
     List collection.shared.input.context.Value :=
   collection.frames.flatMap fun frame =>
     frame.values ++ frame.polynomials.flatMap Transport.Inventory.coefficients
@@ -41,8 +41,13 @@ zero tests on every carried operand and coefficient, and realizes every
 refreshed descriptor, whose raw data is the original descriptor mapped through
 its owner's inclusion. An `Enlargement` supplies a `Collection` through
 `Enlargement.collection`, so this also covers infinitesimals added after
-selected roots. The theorem realizes whatever finite request and replays it is
-given; collecting every obligation a consumer reached remains the caller's. -/
+selected roots. Replays and packing records are submitted by the caller; the
+theorem realizes them but does not assemble them from the original requests or
+link them to those requests. Its sign and zero agreement is against the native
+target signs; it states no owner-side or previous-context laws for the same
+reader, no bridge to an enlargement's returned parameter handle, and no law
+at a root request's carried generator. Collecting every obligation a consumer
+reached remains the caller's. -/
 theorem Collection.realizeReplay (collection : Collection base request)
     (following : collection.shared.input.context.origin.base.Realization)
     (packings : collection.shared.input.context.origin.Packings)
