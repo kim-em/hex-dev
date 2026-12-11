@@ -18,8 +18,11 @@ namespace Hex.Groebner
 
 /-- Exact prime-field and variable/order identity for one computation. -/
 structure Context where
+  /-- The coefficient field `𝔽_p`. -/
   field : PrimeField
+  /-- The number of variables, numbered from `0`. -/
   variables : Nat
+  /-- The monomial order used for leading terms, division and the output. -/
   order : TermOrder := .grevlex
   deriving DecidableEq
 
@@ -85,15 +88,25 @@ basis metadata. Work units include exponent visits,
 hash operations, sort comparison reservations, scalar operations and the matrix
 kernel's work units. No timing result is implied by these operational limits. -/
 structure Limits where
+  /-- Cumulative work units. -/
   work : Nat := 100000000
+  /-- Cumulative logical packed bytes, as described above. -/
   packedBytes : Nat := 256 * 1024 * 1024
+  /-- Distinct interned monomials. -/
   monomials : Nat := 1000000
+  /-- Critical-pair attempts. -/
   pairs : Nat := 1000000
+  /-- F4 rounds. -/
   rounds : Nat := 10000
+  /-- Cumulative matrix entries. -/
   matrixEntries : Nat := 10000000
+  /-- Cumulative matrix rows. -/
   matrixRows : Nat := 10000000
+  /-- Basis polynomials held at once. -/
   basis : Nat := 100000
+  /-- Number of variables. -/
   variables : Nat := 10000
+  /-- Largest critical-pair batch per round. A value of zero acts as one. -/
   batchSize : Nat := 1024
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree

@@ -25,13 +25,21 @@ allocator capacity, call stacks and general runtime control objects. Steps count
 attempted division transitions. Nodes/pairs separately bound witness structure.
 Exponent bits are an allowance, not a polynomial-ring restriction. -/
 structure Budget where
+  /-- Cumulative work units. -/
   work : Nat := 100000000
+  /-- Cumulative logical allocation in bytes. -/
   allocatedBytes : Nat := 256 * 1024 * 1024
+  /-- Cumulative allocated polynomial terms. -/
   allocatedTerms : Nat := 1000000
+  /-- Attempted division transitions. -/
   steps : Nat := 1000000
+  /-- Derivation nodes in constructed or replayed witnesses. -/
   nodes : Nat := 1000000
+  /-- S-pair witnesses. -/
   pairs : Nat := 1000000
+  /-- Number of variables. -/
   variables : Nat := 10000
+  /-- Bit length allowed for each exponent. -/
   exponentBits : Nat := 64
   deriving Inhabited
 

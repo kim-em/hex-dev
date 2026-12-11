@@ -16,14 +16,23 @@ namespace Hex.Groebner
 The constructor requires actual Boolean acceptance, never an unchecked flag. -/
 structure CheckedBasis where
   private mk ::
+  /-- The field, variable count and order. -/
   context : Context
+  /-- The original generators of the ideal. -/
   generators : Array Certificate.Polynomial
+  /-- The reduced basis. -/
   polynomials : Array Certificate.Polynomial
+  /-- The accepted complete certificate. -/
   certificate : Certificate.Basis
+  /-- The node count of the forward derivation, cached for budget charges. -/
   forwardNodes : Nat
+  /-- The node count of the backward derivation, cached for budget charges. -/
   backwardNodes : Nat
+  /-- The cached forward node count is exact. -/
   forward_size : forwardNodes = certificate.forward.nodes.length
+  /-- The cached backward node count is exact. -/
   backward_size : backwardNodes = certificate.backward.nodes.length
+  /-- The certificate is accepted by `checkBasis`. -/
   accepted : checkBasis context generators polynomials certificate = true
 
 /-- Import a literal certificate with a proof of independent acceptance. This

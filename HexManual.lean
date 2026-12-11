@@ -13,6 +13,7 @@ import HexManual.Chapters.HexPrimality
 import HexManual.Chapters.HexECPP
 import HexManual.Chapters.HexPoly
 import HexManual.Chapters.HexMvPoly
+import HexManual.Chapters.HexGroebner
 import HexManual.Chapters.HexModArith
 import HexManual.Chapters.HexPolyFp
 import HexManual.Chapters.HexPolyZ
@@ -241,3 +242,5 @@ here to keep the reference chapters above focused on the released libraries.
 {include 2 HexManual.Chapters.HexSmith}
 
 {include 2 HexManual.Chapters.HexMinPoly}
+
+{include 2 HexManual.Chapters.HexGroebner}
