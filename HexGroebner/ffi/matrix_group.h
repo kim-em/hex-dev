@@ -45,10 +45,13 @@
    sequential frame's.
 
    Budget and fallback. Each job runs under a lease from one budget, the work
-   allowance remaining when the frame starts grouping. Every pivot application
-   reserves its size for each active lane before touching the accumulator, and
-   unused work is returned, so speculative physical work never exceeds that
-   allowance. An exhausted lease marks the job failed. On that, or on any other
+   allowance remaining when the frame starts grouping. Loading a target
+   reserves its entries, each visited known head one unit, every pivot
+   application its size for each active lane before touching the accumulator,
+   and each remainder its scan span; unused work is returned, so speculative
+   work never exceeds that allowance. Each job additionally performs one
+   binary search over the known heads and one byte clear of at most `columns`
+   bytes. An exhausted lease marks the job failed. On that, or on any other
    failure while grouping, the calling thread stops the helpers, releases the
    grouped payload, restores the counters from before the current target and
    redoes it, and every later target, on the sequential path. Declines and
@@ -69,6 +72,7 @@
    helpers tries one job buffer, and otherwise runs sequentially. */
 
 #include <stdatomic.h>
+#include <stdint.h>
 #include <stdlib.h>
 
 #ifndef HEX_GROEBNER_GROUP_USED
@@ -102,6 +106,7 @@ typedef struct {
 
 typedef struct {
     uint32_t *acc;
+    void *raw;
     uint8_t *touched;
     uint64_t count,taken,low,high;
     int failed;
@@ -122,7 +127,7 @@ struct group_frame {
     b_lean_obj_arg targets,sugars;
     uint64_t nr,nt,ns,jobs,ring,bytes,columns,p,pinv,nheads,current;
     unsigned width,count;
-    int started;
+    int started,hooked;
     uint8_t *known;
     uint32_t *heads;
     delayed_pivot *pivots;
@@ -143,24 +148,29 @@ static inline uint32_t group_shoup(uint64_t a,uint64_t p,uint64_t pinv) {
     (void)pinv;return (uint32_t)(x/p);
 #endif
 }
+/* Packed indices and coefficients are little endian. */
 static inline uint32_t group_coefficient(const uint8_t *v,uint64_t j,unsigned width) {
-    if(width==4) {uint32_t x;memcpy(&x,v+(size_t)j*4,4);return x;}
+    if(width==4) return sparse_column(v+(size_t)j*4);
     if(width==2) return (uint32_t)v[2*j]|(uint32_t)v[2*j+1]<<8;
     return v[j];
 }
 static inline uint32_t group_column(const uint8_t *ids,uint64_t j) {
-    uint32_t x;memcpy(&x,ids+(size_t)j*4,4);return x;
+    return sparse_column(ids+(size_t)j*4);
 }
 
 /* Subtract a[r]*pivot from every lane r for entries 1..size-1; the caller
-   clears the head column. */
+   clears the head column. Lanes with a zero multiplier are unchanged, so the
+   scalar route visits only the active ones. */
 static void group_update_scalar(group_job *g,const delayed_pivot *pv,const uint32_t *a,
         const uint32_t *m,uint32_t p,unsigned width) {
+    unsigned lanes[GROUP_LANES],active=0;
+    for(unsigned r=0;r<GROUP_LANES;++r) if(a[r]) lanes[active++]=r;
     for(uint64_t j=1;j<pv->size;++j) {
         uint32_t col=group_column(pv->columns,j),cf=group_coefficient(pv->coefficients,j,width);
         uint32_t *t=g->acc+(size_t)col*GROUP_LANES;
         g->touched[col]=1;
-        for(unsigned r=0;r<GROUP_LANES;++r) {
+        for(unsigned k=0;k<active;++k) {
+            unsigned r=lanes[k];
             uint32_t q=(uint32_t)(((uint64_t)m[r]*cf)>>32);
             uint32_t prod=a[r]*cf-q*p;
             if(prod>=p) prod-=p;
@@ -245,6 +255,8 @@ static void group_reduce(group_frame *f,uint64_t j) {
         lean_object *cs=lean_ctor_get(row,0);
         uint64_t n=lean_sarray_size(cs)/4;
         if(!n) continue;
+        if(n>lease-used) {g->failed=1;break;}
+        used+=n;
         const uint8_t *ids=lean_sarray_cptr(cs),*vs=lean_sarray_cptr(lean_ctor_get(row,1));
         group_lane *l=&g->lanes[g->count];
         l->reductions=0;l->updates=0;
@@ -271,6 +283,9 @@ static void group_reduce(group_frame *f,uint64_t j) {
     int avx2=hex_avx2_available();
 #endif
     for(uint64_t h=lo;h<f->nheads && f->heads[h]<=g->high;++h) {
+        /* One unit per visited known head. */
+        if(used==lease) {g->failed=1;goto publish;}
+        ++used;
         uint32_t k=f->heads[h];
         if(!g->touched[k]) continue;
         uint32_t *v=g->acc+(size_t)k*GROUP_LANES;
@@ -341,12 +356,13 @@ static void group_stop(group_frame *f,matrix_context *c) {
         free(f->workers);f->workers=NULL;
     }
     if(f->slots) {
-        for(uint64_t k=0;k<f->ring;++k) {free(f->slots[k].acc);free(f->slots[k].touched);}
+        for(uint64_t k=0;k<f->ring;++k) {free(f->slots[k].raw);free(f->slots[k].touched);}
         free(f->slots);f->slots=NULL;
     }
     free(f->known);free(f->heads);free(f->pivots);
     f->known=NULL;f->heads=NULL;f->pivots=NULL;
-    if(f->started) {HEX_GROEBNER_PARALLEL_STOPPED();f->started=0;}
+    if(f->hooked) {HEX_GROEBNER_PARALLEL_STOPPED();f->hooked=0;}
+    f->started=0;
     c->scratch-=f->bytes;f->bytes=0;
 }
 
@@ -375,7 +391,8 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     for(;;) {
         uint64_t ring=threads>1?2*(uint64_t)threads:1;
         if(ring>jobs) ring=jobs;
-        bytes=(cols+8)+(4+sizeof(delayed_pivot))*nheads+ring*(4*GROUP_LANES*cols+cols+8);
+        bytes=(cols+8)+(4+sizeof(delayed_pivot))*nheads+
+            ring*(4*GROUP_LANES*cols+63+cols+8+sizeof(group_job))+threads*sizeof(group_worker);
         if(c->scratch<=c->limits[4] && bytes<=c->limits[4]-c->scratch &&
            c->stats[3]<=c->limits[4]-c->scratch-bytes) {f->ring=ring;break;}
         if(threads==1) return 0;
@@ -391,8 +408,10 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     if(!f->known || !f->heads || !f->pivots || !f->slots || !f->workers) goto fail;
     for(uint64_t k=0;k<f->ring;++k) {
         atomic_init(&f->slots[k].ready,0);
-        if(posix_memalign((void **)&f->slots[k].acc,64,(size_t)cols*GROUP_LANES*4)) {f->slots[k].acc=NULL;goto fail;}
-        memset(f->slots[k].acc,0,(size_t)cols*GROUP_LANES*4);
+        /* 64-byte aligned rows from an ordinary allocation. */
+        f->slots[k].raw=calloc((size_t)cols*GROUP_LANES*4+63,1);
+        if(!f->slots[k].raw) goto fail;
+        f->slots[k].acc=(uint32_t *)(((uintptr_t)f->slots[k].raw+63)&~(uintptr_t)63);
         f->slots[k].touched=calloc(cols+8,1);
         if(!f->slots[k].touched) goto fail;
     }
@@ -407,6 +426,8 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
     atomic_init(&f->budget,cap-c->stats[0]);
     f->bytes=bytes;c->scratch+=bytes;
+    /* Test accounting starts before any job can be reduced. */
+    HEX_GROEBNER_PARALLEL_STARTED(cap-c->stats[0]);f->hooked=1;
 #ifdef HEX_GROEBNER_PARALLEL
     /* Worker 0 is the calling thread. */
     for(unsigned k=1;k<threads;++k) {
@@ -414,21 +435,15 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         if(pthread_create(&f->workers[k].thread,NULL,group_main,&f->workers[k])) break;
         f->workers[k].started=1;f->started=1;
     }
-    if(f->started) HEX_GROEBNER_PARALLEL_STARTED(cap-c->stats[0]);
 #endif
     return 1;
 fail:
     group_stop(f,c);return 0;
 }
 
-/* Wait for target t's job, reducing unclaimed jobs meanwhile. Jobs before
-   t's are finished, so their buffers are released first. */
-static group_job *group_wait(group_frame *f,uint64_t t) {
-    uint64_t j=t/16;
-    if(f->current!=j) {
-        atomic_store_explicit(&f->done,j,memory_order_release);
-        f->current=j;
-    }
+/* Wait until the current job is published, reducing unclaimed jobs meanwhile. */
+static group_job *group_await(group_frame *f) {
+    uint64_t j=f->current;
     group_job *g=&f->slots[j%f->ring];
 #ifdef HEX_GROEBNER_PARALLEL
     unsigned spins=0;
@@ -443,6 +458,19 @@ static group_job *group_wait(group_frame *f,uint64_t t) {
 #endif
     }
     return g;
+}
+
+/* Wait for target t's job. Jobs are released in order: a job with only empty
+   targets is still awaited, so no helper can be writing its slot when a later
+   job reuses it. */
+static group_job *group_wait(group_frame *f,uint64_t t) {
+    uint64_t j=t/16;
+    while(f->current!=j) {
+        f->current=f->current==UINT64_MAX?0:f->current+1;
+        atomic_store_explicit(&f->done,f->current,memory_order_release);
+        if(f->current!=j) group_await(f);
+    }
+    return group_await(f);
 }
 
 /* Move the job's next lane remainder (its nonzero non-known columns) into the

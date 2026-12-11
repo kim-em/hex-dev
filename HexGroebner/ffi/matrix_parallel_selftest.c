@@ -59,7 +59,10 @@ static lean_object *row(const uint32_t *cols,const uint64_t *vals,size_t n,unsig
 }
 
 /* Seeded reducers with distinct heads, targets including empty rows,
-   repeated targets and reducer copies, and an optional far final column. */
+   repeated targets and reducer copies, and an optional far final column.
+   With empty_runs, every third run of sixteen targets is empty, so whole
+   grouped jobs are skipped while later jobs wrap the job ring. */
+static int empty_runs=0;
 static void build(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt,
         lean_object **reducers,lean_object **targets,lean_object **sugars) {
     unsigned width=p<=256?1:p<=65536?2:4;
@@ -76,7 +79,7 @@ static void build(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt,
     size_t nr=lean_array_size(rs);
     for(uint64_t t=0;t<nt;++t) {
         lean_object *r;
-        if(t%9==4) r=row(cols,vals,0,width);
+        if(t%9==4 || (empty_runs && (t/16)%3==1)) r=row(cols,vals,0,width);
         else if(t%11==7 && t) {r=lean_array_cptr(ts)[t/2];lean_inc(r);}
         else if(t%13==5 && nr) {r=lean_array_cptr(rs)[t%nr];lean_inc(r);}
         else {
@@ -221,6 +224,10 @@ int main(void) {
             check(primes[i],shapes[j][0],400,shapes[j][1]);
     check(2,131073,150,9);
     check(2,131073,150,64);
+    empty_runs=1;
+    check(65521,150,400,400);
+    check(2147483647,301,400,1000);
+    empty_runs=0;
     check_chain();
     assert(started && restarts && atomic_load(&group_updates));
     printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts, %llu grouped lane updates\n",
