@@ -46,18 +46,19 @@ namespace CarrierCert
 sentence and is never supplied by the certificate. -/
 @[expose]
 def check (s : Sentence) (cert : CarrierCert) : Bool :=
-  let q := s.product
+  let q := CoeffList.prod (s.polys.map CoeffList.of)
   -- `Sentence.polys` filters by this predicate. Retaining this redundant
   -- re-check states the certificate condition where it is checked.
   s.polys.all (fun p => decide (0 < p.natDegree)) &&
-  decide (0 < q.natDegree) &&
+  decide (0 < (CoeffList.denote q).natDegree) &&
   !cert.repeated.isZero &&
   decide (cert.factorScale ≠ 0) &&
   decide (cert.derivScale ≠ 0) &&
-  DensePoly.beqCoeffs q
-    (DensePoly.scale cert.factorScale (cert.carrier * cert.repeated)) &&
-  DensePoly.beqCoeffs (DensePoly.scale cert.derivScale (DensePoly.derivative q))
-    (cert.repeated * cert.derivPart) &&
+  CoeffList.eq q
+    (CoeffList.scale cert.factorScale
+      (CoeffList.mul (CoeffList.of cert.carrier) (CoeffList.of cert.repeated))) &&
+  CoeffList.eq (CoeffList.scale cert.derivScale (CoeffList.deriv q))
+    (CoeffList.mul (CoeffList.of cert.repeated) (CoeffList.of cert.derivPart)) &&
   cert.replay.check cert.carrier
 
 /-- Proposition-level facts recovered from the Boolean carrier checker. -/
@@ -80,6 +81,9 @@ theorem check_sound {s : Sentence} {cert : CarrierCert}
   simp only [check, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨hdegrees, hqdeg⟩, hr0⟩, hk0⟩, hd0⟩, hfactor⟩,
     hderiv⟩, hreplay⟩ := h
+  have hq : CoeffList.denote (CoeffList.prod (s.polys.map CoeffList.of)) = s.product :=
+    CoeffList.denote_prod s.polys
+  rw [hq] at hqdeg
   have hdegrees' : ∀ p ∈ s.polys, 0 < p.natDegree := by
     simpa only [List.all_eq_true, decide_eq_true_eq] using hdegrees
   refine ⟨hdegrees', hqdeg, ?_, hk0, hd0, ?_, ?_, hreplay⟩
@@ -88,8 +92,10 @@ theorem check_sound {s : Sentence} {cert : CarrierCert}
     intro hzero
     rw [hzero] at hr
     simp at hr
-  · exact DensePoly.eq_of_beqCoeffs hfactor
-  · exact DensePoly.eq_of_beqCoeffs hderiv
+  · exact CoeffList.eq_sound hq (by coeff_list_denote)
+      hfactor
+  · exact CoeffList.eq_sound (by coeff_list_denote; rw [hq])
+      (by coeff_list_denote) hderiv
 
 /-- The carrier replay component recovered from the combined checker. -/
 theorem replay_of_check {s : Sentence} {cert : CarrierCert}

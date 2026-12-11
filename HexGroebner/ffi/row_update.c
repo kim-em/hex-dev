@@ -367,6 +367,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_search_monomial(uint8_t width,
 #endif
 
 #include "trie_lookup.h"
+#include "pair_install.h"
 
 #ifndef HEX_GROEBNER_NO_LEAN
 /* Reserve once, preserving marked-linear ownership on exclusive growth or an

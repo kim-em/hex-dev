@@ -14,15 +14,14 @@ public import HexGroebner.CertificateReduction
 namespace Hex.Groebner
 namespace Certificate
 
-/-- Both ideal containments and a bounded cofactor representation for each
-ordered final S-pair. Pair arrays use the proposed basis indices, including
-diagonal zero pairs. This initial exact checker deliberately checks all pairs.
-This dense witness type is provisional; it is not a stable interchange format.
-Sparse/shared pair witnesses remain required for large computations. -/
+/-- Both ideal containments and an ordered list of S-pair justifications.
+Each justification is a sparse quotient row strictly below the pair LCM or a
+chain-criterion reference to earlier justified pairs; pairs with coprime
+leading monomials and diagonal pairs need no entry. -/
 structure Basis where
   forward : Containment
   backward : Containment
-  pairs : Array (Array (Array Polynomial))
+  pairs : List Pair
   deriving Repr, BEq, Inhabited
 
 /-- Monic, nonzero, reduced and sorted basis shape. Every divisibility test uses
@@ -54,5 +53,27 @@ def checkBasis (context : Context) (generators basis : Array Certificate.Polynom
     Certificate.checkContainment p n basis generators certificate.backward &&
     Certificate.checkShape context.order basis &&
     Certificate.checkPairs p n context.order basis certificate.pairs
+
+/-- `checkBasis` with both shared derivations already replayed. -/
+def checkBasisFrom (context : Context) (generators basis : Array Certificate.Polynomial)
+    (certificate : Certificate.Basis) (forward backward : Array Certificate.Polynomial) : Bool :=
+  let p := context.field.modulus.toNat
+  let n := context.variables
+  Certificate.checkContainmentFrom p n generators basis certificate.forward.roots forward &&
+    Certificate.checkContainmentFrom p n basis generators certificate.backward.roots backward &&
+    Certificate.checkShape context.order basis &&
+    Certificate.checkPairs p n context.order basis certificate.pairs
+
+/-- Native replay evaluates each shared derivation once and reuses its values. -/
+theorem checkBasis_eq_from {context : Context} {generators basis : Array Certificate.Polynomial}
+    {certificate : Certificate.Basis} {forward backward : Array Certificate.Polynomial}
+    (hf : Certificate.replay context.field.modulus.toNat context.variables generators
+      certificate.forward.nodes #[] = some forward)
+    (hb : Certificate.replay context.field.modulus.toNat context.variables basis
+      certificate.backward.nodes #[] = some backward) :
+    checkBasis context generators basis certificate =
+      checkBasisFrom context generators basis certificate forward backward := by
+  simp only [checkBasis, checkBasisFrom, Certificate.checkContainment_eq_from hf,
+    Certificate.checkContainment_eq_from hb]
 
 end Hex.Groebner

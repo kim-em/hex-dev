@@ -177,6 +177,15 @@ mathematically derivable in greater generality from Dickson's lemma, but
 keeping it in the class makes termination available to algorithms
 without reproving it at each use.
 
+Block (product) orders are built from the same laws. `IsMonomialPreorder`
+keeps transitivity, multiplication compatibility, minimality of the constant
+monomial and well-foundedness but not antisymmetry; `Mono.onBlock start size
+cmp` compares the restriction to one variable block by a lawful order and is
+such a preorder, and `compareLex` of a monomial preorder with a monomial order
+is a monomial order. Consecutive blocks therefore compose into lawful
+elimination orders, and `Mono.FreeOf.of_block_le` records the
+elimination property of a leading block.
+
 ## The monomial API
 
 `Mono n` is not just a key type: Gröbner work, factorization, and the
@@ -423,6 +432,14 @@ a `@[csimp]` pair, as `Hex.Array.ofFn'` does. Multiplication is the
 likely candidate: the scratch-accumulator version below is the one to
 compile, and a simpler fold may be the one to reduce.
 
+`leadingTerm` is such a pair. Std's maximum-key query on the term map is
+defined by well-founded recursion on the tree, which the kernel does not
+unfold, so `leadingTerm` is the last entry of the increasing term list and
+`leadingTerm_eq_leadingTermTree` swaps in the maximum-key query
+(`leadingTermTree`) for compiled code. Certificate checkers that normalize
+by the leading coefficient, such as `polyNormalize` in hex-mv-gcd, therefore
+replay by `decide +kernel` without rewriting.
+
 ## Algorithms and complexity
 
 Complexity is in terms of the term counts `s = p.termCount` and
@@ -440,7 +457,7 @@ constant number of comparisons.
 | `add` | fold `alter` of the smaller into the larger | `O(n · t log (s+t))` |
 | `neg` | map over values | `O(s)` |
 | `mul` | Gustavson-style: for each term of `p`, translate every term of `q` and accumulate into one output map | `O(n · s · t · log (s·t))` |
-| `leadingTerm` | max entry in `cmp` order | `O(log s)` |
+| `leadingTerm` | max entry in `cmp` order (compiled); last term-list entry (kernel) | `O(log s)` compiled, `O(s)` kernel |
 | `reorder` | rebuild under the new comparator | `O(n · s log s)` |
 | `rename` | rebuild, combining collisions | `O(n · s log s)` |
 | `eval` | Horner over the recursive view, or direct term sum with repeated-squaring powers | `O(s · n · log d)` coefficient operations in the direct form |

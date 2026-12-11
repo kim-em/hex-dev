@@ -14,6 +14,7 @@ public import HexGroebnerTheory.CertificateLeading
 public import HexGroebnerTheory.CertificatePair
 public import HexGroebnerTheory.CertificateReduction
 public import HexGroebnerTheory.CertificateBasis
+public import HexGroebnerTheory.CertificateCriterion
 
 public import HexGroebnerTheory.Division
 public import HexGroebnerTheory.NormalForm
@@ -23,6 +24,8 @@ public import HexGroebnerTheory.Basis
 public import HexGroebnerTheory.Termination
 public import HexGroebnerTheory.Coverage
 public import HexGroebnerTheory.Reference
+public import HexGroebnerTheory.LasVegas
+public import HexGroebnerTheory.Reuse
 
 /-! The mathematical bridge and independent membership checker use only Lean's
 standard foundational axioms. No native success bit is a proof assumption. -/
@@ -67,6 +70,9 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 /-- info: 'HexGroebnerTheory.Certificate.checkReduction_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.checkReduction_sound
 
+/-- info: 'HexGroebnerTheory.Certificate.checkPairs_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Certificate.checkPairs_sound
+
 /-- info: 'HexGroebnerTheory.checkBasis_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.checkBasis_sound
 
@@ -110,3 +116,11 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.f4_spec
 /-- info: 'HexGroebnerTheory.f4_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.f4_eq
+/-- info: 'HexGroebnerTheory.LasVegas.basisWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.LasVegas.basisWith_sound
+/-- info: 'HexGroebnerTheory.LasVegas.resumeWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.LasVegas.resumeWith_sound
+/-- info: 'HexGroebnerTheory.Trace.basisWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Trace.basisWith_sound
+/-- info: 'HexGroebnerTheory.Trace.resumeWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Trace.resumeWith_sound

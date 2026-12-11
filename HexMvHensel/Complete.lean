@@ -7,6 +7,9 @@ Authors: Kim Morrison
 module
 
 public import HexMvHensel.Lift
+public import HexMvHensel.Unique
+public import HexMvHensel.Fiber
+public import HexMvHensel.Reduced
 public import HexMvGcd.Gcd
 public import HexPolyZ.Mignotte
 
@@ -47,15 +50,15 @@ theorem coprimeRat_of_witness {inp : Input n cmp cmp'}
     (hjk : j ≠ k) :
     ∃ u v : DensePoly Rat,
       u * ZPoly.toRatPoly (inp.images.getD j 0) +
-        v * ZPoly.toRatPoly (inp.images.getD k 0) = 1 := by
-  sorry
+        v * ZPoly.toRatPoly (inp.images.getD k 0) = 1 :=
+  images_coprime h j k hj hk hjk
 
 /-- At most one exact factor tuple is compatible with a valid lift input. -/
 theorem lift_unique {inp : Input n cmp cmp'}
     {fs gs : List (MvPoly (n + 1) Int cmp)}
     (h : valid inp = true) (h1 : IsLiftOf inp fs)
-    (h2 : IsLiftOf inp gs) : fs = gs := by
-  sorry
+    (h2 : IsLiftOf inp gs) : fs = gs :=
+  lifts_eq h h1 h2
 
 /-! # Executable shifted coefficient bound -/
 
@@ -277,16 +280,7 @@ def coeffBound (inp : Input n cmp cmp') : Nat :=
   let degree := kroneckerDegreeWith inp.setup.main weights shifted
   Nat.binom degree (degree / 2) * ZPoly.ceilSqrt (mvCoeffNormSq shifted)
 
-/-! # Conditional completeness -/
-
-/-- Above twice a valid coefficient bound, every compatible factorization is
-found by the concrete lift. -/
-theorem lift_complete {inp : Input n cmp cmp'} {bound : Nat}
-    (h : valid inp = true) (hB : BoundsFactors inp bound)
-    (hq : 2 * bound < inp.setup.modulus)
-    (hex : ∃ fs, IsLiftOf inp fs) :
-    ∃ cert, lift inp = .ok cert := by
-  sorry
+/-! # Lifting without a compatible factorization -/
 
 /-- If no compatible factorization exists, progress forces the lift to end in
 a reconstruction failure. -/
@@ -298,18 +292,6 @@ theorem lift_none {inp : Input n cmp cmp'}
     exact False.elim (hno ⟨cert.factors,
       check_sound (lift_checks hcert)⟩)
   · exact hfailure
-
-/-- Past the coefficient bound, reconstruction failure proves that the point
-admits no compatible factorization. -/
-theorem no_lift_of_reconstruct {inp : Input n cmp cmp'} {bound modulus : Nat}
-    (h : valid inp = true) (hB : BoundsFactors inp bound)
-    (hq : 2 * bound < inp.setup.modulus)
-    (hfail : lift inp = .error (.reconstruct modulus)) :
-    ¬ ∃ fs, IsLiftOf inp fs := by
-  intro hex
-  rcases lift_complete h hB hq hex with ⟨cert, hcert⟩
-  rw [hcert] at hfail
-  cases hfail
 
 /-! # Mathlib-free irreducibility predicate -/
 
@@ -356,37 +338,6 @@ private theorem foldl_add_flatMap {α β : Type} (xs : List α) (ys : List β)
         List.foldl_map, foldl_add_mul_left h ys (g x), List.foldl_cons,
         foldl_add_init _ xs (0 + g x)]
       grind
-
-/-- Evaluation of integer polynomials is multiplicative. -/
-theorem eval_mul {k : Nat} {ord : Mono k → Mono k → Ordering}
-    [IsMonomialOrder ord] (x : Fin k → Int) (p q : MvPoly k Int ord) :
-    MvPoly.eval x (p * q) = MvPoly.eval x p * MvPoly.eval x q := by
-  let pairs := p.termsList.flatMap fun pt => q.termsList.map fun qt => (pt, qt)
-  have hmul : p * q = MvPoly.ofTerms (pairs.map fun t =>
-      (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)) := by
-    change MvPoly.mul p q = _
-    unfold MvPoly.mul MvPoly.ofTerms MvPoly.foldTerms pairs MvPoly.termsList
-    simp only [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map,
-      List.foldl_flatMap]
-  have hof : MvPoly.eval x (MvPoly.ofTerms (cmp := ord) (pairs.map fun t =>
-      (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2))) =
-      (pairs.map fun t => (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)).foldl
-        (fun acc t => acc + id t.2 * Mono.prod x t.1) 0 :=
-    MvPoly.eval₂_ofTerms id x rfl (fun _ _ => rfl) _
-  rw [hmul, hof, MvPoly.eval_eq, MvPoly.eval_eq, List.foldl_map]
-  have hcongr :
-      pairs.foldl (fun acc t =>
-          acc + id (t.1.2 * t.2.2) * Mono.prod x (Mono.mul t.1.1 t.2.1)) 0 =
-        pairs.foldl (fun acc t =>
-          acc + (t.1.2 * Mono.prod x t.1.1) * (t.2.2 * Mono.prod x t.2.1)) 0 := by
-    apply List.foldl_congr
-    intro acc t _
-    rw [Mono.prod_mul]
-    simp only [id]
-    grind
-  rw [hcongr]
-  exact foldl_add_flatMap p.termsList q.termsList
-    (fun pt => pt.2 * Mono.prod x pt.1) (fun qt => qt.2 * Mono.prod x qt.1)
 
 theorem evalHorner_zero {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : Fin k → Int) :
@@ -455,14 +406,6 @@ theorem imageAt_zero (i : Fin (n + 1))
     MvPoly.denseMapCoeffs_zero _ (evalHorner_zero a)]
 
 /-! # Degrees in the main variable -/
-
-theorem degreeOf_eq_natDegree (i : Fin (n + 1))
-    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
-    (p : MvPoly (n + 1) Int cmp) :
-    MvPoly.degreeOf i p = (MvPoly.toUnivariate i cmp' p).natDegree := by
-  have h := degreeOf_ofUnivariate (cmp := cmp) i cmp'
-    (MvPoly.toUnivariate i cmp' p)
-  rwa [MvPoly.ofUnivariate_toUnivariate] at h
 
 theorem toUnivariate_ne_zero (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
@@ -697,7 +640,7 @@ private theorem foldl_mul_init {k : Nat} {ord : Mono k → Mono k → Ordering}
       simp only [List.foldl_cons]
       rw [ih (c * x), ih (1 * x), MvPoly.one_mul, MvPoly.mul_assoc]
 
-private theorem mvProduct_cons {k : Nat} {ord : Mono k → Mono k → Ordering}
+private theorem mvProd_cons {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : MvPoly k Int ord) (xs : List (MvPoly k Int ord)) :
     mvProduct (x :: xs) = x * mvProduct xs := by
   unfold mvProduct
@@ -709,11 +652,11 @@ theorem dvd_mvProduct {k : Nat} {ord : Mono k → Mono k → Ordering}
     ∀ (fs : List (MvPoly k Int ord)) (j : Nat), j < fs.length →
       ∃ r, mvProduct fs = fs.getD j 0 * r
   | [], _, hj => by simp at hj
-  | x :: xs, 0, _ => ⟨mvProduct xs, by rw [mvProduct_cons]; rfl⟩
+  | x :: xs, 0, _ => ⟨mvProduct xs, by rw [mvProd_cons]; rfl⟩
   | x :: xs, j + 1, hj => by
       obtain ⟨r, hr⟩ := dvd_mvProduct xs j (by simpa using hj)
       refine ⟨x * r, ?_⟩
-      rw [mvProduct_cons, hr, List.getD_cons_succ, ← MvPoly.mul_assoc,
+      rw [mvProd_cons, hr, List.getD_cons_succ, ← MvPoly.mul_assoc,
         MvPoly.mul_comm x, MvPoly.mul_assoc]
 
 private theorem imagesPositive_spec : ∀ {Fs : List ZPoly},
@@ -754,7 +697,7 @@ private theorem firstLeadingImage_spec (point : Fin n → Int) :
               (by simpa using hk)
 
 /-- The input facts consumed by irreducibility transfer. -/
-private theorem valid_facts {inp : Input n cmp cmp'} (h : valid inp = true) :
+private theorem valid_degree_lc {inp : Input n cmp cmp'} (h : valid inp = true) :
     (∀ j, j < inp.images.length → 0 < (inp.images.getD j 0).natDegree) ∧
     (∀ j, j < inp.images.length →
       MvPoly.eval inp.setup.point (inp.leading.getD j 0) =
@@ -790,7 +733,7 @@ theorem irreducible_of_image_irreducible
     ∀ j, j < cert.factors.length →
       Irred (cert.factors.getD j 0) := by
   obtain ⟨hlen, hprod, himage, hlead⟩ := check_sound h
-  obtain ⟨hpos, hlc⟩ := valid_facts hv
+  obtain ⟨hpos, hlc⟩ := valid_degree_lc hv
   intro j hj
   have hj' : j < inp.images.length := hlen ▸ hj
   obtain ⟨r, hr⟩ := dvd_mvProduct cert.factors j hj
@@ -806,5 +749,185 @@ theorem irreducible_of_image_irreducible
   apply DensePoly.leadingCoeff_ne_zero_of_pos_size (inp.images.getD j 0)
     (by rw [DensePoly.natDegree_eq_size_sub_one] at hFpos; omega)
   exact hzero
+
+
+/-! # Conditional completeness -/
+
+/-- Integers congruent modulo `q` whose doubles lie in `(-q, q]` and `(-q, q)`
+coincide. -/
+theorem eq_of_dvd_sym {q : Nat} {a b : Int} (hdvd : (q : Int) ∣ a - b)
+    (ha : -(q : Int) < 2 * a ∧ 2 * a ≤ (q : Int))
+    (hb : -(q : Int) < 2 * b ∧ 2 * b < (q : Int)) : a = b := by
+  obtain ⟨c, hc⟩ := hdvd
+  rcases Int.lt_trichotomy c 0 with hc0 | hc0 | hc0
+  · have : (q : Int) * c ≤ (q : Int) * (-1) :=
+      Int.mul_le_mul_of_nonneg_left (by omega) (by omega)
+    omega
+  · subst hc0
+    rw [Int.mul_zero] at hc
+    omega
+  · have : (q : Int) * 1 ≤ (q : Int) * c :=
+      Int.mul_le_mul_of_nonneg_left (by omega) (by omega)
+    omega
+
+/-- Above twice the coefficient bound, the computed shifted factors are the
+shifted exact factors. -/
+theorem shifted_eq {inp : Input n cmp cmp'} {bound : Nat}
+    {fs shifted : List (MvPoly (n + 1) Int cmp)}
+    (h : valid inp = true) (hB : BoundsFactors inp bound)
+    (hq : 2 * bound < inp.setup.modulus) (hfs : IsLiftOf inp fs)
+    (hstage : IsStage inp n shifted)
+    (hred : Reduced inp.setup.modulus inp.setup.main
+      (fun j => MvPoly.degreeOf (remainingVar inp.setup.main j)
+        (shift inp.setup.main inp.setup.point inp.target)) inp.images shifted) :
+    shifted = fs.map (shift inp.setup.main inp.setup.point) := by
+  have hv := valid_spec h
+  have huni := uniValid_of hv
+  have hpos := positive_spec inp.images hv.positive
+  have hlead := leadImage_spec inp.setup.point 0 inp.images inp.leading hv.leadImage
+  have hlift := hfs
+  obtain ⟨hflen, hfprod, hfimg, hflc⟩ := hfs
+  obtain ⟨hslen, hsimg, hslc, hsdeg, -, hsbox⟩ := hstage
+  have hpv : ∀ p : MvPoly n Int cmp', prefixVars n p = p := fun p =>
+    Frame.restrictBy_eq_self (fun _ _ => decide_eq_true (fun j hj => absurd j.isLt (by omega)))
+  have hpn : prefixNonMain inp.setup.main n (shift inp.setup.main inp.setup.point inp.target) =
+      shift inp.setup.main inp.setup.point inp.target :=
+    Frame.restrictBy_eq_self (fun _ _ => decide_eq_true (fun j hj => absurd j.isLt (by omega)))
+  have hglen : (fs.map (shift inp.setup.main inp.setup.point)).length = inp.images.length := by
+    rw [List.length_map, hflen]
+  have hgget : ∀ j, j < inp.images.length →
+      (fs.map (shift inp.setup.main inp.setup.point)).getD j 0 =
+        shift inp.setup.main inp.setup.point (fs.getD j 0) :=
+    fun j hj => getD_map_of_lt _ _ _ (by rw [hflen]; exact hj)
+  have hgimg : ∀ j, j < inp.images.length →
+      imageAt inp.setup.main cmp' (fun _ => 0)
+        ((fs.map (shift inp.setup.main inp.setup.point)).getD j 0) = inp.images.getD j 0 := by
+    intro j hj
+    rw [hgget j hj, imageAt_shift, hfimg j hj]
+  have hfdeg : ∀ j, j < inp.images.length →
+      MvPoly.degreeOf inp.setup.main (fs.getD j 0) = (inp.images.getD j 0).natDegree := by
+    intro j hj
+    rw [degreeOf_eq_of_image (hfimg j hj) (by rw [hflc j hj]; exact hlead j hj)
+      (by have := (hpos j hj).2; omega), DensePoly.natDegree_eq_size_sub_one]
+  have hglc : ∀ j, j < inp.images.length →
+      lcIn inp.setup.main cmp' ((fs.map (shift inp.setup.main inp.setup.point)).getD j 0) =
+        lcIn inp.setup.main cmp' (shifted.getD j 0) := by
+    intro j hj
+    rw [hgget j hj, lcIn_shift, hflc j hj, hslc j hj, hpv,
+      getD_map_of_lt _ _ _ (by rw [← hv.leadLen]; exact hj)]
+  have htop : ∀ j, j < inp.images.length → ∀ u,
+      (inp.images.getD j 0).natDegree ≤ Mono.degreeOf inp.setup.main u →
+        MvPoly.coeff u (shifted.getD j 0) =
+          MvPoly.coeff u ((fs.map (shift inp.setup.main inp.setup.point)).getD j 0) := by
+    intro j hj u hu
+    exact coeff_eq_of_top (hsdeg j hj) (by rw [hgget j hj, degreeOf_shift, hfdeg j hj])
+      (hglc j hj).symm u hu
+  have hprod : BoxCongr inp.setup.main
+      (fun j => MvPoly.degreeOf (remainingVar inp.setup.main j)
+        (shift inp.setup.main inp.setup.point inp.target)) inp.setup.modulus
+      (mvProduct shifted) (mvProduct (fs.map (shift inp.setup.main inp.setup.point))) := by
+    rw [mvProduct_map_shift, hfprod]
+    rw [hpn] at hsbox
+    exact hsbox
+  have hcongr := boxCongr_of_lifts huni hslen hglen hsimg hgimg htop hprod
+  have hT : inp.target ≠ 0 := by
+    intro h0
+    apply hv.mainDeg
+    rw [h0, MvPoly.degreeOf_zero]
+  have hgbox : ∀ j, j < inp.images.length → ∀ u,
+      MvPoly.coeff u ((fs.map (shift inp.setup.main inp.setup.point)).getD j 0) ≠ 0 →
+        ∀ z, Mono.degreeOf (remainingVar inp.setup.main z) u ≤
+          MvPoly.degreeOf (remainingVar inp.setup.main z)
+            (shift inp.setup.main inp.setup.point inp.target) := by
+    intro j hj u hu z
+    have h1 := Frame.le_degreeOf (remainingVar inp.setup.main z) hu
+    rw [hgget j hj, degreeOf_shift] at h1
+    rw [degreeOf_shift]
+    obtain ⟨r, hr⟩ := dvd_mvProduct fs j (by rw [hflen]; exact hj)
+    rw [hfprod] at hr
+    have hf0 : fs.getD j 0 ≠ 0 := by
+      intro h0
+      apply hT
+      rw [hr, h0, MvPoly.zero_mul]
+    have hr0 : r ≠ 0 := by
+      intro h0
+      apply hT
+      rw [hr, h0, MvPoly.mul_zero]
+    rw [hr, degreeOf_mul _ hf0 hr0]
+    omega
+  apply list_ext_getD (by rw [hslen, hglen])
+  intro j hj
+  rw [hslen] at hj
+  apply MvPoly.ext
+  intro u
+  by_cases hrem : MvPoly.removeVar inp.setup.main u = Mono.zero
+  · have hu : u = MvPoly.insertVar inp.setup.main (Mono.degreeOf inp.setup.main u) Mono.zero := by
+      rw [← hrem, MvPoly.insertVar_removeVar]
+    rw [hu, ← Frame.imageAt0_coeff (cmp' := cmp'), ← Frame.imageAt0_coeff (cmp' := cmp'),
+      hsimg j hj, hgimg j hj]
+  by_cases hhi : (inp.images.getD j 0).natDegree ≤ Mono.degreeOf inp.setup.main u
+  · exact htop j hj u hhi
+  have hres := hred j hj u hrem (by omega)
+  by_cases hbox : ∀ z, Mono.degreeOf (remainingVar inp.setup.main z) u ≤
+      MvPoly.degreeOf (remainingVar inp.setup.main z)
+        (shift inp.setup.main inp.setup.point inp.target)
+  · have hdvd := Int.dvd_of_emod_eq_zero (hcongr j hj u hbox)
+    have hbnd := hB fs hlift (fs.getD j 0) (getD_mem (by rw [hflen]; exact hj)) u
+    rw [← hgget j hj] at hbnd
+    apply eq_of_dvd_sym hdvd
+    · rcases hres with h0 | ⟨_, _, h1, h2⟩
+      · rw [h0]
+        omega
+      · exact ⟨h1, h2⟩
+    · omega
+  · have hg0 : MvPoly.coeff u ((fs.map (shift inp.setup.main inp.setup.point)).getD j 0) = 0 :=
+      Classical.byContradiction fun hne => hbox (hgbox j hj u hne)
+    have hs0 : MvPoly.coeff u (shifted.getD j 0) = 0 := by
+      rcases hres with h0 | ⟨hb, _⟩
+      · exact h0
+      · exact absurd hb hbox
+    rw [hs0, hg0]
+
+/-- Above twice a valid coefficient bound, every compatible factorization is
+found by the concrete lift. -/
+theorem lift_complete {inp : Input n cmp cmp'} {bound : Nat}
+    (h : valid inp = true) (hB : BoundsFactors inp bound)
+    (hq : 2 * bound < inp.setup.modulus)
+    (hex : ∃ fs, IsLiftOf inp fs) :
+    ∃ cert, lift inp = .ok cert := by
+  obtain ⟨fs, hfs⟩ := hex
+  obtain ⟨shifted, hshift, hstage, hred⟩ := liftShifted_reduced h
+  have heq := shifted_eq h hB hq hfs hstage hred
+  have hrec : reconstruct inp.setup.main inp.setup.point shifted = fs := by
+    rw [heq]
+    unfold reconstruct
+    rw [List.map_map]
+    conv => rhs; rw [← List.map_id fs]
+    apply List.map_congr_left
+    intro f _
+    exact shift_unshift _ _ f
+  have hcheck : check inp { factors := reconstruct inp.setup.main inp.setup.point shifted } =
+      true := by
+    obtain ⟨hlen, hprod, himg, hlc⟩ := hfs
+    simp only [check, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+      hrec]
+    exact ⟨⟨⟨hlen, hprod⟩, fun j hj => himg j hj⟩, fun j hj => hlc j hj⟩
+  cases hfailure : failure? inp with
+  | some failure => simp [valid, hfailure] at h
+  | none =>
+      exact ⟨{ factors := reconstruct inp.setup.main inp.setup.point shifted },
+        by simp [lift, hfailure, hshift, hcheck]⟩
+
+/-- Past the coefficient bound, reconstruction failure proves that the point
+admits no compatible factorization. -/
+theorem no_lift_of_reconstruct {inp : Input n cmp cmp'} {bound modulus : Nat}
+    (h : valid inp = true) (hB : BoundsFactors inp bound)
+    (hq : 2 * bound < inp.setup.modulus)
+    (hfail : lift inp = .error (.reconstruct modulus)) :
+    ¬ ∃ fs, IsLiftOf inp fs := by
+  intro hex
+  rcases lift_complete h hB hq hex with ⟨cert, hcert⟩
+  rw [hcert] at hfail
+  cases hfail
 
 end Hex.MvHensel

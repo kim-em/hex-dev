@@ -310,8 +310,12 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
 The checker validates polynomial identities, signs and nonzero leading
 coefficients at the selected generator. It does not need irreducibility of the
 common defining polynomial: a native field instance is used only to produce
-the candidate. The fixed-field API (`Coefficients.prepare`, `Replay.check`,
-`Replay.check_sound`) and the packet interfaces (`CellReplay`,
+the candidate. `Coefficients.prepare` returns the authenticated coordinates;
+their `build` produces a frozen certificate for either verdict, and `check`
+revalidates the source and divisor guards before replaying it, so a false
+certificate stays a diagnostic. The legacy fixed-field API
+(`Coefficients.prepareField`, `Replay.check`, `Replay.check_sound`), which
+still requires common-polynomial irreducibility, and the packet interfaces (`CellReplay`,
 `CompleteReplay`, `SectionReplay`, `PointReplay`) expose the same checks to
 callers that build certificates themselves.
 
@@ -330,7 +334,11 @@ example in the manual.
 For algebraic coefficients the procedure is complete: exact arithmetic, signs
 and root isolation over a real number field decide every sentence of the
 fragment. The required theorems are that production terminates on valid
-algebraic input and that its certificates are accepted. The tactic also
+algebraic input and that its certificates are accepted.
+`Replay.buildCellsTotal_spec` proves this for prepared exact-field input:
+`FieldCells.produce` yields a certificate that `Replay.checkCells` accepts with
+the correct verdict. Complete source construction is not yet covered by a
+theorem ([#10358](https://github.com/kim-em/hex-dev/issues/10358)). The tactic also
 applies the limits above, so it may fail with a resource diagnostic on a true
 sentence.
 
@@ -369,13 +377,26 @@ example : ∃ x : ℝ, x = Real.exp 1 ∧ 2 < x ∧ x < 3 := by rcf
 
 These goals need only signs of closed expressions. The existential takes its
 witness from the conjunct `x = Real.exp 1`. A goal whose cells depend on the
-constant, such as `∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2`, needs the cell
-construction of the algebraic path with enclosure-derived coefficient signs:
-isolate the roots of the specialized carrier, record all atom signs, and
-replay the frozen evidence. The caller supplies no witness, convergence law or
-transcendence hypothesis. This cell path is tracked in
-[#10358](https://github.com/kim-em/hex-dev/issues/10358) (PR
-[#11042](https://github.com/kim-em/hex-dev/pull/11042)).
+constant uses the cell construction of the algebraic path with
+enclosure-derived coefficient signs: the carrier is the specialized atom
+polynomials over the coefficient expressions, repeated roots are removed by
+checked root-preserving identities, and every atom sign at every root and
+sector sample is recorded and replayed from frozen evidence. The caller
+supplies no witness, convergence law or transcendence hypothesis.
+
+```lean
+example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+example : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by rcf
+example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
+```
+
+These need raised `maxHeartbeats` and `maxRecDepth`
+(`conformance/HexRCF/PolynomialTactic.lean`). The method is chosen from the
+syntax before any search: an explicit equality witness, or a quadratic
+existential whose equations hold definitionally at its designated registered
+witness, keeps direct containment; a nontrivial nonlinear equation, or an atom
+of degree above two without such a witness, uses cells. Neither method retries
+the other after a false verdict, replay failure or exhausted isolation depth.
 
 With finite enclosures the procedure is incomplete: it cannot decide a
 relation that needs an exact identity between constants. A complete mode would
@@ -471,14 +492,23 @@ and option defaults follow them. The comparisons are in
 `reports/hexrcf-finite-default.md`, `reports/hexrcf-window-proofs.md`,
 `reports/hexrcf-precision-proofs.md` and `reports/hexrcf-irreducibility-cost.md`.
 
-The base replay is the first target for the candidate kernel encodings listed
-in [hex-coverings](../../SPEC/Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
-It checks with `decide` (`mkDecideProof` in `HexRCF/Tactic.lean`)
-over `Array ZPoly`, `&&` and `DensePoly.beqCoeffs` with match-compiled
-recursion (`HexRCF/SturmCheck.lean`). Candidates such as assigning
-`Lean.reflBoolTrue`, fuelled `Nat.rec` folds over raw `Nat`/`Int` operations
-and packed literals are compared against it on the tactic examples above, with
-paired arms.
+The base replay's kernel encoding was chosen by paired measurement of the
+candidates listed in [hex-coverings](../../SPEC/Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark)
+(`scripts/bench/rcf_kernel_replay.py`; `reports/hexrcf-kernel-replay.md`).
+Endpoint signs and Sturm sign variations (`signAt`, `varAt` in
+`HexRCF/SignAtCheck.lean`) are `List.rec`/`Int.rec`/`Nat.rec` folds over raw
+`Int` and `Nat` operations, using homogenized integer Horner at `n/2^k`.
+Polynomial identities are computed and compared on raw coefficient lists
+(`HexRCF/CoeffListCheck.lean`) instead of as `DensePoly` expressions. Both have
+match-compiled `@[csimp]` twins for compiled code and soundness lemmas
+(`signAt_eq`, `varAt_eq`, `CoeffList.eq_sound`). The proof of
+`check … = true` is `Lean.reflBoolTrue`. Against the previous `decide` proof
+over `Dyadic` evaluation and `DensePoly.beqCoeffs`, kernel time is 0.25–0.44
+times on the tactic examples, 0.18–0.25 times at degree ten and 0.04
+times for `x^32 = 2`; `reflBoolTrue` alone gives 0.92–1.07 and alternative
+literal forms of the certificate change it by at most a few percent. After
+this change `proveGoal` elaboration takes longer than the kernel check on every
+measured goal.
 
 ## Relation to other libraries
 
