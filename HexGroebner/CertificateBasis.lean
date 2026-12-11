@@ -14,15 +14,14 @@ public import HexGroebner.CertificateReduction
 namespace Hex.Groebner
 namespace Certificate
 
-/-- Both ideal containments and a bounded cofactor representation for each
-ordered final S-pair. Pair arrays use the proposed basis indices, including
-diagonal zero pairs. This initial exact checker deliberately checks all pairs.
-This dense witness type is provisional; it is not a stable interchange format.
-Sparse/shared pair witnesses remain required for large computations. -/
+/-- Both ideal containments and an ordered list of S-pair justifications.
+Each justification is a sparse quotient row strictly below the pair LCM or a
+chain-criterion reference to earlier justified pairs; pairs with coprime
+leading monomials and diagonal pairs need no entry. -/
 structure Basis where
   forward : Containment
   backward : Containment
-  pairs : Array (Array (Array Polynomial))
+  pairs : List Pair
   deriving Repr, BEq, Inhabited
 
 /-- Monic, nonzero, reduced and sorted basis shape. Every divisibility test uses

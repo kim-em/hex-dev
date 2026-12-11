@@ -55,21 +55,21 @@ private def node (budget : Budget) (nodes : Array Certificate.Node) (value : Cer
   checkAddress (64+(nodes.size+1)*16)
   return nodes.push value
 
-/-- Separate certificate generation from a traced F4 candidate. Quotients and
-S-pair witnesses remain untrusted until complete independent basis replay. -/
-def assemble (context : Context) (budget : Budget) (candidate : Candidate) :
-    Certificate.Work Certificate.Basis := do
+/-- Express each target as a combination of `basis` by exact division, sharing
+one generator node per basis member. Every remainder must be zero. -/
+def containment (context : Context) (budget : Budget) (basis targets : Array Certificate.Polynomial) :
+    Certificate.Work Certificate.Containment := do
   let mut nodes : Array Certificate.Node := #[]
-  checkAddress (64+candidate.polynomials.size*16)
-  reserveBytes budget (64+candidate.polynomials.size*8)
-  let mut sources := Array.replicate candidate.polynomials.size 0
-  if !candidate.generators.isEmpty then nodes ← node budget nodes .zero
+  checkAddress (64+basis.size*16)
+  reserveBytes budget (64+basis.size*8)
+  let mut sources := Array.replicate basis.size 0
+  if !targets.isEmpty then nodes ← node budget nodes .zero
   let zeroRoot := nodes.size-1
-  checkAddress (64+candidate.generators.size*16)
-  reserveBytes budget (64+candidate.generators.size*8)
-  let mut roots := Array.emptyWithCapacity candidate.generators.size
-  for target in candidate.generators do
-    let cofactors ← divide context budget candidate.polynomials target
+  checkAddress (64+targets.size*16)
+  reserveBytes budget (64+targets.size*8)
+  let mut roots := Array.emptyWithCapacity targets.size
+  for target in targets do
+    let cofactors ← divide context budget basis target
     let mut root := zeroRoot
     for i in [:cofactors.size] do
       spend budget 1
@@ -86,33 +86,82 @@ def assemble (context : Context) (budget : Budget) (candidate : Candidate) :
     roots := roots.push root
   spend budget nodes.size
   reserveBytes budget (nodes.size*24)
-  let backward : Containment := ⟨nodes.toList,roots⟩
-  checkAddress (64+candidate.polynomials.size*16)
-  reserveBytes budget (64+candidate.polynomials.size*16)
-  let mut heads : Array (Option (List Nat × Nat)) := Array.emptyWithCapacity candidate.polynomials.size
-  for polynomial in candidate.polynomials do
+  return ⟨nodes.toList,roots⟩
+
+/-- S-pair justifications for a proposed reduced basis. Pairs are visited in
+increasing LCM order. Coprime pairs need no entry; a pair is justified by the
+chain criterion when some middle element's leading monomial divides its LCM
+and both of its pairs are already justified; otherwise division of its
+S-polynomial gives a sparse quotient row. Entries remain untrusted. -/
+def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certificate.Polynomial) :
+    Certificate.Work (List Certificate.Pair) := do
+  let s := basis.size
+  let width := (context.variables+1)*(budget.exponentBits/64+3)
+  checkAddress (64+s*16)
+  reserveBytes budget (64+s*8)
+  let mut heads : Array (Option (List Nat × Nat)) := Array.emptyWithCapacity s
+  for polynomial in basis do
     heads := heads.push (← Arithmetic.leading context budget polynomial)
-  let mut pairs : Array (Array (Array Certificate.Polynomial)) := #[]
-  checkAddress (64+candidate.polynomials.size*16)
-  reserveBytes budget (64+candidate.polynomials.size*8)
-  for i in [:candidate.polynomials.size] do
-    reserveBytes budget (64+candidate.polynomials.size*8)
-    let mut row := Array.emptyWithCapacity candidate.polynomials.size
-    for j in [:candidate.polynomials.size] do
-      spend budget 1
-      let usage ← get
-      if usage.pairs ≥ budget.pairs then throw (.exhausted .pairs)
-      modify fun s => { s with pairs := s.pairs+1 }
+  let mut exps : Array (List Nat) := Array.emptyWithCapacity s
+  for head in heads do
+    let some head := head | throw .rejected
+    exps := exps.push head.1
+  -- Candidate pairs with non-coprime leading monomials, and their LCMs.
+  checkAddress (64+s*s*8)
+  reserveBytes budget (64+s*s*8)
+  spend budget (s*s*width)
+  let mut candidates : Array (List Nat × Nat × Nat) := #[]
+  for i in [:s] do
+    for j in [i+1:s] do
+      if !Certificate.coprime exps[i]! exps[j]! then
+        reserveBytes budget (context.variables*16+32)
+        let some l := Certificate.lcm exps[i]! exps[j]! | throw .rejected
+        candidates := candidates.push (l,i,j)
+  let count := candidates.size
+  -- Merge sort is `O(c log c)` comparisons even when many LCMs are equal.
+  spend budget ((count+1)*(count.log2+1)*width)
+  reserveBytes budget (count*48+64)
+  let sorted := candidates.toList.mergeSort fun a b => Certificate.compare context.order a.1 b.1 != .gt
+  checkAddress (64+s*s*8)
+  reserveBytes budget (s*s*8+64)
+  let mut table := Array.replicate (s*s) false
+  let mut pairs : Array Certificate.Pair := Array.emptyWithCapacity count
+  for (l,i,j) in sorted do
+    spend budget 1
+    let usage ← get
+    if usage.pairs ≥ budget.pairs then throw (.exhausted .pairs)
+    modify fun st => { st with pairs := st.pairs+1 }
+    let known (a b : Nat) : Bool :=
+      a == b || table[a*s+b]! || Certificate.coprime exps[a]! exps[b]!
+    spend budget (s*width)
+    let middle := (List.range s).find? fun k =>
+      k != i && k != j && Certificate.divides exps[k]! l && known i k && known k j
+    match middle with
+    | some k => pairs := pairs.push (.chain i j k)
+    | none =>
       let target ← match heads[i]!,heads[j]! with
         | some a,some b => do
-          spend budget ((context.variables+1)*(budget.exponentBits/64+3))
+          spend budget width
           reserve budget context.variables 2
-          let left ← Arithmetic.multiply context budget (difference b.1 a.1,b.2) candidate.polynomials[i]!
-          let right ← Arithmetic.multiply context budget (difference a.1 b.1,a.2) candidate.polynomials[j]!
+          let left ← Arithmetic.multiply context budget (difference b.1 a.1,b.2) basis[i]!
+          let right ← Arithmetic.multiply context budget (difference a.1 b.1,a.2) basis[j]!
           Arithmetic.subtract context budget left right
         | _,_ => throw .rejected
-      row := row.push (← divide context budget candidate.polynomials target)
-    pairs := pairs.push row
+      let quotients ← divide context budget basis target
+      let mut sparse : List (Nat × Certificate.Polynomial) := []
+      for k' in [:quotients.size] do
+        let k := quotients.size-1-k'
+        if !quotients[k]!.isEmpty then sparse := (k,quotients[k]!) :: sparse
+      pairs := pairs.push (.reduce i j sparse)
+    table := (table.set! (i*s+j) true).set! (j*s+i) true
+  return pairs.toList
+
+/-- Separate certificate generation from a traced F4 candidate. Quotients and
+S-pair witnesses remain untrusted until complete independent basis replay. -/
+def assemble (context : Context) (budget : Budget) (candidate : Candidate) :
+    Certificate.Work Certificate.Basis := do
+  let backward ← containment context budget candidate.polynomials candidate.generators
+  let pairs ← pairWitnesses context budget candidate.polynomials
   return ⟨candidate.forward,backward,pairs⟩
 
 /-- Atomic certificate generation/replay continuation, retaining the separately

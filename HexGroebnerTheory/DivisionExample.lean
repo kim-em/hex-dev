@@ -23,7 +23,7 @@ def target : Certificate.Polynomial := [([2], 1)]
 def basis : Certificate.Basis := {
   forward := ⟨[.generator 0], #[0]⟩
   backward := ⟨[.generator 0], #[0]⟩
-  pairs := #[#[#[[]]]] }
+  pairs := [] }
 
 def division : Certificate.Division := ⟨#[[([0], 1)]], [([1], 1)]⟩
 def witness : Certificate.Nonmember := ⟨generators, basis, division⟩

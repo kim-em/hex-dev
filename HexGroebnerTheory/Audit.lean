@@ -14,6 +14,7 @@ public import HexGroebnerTheory.CertificateLeading
 public import HexGroebnerTheory.CertificatePair
 public import HexGroebnerTheory.CertificateReduction
 public import HexGroebnerTheory.CertificateBasis
+public import HexGroebnerTheory.CertificateCriterion
 
 public import HexGroebnerTheory.Division
 public import HexGroebnerTheory.NormalForm
@@ -66,6 +67,9 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 
 /-- info: 'HexGroebnerTheory.Certificate.checkReduction_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.checkReduction_sound
+
+/-- info: 'HexGroebnerTheory.Certificate.checkPairs_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Certificate.checkPairs_sound
 
 /-- info: 'HexGroebnerTheory.checkBasis_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.checkBasis_sound
