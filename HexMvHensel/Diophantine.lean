@@ -319,7 +319,7 @@ theorem coeff_sliceVar (j : Fin (n + 1)) (e : Nat)
       exact degreeOf_setDeg j 0 t.1
 
 /-- Exponents of a monomial product add. -/
-@[simp] theorem degreeOf_mul (w : Fin (n + 1)) (a b : Mono (n + 1)) :
+@[simp] theorem degreeOf_monoMul (w : Fin (n + 1)) (a b : Mono (n + 1)) :
     Mono.degreeOf w (Mono.mul a b) = Mono.degreeOf w a + Mono.degreeOf w b :=
   Mono.getElem_mul a b w
 
@@ -344,7 +344,7 @@ theorem coeff_mul_X (p : MvPoly (n + 1) Int cmp) (v : Fin (n + 1))
     apply mono_ext
     intro w
     have hw := congrArg (Mono.degreeOf w) hmul
-    simp only [degreeOf_mul, degreeOf_unit] at hw
+    simp only [degreeOf_monoMul, degreeOf_unit] at hw
     by_cases hwv : w = v
     · subst w
       simp only [ite_true] at hw
@@ -361,7 +361,7 @@ theorem coeff_mul_X (p : MvPoly (n + 1) Int cmp) (v : Fin (n + 1))
       apply (Mono.splits_mem_iff ..).mpr
       apply mono_ext
       intro w
-      simp only [degreeOf_mul, degreeOf_unit]
+      simp only [degreeOf_monoMul, degreeOf_unit]
       by_cases hwv : w = v
       · subst w
         simp only [ite_true, degreeOf_setDeg]
@@ -393,7 +393,7 @@ theorem coeff_mul_X (p : MvPoly (n + 1) Int cmp) (v : Fin (n + 1))
       have hmul := (Mono.splits_mem_iff u ab.1 ab.2).mp hab
       have hw := congrArg (Mono.degreeOf v) hmul
       rw [h2] at hw
-      simp only [degreeOf_mul, degreeOf_unit, ite_true] at hw
+      simp only [degreeOf_monoMul, degreeOf_unit, ite_true] at hw
       omega
     rw [ite_eq_right h2, Int.mul_zero]
 
@@ -587,7 +587,7 @@ theorem DegLe.mul {v : Fin (n + 1)} {A B : Nat} {p q : MvPoly (n + 1) Int cmp}
   have hm : u ∈ (p * q).monomials := (MvPoly.mem_monomials_iff _ _).mpr hu
   obtain ⟨a, ha, b, hb, hab⟩ := MvPoly.exists_mul_of_mem hm
   subst hab
-  rw [degreeOf_mul]
+  rw [degreeOf_monoMul]
   exact Nat.add_le_add (hp a ((MvPoly.mem_monomials_iff _ _).mp ha))
     (hq b ((MvPoly.mem_monomials_iff _ _).mp hb))
 
@@ -771,7 +771,7 @@ theorem coeff_mul_slice (v : Fin (n + 1)) (a b : MvPoly (n + 1) Int cmp)
   intro ab hab
   have hmul := (Mono.splits_mem_iff u ab.1 ab.2).mp hab
   have hdeg := congrArg (Mono.degreeOf v) hmul
-  rw [degreeOf_mul] at hdeg
+  rw [degreeOf_monoMul] at hdeg
   have h2 : Mono.degreeOf v ab.2 = 0 := by omega
   rw [coeff_sliceVar, ite_eq_left h2, setDeg_eq_of_degreeOf h2]
 
