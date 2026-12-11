@@ -66,12 +66,14 @@ def det (m : Array (Array (Poly n))) : Option (Poly n) := Id.run do
 /-- Dense univariate view in coordinate `k`. -/
 def toDense (k : Nat) (p : Poly n) : DensePoly (Poly n) := DensePoly.ofCoeffs (coeffsIn k p)
 
-/-- The determinant of a square coefficient matrix by `det`, with `0` in
-place of a failed exact division (which a correct elimination never
-produces). This is the determinant parameter of `HexResultant`'s
+/-- The determinant of a square coefficient matrix by `det`, falling back to
+`HexResultant`'s Laplace determinant if an exact division fails (which a
+correct elimination never produces). This is the determinant parameter of
 `collinsProjectionWith`. -/
 def detSquare {size : Nat} (M : SubresultantMinor.Square (Poly n) size) : Poly n :=
-  (det ((Array.finRange size).map fun i => (Array.finRange size).map fun c => M i c)).getD 0
+  match det ((Array.finRange size).map fun i => (Array.finRange size).map fun c => M i c) with
+  | some d => d
+  | none => SubresultantMinor.det M
 
 /-- The `j`-th principal subresultant coefficient of the dense views `f` and
 `g` at formal degrees `df` and `dg`: `HexResultant`'s `pscWith` with the

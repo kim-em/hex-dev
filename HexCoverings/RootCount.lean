@@ -120,7 +120,7 @@ structure Fact where
   chain : Chain
   lo : Dyadic
   hi : Dyadic
-  /-- Signs of `lo - b` and `hi - b`. -/
+  /-- Signs of `b - lo` and `hi - b`, both `1`. -/
   loSide : SignWitness
   hiSide : SignWitness
   /-- Signs of every chain polynomial at `lo` and at `hi`. -/
@@ -171,10 +171,6 @@ where
 
 end Chain
 
-/-- Sign variations of a sign list, ignoring zeros. -/
-def variations (signs : List Int) : Nat :=
-  (signs.filter (· != 0)).zip ((signs.filter (· != 0)).drop 1) |>.countP fun (a, b) => a * b < 0
-
 /-- Signs at `-∞` of polynomials with given leading signs. -/
 def signsNegInf (ps : List (BPoly × Int)) : List Int :=
   ps.map fun (p, l) => if (p.size - 1) % 2 == 0 then l else -l
@@ -208,10 +204,10 @@ def Fact.check (s : LiteralSample) (j : Nat) (f : KPoly) (fact : Fact) : Option 
   let lo ← signsAt s ps la ld fact.loSigns
   let hi ← signsAt s ps ha hd fact.hiSigns
   if lo.headD 0 == 0 || hi.headD 0 == 0 then none
-  let vNeg := variations (signsNegInf ps)
-  let vPos := variations (ps.map (·.2))
-  let vLo := variations lo
-  let vHi := variations hi
+  let vNeg := signVar (signsNegInf ps)
+  let vPos := signVar (ps.map (·.2))
+  let vLo := signVar lo
+  let vHi := signVar hi
   if vNeg < vLo || vLo < vHi || vHi < vPos then none
   let inBracket := vLo - vHi
   let isRoot ← if inBracket == 0 then some false

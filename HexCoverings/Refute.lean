@@ -40,7 +40,7 @@ subfamily has no root strictly between its bounds: the counts at the two
 bounding chain points agree. Comparisons between boundaries also read counts
 at chain points.
 
-The soundness theorem, proved in the theory companion, is
+The soundness theorem, to be proved in the theory companion, is
 `checkRefutation n φ cert = true → ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
 -/
 
@@ -173,10 +173,17 @@ def Cell.bounds : Cell → List Nat
 /-- Pad exponent lists to `v` variables. -/
 def pad (v : Nat) (f : KPoly) : KPoly := f.map fun (e, c) => (e ++ List.replicate (v - e.length) 0, c)
 
-/-- `f^e` in the kernel list arithmetic. -/
-def powK (v : Nat) (f : KPoly) : Nat → KPoly
-  | 0 => MvPoly.Kernel.one v
-  | e + 1 => MvPoly.Kernel.mul (powK v f e) f
+/-- `f^e` in the kernel list arithmetic, by repeated squaring. -/
+def powK (v : Nat) (f : KPoly) (e : Nat) : KPoly :=
+  go e.log2 e
+where
+  go : Nat → Nat → KPoly
+    | 0, e => if e == 0 then MvPoly.Kernel.one v else f
+    | fuel + 1, e =>
+      if e == 0 then MvPoly.Kernel.one v else
+      let h := go fuel (e / 2)
+      let h2 := MvPoly.Kernel.mul h h
+      if e % 2 == 1 then MvPoly.Kernel.mul h2 f else h2
 
 /-- Check `c · q = d · ∏ fᵢ^{eᵢ}` in `v` variables. Factor `(j, k, e)` is
 member `k` of the level-`j` cell's family, which must be in its subfamily. -/
@@ -240,7 +247,7 @@ def checkConflict (n : Nat) (φ : Kernel.Body) (path : Path) (v : Nat) (s : Lite
   polys.length == atoms.length &&
   (polys.zip atoms).all (fun (f, a) => match a with
     | none => true
-    | some w => levelLE v f && s.checkSign f w.sign && w.factors.check path n f) &&
+    | some w => levelLE v f && s.checkSign f w.sign && (f.isEmpty || w.factors.check path n f)) &&
   (kleene φ (atoms.map (·.map (·.sign.sign)))).1 == some false
 
 /-- The chain point carrying a bound as an alias. -/
@@ -339,8 +346,14 @@ end
 /-- A refutation certificate: a covering of `x₀` over `ℝ⁰`. -/
 abbrev RefutationCert := Cover
 
-/-- Check a refutation of a kernel formula of arity `n ≥ 1`. -/
+/-- Check a refutation of a kernel formula of arity `n`. A closed formula
+(`n = 0`) is evaluated from its constant atoms and the certificate is
+ignored. -/
 def checkRefutation (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) : Bool :=
-  decide (φ.Valid n) && decide (1 ≤ n) && checkCover n φ (2 * n + 2) [] 0 cert
+  decide (φ.Valid n) &&
+  if n == 0 then
+    (kleene φ ((Kernel.atomPolys φ).map fun f =>
+      some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
+  else checkCover n φ (2 * n + 2) [] 0 cert
 
 end Hex.Coverings.Cert

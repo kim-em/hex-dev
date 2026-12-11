@@ -125,9 +125,11 @@ def chainOf (s : LiteralSample) (F : BPoly) : Option (Chain × List BPoly) := do
   -- Euclid over ℚ(θ): Sᵢ₊₁ = -(Sᵢ₋₁ mod Sᵢ).
   let mut prev := s0
   let mut cur := s1
-  let (z1, d1) := clearK s1
+  -- The derivative of the representative `z₀ = d₀ · S₀` represents `S₀'` at
+  -- the same scale.
+  let z1 := z0.deriv
   let mut zPrev := (z0, d0)
-  let mut zCur := (z1, d1)
+  let mut zCur := (z1, d0)
   let mut steps : Array Step := #[]
   let mut polys : Array BPoly := #[z0, z1]
   for _ in [0:s0.size + 1] do
@@ -291,7 +293,8 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) :
           if Poly.level a ≤ k + 1 && (Poly.factors a).all just.contains then do
             let f := MvPoly.Kernel.toList a
             let sign ← signWitness point.sample f
-            let factors ← prodOf path' n f
+            let factors ← if f.isEmpty then pure { c := 1, d := 1, factors := [] }
+              else prodOf path' n f
             pure (some { sign, factors : Known })
           else pure none
         pure (Node.conflict cell members point known)
@@ -305,6 +308,7 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) :
 /-- Export a refutation certificate from a covering of `x₀`. -/
 def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {}) :
     Option RefutationCert :=
-  exportCover (qfAtoms φ) budget (n + 1) #[] [] cover
+  if n = 0 then some (.mk [] [] [] [] [0])
+  else exportCover (qfAtoms φ) budget (n + 1) #[] [] cover
 
 end Hex.Coverings.Cert

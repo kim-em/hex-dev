@@ -213,3 +213,12 @@ private def sumSquaresCert : Option Cert.RefutationCert := match solve sumSquare
       !ok (.mk fam (proj.map fun p => { p with d := p.d + 1 }) chain children assign) &&
       !ok (.mk fam proj chain (children.map shift) assign) &&
       !ok (.mk fam proj chain (children.map forget) assign)
+
+-- Regressions: a derivative at the head's scale (`2x² = 1`, `(y + x²)² < 0`),
+-- a zero atom, and a closed formula.
+#guard match solve (.and (.atom ⟨c 2 * x * x - c 1, .eq⟩)
+    (.atom ⟨(y + x * x) * (y + x * x), .lt⟩) : QF 2) with
+  | .unsat _ => true | _ => false
+#guard match solve (.atom ⟨0, .gt⟩ : QF 1) with | .unsat _ => true | _ => false
+#guard match solve (.ff : QF 0) with | .unsat _ => true | _ => false
+#guard match solve (.not (.atom ⟨MvPoly.C 1, .gt⟩) : QF 0) with | .unsat _ => true | _ => false
