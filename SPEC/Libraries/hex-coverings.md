@@ -115,21 +115,38 @@ Hex proves no topology.
 The glue is bookkeeping, with no new mathematics. In dependency order:
 
 - **O. Coordinate order.** The Hex formula language appends the new
-  coordinate last (`Fin.snoc`). Tau Ceti's delineation is over `S × ℝ` with
-  the base in `Fin n → ℝ` and the distinguished variable split off first
-  (`Fin.cons`). Transport by `Fin.rev` and `MvPolynomial.rename`, proved once
-  per level.
-- **R. Root index.** For a member `p` not identically zero on `S`, the `a`-th
-  distinct real root of `p` over `x` is `D.root (e a) x` for a fixed order
-  embedding `e : Fin k ↪o Fin D.count` independent of `x`. This follows from
-  `exists_root_eq`, constant multiplicities and `strictMono_root`.
-- **C. Cell identification.** A coverings cell "between root `a` of `p` and
-  root `b` of `q`" (or a section, or a ray), with no stack root strictly
-  between at the sample, is the image of a `sectorSet` (or `sectionSet`) of
-  `D.root` over `S`. Connectedness and sign-invariance then come from the
-  lemmas above.
-- **V. Fibre coverage.** If index-interval cells cover the fibre over a sample
-  `x₀ ∈ S`, they cover the cylinder over `S`.
+  coordinate last (`Hex.RealFormula.append`, equal to `Fin.snoc`). The
+  delineability theorem takes any family `F : Finset (MvPolynomial (Fin n) A)[X]`
+  over any base `S ⊆ ℝⁿ`; only Tau Ceti's ambient cell lemma uses `Fin.cons`. So
+  no coordinate reversal is needed. A level singles out its last variable with
+  `MvPolynomial.finSuccEquiv' A (Fin.last n)`, which keeps the base in Hex
+  order, and cells sit in `ℝ^(n + 1)` through `Fin.snoc`. On the Hex side,
+  `recursiveMap (toUnivariate i cmp' p) = finSuccEquiv' R i (toMvPolynomial p)`
+  for every `i`. The fibre of `p` over `x` evaluates at `t` to `p` at
+  `Fin.snoc x t`. The projection correspondence (P) splits at coordinate `0`
+  (`toUnivariate 0`, `finSuccEquiv`). It composes through
+  `finSuccEquiv' R i = renameEquiv (Fin.cycleRange i) ≫ finSuccEquiv`: a Hex
+  level's formula polynomials `G` are passed to P as
+  `G.map (MvPoly.rename Mono.lex (Fin.last n).cycleRange)`, and the cells use
+  the resulting family `(P.map (finSuccEquiv ℤ n ∘ toMvPolynomial)).toFinset`
+  (`Cell.signInvariant_eval_rename`). Base coordinates keep their order.
+- **R. Root index.** `IsIndexedRoot q a t` says that `q ≠ 0`, `t` is a root of
+  `q`, and exactly `a` distinct real roots of `q` lie below `t`. Complete
+  root counts at a sample certify this predicate. For a member `k` with
+  `P k x ≠ 0`, `IsIndexedRoot (P k x) a t` holds exactly when
+  `a < (D.rootIndices k).card` and `D.root (D.rootEmb k a) x = t`. Here
+  `D.rootIndices k` is the set of stack positions with positive multiplicity,
+  and `D.rootEmb k` is its increasing enumeration. Neither depends on `x`. A
+  member nonzero at one sample is nonzero everywhere (`eq_zero_or_ne_zero`).
+- **C. Cell identification.** A cell is `root k a` (a section) or
+  `sector lo hi`, with boundaries `(k, a)` or infinite (`none`). Its
+  checkable condition `Cell.Valid P x₀` at a sample `x₀` requires a nonempty
+  fibre over `x₀`. For a sector it also requires that the fibre contains no
+  root of a member that is nonzero at `x₀`. A valid cell equals a `sectionSet`
+  or `sectorSet` of `D.root` over the whole base. So every member is
+  sign-invariant on it, and it is connected over a connected base.
+- **V. Fibre coverage.** If valid cells cover the fibre over `x₀`, they cover
+  the cylinder over the base.
 - **P. Projection correspondence.** Hex's literal subresultant minors equal
   Tau Ceti's `psc` up to a fixed sign and reindexing. HexResultantTheory has
   only `j = 0` (`coeffMinorAt_zero_eq_resultant`), with rows ordered top-down
@@ -138,7 +155,15 @@ The glue is bookkeeping, with no new mathematics. In dependency order:
   `c * q = q'` for a nonzero integer `c`, so sign-invariance of a stored
   representative `q'` gives that of `q`. This is the largest piece.
 
-R and V are general facts about `Delineation` and may be upstreamed to Tau
+The level-facing forms are stated for the semantic cells `Cell.toSet` in
+`ℝ^(n + 1)`: `Cell.signInvariant_eval₂` (and `Cell.signInvariant_eval` for Hex
+integer polynomials), `Cell.isConnected_toSet` and `Cell.cover_toSet`. Each
+assumes a preconnected base and sign-invariance of `F.collinsProjection` on it,
+and obtains the delineation internally. The other premises are checked at one
+sample: `Cell.Valid`, membership of the polynomial in `F` for sign-invariance,
+and coverage of the sample fibre for coverage.
+
+R, C and V are general facts about `Delineation` and may be upstreamed to Tau
 Ceti. Nothing else is needed from the Tau Ceti roadmap for the first version.
 
 ## Literal samples and checked export
