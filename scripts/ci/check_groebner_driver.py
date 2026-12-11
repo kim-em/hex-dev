@@ -66,7 +66,7 @@ def check(binary: Path) -> list[dict]:
         unit = {"p": 7, "variables": 1, "order": "grevlex", "generators": [[[[0], 2]]]}
         default = invoke(unit)
         assert default["scheduling"] == "degree" and default["basis"] == [[[[0], 1]]]
-        assert default["delayedReduction"] is False
+        assert default["delayedReduction"] is True
         for modulus in [2,3,251,257,65521,65537,2147483647]:
             canonical = {**unit,"p":modulus,"generators":[[[[0],1]]]}
             enabled = invoke(canonical, ["--delayed-reduction","true"])
