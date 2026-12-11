@@ -111,10 +111,13 @@ theorem checkElim_sound {q : Quantifier} {n : Nat} {φ ψ : Formula} {budget : B
   unfold checkElim at h
   split at h
   · rename_i χ hχ
-    simp only [Bool.and_eq_true] at h
-    rw [← elimQuant_correct hχ ρ, toProp_iff_holds, toProp_iff_holds,
-      ← holds_normalizeAtoms _ ψ, ← holds_normalizeAtoms _ χ]
-    exact (signEquiv_sound h.2 _).symm
+    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+    rw [← elimQuant_correct hχ ρ]
+    rcases h.2 with rfl | h
+    · rfl
+    rw [toProp_iff_holds, toProp_iff_holds, ← holds_normalizeAtoms _ ψ,
+      ← holds_normalizeAtoms _ χ]
+    exact (signEquiv_sound h _).symm
   · cases h
 
 theorem checkPrefix_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula}
@@ -123,15 +126,19 @@ theorem checkPrefix_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula}
     RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n qs φ ρ := by
   induction qs generalizing n ψ cert with
   | nil =>
-    simp only [checkPrefix] at h
-    split at h
-    · cases h; rfl
-    · cases h
+    cases cert with
+    | nil =>
+      simp only [checkPrefix] at h
+      split at h
+      · cases h; rfl
+      · cases h
+    | cons _ _ => simp [checkPrefix] at h
   | cons q qs ih =>
-    simp only [checkPrefix] at h
-    split at h
-    · cases h
-    · split at h
+    cases cert with
+    | nil => simp [checkPrefix] at h
+    | cons ψ' rest =>
+      simp only [checkPrefix] at h
+      split at h
       · rename_i χ hχ
         split at h
         · rename_i hc

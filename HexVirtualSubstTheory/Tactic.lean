@@ -73,6 +73,8 @@ def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .stepBudget => m!"stepBudget: more than maxSteps = {b.maxSteps} test points"
   | .nodeBudget => m!"nodeBudget: eliminated formula exceeds maxNodes = {b.maxNodes}"
   | .termBudget => m!"termBudget: eliminated formula exceeds maxTerms = {b.maxTerms}"
+  | .certificateRejected => m!"certificateRejected: a proposed output disagrees with the exact \
+      elimination"
   | reason => m!"{repr reason}"
 
 /-- A nested-route decline. Its coordinates count the binders enclosing a
@@ -128,21 +130,29 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
     let parts ← mkAppM ``kernelParts #[r.formula]
     let qs ← mkAppM ``Prod.fst #[parts]
     let φ ← mkAppM ``Prod.snd #[parts]
-    let some cert ← evalCert (mkApp4 (mkConst ``produce) (mkNatLit 0) qs φ (quoteBudget budget))
-      | throwError "virtual_subst: the certificate producer declined; \
-          use the default reflection route for a diagnosis"
-    let certE ← mkListLit (mkConst ``Kernel.Body) (cert.map quoteFormula)
-    let lhs := mkApp5 (mkConst ``Kernel.decideCert) qs φ certE (quoteBudget budget)
-      (mkNatLit cfg.maxReplay)
-    match ← evalVerdict lhs with
-    | some true =>
-      return ← finish "certificate" lhs
-        (fun h => mkApp6 (mkConst ``decideCert_correct) r.formula certE (quoteBudget budget)
-          (mkNatLit cfg.maxReplay) h ρ)
-        (mkNatLit (cert.foldl (· + Formula.nodeCount ·) 0))
+    let (qsV, φV) ← evalParts parts
+    let rows := cfg.maxReplay
+    let some cert := produce 0 qsV φV budget rows
+      | match Kernel.qe 0 qsV φV budget with
+        | .residual _ _ reason =>
+          throwError "virtual_subst: {describe r budget reason}; the certificate producer declined"
+        | .success _ => throwError "virtual_subst: the certificate producer declined"
+    match Kernel.decideCert qsV φV cert budget rows with
     | some false => return ← falseVerdict
-    | none => throwError "virtual_subst: certificateRejected: the checker did not accept the \
-        certificate within maxReplay = {cfg.maxReplay} sign-table rows"
+    | none =>
+      let why := match Kernel.failure 0 qsV φV cert budget rows with
+        | some (_, .replayBudget) =>
+          m!"replayBudget: a sign table exceeds maxReplay = {rows} rows"
+        | some (_, reason) => describe r budget reason
+        | none => m!"certificateRejected"
+      throwError "virtual_subst: {why}; the certificate is not accepted"
+    | some true =>
+    let certE ← mkListLit (mkConst ``Kernel.Body) (cert.map quoteFormula)
+    let lhs := mkApp5 (mkConst ``Kernel.decideCert) qs φ certE (quoteBudget budget) (mkNatLit rows)
+    return ← finish "certificate" lhs
+      (fun h => mkApp6 (mkConst ``decideCert_correct) r.formula certE (quoteBudget budget)
+        (mkNatLit rows) h ρ)
+      (mkNatLit (cert.foldl (· + Formula.nodeCount ·) 0))
   -- Nested route: eliminate each quantified subformula over the variables in scope.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
   let nestedReason ← match ← evalNested (mkApp3 (mkConst ``Kernel.nested) (mkNatLit 0) tree

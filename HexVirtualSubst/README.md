@@ -35,11 +35,12 @@ open Hex.VirtualSubst Hex.RealFormula
   degree check, and each `Budget` field limits one elimination step.
 
 - `Kernel.checkElim`, `Kernel.checkPrefix` and `Kernel.decideCert` check
-  certificates: a proposed output per quantifier is accepted when it is
-  equivalent to the regenerated exact output by the sign truth table over its
-  distinct normalized polynomials, within `maxRows` rows. `produce` is the
-  untrusted reference producer (repeated conjuncts and disjuncts removed,
-  constants folded).
+  certificates: a proposed output per quantifier, in prefix order, is accepted
+  when it is within the node and term budgets and is the regenerated exact
+  output or equivalent to it by the sign truth table over its distinct
+  normalized polynomials, within `maxRows` rows. `Kernel.failure` diagnoses a
+  rejection. `produce` is the untrusted reference producer (repeated conjuncts
+  and disjuncts removed, constants folded).
 
 The equivalence theorems are in `HexVirtualSubstTheory`. Fixtures are emitted
 by `conformance/HexVirtualSubst/EmitFixtures.lean` and checked against pinned

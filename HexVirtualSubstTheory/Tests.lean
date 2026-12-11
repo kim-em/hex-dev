@@ -99,16 +99,14 @@ info: route: certificate; 0 parameter(s) closed, 2 binder(s), 2 node(s)
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst? (mode := .certificate)
 
-/--
-error: virtual_subst: certificateRejected: the checker did not accept the certificate within maxReplay = 1 sign-table rows
--/
-#guard_msgs in
+-- Above the replay budget the producer proposes the exact output, which needs
+-- no sign table.
 example : ∀ a : ℝ, a = 0 ∨ ∃ x : ℝ, a * x = 1 := by
   virtual_subst (mode := .certificate) (maxReplay := 1)
 example : ∀ a : ℝ, a = 0 ∨ ∃ x : ℝ, a * x = 1 := by virtual_subst (mode := .certificate)
 
 /--
-error: virtual_subst: the certificate producer declined; use the default reflection route for a diagnosis
+error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; the certificate producer declined
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst (mode := .certificate)

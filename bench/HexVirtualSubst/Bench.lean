@@ -66,10 +66,9 @@ def table (p : Formula × Formula) := signEquiv p.1 p.2 (3 ^ 20)
 def points (φ : Formula) := (testPoints 1 φ).length
 def coefficients (p : ListPoly) := ListPoly.quadratic 1 p
 
-/- `k` affine atoms give `2k + 1` test points (`−∞`, and a root and its right
-interval per atom), and each point
-substitutes into all `k` atoms with constant-size polynomials: `Θ(k²)` work and
-output. -/
+/- Cost model: `k` affine atoms give `2k + 1` test points (`−∞`, and a root
+and its right interval per atom), and each point substitutes into all `k` atoms
+with constant-size polynomials: `Θ(k²)` work and output. -/
 setup_benchmark elim k => k * k with prep := prepAffine
   where {
     paramSchedule := .custom #[8, 16, 32, 64, 128]
@@ -79,8 +78,8 @@ setup_benchmark elim k => k * k with prep := prepAffine
     maxSecondsPerCall := 4.0
   }
 
-/- Generating the test points of `k` quadratic atoms deduplicates the atom list
-by pairwise comparison: `Θ(k²)`. -/
+/- Cost model: generating the test points of `k` quadratic atoms deduplicates
+the atom list by pairwise comparison: `Θ(k²)`. -/
 setup_benchmark points k => k * k with prep := prepQuadratic
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
@@ -90,8 +89,8 @@ setup_benchmark points k => k * k with prep := prepQuadratic
     maxSecondsPerCall := 4.0
   }
 
-/- Coefficient extraction filters the `k` terms three times and normalizes
-each already ordered selection: `Θ(k)`. -/
+/- Cost model: coefficient extraction filters the `k` terms three times and
+normalizes each already ordered selection: `Θ(k)`. -/
 setup_benchmark coefficients k => k with prep := prepTerms
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
@@ -101,10 +100,10 @@ setup_benchmark coefficients k => k with prep := prepTerms
     maxSecondsPerCall := 4.0
   }
 
-/- Each of the `3^k` rows evaluates the conjunctions left to right, stopping at
-the first false atom; a row's first atom is false in two thirds of the rows, so
-an expected constant number of atoms is evaluated per row, and each sign lookup
-zips the `k`-entry table: `Θ(3^k * k)`. -/
+/- Cost model: each of the `3^k` rows evaluates the conjunctions left to
+right, stopping at the first false atom; a row's first atom is false in two
+thirds of the rows, so an expected constant number of atoms is evaluated per
+row, and each sign lookup zips the `k`-entry table: `Θ(3^k * k)`. -/
 setup_benchmark table k => 3 ^ k * k with prep := prepTable
   where {
     paramSchedule := .custom #[5, 6, 7, 8, 9]

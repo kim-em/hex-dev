@@ -236,8 +236,24 @@ private def unitRecip : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .eq
   == none
 #guard Kernel.checkPrefix 1 [ex] unitRecip [] == none
 #guard Kernel.checkPrefix 1 [ex] unitRecip [.atom [([1], 1)] .ne, .tt] == none
--- Rejected: a sign table above the replay budget.
-#guard !Kernel.checkElim ex 1 unitRecip (.atom [([1], 1)] .ne) (maxRows := 2)
+-- Rejected: a sign table above the replay budget, or a proposal above the
+-- node or term budget; the unchanged exact output needs no table.
+#guard !Kernel.checkElim ex 1 unitRecip (.and (.atom [([1], 1)] .ne) .tt) (maxRows := 2)
+#guard Kernel.checkElim ex 1 unitRecip (.and (.atom [([1], 1)] .ne) .tt) (maxRows := 3)
+#guard !Kernel.checkElim ex 1 unitRecip (.and (.atom [([1], 1)] .ne) .tt) { maxNodes := 2 }
+#guard !Kernel.checkElim ex 1 unitRecip (.atom [([1], 1), ([0], 0)] .ne) { maxTerms := 1 }
+#guard match Kernel.elim 1 unitRecip with
+  | .success ψ => Kernel.checkElim ex 1 unitRecip ψ (maxRows := 0)
+  | .declined _ => false
+-- The producer falls back to the exact output when the table is too large.
+#guard produce 1 [ex] unitRecip (maxRows := 0) ==
+  (match Kernel.elim 1 unitRecip with | .success ψ => some [ψ] | .declined _ => none)
+-- Diagnosis of a rejection names the failing coordinate and reason.
+#guard Kernel.failure 1 [ex] unitRecip [.atom [([1], 1)] .gt] == some (1, .certificateRejected)
+#guard Kernel.failure 1 [ex] unitRecip [.and (.atom [([1], 1)] .ne) .tt] (maxRows := 2) ==
+  some (1, .replayBudget)
+#guard Kernel.failure 1 [ex] unitRecip [.atom [([1], 1)] .ne] == none
+#guard Kernel.failure 1 [ex] unitRecip [] == some (1, .certificateRejected)
 -- Distinct polynomials receive independent signs: `y > 0 ∨ y ≤ 0` is accepted
 -- as `⊤`, but the true equivalence of `y > 0 ∨ -y > 0` with `y ≠ 0` is not seen.
 #guard Kernel.checkElim ex 1 (.or (.atom [([1, 0], 1)] .gt) (.atom [([1, 0], 1)] .le)) .tt

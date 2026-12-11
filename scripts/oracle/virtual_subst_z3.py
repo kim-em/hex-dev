@@ -13,7 +13,7 @@ disagreement. A declined record must name the
 expected reason; only `cubic-declined` is expected to decline.
 
 A `decide` record holds a closed prefix and matrix with Lean's verdict
-(`true`, `false`, or `null` for a residual). Z3 decides the sentence, or
+(`true` or `false`; every decision fixture is expected to decide). Z3 decides the sentence, or
 failing that its negation, in the same way; a definite Lean verdict must match a
 definite Z3 verdict.
 
@@ -103,7 +103,7 @@ def check_elim(z3, record):
     phi = formula(z3, record["input"], xs)
     case = record["case"]
     if record["output"] is None:
-        require(DECLINED.get(case) == record["reason"],
+        require(case in DECLINED and DECLINED[case] == record["reason"],
                 f"unexpected decline {record['reason']}")
         return "declined"
     require(case not in DECLINED, "expected a decline")
@@ -131,8 +131,8 @@ def check_decide(z3, record):
     if expected == "unknown" and solve(z3, z3.Not(sentence), True) == "sat":
         expected = "unsat"
     verdict = record["verdict"]
-    require(verdict in (True, False, None), "malformed verdict")
-    if verdict is not None and expected != "unknown":
+    require(verdict in (True, False), f"no closed verdict ({verdict})")
+    if expected != "unknown":
         require(verdict == (expected == "sat"), f"Lean {verdict}, Z3 {expected}")
     return f"{verdict}/{expected}"
 

@@ -263,13 +263,17 @@ exact rules; there is no generic semantic-equivalence oracle inside
 The implemented checker is the truth-table rule alone, applied against the
 regenerated exact output: `Kernel.checkElim q n φ ψ budget maxRows` runs the
 exact elimination of the last coordinate under `q`, checks that `ψ` has arity
-`n`, and accepts when both normalized formulas agree on every sign assignment
-of at most `maxRows` rows (`Kernel.checkElim_sound`). `Kernel.checkPrefix`
-chains one proposal per quantifier, innermost first, so each later
-elimination consumes the accepted (smaller) proposal, and `decideCert_correct`
-closes sentences. The reference producer removes repeated conjuncts and
-disjuncts and folds constants. Trace rules (point keys, scaling, guard-local
-rewrites) and `checkRefute` are not yet implemented.
+`n` and is within `maxNodes` and `maxTerms`, and accepts when `ψ` is the exact
+output or both normalized formulas agree on every sign assignment of at most
+`maxRows` rows (`Kernel.checkElim_sound`). `Kernel.checkPrefix` takes one
+proposal per quantifier in prefix order and checks innermost first, so each
+later elimination consumes the accepted (smaller) proposal;
+`decideCert_correct` closes sentences, and `Kernel.failure` diagnoses a
+rejection as `replayBudget` or `certificateRejected` at its coordinate. The
+reference producer removes repeated conjuncts and disjuncts and folds
+constants, proposing the exact output when the table would exceed the replay
+budget. Trace rules (point keys, scaling, guard-local rewrites) and
+`checkRefute` are not yet implemented.
 
 For `checkRefute`, the only semantic simplification extension is a checked
 **weakening** `D → W` of each disjunct; a refutation of `W` then refutes `D`.

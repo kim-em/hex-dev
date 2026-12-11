@@ -83,19 +83,13 @@ private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat := evalExpr Nat (mkConst
 @[implemented_by evalNatUnsafe]
 opaque evalSize (e : Expr) : MetaM Nat
 
-private unsafe def evalCertUnsafe (e : Expr) : MetaM (Option (List Formula)) := do
-  evalExpr (Option (List Formula)) (← mkAppM ``Option #[← mkAppM ``List #[mkConst ``Kernel.Body]]) e
+private unsafe def evalPartsUnsafe (e : Expr) : MetaM (List Quantifier × Formula) := do
+  evalExpr (List Quantifier × Formula)
+    (← mkAppM ``Prod #[← mkAppM ``List #[mkConst ``Quantifier], mkConst ``Kernel.Body]) e
 
-/-- Compiled evaluation of the certificate producer. -/
-@[implemented_by evalCertUnsafe]
-opaque evalCert (e : Expr) : MetaM (Option (List Formula))
-
-private unsafe def evalVerdictUnsafe (e : Expr) : MetaM (Option Bool) := do
-  evalExpr (Option Bool) (← mkAppM ``Option #[mkConst ``Bool]) e
-
-/-- Compiled evaluation of a closed decision. -/
-@[implemented_by evalVerdictUnsafe]
-opaque evalVerdict (e : Expr) : MetaM (Option Bool)
+/-- Compiled evaluation of a kernel prefix and matrix. -/
+@[implemented_by evalPartsUnsafe]
+opaque evalParts (e : Expr) : MetaM (List Quantifier × Formula)
 
 /-- Add a closed proof as an auxiliary lemma, checked by the kernel exactly once. -/
 def addClosedProof (target proof : Expr) : MetaM Expr := do

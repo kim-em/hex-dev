@@ -8,6 +8,7 @@ module
 
 public import HexVirtualSubst
 public import HexRealFormulaTheory.Evaluation
+public import HexVirtualSubstTheory.Soundness
 
 @[expose] public section
 
@@ -266,19 +267,13 @@ theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget}
       · cases h
         exact valid_eliminate (valid_normalizeAtoms (not_not.mp hv))
 
-theorem Kernel.checkSize_eq' {budget : Budget} {ψ χ : Formula}
-    (h : Kernel.checkSize budget ψ = .success χ) : χ = ψ := by
-  unfold Kernel.checkSize at h
-  split_ifs at h
-  cases h; rfl
-
 /-- Eliminator output has the eliminated arity. -/
 theorem Kernel.elim_valid {φ ψ : Formula} {budget : Budget}
     (h : Kernel.elim n φ budget = .success ψ) : ψ.Valid n := by
   unfold Kernel.elim at h
   split at h
   · rename_i ψ' h'
-    rw [Kernel.checkSize_eq' h]
+    rw [Kernel.checkSize_eq h]
     exact Kernel.elimCore_valid h'
   · cases h
 
