@@ -6,8 +6,8 @@ a minimal fork/exec helper reports each driver's own peak RSS.
 Pair r runs AB when r is even and BA when r is odd. Every completed sample is
 appended to `samples.jsonl` with the host load average observed just before it;
 nothing is filtered or retried. Each pair must produce identical complete
-reduced bases (and, unless `--allow-counter-changes`, identical logical
-counters other than work/allocation). `summary` recomputes the paired ratios.
+reduced bases and, unless `--allow-counter-changes`, identical statistics,
+including `work` and `allocatedBytes`. `summary` recomputes the paired ratios.
 
     groebner_ab.py run --a MAIN --b CANDIDATE --corpus DIR --pairs 6 --output OUT case...
     groebner_ab.py summary OUT
@@ -33,8 +33,6 @@ from scripts.bench.cpu_lease import cpu_lease  # noqa: E402
 LIMITS = ["--work", "1000000000000", "--packed-bytes", "68719476736", "--monomials",
           "100000000", "--pairs", "100000000", "--matrix-entries", "10000000000",
           "--matrix-rows", "1000000000"]
-# Counters that measure charged work or payload rather than the computation's logic.
-ACCOUNTING = {"work", "allocatedBytes"}
 
 
 def sha(path: Path) -> str:
@@ -136,13 +134,15 @@ def command_summary(args: argparse.Namespace) -> None:
             if not a or not b:
                 continue
             assert a["basis_sha256"] == b["basis_sha256"], f"{case} pair {pair}: bases differ"
-            sa = {k: v for k, v in (a["statistics"] or {}).items() if k not in ACCOUNTING}
-            sb = {k: v for k, v in (b["statistics"] or {}).items() if k not in ACCOUNTING}
-            assert args.allow_counter_changes or sa == sb, f"{case} pair {pair}: counters differ"
+            assert args.allow_counter_changes or a["statistics"] == b["statistics"], \
+                f"{case} pair {pair}: counters differ"
             candidate.append(b["candidate_nanos"] / a["candidate_nanos"])
             process.append(b["wall_nanos"] / a["wall_nanos"])
             loads += [a["load"][0], b["load"][0]]
-        a0 = statistics.median(index[(case, p, "A")]["candidate_nanos"] for p in range(meta["pairs"]))
+        if not candidate:
+            continue  # an interrupted fragment can stop before this case's first pair
+        a0 = statistics.median(index[(case, p, "A")]["candidate_nanos"]
+                               for p in range(meta["pairs"]) if (case, p, "A") in index)
         rss = [max(s["peak_rss_kib"] for s in samples if s["case"] == case and s["arm"] == arm)
                for arm in "AB"]
         rows.append((case, len(candidate), a0 / 1e6, gm(candidate), min(candidate), max(candidate),

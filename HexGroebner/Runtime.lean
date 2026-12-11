@@ -328,7 +328,7 @@ def inverse (field : PrimeField) (limits : Limits) (a : UInt64) : Computation UI
 
 /-- Merge the decreasing runs `source[left:middle]` and `source[right:stop]` into
 `destination[out:stop]`, preferring the left run on ties. Explicit arguments
-keep the loop state unboxed; a `for` loop would allocate a tuple per step. -/
+replace the `for` loop's tuple of mutable state. -/
 private def mergeRuns (table : @& MonomialTable) (order : TermOrder) (source : @& Array Nat)
     (middle stop : Nat) (destination : Array Nat) (left right out : Nat) : Array Nat :=
   if out < stop then

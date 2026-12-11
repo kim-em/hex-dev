@@ -50,6 +50,12 @@ exhausted prefix once, without rebuilding the workspace at every comparison. -/
   ExceptT.mk fun state =>
     let table := state.table
     let charge := context.variables+1
+    -- Every element costs at least one charge, so a short allowance exhausts
+    -- after exactly its affordable prefix, before any leading monomial is read.
+    let affordable := (limits.work - state.statistics.work) / charge
+    if affordable < basis.size then
+      (.error (.exhausted .work), { state with
+        statistics.work := state.statistics.work + affordable * charge }) else
     let leads := basis.map fun g => (polynomial g).monomial 0
     let result : Except ComputeError (Array α) × Nat := Id.run do
       let mut work := state.statistics.work
@@ -187,7 +193,7 @@ def build (context : Context) (limits : Limits) (basis : Array BasisElement) :
         allocate limits 8
         let id := nodes.size
         if id > 4294967295 then throw (.representation .index)
-        -- `modify` moves the node out, so the edge buffer is extended in place.
+        -- `modify` moves the node out, so a uniquely owned edge buffer can be extended in place.
         nodes := nodes.modify node fun n =>
           { n with edges := Packed.push .u32 (Packed.push .u32 n.edges exponent) id.toUInt64 }
         nodes := nodes.push { depth := coordinate + 1 }

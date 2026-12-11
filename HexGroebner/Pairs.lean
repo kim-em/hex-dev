@@ -150,12 +150,13 @@ private def installBuchberger (context : Context) (limits : Limits) (queue : Pai
       queue ← queue.push limits ⟨i, new, lcm, sugar, priority⟩
   return queue
 
-/-- Position of the first monomial in `divisors[i:]` dividing `lcm`, or `divisors.size`. -/
-private def dividing (table : @& MonomialTable) (divisors : @& Array Nat) (lcm : Nat) : Nat → Nat
-  | i => if i < divisors.size then
-      if table.divides divisors[i]! lcm then i else dividing table divisors lcm (i + 1)
-    else divisors.size
-termination_by i => divisors.size - i
+/-- Position of the first monomial in `divisors[i:stop]` dividing `lcm`, or `stop`. -/
+private def firstDivisor (table : @& MonomialTable) (divisors : @& Array Nat) (lcm stop : Nat) :
+    Nat → Nat
+  | i => if i < stop then
+      if table.divides divisors[i]! lcm then i else firstDivisor table divisors lcm stop (i + 1)
+    else stop
+termination_by i => stop - i
 
 /-- Install minimal new LCMs using the Gebauer–Möller strategy (Becker and
 Weispfenning, algorithm UPDATE). Product pairs remain available as divisibility
@@ -241,9 +242,12 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   let mut minimal : Array Nat := #[]
   for lcm in ordered.reverse do
     -- One charge per divisor tested, up to and including the first that divides.
-    let tested := dividing table minimal lcm 0
-    let dominated := tested < minimal.size
-    spendEach limits (if dominated then tested + 1 else tested) (context.variables + 1)
+    -- Only affordable tests run; an unaffordable test exhausts after the prefix.
+    let charge := context.variables + 1
+    let stop := min minimal.size ((limits.work - (← get).statistics.work) / charge)
+    let tested := firstDivisor table minimal lcm stop 0
+    let dominated := tested < stop
+    spendEach limits (if dominated then tested + 1 else minimal.size) charge
     let (pair, product) := candidates[lcm]!
     if dominated then
       if !product then
