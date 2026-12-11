@@ -387,7 +387,14 @@ Every `main` push that is not cancelled and whose restore step completed
 saves a snapshot as soon as its build steps end, before the verification
 steps, whether or not a build or later step failed. Every Pages deploy that is
 not cancelled also saves a snapshot once it has built the manual, so the next
-deploy rebuilds only what changed since the previous one. Restored oleans
+deploy rebuilds only what changed since the previous one. Pages snapshots
+lack the conformance and bench modules, so they MUST use the distinct
+`pages-build-` prefix and no `ci.yml` restore key may match them: restore
+picks the newest entry matching a prefix, and a Pages snapshot finishes long
+before the `main` CI run of the same commit, so a shared prefix would hand CI
+a snapshot missing hundreds of modules. The Pages restore tries its own
+commit prefix, then CI's commit prefix, then its own dependency-scoped prefix,
+then CI's. Restored oleans
 are safe for the same reason a stale cache is: Lake rebuilds every module
 whose inputs changed. Waiting for a fully green run would leave pull
 requests rebuilding everything merged since the last green `main`, which is
@@ -395,9 +402,9 @@ hours of work whenever `main` is red or verification is slow. Pull-request cache
 are scoped to that PR's merge ref and cannot seed another PR, while a
 cache saved on the default branch is available to pull requests. Saving
 an approximately 1 GB snapshot from every PR run therefore churns the
-repository's 10 GB cache quota without providing shared reuse. PRs and
-the Pages workflow restore the latest compatible `main` snapshot and
-let Lake rebuild their source delta. Every restore of this cache MUST list
+repository's 10 GB cache quota without providing shared reuse. PRs restore
+the latest compatible `main` CI snapshot, the Pages workflow its own latest
+snapshot or else CI's, and both let Lake rebuild their source delta. Every restore of this cache MUST list
 exactly the paths the save step lists: `actions/cache` includes the path list
 in each entry's version, so a restore with a different list matches no saved
 snapshot and rebuilds everything.

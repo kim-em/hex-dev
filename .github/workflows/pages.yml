@@ -77,7 +77,9 @@ jobs:
           key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       # The path list must match the CI workflow's save step exactly:
       # actions/cache folds the paths into each entry's version, so a
-      # different list never matches any saved snapshot.
+      # different list never matches any saved snapshot. Pages saves under
+      # its own `pages-build-` prefix and falls back to CI's `lake-build-`
+      # snapshots; CI never restores `pages-build-` entries.
       - name: Restore .lake/build (project and TauCeti modules)
         id: hex-build-cache
         uses: actions/cache/restore@v4
@@ -87,9 +89,11 @@ jobs:
             .lake/build/ir
             .lake/packages/TauCeti/.lake/build/lib/lean
             .lake/packages/TauCeti/.lake/build/ir
-          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: pages-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            pages-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-
+            pages-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       # Render through the interpreter. Verso's own modules are precompiled,
       # so rendering runs native code, while nothing imported by `Main`
@@ -111,9 +115,11 @@ jobs:
             .lake/packages/MD4Lean/.lake/build
             .lake/packages/batteries/.lake/build/ir
           key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
-      # Save the build like a `main` CI run does, so the next deploy restores
-      # this one's oleans and rebuilds only what changed since it, not since
-      # the last `main` CI snapshot, which lags `main` by a CI run.
+      # Save the build so the next deploy restores this one's oleans and
+      # rebuilds only what changed since it, not since the last `main` CI
+      # snapshot, which lags `main` by a CI run. The `pages-build-` prefix
+      # keeps these snapshots, which lack the conformance and bench modules,
+      # out of `ci.yml`'s `lake-build-` restore keys.
       - name: Save .lake/build (project and TauCeti modules)
         if: ${{ !cancelled() && steps.hex-build-cache.outcome == 'success' }}
         uses: actions/cache/save@v4
@@ -123,7 +129,7 @@ jobs:
             .lake/build/ir
             .lake/packages/TauCeti/.lake/build/lib/lean
             .lake/packages/TauCeti/.lake/build/ir
-          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: pages-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Render the manual
         run: lake env lean --run Main.lean --output _out
       - name: Upload Pages artifact
