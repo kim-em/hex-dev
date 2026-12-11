@@ -368,6 +368,10 @@ lean_lib HexKroneckerTheory where
 lean_lib HexKroneckerTests where
   globs := #[.one `HexKroneckerTheory.Tests]
 
+@[default_target]
+lean_lib HexVirtualSubstTests where
+  globs := #[.one `HexVirtualSubstTheory.Tests]
+
 lean_lib HexSparsePoly where
 
 lean_lib HexModArith where

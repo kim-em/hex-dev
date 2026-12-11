@@ -134,6 +134,7 @@ UMBRELLA_BUILD_TARGETS = {
     "HexPolyDetTheoryProofProbe",
     "HexPolyDetTheoryDiagnostics",
     "HexKroneckerTests",
+    "HexVirtualSubstTests",
     "HexIntervalTheoryExperiment",
     "HexIntervalPntFks2Local",
     "HexIntervalPntFks2ConformanceLocal",

@@ -18,3 +18,8 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
 - `Soundness`: `Kernel.elim_sound`, `Kernel.qe_correct`, `Kernel.qe_residual`,
   `Kernel.decide_sound`, and the public `elim_sound`, `qe_correct` and
   `qe_residual` for `QF` and `Prenex`.
+- `Tactic`: `virtual_subst` and `virtual_subst?`. The goal, with its free real
+  locals and any listed hypotheses universally closed, is reified by the shared
+  `HexRealFormula` reifier; the kernel reduces `Kernel.decide?` on its list form
+  and `decide_correct` transports the result. A residual or a false closed
+  result is reported and leaves the goal open. Examples are in `Tests`.
