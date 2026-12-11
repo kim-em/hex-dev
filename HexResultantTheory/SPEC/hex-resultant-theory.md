@@ -1,4 +1,4 @@
-# hex-resultant-theory (depends on hex-resultant + hex-poly-theory + Mathlib)
+# hex-resultant-theory (depends on hex-resultant + hex-poly-theory + hex-mv-poly-theory + Mathlib + Tau Ceti)
 
 Theory companion for `hex-resultant`. It proves both the chain-level facts used
 for early number-field soundness and the full agreement of the executable
@@ -102,7 +102,40 @@ theorem coeffMinor_zero_eq_resultant [CommRing R] [DecidableEq R]
         (HexPolyTheory.toPolynomial g)
         (m := formalDegree f) (n := formalDegree g)
 
+/-- At every index `j ≤ min m n`, with bounds dominating the dense sizes,
+    the coefficient minor is Tau Ceti's fixed-bound principal subresultant
+    coefficient, with no sign: the two matrices agree after reversing both
+    rows and columns. -/
+theorem coeffMinorAt_eq_psc [CommRing R] [DecidableEq R]
+    (m n j : Nat) (f g : DensePoly R) (hf : f.size ≤ m + 1)
+    (hg : g.size ≤ n + 1) (hj : j ≤ min m n) :
+    coeffMinorAt m n j j f g =
+      Polynomial.psc (HexPolyTheory.toPolynomial f)
+        (HexPolyTheory.toPolynomial g) m n j
+
 end Subresultant
+
+/-- The executable Collins projection, for any determinant agreeing with the
+    Laplace determinant, has exactly the members of Tau Ceti's. -/
+theorem mem_collinsProjectionWith [CommRing R] [DecidableEq R]
+    (hdet : Subresultant.LawfulDet det) (F : List (DensePoly R)) (a : R) :
+    a ∈ collinsProjectionWith det F ↔
+      a ∈ (F.map toPolynomial).toFinset.collinsProjection
+
+/-- Multivariate integer families in Tau Ceti's first-variable convention:
+    sign-invariant stored representatives `C c * q` (`c ≠ 0`) of every
+    nonzero computed member give the projection hypothesis of
+    `nonempty_delineation_of_signInvariant_collinsProjection`. -/
+theorem signInvariant_collinsProjection_of_scaled
+    (hdet : LawfulDet det) (P : List (MvPoly (n + 1) Int cmp))
+    (S : Set (Fin n → ℝ)) (stored : List (MvPoly n Int cmp'))
+    (hcover : ∀ q ∈ collinsProjectionWith det (P.map (toUnivariate 0 cmp')),
+      q = 0 ∨ ∃ c : Int, c ≠ 0 ∧ MvPoly.C c * q ∈ stored)
+    (hsign : ∀ q' ∈ stored, SignInvariant
+      (fun x => MvPolynomial.eval₂ (Int.castRingHom ℝ) x (toMvPolynomial q')) S) :
+    ∀ q ∈ Finset.collinsProjection
+        (P.map fun p => MvPolynomial.finSuccEquiv Int n (toMvPolynomial p)).toFinset,
+      SignInvariant (fun x => MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S
 
 namespace PseudoDivMod
 
@@ -312,10 +345,13 @@ HexResultantTheory/
   Basic.lean           : public theorem statements
   PseudoDivMod.lean    : reconstruction and one-step resultant transport
   Chain.lean           : common-root consequences of full agreement
-  Sylvester.lean       : subresultant minors and full agreement
+  Sylvester.lean       : subresultant minors as Tau Ceti `psc`; full agreement
   Specialize.lean      : bivariate specialization and norm corollaries
   Roots.lean           : root-product formula
   Discriminant.lean    : discriminant agreement and squarefree corollaries
+  Collins.lean         : executable Collins projection = Tau Ceti's
+  CollinsMv.lean       : MvPoly (n+1) ℤ families, finSuccEquiv, stored scaled
+                         representatives and sign-invariance
 ```
 
 The library is verified by building it. Executable conformance remains in

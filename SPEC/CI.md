@@ -76,7 +76,11 @@ Concretely:
   emit-fixture exes — including the `HexBerlekampZassenhausTheory`
   bridge required by integer-factorization correctness — followed by a
   separate memory-bounded `lake build HexManual` when manual or library Lean
-  inputs changed, and on every non-pull-request run). On pushes to `main` and on
+  inputs changed, and on every non-pull-request run). The conformance build
+  is memory-scheduled: the few conformance modules measured above 6 GiB of
+  peak memory are checked one at a time after their imports, and the rest
+  build two Lake jobs at a time; see the comment in `ci.yml` for the
+  measured figures. On pushes to `main` and on
   pull requests touching `HexConway/`, `HexConway.lean`, `HexGFq/`,
   `HexGFq.lean`, `HexGFqTheory/`, `HexGFqTheory.lean`, `scripts/conway/`, or
   `HexConway/SPEC/`, Conway and its companion first warm external imports, then
@@ -92,7 +96,10 @@ Concretely:
   `wait-all:` joins them and a fail-closed sentinel step fails the job
   unless both tails signalled success. The oracle tail sets
   `HEX_REQUIRE_ORACLES=1`, so a missing FLINT, PARI, or Conway Python package
-  is a hard failure rather than a successful `SKIP`.
+  is a hard failure rather than a successful `SKIP`. While bench verify,
+  which has a wallclock cap, is still running, the oracle tail uses one
+  oracle worker; when bench verify exits, for any reason, it widens to four
+  workers for the remaining tuples.
   **Bench verify runs on ubuntu**: per
   [SPEC/benchmarking.md §CI integration](benchmarking.md), `verify` is a
   smoke gate (does the bench module compile and run?), not a timing
@@ -475,12 +482,45 @@ drift.
 
 ## Runners
 
-GitHub-hosted runners only at this stage: `ubuntu-latest`,
-`macos-latest`. Self-hosted runners would solve the concurrency
-problem but introduce maintenance burden, secrets management, and a
-trust boundary that this project hasn't decided on. If the
-single-job budget plus the cache discipline isn't enough, revisit
-self-hosted runners explicitly rather than drifting toward them.
+`ci.yml` runs on GitHub-hosted runners (`ubuntu-latest`, plus the macOS
+job) by default. When the hosted concurrency cap leaves pull requests
+queued, temporary self-hosted **burst runners** may take this
+repository's own pull requests. They change where the single `build`
+job runs, not the job-count budget: each pull request still holds one
+runner.
+
+- **Routing.** The `runs-on` expression sends a pull request to the
+  `hex-burst` label only while the repository variable
+  `HEX_BURST_RUNNER` is `1`, and only when its head branch is in this
+  repository and its author, actor and triggering actor are all
+  `kim-em`. Pushes to `main`, Pages and release workflows, and every
+  fork pull request stay on GitHub-hosted runners. A job already queued
+  for `hex-burst` stays queued if the runners go away, so set the
+  variable to `0` and let the queue drain before tearing down.
+- **Trust boundary.** The routing expression lives in the workflow file,
+  which a pull request can edit, so it is not the boundary. Admission is
+  enforced outside the repository: fork pull request workflows require
+  maintainer approval for all outside collaborators (repository Actions
+  setting), and `scripts/ci/burst-runner/supervise.sh`, run by the
+  maintainer, creates a host only for a queued `hex-burst` job of a
+  same-repository pull request whose actor and triggering actor are
+  `kim-em`, cancelling any other queued run that requests the label.
+  Each host also runs `guard.sh` as a root-owned job-started hook with
+  the same checks. The hook is defence in depth only: it runs with the
+  job's environment, which the workflow controls. Do not approve fork
+  workflow runs while routing is enabled.
+- **Hosts.** Every runner is a single-use just-in-time registration for
+  exactly one job on its own disposable EC2 instance, which terminates
+  when that job ends, so no job can affect a later one. Instances run
+  Ubuntu 24.04 in an isolated account with no inbound security-group
+  rules, no key pair, no instance profile and IMDSv2 only, and carry only
+  the `hex-burst` label. The runner user has passwordless `sudo`,
+  matching the hosted image the workflow assumes.
+  The supervisor launches hosts on demand up to a cap and terminates any
+  host older than a maximum age; `teardown.sh` disables routing, terminates
+  every host and removes leftover registrations.
+- **Caches.** Burst runners use the same `actions/cache` keys (Linux,
+  x64) and the mandatory Mathlib cache as hosted runners.
 
 ## How to add new CI work
 

@@ -14,6 +14,7 @@ public import HexGroebnerTheory.CertificateOrder
 public import HexGroebnerTheory.CertificateLeading
 public import HexGroebnerTheory.CertificatePair
 public import HexGroebnerTheory.CertificateReduction
+public import HexGroebnerTheory.CertificateCriterion
 public import HexGroebnerTheory.CertificateContainment
 public import HexGroebnerTheory.CertificateShape
 public import HexGroebnerTheory.CertificateBasis
@@ -29,3 +30,7 @@ public import HexGroebnerTheory.Termination
 public import HexGroebnerTheory.Standard
 public import HexGroebnerTheory.Criterion
 public import HexGroebnerTheory.Coverage
+public import HexGroebnerTheory.Echelon
+public import HexGroebnerTheory.Preprocess
+public import HexGroebnerTheory.Interreduce
+public import HexGroebnerTheory.Reference

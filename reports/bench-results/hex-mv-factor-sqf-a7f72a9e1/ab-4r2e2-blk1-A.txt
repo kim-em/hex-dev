@@ -1,0 +1,12 @@
+run: 1 fixed benchmark(s) failed expectedHash check: Hex.MvFactorBench.runDense4r2e2
+Hex.MvFactorBench.runDense4r2e2    [fixed] repeats=5
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=a7f72a9-dirty, 2026-12-11T02:49:43Z, host=dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com
+  repeat 0  —  [killed at cap]
+  repeat 1  —  [killed at cap]
+  repeat 2  —  [killed at cap]
+  repeat 3  —  [killed at cap]
+  repeat 4  —  [killed at cap]
+  median: — (no successful repeats)
+  hash: all repeats agree
+  expected hash: FAIL — expected 0xeed879ecaf83b548, got no observed hash (no `ok` repeat produced one)
+exported to /tmp/sqf-ab/out/ab-4r2e2-blk1-A.json

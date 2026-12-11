@@ -14,6 +14,7 @@ public import HexGroebnerTheory.CertificateLeading
 public import HexGroebnerTheory.CertificatePair
 public import HexGroebnerTheory.CertificateReduction
 public import HexGroebnerTheory.CertificateBasis
+public import HexGroebnerTheory.CertificateCriterion
 
 public import HexGroebnerTheory.Division
 public import HexGroebnerTheory.NormalForm
@@ -22,6 +23,7 @@ public import HexGroebnerTheory.Member
 public import HexGroebnerTheory.Basis
 public import HexGroebnerTheory.Termination
 public import HexGroebnerTheory.Coverage
+public import HexGroebnerTheory.Reference
 
 /-! The mathematical bridge and independent membership checker use only Lean's
 standard foundational axioms. No native success bit is a proof assumption. -/
@@ -66,6 +68,9 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 /-- info: 'HexGroebnerTheory.Certificate.checkReduction_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.checkReduction_sound
 
+/-- info: 'HexGroebnerTheory.Certificate.checkPairs_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Certificate.checkPairs_sound
+
 /-- info: 'HexGroebnerTheory.checkBasis_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.checkBasis_sound
 
@@ -103,3 +108,9 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.groebner_iff_repBelow
 /-- info: 'HexGroebnerTheory.groebner_of_cover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.groebner_of_cover
+/-- info: 'HexGroebnerTheory.Reference.step_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Reference.step_wf
+/-- info: 'HexGroebnerTheory.f4_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.f4_spec
+/-- info: 'HexGroebnerTheory.f4_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.f4_eq

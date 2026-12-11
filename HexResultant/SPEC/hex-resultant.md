@@ -509,6 +509,17 @@ constructor. It does not alter the resultant or discriminant contracts.
   `Law`/`CofactorStep` packaging, `brownScale`, and the
   `subresultantChainExt_law` Bezout/exactness/value laws.
 - `HexResultant/Discriminant.lean`: the Mathlib-free executable `disc`.
+- `HexResultant/Collins.lean`: `reductum`/`reducta` (truncations),
+  `Subresultant.pscWith` (the principal subresultant coefficient
+  `det (coeffMatrixAt m n j j f g)` for a caller-supplied determinant), and
+  `collinsProjectionWith det F` / `collinsProjection F`, the list form of Tau
+  Ceti's `Finset.collinsProjection` (coefficients of all reducta and all
+  principal subresultant coefficients of reductum/derivative and
+  reductum/reductum pairs at actual degrees). The default determinant is the
+  factorial Laplace `SubresultantMinor.det`; hex-coverings passes a faster
+  lawful one. `HexResultantTheory/Collins.lean` and `CollinsMv.lean` prove the
+  correspondence, including the multivariate `MvPoly (n + 1) ℤ` form in
+  Tau Ceti's first-variable (`finSuccEquiv`) convention.
 - `HexResultantTheory/Discriminant.lean`: discriminant correspondence and
   the algebraic identities needed downstream. In characteristic zero, for
   positive-degree `f` and `g`, this includes

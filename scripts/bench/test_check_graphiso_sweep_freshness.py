@@ -89,6 +89,25 @@ class NativeDependencyTests(unittest.TestCase):
             with patch.object(check, "graph_import_prefixes", return_value=prefixes):
                 self.assertTrue(check.lakefile_texts_differ(before, after))
 
+    def test_exact_independent_nautyffi_pin(self):
+        requirement = ('\nrequire NautyFFI from git\n'
+                       '  "https://github.com/leanprover/nauty-ffi.git" @\n'
+                       '    "ec8597014d0ae82490a616b855d59a35e6bfa21f"\n')
+        before = self.BASE + requirement
+        after = before.replace('ec8597014d0ae82490a616b855d59a35e6bfa21f',
+                               'c3aa3d03b4f35bc220b6e5fc262b9138a807bc06')
+        with patch.object(check, "graph_import_prefixes",
+                          return_value={"HexGraphIso", "HexBasic"}):
+            self.assertFalse(check.lakefile_texts_differ(before, after))
+            self.assertTrue(check.lakefile_texts_differ(after, before))
+            self.assertTrue(check.lakefile_texts_differ(before,
+                after.replace('c3aa3d03b4f35bc220b6e5fc262b9138a807bc06', 'b' * 40)))
+            self.assertTrue(check.lakefile_texts_differ(before,
+                after.replace('leanprover/nauty-ffi', 'other/nauty-ffi')))
+        for prefixes in (None, {"HexGraphIso", "NautyFFI"}):
+            with patch.object(check, "graph_import_prefixes", return_value=prefixes):
+                self.assertTrue(check.lakefile_texts_differ(before, after))
+
 
 class IndependentTargetTests(unittest.TestCase):
     def allowed(self, before, after):

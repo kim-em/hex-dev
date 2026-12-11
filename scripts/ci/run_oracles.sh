@@ -78,6 +78,7 @@ ORACLES=(
   "HexSignDet|hexsigndet_emit_infinitesimal|scripts/oracle/sign_det_z3.py|conformance-fixtures/HexSignDet/infinitesimal.jsonl"
   "HexSignDet|hexsigndet_emit_nested_fields|scripts/oracle/sign_det_nested_z3.py|conformance-fixtures/HexSignDet/nested-fields.jsonl"
   "HexOrderedFn|hexorderedfn_emit_fixtures|scripts/oracle/ordered_fn_z3.py|conformance-fixtures/HexOrderedFn/infinitesimal.jsonl"
+  "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_z3.py|conformance-fixtures/HexCoverings/search.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
   "HexKronecker|hexkronecker_emit_fixtures|scripts/oracle/kronecker_sympy.py|conformance-fixtures/HexKronecker/identities.jsonl"
@@ -578,12 +579,42 @@ run_one() {
   return "$rc"
 }
 
+# The pool starts with HEX_ORACLE_JOBS workers. When HEX_ORACLE_WIDEN_FILE is
+# set, it widens to HEX_ORACLE_WIDE_JOBS workers (and HEX_EMIT_JOBS to
+# HEX_EMIT_WIDE_JOBS for tuples launched afterwards) once that file exists. CI
+# uses this to stay narrow while the concurrently running bench verify, which
+# has a wallclock cap, still needs the runner's CPUs.
 jobs="${HEX_ORACLE_JOBS:-$(nproc)}"
+wide_jobs="${HEX_ORACLE_WIDE_JOBS:-$jobs}"
+widen_file="${HEX_ORACLE_WIDEN_FILE:-}"
+widen() {
+  jobs="$wide_jobs"
+  if [ -n "${HEX_EMIT_WIDE_JOBS:-}" ]; then
+    export HEX_EMIT_JOBS="$HEX_EMIT_WIDE_JOBS"
+  fi
+  echo "Oracle pool: widened to $jobs workers at ${SECONDS}s"
+}
+watcher=
+if [ -n "$widen_file" ] && [ "$wide_jobs" -gt "$jobs" ]; then
+  if [ -e "$widen_file" ]; then
+    widen
+  else
+    # A child that exits when the file appears, so `wait -n` below wakes
+    # for it exactly as it does for a finished tuple.
+    (while [ ! -e "$widen_file" ]; do sleep 2; done) &
+    watcher=$!
+  fi
+fi
 running=0
 declare -A index_of_pid status_of
 reap() {
   local done_pid st
   if wait -n -p done_pid; then st=0; else st=$?; fi
+  if [ -n "$watcher" ] && [ "$done_pid" = "$watcher" ]; then
+    watcher=
+    widen
+    return
+  fi
   status_of["${index_of_pid[$done_pid]}"]=$st
   running=$((running - 1))
 }
@@ -592,13 +623,17 @@ for index in "${!FILTERED_ORACLES[@]}"; do
   run_one "$entry" "$index" &
   index_of_pid[$!]="$index"
   running=$((running + 1))
-  if [ "$running" -ge "$jobs" ]; then
+  while [ "$running" -ge "$jobs" ]; do
     reap
-  fi
+  done
 done
 while [ "$running" -gt 0 ]; do
   reap
 done
+if [ -n "$watcher" ]; then
+  kill "$watcher" 2>/dev/null || true
+  wait "$watcher" 2>/dev/null || true
+fi
 for index in "${!FILTERED_ORACLES[@]}"; do
   if [ "${status_of[$index]:-1}" -ne 0 ]; then
     failed=1
@@ -626,7 +661,9 @@ if library_selected HexRealClosure || library_selected HexSignDet; then
 fi
 
 # Exercise the independent Lean/native binding in process against the same
-# committed corpus. The executable is built by the shared build phase above;
+# committed corpus: canonical forms on every record, and on every
+# graphisoautos record the generators, orbits and group order hex-graph-iso
+# emits. The executable is built by the shared build phase above;
 # this adds only the FFI calls (about 0.1 s locally), not another elaboration.
 if library_selected HexGraphIso && ! .lake/packages/NautyFFI/.lake/build/bin/nautyffi_tests; then
   echo "Conformance: in-process nauty-ffi fixture check failed." >&2

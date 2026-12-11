@@ -606,7 +606,7 @@ libraries:
     done_through: 0
     status: planned
   HexResultantTheory:
-    deps: [HexResultant, HexPolyTheory]
+    deps: [HexResultant, HexPolyTheory, HexMvPolyTheory]
     mathlib: true
     done_through: 7
     status: active
@@ -655,6 +655,11 @@ libraries:
     deps: [HexPoly, HexRealRoots]
     mathlib: false
     done_through: 7
+    status: active
+  HexCoverings:
+    deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField, HexSturm]
+    mathlib: false
+    done_through: 1
     status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
