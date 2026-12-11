@@ -273,7 +273,8 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
   if !matrix.targets.isEmpty then throw (.matrix .dimensions)
   let input ← translate context limits matrix true
   let s ← get
-  let outcome := eliminateWith context.field (← matrixLimits limits input.entries input.inputBytes)
+  let outcome := eliminateWith context.field (← matrixLimits limits matrix.columns.size input.reducers
+      input.entries input.inputBytes)
     matrix.columns.size input.reducers #[] false input.sugars limits.nativeRows
   set { s with statistics := (s.statistics.recordMatrix outcome.stats
     (inputBytes := input.inputBytes) (rows := input.reducers.size) (targets := 0)) }
