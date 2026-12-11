@@ -62,8 +62,9 @@ are separate, and are specified in the SPEC.
 
 ## Model certificates
 
-`solve φ` searches, exports the model and returns a `ModelCert` that
-`checkModel n φ.kernelBody` accepts, or the covering tree, or `unknown`.
+`solve φ` searches, exports and self-checks a certificate: a `ModelCert`
+that `checkModel n φ.kernelBody` accepts, a `Cert.RefutationCert` that
+`Cert.checkRefutation n φ.kernelBody` accepts, or `unknown`.
 
 - `LiteralSample` is a nonzero squarefree `m ∈ ℤ[t]`, dyadic endpoints
   `lo < hi` with `TaQ(m, 1; lo, hi) = 1` (an `IntTarskiCertificate`), and
@@ -85,6 +86,39 @@ The theory companion's target is
 `HexRealRootsTheory`'s Tarski root-sum theorem and the substitution
 identity.
 
+## Refutation certificates
+
+`Cert.refutation φ cover` exports the search's covering tree and
+`Cert.checkRefutation n φ cert` checks it (`HexCoverings/Refute.lean`).
+
+- A `Cover` of level `k + 1` covers `x_k` over its ancestor cells. It stores
+  its family (members in `k + 1` variables), a product identity
+  `c · q = d · ∏ fᵢ^{eᵢ}` into ancestor subfamilies for every nonzero member
+  `q` of `HexResultant`'s `collinsProjectionWith` of the family (main
+  variable moved to coordinate `0`), a sorted chain of boundary values, its
+  children, and a child containing each chain cell.
+- Cells are root-index syntax: `Cell.root k a` is the root of index `a` of
+  member `k`; `Cell.sector lo hi` lies strictly between two such bounds. Each
+  child has a subfamily, which contains its bounds, and a point in the cell.
+  A sector is valid when no nonzero subfamily member has a root strictly
+  between its bounds, read from counts at the bounding chain points.
+- A `Point` is a literal sample with `Fact`s: for a member of level `j`, a
+  signed remainder sequence of its specialization over `ℚ(θ)`
+  (`HexCoverings/RootCount.lean`), checked by integer identities modulo `m`,
+  with signs at a dyadic bracket around coordinate `j - 1`. A fact yields
+  the number of distinct real roots, the number below the coordinate, and
+  whether the coordinate is a root. Every point must lie in every ancestor
+  cell, so no two presentations of a real point are compared.
+- A conflict child gives sign witnesses at its point for atoms of level at
+  most `k + 1`, each factored over the path, and `φ` must be false in
+  Kleene evaluation with the other atoms unknown.
+
+The theory target is
+`checkRefutation n φ.kernelBody cert = true → ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
+The compiled checker accepts every `unsat` fixture. Kernel replay is not yet
+available: `MvPoly.divExact?`, used by the projection's Bareiss determinant,
+does not reduce in the kernel.
+
 ## Verification
 
 ```sh
@@ -96,4 +130,5 @@ python3 scripts/oracle/coverings_z3.py /tmp/coverings.jsonl
 The fixtures hold the SPEC's sample corpus, small classical instances and a
 seeded random family. The pinned Z3 4.15.4.0 oracle decides each formula
 independently and checks every model at the unique root of each
-coordinate's isolating interval.
+coordinate's isolating interval; `unsat` records must report a checked
+refutation certificate.

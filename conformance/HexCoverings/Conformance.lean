@@ -18,6 +18,7 @@ Covered operations:
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
+- Refutations: `Cert.refutation`, `Cert.checkRefutation`, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
 - Projection contains the leading coefficient, discriminant and resultant factors.
@@ -170,3 +171,45 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
     !checkModel 2 φ flip && !checkModel 2 φ drop && !checkModel 2 φ negScale &&
       !checkModel 2 φ coord && !checkModel 2 φ wide && !checkModel 2 φ zeroDen &&
       !checkModel 2 (QF.not twoCircles).kernelBody cert && !checkModel 3 φ cert
+
+/-! # Refutation certificates -/
+
+private def sumSquares : QF 2 := .atom ⟨x * x + y * y, .lt⟩
+
+private def sumSquaresCert : Option Cert.RefutationCert := match solve sumSquares with
+  | .unsat cert => some cert
+  | _ => none
+
+-- `solve` exports and self-checks refutations; the circle–parabola system
+-- needs algebraic boundary points.
+#guard sumSquaresCert.isSome
+#guard match solve (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
+    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2) with
+  | .unsat _ => true | _ => false
+
+-- Negative mutations reject: another formula, a dropped child, a dropped
+-- chain boundary, a wrong assignment, a dropped or wrong projection identity,
+-- a shifted root index and a conflict without atom signs.
+#guard match sumSquaresCert with
+  | none => false
+  | some cert =>
+    let ok (c : Cert.Cover) (ψ : QF 2 := sumSquares) := Cert.checkRefutation 2 ψ.kernelBody c
+    let .mk fam proj chain children assign := cert
+    let shift : Cert.Node → Cert.Node
+      | .conflict (.sector lo hi) m p a =>
+        .conflict (.sector (lo.map fun (k, i) => (k, i + 1)) hi) m p a
+      | .split (.sector lo hi) m p s => .split (.sector (lo.map fun (k, i) => (k, i + 1)) hi) m p s
+      | n => n
+    let forget : Cert.Node → Cert.Node
+      | .split c m p (.mk f q ch cs a) => .split c m p (.mk f q ch (cs.map fun
+          | .conflict c' m' p' as => .conflict c' m' p' (as.map fun _ => none)
+          | n => n) a)
+      | n => n
+    ok cert && !ok cert (.atom ⟨x * x + y * y, .le⟩) &&
+      !ok (.mk fam proj chain children.dropLast assign) &&
+      !ok (.mk fam proj chain.dropLast children assign) &&
+      !ok (.mk fam proj chain children (assign.map fun _ => children.length)) &&
+      !ok (.mk fam proj.dropLast chain children assign) &&
+      !ok (.mk fam (proj.map fun p => { p with d := p.d + 1 }) chain children assign) &&
+      !ok (.mk fam proj chain (children.map shift) assign) &&
+      !ok (.mk fam proj chain (children.map forget) assign)

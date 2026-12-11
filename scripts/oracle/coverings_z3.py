@@ -11,7 +11,9 @@ carry an exact model: each coordinate is an exact rational or the unique root
 of its integer polynomial in an open rational interval. Z3 checks existence
 and uniqueness of that root and that the formula holds at the selected point.
 The same checks apply to the literal sample of the model certificate
-(`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`).
+(`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`). An
+`unsat` record must report that its refutation certificate passed the Lean
+checker.
 
 Mode: `if_available`. A missing `z3` import is a SKIP unless
 `HEX_REQUIRE_ORACLES=1`.
@@ -180,6 +182,8 @@ def check_record(z3, record):
         check_literal(z3, record["certificate"], xs, phi, point)
     else:
         require(record["model"] is None, "model on a non-sat verdict")
+    if verdict == "unsat":
+        require(record.get("refutationChecked") is True, "Lean did not check its refutation")
     return expected
 
 

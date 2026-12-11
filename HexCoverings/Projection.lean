@@ -43,10 +43,8 @@ def det (m : Array (Array (Poly n))) : Option (Poly n) := Id.run do
   let mut sign : Int := 1
   let mut prev : Poly n := 1
   for k in [0:size] do
-    let mut piv := k
-    while piv < size && (a[piv]!)[k]! = 0 do
-      piv := piv + 1
-    if piv = size then return some 0
+    let some piv := (List.range' k (size - k)).find? (fun i => (a[i]!)[k]! != 0)
+      | return some 0
     if piv ≠ k then
       let rk := a[k]!
       a := (a.set! k a[piv]!).set! piv rk

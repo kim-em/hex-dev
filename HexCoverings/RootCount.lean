@@ -1,0 +1,224 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexCoverings.Sample
+
+@[expose] public section
+
+/-!
+Checked counts of distinct real roots of a polynomial specialized at a
+literal sample.
+
+At a literal sample `θ` (defining polynomial `m`), a member `f` of level `j`
+specializes in its first `j - 1` coordinates to `F ∈ ℤ[t][x]`, the cleared
+substitution in those coordinates, with `F(θ, x)` a positive multiple of
+`f(y, x)`. A `Chain` is a signed remainder sequence of `F(θ, ·)` and its
+derivative, stored with integer representatives:
+
+* `c₀ · F = S₀ + m · H₀` with `c₀ > 0`, and `S₀ = []` exactly when `f`
+  vanishes identically over the sample;
+* `S₁ = S₀'`, and each step `cᵢ · Sᵢ₋₁ = Qᵢ · Sᵢ - eᵢ · Sᵢ₊₁ + m · Hᵢ` with
+  integers `cᵢ, eᵢ > 0`, `Sᵢ₊₁` strictly shorter than `Sᵢ`, and the last
+  step ending in `Sᵢ₊₁ = []`;
+* every stored `Sᵢ` has a leading coefficient nonzero at `θ`, witnessed by
+  a `SignWitness`.
+
+Then `Sᵢ(θ, ·)` is a signed remainder sequence of `S₀(θ, ·)` up to positive
+factors, and the number of distinct real roots in `(a, b]` is
+`V(a) - V(b)`, the difference of sign variations, for `a < b` that are not
+roots. Signs at a point `x = a(θ)/d` are signs at `θ` of the cleared
+evaluations `Σ_k Sᵢ,ₖ · a^k · d^{deg - k}`; signs at `±∞` are read from the
+leading coefficients.
+
+A `Fact` places the sample coordinate `b = x_{j-1}` in a dyadic bracket
+`lo < b < hi` with `f(y, lo), f(y, hi) ≠ 0` and at most one root in
+`(lo, hi]`, which must then be `b` itself. Its result is the number of
+distinct real roots of `f(y, ·)`, the number strictly below `b`, and whether
+`b` is a root.
+-/
+
+namespace Hex.Coverings
+
+open Hex Hex.RealFormula
+
+/-- Polynomials in `x` with coefficients in `ℤ[t]`. -/
+abbrev BPoly := DensePoly ZPoly
+
+namespace BPoly
+
+/-- Multiply every coefficient by a polynomial in `t`. -/
+def scaleT (c : ZPoly) (p : BPoly) : BPoly := DensePoly.ofCoeffs (p.toArray.map (c * ·))
+
+/-- Equality of coefficient lists. -/
+def beq (p q : BPoly) : Bool :=
+  p.size == q.size && (List.range p.size).all fun k => DensePoly.beqCoeffs (p.coeff k) (q.coeff k)
+
+/-- The derivative in `x`. -/
+def deriv (p : BPoly) : BPoly :=
+  DensePoly.ofCoeffs ((Array.range (p.size - 1)).map fun k =>
+    LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1))
+
+/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`. -/
+def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
+  (List.range p.size).foldl (fun acc k =>
+    acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) 0
+
+/-- Leading coefficient. -/
+def lead (p : BPoly) : ZPoly := p.coeff (p.size - 1)
+
+end BPoly
+
+namespace LiteralSample
+
+/-- The witness establishes the sign of `F(θ)` for `F ∈ ℤ[t]`. -/
+def checkValue (s : LiteralSample) (F : ZPoly) (w : SignWitness) : Bool :=
+  decide (0 < w.scale) &&
+  DensePoly.beqCoeffs (DensePoly.scale w.scale F) (s.m * w.quotient + w.remainder) &&
+  if w.remainder.isZero then w.sign == 0 else
+  match s.interval? with
+  | some I => IntTarskiCertificate.check s.m w.remainder I w.sign w.cert
+  | none => false
+
+/-- Specialize a member of level `j` (exponent lists of length `j`) in its
+first `j - 1` coordinates, keeping the last as `x`. -/
+def specialize (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly :=
+  let base := coords.take (j - 1)
+  let degs := (degrees f).take (j - 1)
+  f.foldl (fun acc t =>
+    let e := t.1.getD (j - 1) 0
+    let v := constZ t.2 * termValue base degs (t.1.take (j - 1))
+    acc + DensePoly.ofCoeffs ((Array.replicate e 0).push v)) 0
+
+end LiteralSample
+
+/-- One remainder step `scale · prev = quotient · cur - nextScale · next + m · carry`. -/
+structure Step where
+  scale : Int
+  quotient : BPoly
+  next : BPoly
+  nextScale : Int
+  carry : BPoly
+  /-- Sign of the leading coefficient of `next`, unused when `next = []`. -/
+  nextLead : SignWitness
+
+/-- A signed remainder sequence of a specialized member. -/
+structure Chain where
+  scale : Int
+  head : BPoly
+  carry : BPoly
+  /-- Sign of the leading coefficient of `head`, unused when `head = []`. -/
+  headLead : SignWitness
+  steps : List Step
+
+/-- Evidence for the root counts of one member at one sample coordinate. -/
+structure Fact where
+  chain : Chain
+  lo : Dyadic
+  hi : Dyadic
+  /-- Signs of `lo - b` and `hi - b`. -/
+  loSide : SignWitness
+  hiSide : SignWitness
+  /-- Signs of every chain polynomial at `lo` and at `hi`. -/
+  loSigns : List SignWitness
+  hiSigns : List SignWitness
+  /-- Sign of `head` at `b`, used when `b` is a root. -/
+  atPoint : SignWitness
+
+/-- Root counts of a member over a sample prefix. -/
+structure Count where
+  /-- The specialized member is the zero polynomial. -/
+  zero : Bool
+  /-- Distinct real roots. -/
+  total : Nat
+  /-- Distinct real roots strictly below the sample coordinate. -/
+  below : Nat
+  /-- The sample coordinate is a root. -/
+  isRoot : Bool
+  deriving BEq, Repr
+
+namespace Chain
+
+/-- The chain polynomials with their leading-coefficient signs, or `none` if a
+step identity, a degree or a sign fails. -/
+def polys (s : LiteralSample) (F : BPoly) (c : Chain) : Option (List (BPoly × Int)) :=
+  if !(decide (0 < c.scale) &&
+      BPoly.beq (DensePoly.scale (LiteralSample.constZ c.scale) F)
+        (c.head + BPoly.scaleT s.m c.carry)) then none
+  else if c.head.size == 0 then (if c.steps.isEmpty then some [] else none)
+  else if !(s.checkValue c.head.lead c.headLead && c.headLead.sign != 0) then none
+  else
+    let d := c.head.deriv
+    if d.size == 0 then (if c.steps.isEmpty then some [(c.head, c.headLead.sign)] else none)
+    else go c.steps (c.head, c.headLead.sign) (d, c.headLead.sign) [(c.head, c.headLead.sign)]
+where
+  go : List Step → BPoly × Int → BPoly × Int → List (BPoly × Int) → Option (List (BPoly × Int))
+    | [], _, _, _ => none
+    | st :: rest, prev, cur, acc =>
+      if !(decide (0 < st.scale) &&
+          BPoly.beq (DensePoly.scale (LiteralSample.constZ st.scale) prev.1)
+            (st.quotient * cur.1 - DensePoly.scale (LiteralSample.constZ st.nextScale) st.next +
+              BPoly.scaleT s.m st.carry)) then none
+      else if st.next.size == 0 then
+        (if rest.isEmpty then some ((cur :: acc).reverse) else none)
+      else if !(decide (0 < st.nextScale) && decide (st.next.size < cur.1.size) &&
+          s.checkValue st.next.lead st.nextLead && st.nextLead.sign != 0) then none
+      else go rest cur (st.next, st.nextLead.sign) (cur :: acc)
+
+end Chain
+
+/-- Sign variations of a sign list, ignoring zeros. -/
+def variations (signs : List Int) : Nat :=
+  (signs.filter (· != 0)).zip ((signs.filter (· != 0)).drop 1) |>.countP fun (a, b) => a * b < 0
+
+/-- Signs at `-∞` of polynomials with given leading signs. -/
+def signsNegInf (ps : List (BPoly × Int)) : List Int :=
+  ps.map fun (p, l) => if (p.size - 1) % 2 == 0 then l else -l
+
+/-- Signs at a point `a/d` from witnesses. -/
+def signsAt (s : LiteralSample) (ps : List (BPoly × Int)) (a d : ZPoly)
+    (ws : List SignWitness) : Option (List Int) :=
+  if ps.length != ws.length then none else
+  (ps.zip ws).mapM fun ((p, _), w) =>
+    if s.checkValue (BPoly.evalAt p a d) w then some w.sign else none
+
+/-- A dyadic as an integer polynomial numerator and denominator. -/
+def dyadicFrac (q : Dyadic) : ZPoly × ZPoly :=
+  let r := q.toRat
+  (LiteralSample.constZ r.num, LiteralSample.constZ r.den)
+
+/-- Check a fact for member `f` of level `j ≥ 1` at a sample whose coordinate
+`j - 1` is `b`. -/
+def Fact.check (s : LiteralSample) (j : Nat) (f : KPoly) (fact : Fact) : Option Count := do
+  if !(j ≥ 1 && f.all (fun t => t.1.length == j)) then none
+  let (a, d) ← s.coords[j - 1]?
+  let d := LiteralSample.constZ d
+  let F := LiteralSample.specialize s.coords j f
+  let ps ← fact.chain.polys s F
+  if ps.isEmpty then return { zero := true, total := 0, below := 0, isRoot := false }
+  let (la, ld) := dyadicFrac fact.lo
+  let (ha, hd) := dyadicFrac fact.hi
+  -- `b - lo > 0` and `hi - b > 0`, cleared by positive denominators
+  if !(s.checkValue (a * ld - la * d) fact.loSide && fact.loSide.sign == 1 &&
+      s.checkValue (ha * d - a * hd) fact.hiSide && fact.hiSide.sign == 1) then none
+  let lo ← signsAt s ps la ld fact.loSigns
+  let hi ← signsAt s ps ha hd fact.hiSigns
+  if lo.headD 0 == 0 || hi.headD 0 == 0 then none
+  let vNeg := variations (signsNegInf ps)
+  let vPos := variations (ps.map (·.2))
+  let vLo := variations lo
+  let vHi := variations hi
+  if vNeg < vLo || vLo < vHi || vHi < vPos then none
+  let inBracket := vLo - vHi
+  let isRoot ← if inBracket == 0 then some false
+    else if inBracket == 1 &&
+        s.checkValue (BPoly.evalAt (ps.headD (0, 0)).1 a d) fact.atPoint &&
+        fact.atPoint.sign == 0 then some true
+    else none
+  return { zero := false, total := vNeg - vPos, below := vNeg - vLo, isRoot }
+
+end Hex.Coverings
