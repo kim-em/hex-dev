@@ -915,6 +915,10 @@ resolutions and queued-pair interning keep their earlier charges. The native
 frame admits at most 16384 pairs and 2^22 pair-exponents; larger or
 `nativeMonomials := false` installations use the reference plan, with identical
 results and charges ([matched measurements](../reports/bench-results/hexgroebner-install-lcm.md)).
+The frame takes a lex, grlex or grevlex order code. Block orders use
+`planWith`, the same reference plan with the LCM sort under
+`TermOrder.compareExponents`, the exponent-vector form of packed block
+comparison; their charges and GM decisions follow the same definition.
 Planning covers only the pairs the remaining pair and work allowances can
 reach, so an exhausted installation does not first plan the whole frame.
 The interned LCMs of queued pairs still count against
@@ -982,7 +986,8 @@ preorder; its lexicographic product with a monomial order is a monomial
 order). Interchange names list the blocks and the remaining component:
 `block [(.grevlex, k)] .grevlex` is `grevlex(k),grevlex`, Singular's
 `(dp(k),dp(n-k))` and msolve's elimination order. Packed comparison of block
-orders uses the portable coordinate loops; like the packed lex, grlex and
+orders uses the portable coordinate loops of `TermOrder.compareBlocksOn`,
+shared with the exponent-vector comparison of the installation plan; like the packed lex, grlex and
 grevlex comparisons, it is checked against the mathematical comparator by
 `MonomialConformance` rather than proved. Certificate replay consumes the
 exponent lists block by block, proved equal to the same comparator in

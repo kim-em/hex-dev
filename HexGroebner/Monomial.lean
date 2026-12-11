@@ -188,6 +188,51 @@ structure ProductResult where
   result : Except MonomialFailure ByteArray
   table : MonomialTable
 
+/-- Comparison of one clipped variable block `[start, stop)` of two exponent
+vectors read through `x` and `y`. -/
+@[inline] def BaseOrder.compareOn (order : BaseOrder) (x y : Nat → Nat) (start stop : Nat) :
+    Ordering := Id.run do
+  if order != .lex then
+    let mut d := 0
+    let mut e := 0
+    for i in [start:stop] do
+      d := d + x i
+      e := e + y i
+    let c := Ord.compare d e
+    if c != .eq then return c
+  for k in [:stop - start] do
+    let i := if order == .grevlex then stop - 1 - k else start + k
+    if x i != y i then
+      return if order == .grevlex then Ord.compare (y i) (x i) else Ord.compare (x i) (y i)
+  return .eq
+
+/-- Block-order comparison of two `n`-variable exponent vectors: consecutive
+clipped blocks, then the remaining variables, then the full lexicographic
+tie-break of `TermOrder.blockCmp`. Blocks past the arity are empty and are not
+visited; with `validBlocks`, at most one block per variable is visited. -/
+@[inline] def TermOrder.compareBlocksOn (blocks : List (BaseOrder × Nat)) (rest : BaseOrder)
+    (n : Nat) (x y : Nat → Nat) : Ordering := Id.run do
+  let mut start := 0
+  for (order, size) in blocks do
+    if start ≥ n then break
+    let stop := start + min size (n - start)
+    let d := order.compareOn x y start stop
+    if d != .eq then return d
+    start := stop
+  let d := rest.compareOn x y start n
+  if d != .eq then return d
+  return BaseOrder.lex.compareOn x y 0 n
+
+/-- Comparison of two exponent vectors of equal length in the chosen order;
+it agrees with `MonomialTable.compare` on the interned monomials. -/
+def TermOrder.compareExponents (order : TermOrder) (x y : Array Nat) : Ordering :=
+  let get := fun (v : Array Nat) i => v[i]!
+  match order with
+  | .lex => BaseOrder.lex.compareOn (get x) (get y) 0 x.size
+  | .grlex => BaseOrder.grlex.compareOn (get x) (get y) 0 x.size
+  | .grevlex => BaseOrder.grevlex.compareOn (get x) (get y) 0 x.size
+  | .block blocks rest _ => compareBlocksOn blocks rest x.size (get x) (get y)
+
 namespace MonomialTable
 
 private def metaWord (bytes : @& ByteArray) (index : Nat) : UInt64 :=
@@ -243,48 +288,13 @@ def divides (table : @& MonomialTable) (a b : Nat) : Bool := Id.run do
     if table.exponent a i > table.exponent b i then return false
   return true
 
-/-- Packed comparison of one clipped variable block `[start, stop)`. -/
-private def compareBlock (table : @& MonomialTable) (order : BaseOrder) (start stop a b : Nat) :
-    Ordering := Id.run do
-  if order != .lex then
-    let mut x := 0
-    let mut y := 0
-    for i in [start:stop] do
-      x := x + (table.exponent a i).toNat
-      y := y + (table.exponent b i).toNat
-    let d := Ord.compare x y
-    if d != .eq then return d
-  for k in [:stop - start] do
-    let i := if order == .grevlex then stop - 1 - k else start + k
-    let x := table.exponent a i
-    let y := table.exponent b i
-    if x != y then
-      return if order == .grevlex then Ord.compare y x else Ord.compare x y
-  return .eq
-
-/-- Packed block-order comparison: consecutive clipped blocks, then the
-remaining variables, then the full lexicographic tie-break of
-`TermOrder.blockCmp`. Blocks past the arity are empty and are not visited;
-with `validBlocks`, at most one block per variable is visited. -/
-private def compareBlocks (table : @& MonomialTable) (blocks : List (BaseOrder × Nat))
-    (rest : BaseOrder) (a b : Nat) : Ordering := Id.run do
-  let n := table.arity
-  let mut start := 0
-  for (order, size) in blocks do
-    if start ≥ n then break
-    let stop := start + min size (n - start)
-    let d := compareBlock table order start stop a b
-    if d != .eq then return d
-    start := stop
-  let d := compareBlock table rest start n a b
-  if d != .eq then return d
-  return compareBlock table .lex 0 n a b
-
 /-- Direct packed comparison in the chosen global order. Columns use its
 decreasing order, while identifiers retain insertion order. -/
 def compare (table : @& MonomialTable) (order : TermOrder) (a b : Nat) : Ordering := Id.run do
   if a == b then return .eq
-  if let .block blocks rest _ := order then return compareBlocks table blocks rest a b
+  if let .block blocks rest _ := order then
+    return TermOrder.compareBlocksOn blocks rest table.arity
+      (fun i => (table.exponent a i).toNat) (fun i => (table.exponent b i).toNat)
   if order != .lex then
     let d := Ord.compare (table.degree a) (table.degree b)
     if d != .eq then return d

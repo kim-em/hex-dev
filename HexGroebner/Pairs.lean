@@ -207,7 +207,8 @@ available as reducers and derivations; only future new-pair installation omits
 them. Installation with the retiring polynomial precedes retirement, retaining
 the necessary connecting obligation.
 
-LCMs are compared as transient exponent vectors (`Native.Install.plan`); only a
+LCMs are compared as transient exponent vectors (`Native.Install.plan`, or the
+portable `Native.Install.planWith` for block orders); only a
 queued pair interns its LCM in the shared monomial table. Charges follow the
 plan in phases: per considered pair `2 * (variables + 1)` units (bookkeeping,
 then the transient LCM and its grouping probe) and the pair allowance, with the
@@ -228,7 +229,6 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   let table := (← get).table
   let degreeB := table.degree b
   let leads := active.map fun i => basis[i]!.polynomial.monomial 0
-  let order : UInt8 := match context.order with | .lex => 0 | .grlex => 1 | .grevlex => 2
   let n := active.size
   let unit := 2 * (context.variables + 1)
   -- Plan only a prefix the scan charges can reach, so exhaustion is observed
@@ -237,8 +237,17 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   let statistics := (← get).statistics
   let fit := min (limits.pairs - statistics.pairs) ((limits.work - statistics.work) / unit)
   let planned := if fit < n then leads.extract 0 (fit + 1) else leads
-  let plan := Native.Install.plan limits.nativeMonomials order table.width.bytes table.arity
-    table.count b table.exponents planned
+  -- Block orders have no native order code and take the portable plan.
+  let plan := match context.order with
+    | .lex => Native.Install.plan limits.nativeMonomials 0 table.width.bytes table.arity
+        table.count b table.exponents planned
+    | .grlex => Native.Install.plan limits.nativeMonomials 1 table.width.bytes table.arity
+        table.count b table.exponents planned
+    | .grevlex => Native.Install.plan limits.nativeMonomials 2 table.width.bytes table.arity
+        table.count b table.exponents planned
+    | order@(.block ..) =>
+      Native.Install.planWith (fun x y => order.compareExponents x y == .lt)
+        table.width.bytes table.arity table.count b table.exponents planned
   if plan.status != 1 then throw (.representation .index)
   chargeScan limits plan n unit
   for k in [:plan.products.size / 4] do

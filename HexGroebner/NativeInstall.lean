@@ -64,15 +64,15 @@ def push32 (bytes : ByteArray) (value : Nat) : ByteArray :=
   bytes.push (UInt8.ofNat value) |>.push (UInt8.ofNat (value/256))
     |>.push (UInt8.ofNat (value/65536)) |>.push (UInt8.ofNat (value/16777216))
 
-/-- Unbounded reference plan. For each position `p`, the pair is
-`(leads[p], new)`. Equal LCMs keep their first product pair, otherwise their
+/-- Unbounded reference plan under the strict term order `less` on exponent
+vectors. For each position `p`, the pair is `(leads[p], new)`. Equal LCMs keep their first product pair, otherwise their
 first pair; every other member is a counted duplicate unless both it and the
 current representative are product pairs. Distinct LCMs are visited in
 increasing order; each is tested against the earlier minimal LCMs in insertion
 order and is dominated by the first that divides it. Product LCMs remain
 filters. Identifier choice and hash tables do not affect the plan. -/
-def planReference (order : UInt8) (width arity count new : Nat) (arena : @& ByteArray)
-    (leads : @& Array Nat) : Plan := Id.run do
+def planWith (less : Array Nat → Array Nat → Bool) (width arity count new : Nat)
+    (arena : @& ByteArray) (leads : @& Array Nat) : Plan := Id.run do
   let n := leads.size
   if (width != 1 && width != 2 && width != 4) || arena.size != count*arity*width ||
       new ≥ count || leads.any (· ≥ count) then return { status := 0 }
@@ -110,7 +110,7 @@ def planReference (order : UInt8) (width arity count new : Nat) (arena : @& Byte
         repProduct := repProduct.set! g true
     flags := flags.push flag.toUInt8
   -- Stable merge sort, within the caller's `m * (log2 m + 1)` comparison reservation.
-  let sorted := (List.range reps.size).mergeSort fun g h => !less order vectors[h]! vectors[g]!
+  let sorted := (List.range reps.size).mergeSort fun g h => !less vectors[h]! vectors[g]!
   let mut minimal : Array Nat := #[]
   let mut groups := ByteArray.empty
   for g in sorted do
@@ -121,6 +121,11 @@ def planReference (order : UInt8) (width arity count new : Nat) (arena : @& Byte
     groups := push32 (push32 (push32 groups reps[g]!) tested)
       ((if repProduct[g]! then 1 else 0) + (if dominated then 2 else 0))
   return { flags, groups, products, duplicates, retire }
+
+/-- Reference plan for an order code of `less`; the native frame's definition. -/
+def planReference (order : UInt8) (width arity count new : Nat) (arena : @& ByteArray)
+    (leads : @& Array Nat) : Plan :=
+  planWith (less order) width arity count new arena leads
 
 /-- Native admission bounds: 16384 positions and 2^22 position-exponents. -/
 def admitted (width arity count positions : Nat) : Bool :=

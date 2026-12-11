@@ -7,7 +7,8 @@ Authors: Kim Morrison
 import HexGroebner
 
 /-! Native-versus-portable conformance of the Gebauer–Möller installation plan,
-and of complete F4 runs and their exhaustion prefixes with the native plan on
+of the generic plan and exponent-vector comparison used by block orders, and of
+complete F4 runs and their exhaustion prefixes with the native plan on
 and off. -/
 
 namespace Hex.Groebner.InstallConformance
@@ -35,6 +36,26 @@ private def compareAt (table : MonomialTable) (leads : Array Nat) (new : Nat) : 
     let reference := planReference order.toUInt8 table.width.bytes table.arity table.count new
       table.exponents leads
     if b.status == 1 && !same b reference then return false
+  -- The generic plan under `TermOrder.compareExponents` is the coded plan.
+  for (code, order) in [(0, TermOrder.lex), (1, .grlex), (2, .grevlex)] do
+    let generic := planWith (fun x y => order.compareExponents x y == .lt) table.width.bytes
+      table.arity table.count new table.exponents leads
+    if !same generic (planReference code table.width.bytes table.arity table.count new
+        table.exponents leads) then return false
+  return true
+
+private def blockOrders : List TermOrder :=
+  [.block [(.grevlex, 1)] .grevlex, .block [(.lex, 1), (.grlex, 1)] .grevlex,
+    .block [(.grlex, 2), (.grevlex, 3)] .lex, .block [(.lex, 70)] .grlex]
+
+/-- Exponent-vector comparison agrees with packed comparison, so block orders
+sort the plan's distinct LCMs as the shared table orders monomials. -/
+private def compareExponentsAt (table : MonomialTable) (ids : Array Nat) : Bool := Id.run do
+  for order in [TermOrder.lex, .grlex, .grevlex] ++ blockOrders do
+    for a in ids do
+      for b in ids do
+        if order.compareExponents (table.exponentsAt a) (table.exponentsAt b) !=
+            table.compare order a b then return false
   return true
 
 /-- Random tables over three exponent widths and many arities. Small exponent
@@ -55,6 +76,7 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
         let mut ids : Array Nat := #[]
         for v in values do ids := ids.push (← intern limits v)
         let table := (← get).table
+        if !compareExponentsAt table (ids.extract 0 12) then return false
         for k in [:12] do
           let leads := (ids.extract 0 (4*k)).filter (· != ids[4*k]!)
           if !compareAt table leads ids[4*k]! then return false
@@ -115,7 +137,7 @@ private def agree : ComputeResult → ComputeResult → Bool
 plan on and off, including all counters. -/
 def f4Checks : Bool := Id.run do
   for n in [2,3,4] do
-    for order in [TermOrder.lex,.grlex,.grevlex] do
+    for order in [TermOrder.lex,.grlex,.grevlex] ++ blockOrders do
       let context : Context := ⟨field,n,order⟩
       for generators in [system n,cyclic n] do
         let full := computeWith context {} generators
