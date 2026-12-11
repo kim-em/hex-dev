@@ -35,7 +35,8 @@ Arms:
 * `part:carrier`, `part:sturm`, `part:isolation`, `part:signs`: attribution
   arms checking one component of a cells certificate (`CarrierCert.check`,
   its `SturmReplay.check`, `IsolationCert.checkStrict`, `SignMatrixCert.check`)
-  by `reflBoolTrue`. The remainder of `refl` is endpoint and cell evaluation.
+  by `reflBoolTrue`. The parts overlap: `part:carrier` includes the Sturm
+  replay that `part:sturm` times alone.
 -/
 
 open Lean Meta Elab Term Hex.RCF

@@ -2,13 +2,14 @@
 """Tabulate `rcf_kernel_replay.py` JSONL: per-goal median kernel time and
 paired ratios.
 
-`--pair A:B` reports, for each goal, the median over blocks of the per-block
-ratio `median(B) / median(A)`, where `A` and `B` are `tree:arm` labels, with
-the block range. Tree comparisons are paired by block (adjacent `AB`/`BA`
-processes); arm comparisons within one tree are paired by block too.
+`--pair A=B` reports, for each goal, the median over blocks of the per-block
+ratio `median(B) / median(A)`, where `A` and `B` are `tree:arm` labels (the
+arm may itself contain `:`, as in `part:carrier`), with the block range and
+the number `n` of complete pairs. Blocks are paired within one input file
+only, so samples from different runs are never paired.
 
     python3 scripts/bench/rcf_kernel_replay_table.py RUN.jsonl \\
-        --pair base:decide:lists:refl --pair base:decide:base:refl
+        --pair base:decide=lists:refl --pair base:decide=base:refl
 """
 from __future__ import annotations
 
@@ -23,13 +24,17 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("runs", type=Path, nargs="+")
     parser.add_argument("--pair", action="append", default=[],
-                        help="TREE:ARM:TREE:ARM, ratio second / first")
+                        help="TREE:ARM=TREE:ARM, ratio second / first")
     parser.add_argument("--columns", default="",
                         help="comma-separated TREE:ARM medians to print")
     args = parser.parse_args()
     rows = []
-    for run in args.runs:
-        rows += [json.loads(line) for line in run.open() if '"goal"' in line]
+    for index, run in enumerate(args.runs):
+        for line in run.open():
+            if '"goal"' in line:
+                row = json.loads(line)
+                row["block"] = (index, row["block"])
+                rows.append(row)
     samples = collections.defaultdict(list)
     for r in rows:
         samples[(r["goal"], r["tree"], r["arm"], r["block"])].append(r["kernel_ns"] / 1e6)
@@ -42,8 +47,12 @@ def main() -> None:
                   for v in samples.get((goal, tree, arm, b), [])]
         return statistics.median(values) if values else None
 
-    columns = [c.split(":") for c in args.columns.split(",") if c]
-    pairs = [p.split(":") for p in args.pair]
+    def label(spec):
+        tree, arm = spec.split(":", 1)
+        return tree, arm
+
+    columns = [label(c) for c in args.columns.split(",") if c]
+    pairs = [(*label(p.split("=", 1)[0]), *label(p.split("=", 1)[1])) for p in args.pair]
     header = "| goal | kind | deg | roots |"
     header += "".join(f" {t}:{a} ms |" for t, a in columns)
     header += "".join(f" {t2}:{a2} / {t1}:{a1} |" for t1, a1, t2, a2 in pairs)
@@ -63,7 +72,7 @@ def main() -> None:
                     ratios.append(y / x)
             if ratios:
                 line += (f" {statistics.median(ratios):.2f}"
-                         f" ({min(ratios):.2f}–{max(ratios):.2f}) |")
+                         f" ({min(ratios):.2f}–{max(ratios):.2f}, n={len(ratios)}) |")
             else:
                 line += " – |"
         print(line)

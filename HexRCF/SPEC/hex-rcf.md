@@ -482,9 +482,9 @@ Polynomial identities are computed and compared on raw coefficient lists
 match-compiled `@[csimp]` twins for compiled code and soundness lemmas
 (`signAt_eq`, `varAt_eq`, `CoeffList.eq_sound`). The proof of
 `check … = true` is `Lean.reflBoolTrue`. Against the previous `decide` proof
-over `Dyadic` evaluation and `DensePoly.beqCoeffs`, kernel time is 0.36–0.43
-times on the small tactic examples, 0.18–0.24 times at degree ten and 0.04
-times for `x^32 = 2`; `reflBoolTrue` alone gives 0.92–1.04 and alternative
+over `Dyadic` evaluation and `DensePoly.beqCoeffs`, kernel time is 0.25–0.44
+times on the tactic examples, 0.18–0.25 times at degree ten and 0.04
+times for `x^32 = 2`; `reflBoolTrue` alone gives 0.92–1.07 and alternative
 literal forms of the certificate change it by at most a few percent. After
 this change `proveGoal` elaboration takes longer than the kernel check on every
 measured goal.

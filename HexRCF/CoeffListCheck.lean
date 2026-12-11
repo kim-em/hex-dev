@@ -433,6 +433,16 @@ theorem beqPoly_iff {p q : ZPoly} : beqPoly p q = true ↔ p = q := by
     rw [beqPoly, eq_eq_impl]
     exact eqImpl_self _
 
+/-- Compiled twin of `beqPoly`, which rejects a size mismatch without
+converting the coefficient arrays to lists. -/
+@[expose]
+def beqPolyImpl (p q : ZPoly) : Bool := DensePoly.beqCoeffs p q
+
+/-- Compiled `beqPoly`. -/
+@[csimp] theorem beqPoly_eq_impl : @beqPoly = @beqPolyImpl := by
+  funext p q
+  exact Bool.eq_iff_iff.mpr (beqPoly_iff.trans DensePoly.beqCoeffs_iff_eq.symm)
+
 /-- `prod` of stored coefficient lists computes `List.prod`. -/
 theorem denote_prod : ∀ l : List ZPoly,
     denote (prod (l.map fun p => (DensePoly.coeffs p).toList)) = l.prod

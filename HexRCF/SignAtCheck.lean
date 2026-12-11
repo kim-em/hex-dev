@@ -20,6 +20,12 @@ a sign. `signAt p x` computes that sign with integer arithmetic alone: at
 integral points it runs integer Horner. `varAt` counts zero-skipping sign
 variations of a chain at `x` in the same pass.
 
+The intermediate integers have about `deg · (|k| + log |n|)` bits. That
+matches the numerator of `p(x)` when the odd part `n` has about `|k|` bits,
+as for isolation endpoints, but exceeds the compact `Dyadic` value of
+`evalDyadic` at points such as `2^-k` or `2^k` for large `k`. The replay only
+evaluates at the endpoints of its certificates.
+
 The kernel-facing definitions are `List.rec`, `Int.rec` and `Dyadic.rec`
 folds over raw `Int` and `Nat` operations, so the kernel never unfolds
 `Dyadic` normalization, instances or match compilation. Each has a

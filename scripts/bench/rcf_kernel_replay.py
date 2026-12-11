@@ -76,7 +76,8 @@ def source(goals) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run_tree(tree: Path, text: str, cpu: int, env: dict[str, str]) -> list[dict]:
+def run_tree(tree: Path, text: str, cpu: int,
+             env: dict[str, str]) -> tuple[list[dict], int]:
     with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as handle:
         handle.write(text)
         path = handle.name
@@ -90,8 +91,7 @@ def run_tree(tree: Path, text: str, cpu: int, env: dict[str, str]) -> list[dict]
             if line.startswith("RCFK ")]
     if proc.returncode != 0:
         sys.stderr.write(proc.stdout[-4000:] + proc.stderr[-4000:])
-        raise SystemExit(f"lean failed in {tree} (exit {proc.returncode})")
-    return rows
+    return rows, proc.returncode
 
 
 def revision(tree: Path) -> str:
@@ -161,11 +161,18 @@ def main() -> None:
         for block in range(args.blocks):
             order = trees if block % 2 == 0 else list(reversed(trees))
             for position, (label, path) in enumerate(order):
-                for row in run_tree(Path(path), text, cpu, env):
+                emitted, code = run_tree(Path(path), text, cpu, env)
+                for row in emitted:
                     row.update(tree=label, block=block, tree_position=position, cpu=cpu)
                     rows.append(row)
                     out.write(json.dumps(row) + "\n")
                 out.flush()
+                if code != 0:
+                    # Completed samples are kept; the failure is recorded.
+                    out.write(json.dumps({"failed": {"tree": label, "block": block,
+                                                     "exit": code}}) + "\n")
+                    summarize(rows)
+                    raise SystemExit(f"lean failed in {path} (exit {code})")
     summarize(rows)
 
 

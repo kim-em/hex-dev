@@ -294,9 +294,9 @@ Measured on the univariate `rcf` replay
   variations: 0.42–0.93 times kernel time.
 - Polynomial identities computed and compared on raw coefficient lists, with
   no trimming, instead of `DensePoly` expressions with `beqCoeffs`: a further
-  factor of about two. Together 0.04–0.43 times, the ratio falling with
+  factor of about two. Together 0.04–0.44 times, the ratio falling with
   degree.
-- `Lean.reflBoolTrue` against `mkDecideProof`: 0.92–1.04 times.
+- `Lean.reflBoolTrue` against `mkDecideProof`: 0.92–1.07 times.
 - `DensePoly.mk` array literals, raw `Int` constructor literals and
   `Dyadic.ofOdd` literals for certificate data: within a few percent of the
   default quotation.
