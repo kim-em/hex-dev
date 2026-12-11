@@ -1,0 +1,405 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexRCF.CoeffListCheck
+public import HexRealRootsTheory.IsolateRoots
+
+public section
+
+/-!
+# Reflected real polynomial expressions
+
+`RealExpr` is the syntax of the real polynomial expressions that `rcf`
+accepts: one variable, numerals, `+`, `-`, `*`, negation, natural powers,
+and inversion and division by expressions that evaluate to nonzero constants.
+`RealExpr.denote x e` is built from the same operations and instances as the
+source syntax, so a source expression is definitionally equal to the
+denotation of its reflection.
+
+`RealExpr.toRaw` computes, by kernel reduction on raw coefficient lists, an
+integer coefficient list `l` and a positive denominator `d` with
+`d · denote x e = l(x)`. `RealExpr.check e p s` accepts exactly when
+`d · p = s · l` as coefficient lists, and `RealExpr.check_sound` turns
+acceptance into the scaled evaluation identity that `rcf` needs for an atom:
+`aeval x p = s · denote x e`. `RealExpr.endpoint_sound` does the same for a
+closed endpoint and a dyadic literal.
+-/
+
+namespace Hex.RCF
+
+/-- Reflected real polynomial expressions in one variable. -/
+inductive RealExpr where
+  /-- The bound variable. -/
+  | var
+  /-- The numeral `0`. -/
+  | zero
+  /-- The numeral `1`. -/
+  | one
+  /-- A numeral `n ≥ 2`, denoted through `Nat.cast`. -/
+  | nat (n : Nat)
+  /-- Sum. -/
+  | add (a b : RealExpr)
+  /-- Difference. -/
+  | sub (a b : RealExpr)
+  /-- Product. -/
+  | mul (a b : RealExpr)
+  /-- Negation. -/
+  | neg (a : RealExpr)
+  /-- Natural power. -/
+  | pow (a : RealExpr) (n : Nat)
+  /-- Inverse of a nonzero constant. -/
+  | inv (a : RealExpr)
+  /-- Quotient by a nonzero constant. -/
+  | div (a b : RealExpr)
+
+namespace RealExpr
+
+/-- The value at `x`. -/
+@[expose]
+noncomputable def denote (x : ℝ) (e : RealExpr) : ℝ :=
+  RealExpr.rec (motive := fun _ => ℝ) x 0 1 (fun n => (n : ℝ))
+    (fun _ _ a b => a + b) (fun _ _ a b => a - b) (fun _ _ a b => a * b)
+    (fun _ a => -a) (fun _ n a => a ^ n) (fun _ a => a⁻¹) (fun _ _ a b => a / b) e
+
+/-- Power of a coefficient list. -/
+@[expose]
+noncomputable def powList (l : List Int) (n : Nat) : List Int :=
+  Nat.rec [Int.ofNat 1] (fun _ r => CoeffList.mul r l) n
+
+/-- Inverse of a raw constant `c / d`: `sign c · d / |c|`, or `none` if the
+list is not a nonzero constant. -/
+@[expose]
+noncomputable def invRaw (l : List Int) (d : Nat) : Option (List Int × Nat) :=
+  List.rec (motive := fun _ => Option (List Int × Nat)) none
+    (fun c rest _ =>
+      Bool.rec (motive := fun _ => Option (List Int × Nat)) none
+        (some ([Int.mul (Int.sign c) (Int.ofNat d)], Int.natAbs c))
+        (Bool.and (CoeffList.eq rest []) (Bool.not (Nat.beq (Int.natAbs c) 0))))
+    l
+
+
+/-- Apply `f` to a raw value. -/
+@[expose]
+noncomputable def liftRaw (f : List Int → Nat → Option (List Int × Nat))
+    (a : Option (List Int × Nat)) : Option (List Int × Nat) :=
+  Option.rec none (fun p => f p.1 p.2) a
+
+/-- Combine two raw values. -/
+@[expose]
+noncomputable def bind2 (a b : Option (List Int × Nat))
+    (f : List Int → Nat → List Int → Nat → Option (List Int × Nat)) :
+    Option (List Int × Nat) :=
+  liftRaw (fun l d => liftRaw (fun m e => f l d m e) b) a
+
+/-- Raw sum `l/d + m/e = (e·l + d·m) / (d·e)`. -/
+@[expose]
+noncomputable def addRaw (l : List Int) (d : Nat) (m : List Int) (e : Nat) :
+    Option (List Int × Nat) :=
+  some (CoeffList.add (CoeffList.scale (Int.ofNat e) l) (CoeffList.scale (Int.ofNat d) m),
+    Nat.mul d e)
+
+/-- Raw difference. -/
+@[expose]
+noncomputable def subRaw (l : List Int) (d : Nat) (m : List Int) (e : Nat) :
+    Option (List Int × Nat) :=
+  some (CoeffList.sub (CoeffList.scale (Int.ofNat e) l) (CoeffList.scale (Int.ofNat d) m),
+    Nat.mul d e)
+
+/-- Raw product. -/
+@[expose]
+noncomputable def mulRaw (l : List Int) (d : Nat) (m : List Int) (e : Nat) :
+    Option (List Int × Nat) :=
+  some (CoeffList.mul l m, Nat.mul d e)
+
+/-- Raw quotient `(l/d) / (m/e)` for a nonzero constant `m/e`. -/
+@[expose]
+noncomputable def divRaw (l : List Int) (d : Nat) (m : List Int) (e : Nat) :
+    Option (List Int × Nat) :=
+  liftRaw (mulRaw l d) (invRaw m e)
+
+/-- Raw negation. -/
+@[expose]
+noncomputable def negRaw (l : List Int) (d : Nat) : Option (List Int × Nat) :=
+  some (CoeffList.scale (Int.negSucc 0) l, d)
+
+/-- Raw power. -/
+@[expose]
+noncomputable def powRaw (n : Nat) (l : List Int) (d : Nat) : Option (List Int × Nat) :=
+  some (powList l n, Nat.pow d n)
+
+/-- Raw integer numerator list and positive denominator of an expression, or
+`none` if a divisor is not a nonzero constant. -/
+@[expose]
+noncomputable def toRaw (e : RealExpr) : Option (List Int × Nat) :=
+  RealExpr.rec (motive := fun _ => Option (List Int × Nat))
+    (some ([Int.ofNat 0, Int.ofNat 1], 1))
+    (some ([], 1))
+    (some ([Int.ofNat 1], 1))
+    (fun n => some ([Int.ofNat n], 1))
+    (fun _ _ a b => bind2 a b addRaw)
+    (fun _ _ a b => bind2 a b subRaw)
+    (fun _ _ a b => bind2 a b mulRaw)
+    (fun _ a => liftRaw negRaw a)
+    (fun _ n a => liftRaw (powRaw n) a)
+    (fun _ a => liftRaw invRaw a)
+    (fun _ _ a b => bind2 a b divRaw)
+    e
+
+/-- Accept `p` and scale `s` for `e` when `d · p = s · l` for the raw value
+`l / d` of `e`. -/
+@[expose]
+noncomputable def check (e : RealExpr) (p : ZPoly) (s : Nat) : Bool :=
+  Option.rec false
+    (fun r => CoeffList.eq (CoeffList.scale (Int.ofNat r.2) (CoeffList.of p))
+      (CoeffList.scale (Int.ofNat s) r.1))
+    (toRaw e)
+
+/-- Accept the dyadic `n / 2^k` for a closed expression `e` when its raw value
+`l / d` satisfies `2^k · l = [n · d]`. -/
+@[expose]
+noncomputable def checkEndpoint (e : RealExpr) (n : Int) (k : Nat) : Bool :=
+  Option.rec false
+    (fun r => CoeffList.eq (CoeffList.scale (Int.ofNat (Nat.pow 2 k)) r.1)
+      [Int.mul n (Int.ofNat r.2)])
+    (toRaw e)
+
+/-! ## Soundness -/
+
+/-- Real value of a coefficient list. -/
+noncomputable def evalList (x : ℝ) (l : List Int) : ℝ :=
+  Polynomial.aeval x (HexPolyZTheory.toPolynomial (CoeffList.denote l))
+
+private theorem aeval_C (x : ℝ) (c : Int) :
+    Polynomial.aeval x (HexPolyZTheory.toPolynomial (DensePoly.C c)) = (c : ℝ) := by
+  rw [HexPolyZTheory.toPolynomial_C, Polynomial.aeval_C, eq_intCast]
+
+private theorem evalList_add (x : ℝ) (a b : List Int) :
+    evalList x (CoeffList.add a b) = evalList x a + evalList x b := by
+  simp only [evalList, CoeffList.denote_add, HexPolyZTheory.toPolynomial_add, map_add]
+
+private theorem evalList_scale (x : ℝ) (c : Int) (a : List Int) :
+    evalList x (CoeffList.scale c a) = c * evalList x a := by
+  simp only [evalList, CoeffList.denote_scale, ← ZPoly.C_mul_eq_scale,
+    HexPolyZTheory.toPolynomial_mul, map_mul, aeval_C]
+
+private theorem evalList_sub (x : ℝ) (a b : List Int) :
+    evalList x (CoeffList.sub a b) = evalList x a - evalList x b := by
+  simp only [evalList, CoeffList.denote_sub, HexPolyZTheory.toPolynomial_sub, map_sub]
+
+private theorem evalList_mul (x : ℝ) (a b : List Int) :
+    evalList x (CoeffList.mul a b) = evalList x a * evalList x b := by
+  simp only [evalList, CoeffList.denote_mul, HexPolyZTheory.toPolynomial_mul, map_mul]
+
+private theorem evalList_nil (x : ℝ) : evalList x [] = 0 := by
+  have h : CoeffList.denote [] = DensePoly.C 0 := by
+    apply DensePoly.ext_coeff
+    intro n
+    rw [DensePoly.coeff_C]
+    show ([] : List Int).getD n 0 = _
+    split <;> rfl
+  rw [evalList, h, aeval_C, Int.cast_zero]
+
+private theorem evalList_cons (x : ℝ) (c : Int) (l : List Int) :
+    evalList x (c :: l) = c + x * evalList x l := by
+  rw [evalList, CoeffList.denote_cons, ← DensePoly.monomial_one_mul_poly_eq_shift,
+    HexPolyZTheory.toPolynomial_add, HexPolyZTheory.toPolynomial_mul, map_add, map_mul,
+    aeval_C, evalList]
+  have hX : HexPolyZTheory.toPolynomial (DensePoly.monomial 1 (1 : Int)) = Polynomial.X := by
+    show HexPolyTheory.toPolynomial _ = _
+    rw [HexPolyTheory.toPolynomial_monomial, Polynomial.X]
+  rw [hX, Polynomial.aeval_X]
+
+private theorem evalList_powList (x : ℝ) (l : List Int) (n : Nat) :
+    evalList x (powList l n) = evalList x l ^ n := by
+  induction n with
+  | zero =>
+      show evalList x [Int.ofNat 1] = _
+      rw [evalList_cons, evalList_nil]
+      simp
+  | succ n ih =>
+      show evalList x (CoeffList.mul (powList l n) l) = _
+      rw [evalList_mul, ih, pow_succ]
+
+/-- `r` is a positive-denominator representation `l / d` of `v`. -/
+def Represents (x : ℝ) (v : ℝ) (r : Option (List Int × Nat)) : Prop :=
+  ∀ (l : List Int) (d : Nat), r = some (l, d) → 0 < d ∧ (d : ℝ) * v = evalList x l
+
+private theorem liftRaw_spec {x u w : ℝ} {a : Option (List Int × Nat)}
+    {f : List Int → Nat → Option (List Int × Nat)} (ha : Represents x u a)
+    (hf : ∀ (l : List Int) (d : Nat), 0 < d → (d : ℝ) * u = evalList x l →
+      Represents x w (f l d)) :
+    Represents x w (liftRaw f a) := by
+  intro l d hr
+  cases a with
+  | none => exact absurd hr (by simp [liftRaw])
+  | some p =>
+      obtain ⟨hp1, hp2⟩ := ha p.1 p.2 rfl
+      exact hf p.1 p.2 hp1 hp2 l d hr
+
+private theorem bind2_spec {x u v w : ℝ} {a b : Option (List Int × Nat)}
+    {f : List Int → Nat → List Int → Nat → Option (List Int × Nat)}
+    (ha : Represents x u a) (hb : Represents x v b)
+    (hf : ∀ (l : List Int) (d : Nat) (m : List Int) (e : Nat), 0 < d →
+      (d : ℝ) * u = evalList x l → 0 < e → (e : ℝ) * v = evalList x m →
+      Represents x w (f l d m e)) :
+    Represents x w (bind2 a b f) :=
+  liftRaw_spec ha fun l d hd hl => liftRaw_spec hb fun m e he hm => hf l d m e hd hl he hm
+
+private theorem some_spec {x v : ℝ} {l : List Int} {d : Nat} (hd : 0 < d)
+    (h : (d : ℝ) * v = evalList x l) : Represents x v (some (l, d)) := by
+  intro l' d' hr
+  simp only [Option.some.injEq, Prod.mk.injEq] at hr
+  obtain ⟨rfl, rfl⟩ := hr
+  exact ⟨hd, h⟩
+
+private theorem invRaw_spec {x v : ℝ} {l : List Int} {d : Nat} (hd : 0 < d)
+    (h : (d : ℝ) * v = evalList x l) : Represents x v⁻¹ (invRaw l d) := by
+  cases l with
+  | nil => intro m e hr; exact absurd hr (by simp [invRaw])
+  | cons c rest =>
+      show Represents x v⁻¹ (Bool.rec none _ _)
+      cases hb : (Bool.and (CoeffList.eq rest []) (Bool.not (Nat.beq (Int.natAbs c) 0))) with
+      | false => intro m e hr; exact absurd hr (by simp)
+      | true =>
+          simp only [Bool.and_eq_true, Bool.not_eq_true'] at hb
+          have hrest : evalList x rest = 0 := by
+            rw [evalList, CoeffList.denote_eq_of_eq hb.1, ← evalList, evalList_nil]
+          have hc : c ≠ 0 := by
+            intro hc
+            rw [hc] at hb
+            exact absurd hb.2 (by decide)
+          rw [evalList_cons, hrest, mul_zero, add_zero] at h
+          refine some_spec (Int.natAbs_pos.mpr hc) ?_
+          rw [evalList_cons, evalList_nil, mul_zero, add_zero]
+          have hdR : (d : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
+          have hcR : (c : ℝ) ≠ 0 := by exact_mod_cast hc
+          have hv : v = c / d := by
+            rw [eq_div_iff hdR, mul_comm, h]
+          have habs : ((c.natAbs : ℕ) : ℝ) = |(c : ℝ)| := by
+            rw [Nat.cast_natAbs, Int.cast_abs]
+          rw [hv, inv_div, habs]
+          rcases lt_trichotomy c 0 with hneg | hzero | hpos
+          · rw [Int.sign_eq_neg_one_of_neg hneg, abs_of_neg (by exact_mod_cast hneg)]
+            show _ = (((-1) * (d : Int) : Int) : ℝ)
+            push_cast
+            field_simp
+          · exact absurd hzero hc
+          · rw [Int.sign_eq_one_of_pos hpos, abs_of_pos (by exact_mod_cast hpos)]
+            show _ = ((1 * (d : Int) : Int) : ℝ)
+            push_cast
+            field_simp
+
+/-- `toRaw` is a positive-denominator representation of `denote`. -/
+theorem toRaw_spec (x : ℝ) (e : RealExpr) : Represents x (denote x e) (toRaw e) := by
+  induction e with
+  | var =>
+      refine some_spec Nat.one_pos ?_
+      rw [evalList_cons, evalList_cons, evalList_nil]
+      simp [denote]
+  | zero => exact some_spec Nat.one_pos (by rw [evalList_nil]; simp [denote])
+  | one =>
+      refine some_spec Nat.one_pos ?_
+      rw [evalList_cons, evalList_nil]
+      simp [denote]
+  | nat n =>
+      refine some_spec Nat.one_pos ?_
+      rw [evalList_cons, evalList_nil]
+      simp [denote]
+  | add a b iha ihb =>
+      refine bind2_spec iha ihb fun l d m e hd hl he hm => some_spec (Nat.mul_pos hd he) ?_
+      rw [evalList_add, evalList_scale, evalList_scale, ← hl, ← hm]
+      show ((d * e : Nat) : ℝ) * (denote x a + denote x b) = _
+      try simp only [Int.ofNat_eq_natCast]
+      push_cast
+      ring
+  | sub a b iha ihb =>
+      refine bind2_spec iha ihb fun l d m e hd hl he hm => some_spec (Nat.mul_pos hd he) ?_
+      rw [evalList_sub, evalList_scale, evalList_scale, ← hl, ← hm]
+      show ((d * e : Nat) : ℝ) * (denote x a - denote x b) = _
+      try simp only [Int.ofNat_eq_natCast]
+      push_cast
+      ring
+  | mul a b iha ihb =>
+      refine bind2_spec iha ihb fun l d m e hd hl he hm => some_spec (Nat.mul_pos hd he) ?_
+      rw [evalList_mul, ← hl, ← hm]
+      show ((d * e : Nat) : ℝ) * (denote x a * denote x b) = _
+      try simp only [Int.ofNat_eq_natCast]
+      push_cast
+      ring
+  | neg a iha =>
+      refine liftRaw_spec iha fun l d hd hl => some_spec hd ?_
+      rw [evalList_scale, ← hl]
+      show (d : ℝ) * -denote x a = _
+      try simp only [Int.ofNat_eq_natCast]
+      push_cast
+      ring
+  | pow a n iha =>
+      refine liftRaw_spec iha fun l d hd hl => some_spec (Nat.pow_pos hd) ?_
+      rw [evalList_powList, ← hl]
+      show ((d ^ n : Nat) : ℝ) * denote x a ^ n = _
+      try simp only [Int.ofNat_eq_natCast]
+      push_cast
+      ring
+  | inv a iha => exact liftRaw_spec iha fun l d hd hl => invRaw_spec hd hl
+  | div a b iha ihb =>
+      refine bind2_spec iha ihb fun l d m e hd hl he hm => ?_
+      refine liftRaw_spec (invRaw_spec he hm) fun q k hk hq => some_spec (Nat.mul_pos hd hk) ?_
+      rw [evalList_mul, ← hl, ← hq]
+      show ((d * k : Nat) : ℝ) * (denote x a / denote x b) = _
+      push_cast
+      rw [div_eq_mul_inv]
+      ring
+
+/-- An accepted reflection gives the scaled evaluation identity of an atom. -/
+theorem check_sound (x : ℝ) (e : RealExpr) (p : ZPoly) (s : Nat)
+    (h : check e p s = true) :
+    Polynomial.aeval x (HexPolyZTheory.toPolynomial p) = (s : ℝ) * denote x e := by
+  unfold check at h
+  cases hr : toRaw e with
+  | none => rw [hr] at h; exact absurd h Bool.false_ne_true
+  | some r =>
+      rw [hr] at h
+      obtain ⟨hd, hv⟩ := toRaw_spec x e r.1 r.2 hr
+      have heq := congrArg (fun q => Polynomial.aeval x (HexPolyZTheory.toPolynomial q))
+        (CoeffList.denote_eq_of_eq h)
+      change evalList x _ = evalList x _ at heq
+      rw [evalList_scale, evalList_scale, ← hv, evalList, CoeffList.denote_of] at heq
+      simp only [Int.ofNat_eq_natCast, Int.cast_natCast] at heq
+      have hdR : (r.2 : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
+      apply mul_left_cancel₀ hdR
+      rw [heq]
+      ring
+
+/-- An accepted endpoint reflection identifies the dyadic `n / 2^k` with the
+closed source expression. -/
+theorem checkEndpoint_sound (e : RealExpr) (n : Int) (k : Nat)
+    (h : checkEndpoint e n k = true) :
+    (n : ℝ) * (2 : ℝ) ^ (-(k : Int)) = denote 0 e := by
+  unfold checkEndpoint at h
+  cases hr : toRaw e with
+  | none => rw [hr] at h; exact absurd h Bool.false_ne_true
+  | some r =>
+      rw [hr] at h
+      obtain ⟨hd, hv⟩ := toRaw_spec 0 e r.1 r.2 hr
+      have heq := congrArg (fun q => Polynomial.aeval (0 : ℝ) (HexPolyZTheory.toPolynomial q))
+        (CoeffList.denote_eq_of_eq h)
+      change evalList 0 _ = evalList 0 _ at heq
+      rw [evalList_scale, ← hv, evalList_cons, evalList_nil] at heq
+      have hdR : (r.2 : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
+      have h2 : (2 : ℝ) ^ (k : Int) ≠ 0 := by positivity
+      have hpow : ((Int.ofNat (Nat.pow 2 k) : Int) : ℝ) = (2 : ℝ) ^ (k : Int) := by
+        simp
+      rw [hpow, show Int.mul n (Int.ofNat r.2) = n * (r.2 : Int) from rfl] at heq
+      push_cast at heq
+      rw [zpow_neg, ← div_eq_mul_inv, div_eq_iff h2]
+      apply mul_left_cancel₀ hdR
+      linear_combination (-1 : ℝ) * heq
+
+end RealExpr
+
+end Hex.RCF

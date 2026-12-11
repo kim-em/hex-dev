@@ -7,6 +7,8 @@ Authors: Kim Morrison
 module
 
 public import HexRCF.Soundness
+public import HexRCF.RealExpr
+public meta import HexRCF.RealExpr
 public import HexRealRootsTheory.IsolateRoots
 public meta import HexRCF.Syntax
 public meta import Mathlib.Tactic.NormNum
@@ -97,6 +99,35 @@ theorem existsIoc_iff {a b : Dyadic} {a' b' : ℝ} {formula : Formula}
   exact exists_congr fun _ => and_congr Iff.rfl (h _)
 
 end Sentence
+
+namespace RealExpr
+
+/-- An accepted endpoint reflection identifies a shifted dyadic literal with the
+closed source expression. -/
+theorem endpoint_shift {e : RealExpr} {n : Int} {k : Nat}
+    (h : checkEndpoint e n k = true) :
+    HexRealRootsTheory.Dyadic.toReal (Dyadic.ofInt n >>> (Int.ofNat k)) = denote 0 e := by
+  rw [HexRealRootsTheory.toReal_ofInt_shiftRight, ← checkEndpoint_sound e n k h]
+  rfl
+
+/-- An accepted endpoint reflection identifies an integral dyadic literal with
+the closed source expression. -/
+theorem endpoint_int {e : RealExpr} {n : Int} (h : checkEndpoint e n 0 = true) :
+    HexRealRootsTheory.Dyadic.toReal (Dyadic.ofInt n) = denote 0 e := by
+  rw [HexRealRootsTheory.toReal_ofInt, ← checkEndpoint_sound e n 0 h]
+  simp
+
+end RealExpr
+
+meta section
+
+/-- Reification strategy of `rcf` (see `descr`). -/
+register_option rcf.reify : Nat := {
+  defValue := 1
+  descr := "rcf reification: 0 simp/norm_num, 1 reflective, 2 reflective without atom equivalence checks, 3 reflective with congruence links"
+}
+
+end
 
 /-- Close evaluation identities for literal `ZPoly` coefficients and accepted
 ring syntax. The parser remains untrusted: unsupported or misparsed syntax
@@ -462,6 +493,133 @@ meta def certificateExpr : Certificate → MetaM Expr
             cmps]
       mkAppM ``Certificate.cells #[cells]
 
+/-- Reflect real polynomial syntax built from the canonical real instances.
+`x` is the bound variable, or `none` for closed endpoints. Anything else,
+including nonstandard instances, returns `none`, and the caller falls back to
+the `simp`/`norm_num` reifier. -/
+private meta partial def reflect? (x : Option Expr) (input : Expr) :
+    MetaM (Option (RealExpr × Expr)) := do
+  let input := input.consumeMData
+  if let some x := x then
+    if input == x then return some (.var, mkConst ``RealExpr.var)
+  let real := mkConst ``Real
+  let binary (ctor : RealExpr → RealExpr → RealExpr) (name : Name) (a b : Expr) := do
+    let some (ra, ea) ← reflect? x a | return none
+    let some (rb, eb) ← reflect? x b | return none
+    return some (ctor ra rb, mkApp2 (mkConst name) ea eb)
+  match input.getAppFnArgs with
+  | (``OfNat.ofNat, #[ty, .lit (.natVal n), _]) =>
+      unless ty == real do return none
+      if n = 0 then
+        return if input == q((0 : ℝ)) then some (.zero, mkConst ``RealExpr.zero) else none
+      if n = 1 then
+        return if input == q((1 : ℝ)) then some (.one, mkConst ``RealExpr.one) else none
+      unless input == (← mkNumeral real n) do return none
+      return some (.nat n, mkApp (mkConst ``RealExpr.nat) (mkRawNatLit n))
+  | (``HAdd.hAdd, #[_, _, _, inst, a, b]) =>
+      unless inst == (q((0 : ℝ) + 0) : Expr).getAppArgs[3]! do return none
+      binary .add ``RealExpr.add a b
+  | (``HSub.hSub, #[_, _, _, inst, a, b]) =>
+      unless inst == (q((0 : ℝ) - 0) : Expr).getAppArgs[3]! do return none
+      binary .sub ``RealExpr.sub a b
+  | (``HMul.hMul, #[_, _, _, inst, a, b]) =>
+      unless inst == (q((0 : ℝ) * 0) : Expr).getAppArgs[3]! do return none
+      binary .mul ``RealExpr.mul a b
+  | (``HDiv.hDiv, #[_, _, _, inst, a, b]) =>
+      unless inst == (q((0 : ℝ) / 0) : Expr).getAppArgs[3]! do return none
+      binary .div ``RealExpr.div a b
+  | (``Neg.neg, #[_, inst, a]) =>
+      unless inst == (q(-(0 : ℝ)) : Expr).getAppArgs[1]! do return none
+      let some (ra, ea) ← reflect? x a | return none
+      return some (.neg ra, mkApp (mkConst ``RealExpr.neg) ea)
+  | (``Inv.inv, #[_, inst, a]) =>
+      unless inst == (q((0 : ℝ)⁻¹) : Expr).getAppArgs[1]! do return none
+      let some (ra, ea) ← reflect? x a | return none
+      return some (.inv ra, mkApp (mkConst ``RealExpr.inv) ea)
+  | (``HPow.hPow, #[_, _, _, inst, a, k]) =>
+      unless inst == (q((0 : ℝ) ^ (0 : ℕ)) : Expr).getAppArgs[3]! do return none
+      let some n ← getNatValue? k | return none
+      let some (ra, ea) ← reflect? x a | return none
+      return some (.pow ra n, mkApp2 (mkConst ``RealExpr.pow) ea (mkRawNatLit n))
+  | _ => return none
+
+/-- A congruence proof of `input = denote x lit` for a reflection `lit` of
+`input`. Leaves are `Eq.refl` and each operation is one `congrArg`/`congr`, so
+the kernel only unfolds `denote` one constructor at a time. -/
+private meta partial def linkProof (xE input lit : Expr) : Expr :=
+  let input := input.consumeMData
+  let real := mkConst ``Real
+  let one := Level.one
+  let denote (e : Expr) := mkApp2 (mkConst ``RealExpr.denote) xE e
+  let unary (f a la : Expr) :=
+    mkApp6 (mkConst ``congrArg [one, one]) real real a (denote la) f (linkProof xE a la)
+  let binary (f a b la lb : Expr) :=
+    let fType := mkForall `y .default real real
+    let h₁ := mkApp6 (mkConst ``congrArg [one, one]) real fType a (denote la) f
+      (linkProof xE a la)
+    mkApp8 (mkConst ``congr [one, one]) real real (mkApp f a) (mkApp f (denote la))
+      b (denote lb) h₁ (linkProof xE b lb)
+  match input.getAppFnArgs, lit.getAppFnArgs with
+  | (``HAdd.hAdd, #[_, _, _, _, a, b]), (_, #[la, lb])
+  | (``HSub.hSub, #[_, _, _, _, a, b]), (_, #[la, lb])
+  | (``HMul.hMul, #[_, _, _, _, a, b]), (_, #[la, lb])
+  | (``HDiv.hDiv, #[_, _, _, _, a, b]), (_, #[la, lb]) =>
+      binary (input.appFn!.appFn!) a b la lb
+  | (``Neg.neg, #[_, _, a]), (_, #[la])
+  | (``Inv.inv, #[_, _, a]), (_, #[la]) => unary input.appFn! a la
+  | (``HPow.hPow, #[_, _, _, _, a, k]), (_, #[la, _]) =>
+      let f := input.appFn!.appFn!
+      let fType := mkForall `n .default (mkConst ``Nat) real
+      let h₁ := mkApp6 (mkConst ``congrArg [one, one]) real fType a (denote la) f
+        (linkProof xE a la)
+      mkApp6 (mkConst ``congrFun [one, one]) (mkConst ``Nat)
+        (mkLambda `n .default (mkConst ``Nat) real) (mkApp f a) (mkApp f (denote la)) h₁ k
+  | _, _ => mkApp2 (mkConst ``Eq.refl [one]) real input
+
+/-- Exact rational value of a reflected expression, or `none` when a divisor is
+not a nonzero constant. Mirrors `RealExpr.toRaw`. -/
+private meta def reflectedPoly : RealExpr → Option (DensePoly Rat)
+  | .var => some (DensePoly.ofCoeffs #[(0 : Rat), 1])
+  | .zero => some 0
+  | .one => some (DensePoly.C 1)
+  | .nat n => some (DensePoly.C (n : Rat))
+  | .add a b => return (← reflectedPoly a) + (← reflectedPoly b)
+  | .sub a b => return (← reflectedPoly a) - (← reflectedPoly b)
+  | .mul a b => return (← reflectedPoly a) * (← reflectedPoly b)
+  | .neg a => return -(← reflectedPoly a)
+  | .pow a n => return powRatPoly (← reflectedPoly a) n
+  | .inv a => do
+      let p ← reflectedPoly a
+      if p.size = 1 then some (DensePoly.C (p.coeff 0)⁻¹) else none
+  | .div a b => do
+      let p ← reflectedPoly b
+      if p.size = 1 then
+        return DensePoly.scale (p.coeff 0)⁻¹ (← reflectedPoly a)
+      else none
+
+/-- `Eq.refl true`, the kernel-checked proof of an accepted reflection. -/
+private meta def reflTrue : Expr :=
+  mkApp2 (mkConst ``Eq.refl [Level.one]) (mkConst ``Bool) (mkConst ``Bool.true)
+
+/-- Reflect one closed endpoint and prove its dyadic literal equal to it. -/
+private meta def reflectEndpoint? (source : Expr) : MetaM (Option (Dyadic × Expr × Expr)) := do
+  unless rcf.reify.get (← getOptions) != 0 do return none
+  let some (r, e) ← reflect? none source | return none
+  let some p := reflectedPoly r | return none
+  if p.size > 1 then return none
+  let q := p.coeff 0
+  let shift := q.den.log2
+  unless q.den = 2 ^ shift do return none
+  let value := Dyadic.ofInt q.num >>> (Int.ofNat shift)
+  let literal ← dyadicExpr value
+  let proof :=
+    if q.den = 1 then
+      mkApp3 (mkConst ``RealExpr.endpoint_int) e (mkIntLit q.num) reflTrue
+    else
+      mkApp4 (mkConst ``RealExpr.endpoint_shift) e (mkIntLit q.num) (mkRawNatLit shift) reflTrue
+  let type ← mkEq (← mkAppM ``HexRealRootsTheory.Dyadic.toReal #[literal]) source
+  return some (value, literal, ← mkExpectedTypeHint proof type)
+
 /-- Discharge one proposed polynomial evaluation identity with the kernel ring
 normalizer. -/
 private meta def proveRing (type : Expr) : MetaM Expr := do
@@ -479,7 +637,17 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
     throwError "rcf: comparison operand is not real{indentExpr lhs}"
   unless ← isDefEq (← inferType rhs) realType do
     throwError "rcf: comparison operand is not real{indentExpr rhs}"
-  let rational := (← parsePoly x 16 lhs) - (← parsePoly x 16 rhs)
+  let mode := rcf.reify.get (← getOptions)
+  -- Reflective path: `RealExpr` syntax with an exact rational value. Any
+  -- unrecognized syntax or divisor falls back to `parsePoly` and `rcf_ring`.
+  let reflected? ← if mode = 0 then pure none else do
+    let some (rl, el) ← reflect? (some x) lhs | pure none
+    let some (rr, er) ← reflect? (some x) rhs | pure none
+    let r := RealExpr.sub rl rr
+    pure <| (reflectedPoly r).map fun p => (p, mkApp2 (mkConst ``RealExpr.sub) el er)
+  let rational ← match reflected? with
+    | some (p, _) => pure p
+    | none => pure ((← parsePoly x 16 lhs) - (← parsePoly x 16 rhs))
   let (scale, polynomial) := clearPoly rational
   let atom : Atom := { p := polynomial, cmp }
   let polynomialE ← zpolyExpr polynomial
@@ -493,13 +661,27 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
   let hevalType : Q(Prop) :=
     q(Polynomial.aeval $xQ (HexPolyZTheory.toPolynomial $polynomialQ) =
       ($scaleQ : ℝ) * ($lhsQ - $rhsQ))
-  let heval ← proveRing hevalType
+  let heval ← match reflected? with
+    | some (_, e) =>
+        let sound :=
+          mkApp5 (mkConst ``RealExpr.check_sound) x e polynomialE (mkNatLit scale) reflTrue
+        if mode = 3 then
+          -- `lhs - rhs = denote x e` by congruence, then rewrite under the scale.
+          let link := linkProof x q($lhsQ - $rhsQ) e
+          let scaled : Q(ℝ → ℝ) := q(fun t : ℝ => ($scaleQ : ℝ) * t)
+          pure (← mkEqTrans sound (← mkCongrArg scaled (← mkEqSymm link)))
+        else
+          mkExpectedTypeHint sound hevalType
+    | none => proveRing hevalType
   let positiveType : Q(Prop) := q(0 < $scaleQ)
   let positive ← mkDecideProof positiveType
   let proof := mkAppN (mkConst ``Atom.toProp_iff_natScale)
     #[polynomialE, cmpExpr cmp, x, lhs, rhs, mkNatLit scale, positive, heval]
-  unless ← isDefEq (← inferType proof)
-      (← mkAppM ``Iff #[← mkAppM ``Formula.toProp #[formulaE, x], source]) do
+  let expected ← mkAppM ``Iff #[← mkAppM ``Formula.toProp #[formulaE, x], source]
+  if mode = 2 && reflected?.isSome then
+    return { formula := .atom atom, expr := formulaE,
+             proof := ← mkExpectedTypeHint proof expected }
+  unless ← isDefEq (← inferType proof) expected do
     throwError "rcf: internal comparison equivalence mismatch"
   return { formula := .atom atom, expr := formulaE, proof := proof }
 
@@ -625,6 +807,14 @@ private meta def proveEndpoint (dyadicExpr source : Expr) : MetaM Expr := do
     throwError "rcf: failed to certify a dyadic endpoint{indentExpr source}"
   instantiateMVars goal
 
+/-- A dyadic endpoint, its literal and a proof that the literal denotes the
+source, reflectively when possible. -/
+private meta def endpoint (source : Expr) : MetaM (Dyadic × Expr × Expr) := do
+  if let some result ← reflectEndpoint? source then return result
+  let value ← ratDyadic (← endpointRat source)
+  let literal ← dyadicExpr value
+  return (value, literal, ← proveEndpoint literal source)
+
 /-- Check the final sentence equivalence before returning it to the tactic. -/
 private meta def finishSentence (source : Expr) (sentence : Sentence)
     (expr proof : Expr) : MetaM SentenceResult := do
@@ -646,15 +836,11 @@ private meta def reifyForall (source domain body : Expr) : RecognitionM Sentence
         if let some (kind, aSource, bSource) := intervalMembership? x membership then
           unless kind == ``Set.Ioc do
             return ← rejectInterval kind true
-          let aValue ← ratDyadic (← endpointRat aSource)
-          let bValue ← ratDyadic (← endpointRat bSource)
-          let aExpr ← dyadicExpr aValue
-          let bExpr ← dyadicExpr bValue
+          let (aValue, aExpr, ha) ← endpoint aSource
+          let (bValue, bExpr, hb) ← endpoint bSource
           let formula ← reifyFormula x consequent
           let sentence := Sentence.forallIoc aValue bValue formula.formula
           let expr ← mkAppM ``Sentence.forallIoc #[aExpr, bExpr, formula.expr]
-          let ha ← proveEndpoint aExpr aSource
-          let hb ← proveEndpoint bExpr bSource
           let formulaProof ← mkLambdaFVars #[x] formula.proof
           let predicate ← mkLambdaFVars #[x] consequent
           let proof := mkAppN (mkConst ``Sentence.forallIoc_iff)
@@ -686,15 +872,11 @@ private meta def reifyExists (source domain predicate : Expr) : RecognitionM Sen
       if let some (kind, aSource, bSource) := intervalMembership? x membership then
         unless kind == ``Set.Ioc do
           return ← rejectInterval kind false
-        let aValue ← ratDyadic (← endpointRat aSource)
-        let bValue ← ratDyadic (← endpointRat bSource)
-        let aExpr ← dyadicExpr aValue
-        let bExpr ← dyadicExpr bValue
+        let (aValue, aExpr, ha) ← endpoint aSource
+        let (bValue, bExpr, hb) ← endpoint bSource
         let formula ← reifyFormula x consequent
         let sentence := Sentence.existsIoc aValue bValue formula.formula
         let expr ← mkAppM ``Sentence.existsIoc #[aExpr, bExpr, formula.expr]
-        let ha ← proveEndpoint aExpr aSource
-        let hb ← proveEndpoint bExpr bSource
         let formulaProof ← mkLambdaFVars #[x] formula.proof
         let predicate ← mkLambdaFVars #[x] consequent
         let proof := mkAppN (mkConst ``Sentence.existsIoc_iff)

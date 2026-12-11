@@ -29,7 +29,8 @@ Arms:
   `Int.negSucc n` on raw natural literals instead of `OfNat.ofNat`.
 * `mkraw`: both literal changes.
 * `tactic`: the production `Hex.RCF.proveGoal` proof of the original goal,
-  whatever this checkout implements; `meta_ns` is its elaboration time.
+  whatever this checkout implements, rerun in every round; `meta_ns` is its
+  elaboration time. `tactic:N` sets the option `rcf.reify` to `N`.
 * `dyadic`: `refl`, with certificate dyadics quoted as `Dyadic.ofOdd n k rfl`
   instead of `Dyadic.ofInt a >>> k`.
 * `part:carrier`, `part:sturm`, `part:isolation`, `part:signs`: attribution
@@ -206,17 +207,26 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
   let degree := match result.certificate with
     | .cells data => data.carrier.carrier.natDegree
     | .noRoots data => data.carrier.carrier.natDegree | _ => 0
-  -- The `tactic` arm reruns the production `proveGoal` (reification, compiled
-  -- search, quotation and Meta-level agreement checks) and kernel-checks its
-  -- proof of the original goal; `meta_ns` records the `proveGoal` time.
+  -- `tactic` arms rerun the production `proveGoal` (reification, compiled
+  -- search, quotation and Meta-level agreement checks) in every round and
+  -- kernel-check its proof of the original goal; `meta_ns` is the `proveGoal`
+  -- time. `tactic:N` sets the option `rcf.reify` to `N`; checkouts without
+  -- that option ignore it.
+  let tactic (arm : String) : MetaM (Expr × Nat) := do
+    let level := ((arm.splitOn ":").getD 1 "").toNat?
+    let saved ← saveState
+    let m0 ← IO.monoNanosNow
+    let proof ← withOptions (fun o => match level with
+        | some n => o.set `rcf.reify n
+        | none => o) do
+      instantiateMVars (← Hex.RCF.proveGoal target)
+    let m1 ← IO.monoNanosNow
+    saved.restore
+    return (proof, m1 - m0)
   let proofs ← config.arms.mapM fun arm => do
-    if arm == "tactic" then
-      let m0 ← IO.monoNanosNow
-      let proof ← instantiateMVars (← Hex.RCF.proveGoal target)
-      let m1 ← IO.monoNanosNow
-      return (arm, target, proof, m1 - m0)
+    if arm.startsWith "tactic" then return (arm, target, none)
     let (ty, proof) ← armProof arm s cert
-    return (arm, ty, proof, 0)
+    return (arm, ty, some proof)
   if config.negative then
     let (ty, _) ← armProof "refl" s cert
     let bad := ty.replace fun e => if e.isConstOf ``Bool.true then some (mkConst ``Bool.false) else none
@@ -225,7 +235,10 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
   for round in [0:config.rounds] do
     let order := if round % 2 = 0 then proofs else proofs.reverse
     for h : position in [0:order.length] do
-      let (arm, ty, proof, metaNs) := order[position]
+      let (arm, ty, proof?) := order[position]
+      let (proof, metaNs) ← match proof? with
+        | some proof => pure (proof, 0)
+        | none => tactic arm
       let ns ← kernelNs ty proof
       jsonLine [("goal", name), ("family", family), ("param", param),
         ("kind", kind), ("roots", roots), ("degree", degree),

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Tabulate `rcf_kernel_replay.py` JSONL: per-goal median kernel time and
-paired ratios.
+"""Tabulate `rcf_kernel_replay.py` JSONL: per-goal median kernel time (or,
+with `--metric`, `proveGoal` time of the tactic arms, or their sum) and paired
+ratios.
 
 `--pair A=B` reports, for each goal, the median over blocks of the per-block
 ratio `median(B) / median(A)`, where `A` and `B` are `tree:arm` labels (the
@@ -25,6 +26,9 @@ def main() -> None:
     parser.add_argument("runs", type=Path, nargs="+")
     parser.add_argument("--pair", action="append", default=[],
                         help="TREE:ARM=TREE:ARM, ratio second / first")
+    parser.add_argument("--metric", default="kernel",
+                        choices=["kernel", "meta", "total"],
+                        help="kernel_ns, meta_ns (tactic arms) or their sum")
     parser.add_argument("--columns", default="",
                         help="comma-separated TREE:ARM medians to print")
     args = parser.parse_args()
@@ -37,7 +41,9 @@ def main() -> None:
                 rows.append(row)
     samples = collections.defaultdict(list)
     for r in rows:
-        samples[(r["goal"], r["tree"], r["arm"], r["block"])].append(r["kernel_ns"] / 1e6)
+        value = {"kernel": r["kernel_ns"], "meta": r.get("meta_ns", 0),
+                 "total": r["kernel_ns"] + r.get("meta_ns", 0)}[args.metric]
+        samples[(r["goal"], r["tree"], r["arm"], r["block"])].append(value / 1e6)
     goals = list(dict.fromkeys(r["goal"] for r in rows))
     blocks = sorted({r["block"] for r in rows})
     meta = {r["goal"]: (r["kind"], r["degree"], r["roots"]) for r in rows}
