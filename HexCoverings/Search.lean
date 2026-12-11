@@ -270,11 +270,11 @@ def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :
 
 /-- Characterization of a covering of `x_{k+1}`: the lower polynomials of
 its cells together with the Collins projection of their boundaries. Every
-member has level at most `k + 1`. `none` if projection failed. -/
-def characterize (k : Nat) (cover : List (Tree n)) : Option (List (Poly n)) :=
+member has level at most `k + 1`. -/
+def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
   let bnd := cover.foldl (fun acc t => union acc t.info.boundary) []
   let low := cover.foldl (fun acc t => union acc t.info.lower) []
-  (project (k + 1) bnd).map (union low)
+  union low (project (k + 1) bnd)
 
 /-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
 `ps`, which all have level at most `k + 1`. -/
@@ -332,8 +332,7 @@ def cover (φ : Prepared n) (atoms : List (Atom n)) (budget : Budget) :
           | .unknown r => return .unknown r
           | .unsat children =>
             modify fun st => { st with projections := st.projections + 1 }
-            let some r := characterize s.size children
-              | return .unknown "projection failed"
+            let r := characterize s.size children
             if r.any (fun p => p.totalDegree > budget.degree) then
               return .unknown "projection degree budget exhausted"
             cells := cells ++ [.split (explain s r x) children]

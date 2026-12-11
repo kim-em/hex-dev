@@ -14,10 +14,11 @@ Oracle: none (core); pinned Z3 4.15.4.0 verdicts and model checks through
 Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
-- Projection: `Poly.det`, `Poly.psc`, `collinsRaw`, `project`.
+- Projection: `Poly.det`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
+- Refutations: `Cert.refutation`, `Cert.checkRefutation`, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
 - Projection contains the leading coefficient, discriminant and resultant factors.
@@ -59,7 +60,7 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard
   let f : RealFormula.Poly 2 := y * y - c 2
   let g : RealFormula.Poly 2 := y * y * y - y + c 1
-  let r := (Poly.psc (Poly.toDense 1 f) (Poly.toDense 1 g) 2 3 0).getD 0
+  let r := (Poly.psc (Poly.toDense 1 f) (Poly.toDense 1 g) 2 3 0)
   let rf : DensePoly Int := DensePoly.ofList [-2, 0, 1]
   let rg : DensePoly Int := DensePoly.ofList [1, -1, 0, 1]
   let res := DensePoly.resultant rf rg
@@ -72,15 +73,15 @@ private def verdict {n : Nat} : SearchOutcome n → String
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard
-  let p := (project 1 [x * x + y * y - c 1]).getD []
+  let p := project 1 [x * x + y * y - c 1]
   p.contains (x - c 1) && p.contains (x + c 1)
 
 -- Resultant of two circles: the common `x = 1/2` appears.
-#guard ((project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).getD []).contains
+#guard (project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).contains
   (c 2 * x - c 1)
 
 -- `(x - y)²` projects to constants only (its coefficients `1, -2x, x²`).
-#guard project 1 [(x - y) * (x - y)] == some [x]
+#guard project 1 [(x - y) * (x - y)] == [x]
 
 /-! # Lifting -/
 
@@ -170,3 +171,54 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
     !checkModel 2 φ flip && !checkModel 2 φ drop && !checkModel 2 φ negScale &&
       !checkModel 2 φ coord && !checkModel 2 φ wide && !checkModel 2 φ zeroDen &&
       !checkModel 2 (QF.not twoCircles).kernelBody cert && !checkModel 3 φ cert
+
+/-! # Refutation certificates -/
+
+private def sumSquares : QF 2 := .atom ⟨x * x + y * y, .lt⟩
+
+private def sumSquaresCert : Option Cert.RefutationCert := match solve sumSquares with
+  | .unsat cert => some cert
+  | _ => none
+
+-- `solve` exports and self-checks refutations; the circle–parabola system
+-- needs algebraic boundary points.
+#guard sumSquaresCert.isSome
+#guard match solve (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
+    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2) with
+  | .unsat _ => true | _ => false
+
+-- Negative mutations reject: another formula, a dropped child, a dropped
+-- chain boundary, a wrong assignment, a dropped or wrong projection identity,
+-- a shifted root index and a conflict without atom signs.
+#guard match sumSquaresCert with
+  | none => false
+  | some cert =>
+    let ok (c : Cert.Cover) (ψ : QF 2 := sumSquares) := Cert.checkRefutation 2 ψ.kernelBody c
+    let .mk fam proj chain children assign := cert
+    let shift : Cert.Node → Cert.Node
+      | .conflict (.sector lo hi) m p a =>
+        .conflict (.sector (lo.map fun (k, i) => (k, i + 1)) hi) m p a
+      | .split (.sector lo hi) m p s => .split (.sector (lo.map fun (k, i) => (k, i + 1)) hi) m p s
+      | n => n
+    let forget : Cert.Node → Cert.Node
+      | .split c m p (.mk f q ch cs a) => .split c m p (.mk f q ch (cs.map fun
+          | .conflict c' m' p' as => .conflict c' m' p' (as.map fun _ => none)
+          | n => n) a)
+      | n => n
+    ok cert && !ok cert (.atom ⟨x * x + y * y, .le⟩) &&
+      !ok (.mk fam proj chain children.dropLast assign) &&
+      !ok (.mk fam proj chain.dropLast children assign) &&
+      !ok (.mk fam proj chain children (assign.map fun _ => children.length)) &&
+      !ok (.mk fam proj.dropLast chain children assign) &&
+      !ok (.mk fam (proj.map fun p => { p with d := p.d + 1 }) chain children assign) &&
+      !ok (.mk fam proj chain (children.map shift) assign) &&
+      !ok (.mk fam proj chain (children.map forget) assign)
+
+-- Regressions: a derivative at the head's scale (`2x² = 1`, `(y + x²)² < 0`),
+-- a zero atom, and a closed formula.
+#guard match solve (.and (.atom ⟨c 2 * x * x - c 1, .eq⟩)
+    (.atom ⟨(y + x * x) * (y + x * x), .lt⟩) : QF 2) with
+  | .unsat _ => true | _ => false
+#guard match solve (.atom ⟨0, .gt⟩ : QF 1) with | .unsat _ => true | _ => false
+#guard match solve (.ff : QF 0) with | .unsat _ => true | _ => false
+#guard match solve (.not (.atom ⟨MvPoly.C 1, .gt⟩) : QF 0) with | .unsat _ => true | _ => false

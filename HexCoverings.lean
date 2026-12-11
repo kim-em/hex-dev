@@ -12,6 +12,10 @@ public import HexCoverings.Lifting
 public import HexCoverings.Search
 public import HexCoverings.Sample
 public import HexCoverings.Model
+public import HexCoverings.RootCount
+public import HexCoverings.Refute
+public import HexCoverings.RefuteExport
+public import HexCoverings.Solve
 
 public section
 
