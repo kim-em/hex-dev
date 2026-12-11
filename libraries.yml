@@ -99,7 +99,7 @@ libraries:
     done_through: 1
     status: active
   HexCoveringsTheory:
-    deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory]
+    deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
     mathlib: true
     done_through: 0
     status: active
