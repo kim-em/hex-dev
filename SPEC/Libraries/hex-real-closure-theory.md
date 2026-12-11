@@ -21,8 +21,8 @@ requires target, dependency and managed-path integration separately.
 Tau Ceti foundation below. Shared real-roots correspondence comes through
 the preceding companions. Real-constant approximation procedures and their
 soundness/progress evidence are supplied by callers through hex-ordered-fn;
-there is no dependency on `HexInterval` or `HexIntervalTheory`. Analytic
-constant-provider implementations and proofs are outside this family. Keep
+there is no dependency on `HexInterval` or `HexIntervalTheory`. Callers
+supply analytic constant providers and their proofs. Keep
 four computational libraries and four companions. No computational library imports this companion,
 Mathlib or Tau Ceti; no existing input, including hex-real-algebraic, gains
 an import of this family. Generic polynomial kernels consume ordinary total representation operations;

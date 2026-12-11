@@ -44,7 +44,7 @@ Per-call times exclude process startup and preparation. Benchmark-worker peak RS
 
 The Hex source is `46c6114a4fc18ace27ff8167b51866f89d1f0d23`, clean at collection. The automatically leased CPU is 38 on `chungus2`. The raw exporter identifies the separate external harness checkout; the collection context identifies Hex. The [immutable record](data/hexrcf-source-replay-dimensions/README.md), [context](data/hexrcf-source-replay-dimensions/context.json), [summary](data/hexrcf-source-replay-dimensions/summary.json) and [raw exports](data/hexrcf-source-replay-dimensions/samples.tar.gz) retain exact source/input/executable hashes, compiler imports, all completed observations and the preparation/control attempts. Run `python3 reports/data/hexrcf-source-replay-dimensions/verify.py` to check the historical record. No later source is timed by it.
 
-Ordinary-kernel source authentication and bounded packet quotation remain separately evidenced in the [bounded-source](hexrcf-bounded-source.md) and [scalar-acceptance](hexrcf-scalar-acceptance.md) records. Compiled result hashes here are test results, not proof evidence.
+These timings do not cover ordinary-kernel source authentication or bounded packet quotation. Compiled result hashes here are test results, not proof evidence.
 
 This supplies numerical-source component evidence. It does not complete missing original-syntax/history discovery, automatic tactic integration, strict compiled-record coverage, overall algebraic completeness, joint realization or remaining API/manual/proof evidence for #10358.
 
