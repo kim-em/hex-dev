@@ -105,9 +105,10 @@ structure Limits where
   densePivots : Bool := false
   /-- Optional private packed F2 pivots in bounded untraced matrix frames. -/
   binaryPivots : Bool := false
-  /-- Exact delayed reduction for untraced prime-field matrices whose shape
-  passes `Elimination.prefersDelayed`. Traced and certificate-producing
-  matrices keep the immediate route; both produce the same rows and counters. -/
+  /-- Exact delayed reduction, with grouped known-pivot reduction, for untraced
+  prime-field matrices whose shape passes `Elimination.prefersDelayed`. Traced and
+  certificate-producing matrices keep the immediate route; both produce the same
+  rows and counters. -/
   delayedReduction : Bool := true
   /-- Threads for untraced delayed prime-field and sparse F2 matrix frames; values
   above 255 use 255. Results and every counter are independent of this choice. -/

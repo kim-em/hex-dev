@@ -167,7 +167,8 @@ def runOversizedF4 : IO Unit := do
   -- inverse 4 in F7; subsequent collisions produce zero rows.
   let generators : Array RawPolynomial := (Array.range 65).map fun i =>
     #[⟨#[i/2+1],1⟩,⟨#[0],if i%2 == 0 then 2 else 4⟩]
-  let .candidate actual stats := computeWith context {} generators |
+  -- The ordinary route declines the bulk frame and runs the continuation.
+  let .candidate actual stats := computeWith context { delayedReduction := false } generators |
     throw (IO.userError "oversized F4 did not complete")
   let .candidate expected reference := computeWith context
       { nativeRows := false,nativeMonomials := false } generators |
@@ -199,10 +200,13 @@ private def mersenneF4 (seed : Nat) : Bool := Id.run do
     generators := generators.push polynomial
   generators := generators.push #[⟨Array.replicate 5 1,1⟩,
     ⟨Array.replicate 5 0,field.modulus-(seed%1023+1).toUInt64⟩]
-  let .candidate actual stats := computeWith context {} generators | return false
+  -- The ordinary route uses the specialized Mersenne scan vectors.
+  let .candidate actual stats := computeWith context { delayedReduction := false } generators | return false
+  let .candidate grouped groupedStats := computeWith context {} generators | return false
   let .candidate expected reference := computeWith context
     { nativeRows := false, nativeMonomials := false } generators | return false
-  return actual.polynomials == expected.polynomials && stats == reference
+  return actual.polynomials == expected.polynomials && stats == reference &&
+    grouped.polynomials == expected.polynomials && groupedStats == reference
 
 /-- Exercise the wide-field specialized vector path during a complete F4 call. -/
 def runMersenneF4 : IO Unit := do

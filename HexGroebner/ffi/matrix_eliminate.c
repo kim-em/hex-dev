@@ -525,6 +525,7 @@ static lean_object *matrix_gather_binary(matrix_context *c,uint64_t first,uint64
    is recovered; intermediate result/state headers are released immediately. */
 #include "matrix_delayed.h"
 #include "matrix_parallel.h"
+#include "matrix_group.h"
 
 static int matrix_scan(matrix_context *c,uint64_t first,uint64_t *last,
         uint64_t *leading,uint64_t *sugar) {
@@ -685,6 +686,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     parallel_frame parallel;
     int concurrent=0;
 #endif
+    group_frame group;memset(&group,0,sizeof(group));
+    int grouped=0;
     if(sizeof(void*)!=8 || p<2 || p>=UINT64_C(2147483648) ||
        !lean_is_scalar(column_arg)) goto defer;
     c.p=p;c.width=p<=256?1:p<=65536?2:4;c.columns=lean_unbox(column_arg);
@@ -806,18 +809,29 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     c.slots=matrix_zeros((size_t)c.columns*4);
     c.pivots=matrix_empty();c.native_pivots=matrix_empty();c.remainders=matrix_empty();
     for(size_t i=0;i<rows;++i) {
+        if(i==nr) {
+            grouped=group_start(&group,&c,targets,sugars,nr,nt,ns,threads);
 #ifdef HEX_GROEBNER_PARALLEL
-        if(i==nr) concurrent=parallel_start(&parallel,&c,targets,sugars,nr,nt,ns,threads);
-        /* A failed parallel target restarts sequentially from these counters. */
+            if(!grouped) concurrent=parallel_start(&parallel,&c,targets,sugars,nr,nt,ns,threads);
+#endif
+        }
+        /* A failed parallel or grouped target restarts sequentially from these
+           counters, with every speculative payload released. */
         uint64_t before[8];memcpy(before,c.stats,sizeof(before));
     retry:;
-#define TARGET_FAIL() do { if(concurrent) { HEX_GROEBNER_PARALLEL_RESTART(); \
-        parallel_stop(&parallel,&c);concurrent=0; \
+#ifdef HEX_GROEBNER_PARALLEL
+#define STOP_PARALLEL() do { if(concurrent) { HEX_GROEBNER_PARALLEL_RESTART(); \
+        parallel_stop(&parallel,&c);concurrent=0; } } while(0)
+#define SPECULATING (concurrent || grouped)
+#else
+#define STOP_PARALLEL() ((void)0)
+#define SPECULATING grouped
+#endif
+#define TARGET_FAIL() do { if(SPECULATING) { STOP_PARALLEL(); \
+        if(grouped) {if(group.started) HEX_GROEBNER_PARALLEL_RESTART(); \
+            group_stop(&group,&c);grouped=0;} \
         memcpy(c.stats,before,sizeof(before)); \
         memset(lean_sarray_cptr(c.dense),0,lean_sarray_size(c.dense));goto retry; } goto defer; } while(0)
-#else
-#define TARGET_FAIL() goto defer
-#endif
         if(c.project && i==nr) {
             uint64_t groups=matrix_binary_groups(&c);
             HEX_GROEBNER_BINARY_GROUPS(groups);
@@ -863,6 +877,17 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         } else {
             if(!c.project && !matrix_work(&c,n)) TARGET_FAIL();
             uint64_t last=matrix_read(lean_sarray_cptr(cs)+(n-1)*4,4),leading=0;
+            if(grouped) {
+                group_job *job=group_wait(&group,i-nr);
+                if(job->failed) TARGET_FAIL();
+                const group_lane *lane=&job->lanes[job->taken];
+                uint64_t lead=group_take(&group,job,&c);
+                last=lane->last;sugar=lane->sugar;
+                if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,lane->updates))
+                    TARGET_FAIL();
+                c.stats[6]+=lane->reductions;
+                if(lead && !matrix_scan(&c,lead-1,&last,&leading,&sugar)) TARGET_FAIL();
+            } else
 #ifdef HEX_GROEBNER_PARALLEL
             if(concurrent) {
                 parallel_slot *s=parallel_wait(&parallel,i-nr);
@@ -923,7 +948,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
 #ifdef HEX_GROEBNER_PARALLEL
     if(concurrent) {parallel_stop(&parallel,&c);concurrent=0;}
 #endif
+    if(grouped) {group_stop(&group,&c);grouped=0;}
 #undef TARGET_FAIL
+#undef SPECULATING
+#undef STOP_PARALLEL
     if(c.sparse_binary) HEX_GROEBNER_SPARSE_DONE(&c);
     lean_object *ordered=matrix_empty();
     if(!independent) {
@@ -952,6 +980,7 @@ defer:
 #ifdef HEX_GROEBNER_PARALLEL
     if(concurrent) parallel_stop(&parallel,&c);
 #endif
+    group_stop(&group,&c);
     if(c.sparse_binary) HEX_GROEBNER_SPARSE_DEFERRED(c.stats[0]);
     else if(c.delayed) HEX_GROEBNER_DELAYED_DEFERRED(c.stats[0]);
     matrix_cleanup(&c);HEX_GROEBNER_MATRIX_DEFERRED();return lean_box(0);

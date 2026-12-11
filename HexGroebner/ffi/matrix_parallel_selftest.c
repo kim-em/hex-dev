@@ -26,6 +26,12 @@ static _Atomic uint64_t spent=0;
 #define HEX_GROEBNER_PARALLEL_SPENT(n) atomic_fetch_add(&spent,(n))
 #define HEX_GROEBNER_PARALLEL_STOPPED() assert(atomic_load(&spent)<=budget)
 #define HEX_GROEBNER_PARALLEL_RESTART() (++restarts)
+/* The reference frames below disable grouping; small frames also group. */
+static int group_off=0;
+static _Atomic uint64_t group_updates=0;
+#define HEX_GROEBNER_GROUP_ENABLED (!group_off)
+#define HEX_GROEBNER_GROUP_MIN_TARGETS 2
+#define HEX_GROEBNER_GROUP_USED(active) atomic_fetch_add(&group_updates,(active))
 #include "matrix_eliminate.c"
 
 /* Ordinary scans live in the Lean matrix carrier; delayed and sparse frames never call them. */
@@ -53,7 +59,10 @@ static lean_object *row(const uint32_t *cols,const uint64_t *vals,size_t n,unsig
 }
 
 /* Seeded reducers with distinct heads, targets including empty rows,
-   repeated targets and reducer copies, and an optional far final column. */
+   repeated targets and reducer copies, and an optional far final column.
+   With empty_runs, every third run of sixteen targets is empty, so whole
+   grouped jobs are skipped while later jobs wrap the job ring. */
+static int empty_runs=0;
 static void build(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt,
         lean_object **reducers,lean_object **targets,lean_object **sugars) {
     unsigned width=p<=256?1:p<=65536?2:4;
@@ -70,7 +79,7 @@ static void build(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt,
     size_t nr=lean_array_size(rs);
     for(uint64_t t=0;t<nt;++t) {
         lean_object *r;
-        if(t%9==4) r=row(cols,vals,0,width);
+        if(t%9==4 || (empty_runs && (t/16)%3==1)) r=row(cols,vals,0,width);
         else if(t%11==7 && t) {r=lean_array_cptr(ts)[t/2];lean_inc(r);}
         else if(t%13==5 && nr) {r=lean_array_cptr(rs)[t%nr];lean_inc(r);}
         else {
@@ -144,7 +153,9 @@ static void check(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt) {
     lean_object *cs=lean_box(columns);
     for(uint8_t independent=0;independent<2;++independent) {
         lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<30,1,binary);
+        group_off=1;
         lean_object *reference=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
+        group_off=0;
         lean_dec(l);
         assert(!lean_is_scalar(reference));
         unsigned counts[]={0,2,3,4,8,16,255};
@@ -162,10 +173,13 @@ static void check(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt) {
         for(unsigned k=0;k<5+10;++k) {
             uint64_t w=k<5?cuts[k][0]:work,b=k<5?cuts[k][1]:bytes+scratch+(k-4)*extra/8,o=k<5?cuts[k][2]:output;
             lean_object *sl=limits(w,b,o,1,binary),*pl=limits(w,b,o,4,binary);
+            group_off=1;
             lean_object *x=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,independent);
+            group_off=0;
             lean_object *y=lean_hex_groebner_eliminate_matrix(p,pl,cs,rs,ts,ss,independent);
-            assert(same_result(x,y));
-            lean_dec(x);lean_dec(y);lean_dec(sl);lean_dec(pl);++checked;
+            lean_object *z=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,independent);
+            assert(same_result(x,y) && same_result(x,z));
+            lean_dec(x);lean_dec(y);lean_dec(z);lean_dec(sl);lean_dec(pl);checked+=2;
         }
         lean_dec(reference);
     }
@@ -190,10 +204,13 @@ static void check_chain(void) {
     uint64_t work=stat(reference,0);
     for(uint64_t w=work>2000?work-2000:0;w<=work;w+=7) {
         lean_object *sl=limits(w,UINT64_C(1)<<34,UINT64_C(1)<<30,1,0),*pl=limits(w,UINT64_C(1)<<34,UINT64_C(1)<<30,4,0);
+        group_off=1;
         lean_object *x=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,0);
+        group_off=0;
         lean_object *y=lean_hex_groebner_eliminate_matrix(p,pl,cs,rs,ts,ss,0);
-        assert(same_result(x,y));
-        lean_dec(x);lean_dec(y);lean_dec(sl);lean_dec(pl);++checked;
+        lean_object *z=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,0);
+        assert(same_result(x,y) && same_result(x,z));
+        lean_dec(x);lean_dec(y);lean_dec(z);lean_dec(sl);lean_dec(pl);checked+=2;
     }
     lean_dec(reference);lean_dec(rs);lean_dec(ts);lean_dec(ss);
 }
@@ -207,8 +224,13 @@ int main(void) {
             check(primes[i],shapes[j][0],400,shapes[j][1]);
     check(2,131073,150,9);
     check(2,131073,150,64);
+    empty_runs=1;
+    check(65521,150,400,400);
+    check(2147483647,301,400,1000);
+    empty_runs=0;
     check_chain();
-    assert(started && restarts);
-    printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts\n",checked,started,restarts);
+    assert(started && restarts && atomic_load(&group_updates));
+    printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts, %llu grouped lane updates\n",
+        checked,started,restarts,(unsigned long long)atomic_load(&group_updates));
     return 0;
 }
