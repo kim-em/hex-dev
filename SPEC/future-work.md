@@ -1596,15 +1596,14 @@ approximation/evidence interface; these are not bundled providers. Any total
 mode remains conditional as above. Generic infinitesimal examples
 are `#eval` demonstrations, with no nonstandard-analysis tactic claims.
 
-The downstream [`rcf` coefficient extension](../HexRCF/SPEC/hex-rcf.md#planned-real-coefficient-extension)
+The downstream [`rcf` coefficient extension](../HexRCF/SPEC/hex-rcf.md#real-coefficients)
 is specified in the owning HexRCF SPEC: univariate sentences over `ℝ` with
 fixed real algebraic embeddings and authenticated caller-supplied constants,
 using the shared RealFormula frontend and kernel certificates with coefficient
 signs.
-Its optional import preserves the integer/rational fast path; the SPEC lists
-the actual implementation and semantic prerequisites without advancing a phase.
-That integration is new work; the integer-only replay cannot consume these
-contexts unchanged. Without transcendence proofs it can certify the fragment
+Its optional import preserves the integer/rational certificate path. The
+integer-only replay cannot consume these contexts unchanged. Without
+transcendence proofs it can certify the fragment
 where every required nonzero sign is separated by caller-supplied certified
 enclosures and all zero signs have algebraic/identity proofs. For example `∀ x : ℝ, x² > π - 4` needs only a certified `π < 4` and
 nonnegativity of squares. No completeness claim covers unresolved relations
