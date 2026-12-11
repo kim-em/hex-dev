@@ -2392,9 +2392,14 @@ real coefficients, `LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`)
 gives the joint real witness. Its premises are signs of iterated derivatives at
 the selected real root `r` for `r±ε`, and leading coefficients and degrees for
 `±1/ε`. Run `lake build HexRealClosureTheory.LocalSignsTests` for its examples.
-The accepted-replay theorem `Sample.realizeReplay` for frozen tower replays with
-infinitesimal coordinates, and the general interleaved exporter, remain
-required work.
+For frozen tower replays with infinitesimal coordinates,
+`Sample.realizeReplays` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
+takes an actual native context, its provider history and finitely many checked
+descriptors and `Sample.Frozen` selected-sign replays. It returns one ordinary
+reader that fixes inherited real coefficients and realizes every root condition
+and recorded sign at once; `Sample.realizeReplay` is the one-replay case. No
+model or agreement premise is supplied. An interleaved exporter transports
+reached objects natively into the final staged context before applying it.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,
