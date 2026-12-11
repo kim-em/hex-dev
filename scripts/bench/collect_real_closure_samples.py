@@ -20,13 +20,12 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 
 GAPS = (0, 4, 8, 12)
-PAIRS = (('midpoint', 'infinitesimal'), ('dyadic', 'infinitesimal'))
-SOURCES = ('bench/HexRealClosure/SampleMeasurements.lean',
-           'scripts/bench/collect_real_closure_samples.py',
-           'scripts/oracle/real_closure_sample_measurements.py',
-           'scripts/bench/cpu_lease.py',
-           'reports/bench-results/real-closure-samples/protocol.md',
-           'conformance-fixtures/HexRealClosure/sample-measurements.jsonl')
+ALTERNATIVES = ('midpoint', 'dyadic', 'localSigns')
+COMMON_SOURCES = ('bench/HexRealClosure/SampleMeasurements.lean',
+                  'scripts/bench/collect_real_closure_samples.py',
+                  'scripts/oracle/real_closure_sample_measurements.py',
+                  'scripts/bench/cpu_lease.py',
+                  'conformance-fixtures/HexRealClosure/sample-measurements.jsonl')
 
 
 def digest(path):
@@ -45,7 +44,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--oracle-python', type=Path, required=True)
+    parser.add_argument('--alternatives', default='midpoint,dyadic',
+                        help='comma-separated arms each paired with infinitesimal')
+    parser.add_argument('--protocol', default='reports/bench-results/real-closure-samples/protocol.md')
     args = parser.parse_args()
+    alternatives = tuple(args.alternatives.split(','))
+    if not alternatives or any(arm not in ALTERNATIVES for arm in alternatives):
+        parser.error('unknown alternative arm')
+    PAIRS = tuple((arm, 'infinitesimal') for arm in alternatives)
+    SOURCES = COMMON_SOURCES + (args.protocol,)
     destination = args.destination.resolve()
     if destination == ROOT or ROOT in destination.parents:
         parser.error('retain raw evidence outside the frozen checkout')

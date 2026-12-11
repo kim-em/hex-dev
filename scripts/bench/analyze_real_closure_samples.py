@@ -10,7 +10,6 @@ import statistics
 import tarfile
 
 GAPS = (0, 4, 8, 12)
-PAIRS = ('midpoint', 'dyadic')
 
 
 def summarize(values):
@@ -41,8 +40,12 @@ def audit_archive(directory, index_path, digest_field='archive_sha256'):
 def analyze(directory, archive_index=None):
     directory = Path(directory)
     metadata = json.loads((directory / 'metadata.json').read_text())
-    if metadata['status'] != 'completed' or len(metadata['observations']) != 96:
-        raise ValueError('capture did not complete all 96 registered arms')
+    pairs = [pair[0] for pair in metadata['pairs']]
+    if any(pair[1] != 'infinitesimal' for pair in metadata['pairs']) or not pairs:
+        raise ValueError('capture pairs are not alternative/infinitesimal')
+    expected_count = 6 * len(GAPS) * len(pairs) * 2
+    if metadata['status'] != 'completed' or len(metadata['observations']) != expected_count:
+        raise ValueError(f'capture did not complete all {expected_count} registered arms')
     if metadata['affinity'] != [metadata['cpu']]:
         raise ValueError('capture affinity differs from the selected CPU')
     omitted = archive_index.get('omitted_executable') if archive_index else None
@@ -57,7 +60,7 @@ def analyze(directory, archive_index=None):
     expected_schedule = []
     for trial in range(6):
         for gap in GAPS:
-            for pair in PAIRS:
+            for pair in pairs:
                 arms = (pair, 'infinitesimal')
                 if trial % 2:
                     arms = tuple(reversed(arms))
@@ -89,14 +92,14 @@ def analyze(directory, archive_index=None):
                             config=result['config'], budget_truncated=result['budget_truncated']))
     comparisons = []
     for gap in GAPS:
-        for pair in PAIRS:
+        for pair in pairs:
             a = [timings[trial, gap, pair, pair] for trial in range(6)]
             b = [timings[trial, gap, pair, 'infinitesimal'] for trial in range(6)]
             comparisons.append(dict(gap=gap, pair=pair, alternative_ms=summarize(a),
                                     infinitesimal_ms=summarize(b),
                                     alternative_over_infinitesimal=summarize([x/y for x, y in zip(a, b)])))
     return dict(source=metadata['source'], cpu=metadata['cpu'], host=metadata['host'],
-                observations=96, comparisons=comparisons, raw_batches=details,
+                observations=expected_count, comparisons=comparisons, raw_batches=details,
                 inference='descriptive paired batch estimates on this shared host; no significance or asymptotic claim')
 
 
