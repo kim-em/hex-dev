@@ -119,16 +119,6 @@ theorem endpoint_int {e : RealExpr} {n : Int} (h : checkEndpoint e n 0 = true) :
 
 end RealExpr
 
-meta section
-
-/-- Reification strategy of `rcf` (see `descr`). -/
-register_option rcf.reify : Nat := {
-  defValue := 1
-  descr := "rcf reification: 0 simp/norm_num, 1 reflective, 2 reflective without atom equivalence checks, 3 reflective with congruence links"
-}
-
-end
-
 /-- Close evaluation identities for literal `ZPoly` coefficients and accepted
 ring syntax. The parser remains untrusted: unsupported or misparsed syntax
 merely makes this proof fail during elaboration. -/
@@ -543,39 +533,6 @@ private meta partial def reflect? (x : Option Expr) (input : Expr) :
       return some (.pow ra n, mkApp2 (mkConst ``RealExpr.pow) ea (mkRawNatLit n))
   | _ => return none
 
-/-- A congruence proof of `input = denote x lit` for a reflection `lit` of
-`input`. Leaves are `Eq.refl` and each operation is one `congrArg`/`congr`, so
-the kernel only unfolds `denote` one constructor at a time. -/
-private meta partial def linkProof (xE input lit : Expr) : Expr :=
-  let input := input.consumeMData
-  let real := mkConst ``Real
-  let one := Level.one
-  let denote (e : Expr) := mkApp2 (mkConst ``RealExpr.denote) xE e
-  let unary (f a la : Expr) :=
-    mkApp6 (mkConst ``congrArg [one, one]) real real a (denote la) f (linkProof xE a la)
-  let binary (f a b la lb : Expr) :=
-    let fType := mkForall `y .default real real
-    let h₁ := mkApp6 (mkConst ``congrArg [one, one]) real fType a (denote la) f
-      (linkProof xE a la)
-    mkApp8 (mkConst ``congr [one, one]) real real (mkApp f a) (mkApp f (denote la))
-      b (denote lb) h₁ (linkProof xE b lb)
-  match input.getAppFnArgs, lit.getAppFnArgs with
-  | (``HAdd.hAdd, #[_, _, _, _, a, b]), (_, #[la, lb])
-  | (``HSub.hSub, #[_, _, _, _, a, b]), (_, #[la, lb])
-  | (``HMul.hMul, #[_, _, _, _, a, b]), (_, #[la, lb])
-  | (``HDiv.hDiv, #[_, _, _, _, a, b]), (_, #[la, lb]) =>
-      binary (input.appFn!.appFn!) a b la lb
-  | (``Neg.neg, #[_, _, a]), (_, #[la])
-  | (``Inv.inv, #[_, _, a]), (_, #[la]) => unary input.appFn! a la
-  | (``HPow.hPow, #[_, _, _, _, a, k]), (_, #[la, _]) =>
-      let f := input.appFn!.appFn!
-      let fType := mkForall `n .default (mkConst ``Nat) real
-      let h₁ := mkApp6 (mkConst ``congrArg [one, one]) real fType a (denote la) f
-        (linkProof xE a la)
-      mkApp6 (mkConst ``congrFun [one, one]) (mkConst ``Nat)
-        (mkLambda `n .default (mkConst ``Nat) real) (mkApp f a) (mkApp f (denote la)) h₁ k
-  | _, _ => mkApp2 (mkConst ``Eq.refl [one]) real input
-
 /-- Exact rational value of a reflected expression, or `none` when a divisor is
 not a nonzero constant. Mirrors `RealExpr.toRaw`. -/
 private meta def reflectedPoly : RealExpr → Option (DensePoly Rat)
@@ -603,7 +560,6 @@ private meta def reflTrue : Expr :=
 
 /-- Reflect one closed endpoint and prove its dyadic literal equal to it. -/
 private meta def reflectEndpoint? (source : Expr) : MetaM (Option (Dyadic × Expr × Expr)) := do
-  unless rcf.reify.get (← getOptions) != 0 do return none
   let some (r, e) ← reflect? none source | return none
   let some p := reflectedPoly r | return none
   if p.size > 1 then return none
@@ -637,10 +593,9 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
     throwError "rcf: comparison operand is not real{indentExpr lhs}"
   unless ← isDefEq (← inferType rhs) realType do
     throwError "rcf: comparison operand is not real{indentExpr rhs}"
-  let mode := rcf.reify.get (← getOptions)
   -- Reflective path: `RealExpr` syntax with an exact rational value. Any
   -- unrecognized syntax or divisor falls back to `parsePoly` and `rcf_ring`.
-  let reflected? ← if mode = 0 then pure none else do
+  let reflected? ← do
     let some (rl, el) ← reflect? (some x) lhs | pure none
     let some (rr, er) ← reflect? (some x) rhs | pure none
     let r := RealExpr.sub rl rr
@@ -663,22 +618,20 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
       ($scaleQ : ℝ) * ($lhsQ - $rhsQ))
   let heval ← match reflected? with
     | some (_, e) =>
-        let sound :=
-          mkApp5 (mkConst ``RealExpr.check_sound) x e polynomialE (mkNatLit scale) reflTrue
-        if mode = 3 then
-          -- `lhs - rhs = denote x e` by congruence, then rewrite under the scale.
-          let link := linkProof x q($lhsQ - $rhsQ) e
-          let scaled : Q(ℝ → ℝ) := q(fun t : ℝ => ($scaleQ : ℝ) * t)
-          pure (← mkEqTrans sound (← mkCongrArg scaled (← mkEqSymm link)))
-        else
-          mkExpectedTypeHint sound hevalType
+        -- The kernel evaluates `check` and unfolds `denote x e` to `lhs - rhs`.
+        mkExpectedTypeHint
+          (mkApp5 (mkConst ``RealExpr.check_sound) x e polynomialE (mkNatLit scale) reflTrue)
+          hevalType
     | none => proveRing hevalType
   let positiveType : Q(Prop) := q(0 < $scaleQ)
   let positive ← mkDecideProof positiveType
   let proof := mkAppN (mkConst ``Atom.toProp_iff_natScale)
     #[polynomialE, cmpExpr cmp, x, lhs, rhs, mkNatLit scale, positive, heval]
   let expected ← mkAppM ``Iff #[← mkAppM ``Formula.toProp #[formulaE, x], source]
-  if mode = 2 && reflected?.isSome then
+  -- A reflected atom is checked by the kernel only; the elaboration-time
+  -- agreement check below was measured to cost more and catch nothing extra
+  -- (reports/hexrcf-reification.md).
+  if reflected?.isSome then
     return { formula := .atom atom, expr := formulaE,
              proof := ← mkExpectedTypeHint proof expected }
   unless ← isDefEq (← inferType proof) expected do

@@ -66,10 +66,20 @@ noncomputable def denote (x : ℝ) (e : RealExpr) : ℝ :=
     (fun _ _ a b => a + b) (fun _ _ a b => a - b) (fun _ _ a b => a * b)
     (fun _ a => -a) (fun _ n a => a ^ n) (fun _ a => a⁻¹) (fun _ _ a b => a / b) e
 
-/-- Power of a coefficient list. -/
+/-- Repeated product of a coefficient list. -/
+@[expose]
+noncomputable def mulPow (l : List Int) (n : Nat) : List Int :=
+  Nat.rec [Int.ofNat 1] (fun _ r => CoeffList.mul l r) n
+
+/-- Coefficients of `x ^ n`. -/
+@[expose]
+noncomputable def monomial (n : Nat) : List Int :=
+  Nat.rec [Int.ofNat 1] (fun _ r => Int.ofNat 0 :: r) n
+
+/-- Power of a coefficient list, reading off `x ^ n` directly. -/
 @[expose]
 noncomputable def powList (l : List Int) (n : Nat) : List Int :=
-  Nat.rec [Int.ofNat 1] (fun _ r => CoeffList.mul r l) n
+  Bool.rec (mulPow l n) (monomial n) (CoeffList.eq l [Int.ofNat 0, Int.ofNat 1])
 
 /-- Inverse of a raw constant `c / d`: `sign c · d / |c|`, or `none` if the
 list is not a nonzero constant. -/
@@ -214,16 +224,44 @@ private theorem evalList_cons (x : ℝ) (c : Int) (l : List Int) :
     rw [HexPolyTheory.toPolynomial_monomial, Polynomial.X]
   rw [hX, Polynomial.aeval_X]
 
-private theorem evalList_powList (x : ℝ) (l : List Int) (n : Nat) :
-    evalList x (powList l n) = evalList x l ^ n := by
+private theorem evalList_mulPow (x : ℝ) (l : List Int) (n : Nat) :
+    evalList x (mulPow l n) = evalList x l ^ n := by
   induction n with
   | zero =>
       show evalList x [Int.ofNat 1] = _
       rw [evalList_cons, evalList_nil]
       simp
   | succ n ih =>
-      show evalList x (CoeffList.mul (powList l n) l) = _
-      rw [evalList_mul, ih, pow_succ]
+      show evalList x (CoeffList.mul l (mulPow l n)) = _
+      rw [evalList_mul, ih, pow_succ']
+
+private theorem evalList_monomial (x : ℝ) (n : Nat) : evalList x (monomial n) = x ^ n := by
+  induction n with
+  | zero =>
+      show evalList x [Int.ofNat 1] = _
+      rw [evalList_cons, evalList_nil]
+      simp
+  | succ n ih =>
+      show evalList x (Int.ofNat 0 :: monomial n) = _
+      rw [evalList_cons, ih, pow_succ']
+      simp
+
+private theorem evalList_powList (x : ℝ) (l : List Int) (n : Nat) :
+    evalList x (powList l n) = evalList x l ^ n := by
+  cases h : CoeffList.eq l [Int.ofNat 0, Int.ofNat 1] with
+  | false =>
+      show evalList x (Bool.rec _ _ (CoeffList.eq l _)) = _
+      rw [h]
+      exact evalList_mulPow x l n
+  | true =>
+      show evalList x (Bool.rec _ _ (CoeffList.eq l _)) = _
+      rw [h]
+      have hl : evalList x l = x := by
+        rw [evalList, CoeffList.denote_eq_of_eq h, ← evalList, evalList_cons, evalList_cons,
+          evalList_nil]
+        simp
+      rw [hl]
+      exact evalList_monomial x n
 
 /-- `r` is a positive-denominator representation `l / d` of `v`. -/
 def Represents (x : ℝ) (v : ℝ) (r : Option (List Int × Nat)) : Prop :=

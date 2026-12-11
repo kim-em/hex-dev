@@ -30,7 +30,8 @@ Arms:
 * `mkraw`: both literal changes.
 * `tactic`: the production `Hex.RCF.proveGoal` proof of the original goal,
   whatever this checkout implements, rerun in every round; `meta_ns` is its
-  elaboration time. `tactic:N` sets the option `rcf.reify` to `N`.
+  elaboration time. `tactic:N` sets the option `rcf.reify` to `N`, for
+  checkouts that register it.
 * `dyadic`: `refl`, with certificate dyadics quoted as `Dyadic.ofOdd n k rfl`
   instead of `Dyadic.ofInt a >>> k`.
 * `part:carrier`, `part:sturm`, `part:isolation`, `part:signs`: attribution
