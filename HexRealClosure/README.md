@@ -2384,10 +2384,13 @@ extended. `Collection.inventory` gathers refreshed target-side replay operands
 for the optional `extra` or `fresh` requests.
 
 These are relative semantic theorems. They internally construct symbolic
-ordered real-closed references from provider histories. The direct accepted
-finite-replay `Sample.realizeReplay` theorem, general interleaved export
-assembly and construction of arbitrary jointly compatible real bases remain
-required work. These theorems do not replace those contracts.
+ordered real-closed references from provider histories, using the ordered
+real-closure existence theorem that the Tau Ceti pin proves. Enlargement keeps
+every context in staged-base-plus-suffix form, so they also cover infinitesimals
+added after selected roots. For one-variable samples `r±ε` and `±1/ε` over fixed
+real coefficients, `LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`)
+gives the joint real witness from signs at the selected real root `r`. Run
+`lake build HexRealClosureTheory.LocalSignsTests` for its examples.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

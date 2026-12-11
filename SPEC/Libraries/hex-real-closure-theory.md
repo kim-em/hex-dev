@@ -647,6 +647,20 @@ of a Hahn field. For `±1/ε`, use leading-coefficient signs and degree parity,
 a common real tail bound and finite boundary inequalities. Ordinary midpoint,
 ray and whole-line samples have direct membership proofs.
 
+`LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`) implements this
+rule for finite families of real polynomials. `right q r` is the sign of the
+lowest nonzero Taylor coefficient of `q` at `r`. `left`, `atTop` and `atBot`
+give the `r-ε` and `±1/ε` signs with their parity factors. The theorems
+`exists_right`, `exists_left`, `exists_atTop` and `exists_atBot` realize a
+whole family's signs at one real point of the cell, and the `_nhds` forms give
+one common real neighbourhood. On a root-free cell the `*_of_rootFree`
+theorems give the same signs at every real point. `right_eq_of_derivative`
+and `left_eq_of_derivative` compute these signs from the vanishing pattern and
+first nonzero sign of the iterated derivatives at `r`. These are ordinary
+sign-at-root facts for a selected real root `r`, so a checker that certifies
+signs at `r` supplies an infinitesimal sample's real witness without
+constructing any field that contains `ε`.
+
 Nested algebraic samples require the following **local** specialization
 lemmas, not an unlisted model-completeness or transfer theorem.
 
@@ -710,16 +724,17 @@ fixed real-embedded base. `Realizes model Γ` means the supplied compatible
 ambient embeddings interpret each context and every recorded claim correctly.
 Input interpretation and lower checker laws are explicit hypotheses.
 
-Also prove `Sample.realizeReplay`: acceptance of this finite syntactic replay
-and its authenticated real base-coefficient evidence implies the same real
-existential **without** `Realizes model Γ`. Interpret the replay directly in
-`ℝ`, using `Query.transport`, small-parameter specialization and complete
-count-one table correspondence inductively. This stronger literal-evidence
-route needs the shared `IsRealClosed ℝ` instance and univariate query/Thom/BKR
-foundations, but not ordered real-closure existence for an infinitesimal
-field. It supplies the real-valued consumer contract without constructing or
-quoting an unused symbolic ambient model. The relative corollary additionally
-identifies the realized signs with the symbolic denotations.
+Ordered real-closure existence is proved in the Tau Ceti pin
+(`Ambient.ofField`). The relative route therefore yields the real-valued
+consumer contract directly. `Context.realize_values` and
+`Shared.realize_values` give one ordinary reader of an actual native context
+that preserves arithmetic on its domain, fixes the provider coefficients and
+preserves finitely many requested signs. `LocalSign` covers the one-variable
+samples `r±ε` and `±1/ε` over fixed real coefficients. A second, direct
+literal-replay realization that avoids real-closure existence is not required.
+A consumer that checks frozen certificates in the kernel replays only the
+finite sign facts that its final real statement needs. Examples are signs at a
+selected root together with the `LocalSign` rule.
 
 `Transport.Inventory` enumerates the literal native coefficients, reduction
 scales and quotients, remainder-chain rows, endpoint evaluations and interval
@@ -746,9 +761,6 @@ inventory and consumes the closed-to-finite compatibility constructors.
 A nonempty moment test transports its reached powers and products through a
 reader that changes 2 to 3 and agrees at 0 and 1. No closed domain containing
 the unit supports that reader, since it fails addition at 1 + 1.
-Constructing this arithmetic data from accepted tower
-`Γ`, including the reached zero packings, remains a separate requirement of
-the direct `Sample.realizeReplay` contract.
 
 `Tower.Model.adjoin_inventory` chooses a native representative of the minimal
 polynomial classically and feeds it to the actual joint producer before
@@ -787,9 +799,7 @@ coefficients. `Context.realize_values` derives the native symbolic reference
 from the context's actual origin and provider history, returning an ordinary
 reader and its closed arithmetic domain without an ambient-model input
 premise. It constructs a symbolic ordered real-closed reference using
-`Ambient.ofField`; this is the relative realization route. The direct
-`Sample.realizeReplay` route above, which avoids ordered real-closure existence
-for an infinitesimal field, remains a separate required proof.
+`Ambient.ofField`; this is the relative realization route.
 `Suffix.realize_values` states inherited-value preservation directly at the
 known suffix embedding; `Suffix.realize_packed` accepts the nominal base
 returned by the provider constructors. The `realValue_real`, `realValue_infinitesimal` and
@@ -832,12 +842,10 @@ operands to retain their finite constraints.
 The caller supplies actual gather/enlargement results and provider history,
 without an ambient model or independent agreement assumptions. This is the
 relative semantic route; it constructs symbolic ordered real-closed references
-internally. General interleaved sample/export assembly must compose each returned
-factory model and retained inclusion with the direct `Sample.realizeReplay`
-proof, rather than treating this relative theorem as that direct proof.
-The complete assembly through arbitrarily interleaved infinitesimals and
-algebraic extensions remains required, as does construction of arbitrary
-jointly compatible real bases. These theorems specialize finite sign
+internally. Interleaving needs no separate assembly. Enlargement rebuilds every
+native context as one staged base of real constants and infinitesimals followed
+by an algebraic suffix, so `Context.realize_values` already applies to contexts
+whose infinitesimals were added after selected roots. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

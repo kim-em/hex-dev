@@ -950,6 +950,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.CoefficientMoment,
     `HexRealClosureTheory.CoefficientReduction,
     `HexRealClosureTheory.SpecializeSample,
+    `HexRealClosureTheory.LocalSigns, `HexRealClosureTheory.LocalSignsTests,
     `HexRealClosureTheory.SpecializeSelected,
     `HexRealClosureTheory.SpecializeDescriptor,
     `HexRealClosureTheory.Algebraic, `HexRealClosureTheory.AlgebraicClean,
