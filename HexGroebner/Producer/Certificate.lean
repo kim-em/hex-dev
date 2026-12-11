@@ -106,15 +106,20 @@ last; values are the exponents and coefficient. -/
 private abbrev Terms (context : Context) :=
   Std.TreeMap (Nat × List Nat) (List Nat × Nat) compareKey
 
-/-- Add `c * x^shift * g` to the dividend, dropping cancelled terms. -/
-private def addScaled (context : Context) (bound : Nat) (acc : Terms context) (c : Nat) (shift : List Nat)
-    (g : Certificate.Polynomial) : Terms context :=
+/-- Add `c * x^shift * g` to the dividend, dropping cancelled terms. Every
+shifted exponent width is checked, as in `Arithmetic.multiply`, including for
+terms that cancel. -/
+private def addScaled (context : Context) (budget : Budget) (bound : Nat) (acc : Terms context)
+    (c : Nat) (shift : List Nat) (g : Certificate.Polynomial) : Certificate.Work (Terms context) := do
   let p := context.field.modulus.toNat
-  g.foldl (fun acc (e,a) =>
+  let mut acc := acc
+  for (e,a) in g do
     let e := e.zipWith (· + ·) shift
-    acc.alter (key context.order bound e) fun
+    for x in e do Certificate.exponent budget x
+    acc := acc.alter (key context.order bound e) fun
       | none => some (e,c*a % p)
-      | some (_,w) => let v := (w+c*a) % p; if v == 0 then none else some (e,v)) acc
+      | some (_,w) => let v := (w+c*a) % p; if v == 0 then none else some (e,v)
+  return acc
 
 /-- Reduce the S-polynomial of basis members `i` and `j`, whose monic heads have
 LCM `l`, to zero by the basis, returning its nonzero quotient rows. The dividend
@@ -131,29 +136,35 @@ private def reduceSparse (context : Context) (budget : Budget) (basis : Array Ce
     -- One packed-key comparison per tree level for each inserted term.
     spend budget ((n+1)*(size.log2+2)*width)
     reserve budget context.variables n
-  charge (basis[i]!.length+basis[j]!.length) 0
+  let initial := basis[i]!.length+basis[j]!.length
+  charge initial initial
   let bound := l.sum+1
   let mut active : Terms context := {}
-  active := addScaled context bound active 1 (difference l exps[i]!) basis[i]!
-  active := addScaled context bound active (p-1) (difference l exps[j]!) basis[j]!
+  active ← addScaled context budget bound active 1 (difference l exps[i]!) basis[i]!
+  active ← addScaled context budget bound active (p-1) (difference l exps[j]!) basis[j]!
   checkAddress (64+s*16)
   reserveBytes budget (64+s*8)
   let mut quotients : Array Certificate.Polynomial := Array.replicate s []
-  let mut done := false
-  for _ in [:budget.steps] do
+  -- `Certificate.step` enforces the step allowance; one extra iteration
+  -- observes an empty dividend after the last permitted step.
+  for _ in [:budget.steps+1] do
     match active.maxEntry? with
-    | none => done := true; break
+    | none => break
     | some (_,e,c) =>
       Certificate.step budget
       spend budget (s*width)
-      let some k := (List.range s).find? fun k => Certificate.divides exps[k]! e
-        | throw .rejected
+      let mut divisor := none
+      for k in [:s] do
+        if Certificate.divides exps[k]! e then
+          divisor := some k
+          break
+      let some k := divisor | throw .rejected
       let shift := difference e exps[k]!
       let g := basis[k]!
-      charge g.length active.size
-      active := addScaled context bound active (p-c) shift g
+      charge (g.length+1) active.size
+      active ← addScaled context budget bound active (p-c) shift g
       quotients := quotients.modify k ((shift,c) :: ·)
-  if !done then throw (.exhausted .steps)
+  if !active.isEmpty then throw (.exhausted .steps)
   let mut sparse : List (Nat × Certificate.Polynomial) := []
   for k' in [:s] do
     let k := s-1-k'

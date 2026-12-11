@@ -185,3 +185,26 @@ namespace Hex.Groebner.Producer.AllocationTest
   | _ => false
 
 end Hex.Groebner.Producer.AllocationTest
+
+namespace Hex.Groebner.Producer.SparseReductionTest
+
+private def lex : Context := ⟨⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,2,.lex⟩
+
+-- `S(x² - y³, xy) = -y⁴` creates a coordinate wider than the two-bit allowance.
+#guard match (pairWitnesses lex { exponentBits := 2 } #[[([2,0],1),([0,3],6)],[([1,1],1)]]).run {} with
+  | (.error (.exhausted .exponentBits), _) => true
+  | _ => false
+
+-- A zero S-polynomial needs no reduction step, and a one-step reduction fits a
+-- one-step allowance exactly.
+#guard match (pairWitnesses lex { steps := 0 } #[[([2,0],1)],[([1,1],1)]]).run {} with
+  | (.ok [.reduce 0 1 []], _) => true
+  | _ => false
+#guard match (pairWitnesses lex { steps := 1 } #[[([2,0],1),([0,1],1)],[([1,1],1)],[([0,2],1)]]).run {} with
+  | (.ok _, usage) => usage.steps == 1
+  | _ => false
+#guard match (pairWitnesses lex { steps := 0 } #[[([2,0],1),([0,1],1)],[([1,1],1)],[([0,2],1)]]).run {} with
+  | (.error (.exhausted .steps), _) => true
+  | _ => false
+
+end Hex.Groebner.Producer.SparseReductionTest

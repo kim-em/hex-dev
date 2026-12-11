@@ -2036,7 +2036,6 @@ lean_exe hexgroebner_sample where
   root := `HexGroebner.Sample
   moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
 
--- Independent full-initialization entry point for conformance and comparisons.
 /-- Separate candidate, certificate-generation, native-verification timings and
 certificate sizes; optionally emits the literal certificate for kernel checking. -/
 lean_exe hexgroebner_certify where
@@ -2044,6 +2043,7 @@ lean_exe hexgroebner_certify where
   root := `HexGroebner.Certify
   moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
 
+-- Independent full-initialization entry point for conformance and comparisons.
 lean_exe hexgroebner_compute_full where
   srcDir := "bench"
   root := `HexGroebner.Driver.Full

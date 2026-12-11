@@ -31,7 +31,8 @@ writes the same declarations without that theorem. -/
 
 namespace Hex.Groebner.Driver.Certify
 
-private def usage := "hexgroebner_certify [--emit-lean FILE] [--emit-baseline FILE] input.json"
+private def usage :=
+  "hexgroebner_certify [--emit-lean FILE] [--emit-baseline FILE] [--emit-max-terms N] input.json"
 
 @[noinline] private def time (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do
   let start ← IO.monoNanosNow
@@ -66,14 +67,35 @@ private def literal (context : Context) (generators basis : Array Certificate.Po
   s!"def certificate : Certificate.Basis :=\n  ⟨⟨{reprStr certificate.forward.nodes},\n    {reprStr certificate.forward.roots}⟩,\n   ⟨{reprStr certificate.backward.nodes},\n    {reprStr certificate.backward.roots}⟩,\n   {reprStr certificate.pairs}⟩\n" ++
   (if theorem? then "\ntheorem accepted : checkBasis context generators basis certificate = true := by\n  decide +kernel\n" else "")
 
-private def options : List String → Option String → Option String → Except String (String × Option String × Option String)
-  | [filename], lean, base => if filename.startsWith "--" then .error usage else .ok (filename,lean,base)
-  | "--emit-lean"::file::rest, _, base => options rest (some file) base
-  | "--emit-baseline"::file::rest, lean, _ => options rest lean (some file)
-  | _, _, _ => .error usage
+private structure Options where
+  lean : Option String := none
+  base : Option String := none
+  /-- Literal files are written only for bases with at most this many terms. -/
+  maxTerms : Nat := 0
+  deriving Inhabited
+
+private def options : List String → Options → Except String (String × Options)
+  | [filename], o => if filename.startsWith "--" then .error usage else .ok (filename,o)
+  | "--emit-lean"::file::rest, o => options rest { o with lean := some file }
+  | "--emit-baseline"::file::rest, o => options rest { o with base := some file }
+  | "--emit-max-terms"::n::rest, o => match n.toNat? with
+    | some n => options rest { o with maxTerms := n }
+    | none => .error usage
+  | _, _ => .error usage
+
+private def outcome {context : Context} {generators : Array Certificate.Polynomial}
+    {expected : Option (Array Certificate.Polynomial)} : BasisResult context generators expected → String
+  | .success .. => "success"
+  | .invalid i _ => s!"invalid {i}"
+  | .rejected _ => "rejected"
+  | .computeExhausted r _ => s!"computeExhausted {repr r}"
+  | .certificateExhausted r _ => s!"certificateExhausted {repr r}"
+  | .representation .. => "representation"
+  | .address _ => "address"
+  | .internal _ => "internal"
 
 def run (args : List String) : IO UInt32 := do
-  let .ok (filename,lean,base) := options args none none | do IO.eprintln usage; return 2
+  let .ok (filename,opts) := options args {} | do IO.eprintln usage; return 2
   let parsed := Json.parse (← IO.FS.readFile filename) >>= Driver.parseInput
   let .ok (context,raw) := parsed | do IO.eprintln s!"invalid input: {parsed.toOption.isNone}"; return 2
   let limits : Limits := {
@@ -97,7 +119,10 @@ def run (args : List String) : IO UInt32 := do
     | .candidate c _ => c.polynomials.size+1
     | _ => 1
   let .candidate _ _ := fast | do IO.eprintln "candidate production failed"; return 3
-  let (traced,tracedNanos) ← time (fun _ => Producer.computeWith context limits nodeLimit raw) fun
+  -- The standalone traced runs use the same forward-derivation term allowance
+  -- as the checked calls below.
+  let (traced,tracedNanos) ← time (fun _ => Producer.resumeWith limits nodeLimit
+      (Producer.begin context raw (scheduling := limits.scheduling)) budget.allocatedTerms) fun
     | .candidate c _ => c.polynomials.size+c.forward.nodes.length+1
     | _ => 1
   let .candidate candidate tracedStats := traced | do
@@ -120,7 +145,8 @@ def run (args : List String) : IO UInt32 := do
   let (.ok pairs,pairUsage) := pairs | do IO.eprintln "pair witnesses failed"; return 3
   let cover := basis.filterMap (Certificate.leading context.order ·) |>.map (·.1)
   let (guided,guidedNanos) ← time
-    (fun _ => Producer.resumeWith limits nodeLimit (Producer.begin context raw (cover := cover)))
+    (fun _ => Producer.resumeWith limits nodeLimit
+      (Producer.begin context raw (scheduling := limits.scheduling) (cover := cover)) budget.allocatedTerms)
     fun
     | .candidate c _ => c.polynomials.size+c.forward.nodes.length+1
     | _ => 1
@@ -150,10 +176,12 @@ def run (args : List String) : IO UInt32 := do
   let reduce := pairs.countP fun | .reduce .. => true | _ => false
   let chain := pairs.countP fun | .chain .. => true | _ => false
   let s := basis.size
-  if let some file := lean then
-    IO.FS.writeFile file (literal context candidate.generators basis certificate true)
-  if let some file := base then
-    IO.FS.writeFile file (literal context candidate.generators basis certificate false)
+  let emit := decide (terms basis ≤ opts.maxTerms)
+  if emit then
+    if let some file := opts.lean then
+      IO.FS.writeFile file (literal context candidate.generators basis certificate true)
+    if let some file := opts.base then
+      IO.FS.writeFile file (literal context candidate.generators basis certificate false)
   IO.println (Json.mkObj [
     ("basisSize",toJson s),("basisTerms",toJson (terms basis)),
     ("candidateNanos",toJson candidateNanos),("tracedNanos",toJson tracedNanos),
@@ -165,7 +193,10 @@ def run (args : List String) : IO UInt32 := do
     ("guidedSame",toJson guidedSame),
     ("verifyNanos",toJson verifyNanos),("verifyOutcome",toJson verifyOutcome),("accepted",toJson accepted),
     ("certifyNanos",toJson certifyNanos),("certifyOk",toJson certifyOk),
+    ("certifyOutcome",toJson (outcome certified)),
     ("basisNanos",toJson basisNanos),("basisOk",toJson basisOk),
+    ("basisOutcome",toJson (outcome complete)),
+    ("emitted",toJson emit),
     ("forwardNodes",toJson candidate.forward.nodes.length),
     ("forwardFactorTerms",toJson (nodeTerms candidate.forward.nodes)),
     ("backwardNodes",toJson backward.nodes.length),
