@@ -2398,8 +2398,11 @@ native context, its provider history, and finitely many checked descriptors
 and `Sample.Frozen` selected-sign replays. It returns one ordinary reader that
 fixes inherited real coefficients, agrees on the reached inventories and
 realizes every submitted root condition and recorded sign. No model or
-agreement premise is supplied. The full `Sample.realizeReplay` still has to
-bind the tower's own generators and parameters. The general interleaved
+agreement premise is supplied. `Sample.realizeReplay` adds the tower's own
+coordinates with the same reader: stored parameters are positive and each
+selected level's generator is a root of its descriptor with its Thom signs
+(`Suffix.Bound`, `adapters/HexRealClosureTheory/LevelRealization.lean`). Reached
+kernel-assembly zero packings remain open. The general interleaved
 exporter, which follows retained inclusions and assembles these inputs, also
 remains required work.
 
