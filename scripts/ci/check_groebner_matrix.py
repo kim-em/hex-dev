@@ -704,7 +704,9 @@ static uint64_t delayed_quantum=UINT64_C(1)<<34,delayed_refused_work=0;
 #define HEX_GROEBNER_DELAYED_DEFERRED(work) (delayed_refused_work+=(work))
 #define HEX_GROEBNER_DELAYED_FRAME() (++delayed_frames)
 static uint64_t delayed_packet_widths[3]={0};
-#define HEX_GROEBNER_DELAYED_UPDATE(width) do { ++delayed_updates; if(width) { ++delayed_vectors; ++delayed_packet_widths[(width)==1?0:(width)==2?1:2]; } } while(0)
+/* Parallel frames update from helper threads; keep the diagnostics race-free. */
+#define HEX_TEST_COUNT(x) __atomic_fetch_add(&(x),1,__ATOMIC_RELAXED)
+#define HEX_GROEBNER_DELAYED_UPDATE(width) do { HEX_TEST_COUNT(delayed_updates); if(width) { HEX_TEST_COUNT(delayed_vectors); HEX_TEST_COUNT(delayed_packet_widths[(width)==1?0:(width)==2?1:2]); } } while(0)
 #define HEX_GROEBNER_DELAYED_RESET(context) do { \
  matrix_context *ctx=(context); \
  if(delayed_offset_enabled) memset(lean_sarray_cptr(ctx->dense),0,(size_t)ctx->columns*8); \
@@ -728,7 +730,7 @@ static uint64_t sparse_quantum=UINT64_C(1)<<34,sparse_refused_work=0;
 static int sparse_offset_enabled=0;
 #define HEX_GROEBNER_SPARSE_QUANTUM sparse_quantum
 #define HEX_GROEBNER_SPARSE_FRAME() (++sparse_frames)
-#define HEX_GROEBNER_SPARSE_UPDATE() (++sparse_updates)
+#define HEX_GROEBNER_SPARSE_UPDATE() HEX_TEST_COUNT(sparse_updates)
 #define HEX_GROEBNER_SPARSE_DEFERRED(work) (sparse_refused_work+=(work))
 #define HEX_GROEBNER_SPARSE_RESET(context) do { matrix_context *ctx=(context); if(sparse_offset_enabled) memset(lean_sarray_cptr(ctx->dense),0,(size_t)ctx->columns*8); else for(uint64_t col=0;col<ctx->columns;++col) assert(delayed_read(ctx,col)==0); ++sparse_zero_checks; } while(0)
 #define HEX_GROEBNER_SPARSE_TARGET(context) do { if(sparse_offset_enabled) { matrix_context *ctx=(context); for(uint64_t col=0;col<ctx->columns;++col) delayed_write(ctx,col,delayed_read(ctx,col)+(UINT64_MAX-UINT64_C(1))); } } while(0)
@@ -1328,6 +1330,7 @@ import HexGroebner.SampledConformance
 import HexGroebner.DenseConformance
 import HexGroebner.DenseMatrixConformance
 import HexGroebner.DelayedConformance
+import HexGroebner.ParallelConformance
 import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_sparse_counts"] opaque sparseCounts : IO (UInt64 × UInt64 × UInt64 × UInt64 × UInt64)
 @[extern "hex_test_sparse_offsets"] opaque sparseOffsets (enabled : Bool) : IO Unit
@@ -1592,6 +1595,10 @@ private def checkBinaryBuffers : IO Unit := do
       delayedAfter.2.2 ≤ delayedBefore.2.2 then
     throw (IO.userError "delayed frames, row updates or near-overflow controls unused")
   IO.println s!"delayed frames/updates/near-overflow targets: {delayedAfter}"
+  if !Hex.Groebner.ParallelConformance.matrixChecks delayedSeed ||
+      !Hex.Groebner.ParallelConformance.producerChecks delayedSeed then
+    throw (IO.userError "multithreaded matrix frames differ from the sequential frame")
+  IO.println "multithreaded delayed/sparse F2 frames: every thread count and budget cut agrees"
   let allocationBefore ← binaryCounts
   let targetBefore ← binaryPaths
   let targetSeed ← Hex.Groebner.NativeChecks.readSeed

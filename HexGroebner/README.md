@@ -38,6 +38,14 @@ map. Sorting work is
 charged before the sort. Independent normal forms retain their input order;
 traced production moves each target's derivation root with its polynomial.
 Known reducer pivots retain their contracts with either scheduling strategy.
+`Limits.threads` (default 1) parallelizes untraced delayed prime-field and
+sparse F2 matrix frames: helper threads reduce each target by the known
+reducers alone, and the calling thread finishes the targets in input order
+against earlier target pivots. Since a row reduced to zero at every pivot
+column is unique, rows, decline decisions and every counter are identical for
+every thread count; a parallel failure restarts that target sequentially. The
+[thread-scaling measurements](../reports/bench-results/hexgroebner-threads.md)
+retain samples at 1–16 threads and matched msolve `-t N` runs.
 F4 checkpoints retain a `ReducerCache` of multiplied reducers from the same
 append-only monomial arena. Stable IDs survive exponent-width changes.
 Minimal-basis selection keeps the first representative of each minimal leading
