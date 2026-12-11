@@ -625,8 +625,12 @@ jobs:
             .lake/packages/*/.lake/build/ir/**/*.c.o.*
             !.lake/packages/TauCeti/**
           key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
+      # Temporarily skipped until TauCeti supports Mathlib v4.37.0-rc2
+      # (https://github.com/TauCetiProject/TauCeti/pull/56588): the HexECPP and
+      # HexIntFactor chapters import HexECPPTheory, which does not build yet.
+      # Restore `steps.classify.outputs.build_manual == 'true'` when it lands.
       - name: Build HexManual
-        if: steps.classify.outputs.build_manual == 'true'
+        if: false && steps.classify.outputs.build_manual == 'true'
         run: lake build HexManual
       # Save main's build as soon as the build steps end, before the
       # verification tails and whether or not anything failed. Lake rebuilds
@@ -822,8 +826,11 @@ jobs:
           } > "$CFG"
           export LAKE_CONFIG="$CFG"
           # HexManual is built in its own memory-bounded phase above, so append
-          # it only while collecting the outputs to publish.
-          lake build --no-build -o .lake/outputs.jsonl ${HEX_LIB_TARGETS} HexManual
+          # it only while collecting the outputs to publish. It is temporarily
+          # left out while that phase is skipped until TauCeti supports Mathlib
+          # v4.37.0-rc2 (https://github.com/TauCetiProject/TauCeti/pull/56588);
+          # append HexManual again when the manual build is restored.
+          lake build --no-build -o .lake/outputs.jsonl ${HEX_LIB_TARGETS}
           echo "mapping entries: $(wc -l < .lake/outputs.jsonl)"
           lake cache put .lake/outputs.jsonl --service hex-r2 --repo kim-em/hex-dev
       - name: Upload failure records
