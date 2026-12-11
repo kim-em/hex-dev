@@ -246,12 +246,12 @@ private theorem berkowitzMoments_get {k count : Nat}
       | zero =>
           have hj0 : j = 0 := by omega
           subst j
-          rw [Hex.Matrix.berkowitzMoments.eq_def, List.getD_cons_zero, dotProduct_eq]
+          rw [Hex.Matrix.berkowitzMoments.eq_def, List.getD_cons_zero, HexMatrixTheory.dotProduct_eq]
           simp
       | succ count =>
           cases j with
           | zero =>
-              rw [Hex.Matrix.berkowitzMoments.eq_def, List.getD_cons_zero, dotProduct_eq]
+              rw [Hex.Matrix.berkowitzMoments.eq_def, List.getD_cons_zero, HexMatrixTheory.dotProduct_eq]
               simp
           | succ j =>
               rw [Hex.Matrix.berkowitzMoments.eq_def, List.getD_cons_succ,

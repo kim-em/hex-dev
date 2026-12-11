@@ -977,7 +977,9 @@ theorem maketargetcell_open {ctx : Ctx n} {lab ptn : Array Nat}
     rw [show p.1 + (p.2 + 1 - p.1) - 1 = p.2 from by omega] at h0
     exact h0
   refine ⟨p.1, p.2 + 1 - p.1, ?_, hic, by omega, by omega⟩
-  rw [maketargetcell, htc, hce,
+  rw [maketargetcell]
+  dsimp only
+  rw [htc, hce,
     show p.1 + (p.2 + 1 - p.1) - 1 = p.2 from by omega,
     show p.2 - p.1 + 1 = p.2 + 1 - p.1 from by omega]
 

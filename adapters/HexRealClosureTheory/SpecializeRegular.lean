@@ -76,7 +76,7 @@ theorem regular_neg (embedding : F →+* ℝ) (t : ℝ) (fraction : Hex.Rational
 contain a nonzero fraction whose numerator vanishes at that parameter. -/
 @[expose] noncomputable def regularRing (embedding : F →+* ℝ) (t : ℝ) :
     Subring (Hex.RationalFn F) where
-  carrier := Regular embedding t
+  carrier := {fraction | Regular embedding t fraction}
   zero_mem' := by
     change ((HexPolyTheory.toPolynomial (1 : Hex.DensePoly F)).map embedding).eval t ≠ 0
     rw [HexPolyTheory.toPolynomial_one, Polynomial.map_one, Polynomial.eval_one]
@@ -126,7 +126,10 @@ theorem polynomial_map (embedding : F →+* ℝ) (t : ℝ)
   classical
   ext i
   rw [HexPolyTheory.coeff_toPolynomial, polynomial_coeff, Polynomial.coeff_map]
-  have coefficient := congrArg (fun p => Polynomial.coeff p i) lift
+  have coefficient :
+      (q.map (regularRing embedding t).subtype).coeff i =
+        (HexPolyTheory.toPolynomial p).coeff i := by
+    rw [lift]
   simp only [Polynomial.coeff_map, HexPolyTheory.coeff_toPolynomial] at coefficient
   change (q.coeff i).val = p.coeff i at coefficient
   change evalMapped embedding (p.coeff i) t = evalMapped embedding (q.coeff i).val t

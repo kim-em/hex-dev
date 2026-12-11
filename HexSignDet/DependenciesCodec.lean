@@ -190,7 +190,7 @@ end Hex.SignDet.Dependencies
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.SignDet.Dependencies.Graph.decode_encode
 
-/-- info: 'Hex.SignDet.Dependencies.Decoded.results_bound' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Dependencies.Decoded.results_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.SignDet.Dependencies.Decoded.results_bound
 

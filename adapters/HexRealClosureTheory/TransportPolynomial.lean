@@ -210,27 +210,27 @@ end Guarded
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_coeff' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_coeff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_coeff
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_ofCoeffs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_ofCoeffs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_ofCoeffs
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_zero' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_zero
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_size' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_size
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_degree' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_degree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_degree
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_isZero' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_isZero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_isZero
 
@@ -242,11 +242,11 @@ end Hex.RealClosure.Transport
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Guarded.polynomial_sub
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_leading' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_leading' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_leading
 
-/-- info: 'Hex.RealClosure.Transport.Guarded.polynomial_scale' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.Guarded.polynomial_scale' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Guarded.polynomial_scale
 
@@ -254,6 +254,6 @@ end Hex.RealClosure.Transport
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Guarded.polynomial_derivative
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_array' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_array' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_array

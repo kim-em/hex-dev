@@ -218,10 +218,8 @@ theorem toPolynomial_shiftTop (level : Level) (lower : List Level)
   rw [rawPoly_shiftTop, HexPolyTheory.toPolynomial_compose,
     toPolynomial_affine, Polynomial.taylor_apply]
   congr 1
-  change Polynomial.X + (-Polynomial.C delta) =
-    Polynomial.X + Polynomial.C (-delta)
-  congr 1
-  exact Polynomial.C_neg.symm
+  rw [Polynomial.C_neg]
+  ring
 
 /-- Negating the integer shift negates the shift delta `c * α`, so opposite
 shifts translate by opposite amounts. -/

@@ -764,6 +764,7 @@ theorem refine_equitable {ctx : Ctx n} {level : Nat}
   obtain ⟨rl, hrl⟩ : ∃ rl : RefineSt n,
       refineLoop ctx level (4 * n + 8) st0 = rl := ⟨_, rfl⟩
   rw [hrl] at hinvR hexit hfrz
+  dsimp only
   rw [hrl]
   show Equitable ctx level rl.lab rl.ptn
   rcases hexit with hnc | hact

@@ -30,9 +30,10 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
   rw [← HexMvPolyTheory.eval₂_toMvPolynomial,
     HexMvPolyTheory.toMvPolynomial_subst,
     ← HexMvPolyTheory.eval₂_toMvPolynomial]
-  change MvPolynomial.eval₂Hom _ _ (MvPolynomial.bind₁ _ _) =
+  change MvPolynomial.eval₂Hom _ _ (MvPolynomial.aeval _ _) =
     MvPolynomial.eval₂Hom _ _ _
-  rw [MvPolynomial.eval₂Hom_bind₁]
+  rw [MvPolynomial.map_aeval, MvPolynomial.algebraMap_eq,
+    MvPolynomial.eval₂Hom_comp_C]
   congr 2
   funext i
   cases σ i <;> simp

@@ -163,7 +163,10 @@ def identification (lit : HexMatrixTheory.Literal.Recognized) (A source : Expr) 
   | .chain => HexMatrixTheory.Literal.identification lit A source
   | .entrywise =>
     let ofL ← mkAppM ``HexMatrixTheory.ofLists #[mkNatLit lit.n, mkNatLit lit.m, source]
-    finiteCongr lit.n A ofL (finiteEq lit.m)
+    -- `Matrix.ofArray` does not expose its body, so rewrite it entrywise first.
+    match ← HexMatrixTheory.Literal.ofArrayRewrite? A with
+    | some (fn, rewrite) => mkEqTrans rewrite (← finiteCongr lit.n fn ofL (finiteEq lit.m))
+    | none => finiteCongr lit.n A ofL (finiteEq lit.m)
 
 /-- Assemble the provider result from one sealed batch and one checked certificate. -/
 def batchResult (A : Expr) (lit : HexMatrixTheory.Literal.Recognized)
@@ -416,7 +419,12 @@ def withProofEvidence (evidence : List Expr) (action : MetaM (Option Expr)) :
 
 /-- Recognize the single independent variable of a univariate polynomial ring. -/
 def independentUnivariate (A carrier : Expr) (r : Result) : MetaM (Option Expr) := do
-  let_expr Polynomial D _ := carrier | return none
+  -- `Polynomial D` is reducible to `AddMonoidAlgebra D ℕ`.
+  let D? : Option Expr ← match_expr carrier with
+    | Polynomial D _ => pure (some D)
+    | AddMonoidAlgebra D M _ => pure (if M.isConstOf ``Nat then some D else none)
+    | _ => pure none
+  let some D := D? | return none
   unless r.batch.sealed.n == 1 do return none
   let some atom := r.batch.sealed.atoms[0]? | return none
   unless atom.isAppOf ``Polynomial.X do return none

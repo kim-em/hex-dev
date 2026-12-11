@@ -363,7 +363,7 @@ def validateCoefficients (ring : Arith.CommRing) (p : CoeffProvider) : m Unit :=
   for inst in p.auxInstances do
     let some ty ← (observing? (inferType inst) : MetaM (Option Expr))
       | failWith (.invalidProviderEvidence p.id "auxiliary instance is ill-typed")
-    unless (← (isClass? ty : MetaM (Option Name))).isSome do
+    unless (← (Meta.isClass? ty : MetaM (Option Name))).isSome do
       failWith (.invalidProviderEvidence p.id "auxiliary evidence is not a typeclass instance")
     checkField p.id "auxiliary instance" inst ty
 
@@ -570,7 +570,7 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
   -- `checkProofs`: a type hint asserts nothing by itself, and the pinned
   -- reifier accepts numerals without inspecting their `OfNat` instance, so a
   -- nonstandard instance can make the denoted syntax differ from the source.
-  let denoted ← (denoteRingExpr c.sealed.atoms c.reflected.expr : ReaderT Nat m Expr).run
+  let denoted ← (denoteRingExpr' c.sealed.atoms c.reflected.expr : ReaderT Nat m Expr).run
     c.reflected.ringId
   unless ← (isDefEq rhs denoted : MetaM Bool) do
     failWith (.illTypedProof "the denoted reflected syntax is not definitionally the \

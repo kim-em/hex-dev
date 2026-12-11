@@ -837,6 +837,7 @@ theorem denote_invCoords (levels : List Level) (hvalid : LevelsValid levels)
           · intro i hi₁ hi₂
             simp [Arithmetic.fixedCoeffs, Array.getD]
         rw [Arithmetic.invCoords]
+        dsimp only
         rw [show (Arithmetic.fixedCoeffs
             (level.degree * levelsDim lower) a).all (fun q => q = 0) = true by
           simpa [zeroTest] using hzero]
@@ -857,6 +858,7 @@ theorem denote_invCoords (levels : List Level) (hvalid : LevelsValid levels)
           exact DensePoly.leadingCoeff_ne_zero_of_pos_size result.gcd
             (by rw [hgcdSize]; exact Nat.zero_lt_one)
         rw [Arithmetic.invCoords]
+        dsimp only
         rw [show (Arithmetic.fixedCoeffs
             (level.degree * levelsDim lower) a).all (fun q => q = 0) = false by
           exact Bool.eq_false_of_not_eq_true hzero]

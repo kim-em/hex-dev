@@ -124,7 +124,9 @@ theorem reference_complete (G : Colored n k) (tcLevel : Nat) :
         cellEnd_of_isCell hic (by omega) (by rw [ht.it.ok.ptnSize]; omega)
       have hmt : specMaketargetcell ctx rs.lab rs.ptn f.level tcLevel =
           (tc, windowSet n rs.lab tc (e + 1 - tc), e + 1 - tc) := by
-        rw [specMaketargetcell, ← htarget, hce,
+        rw [specMaketargetcell, ← htarget]
+        dsimp only
+        rw [hce,
           worksetOf_eq_windowSet _ tc (e + 1 - tc) (by omega)]
         congr 2 <;> omega
       change (let q := prepareOther ctx tcLevel f.level f.numcells f.entry;

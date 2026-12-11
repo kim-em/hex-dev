@@ -372,7 +372,7 @@ theorem mulStrassenInto_spec {R : Type u} [Mul R] [Add R] [Sub R] [OfNat R 0]
       A₁₁ A₁₂ A₂₁ A₂₂ B₁₁ B₁₂ B₂₁ B₂₂ Dp C₁₁ C₁₂ C₂₁ C₂₂
       h₁₁₁₂ h₁₁₂₁ h₁₁₂₂ h₁₂₂₁ h₁₂₂₂ h₂₁₂₂
       X4 Y3 C11 X3 Y2 C10 X2 Y1 C9 X1 C8 X C7 C6 C5 C4 C3 Y C2 C1 C
-      hP7 _ hP5 _ hP6 _ hP3 hP1 _ _ hP4 _ hP2 =>
+      hP7 hP5 hP6 hP3 hP1 hP4 hP2 =>
     have eS2 : Submatrix.ofMatrix X2 = (A₂₁.add A₂₂).sub A₁₁ := by
       rw [Submatrix.sub]
       congr 1

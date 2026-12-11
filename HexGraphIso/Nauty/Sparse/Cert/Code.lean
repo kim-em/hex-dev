@@ -23,6 +23,7 @@ theorem head_codes {G : Hex.SparseGraph n} {tcLevel fuel level numcells : Nat}
     (h : l ∈ specLeaves G tcLevel (fuel + 1) level lab ptn active numcells) :
     ∃ cs, l.codes = (refine (.ofGraph G) level lab ptn active numcells).longcode :: cs := by
   rw [specLeaves] at h
+  dsimp only at h
   split at h
   · split at h
     · cases h

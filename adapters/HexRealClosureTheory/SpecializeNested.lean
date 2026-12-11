@@ -26,7 +26,7 @@ noncomputable def mapCoefficients (f : F → ℝ) (zero : f 0 = 0)
 theorem mapCoefficients_coeff (f : F → ℝ) (zero : f 0 = 0)
     (p : Polynomial F) (i : Nat) :
     (mapCoefficients f zero p).coeff i = f (p.coeff i) := by
-  simp [mapCoefficients, Polynomial.coeff]
+  rfl
 
 /-- Reflecting zero on this polynomial's coefficients preserves its least
 nonzero exponent and its corresponding coefficient. -/

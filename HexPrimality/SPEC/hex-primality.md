@@ -38,8 +38,7 @@ search infrastructure rather than a checker primitive: `HexArith.extGcd`
 (`HexArith/ExtGcd.lean:41`) is the pure `Nat` routine and
 `HexArith.Int.extGcd` preserves its signed Lean definition and uses a
 proved compiler rewrite to the GMP-backed `Nat.extendedGcd` primitive
-on nonnegative inputs. The temporary primitive backport is removed once
-Hex's pinned toolchain includes lean4#15160. The namespace is `HexArith`, not `Hex`.
+on nonnegative inputs. The namespace is `HexArith`, not `Hex`.
 
 `primeTable` contains every prime below its exclusive bound `100000`, in
 ascending order, with soundness and completeness theorems. The `primality`

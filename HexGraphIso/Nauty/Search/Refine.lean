@@ -1829,7 +1829,9 @@ theorem refineNontrivialFast_go_eq (ctx : Ctx n) (level : Nat)
 @[csimp] theorem refineNontrivial_eq_fast :
     @refineNontrivial = @refineNontrivialFast := by
   funext n ctx level split1 split2 st
-  rw [refineNontrivial, refineNontrivialFast, cells]
+  rw [refineNontrivial, refineNontrivialFast]
+  dsimp only
+  rw [cells]
   exact (refineNontrivialFast_go_eq ctx level _ _ n 0 _).symm
 
 /-- One iteration of `refine`'s active-cell loop: remove the chosen

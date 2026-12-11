@@ -137,6 +137,7 @@ theorem specNode_codes_head (ctx : Ctx n) (tcLevel fuel level : Nat)
       numcells).codes =
       (refine ctx level lab ptn active numcells).longcode :: rest := by
   rw [specNode]
+  dsimp only
   rcases hdisc : discreteAt (refine ctx level lab ptn active
       numcells).ptn level n with _ | _
   · simp only [Bool.false_eq_true, ite_false]
@@ -933,6 +934,7 @@ theorem checkNode_sound {ctx : Ctx n}
   rcases cert with _ | _ | ⟨o', γ⟩ | children
   · -- leaf
     rw [checkNode] at h
+    dsimp only at h
     split at h
     · cases h
     · -- compare = .lt
@@ -976,6 +978,7 @@ theorem checkNode_sound {ctx : Ctx n}
       · cases h
   · -- codePrune
     rw [checkNode] at h
+    dsimp only at h
     split at h
     · next heq =>
       injection h with h'
@@ -990,6 +993,7 @@ theorem checkNode_sound {ctx : Ctx n}
     cases h
   · -- node
     rw [checkNode] at h
+    dsimp only at h
     split at h
     · cases h
     · -- compare = .lt
@@ -1005,7 +1009,6 @@ theorem checkNode_sound {ctx : Ctx n}
       split at h
       · cases h
       · next hdisc =>
-        simp only [] at h
         split at h
         · next hlenc =>
           have hdiscf : discreteAt (refine ctx level lab ptn active numcells).ptn level n = false := by

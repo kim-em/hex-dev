@@ -140,7 +140,9 @@ theorem descent_reference {ctx : Ctx n} (inf tcLevel : Nat)
     have hce : cellEnd rs.ptn level (tc + 1) = tc + len - 1 :=
       cellEnd_of_isCell hic (by dsimp only [len]; omega) (by rw [hit.ok.ptnSize]; dsimp only [len]; omega)
     have hmt : specMaketargetcell ctx rs.lab rs.ptn level tcLevel = (tc, cell, len) := by
-      rw [specMaketargetcell, ← htarget, hce, worksetOf_eq_windowSet _ tc len (by dsimp only [len]; omega)]
+      rw [specMaketargetcell, ← htarget]
+      dsimp only
+      rw [hce, worksetOf_eq_windowSet _ tc len (by dsimp only [len]; omega)]
       congr 2
       dsimp only [len]
       omega

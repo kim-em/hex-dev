@@ -520,8 +520,9 @@ theorem powBySq_monomial [Lean.Grind.Semiring R] [DecidableEq R]
       | succ k =>
           have hlt : (k + 1) / 2 < k + 1 :=
             Nat.div_lt_self (Nat.succ_pos k) (by decide : 1 < 2)
-          rw [Mono.powBySq, Mono.powBySq, ih ((k + 1) / 2) hlt,
-            monomial_mul_monomial]
+          rw [Mono.powBySq, Mono.powBySq]
+          dsimp only
+          rw [ih ((k + 1) / 2) hlt, monomial_mul_monomial]
           by_cases heven : (k + 1) % 2 = 0
           · rw [ite_eq_left heven, ite_eq_left heven]
             congr 1

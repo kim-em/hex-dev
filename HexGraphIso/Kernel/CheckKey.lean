@@ -542,8 +542,9 @@ theorem refineNontrivialL_eq (ctx : Ctx n) (level split1 split2 : Nat)
     (st : RefineSt n) :
     refineNontrivialL ctx.toL level split1 split2 st.toL =
       (refineNontrivial ctx level split1 split2 st).toL := by
-  rw [refineNontrivialL, refineNontrivial, toL_lab, toL_ptn, toL_n,
-    worksetOfL_eq, cellsL_eq]
+  rw [refineNontrivialL, refineNontrivial]
+  dsimp only
+  rw [toL_lab, toL_ptn, toL_n, worksetOfL_eq, cellsL_eq]
   exact refineNontrivialGoL_eq ctx level _ _
     { st with longcode := mash st.longcode (split2 - split1 + 1) }
 

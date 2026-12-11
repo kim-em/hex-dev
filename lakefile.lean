@@ -12,7 +12,7 @@ package Hex where
   leanOptions := #[⟨`doc.verso, true⟩, ⟨`doc.verso.suggestions, false⟩]
 
 require verso from git
-  "https://github.com/leanprover/verso.git" @ "v4.35.0-rc3"
+  "https://github.com/leanprover/verso.git" @ "v4.37.0-rc2"
 
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "1c497c347f615b3087cb605f8cf743e591376105"
+    "0ad56898acd612932cd1b43df90a95bf37ea0ad9"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "6b7abb3c7686292736be2955bd3eb9ebf63b456a"
+    "0c200c9b54fe785fbaeea52be8f47c60245788bc"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
@@ -82,10 +82,6 @@ private def hexArithOTarget (pkg : Package) (src : String) : FetchM (Job FilePat
 -- Object files rather than an archive: a library's shared form keeps every
 -- object it is given, while an archive contributes only referenced members.
 target hexarithWideO pkg : FilePath := hexArithOTarget pkg "wide_arith.c"
-
--- TODO(lean4#15160): remove extended_gcd.c after the pinned toolchain provides
--- Nat.extendedGcd: https://github.com/leanprover/lean4/pull/15160
-target hexarithGcdO pkg : FilePath := hexArithOTarget pkg "extended_gcd.c"
 
 /-- Override only Groebner native compilation; the default remains the host cc. -/
 def groebnerCompiler : FilePath :=
@@ -257,19 +253,14 @@ lean_lib HexArith where
 -- library's `moreLinkObjs`; Windows resolves every symbol at link time, so the
 -- objects must sit in a different library from the modules that import them.
 -- Declared after `HexArith`, because Lake gives a module to the last library
--- that claims it. These modules import nothing from `HexArith`, and
--- `extended_gcd.c` calls back into `HexArith.Nat.ExtendedGcd`, so both sides
--- of that callback live in one shared library. The single root named after the
+-- that claims it. These modules import nothing from `HexArith`. The single root named after the
 -- library makes Lake load it as a plugin; Lean loads every plain dynlib before
 -- any plugin, so a carrier that is not a plugin cannot depend on one.
 lean_lib HexArithNative where
   roots := #[`HexArithNative]
-  globs := #[.one `HexArithNative, .one `HexArith.UInt64.Wide,
-    .one `HexArith.Nat.ExtendedGcd]
+  globs := #[.one `HexArithNative, .one `HexArith.UInt64.Wide]
   precompileModules := true
-  moreLinkObjs := #[hexarithWideO, hexarithGcdO]
-  -- TODO(lean4#15160): remove -lgmp with the local extended_gcd.c adapter.
-  moreLinkArgs := #["-lgmp"]
+  moreLinkObjs := #[hexarithWideO]
 
 lean_lib HexPoly where
 
@@ -999,7 +990,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.LocalSigns, `HexRealClosureTheory.LocalSignsTests,
     `HexRealClosureTheory.SpecializeSelected,
     `HexRealClosureTheory.SpecializeDescriptor,
-    `HexRealClosureTheory.Algebraic, `HexRealClosureTheory.AlgebraicClean,
+    `HexRealClosureTheory.ExceptDecidableEq, `HexRealClosureTheory.Algebraic, `HexRealClosureTheory.AlgebraicClean,
     `HexRealClosureTheory.TowerModel, `HexRealClosureTheory.TowerModelTests,
     `HexRealClosureTheory.BaseModel,
     `HexRealClosureTheory.BaseOrder,
@@ -1803,8 +1794,6 @@ lean_lib HexReleaseTests where
     -- elaborated in chunks, on which the name-to-glob coercion fails
     |>.map Glob.one
 
--- TODO(lean4#15160): after removing the backport, keep the Hex signed API
--- regression coverage and remove copied upstream primitive cases.
 lean_exe hexarith_extgcd_tests where
   root := `HexArith.ExtendedGcdTests
 

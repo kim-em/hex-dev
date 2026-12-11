@@ -297,7 +297,7 @@ end Hex.RealClosure.Transport
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.derivatives_polynomial
 
-/-- info: 'Hex.RealClosure.Transport.descriptor_wellFormed' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.descriptor_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.descriptor_wellFormed
 

@@ -264,7 +264,7 @@ theorem rank_eq [Field R]
   have hrank_nullity :
       _root_.Matrix.rank (matrixEquiv M) +
           Module.finrank R (LinearMap.ker (_root_.Matrix.mulVecLin (matrixEquiv M))) = m := by
-    rw [_root_.Matrix.rank]
+    rw [← _root_.Matrix.finrank_range_mulVecLin]
     simpa using
       (LinearMap.finrank_range_add_finrank_ker
         (_root_.Matrix.mulVecLin (matrixEquiv M)))

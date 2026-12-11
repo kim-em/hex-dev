@@ -28,6 +28,7 @@ theorem mem_glueCovered {sqs : Array Hex.DyadicSquare} {s : Hex.DyadicSquare}
     (hs : s ∈ sqs.toList) :
     ∃ c ∈ (Hex.glueCovered sqs).toList, s ∈ c.toList := by
   rw [Hex.glueCovered]
+  dsimp only
   split
   · rename_i h
     exact h s hs

@@ -455,7 +455,8 @@ meta def elabIsolate (widthStx : Option (TSyntax `term)) (pStx : TSyntax `term)
   let tyFn := ty.getAppFn
   let tyArgs := ty.getAppArgs
   let isZPoly := tyFn.isConstOf ``Hex.DensePoly && tyArgs.size ≥ 1 && tyArgs[0]!.isConstOf ``Int
-  let isPoly := tyFn.isConstOf ``Polynomial
+  -- `Polynomial R` is reducible to `AddMonoidAlgebra R ℕ`, which `whnfR` exposes.
+  let isPoly := tyFn.isConstOf ``AddMonoidAlgebra && tyArgs.size ≥ 2 && tyArgs[1]!.isConstOf ``Nat
   let (f, isPolyInput) ←
     if isZPoly then
       pure (← evalZPoly pE, false)

@@ -96,7 +96,7 @@ row list `L` of its entries by one of two routes:
 | syntax | route | cost at `16 × 16` |
 |---|---|---|
 | `!![…]`, `Matrix.of ![…]` | definitional: `vecOfList (k + 1) (a :: l)` unfolds to `vecCons a (vecOfList k l)`, so `A = ofLists n m L` is `rfl`, one unfolding per entry | 6 ms |
-| `fun i j => …`, `Matrix.ofArray xs h` | one kernel `decide` on `entriesEq n m A L`, which evaluates `A i j` at every index pair | about 200 ms |
+| `fun i j => …`, `Matrix.ofArray xs h` | one kernel `decide` on `entriesEq n m A L`, which evaluates `A i j` at every index pair; an array literal is first rewritten by `Matrix.ofArray_eq_of_getD`, since `Matrix.ofArray` does not expose its body | about 200 ms |
 
 The definitional route is the primary one: the kernel never evaluates an
 entry through `Matrix.of` and `vecCons` inside a certificate's arithmetic.

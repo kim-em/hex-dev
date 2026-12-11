@@ -68,7 +68,9 @@ theorem Parent.scatter_cover {G : Colored n k} {ctx : Ctx n} {tcLevel : Nat}
     (by have := h.node.depth; omega : p.loop.node.level + 1 + (n - p.loop.node.level) ≤ n + 1) tcLevel
   rw [hat] at hk
 
-  rw [p.key h, Loop.key, ← hk]
+  rw [p.key h, Loop.key]
+  dsimp only
+  rw [← hk]
   exact hcover
 
 /-- The actual leaf action has the same ancestor partition effect as a

@@ -34,7 +34,7 @@ open scoped Hex
 example : Hex.Int.signImpl (2 ^ 128) = 1 ∧ Hex.Int.signImpl (-(2 ^ 128)) = -1 :=
   by decide +kernel
 
-/-- info: 'Hex.Int.sign_eq_signImpl' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Int.sign_eq_signImpl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.Int.sign_eq_signImpl
 
