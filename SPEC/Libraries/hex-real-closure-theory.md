@@ -1634,8 +1634,7 @@ instances and negative checker regressions for:
 
 Phase 4 separates computational production from proof evidence under
 [the repository policy](../../PLAN/Phase4.md#evidence-tracks). The Mathlib-free
-owner measures `tower8` (conditional on a caller registration of `π` and `e`),
-clean-versus-eager normalization, coefficient growth,
+owner measures `tower8`, clean-versus-eager normalization, coefficient growth,
 depth, splitting and nested evidence. This companion supplies correspondence theorems rather than a tactic or proof
 generator, so Phase 4 adds no proof-track deliverable. Its correctness tests
 include ordinary-kernel certificate checking and nested specialization,
