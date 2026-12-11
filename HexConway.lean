@@ -24,9 +24,10 @@ exported as `Hex.Conway.supportedPairs`. Every entry has irreducibility and
 primitivity proofs, including the trivial multiplicative group of GF(2).
 Compatibility proofs cover every supported proper-divisor degree pair.
 The coefficients come from Lübeck. `Order` defines Conway's order and the
-predicate `IsConway`; `Reject` is the packed checker for minimality
-certificates. Lexicographic minimality of the committed entries is not yet
-proved. Tier 3 on-demand search is unimplemented.
+predicate `IsConway`; `Reject` is the packed checker that replays the
+minimality certificates, whose soundness and the resulting `isConway_p_n`
+theorems live in the Mathlib companion `HexGFqTheory.Minimality`. Tier 3
+on-demand search is unimplemented.
 
 `scripts/conway/generate.py` in hex-dev regenerates all committed data,
 certificates, supported-entry APIs and companion specializations offline.
