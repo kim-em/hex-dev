@@ -19,7 +19,6 @@ def certificate0 : ModelCert := ({ sample := ({ m := (DensePoly.ofCoeffs #[0, 1]
 
 theorem accepted0 : checkModel 2 formula0 certificate0 = true := by
   decide +kernel
-
 /-- `two-circles-model`: certificate 3866 bytes. -/
 def formula1 : Kernel.Body := (.and (.atom [([2, 0], 1), ([0, 2], 1), ([0, 0], (-1))] .eq) (.and (.atom [([2, 0], 1), ([1, 0], (-2)), ([0, 2], 1)] .eq) (.atom [([0, 1], 1)] .gt)))
 
@@ -27,7 +26,6 @@ def certificate1 : ModelCert := ({ sample := ({ m := (DensePoly.ofCoeffs #[(-3),
 
 theorem accepted1 : checkModel 2 formula1 certificate1 = true := by
   decide +kernel
-
 /-- `tower4-model`: certificate 5035 bytes. -/
 def formula2 : Kernel.Body := (.and (.atom [([2, 0], 1), ([0, 0], (-2))] .eq) (.and (.atom [([1, 0], (-1)), ([0, 2], 1)] .eq) (.and (.atom [([1, 0], 1)] .gt) (.atom [([0, 1], 1)] .gt))))
 
@@ -35,7 +33,6 @@ def certificate2 : ModelCert := ({ sample := ({ m := (DensePoly.ofCoeffs #[(-2),
 
 theorem accepted2 : checkModel 2 formula2 certificate2 = true := by
   decide +kernel
-
 /-- `sphere-section`: certificate 7302 bytes. -/
 def formula3 : Kernel.Body := (.and (.atom [([2, 0, 0], 1), ([0, 2, 0], 1), ([0, 0, 2], 1), ([0, 0, 0], (-1))] .eq) (.and (.atom [([2, 0, 0], 2), ([0, 0, 0], (-1))] .eq) (.and (.atom [([0, 2, 0], 3), ([0, 0, 0], (-1))] .eq) (.atom [([0, 0, 1], 1)] .gt))))
 
@@ -43,4 +40,3 @@ def certificate3 : ModelCert := ({ sample := ({ m := (DensePoly.ofCoeffs #[1, 0,
 
 theorem accepted3 : checkModel 3 formula3 certificate3 = true := by
   decide +kernel
-

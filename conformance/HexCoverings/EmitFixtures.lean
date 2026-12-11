@@ -95,8 +95,7 @@ def formula{index} : Kernel.Body := {Literal.body φ.kernelBody}
 def certificate{index} : ModelCert := {certText}
 
 theorem accepted{index} : checkModel {case.arity} formula{index} certificate{index} = true := by
-  decide +kernel
-"
+  decide +kernel"
 
 /-- A module of kernel-checked model certificates for the named cases. -/
 def leanModels (names : List String) : IO UInt32 := do

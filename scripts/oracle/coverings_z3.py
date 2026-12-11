@@ -119,9 +119,10 @@ def coordinate(z3, x, coord):
     return [value(x) == 0, inside(x)], unique
 
 
-def check_literal(z3, cert, xs, phi):
+def check_literal(z3, cert, xs, phi, canonical):
     """The certificate sample: the unique root θ of m in (lo, hi) and
-    coordinates aᵢ(θ)/dᵢ must satisfy the formula."""
+    coordinates aᵢ(θ)/dᵢ must satisfy the formula and denote the canonical
+    search model (`canonical` pins each coordinate to a unique value)."""
     require(isinstance(cert, dict), "missing model certificate")
     m = cert["m"]
     require(isinstance(m, list) and len(m) >= 2 and all(type(c) is int for c in m),
@@ -148,6 +149,7 @@ def check_literal(z3, cert, xs, phi):
                 all(type(a) is int for a in c["num"]), "malformed coordinate")
         point.append(x * c["den"] == ev(c["num"], theta))
     require(solve(z3, point + [z3.Not(phi)]) == "unsat", "certificate sample falsifies the formula")
+    require(solve(z3, point + canonical) == "sat", "certificate sample is not the search model")
 
 
 def check_record(z3, record):
@@ -175,7 +177,7 @@ def check_record(z3, record):
             point += fixed
         require(solve(z3, point) == "sat", "an isolating interval contains no root")
         require(solve(z3, point + [z3.Not(phi)]) == "unsat", "model falsifies the formula")
-        check_literal(z3, record["certificate"], xs, phi)
+        check_literal(z3, record["certificate"], xs, phi, point)
     else:
         require(record["model"] is None, "model on a non-sat verdict")
     return expected

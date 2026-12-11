@@ -18,7 +18,8 @@ A literal sample of length `k` is a nonzero squarefree `m ∈ ℤ[t]`, a dyadic
 open interval `(lo, hi)` containing exactly one root `θ` of `m`, and
 coordinates `xᵢ = aᵢ(θ) / dᵢ` with `aᵢ ∈ ℤ[t]` and positive integers `dᵢ`.
 Irreducibility is not required. The root count is a Sturm–Tarski query
-`TaQ(m, 1; lo, hi) = 1`.
+`TaQ(m, 1; lo, hi) = 1`; as in `HexRealRoots`, the endpoints must not be
+roots of `m`.
 
 The sign of `f ∈ ℤ[x₀, …, x_{k-1}]` at the sample is reduced to the sign of
 `r(θ)` for an integer polynomial `r`. With `Eᵢ` the degree of `f` in `xᵢ`,
@@ -76,14 +77,22 @@ def interval? (s : LiteralSample) : Option DyadicInterval :=
 /-- The constant integer polynomial. -/
 def constZ (c : Int) : ZPoly := DensePoly.C c
 
-/-- Repeated multiplication, by structural recursion. -/
+/-- Repeated multiplication, by structural recursion. Sample exponents are
+formula degrees, so the linear recursion is short. -/
 def powZ (p : ZPoly) : Nat → ZPoly
   | 0 => constZ 1
+  | 1 => p
   | k + 1 => powZ p k * p
 
-/-- Degree of a term list in coordinate `i`. -/
-def degAt (i : Nat) (f : KPoly) : Nat :=
-  f.foldl (fun d t => max d (t.1.getD i 0)) 0
+/-- Componentwise maximum of two exponent lists. -/
+def maxExps : List Nat → List Nat → List Nat
+  | a :: as, b :: bs => max a b :: maxExps as bs
+  | as, [] => as
+  | [], bs => bs
+
+/-- Degrees of a term list in every coordinate, in one pass. -/
+def degrees (f : KPoly) : List Nat :=
+  f.foldl (fun d t => maxExps d t.1) []
 
 /-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`. Exponents beyond
 the coordinates must be zero, otherwise the value is zero. -/
@@ -95,7 +104,7 @@ def termValue : List (ZPoly × Nat) → List Nat → List Nat → ZPoly
 
 /-- The cleared substitution `F` of `f` at the coordinates. -/
 def clearedSubst (coords : List (ZPoly × Nat)) (f : KPoly) : ZPoly :=
-  let degs := (List.range coords.length).map fun i => degAt i f
+  let degs := degrees f
   f.foldl (fun acc t => acc + constZ t.2 * termValue coords degs t.1) 0
 
 /-- The sample is well formed and `θ` is the only root of `m` in the

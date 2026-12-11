@@ -98,10 +98,9 @@ def isolate (m : ZPoly) (a : RAN) : Nat → Int → Option (Dyadic × Dyadic × 
     let (lo, hi) := isolatingBox a prec
     if h : lo < hi then
       let I : DyadicInterval := ⟨lo, hi, h⟩
-      match ZPoly.tarskiQuery m (LiteralSample.constZ 1) I,
-          IntTarskiCertificate.certify m (LiteralSample.constZ 1) I with
-      | some 1, some c => some (lo, hi, c)
-      | _, _ => isolate m a fuel (2 * prec)
+      match IntTarskiCertificate.certify m (LiteralSample.constZ 1) I with
+      | some c => if c.value == 1 then some (lo, hi, c) else isolate m a fuel (2 * prec)
+      | none => isolate m a fuel (2 * prec)
     else isolate m a fuel (2 * prec)
 
 /-- A common field for the coordinates: the field of a coordinate of
@@ -114,8 +113,11 @@ def presentation (bs : Array AlgebraicNumber) : QAdjoin.Presentation :=
   | some entries => ⟨best, entries⟩
   | none => QAdjoin.common bs
 
-/-- Export a canonical sample to a literal sample tuple. -/
-def exportSample (s : Array RAN) : Option LiteralSample := do
+/-- Export a canonical sample to a literal sample tuple. `degree` bounds the
+product of the coordinate degrees (the worst-case field degree) and
+`fuel` the isolation refinements; exhaustion returns `none`. -/
+def exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
+    Option LiteralSample := do
   match s.mapM RealAlgebraicNumber.toRat? with
   | some qs =>
     let m : ZPoly := DensePoly.ofList [0, 1]
@@ -124,10 +126,12 @@ def exportSample (s : Array RAN) : Option LiteralSample := do
     return { m, lo := I.lower, hi := I.upper, count := c,
              coords := qs.toList.map fun q => (LiteralSample.constZ q.num, q.den) }
   | none =>
+    let field := s.foldl (fun acc a => acc * a.toAlgebraic.p.natDegree) 1
+    if field > degree then none
     let pres := presentation (s.map RealAlgebraicNumber.toAlgebraic)
     let γ ← RealAlgebraicNumber.ofAlgebraic? pres.generator
     let m := pres.generator.p
-    let (lo, hi, c) ← isolate m γ 12 8
+    let (lo, hi, c) ← isolate m γ fuel 8
     let coords := pres.entries.toList.map fun e =>
       clearRat (show PolyQuot pres.generator.p pres.generator.x from e).coeffs
     return { m, lo, hi, coords, count := c }
@@ -141,13 +145,13 @@ def signWitness (s : LiteralSample) (f : KPoly) : Option SignWitness := do
     else s.m.leadingCoeff ^ (F.size - s.m.size + 1)
   if r.isZero then
     return { scale, quotient := q, remainder := r, sign := 0, cert := s.count }
-  let v ← ZPoly.tarskiQuery s.m r I
   let c ← IntTarskiCertificate.certify s.m r I
-  return { scale, quotient := q, remainder := r, sign := v, cert := c }
+  return { scale, quotient := q, remainder := r, sign := c.value, cert := c }
 
 /-- Produce a model certificate for a kernel formula at a search model. -/
-def modelCert (φ : Kernel.Body) (model : Array RAN) : Option ModelCert := do
-  let sample ← exportSample model
+def modelCert (φ : Kernel.Body) (model : Array RAN) (budget : Budget := {}) :
+    Option ModelCert := do
+  let sample ← exportSample model budget.exportDegree budget.exportFuel
   let signs ← (Kernel.atomPolys φ).mapM (signWitness sample)
   return { sample, signs }
 
@@ -164,7 +168,7 @@ inductive Outcome (n : Nat) where
 def solve (φ : QF n) (budget : Budget := {}) : Outcome n :=
   match search φ budget with
   | .sat m =>
-    match modelCert φ.kernelBody m with
+    match modelCert φ.kernelBody m budget with
     | some cert =>
       if checkModel n φ.kernelBody cert then .sat cert
       else .unknown "exported model rejected"
