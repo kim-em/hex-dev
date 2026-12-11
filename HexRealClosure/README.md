@@ -2405,9 +2405,13 @@ coordinates: stored parameters are positive, each selected level's generator
 is a root of its descriptor with its Thom signs (`Suffix.Bound`), and at that
 generator each packing record's original polynomial equals its representative
 with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
-`Sample.realizeFrozen` are its projections. The general interleaved exporter,
-which follows retained inclusions and assembles these inputs, remains
-required work.
+`Sample.realizeFrozen` are its projections. The interleaved exporter
+`Live.Collection.realizeReplay` (`adapters/HexRealClosureTheory/LiveReplay.lean`)
+follows each owner's retained inclusion into a gathered or enlarged
+collection's shared target and realizes every carried operand and refreshed
+descriptor with the same reader. Two things remain required: assembling
+target-side selected-sign replays for every reached consumer query, and
+proving that the submitted family is complete.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

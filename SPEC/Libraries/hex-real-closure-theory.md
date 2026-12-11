@@ -890,11 +890,20 @@ relative semantic route; it constructs symbolic ordered real-closed references
 internally. Enlargement rebuilds every native context as one staged base of
 real constants and infinitesimals followed by an algebraic suffix, so
 `Context.realize_values` applies to the supplied inventory of a context whose
-infinitesimals were added after selected roots. The required interleaved
-exporter must follow the retained inclusions natively into the final context,
-obtain checked target-context descriptors and selected-sign replays, and
-collect every reached root condition, guard, packing record and sign. It then
-submits them to `Sample.realizeReplay`, so a single reader realizes all of them. These theorems specialize finite sign
+infinitesimals were added after selected roots. The interleaved exporter
+`Live.Collection.realizeReplay` follows the retained inclusions natively into
+the shared target of an actual gathered collection. It uses the actual frame
+transports, whose descriptors are checked again against the target's binding
+and whose raw data is each original descriptor mapped through its owner's
+inclusion (`Collection.frame_descriptors`). It submits every carried operand,
+polynomial coefficient and refreshed descriptor, with the caller's target-side
+selected-sign replays and per-level packing records, to `Sample.realizeReplay`.
+A single reader therefore realizes all of them. An enlargement supplies its
+collection through `Enlargement.collection`, so the same theorem covers
+infinitesimals added after selected roots. Still required: building
+target-side selected-sign replays for every reached consumer query, and
+proving that the submitted family covers every root condition, guard, packing
+record and sign that a consumer reached. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They
