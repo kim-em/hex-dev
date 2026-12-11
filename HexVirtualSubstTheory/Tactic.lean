@@ -6,9 +6,11 @@ Authors: Kim Morrison
 
 module
 
-public import HexVirtualSubstTheory.Soundness
+public import HexVirtualSubstTheory.Meta
 public meta import HexVirtualSubstTheory.Soundness
+public meta import HexVirtualSubstTheory.Certificate
 public meta import HexRealFormulaTheory.Reify
+public meta import HexVirtualSubstTheory.Meta
 
 public meta section
 
@@ -22,7 +24,11 @@ produce diagnostics. The nested route asks the kernel to reduce
 `Kernel.decideTree` on the scoped formula, eliminating each quantified
 subformula over the variables in scope there; the prenex route reduces
 `Kernel.decide?` on the prenex form. `decideScoped_correct` or `decide_correct`
-and the reifier's equivalence transport the result to the goal. A closed computation of `false` is reported
+and the reifier's equivalence transport the result to the goal. With
+`(mode := .certificate)` the reference producer proposes a simplified output
+for every quantifier of the prenex form, and the kernel reduces
+`Kernel.decideCert`, which replays each elimination and accepts a proposal
+only if it is sign-equivalent to the exact output (`decideCert_correct`). A closed computation of `false` is reported
 and leaves the goal open.
 -/
 
@@ -30,8 +36,9 @@ namespace Hex.VirtualSubst.Tactic
 
 open Lean Meta Elab Tactic
 open Hex.RealFormula
+open Hex.VirtualSubst.Meta
 
-/-- Proof routes. Only exact reflection is implemented. -/
+/-- Proof routes: exact reflection, or a checked certificate for the prenex form. -/
 inductive Mode where
   | reflect
   | certificate
@@ -42,16 +49,13 @@ structure Config where
   maxSteps : Nat := 100000
   maxNodes : Nat := 1000000
   maxTerms : Nat := 1000000
-  /-- Certificate replay budget; unused until the certificate route exists. -/
+  /-- Rows of the sign truth table the certificate checker may replay per quantifier. -/
   maxReplay : Nat := 1000000
 
 declare_config_elab elabConfig Config
 
 def Config.budget (cfg : Config) : Budget :=
   { maxSteps := cfg.maxSteps, maxNodes := cfg.maxNodes, maxTerms := cfg.maxTerms }
-
-def quoteBudget (b : Budget) : Expr :=
-  mkApp3 (mkConst ``Budget.mk) (mkNatLit b.maxSteps) (mkNatLit b.maxNodes) (mkNatLit b.maxTerms)
 
 /-- The source binder of an output coordinate. -/
 def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
@@ -78,41 +82,12 @@ def describeNested (r : Reify.Result) (b : Budget) : Reason → MessageData
       m!"degreeExceeded: the binder at depth {i} has degree {d}, above the quadratic bound {bound}"
   | reason => describe r b reason
 
-private unsafe def evalOutcomeUnsafe (e : Expr) : MetaM Kernel.Outcome :=
-  evalExpr Kernel.Outcome (mkConst ``Kernel.Outcome) e
-
-/-- Compiled evaluation of the prenex eliminator, to select the route. -/
-@[implemented_by evalOutcomeUnsafe]
-private opaque evalOutcome (e : Expr) : MetaM Kernel.Outcome
-
-private unsafe def evalNestedUnsafe (e : Expr) : MetaM (ElimResult Formula) := do
-  evalExpr (ElimResult Formula) (← mkAppM ``ElimResult #[mkConst ``Kernel.Body]) e
-
-/-- Compiled evaluation of nested elimination, to select the route. -/
-@[implemented_by evalNestedUnsafe]
-private opaque evalNested (e : Expr) : MetaM (ElimResult Formula)
-
-private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat := evalExpr Nat (mkConst ``Nat) e
-
-/-- Compiled evaluation of a size, for the report. -/
-@[implemented_by evalNatUnsafe]
-private opaque evalNat (e : Expr) : MetaM Nat
-
-/-- Add a closed proof as an auxiliary lemma, checked by the kernel exactly once. -/
-def addClosedProof (target proof : Expr) : MetaM Expr := do
-  if target.hasFVar || target.hasMVar || proof.hasFVar || proof.hasMVar then
-    throwError "virtual_subst: open kernel obligation (implementation failure){indentExpr target}"
-  let name ← withOptions (Lean.Elab.async.set · false) do
-    mkAuxLemma [] target proof (cache := false)
-  return mkConst name
-
 /-- What a successful run reports. -/
 structure Report where
   route : String
   parameters : Nat
   binders : Nat
   nodes : Nat
-  kernelMs : Nat
 
 /-- Real local constants occurring in the given expressions, in context order.
 Local definitions are expected to have been unfolded. -/
@@ -128,9 +103,6 @@ def realParameters (es : Array Expr) : MetaM (Array Expr) := do
 /-- Prove `target` from the selected hypotheses by exact reflection. -/
 def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
     MetaM (Expr × Report) := do
-  if cfg.mode == .certificate then
-    throwError "virtual_subst: backendUnavailable: the certificate route is not implemented; \
-      use the default reflection route"
   let target ← zetaReduce (← instantiateMVars target)
   let hypTypes ← hyps.mapM fun h => do zetaReduce (← instantiateMVars (← inferType h))
   let params ← realParameters (hypTypes.push target)
@@ -144,23 +116,40 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
   let rhs ← mkAppM ``Option.some #[mkConst ``Bool.true]
   let iff := mkApp r.proof ρ
   let finish (route : String) (lhs : Expr) (sentence : Expr → Expr) (size : Expr) := do
-    let nodes ← evalNat size
-    let t0 ← IO.monoMsNow
+    let nodes ← evalSize size
     let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
-    let t1 ← IO.monoMsNow
     let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence hEq]) source
     return (mkAppN closed (params ++ hyps),
-      ⟨route, params.size, r.binders.size, nodes, t1 - t0⟩)
+      ⟨route, params.size, r.binders.size, nodes⟩)
   let falseVerdict : MetaM (Expr × Report) :=
     throwError "virtual_subst: the closed computation is false; the goal is not proved \
       (a false verdict is diagnostic only)"
+  if cfg.mode == .certificate then
+    let parts ← mkAppM ``kernelParts #[r.formula]
+    let qs ← mkAppM ``Prod.fst #[parts]
+    let φ ← mkAppM ``Prod.snd #[parts]
+    let some cert ← evalCert (mkApp4 (mkConst ``produce) (mkNatLit 0) qs φ (quoteBudget budget))
+      | throwError "virtual_subst: the certificate producer declined; \
+          use the default reflection route for a diagnosis"
+    let certE ← mkListLit (mkConst ``Kernel.Body) (cert.map quoteFormula)
+    let lhs := mkApp5 (mkConst ``Kernel.decideCert) qs φ certE (quoteBudget budget)
+      (mkNatLit cfg.maxReplay)
+    match ← evalVerdict lhs with
+    | some true =>
+      return ← finish "certificate" lhs
+        (fun h => mkApp6 (mkConst ``decideCert_correct) r.formula certE (quoteBudget budget)
+          (mkNatLit cfg.maxReplay) h ρ)
+        (mkNatLit (cert.foldl (· + Formula.nodeCount ·) 0))
+    | some false => return ← falseVerdict
+    | none => throwError "virtual_subst: certificateRejected: the checker did not accept the \
+        certificate within maxReplay = {cfg.maxReplay} sign-table rows"
   -- Nested route: eliminate each quantified subformula over the variables in scope.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
   let nestedReason ← match ← evalNested (mkApp3 (mkConst ``Kernel.nested) (mkNatLit 0) tree
       (quoteBudget budget)) with
     | .success ψ =>
       unless Kernel.evalClosed ψ do return ← falseVerdict
-      return ← finish "nested" (mkApp2 (mkConst ``Kernel.decideTree) tree (quoteBudget budget))
+      return ← finish "reflect (nested)" (mkApp2 (mkConst ``Kernel.decideTree) tree (quoteBudget budget))
         (fun h => mkApp4 (mkConst ``decideScoped_correct) r.scopedFormula
           (quoteBudget budget) h ρ)
         (mkApp (mkConst ``Kernel.Tree.nodeCount) tree)
@@ -179,7 +168,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
   | .success ψ =>
     unless Kernel.evalClosed ψ do return ← falseVerdict
   let lhs := mkApp3 (mkConst ``Kernel.decide?) qs φ (quoteBudget budget)
-  finish "prenex" lhs
+  finish "reflect (prenex)" lhs
     (fun h => mkApp4 (mkConst ``decide_correct) r.formula (quoteBudget budget) h ρ)
     (← mkAppM ``Formula.nodeCount #[φ])
 
@@ -204,8 +193,8 @@ def run (stx : Syntax) (report : Bool) : TacticM Unit := withMainContext do
   if report then
     let plain := mkNode ``virtualSubst #[Lean.mkAtom "virtual_subst", stx[1], stx[2]]
     Meta.Tactic.TryThis.addSuggestion stx plain
-    logInfo m!"route: reflect ({rep.route}); {rep.parameters} parameter(s) closed, \
-      {rep.binders} binder(s), {rep.nodes} node(s), kernel check {rep.kernelMs} ms"
+    logInfo m!"route: {rep.route}; {rep.parameters} parameter(s) closed, \
+      {rep.binders} binder(s), {rep.nodes} node(s)"
 
 @[tactic virtualSubst] def evalVirtualSubst : Tactic := fun stx => run stx false
 @[tactic virtualSubstQ] def evalVirtualSubstQ : Tactic := fun stx => run stx true

@@ -19,9 +19,17 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
   `Kernel.decide_sound`, `Kernel.nested_correct`, `decideScoped_correct` for the
   reifier's scoped formulas, and the public `elim_sound`, `qe_correct` and
   `qe_residual` for `QF` and `Prenex`.
+- `Arity`: every eliminator output is well formed at the reduced arity, so the
+  public wrappers never decline as `malformed` (`elim_ne_malformed`).
+- `Certificate`: `signEquiv_sound`, `Kernel.checkElim_sound`,
+  `Kernel.checkPrefix_correct` and `decideCert_correct`.
+- `Meta`: `eliminate`, the meta-level QE API, returns the output formula (or
+  residual) with a kernel-checked equivalence to the reified source.
 - `Tactic`: `virtual_subst` and `virtual_subst?`. The goal, with its free real
   locals and any listed hypotheses universally closed, is reified by the shared
   `HexRealFormula` reifier; the kernel reduces `Kernel.decideTree` on its scoped
   form (or, failing that, `Kernel.decide?` on its prenex form) and
   `decideScoped_correct` (or `decide_correct`) transports the result. A residual or a false closed
-  result is reported and leaves the goal open. Examples are in `Tests`.
+  result is reported and leaves the goal open. `(mode := certificate)` instead
+  has the kernel reduce `Kernel.decideCert` on produced certificates. Examples
+  are in `Tests`; proof probes are in `bench/HexVirtualSubstTheory/ProofProbe`.

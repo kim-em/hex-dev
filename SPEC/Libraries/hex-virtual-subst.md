@@ -211,8 +211,8 @@ elimination. Its equivalence is proved for the raw list semantics, which needs
 no canonicality hypothesis: list evaluation is a ring homomorphism on arbitrary
 term lists. The wrapper composes that theorem with the encoder and the
 arity-checking decoder round trips; a decoder failure would be reported as
-`malformed`, so no separate arity-preservation theorem is needed; conformance
-checks that decoding succeeds on eligible input.
+`malformed`. Arity preservation (`elim_ne_malformed`) proves that the wrapper
+never reports `malformed` on its own well-formed input.
 The implementation and degree checks reduce over the list kernel form from
 [HexMvPoly.Kernel](../../HexMvPoly/Kernel.lean), using `decide +kernel`, never
 `native_decide`. The certificate APIs use the same validated boundary.
@@ -259,6 +259,17 @@ exponential and has its own node/step accounting. A producer may always
 emit the unchanged exact output, avoiding this test. These are the permitted
 exact rules; there is no generic semantic-equivalence oracle inside
 `checkElim`. This route retains exactness through quantifier alternation.
+
+The implemented checker is the truth-table rule alone, applied against the
+regenerated exact output: `Kernel.checkElim q n φ ψ budget maxRows` runs the
+exact elimination of the last coordinate under `q`, checks that `ψ` has arity
+`n`, and accepts when both normalized formulas agree on every sign assignment
+of at most `maxRows` rows (`Kernel.checkElim_sound`). `Kernel.checkPrefix`
+chains one proposal per quantifier, innermost first, so each later
+elimination consumes the accepted (smaller) proposal, and `decideCert_correct`
+closes sentences. The reference producer removes repeated conjuncts and
+disjuncts and folds constants. Trace rules (point keys, scaling, guard-local
+rewrites) and `checkRefute` are not yet implemented.
 
 For `checkRefute`, the only semantic simplification extension is a checked
 **weakening** `D → W` of each disjunct; a refutation of `W` then refutes `D`.
@@ -347,8 +358,9 @@ The companion exposes:
   proof routes; `maxSteps`, `maxNodes`, `maxTerms`, and `maxReplay` budgets
   are separate from Lean's heartbeats. Each applies to one elimination step:
   `maxSteps` bounds its test points before substitution, and `maxNodes` and
-  `maxTerms` bound the formula it produces. Default mode is reflection until the
-  certificate route is implemented and validated.
+  `maxTerms` bound the formula it produces. Default mode is reflection;
+  `(mode := certificate)` replays the truth-table checker above on the prenex
+  form, with `maxReplay` bounding its rows per quantifier.
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 
@@ -486,6 +498,14 @@ outputs, compare rational specializations and ask Redlog to decide the
 universally closed equivalence. Different formula text is not a mismatch,
 and finite sampling is not an equivalence proof. The Isabelle export is an
 independent conformance oracle, not a Lean trust dependency.
+
+Neither REDUCE nor the Isabelle export is available as a pinned apt or pip
+package for the CI image, so the wired `ci` oracle is pinned Z3
+(`scripts/oracle/virtual_subst_z3.py`). For an exact `∃` fixture it checks
+`φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
+(quantified), dually for `∀`, and it decides closed sentences or their
+negations. A Z3 `unknown` is recorded, never treated as agreement or
+disagreement. Redlog and the Isabelle export remain the `local` comparators.
 
 Under [testing](../testing.md), both external components are `if_available`
 in `ci` and `required` for the pinned `local` acceptance campaign; `core`

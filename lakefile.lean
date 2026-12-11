@@ -1458,6 +1458,10 @@ lean_lib HexSignDetTheoryDepthThree where
   srcDir := "conformance"
   globs := #[.submodules `HexSignDetTheory.DepthThree]
 
+lean_lib HexVirtualSubstTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexVirtualSubstTheory.ProofProbe.Examples].map Glob.one
+
 lean_lib HexRealFormulaProofProbe where
   srcDir := "bench"
   globs := #[`HexRealFormulaTheory.ProofProbe.Support,
@@ -1997,6 +2001,10 @@ lean_exe hexcoverings_emit_fixtures where
   srcDir := "conformance"
   root := `HexCoverings.EmitFixtures
 
+lean_exe hexvirtualsubst_emit_fixtures where
+  srcDir := "conformance"
+  root := `HexVirtualSubst.EmitFixtures
+
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"
   root := `HexRCF.EmitFixtures
@@ -2404,6 +2412,10 @@ lean_exe hexrealroots_bench where
 lean_exe hexrealformula_bench where
   srcDir := "bench"
   root := `HexRealFormula.Bench
+
+lean_exe hexvirtualsubst_bench where
+  srcDir := "bench"
+  root := `HexVirtualSubst.Bench
 
 lean_exe hexrcf_bench where
   srcDir := "bench"

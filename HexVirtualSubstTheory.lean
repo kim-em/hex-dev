@@ -12,6 +12,9 @@ public import HexVirtualSubstTheory.Signs
 public import HexVirtualSubstTheory.Local
 public import HexVirtualSubstTheory.Correct
 public import HexVirtualSubstTheory.Soundness
+public import HexVirtualSubstTheory.Arity
+public import HexVirtualSubstTheory.Certificate
+public import HexVirtualSubstTheory.Meta
 public import HexVirtualSubstTheory.Tactic
 
 public section

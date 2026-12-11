@@ -7,21 +7,27 @@ Authors: Kim Morrison
 import HexVirtualSubst
 
 /-!
-Oracle: none for core. Redlog (REDUCE) and the exported AFP `Virtual_Substitution`
-code are the planned independent oracles of the SPEC; they are not wired yet.
+Oracle: none for core. Emitted fixtures (`EmitFixtures.lean`) are checked by
+pinned Z3 in `scripts/oracle/virtual_subst_z3.py`, mode `if_available`; Redlog
+(REDUCE) and the exported AFP `Virtual_Substitution` code are not wired.
 Mode: core is always enabled.
 
 Covered operations: coefficient extraction in the last coordinate, test-point
 generation, the finite-root, root-plus-ε and negative-infinity substitution
 tables, `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe`, `Kernel.decide?`,
-`Kernel.nested`, `Kernel.decideTree`, and the public `elim` and `qe` wrappers.
+`Kernel.nested`, `Kernel.decideTree`, the certificate checkers `Kernel.checkElim`,
+`Kernel.checkPrefix` and `Kernel.decideCert` with the reference producer, and
+the public `elim` and `qe` wrappers.
 
 Covered properties: closed decisions of the four SPEC acceptance examples;
 parameterized exact outputs agree with hand-derived closed forms at rational
 samples (both signs of a symbolic leading coefficient, all three discriminant
 signs, `a = b = c = 0`); every comparison at all three point kinds, both
 through `decide?` and through `substitute` directly; the
-syntactic test-point bound `6*m + 1`; residuals retain the unchanged input.
+syntactic test-point bound `6*m + 1`; residuals retain the unchanged input;
+produced certificates are accepted and the checker rejects an omitted
+disjunct, a weakened or reversed comparison, a wrong arity, a stale input, a
+wrong certificate length, and an exceeded replay budget.
 
 Covered edge cases: identically zero polynomials, absent (vacuous) binders,
 linear and constant degenerations, coincident roots (`D = 0`), irrational roots,
@@ -194,6 +200,48 @@ private def posQuad : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .
 -- The matrix arity is checked even under an empty prefix.
 #guard Kernel.qe 0 [] (.atom [([1], 1)] .gt) == .residual [] (.atom [([1], 1)] .gt) .malformed
 #guard Kernel.decide? [] (.atom [([1], 1)] .gt) == none
+
+/-! # Certificates -/
+
+-- The reference producer's output is accepted and smaller than the exact one.
+private def quadCert : List Formula := (produce 3 [ex] quad).getD []
+#guard quadCert.length == 1
+#guard Kernel.checkPrefix 3 [ex] quad quadCert |>.isSome
+#guard match Kernel.elim 3 quad with
+  | .success ψ => quadCert.all (Formula.nodeCount · < Formula.nodeCount ψ)
+  | .declined _ => false
+#guard (produce 0 [all, all] (.atom sq .ge)).bind (Kernel.decideCert [all, all] (.atom sq .ge))
+  == some true
+#guard (produce 0 [all, all] (.atom sq .gt)).bind (Kernel.decideCert [all, all] (.atom sq .gt))
+  == some false
+-- The exact output is itself a certificate.
+#guard match Kernel.elim 3 quad with
+  | .success ψ => Kernel.checkPrefix 3 [ex] quad [ψ] == some ψ
+  | .declined _ => false
+-- `∃ x, y*x = 1` is `y ≠ 0`.
+private def unitRecip : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .eq
+#guard Kernel.checkElim ex 1 unitRecip (.atom [([1], 1)] .ne)
+-- Rejected: an omitted disjunct, a weakened or reversed comparison, a constant.
+#guard match quadCert with
+  | [ψ] => (disjuncts ψ).length > 1 &&
+      !Kernel.checkElim ex 3 quad (mkOrList (disjuncts ψ).tail)
+  | _ => false
+#guard !Kernel.checkElim ex 1 unitRecip (.atom [([1], 1)] .gt)
+#guard !Kernel.checkElim ex 1 unitRecip (.atom [([1], 1)] .eq)
+#guard !Kernel.checkElim ex 1 unitRecip .tt
+-- Rejected: an output of the wrong arity, even if sign-equivalent.
+#guard !Kernel.checkElim ex 1 unitRecip (.atom [([1, 0], 1)] .ne)
+-- Rejected: a certificate for a different input, or of the wrong length.
+#guard Kernel.checkPrefix 1 [ex] (.atom [([0, 2], 1), ([1, 0], 1)] .eq) [.atom [([1], 1)] .ne]
+  == none
+#guard Kernel.checkPrefix 1 [ex] unitRecip [] == none
+#guard Kernel.checkPrefix 1 [ex] unitRecip [.atom [([1], 1)] .ne, .tt] == none
+-- Rejected: a sign table above the replay budget.
+#guard !Kernel.checkElim ex 1 unitRecip (.atom [([1], 1)] .ne) (maxRows := 2)
+-- Distinct polynomials receive independent signs: `y > 0 ∨ y ≤ 0` is accepted
+-- as `⊤`, but the true equivalence of `y > 0 ∨ -y > 0` with `y ≠ 0` is not seen.
+#guard Kernel.checkElim ex 1 (.or (.atom [([1, 0], 1)] .gt) (.atom [([1, 0], 1)] .le)) .tt
+#guard !Kernel.checkElim ex 1 unitRecip (.or (.atom [([1], 1)] .gt) (.atom [([1], -1)] .gt))
 
 /-! # Public wrappers -/
 

@@ -108,6 +108,7 @@ libraries:
     mathlib: true
     done_through: 1
     status: active
+    proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexMvPoly:
     deps: [HexPoly, HexBasic, HexModArith]
     mathlib: false

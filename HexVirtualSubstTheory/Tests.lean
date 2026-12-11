@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexVirtualSubstTheory
+meta import HexVirtualSubstTheory.Meta
 
 public section
 
@@ -46,9 +47,9 @@ example : let x : ℝ := 1; x = 1 := by intro x; virtual_subst
 info: Try this:
   [apply] virtual_subst (maxSteps := 100) [h]
 ---
-info: route: reflect (nested); 1 parameter(s) closed, 2 binder(s), 6 node(s), kernel check
+info: route: reflect (nested); 1 parameter(s) closed, 2 binder(s), 6 node(s)
 -/
-#guard_msgs (substring := true) in
+#guard_msgs in
 example (y : ℝ) (h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by virtual_subst? (maxSteps := 100) [h]
 
 /--
@@ -84,10 +85,73 @@ error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual p
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (maxSteps := 1)
 
+-- The certificate route: the kernel replays each elimination against a
+-- simplified proposal.
+example : ∀ x : ℝ, x ^ 2 ≥ 0 := by virtual_subst (mode := .certificate)
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ 2 * δ < ε := by
+  virtual_subst (mode := .certificate)
 /--
-error: virtual_subst: backendUnavailable: the certificate route is not implemented; use the default reflection route
+info: Try this:
+  [apply] virtual_subst (mode := .certificate)
+---
+info: route: certificate; 0 parameter(s) closed, 2 binder(s), 2 node(s)
 -/
 #guard_msgs in
-example : ∀ x : ℝ, x ^ 2 ≥ 0 := by virtual_subst (mode := .certificate)
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst? (mode := .certificate)
+
+/--
+error: virtual_subst: certificateRejected: the checker did not accept the certificate within maxReplay = 1 sign-table rows
+-/
+#guard_msgs in
+example : ∀ a : ℝ, a = 0 ∨ ∃ x : ℝ, a * x = 1 := by
+  virtual_subst (mode := .certificate) (maxReplay := 1)
+example : ∀ a : ℝ, a = 0 ∨ ∃ x : ℝ, a * x = 1 := by virtual_subst (mode := .certificate)
+
+/--
+error: virtual_subst: the certificate producer declined; use the default reflection route for a diagnosis
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst (mode := .certificate)
+
+/-! # The meta-level API -/
+
+open Lean Meta in
+/-- Eliminate quantifiers from `body a` over a fresh real parameter `a`, and
+check the returned equivalence with the kernel. -/
+meta def eliminateAt (body : Expr → MetaM Expr) : MetaM MessageData :=
+  withLocalDeclD `a (mkConst ``Real) fun a => do
+    let e ← VirtualSubst.Meta.eliminate (← body a) #[a]
+    discard <| mkAuxLemma [] (← inferType e.proof) e.proof (cache := false)
+    return m!"{e.route}: {repr e.formula}, {repr e.quantifiers}"
+
+-- `∃ x, x² = a` eliminates to `4a ≥ 0`.
+/--
+info: nested: Hex.RealFormula.Kernel.Body.or
+  (Hex.RealFormula.Kernel.Body.atom [([1], 4)] (Hex.RealFormula.Cmp.ge))
+  (Hex.RealFormula.Kernel.Body.atom [([1], 4)] (Hex.RealFormula.Cmp.ge)), []
+-/
+#guard_msgs in
+open Lean Meta Elab Term in
+run_meta do
+  logInfo (← eliminateAt fun a => do
+    TermElabM.run' do
+      let f ← elabTerm (← `(fun a : ℝ => ∃ x : ℝ, x ^ 2 = a)) none
+      synthesizeSyntheticMVarsNoPostponing
+      whnfCore (mkApp (← instantiateMVars f) a))
+
+-- A residual keeps its prefix and matrix, with its own equivalence.
+/--
+info: prenex: Hex.RealFormula.Kernel.Body.atom
+  [([1, 0, 0], -1), ([0, 1, 0], -1), ([0, 0, 3], 1)]
+  (Hex.RealFormula.Cmp.eq), [Hex.RealFormula.Quantifier.forallReal, Hex.RealFormula.Quantifier.existsReal]
+-/
+#guard_msgs in
+open Lean Meta Elab Term in
+run_meta do
+  logInfo (← eliminateAt fun a => do
+    TermElabM.run' do
+      let f ← elabTerm (← `(fun a : ℝ => ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y + a)) none
+      synthesizeSyntheticMVarsNoPostponing
+      whnfCore (mkApp (← instantiateMVars f) a))
 
 end Hex.VirtualSubst.Tests

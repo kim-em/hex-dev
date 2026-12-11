@@ -34,4 +34,14 @@ open Hex.VirtualSubst Hex.RealFormula
   `degreeExceeded coordinate degree bound`. Atoms are normalized before the
   degree check, and each `Budget` field limits one elimination step.
 
-The equivalence theorems are in `HexVirtualSubstTheory`.
+- `Kernel.checkElim`, `Kernel.checkPrefix` and `Kernel.decideCert` check
+  certificates: a proposed output per quantifier is accepted when it is
+  equivalent to the regenerated exact output by the sign truth table over its
+  distinct normalized polynomials, within `maxRows` rows. `produce` is the
+  untrusted reference producer (repeated conjuncts and disjuncts removed,
+  constants folded).
+
+The equivalence theorems are in `HexVirtualSubstTheory`. Fixtures are emitted
+by `conformance/HexVirtualSubst/EmitFixtures.lean` and checked against pinned
+Z3 by `scripts/oracle/virtual_subst_z3.py`; compiled benches are in
+`bench/HexVirtualSubst/Bench.lean`.

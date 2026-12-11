@@ -1,0 +1,335 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexVirtualSubst
+public import HexRealFormulaTheory.Evaluation
+
+@[expose] public section
+
+/-!
+Arity preservation: eliminating the last coordinate of a valid formula of
+arity `n + 1` produces a valid formula of arity `n`, so the public `QF`
+wrapper's decoder never fails on eliminator output.
+-/
+
+namespace Hex.VirtualSubst
+
+open Hex.RealFormula ListPoly MvPoly.Kernel
+
+/-- A canonical list polynomial in `n` coordinates. -/
+abbrev Canon (n : Nat) (p : ListPoly) : Prop := Canonical n p
+
+theorem canon_nil (n : Nat) : Canon n [] := ⟨by simp, .nil, by simp⟩
+
+theorem canon_const (n : Nat) (c : Int) : Canon n (const n c) := by
+  unfold const
+  split
+  · exact canon_nil n
+  · rename_i h
+    exact ⟨by simp [length_zeroExp], by simp, by simpa using h⟩
+
+theorem canon_add {p q : ListPoly} (hp : Canon n p) (hq : Canon n q) : Canon n (ListPoly.add p q) :=
+  add_canonical hp hq
+
+theorem canon_mul {p q : ListPoly} (hp : Canon n p) (hq : Canon n q) : Canon n (ListPoly.mul p q) :=
+  mul_canonical hp hq
+
+theorem canon_neg {p : ListPoly} (hp : Canon n p) : Canon n (ListPoly.neg p) := neg_canonical hp
+
+theorem canon_sub {p q : ListPoly} (hp : Canon n p) (hq : Canon n q) : Canon n (ListPoly.sub p q) :=
+  sub_canonical hp hq
+
+theorem canon_smul (c : Int) {p : ListPoly} (hp : Canon n p) : Canon n (ListPoly.smul c p) :=
+  smul_canonical c hp
+
+/-- Every exponent list of `p` has length `m`. -/
+abbrev Lengths (m : Nat) (p : ListPoly) : Prop := ∀ t ∈ p, t.1.length = m
+
+theorem canon_coeff {p : ListPoly} (hp : Lengths (n + 1) p) (k : Nat) :
+    Canon n (coeff n k p) := by
+  apply normalize_canonical
+  intro t ht
+  obtain ⟨u, hu, h⟩ := List.mem_filterMap.mp ht
+  split at h
+  · cases h; simp [hp u hu]
+  · cases h
+
+/-- Canonical coefficients. -/
+def ListPoly.Quadratic.Canon (n : Nat) (q : Quadratic) : Prop :=
+  VirtualSubst.Canon n q.a ∧ VirtualSubst.Canon n q.b ∧ VirtualSubst.Canon n q.c
+
+theorem canon_quadratic {p : ListPoly} (hp : Lengths (n + 1) p) : (quadratic n p).Canon n :=
+  ⟨canon_coeff hp 2, canon_coeff hp 1, canon_coeff hp 0⟩
+
+/-- Canonical root data. -/
+def Root.Canon (n : Nat) (r : Root) : Prop :=
+  VirtualSubst.Canon n r.u ∧ VirtualSubst.Canon n r.v ∧ VirtualSubst.Canon n r.w ∧
+    VirtualSubst.Canon n r.d
+
+/-- Canonical data at a test point. -/
+def Point.Canon (n : Nat) : Point → Prop
+  | .negInf => True
+  | .root r | .eps r => r.Canon n
+
+/-! # Formulas -/
+
+theorem valid_mkAtom {p : ListPoly} (hp : Canon n p) (c : Cmp) : (mkAtom p c).Valid n := by
+  unfold mkAtom
+  split
+  · split <;> trivial
+  · exact hp.1
+
+theorem valid_mkNot {p : Formula} (hp : p.Valid n) : (mkNot p).Valid n := by
+  unfold mkNot; split <;> trivial
+
+theorem valid_mkAnd {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
+    (mkAnd p q).Valid n := by
+  unfold mkAnd; split <;> trivial
+
+theorem valid_mkOr {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
+    (mkOr p q).Valid n := by
+  unfold mkOr; split <;> trivial
+
+theorem valid_mkOrList {ps : List Formula} (h : ∀ p ∈ ps, p.Valid n) :
+    (mkOrList ps).Valid n := by
+  induction ps with
+  | nil => trivial
+  | cons p ps ih =>
+    exact valid_mkOr (h p (by simp)) (ih fun q hq => h q (by simp [hq]))
+
+/-- Every sign formula has arity `n`. -/
+def Sign.Valid (n : Nat) (s : Sign) : Prop :=
+  s.zero.Valid n ∧ s.pos.Valid n ∧ s.neg.Valid n
+
+theorem valid_cmp {s : Sign} (hs : s.Valid n) (c : Cmp) : (s.cmp c).Valid n := by
+  obtain ⟨hz, hp, hn⟩ := hs
+  cases c <;> simp only [Sign.cmp] <;> repeat first | apply valid_mkOr | assumption
+
+theorem valid_ofPoly {p : ListPoly} (hp : Canon n p) : (Sign.ofPoly p).Valid n :=
+  ⟨valid_mkAtom hp _, valid_mkAtom hp _, valid_mkAtom hp _⟩
+
+theorem valid_posRadical (flip : Bool) {U V d H : ListPoly} (hU : Canon n U) (hV : Canon n V)
+    (hd : Canon n d) (hH : Canon n H) : (posRadical flip U V d H).Valid n := by
+  have hU' := valid_mkAtom hU; have hV' := valid_mkAtom hV
+  have hd' := valid_mkAtom hd; have hH' := valid_mkAtom hH
+  unfold posRadical
+  repeat first | apply valid_mkOr | apply valid_mkAnd | apply hU' | apply hV' | apply hd' | apply hH'
+
+theorem valid_radicalSign {U V d : ListPoly} (hU : Canon n U) (hV : Canon n V)
+    (hd : Canon n d) : (radicalSign U V d).Valid n := by
+  unfold radicalSign
+  split
+  · exact valid_ofPoly hU
+  · have hH := canon_sub (canon_mul hU hU) (canon_mul (canon_mul hV hV) hd)
+    exact ⟨valid_mkAnd (valid_mkAtom hH _) (valid_mkAtom (canon_mul hU hV) _),
+      valid_posRadical _ hU hV hd hH, valid_posRadical _ hU hV hd hH⟩
+
+theorem valid_rootSign {r : Root} {q : Quadratic} (hr : r.Canon n) (hq : q.Canon n) :
+    (r.sign q).Valid n := by
+  obtain ⟨hu, hv, hw, hd⟩ := hr
+  obtain ⟨ha, hb, hc⟩ := hq
+  unfold Root.sign
+  split
+  · exact valid_ofPoly hc
+  · dsimp only [Root.value]
+    apply valid_radicalSign _ _ hd
+    · exact canon_add (canon_add (canon_mul ha (canon_add (canon_mul hu hu)
+        (canon_mul (canon_mul hv hv) hd))) (canon_mul hb (canon_mul hu hw)))
+        (canon_mul hc (canon_mul hw hw))
+    · exact canon_add (canon_smul 2 (canon_mul ha (canon_mul hu hv)))
+        (canon_mul hb (canon_mul hv hw))
+
+theorem canon_reduce (r : Root) {q : Quadratic} (hq : q.Canon n) : (r.reduce q).Canon n := by
+  unfold Root.reduce
+  split
+  · exact ⟨canon_nil n, hq.2⟩
+  · exact hq
+
+theorem valid_epsSign {r : Root} {q : Quadratic} (hr : r.Canon n) (hq : q.Canon n) :
+    (r.epsSign q).Valid n := by
+  obtain ⟨z0, p0, n0⟩ := valid_rootSign hr hq
+  obtain ⟨z1, p1, n1⟩ := valid_rootSign (q := ⟨[], ListPoly.smul 2 q.a, q.b⟩) hr
+    ⟨canon_nil n, canon_smul 2 hq.1, hq.2.1⟩
+  obtain ⟨z2, p2, n2⟩ := valid_ofPoly hq.1
+  unfold Root.epsSign
+  refine ⟨?_, ?_, ?_⟩ <;>
+    repeat first | apply valid_mkOr | apply valid_mkAnd | assumption
+
+theorem valid_negInfSign {q : Quadratic} (hq : q.Canon n) : (negInfSign q).Valid n := by
+  have ha := valid_mkAtom hq.1; have hb := valid_mkAtom hq.2.1; have hc := valid_mkAtom hq.2.2
+  unfold negInfSign
+  refine ⟨?_, ?_, ?_⟩ <;> repeat first | apply valid_mkOr | apply valid_mkAnd | apply ha | apply hb | apply hc
+
+theorem valid_pointSign {t : Point} (ht : t.Canon n) {p : ListPoly} (hp : Lengths (n + 1) p) :
+    (t.sign n p).Valid n := by
+  have hq := canon_quadratic hp
+  cases t with
+  | negInf => exact valid_negInfSign hq
+  | root r => exact valid_rootSign ht (canon_reduce r hq)
+  | eps r =>
+    simp only [Point.sign]
+    have hs := valid_epsSign ht (canon_reduce r hq)
+    split
+    · exact ⟨trivial, hs.2⟩
+    · exact hs
+
+theorem valid_substitute {t : Point} (ht : t.Canon n) {φ : Formula}
+    (hφ : φ.Valid (n + 1)) : (substitute n t φ).Valid n := by
+  induction φ with
+  | atom p c => exact valid_cmp (valid_pointSign ht hφ) c
+  | tt | ff => trivial
+  | not p ih => exact valid_mkNot (ih hφ)
+  | and p q ihp ihq => exact valid_mkAnd (ihp hφ.1) (ihq hφ.2)
+  | or p q ihp ihq => exact valid_mkOr (ihp hφ.1) (ihq hφ.2)
+
+/-! # Test points -/
+
+theorem canon_boundaries {p : ListPoly} (hp : Lengths (n + 1) p) {t : TestPoint}
+    (ht : t ∈ boundaries n p) : t.guard.Valid n ∧ t.point.Canon n := by
+  obtain ⟨ha, hb, hc⟩ := canon_quadratic (n := n) hp
+  have hD := canon_sub (canon_mul hb hb) (canon_smul 4 (canon_mul ha hc))
+  have hpair : ∀ {g : Formula} {r : Root}, g.Valid n → r.Canon n →
+      t ∈ TestPoint.pair g r → t.guard.Valid n ∧ t.point.Canon n := by
+    intro g r hg hr h
+    simp only [TestPoint.pair, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl <;> exact ⟨hg, hr⟩
+  unfold boundaries at ht
+  simp only [List.mem_append] at ht
+  rcases ht with ht | ht
+  · split at ht
+    · simp at ht
+    · have hg := valid_mkAnd (valid_mkAtom ha .ne) (valid_mkAtom hD .ge)
+      split at ht
+      · exact hpair hg ⟨canon_neg hb, canon_nil n, canon_smul 2 ha, canon_nil n⟩ ht
+      · rcases List.mem_append.mp ht with ht | ht
+        · exact hpair hg ⟨canon_neg hb, canon_const n 1, canon_smul 2 ha, hD⟩ ht
+        · exact hpair hg ⟨canon_neg hb, canon_const n (-1), canon_smul 2 ha, hD⟩ ht
+  · split at ht
+    · simp at ht
+    · exact hpair (valid_mkAnd (valid_mkAtom ha .eq) (valid_mkAtom hb .ne))
+        ⟨canon_neg hc, canon_nil n, hb, canon_nil n⟩ ht
+
+theorem lengths_of_mem_polys {φ : Formula} (hφ : φ.Valid m) {p : ListPoly}
+    (hp : p ∈ Formula.polys φ) : Lengths m p := by
+  induction φ with
+  | atom q c =>
+    simp only [Formula.polys, List.mem_singleton] at hp
+    subst hp; exact hφ
+  | tt | ff => simp [Formula.polys] at hp
+  | not q ih => exact ih hφ hp
+  | and q r ihq ihr | or q r ihq ihr =>
+    rcases List.mem_append.mp hp with h | h
+    · exact ihq hφ.1 h
+    · exact ihr hφ.2 h
+
+theorem canon_testPoints {φ : Formula} (hφ : φ.Valid (n + 1)) {t : TestPoint}
+    (ht : t ∈ testPoints n φ) : t.guard.Valid n ∧ t.point.Canon n := by
+  simp only [testPoints, List.mem_cons, List.mem_filter, List.mem_flatMap, mem_dedup] at ht
+  rcases ht with rfl | ⟨⟨p, hp, ht⟩, _⟩
+  · exact ⟨trivial, trivial⟩
+  · exact canon_boundaries (lengths_of_mem_polys hφ hp) ht
+
+theorem valid_eliminate {φ : Formula} (hφ : φ.Valid (n + 1)) :
+    (eliminateAt n (testPoints n φ) φ).Valid n := by
+  apply valid_mkOrList
+  intro f hf
+  obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hf
+  have h := canon_testPoints hφ ht
+  exact valid_mkAnd h.1 (valid_substitute h.2 hφ)
+
+/-! # The eliminator -/
+
+theorem valid_normalizeAtoms {φ : Formula} (hφ : φ.Valid m) :
+    (Formula.normalizeAtoms φ).Valid m := by
+  induction φ with
+  | atom p c => exact (normalize_canonical hφ).1
+  | tt | ff => trivial
+  | not p ih => exact ih hφ
+  | and p q ihp ihq | or p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
+
+theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elimCore n φ budget = .success ψ) : ψ.Valid n := by
+  unfold Kernel.elimCore at h
+  split at h
+  · cases h
+  · rename_i hv
+    dsimp only at h
+    split at h
+    · cases h
+    · split at h
+      · cases h
+      · cases h
+        exact valid_eliminate (valid_normalizeAtoms (not_not.mp hv))
+
+theorem Kernel.checkSize_eq' {budget : Budget} {ψ χ : Formula}
+    (h : Kernel.checkSize budget ψ = .success χ) : χ = ψ := by
+  unfold Kernel.checkSize at h
+  split_ifs at h
+  cases h; rfl
+
+/-- Eliminator output has the eliminated arity. -/
+theorem Kernel.elim_valid {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elim n φ budget = .success ψ) : ψ.Valid n := by
+  unfold Kernel.elim at h
+  split at h
+  · rename_i ψ' h'
+    rw [Kernel.checkSize_eq' h]
+    exact Kernel.elimCore_valid h'
+  · cases h
+
+theorem decode_isSome {φ : Formula} (hφ : φ.Valid n) : ∃ χ, φ.decode n = some χ := by
+  induction φ with
+  | atom p c =>
+    refine ⟨.atom ⟨MvPoly.Kernel.denote (MvPoly.Kernel.normalize p), c⟩, ?_⟩
+    simp only [Kernel.Body.decode]
+    have h : (p.all fun t => t.1.length == n) = true :=
+      List.all_eq_true.mpr fun t ht => by simpa using hφ t ht
+    simp only [h, ↓reduceIte]
+  | tt | ff => exact ⟨_, rfl⟩
+  | not p ih =>
+    obtain ⟨χ, h⟩ := ih hφ
+    exact ⟨.not χ, by simp [Kernel.Body.decode, h]⟩
+  | and p q ihp ihq =>
+    obtain ⟨χ, h⟩ := ihp hφ.1
+    obtain ⟨χ', h'⟩ := ihq hφ.2
+    exact ⟨.and χ χ', by simp [Kernel.Body.decode, h, h']⟩
+  | or p q ihp ihq =>
+    obtain ⟨χ, h⟩ := ihp hφ.1
+    obtain ⟨χ', h'⟩ := ihq hφ.2
+    exact ⟨.or χ χ', by simp [Kernel.Body.decode, h, h']⟩
+
+theorem Kernel.elimCore_ne_malformed {φ : Formula} (hφ : φ.Valid (n + 1)) (budget : Budget) :
+    Kernel.elimCore n φ budget ≠ .declined .malformed := by
+  unfold Kernel.elimCore
+  split
+  · rename_i h; exact absurd hφ h
+  · dsimp only
+    split
+    · simp
+    · split <;> simp
+
+/-- The public eliminator never reports `malformed`: its input is encoded at
+the right arity, and the output always decodes. -/
+theorem elim_ne_malformed (φ : QF (n + 1)) (budget : Budget) :
+    elim φ budget ≠ .declined .malformed := by
+  unfold elim
+  split
+  · rename_i ψ h
+    obtain ⟨χ, hχ⟩ := decode_isSome (Kernel.elim_valid h)
+    rw [hχ]; simp
+  · rename_i r h
+    intro hr
+    cases hr
+    unfold Kernel.elim at h
+    split at h
+    · unfold Kernel.checkSize at h; split_ifs at h <;> cases h
+    · rename_i r' h'
+      cases h
+      exact Kernel.elimCore_ne_malformed φ.kernelBody_valid budget h'
+
+end Hex.VirtualSubst

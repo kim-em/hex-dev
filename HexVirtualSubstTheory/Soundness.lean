@@ -409,4 +409,25 @@ theorem qe_residual {p p' : Prenex n} {r : Reason} {budget : Budget}
       obtain ⟨rfl, rfl⟩ := h
       exact quant_congr q (fun ρ' => ih h' ρ') ρ
 
+/-! # Equivalences for the meta-level API -/
+
+/-- Nested elimination of a scoped formula with free coordinates. -/
+theorem nestedScoped_correct {p : Scoped n} {ψ : Formula} {budget : Budget}
+    (h : Kernel.nested n (toTree p) budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ p.toPrenex.toProp ρ :=
+  (Kernel.nested_correct h ρ).trans ((toTree_correct p ρ).trans (p.toPrenex_correct ρ).symm)
+
+/-- Prenex elimination of a formula with free coordinates. -/
+theorem qeParts_correct {p : Prenex n} {ψ : Formula} {budget : Budget}
+    (h : Kernel.qe n (kernelParts p).1 (kernelParts p).2 budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ p.toProp ρ :=
+  (Kernel.qe_correct h ρ).trans (kernelParts_correct p ρ).symm
+
+/-- A prenex residual with free coordinates. -/
+theorem qeParts_residual {p : Prenex n} {qs : List Quantifier} {ψ : Formula} {r : Reason}
+    {budget : Budget}
+    (h : Kernel.qe n (kernelParts p).1 (kernelParts p).2 budget = .residual qs ψ r)
+    (ρ : Fin n → ℝ) : Kernel.prenexToProp n qs ψ ρ ↔ p.toProp ρ :=
+  (Kernel.qe_residual h ρ).trans (kernelParts_correct p ρ).symm
+
 end Hex.VirtualSubst
