@@ -87,7 +87,7 @@ def run (args : List String) : IO UInt32 := do
     basis := 10^7 }
   let budget : Certificate.Budget := {
     work := 10^15
-    allocatedBytes := 2^40
+    allocatedBytes := 2^50
     allocatedTerms := 10^11
     steps := 10^11
     nodes := 10^10
@@ -100,7 +100,16 @@ def run (args : List String) : IO UInt32 := do
   let (traced,tracedNanos) ← time (fun _ => Producer.computeWith context limits nodeLimit raw) fun
     | .candidate c _ => c.polynomials.size+c.forward.nodes.length+1
     | _ => 1
-  let .candidate candidate tracedStats := traced | do IO.eprintln "traced F4 failed"; return 3
+  let .candidate candidate tracedStats := traced | do
+    let reason := match traced with
+      | .exhausted r _ => s!"exhausted {repr r}"
+      | .traceExhausted _ => "traceExhausted"
+      | .certificateExhausted r _ => s!"certificateExhausted {repr r}"
+      | .representation _ _ => "representation"
+      | .invalid _ _ => "invalid"
+      | .internal _ _ => "internal"
+      | .candidate .. => "candidate"
+    IO.eprintln s!"traced F4 failed: {reason}"; return 3
   let basis := candidate.polynomials
   let (backward,backwardNanos) ← time
     (fun _ => (Producer.containment context budget basis candidate.generators).run {})
@@ -123,6 +132,13 @@ def run (args : List String) : IO UInt32 := do
     (fun _ => Certificate.BasisVerification.verifyWith context budget candidate.generators basis certificate)
     fun | .checked _ u => u.work % 1000+1 | _ => 1
   let (accepted,verifyWork) := match verified with | .checked _ u => (true,u.work) | _ => (false,0)
+  let verifyOutcome := match verified with
+    | .checked .. => "checked"
+    | .invalid i _ => s!"invalid {i}"
+    | .rejected _ => "rejected"
+    | .exhausted r _ => s!"exhausted {repr r}"
+    | .address _ => "address"
+    | .internal _ => "internal"
   let checkedLimits : BasisLimits := { computation := limits, certificate := budget }
   let (certified,certifyNanos) ← time
     (fun _ => Hex.Groebner.certifyWith context checkedLimits candidate.generators basis)
@@ -147,7 +163,7 @@ def run (args : List String) : IO UInt32 := do
     ("backwardNanos",toJson backwardNanos),("pairNanos",toJson pairNanos),
     ("guidedNanos",toJson guidedNanos),("guidedRounds",toJson guidedRounds),
     ("guidedSame",toJson guidedSame),
-    ("verifyNanos",toJson verifyNanos),("accepted",toJson accepted),
+    ("verifyNanos",toJson verifyNanos),("verifyOutcome",toJson verifyOutcome),("accepted",toJson accepted),
     ("certifyNanos",toJson certifyNanos),("certifyOk",toJson certifyOk),
     ("basisNanos",toJson basisNanos),("basisOk",toJson basisOk),
     ("forwardNodes",toJson candidate.forward.nodes.length),
