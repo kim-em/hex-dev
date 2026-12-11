@@ -82,17 +82,15 @@ def lcmShift (table : MonomialTable) (a b c : Nat) : Array UInt64 := Id.run do
     out := out.push (table.exponent c i + max x (table.exponent b i) - x)
   return out
 
-/-- Compare two exponent vectors in a named order. -/
-def compareValues (order : TermOrder) (a b : Array UInt64) : Ordering := Id.run do
-  if order != .lex then
-    let d := Ord.compare (a.foldl (· + ·.toNat) 0) (b.foldl (· + ·.toNat) 0)
-    if d != .eq then return d
-  for k in [:a.size] do
-    let i := if order == .grevlex then a.size - 1 - k else k
-    let x := a[i]!
-    let y := b[i]!
-    if x != y then return if order == .grevlex then Ord.compare y x else Ord.compare x y
-  return .eq
+/-- Compare two exponent vectors of equal length in a term order, as
+`TermOrder.compareExponents` does. -/
+def compareValues (order : TermOrder) (a b : Array UInt64) : Ordering :=
+  let get := fun (v : Array UInt64) i => v[i]!.toNat
+  match order with
+  | .lex => BaseOrder.lex.compareOn (get a) (get b) 0 a.size
+  | .grlex => BaseOrder.grlex.compareOn (get a) (get b) 0 a.size
+  | .grevlex => BaseOrder.grevlex.compareOn (get a) (get b) 0 a.size
+  | .block blocks rest _ => TermOrder.compareBlocksOn blocks rest a.size (get a) (get b)
 
 /-- Compare an exponent vector with an arena monomial. -/
 def compareWith (table : MonomialTable) (order : TermOrder) (a : Array UInt64) (b : Nat) : Ordering :=
