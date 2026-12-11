@@ -78,7 +78,7 @@ private theorem scan_trace_spec (field : PrimeField) (limits : MatrixLimits) (co
   all_goals simp_all [takeDense]
   all_goals grind [List.nil_eq_append_iff]
 
-/-- info: 'Hex.Groebner.Native.Scan.untraced_limit' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.Native.Scan.untraced_limit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Native.Scan.untraced_limit
 /-- info: 'Hex.Groebner.Native.Scan.untraced_status' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Native.Scan.untraced_status

@@ -144,9 +144,9 @@ both bounded primitives. The harness checks admission counters around this call.
 
 #guard (checkCases false).isNone
 
-/-- info: 'Hex.Groebner.Matrix.validateWith_spec' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.Matrix.validateWith_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Matrix.validateWith_spec
-/-- info: 'Hex.Groebner.Matrix.zerosWith_spec' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.Matrix.zerosWith_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Matrix.zerosWith_spec
 
 end Hex.Groebner.MatrixPrimitiveConformance

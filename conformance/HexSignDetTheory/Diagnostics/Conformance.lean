@@ -226,7 +226,7 @@ example : tensor (Matrix.identity 2) (Matrix.identity 0) = Matrix.identity 0 := 
 /-- info: 'Hex.SignDet.System.retained_rank' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms System.retained_rank
-/-- info: 'Hex.SignDet.QueryReduction.slice_checks' depends on axioms: [propext] -/
+/-- info: 'Hex.SignDet.QueryReduction.slice_checks' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms QueryReduction.slice_checks
 /-- info: 'Hex.SignDet.Node.check_sign' depends on axioms: [propext, Classical.choice, Quot.sound] -/

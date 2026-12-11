@@ -114,7 +114,11 @@ private def runFile (request : System.FilePath) (b : ProcessBudget)
       stdout := .piped
       stderr := .piped
       setsid := true }
-  catch err => return .error (.start err.toString)
+  catch
+    -- Since Lean v4.37 a missing executable fails `spawn` itself; earlier
+    -- releases started a child that exited with status 255 (handled below).
+    | .noFileOrDirectory .. => return .error .missing
+    | err => return .error (.start err.toString)
   let readerCancel ← IO.CancelToken.new
   let stdout ← IO.asTask (readBounded child.stdout b.maxOutputBytes .stdoutLimit readerCancel) .dedicated
   let stderr ← IO.asTask (readBounded child.stderr b.maxErrorBytes .stderrLimit readerCancel) .dedicated

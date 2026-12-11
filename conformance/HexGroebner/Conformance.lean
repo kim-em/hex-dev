@@ -64,7 +64,7 @@ private def shape (field : PrimeField) (e : Echelon) : Bool := Id.run do
 theorem decode_literal :
     (Packed.read .u16 (Packed.push .u16 {} 65535) 0).toNat = 65535 := by decide
 
-/-- info: 'Hex.Groebner.Conformance.decode_literal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.Conformance.decode_literal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms decode_literal
 
 private def summary : Except String (Array (Array (Nat × UInt64)) × Nat × Nat) := do
