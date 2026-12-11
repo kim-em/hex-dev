@@ -126,9 +126,10 @@ The glue is bookkeeping, with no new mathematics. In dependency order:
   `Fin.snoc x t`. The projection correspondence (P) splits at coordinate `0`
   (`toUnivariate 0`, `finSuccEquiv`). It composes through
   `finSuccEquiv' R i = renameEquiv (Fin.cycleRange i) ≫ finSuccEquiv`: a Hex
-  formula polynomial `g` enters the family as
-  `MvPoly.rename Mono.lex (Fin.last n).cycleRange g`
-  (`Cell.signInvariant_eval_rename`).
+  level's formula polynomials `G` are passed to P as
+  `G.map (MvPoly.rename Mono.lex (Fin.last n).cycleRange)`, and the cells use
+  the resulting family `(P.map (finSuccEquiv ℤ n ∘ toMvPolynomial)).toFinset`
+  (`Cell.signInvariant_eval_rename`). Base coordinates keep their order.
 - **R. Root index.** `IsIndexedRoot q a t` says that `q ≠ 0`, `t` is a root of
   `q`, and exactly `a` distinct real roots of `q` lie below `t`. Complete
   root counts at a sample certify this predicate. For a member `k` with
