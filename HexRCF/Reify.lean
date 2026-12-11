@@ -628,9 +628,9 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
   let proof := mkAppN (mkConst ``Atom.toProp_iff_natScale)
     #[polynomialE, cmpExpr cmp, x, lhs, rhs, mkNatLit scale, positive, heval]
   let expected ← mkAppM ``Iff #[← mkAppM ``Formula.toProp #[formulaE, x], source]
-  -- A reflected atom is checked by the kernel only; the elaboration-time
-  -- agreement check below was measured to cost more and catch nothing extra
-  -- (reports/hexrcf-reification.md).
+  -- A reflected atom is checked by the kernel only. Keeping the
+  -- elaboration-time agreement check below for it measured 2–21% more
+  -- elaboration time (HexRCF/SPEC/hex-rcf.md, Performance).
   if reflected?.isSome then
     return { formula := .atom atom, expr := formulaE,
              proof := ← mkExpectedTypeHint proof expected }

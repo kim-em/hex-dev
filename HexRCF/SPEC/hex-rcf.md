@@ -79,7 +79,15 @@ These live in namespace `Hex.RCF`, in the Mathlib-free `HexRCF/Syntax.lean`.
 semantics. The reifier returns a `Sentence` with a kernel proof of
 `s.toProp ↔ goal`. This equivalence is proved, not definitional: moving terms
 across a comparison, clearing denominators and relating `ZPoly` evaluation to
-the source expression all need proofs.
+the source expression all need proofs. Each atom side and each bounded endpoint
+built from the variable, numerals, `+`, `-`, `*`, negation, natural powers and
+inversion or division by nonzero constants is reflected as a `RealExpr`
+(`HexRCF/RealExpr.lean`). The kernel evaluates `RealExpr.check` on raw
+coefficient lists, and `RealExpr.check_sound` gives the scaled evaluation
+identity, with `RealExpr.denote` unfolding definitionally to the source
+expression. Other syntax (scientific literals, unfolded definitions, closed
+coefficients outside this grammar) falls back to `norm_num` scalar evaluation
+and the `rcf_ring` identity tactic.
 
 ## Algorithm
 
@@ -485,9 +493,20 @@ match-compiled `@[csimp]` twins for compiled code and soundness lemmas
 over `Dyadic` evaluation and `DensePoly.beqCoeffs`, kernel time is 0.25–0.44
 times on the tactic examples, 0.18–0.25 times at degree ten and 0.04
 times for `x^32 = 2`; `reflBoolTrue` alone gives 0.92–1.07 and alternative
-literal forms of the certificate change it by at most a few percent. After
-this change `proveGoal` elaboration takes longer than the kernel check on every
-measured goal.
+literal forms of the certificate change it by at most a few percent.
+
+Reification was chosen by paired measurement on the same harness (`tactic`
+arms, which rerun `proveGoal` every round and report its time as `meta_ns`
+next to the kernel time). Against the `simp`/`norm_num`/`ring`
+reifier, `RealExpr` reflection takes `proveGoal` elaboration to 0.03–0.14
+times and kernel time of the whole proof to 0.50–0.95 times, so elaboration and
+kernel together are 0.11–0.49 times. Dropping the elaboration-time agreement
+check for reflected atoms saved 2–21% of the remaining elaboration time.
+Linking the source to `denote` by explicit congruence proofs gave no
+consistent gain (0.88–1.03 elaboration, 0.95–1.05 kernel), so the kernel
+checks that link definitionally.
+Remaining elaboration time is mostly compiled certificate construction and
+quotation.
 
 ## Relation to other libraries
 

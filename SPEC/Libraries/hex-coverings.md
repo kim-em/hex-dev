@@ -300,8 +300,12 @@ Measured on the univariate `rcf` replay
 - `DensePoly.mk` array literals, raw `Int` constructor literals and
   `Dyadic.ofOdd` literals for certificate data: within a few percent of the
   default quotation.
-- After these changes reification and certificate construction take longer
-  than the kernel check.
+- After these changes `simp`/`norm_num`/`ring` reification took longer than
+  the kernel check. Reflecting each atom side as a `RealExpr` checked by kernel
+  evaluation on raw coefficient lists, with the source linked to `denote`
+  definitionally, cut `proveGoal` elaboration to 0.03–0.14 times and the whole
+  proof's kernel time to 0.50–0.95 times
+  ([hex-rcf Performance](../../HexRCF/SPEC/hex-rcf.md#performance)).
 
 ## Sample corpus
 
