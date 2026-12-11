@@ -7,8 +7,12 @@
 /* Blocked reduction of delayed prime-field targets by the known pivots.
 
    This is the known-pivot phase of msolve's exact F4 elimination
-   (`reduce_dense_rows_by_known_pivots` in neogb/la_ff_common.c). The targets
-   are split into jobs of sixteen consecutive input rows. A job's nonempty
+   (`reduce_dense_rows_by_known_pivots` in neogb/la_ff_common.c). The known
+   pivots are those installed before the first target of the current native
+   call: the reducer pivots in a whole-frame call, and also the earlier target
+   pivots when a resumed frame (Frame.resume) starts at target `base`. The
+   remaining targets are split into jobs of sixteen consecutive input rows,
+   starting at `base`. A job's nonempty
    targets share one interleaved accumulator `acc[column*16+lane]` of UInt32
    residues in [0,p). Visiting the known leading columns in increasing order,
    every column whose lanes are not all zero applies its pivot to all sixteen
@@ -29,9 +33,9 @@
    Every stored cell therefore stays canonical, and a lane's value at a known
    column is its exact residue when that column is reached.
 
-   Exactness. Known pivots have distinct leading columns and are monic; target
-   pivots are zero at every known leading column (each is reduced by every
-   pivot present when it is installed). Applying a target pivot therefore never
+   Exactness. Known pivots have distinct leading columns and are monic; the
+   target pivots installed during the call are zero at every known leading
+   column (each is reduced by every pivot present when it is installed). Applying a target pivot therefore never
    changes a known column's coefficient, and applying a known pivot never
    changes an earlier target pivot's head. By induction over the reference's
    column-ordered scan, it applies exactly the known pivots applied here, with
@@ -45,11 +49,13 @@
    sequential frame's.
 
    Budget and fallback. Each job runs under a lease from one budget, the work
-   allowance remaining when the frame starts grouping. Loading a target
+   allowance remaining when the native call starts grouping. Loading a target
    reserves its entries, each visited known head one unit, every pivot
    application its size for each active lane before touching the accumulator,
    and each remainder its scan span; unused work is returned, so speculative
-   work never exceeds that allowance. Each job additionally performs one
+   work never exceeds that allowance. A paused resumable frame discards the
+   at most `ring` jobs its helpers reduced beyond its cursor, and the next call
+   reduces them again under its own budget. Each job additionally performs one
    binary search over the known heads and one byte clear of at most `columns`
    bytes. An exhausted lease marks the job failed. On that, or on any other
    failure while grouping, the calling thread stops the helpers, releases the
@@ -125,7 +131,7 @@ typedef struct {
 
 struct group_frame {
     b_lean_obj_arg targets,sugars;
-    uint64_t nr,nt,ns,jobs,ring,bytes,columns,p,pinv,nheads,current;
+    uint64_t nr,nt,ns,base,jobs,ring,bytes,columns,p,pinv,nheads,current;
     unsigned width,count;
     int started,hooked;
     uint8_t *known;
@@ -244,13 +250,13 @@ static uint64_t group_lease(group_frame *f) {
     return l;
 }
 
-/* Reduce job j (targets 16j..16j+15) by the known pivots and publish it. */
+/* Reduce job j (targets base+16j..base+16j+15) by the known pivots and publish it. */
 static void group_reduce(group_frame *f,uint64_t j) {
     group_job *g=&f->slots[j%f->ring];
     uint32_t p=(uint32_t)f->p;unsigned width=f->width;
     uint64_t low=UINT64_MAX,high=0,used=0,lease=group_lease(f);
     g->count=0;g->taken=0;g->failed=!lease;
-    for(uint64_t t=16*j;!g->failed && t<f->nt && t<16*j+16;++t) {
+    for(uint64_t t=f->base+16*j;!g->failed && t<f->nt && t<f->base+16*j+16;++t) {
         lean_object *row=lean_array_cptr(f->targets)[t];
         lean_object *cs=lean_ctor_get(row,0);
         uint64_t n=lean_sarray_size(cs)/4;
@@ -366,10 +372,10 @@ static void group_stop(group_frame *f,matrix_context *c) {
     c->scratch-=f->bytes;f->bytes=0;
 }
 
-/* Start once every known reducer is installed. Returns 0, with no state
-   change, when the frame should not group. */
+/* Start at target `base`, once every pivot installed before it is known.
+   Returns 0, with no state change, when the frame should not group. */
 static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
-        b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads) {
+        b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads,uint64_t base) {
     memset(f,0,sizeof(*f));
     if(!HEX_GROEBNER_GROUP_ENABLED || !c->delayed || c->sparse_binary || c->binary ||
        !c->rank || !c->columns || c->p>=UINT64_C(2147483648)) return 0;
@@ -380,7 +386,8 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     if(nonempty<HEX_GROEBNER_GROUP_MIN_TARGETS) return 0;
     const uint8_t *slots=lean_sarray_cptr(c->slots);
     for(uint64_t col=0;col<cols;++col) nheads+=matrix_read(slots+(size_t)col*4,4)!=0;
-    uint64_t jobs=(nt+15)/16;
+    if(base>=nt) return 0;
+    uint64_t jobs=(nt-base+15)/16;
 #ifdef HEX_GROEBNER_PARALLEL
     if(threads<1) threads=1;
     if(threads>jobs) threads=(unsigned)jobs;
@@ -398,7 +405,7 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         if(threads==1) return 0;
         threads=1;
     }
-    f->targets=targets;f->sugars=sugars;f->nr=nr;f->nt=nt;f->ns=ns;f->jobs=jobs;
+    f->targets=targets;f->sugars=sugars;f->nr=nr;f->nt=nt;f->ns=ns;f->base=base;f->jobs=jobs;
     f->columns=cols;f->p=c->p;f->pinv=UINT64_MAX/c->p;f->width=c->width;f->count=threads;
     f->current=UINT64_MAX;
     f->known=calloc(cols+8,1);f->heads=malloc((size_t)(nheads?nheads:1)*4);
@@ -464,7 +471,7 @@ static group_job *group_await(group_frame *f) {
    targets is still awaited, so no helper can be writing its slot when a later
    job reuses it. */
 static group_job *group_wait(group_frame *f,uint64_t t) {
-    uint64_t j=t/16;
+    uint64_t j=(t-f->base)/16;
     while(f->current!=j) {
         f->current=f->current==UINT64_MAX?0:f->current+1;
         atomic_store_explicit(&f->done,f->current,memory_order_release);

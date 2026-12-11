@@ -20,16 +20,22 @@ theorem run_spec (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) (independent : Bool) :
     run field limits columns reducers targets false sugars true independent =
       reference field limits columns reducers targets sugars independent := by
-  unfold run attempt
+  have h : (bulk field limits columns reducers targets sugars independent).getD
+      (reference field limits columns reducers targets sugars independent) =
+      reference field limits columns reducers targets sugars independent := by
+    unfold bulk
+    split
+    · exact Frame.finish_spec field limits columns reducers targets sugars independent
+    · exact attemptPortable_spec field limits columns reducers targets sugars independent
+  unfold run
   simp only [MatrixState.finish_reference]
-  change (match attemptPortable field limits columns reducers targets sugars independent with
+  change (match bulk field limits columns reducers targets sugars independent with
     | some result => result
     | none => if columns ≤ 65536 ∧ reducers.size+targets.size ≤ 65536 then
         reference field limits columns reducers targets sugars independent
       else reference field limits columns reducers targets sugars independent) = _
   simp only [ite_self]
-  have h := attemptPortable_spec field limits columns reducers targets sugars independent
-  cases hx : attemptPortable field limits columns reducers targets sugars independent with
+  cases hx : bulk field limits columns reducers targets sugars independent with
   | none => rfl
   | some result => simpa only [hx, Option.getD_some] using h
 

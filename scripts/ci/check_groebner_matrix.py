@@ -753,6 +753,9 @@ static uint64_t binary_sparse=0,binary_words=0,binary_high_words=0;
 #define HEX_GROEBNER_MATRIX_DEFERRED() (++whole_deferred)
 #define HEX_GROEBNER_BINARY_POISON 1
 #define lean_hex_groebner_eliminate_matrix hex_test_whole
+#define lean_hex_groebner_frame_start hex_test_frame_start
+#define lean_hex_groebner_frame_resume hex_test_frame_resume
+#define lean_hex_groebner_frame_result hex_test_frame_result
 static uint64_t continuation_phases[8]={0},continuation_successes=0;
 /* cont_counts can leave its scalar cache partial for arbitrary Nat counters.
    Inspect that cache only while fast is true; the isolated F4 window uses it. */
@@ -848,6 +851,19 @@ LEAN_EXPORT lean_obj_res hex_test_continuation_bounds(lean_obj_arg world) {
 #undef lean_hex_matrix_validate
 #undef lean_hex_matrix_zeros
 #undef lean_hex_groebner_eliminate_matrix
+#undef lean_hex_groebner_frame_start
+#undef lean_hex_groebner_frame_resume
+#undef lean_hex_groebner_frame_result
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_frame_start(uint64_t p,lean_obj_arg limits,
+ lean_obj_arg columns,lean_obj_arg reducers,lean_obj_arg targets,lean_obj_arg sugars,uint8_t independent) {
+ return hex_test_frame_start(p,limits,columns,reducers,targets,sugars,independent);
+}
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_frame_resume(lean_obj_arg frame,b_lean_obj_arg slice) {
+ return hex_test_frame_resume(frame,slice);
+}
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_frame_result(b_lean_obj_arg frame) {
+ return hex_test_frame_result(frame);
+}
 LEAN_EXPORT lean_obj_res hex_test_sparse_offsets(uint8_t enabled,lean_obj_arg world) {
  (void)world;sparse_offset_enabled=enabled;return lean_io_result_mk_ok(lean_box(0));
 }
@@ -1315,6 +1331,8 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                      "-Wl,--wrap=lean_hex_groebner_equal_bytes",
                      "-Wl,--wrap=lean_hex_groebner_equal_products",
                      "-Wl,--wrap=lean_hex_groebner_eliminate_matrix",
+                     "-Wl,--wrap=lean_hex_groebner_frame_start", "-Wl,--wrap=lean_hex_groebner_frame_resume",
+                     "-Wl,--wrap=lean_hex_groebner_frame_result",
                      "-Wl,--wrap=lean_hex_groebner_combine_owned",
                      "-Wl,--wrap=lean_hex_groebner_search_monomial",
                      "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_validate_trie",

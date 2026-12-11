@@ -464,6 +464,13 @@ requirement. GPU support is an optional route to the overall performance
 goal, justified by full-call measurements including transfer and setup costs.
 It must not become a dependency of the portable library.
 
+A long elimination frame is split into bounded native calls. A call pauses
+only between rows, at boundaries that respect the kernel's batch granularity,
+and leaves the complete elimination state (column map, installed pivots,
+remainders, rank and counters) as ordinary data. Resuming from any saved
+state reproduces the uninterrupted frame's result, declines and counters
+exactly; the requested slice affects latency only.
+
 ## Probabilistic computation and traces
 
 Provide deterministic elimination as a complete reference and production

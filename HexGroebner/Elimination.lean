@@ -9,6 +9,7 @@ module
 -- The dispatcher owns the provenance/scalar calls into the carrier implementation.
 import all HexGroebner.EliminationKernel
 public import HexGroebner.EliminationKernel
+public import HexGroebner.EliminationFrame
 import HexGroebner.MatrixState
 
 public section
@@ -16,6 +17,15 @@ public section
 namespace Hex.Groebner
 
 namespace Elimination
+
+/-- Bulk attempt for one untraced matrix: delayed prime-field frames run as a
+resumable frame in bounded native slices, other frames in one bounded call. -/
+def bulk (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+    (reducers targets : Array SparseRow) (sugars : Array Nat) (independent : Bool) :
+    Option Result :=
+  if delayedEnabled field limits then
+    (Frame.start field limits columns reducers targets sugars independent).finish
+  else attempt field limits columns reducers targets sugars independent
 
 /-- Select bounded bulk elimination for untraced native calls. Declined frames
 continue in owned bounded phases within the native scheduler's shape limits,
@@ -25,7 +35,7 @@ def run (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (provenance : Bool) (sugars : Array Nat)
     (native independent : Bool) : Result :=
   if native && !provenance then
-    match attempt field limits columns reducers targets sugars independent with
+    match bulk field limits columns reducers targets sugars independent with
     | some result => result
     | none =>
       if columns ≤ 65536 ∧ reducers.size+targets.size ≤ 65536 then
