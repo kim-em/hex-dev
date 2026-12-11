@@ -14,10 +14,12 @@ import Lean.Data.Json.FromToJson.Basic
 
 Input is one JSON object: `field` (a name below), `variables`, `order` and
 `generators`, each a list of `[exponents, code]` terms in descending lex
-storage. The driver reports separately the unchecked candidate (`computeWith`),
-the checked `basisWith` (production of the basis, both containments and the
-sparse S-pair witnesses, then independent `Setting.checkBasis` replay), and
-the replay alone, with the reduced basis and certificate sizes. -/
+storage. With `--checked` the driver makes exactly one checked `basisWith`
+call (production of the basis, both containments and the sparse S-pair
+witnesses, then independent `Setting.checkBasis` replay) and prints its time
+and the reduced basis; this is the timed arm. Without it, the driver also
+times the unchecked candidate (`computeWith`) and the replay alone, and reports
+certificate sizes. -/
 
 namespace Hex.Groebner.ExtensionDriver
 
@@ -62,7 +64,7 @@ private def terms (polynomials : Array Certificate.Polynomial) : Nat :=
   if n == 0xFFFFFFFFFFFF then IO.println ""
   return (value, stop - start)
 
-def run (path : String) : IO UInt32 := do
+def run (checked : Bool) (path : String) : IO UInt32 := do
   let j ← IO.ofExcept (Json.parse (← IO.FS.readFile path))
   let name ← IO.ofExcept (j.getObjValAs? String "field")
   let some A := field? name | throw (IO.userError s!"unknown field {name}")
@@ -75,12 +77,17 @@ def run (path : String) : IO UInt32 := do
       let ts ← p.getArr?
       return (← ts.mapM parseTerm).toList
   let limits : Extension.Limits := { work := 1000000000000 }
-  let (candidate, candidateNanos) ← time (fun _ => A.computeWith n order limits generators)
-    fun | .ok b => terms b + 1 | .error _ => 0
   let (result, basisNanos) ← time (fun _ => A.basisWith n order limits generators)
     fun | .success b _ => terms b.polynomials + 1 | _ => 0
   match result with
   | .success basis work =>
+    if checked then
+      IO.println <| Json.compress <| Json.mkObj [
+        ("field", toJson name), ("basisNanos", toJson basisNanos), ("work", toJson work),
+        ("basis", .arr (basis.polynomials.map polynomial))]
+      return 0
+    let (candidate, candidateNanos) ← time (fun _ => A.computeWith n order limits generators)
+      fun | .ok b => terms b + 1 | .error _ => 0
     let setting := A.setting n order
     let (accepted, checkNanos) ← time
       (fun _ => setting.checkBasis generators basis.polynomials basis.certificate)
@@ -109,5 +116,6 @@ def run (path : String) : IO UInt32 := do
 end Hex.Groebner.ExtensionDriver
 
 def main : List String → IO UInt32
-  | [path] => Hex.Groebner.ExtensionDriver.run path
-  | _ => do IO.eprintln "usage: hexgroebner_extension input.json"; return 1
+  | [path] => Hex.Groebner.ExtensionDriver.run false path
+  | ["--checked", path] => Hex.Groebner.ExtensionDriver.run true path
+  | _ => do IO.eprintln "usage: hexgroebner_extension [--checked] input.json"; return 1

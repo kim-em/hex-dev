@@ -28,6 +28,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.oracle.common import write_failure
 
 ORDERS = {"lex": "lp", "grlex": "Dp", "grevlex": "dp"}
+# The committed inventory (`ExtensionFixtures.fields`, `.systems`): a corpus that
+# silently loses a field, a system or a table is incomplete.
+FIELDS = {"gfq5^4", "gfq3^2", "gfq7^3", "gfq2^4", "gf2^3", "gf2^8", "gf2^16", "gf2^63"}
+SYSTEMS = {"pair", "twisted", "cyclic3", "line", "positive", "unit", "empty", "duplicates"}
+TABLES = 3
 
 
 class Field:
@@ -218,7 +223,8 @@ def validate(records):
     systems = {r["case"].rsplit("/", 1)[1] for r in cases}
     combinations = {(r["value"]["field"]["name"], r["value"]["order"], r["case"].rsplit("/", 1)[1])
                     for r in cases}
-    if not tables or len(cases) != len(combinations) or \
+    if fields != FIELDS or systems != SYSTEMS or len(tables) != TABLES or \
+            len(cases) != len(combinations) or \
             combinations != {(f, o, s) for f in fields for o in ORDERS for s in systems}:
         raise ValueError("incomplete extension corpus")
     return tables, cases

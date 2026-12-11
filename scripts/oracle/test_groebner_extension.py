@@ -48,6 +48,12 @@ class Arithmetic(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_table(bad)
 
+    def test_rejects_missing_field_or_system(self):
+        for drop in ["gf2^63/", "/twisted"]:
+            kept = [r for r in records() if drop not in r["case"]]
+            with self.assertRaisesRegex(ValueError, "incomplete extension corpus"):
+                validate(kept)
+
     def test_required_oracle_missing(self):
         with patch("scripts.oracle.groebner_extension.shutil.which", return_value=None):
             with self.assertRaisesRegex(RuntimeError, "required but unavailable"):

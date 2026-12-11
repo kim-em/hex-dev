@@ -16,10 +16,15 @@ a comparator that supports the field:
   `t^8+t^4+t^3+t+1` are exactly the packed Hex fields `gf2^4` and `gf2^8`.
 
 Every system has coefficients outside the prime field. All comparisons are in degree reverse lexicographic order.
-Every Hex run must be accepted by replay, and its reduced basis must equal
-Singular's (minpoly mode, transported coefficientwise). Each sample is the
-process wall-clock time of one complete run on one leased CPU; Hex's
-internal stage times are retained as well. Arms alternate AB then BA.
+Before timing, an untimed Hex run must be accepted by replay and its reduced
+basis must equal Singular's (minpoly mode, transported coefficientwise). The
+timed Hex arm makes exactly one checked `basisWith` call. Every timed run of
+every arm is validated: the reduced basis (leading monomials for Singular's GF
+mode) and, for Singular, a complete run with no diagnostics. Each sample is
+the process wall-clock time on one leased CPU, with Hex's internal `basisWith`
+time and Singular's internal `std` time retained beside it. Arms alternate AB
+then BA over an even number of rounds. Every sample, failure and the run
+metadata are appended to the output as JSON Lines as soon as they complete.
 """
 from __future__ import annotations
 
@@ -160,25 +165,39 @@ def singular_script(F, payload, mode, root=None):
             terms = [f"{d}*b^{i}" for i, d in enumerate(F.digits(code)) if d]
             return "(" + "+".join(terms) + ")" if terms else "0"
     gens = ",".join("+".join(term_text(e, value(c)) for e, c in f) for f in payload["generators"])
-    lines += [f"ideal I={gens};", "int t0=rtimer;", "ideal B=std(I);",
-              'print("BASIS "+string(ncols(B)));']
-    if mode == "minpoly":
-        lines += ["poly g;",
-                  'for(k=1;k<=ncols(B);k++){if(B[k]!=0){g=B[k]/leadcoef(B[k]);print("POLY");'
-                  'for(j=1;j<=size(g);j++){print("TERM "+string(leadexp(g[j]))+" "+string(leadcoef(g[j])));}}}']
-    lines += ["quit;", ""]
+    # Both modes print the whole monic basis, so the output work matches; only
+    # minpoly coefficients are parsed (GF coefficients are checked through the
+    # leading monomials, which the isomorphism preserves).
+    lines += [f"ideal I={gens};", 'system("--ticks-per-sec",1000000);', "int t0=rtimer;",
+              "ideal B=std(I);", 'print("MICROS "+string(rtimer-t0));', "poly g;",
+              'for(k=1;k<=ncols(B);k++){if(B[k]!=0){g=B[k]/leadcoef(B[k]);print("POLY");'
+              'for(j=1;j<=size(g);j++){print("TERM "+string(leadexp(g[j]))+" "+string(leadcoef(g[j])));}}}',
+              'print("END");', "quit;", ""]
     return "\n".join(lines)
 
 
-def singular_basis(F, n, text):
-    basis = []
-    for line in text.splitlines():
+def singular_output(text, parse=None):
+    """Monic basis terms of a complete Singular run; any diagnostic is a failure."""
+    lines = text.splitlines()
+    if not lines or lines[-1] != "END" or any(line.lstrip().startswith("?") for line in lines):
+        raise RuntimeError(f"incomplete Singular run: {text[-2000:]}")
+    basis, micros = [], None
+    for line in lines:
         if line == "POLY":
             basis.append([])
         elif line.startswith("TERM "):
             _, exponents, coefficient = line.split(" ", 2)
-            basis[-1].append((list(map(int, exponents.split(","))), F.parse(coefficient)))
-    return basis
+            basis[-1].append((list(map(int, exponents.split(","))),
+                              parse(coefficient) if parse else coefficient))
+        elif line.startswith("MICROS "):
+            micros = int(line.split()[1])
+    return basis, micros
+
+
+def heads(basis):
+    """Sorted grevlex leading monomials of a basis given by its terms."""
+    key = lambda e: (sum(e), tuple(-x for x in reversed(e)))
+    return sorted(tuple(max((t[0] for t in f), key=key)) for f in basis)
 
 
 def gf_root(F, singular):
@@ -228,6 +247,14 @@ def run(cmd, cpu, timeout):
     return elapsed, result.stdout
 
 
+def version(cmd):
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        return (out.stdout + out.stderr).strip().splitlines()[0]
+    except (OSError, IndexError, subprocess.TimeoutExpired):
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hex", type=Path, default=ROOT / ".lake/build/bin/hexgroebner_extension")
@@ -235,29 +262,41 @@ def main():
     # The libtool wrapper sets the library path for the uninstalled build.
     parser.add_argument("--msolve", default=str(Path(os.environ["HEX_CMP_MSOLVE_SOURCE"]) / "msolve")
                         if "HEX_CMP_MSOLVE_SOURCE" in os.environ else "msolve")
-    parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--rounds", type=int, default=4, help="even: AB and BA alternate")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=600)
     parser.add_argument("--cases", default="cyclic:4,cyclic:5,katsura:3,katsura:4,dense:4")
     parser.add_argument("--fields", default="gfq5^4,gfq7^3,gf2^4,gf2^8,gf2^16")
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="JSON Lines, one record per run")
     args = parser.parse_args()
+    if args.rounds <= 0 or args.rounds % 2:
+        parser.error("--rounds must be a positive even number")
     args.work.mkdir(parents=True, exist_ok=True)
     cpu, lease = cpu_lease()
-    records = []
+    out = args.out.open("a")
+
+    def emit(record):
+        out.write(json.dumps(record) + "\n")
+        out.flush()
+        os.fsync(out.fileno())
+
+    emit({"kind": "metadata", "seed": args.seed, "rounds": args.rounds, "cpu": cpu,
+          "loadavg": os.getloadavg(), "singular": version([args.singular, "--version"]),
+          "msolve": version([args.msolve, "-V"]), "hex": str(args.hex),
+          "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
     for spec in args.cases.split(","):
         family, size = spec.split(":")
         for field_name in args.fields.split(","):
-            case = (family, int(size), field_name)
             label = f"{family}-{size}/{field_name}"
-            F, payload = system(case, args.seed)
+            F, payload = system((family, int(size), field_name), args.seed)
             stem = args.work / label.replace("/", "_").replace("^", "")
-            (stem.with_suffix(".json")).write_text(json.dumps(payload))
-            arms = {"hex": [str(args.hex), str(stem.with_suffix(".json"))]}
+            stem.with_suffix(".json").write_text(json.dumps(payload))
+            arms = {"hex": [str(args.hex), "--checked", str(stem.with_suffix(".json"))]}
+            checks = {}
             for mode in ("minpoly", "gf"):
                 if mode == "gf" and F.size >= 2 ** 16:
-                    continue
+                    continue  # Singular's Zech tables stop below 2^16
                 path = stem.parent / (stem.name + f".{mode}.sing")
                 root = gf_root(F, args.singular) if mode == "gf" else None
                 path.write_text(singular_script(F, payload, mode, root))
@@ -267,41 +306,57 @@ def main():
                 path.write_text(msolve_input(F, payload))
                 arms["msolve"] = [args.msolve, "-g", "2", "-t", "1", "-f", str(path),
                                   "-o", str(stem.with_suffix(".msout"))]
-            # Correctness: Hex accepted, and equal to Singular in the same presentation.
-            _, hex_out = run(arms["hex"], cpu, args.timeout)
-            hex_result = json.loads(hex_out)
-            if not hex_result["accepted"] or not hex_result["candidateMatches"]:
-                raise RuntimeError(f"{label}: Hex result not accepted")
-            _, sing_out = run(arms["singular-minpoly"], cpu, args.timeout)
-            oracle = singular_basis(F, payload["variables"], sing_out)
-            if canonical(hex_result["basis"]) != canonical(oracle):
-                raise RuntimeError(f"{label}: Hex basis differs from Singular")
-            record = {"case": label, "cpu": cpu, "basisSize": hex_result["basisSize"],
-                      "pairEntries": hex_result["pairEntries"],
-                      "reduceEntries": hex_result["reduceEntries"], "samples": {},
-                      "hexStages": []}
+            try:
+                # Correctness, untimed: complete certificate data and the
+                # Singular basis in Hex's own presentation.
+                _, full = run([str(args.hex), str(stem.with_suffix(".json"))], cpu, args.timeout)
+                full = json.loads(full)
+                if not full["accepted"] or not full["candidateMatches"]:
+                    raise RuntimeError("Hex result not accepted")
+                _, text = run(arms["singular-minpoly"], cpu, args.timeout)
+                oracle, _ = singular_output(text, F.parse)
+                if canonical(full["basis"]) != canonical(oracle):
+                    raise RuntimeError("Hex basis differs from Singular")
+                expected = canonical(full["basis"])
+                checks = {
+                    "hex": lambda text: canonical(json.loads(text)["basis"]) == expected,
+                    "singular-minpoly": lambda text: canonical(singular_output(text, F.parse)[0]) == expected,
+                    "singular-gf": lambda text: heads(singular_output(text)[0]) == heads(full["basis"]),
+                    "msolve": lambda text: canonical(msolve_basis(payload["variables"],
+                        stem.with_suffix(".msout").read_text())) == expected}
+                emit({"kind": "case", "case": label, "basisSize": full["basisSize"],
+                      "pairEntries": full["pairEntries"], "reduceEntries": full["reduceEntries"],
+                      "quotientTerms": full["quotientTerms"], "candidateNanos": full["candidateNanos"],
+                      "checkNanos": full["checkNanos"], "commands": arms})
+            except (RuntimeError, subprocess.TimeoutExpired, ValueError, KeyError) as e:
+                emit({"kind": "failure", "case": label, "stage": "correctness", "error": str(e)})
+                continue
             for comparator in [a for a in arms if a != "hex"]:
                 samples = {"hex": [], comparator: []}
                 for r in range(args.rounds):
-                    order = ["hex", comparator] if r % 2 == 0 else [comparator, "hex"]
-                    for arm in order:
-                        elapsed, out = run(arms[arm], cpu, args.timeout)
-                        samples[arm].append(elapsed)
+                    for arm in (["hex", comparator] if r % 2 == 0 else [comparator, "hex"]):
+                        record = {"kind": "sample", "case": label, "comparator": comparator,
+                                  "arm": arm, "round": r, "loadavg": os.getloadavg()[0]}
+                        try:
+                            elapsed, text = run(arms[arm], cpu, args.timeout)
+                            if not checks[arm](text):
+                                raise RuntimeError("basis differs")
+                        except (RuntimeError, subprocess.TimeoutExpired, ValueError) as e:
+                            emit(dict(record, error=str(e)))
+                            continue
+                        record["seconds"] = elapsed
                         if arm == "hex":
-                            stage = json.loads(out)
-                            record["hexStages"].append({k: stage[k] for k in
-                                ("candidateNanos", "basisNanos", "checkNanos")})
-                record["samples"][comparator] = samples
-                ratio = statistics.median(samples["hex"]) / statistics.median(samples[comparator])
-                print(f"{label:24} {comparator:16} hex {statistics.median(samples['hex']):9.4f}s "
-                      f"cmp {statistics.median(samples[comparator]):9.4f}s ratio {ratio:9.1f}",
-                      flush=True)
-            if "msolve" in arms:
-                text = stem.with_suffix(".msout").read_text()
-                if canonical(msolve_basis(payload["variables"], text)) != canonical(oracle):
-                    raise RuntimeError(f"{label}: msolve basis differs from Singular")
-            records.append(record)
-            args.out.write_text(json.dumps(records, indent=1) + "\n")
+                            record["internalNanos"] = json.loads(text)["basisNanos"]
+                        elif arm.startswith("singular"):
+                            record["internalNanos"] = 1000 * singular_output(text)[1]
+                        samples[arm].append(elapsed)
+                        emit(record)
+                if samples["hex"] and samples[comparator]:
+                    ratio = statistics.median(samples["hex"]) / statistics.median(samples[comparator])
+                    print(f"{label:24} {comparator:16} hex {statistics.median(samples['hex']):9.4f}s "
+                          f"cmp {statistics.median(samples[comparator]):9.4f}s ratio {ratio:9.1f}",
+                          flush=True)
+    out.close()
     lease.close()
 
 

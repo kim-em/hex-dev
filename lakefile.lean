@@ -571,7 +571,7 @@ lean_lib HexPolyTheory where
 
 @[default_target]
 lean_lib HexGroebnerTheory where
-  roots := #[`HexGroebnerTheory, `HexGroebnerTheory.Examples, `HexGroebnerTheory.MemberExample, `HexGroebnerTheory.DivisionExample, `HexGroebnerTheory.GeneratedExample, `HexGroebnerTheory.PolynomialExample, `HexGroebnerTheory.Audit]
+  roots := #[`HexGroebnerTheory, `HexGroebnerTheory.Examples, `HexGroebnerTheory.MemberExample, `HexGroebnerTheory.DivisionExample, `HexGroebnerTheory.GeneratedExample, `HexGroebnerTheory.ExtensionExample, `HexGroebnerTheory.PolynomialExample, `HexGroebnerTheory.Audit]
 
 @[default_target]
 lean_lib HexMvPolyTheory where

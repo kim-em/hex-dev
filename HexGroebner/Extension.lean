@@ -30,8 +30,12 @@ below the pair LCM or a chain-criterion reference for every pair whose leading
 monomials are not coprime), and the independent `Setting.checkBasis` replay
 must accept them. Candidates, division
 results and membership witnesses use the same checkers as the prime route.
-Work is bounded by an explicit allowance; exhaustion is reported separately
-from invalid input and rejection. -/
+Work is bounded by an explicit allowance that also covers the independent
+replay: each derivation node records its replay cost from the sizes of its
+operands, and that cost, the pair witnesses and the division checks are
+charged before the checker runs. Unchecked candidate production records no
+derivation. Exhaustion is reported separately from invalid input and
+rejection. -/
 
 namespace Hex.Groebner
 namespace Extension
@@ -51,10 +55,15 @@ inductive Error where
   | internal
   deriving BEq, Repr, Inhabited
 
-/-- Work counter and shared derivation nodes. -/
+/-- Work counter and shared derivation nodes. Unchecked candidate production
+turns `recording` off, so it builds no derivation. -/
 structure State where
   work : Nat := 0
   nodes : Array Node := #[]
+  recording : Bool := true
+  /-- Work the checker will spend replaying the recorded nodes, accumulated as
+  they are recorded from the known sizes of their operands. -/
+  replay : Nat := 0
 
 /-- Bounded generic computation. -/
 abbrev M := ExceptT Error (StateM State)
@@ -72,10 +81,15 @@ def spend (amount : Nat) : M Unit := do
   if s.work + amount > limits.work then throw .exhausted
   set { s with work := s.work + amount }
 
-/-- Record a derivation node and return its index. -/
-def record (node : Node) : M Nat := do
+/-- Work of one code-list product of `a` and `b` terms with balanced merges. -/
+def productCost (a b : Nat) : Nat := a * b * (a.log2 + 1) + a + b + 1
+
+/-- Record a derivation node and return its index. `cost` is the work of
+evaluating it during independent replay, from the sizes of its operands. -/
+def record (node : Node) (cost : Nat) : M Nat := do
   let s ← get
-  set { s with nodes := s.nodes.push node }
+  if !s.recording then return 0
+  set { s with nodes := s.nodes.push node, replay := s.replay + cost }
   return s.nodes.size
 
 /-- Comparison in the selected order. -/
@@ -132,8 +146,8 @@ structure Tracked where
 /-- Record `f + c * x^e * g` as shared derivation nodes. -/
 def step (f : Tracked) (c : Nat) (e : List Nat) (g : Tracked) : M Tracked := do
   spend limits (f.poly.length + g.poly.length + 1)
-  let product ← record (.multiply [(e, c)] g.node)
-  let node ← record (.add f.node product)
+  let product ← record (.multiply [(e, c)] g.node) (2 * (e.length + 1) + productCost 1 g.poly.length)
+  let node ← record (.add f.node product) (1 + 2 * (f.poly.length + g.poly.length))
   return ⟨axpy A order f.poly c e g.poly, node⟩
 
 /-- Make a nonzero polynomial monic. -/
@@ -144,7 +158,7 @@ def monic (f : Tracked) : M Tracked := do
     if t.2 == 1 then return f
     spend limits f.poly.length
     let c := A.inv t.2
-    let node ← record (.scale c f.node)
+    let node ← record (.scale c f.node) (1 + f.poly.length)
     return ⟨f.poly.filterMap fun s =>
       let d := A.coefficients.mul c s.2
       if d == 0 then none else some (s.1, d), node⟩
@@ -193,7 +207,7 @@ def spoly (f g : Tracked) (m : List Nat) : M Tracked := do
   let a := quotient m f.poly.head!.1
   let b := quotient m g.poly.head!.1
   -- `x^a f - x^b g`, starting from the empty polynomial.
-  let start ← record .zero
+  let start ← record .zero 1
   let left ← step A order limits ⟨[], start⟩ one a f
   step A order limits left neg b g
 
@@ -297,18 +311,28 @@ def validate (n : Nat) (generators : Array Certificate.Polynomial) : M (Array Po
   return result
 
 /-- Shared derivation of `Σ qᵢ basisᵢ` with the basis as derivation inputs. -/
-def combination (quotients : Array Poly) : M Nat := do
-  let mut root ← record .zero
+def combination (basis : Array Poly) (quotients : Array Poly) : M Nat := do
+  let mut root ← record .zero 1
+  let mut size := 0
   for i in [:quotients.size] do
-    if !quotients[i]!.isEmpty then
-      let product ← record (.multiply (toCertificate quotients[i]!) (← record (.generator i)))
-      root ← record (.add root product)
+    let q := quotients[i]!
+    if !q.isEmpty then
+      let g := (basis[i]?).getD []
+      let source ← record (.generator i) (1 + g.length)
+      let width := ((q.head?.map (·.1.length)).getD 0) + 1
+      let product ← record (.multiply (toCertificate q) source)
+        ((q.length + 1) * width + productCost q.length g.length)
+      root ← record (.add root product) (1 + 2 * (size + q.length * g.length))
+      size := size + q.length * g.length
   return root
 
 /-- Unchecked candidate and complete certificate data. -/
 structure Produced where
   basis : Array Certificate.Polynomial
   certificate : Certificate.Basis
+  /-- Replay work of the forward derivation alone, and of the whole check. -/
+  forwardReplay : Nat
+  replay : Nat
 
 /-- Validated generators in computation order and their tracked reduced basis,
 whose derivation nodes are the current state. -/
@@ -317,7 +341,7 @@ def reducedBasis (n : Nat) (generators : Array Certificate.Polynomial) :
   let inputs ← validate A order limits n generators
   let mut tracked := #[]
   for i in [:inputs.size] do
-    tracked := tracked.push ⟨inputs[i]!, ← record (.generator i)⟩
+    tracked := tracked.push ⟨inputs[i]!, ← record (.generator i) (1 + inputs[i]!.length)⟩
   return (inputs, ← groebner A order limits tracked)
 
 /-- Sparse S-pair justifications for a monic reduced basis, given in
@@ -370,10 +394,62 @@ def pairWitnesses (basis : Array Poly) (polynomials : Array Certificate.Polynomi
     table := (table.set! (i*s+j) true).set! (j*s+i) true
   return pairs.toList
 
+/-- Work of validating `f` as a canonical code list in `n` variables. -/
+def canonicalCost (n : Nat) (f : Certificate.Polynomial) : Nat := (f.length + 1) * (n + 1)
+
+/-- Charge comparison of every containment target with its root. -/
+def chargeRoots (n : Nat) (targets : Array Certificate.Polynomial) : M Unit :=
+  spend limits (2 * targets.foldl (fun k f => k + canonicalCost n f) 1)
+
+/-- Charge the shape check and replay of the sparse S-pair witnesses before
+the checker runs: the
+S-polynomial, every quotient product and their merged sum for each quotient
+row, and a bounded scan for each chain entry. -/
+def chargePairs (n : Nat) (basis : Array Certificate.Polynomial)
+    (pairs : List Certificate.Pair) : M Unit := do
+  let s := basis.size
+  let size := fun (k : Nat) => ((basis[k]?).map List.length).getD 0
+  let widest := basis.foldl (fun k f => max k f.length) 0
+  spend limits ((s * s + 1) * (widest + 1) * (n + 1))
+  for pair in pairs do
+    match pair with
+    | .chain .. => spend limits (8 * (n + 1))
+    | .reduce i j quotients =>
+      let mut cost := productCost 1 (size i) + productCost 1 (size j) +
+        2 * (size i + size j) + 4 * (n + 1)
+      let mut products := 0
+      for (k, q) in quotients do
+        cost := cost + canonicalCost n q + productCost q.length (size k)
+        products := products + q.length * size k
+      spend limits (cost + products * (quotients.length.log2 + 1))
+
+/-- Charge the parts of `Setting.checkBasis` that are not node replay: the
+canonical checks and root comparisons of both containments and the pairs. -/
+def chargeChecks (n : Nat) (generators basis : Array Certificate.Polynomial)
+    (pairs : List Certificate.Pair) : M Unit := do
+  chargeRoots limits n basis
+  chargeRoots limits n generators
+  chargePairs limits n basis pairs
+
+/-- Charge the independent division check: canonical inputs, every quotient
+product, the merged reconstruction and the irreducibility scan. -/
+def chargeDivision (n : Nat) (divisors : Array Certificate.Polynomial)
+    (dividend : Certificate.Polynomial) (division : Certificate.Division) : M Unit := do
+  let mut cost := canonicalCost n dividend + canonicalCost n division.remainder +
+    division.remainder.length * (divisors.size + 1) * (n + 1)
+  let mut products := 0
+  for i in [:divisors.size] do
+    let d := divisors[i]!
+    let q := (division.quotients[i]?).getD []
+    cost := cost + canonicalCost n d + canonicalCost n q + productCost q.length d.length
+    products := products + q.length * d.length
+  spend limits (cost + products * (divisors.size.log2 + 1))
+
 /-- Compute a reduced basis and its complete certificate. -/
 def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
   let (inputs, reduced) ← reducedBasis A order limits n generators
   let forward : Certificate.Containment := ⟨(← get).nodes.toList, reduced.map (·.node)⟩
+  let forwardReplay := (← get).replay
   let basis := reduced.map (·.poly)
   let polynomials := basis.map toCertificate
   -- Cofactors of every generator in the basis.
@@ -382,9 +458,14 @@ def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced :
   for f in inputs do
     let (quotients, remainder) ← divide A order limits basis f
     if !remainder.isEmpty then throw .internal
-    roots := roots.push (← combination quotients)
+    roots := roots.push (← combination basis quotients)
   let backward : Certificate.Containment := ⟨(← get).nodes.toList, roots⟩
-  return ⟨polynomials, ⟨forward, backward, ← pairWitnesses A order limits basis polynomials⟩⟩
+  let pairs ← pairWitnesses A order limits basis polynomials
+  -- Independent replay shares the same allowance and is charged before it runs.
+  let start := (← get).work
+  spend limits (← get).replay
+  chargeChecks limits n generators polynomials pairs
+  return ⟨polynomials, ⟨forward, backward, pairs⟩, forwardReplay, (← get).work - start⟩
 
 end Extension
 
@@ -399,6 +480,11 @@ structure Basis (A : Adapter) (n : Nat) (order : TermOrder)
   polynomials : Array Certificate.Polynomial
   certificate : Certificate.Basis
   accepted : (A.setting n order).checkBasis generators polynomials certificate = true
+  /-- Replay work of the forward derivation, charged again when a membership
+  witness reuses it. -/
+  forwardReplay : Nat := 0
+  /-- Work of the complete check, charged again by a nonmembership witness. -/
+  replay : Nat := 0
 
 /-- Outcome of a checked generic computation. -/
 inductive Result (A : Adapter) (n : Nat) (order : TermOrder)
@@ -420,7 +506,7 @@ variable (A : Adapter) (n : Nat) (order : TermOrder) (limits : Extension.Limits)
 is built or replayed; use `basisWith` or `certifyWith` for a checked result. -/
 def computeWith (generators : Array Certificate.Polynomial) :
     Except Extension.Error (Array Certificate.Polynomial) :=
-  match (reducedBasis A order limits n generators).run.run {} with
+  match (reducedBasis A order limits n generators).run.run { recording := false } with
   | (.ok (_, reduced), _) => .ok (reduced.map (toCertificate ·.poly))
   | (.error e, _) => .error e
 
@@ -431,7 +517,7 @@ def classify {generators : Array Certificate.Polynomial}
   | (.ok value, s) =>
     if expected.all (· == value.basis) then
       if h : (A.setting n order).checkBasis generators value.basis value.certificate = true then
-        .success ⟨value.basis, value.certificate, h⟩ s.work
+        .success ⟨value.basis, value.certificate, h, value.forwardReplay, value.replay⟩ s.work
       else .rejected s.work
     else .rejected s.work
   | (.error (.invalid i), _) => .invalid i
@@ -493,18 +579,23 @@ structure Division (A : Adapter) (n : Nat) (order : TermOrder)
   value : Certificate.Division
   accepted : Certificate.checkDivision A.coefficients n order divisors dividend value = true
 
+/-- Division data for `dividend` by `divisors`, with the independent division
+check charged to the same allowance. -/
+def divideAction (divisors : Array Certificate.Polynomial) (dividend : Certificate.Polynomial) :
+    M Certificate.Division := do
+  let f ← validate A order limits n #[dividend]
+  let (quotients, remainder) ← divide A order limits (divisors.map (sortPoly order)) f[0]!
+  let value : Certificate.Division := ⟨quotients.map toCertificate, toCertificate remainder⟩
+  chargeDivision limits n divisors dividend value
+  return value
+
 /-- Divide by the polynomials of a certified basis. The result is accepted only
 after independent reconstruction, degree and irreducibility checks; then its
 remainder is the normal form. -/
 def divideWith {generators : Array Certificate.Polynomial} (basis : Basis A n order generators)
     (dividend : Certificate.Polynomial) :
     Except Extension.Error (Division A n order basis.polynomials dividend) :=
-  let action : M Certificate.Division := do
-    let f ← validate A order limits n #[dividend]
-    let divisors := basis.polynomials.map (sortPoly order)
-    let (quotients, remainder) ← divide A order limits divisors f[0]!
-    return ⟨quotients.map toCertificate, toCertificate remainder⟩
-  match action.run.run {} with
+  match (divideAction A n order limits basis.polynomials dividend).run.run {} with
   | (.error e, _) => .error e
   | (.ok value, _) =>
     if h : Certificate.checkDivision A.coefficients n order basis.polynomials dividend value = true then
@@ -521,19 +612,35 @@ inductive Membership (A : Adapter) (n : Nat) (order : TermOrder)
   | nonmember (witness : Certificate.Nonmember)
       (accepted : (A.setting n order).checkNonmember generators target witness = true)
 
-/-- Decide ideal membership of a canonical target with a checked witness. -/
+/-- Decide ideal membership of a canonical target with a checked witness.
+Division, its check and the replay of the witness share one allowance: a
+positive answer replays the forward derivation and the division again, a
+negative one the complete basis certificate and the division. -/
 def memberWith {generators : Array Certificate.Polynomial} (basis : Basis A n order generators)
     (target : Certificate.Polynomial) :
     Except Extension.Error (Membership A n order generators target) := do
-  let division ← divideWith A n order limits basis target
-  if Hex.MvPoly.Kernel.isZero division.value.remainder then
+  let action : M Certificate.Division := do
+    let value ← divideAction A n order limits basis.polynomials target
+    chargeDivision limits n basis.polynomials target value
+    if Hex.MvPoly.Kernel.isZero value.remainder then
+      spend limits basis.forwardReplay
+      chargeRoots limits n basis.polynomials
+    else
+      spend limits basis.replay
+    return value
+  let value ← match action.run.run {} with
+    | (.error e, _) => throw e
+    | (.ok value, _) => pure value
+  if !Certificate.checkDivision A.coefficients n order basis.polynomials target value then
+    throw .internal
+  if Hex.MvPoly.Kernel.isZero value.remainder then
     let witness : Certificate.Member :=
-      .combination ⟨basis.polynomials, basis.certificate.forward, division.value⟩
+      .combination ⟨basis.polynomials, basis.certificate.forward, value⟩
     if h : (A.setting n order).checkMember generators target witness = true then
       return .member witness h
     else throw .internal
   else
-    let witness : Certificate.Nonmember := ⟨basis.polynomials, basis.certificate, division.value⟩
+    let witness : Certificate.Nonmember := ⟨basis.polynomials, basis.certificate, value⟩
     if h : (A.setting n order).checkNonmember generators target witness = true then
       return .nonmember witness h
     else throw .internal
