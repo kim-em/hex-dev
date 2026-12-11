@@ -2,9 +2,12 @@
 
 HexConway is a Mathlib-free library of imported Conway polynomials. It depends
 on HexBerlekamp for Rabin soundness and HexPrimality for factor-prime
-certificates. Coefficients are Lübeck's choice. The proofs establish
-irreducibility, primitivity, and compatibility; they do **not** establish
-lexicographic minimality.
+certificates. Coefficients come from Lübeck's table. The proofs here establish
+irreducibility, primitivity, and compatibility. `HexConway.Order` defines
+Conway's order and the predicate `IsConway`; the Mathlib companion
+`HexGFqTheory.Minimality` proves `IsConway` for every supported entry,
+including lexicographic minimality, by replaying the rejection certificates
+checked by `HexConway.Reject` (see [§Minimality](#minimality)).
 
 ## Verified scope
 
@@ -138,6 +141,98 @@ Conway-side certificate replay.
 No `native_decide`, new axioms, or unfinished proofs are permitted in completed
 certificates.
 
+## Minimality
+
+### Order and predicate
+
+`HexConway.Order` formalizes Lübeck's order on monic degree-`n` polynomials:
+the coefficient of `x^i` is multiplied by `(-1)^(n-i)`, read in `[0, p)`, and
+the resulting digits are compared from `x^(n-1)` down to `x^0`. `rank n g`
+reads these digits as a base-`p` number and `ofRank p n k` is the polynomial
+at position `k`, so the order is the order of `Nat`.
+
+`Admissible p n lower g` states every Conway condition except minimality:
+`g` is monic of degree `n`, irreducible, primitive, and for every proper
+divisor `m` of `n` compatible with some `c` satisfying `lower m c`.
+`IsConway p n g` requires `Admissible p n (below p n) g`, where
+`below p n m c` is `IsConway p m c` for `m < n`, and that no admissible
+polynomial has smaller rank. The divisor choices are therefore Conway
+polynomials themselves; an arbitrary compatible family does not qualify.
+`IsConway` determines `g` (`IsConway.unique`).
+
+### Rejection certificates
+
+Every candidate of smaller rank than `C(p, n)` that could be admissible gets
+a code naming a reason it is not admissible. `HexConway.Reject` replays the
+codes with Kronecker-packed `Nat` arithmetic (`HexConway.Packed`):
+coefficients are digits of width `W` in a single natural number, products are
+single `Nat.mul` calls, and reduction modulo `p` and modulo the candidate is
+Barrett reduction on whole packed numbers. The kernel's GMP acceleration of
+`Nat` operations makes each candidate cost about a millisecond. The codes are:
+
+- a root `a` (degree at least two), so the candidate is reducible;
+- two packed nonconstant factors whose product reduces to the candidate;
+- a prime `q` with `x^((p^n - 1) / q) = 1`, so `x` is not primitive;
+- in degree one, `x^(p - 1) ≠ 1`;
+- a divisor entry `(m, r)` whose polynomial does not vanish at
+  `x^((p^n - 1) / (p^m - 1))`, so the candidate is not compatible with the
+  Conway polynomial `C(p, m)`.
+
+A wrong code makes the checker return `false`; the generator is untrusted.
+Negative controls `not_checkOne_5_2` and `not_checkOne_5_4` check that codes
+neither reject a Conway polynomial nor transfer to another candidate.
+
+Only candidates with the constant coefficient forced by compatibility with
+`C(p, 1)` are enumerated. The finite-field norm of the class of `x` is both
+`(-1)^n g(0)` and `x^((p^n - 1) / (p - 1))`, and compatibility with
+`C(p, 1) = x - a` makes the latter `a`. So for `n ≥ 2` every admissible
+polynomial has rank `≡ rank C(p, 1)` modulo `p`
+(`HexGFqTheory.Minimality.rank_mod_of_admissible`), and only every `p`-th rank
+needs a code. In degree one, every smaller rank is checked.
+
+### Soundness and API
+
+`HexGFqTheory.Minimality` proves the packed arithmetic correct against Mathlib
+polynomials, proves that each accepted code refutes admissibility
+(`checkRange_sound`), and assembles `IsConway` from the committed entry's
+primitivity and compatibility certificates and the refutation of all earlier
+candidates (`isConway_of_refuted`). The generated theorems are
+
+```
+theorem HexGFqTheory.isConway_p_n :
+    IsConway p n (conwayPoly p n supportedEntry_p_n)
+```
+
+for every supported pair. They use the divisor theorems `isConway_p_m`, so the
+minimality scope must be closed under positive divisors.
+
+### Generation and scope
+
+`scripts/conway/minimality.py` enumerates the earlier candidates, chooses the
+cheapest code for each (a root, then a factor found by distinct- and
+equal-degree splitting, then the cheaper of an order witness and an
+incompatible divisor), and emits sharded modules under
+`HexGFqTheory/Minimality/Entries/` with 256 codes per theorem. Shards follow
+four import chains, with all entries of one characteristic in one chain, so
+that divisor theorems precede their uses. `--check` regenerates into a temporary tree and compares
+byte for byte. `--analysis` derives the earlier-candidate counts per degree
+from the committed scope and coefficients. If an entry is not least among the
+admissible polynomials, generation fails when it reaches the admissible
+candidate; if an entry is moved to an earlier candidate, its generated proof
+changes and `--check` fails.
+
+An entry is certified only if all its divisor entries are certified and its
+predicted kernel cost is at most five CPU seconds. Every supported entry
+meets this rule: the 594 entries have 62,879 earlier candidates in their
+residue classes, and the most expensive entry (a quartic) takes about three
+CPU seconds. The minimality proofs therefore cover the whole supported scope.
+
+The minimality theorems need Mathlib (the norm argument and the field
+`F_p[x] / (g)`), so they are part of the companion build, measured by
+`scripts/conway/measure.py --companion`. The Mathlib-free modules `Order`,
+`Packed` and `Reject` are part of `lake build HexConway` and count toward its
+ceiling.
+
 ## Runtime evidence and external comparators
 
 `hexconway_replay` checks the entire supported scope in compiled code and
@@ -176,7 +271,8 @@ tests over `F_2` at degrees `512`, `1024`, `2048` and beyond when feasible.
 ## Tier 3
 
 On-demand search for a lexicographically minimal compatible polynomial is a
-separate, unimplemented feature. Lookup and verification do not invoke it, and
+separate, unimplemented feature. The minimality certificates above prove that
+committed entries are least; they do not search for missing entries. Lookup and verification do not invoke it, and
 expanding imported coverage does not reopen that search feature.
 
 Primitivity and compatibility APIs expose named `primitive_p_n` and

@@ -32,8 +32,11 @@ compatibility conditions across the subfield lattice, and Tier 3
 search for entries beyond the committed table. `HexConway` implements Tiers 1 and 2: it exposes the imported
 [Lübeck](http://www.math.rwth-aachen.de/~Frank.Luebeck/data/ConwayPol/)
 Conway table as a lookup with irreducibility, primitivity, and divisor
-compatibility proofs. Tier 3 search is unimplemented. The imported choice
-comes from Lübeck; these proofs do not establish lexicographic minimality.
+compatibility proofs. Tier 3 search is unimplemented. The coefficients come
+from Lübeck; `HexConway` defines Conway's order and the predicate
+{name}`Hex.Conway.IsConway`, and the Mathlib companion `HexGFqTheory` proves
+that every committed entry satisfies it, including lexicographic minimality
+(see {ref "hex-conway-minimality"}[Minimality]).
 
 `HexConway` is Mathlib-free. It depends on `HexBerlekamp` for Rabin irreducibility certificates and
 `HexPrimality` for certificates of the prime factors of multiplicative
@@ -162,6 +165,54 @@ factor structure of the committed table is part of the library's
 guarantee, not a runtime assertion: a corrupted entry would fail to
 typecheck rather than silently return a reducible polynomial.
 
+# Minimality
+%%%
+tag := "hex-conway-minimality"
+%%%
+
+Lübeck orders monic degree-`n` polynomials by their coefficients from
+`x^(n-1)` down, after multiplying the coefficient of `x^i` by `(-1)^(n-i)`.
+{name}`Hex.Conway.rank` reads those signed coefficients as base-`p` digits, so
+the order becomes the order of natural numbers, and
+{name}`Hex.Conway.ofRank` inverts it.
+
+{docstring Hex.Conway.IsConway}
+
+{name}`Hex.Conway.Admissible` collects the other conditions, relative to a
+choice of polynomials at the proper divisor degrees;
+{name}`Hex.Conway.IsConway` requires those choices to be Conway polynomials
+too.
+
+To prove minimality, every earlier candidate needs a reason it is not
+admissible: a root, a factorization, a nontrivial power of `x` equal to one,
+or a divisor-degree Conway polynomial that does not vanish at the norm of `x`.
+`scripts/conway/minimality.py` finds these reasons offline and records them as
+codes; {name}`Hex.Conway.Reject.checkRange` replays them with Kronecker-packed
+`Nat` arithmetic, which the kernel evaluates with GMP. From degree two on,
+compatibility with `C(p, 1) = x - a` fixes the constant coefficient through
+the norm, so only every `p`-th rank is a candidate. Across the 594 committed
+entries there are 62,879 such candidates.
+
+```lean
+open Hex Hex.Conway
+
+namespace HexConwayChapter
+
+-- C(5, 2) = x² + 4x + 2 has rank 7.
+#guard
+  rank 2 (conwayPoly 5 2 supportedEntry_5_2) = 7
+-- The only earlier rank with the right
+-- constant coefficient is 2. Its code
+-- 25 = 1 + 8 * 3 says x^((5^2 - 1) / 3) = 1
+-- there, so x is not primitive.
+#guard
+  Reject.checkRange 5 2 [(1, 2)] 2 5 0 [25]
+#guard
+  ¬ Reject.checkRange 5 2 [(1, 2)] 7 5 0 [25]
+
+end HexConwayChapter
+```
+
 # Regenerating the table
 %%%
 tag := "hex-conway-rebuild"
@@ -179,6 +230,8 @@ run it to regenerate coefficients, Rabin certificates, factorizations,
 primality certificates, primitivity and compatibility proofs, supported-entry
 witnesses, Mathlib generator-order and subfield-embedding specializations, and the runtime replay
 driver. Its `--check` mode verifies that committed outputs match the inputs.
+`scripts/conway/minimality.py` likewise regenerates the minimality
+certificates, with its own `--check`.
 
 Only `scripts/conway/import_source.py` fetches Lübeck's source. The source
 URL, digest, coefficient convention, and unavailable requested pairs are
@@ -217,9 +270,10 @@ tag := "hex-conway-cross-references"
   Every supported entry has an irreducibility proof and a primitivity
   certificate, including `C(2, 1)` with its trivial multiplicative group.
   Every supported proper-divisor pair has a compatibility theorem. The
-  lexicographically minimal choice is imported from Lübeck and checked
-  against the pinned source by the conformance oracle; minimality itself
-  is not proved in Lean.
+  coefficients are imported from Lübeck and checked against the pinned
+  source by the conformance oracle. Lexicographic minimality is proved in
+  `HexGFqTheory` (`isConway_p_n`) from the certificates replayed by
+  {name}`Hex.Conway.Reject.checkRange`.
 * `HexPrimality` supplies Mathlib-free Pocklington certificates for large
   factors of `p^n - 1`, avoiding unbounded trial division during builds.
 * `HexConway` is consumed by {ref "hex-gfq"}[`HexGFq`], which turns a
