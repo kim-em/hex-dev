@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "5a01f5fe3621126cccf9ba22e700493cbc7b7156"
+    "1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "ccbef15ebdb41c2addfac682131f83c75904c3c1"
+    "074063781836922cb02701cd12943c9f51731afa"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
