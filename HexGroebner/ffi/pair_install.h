@@ -20,10 +20,11 @@
 
    Admission (status 3 otherwise, mirrored by the portable model): width 1/2/4,
    1 <= arity <= 4096, count <= 2^32-1, at most 16384 positions and at most
-   2^22 position-exponents. Hence private storage is below 32 MiB and every
-   exponent visit is bounded by the logically charged sort and divisor tests.
+   2^22 position-exponents. Hence private storage is below 32 MiB.
    Invalid geometry or an identifier outside the arena returns status 0. Private
-   allocation failure declines with status 3; callers then run the reference. */
+   allocation failure makes install_scan return status 3; the Lean binding then
+   panics out of memory, as Lean allocation does, so it never diverges from the
+   portable model. */
 
 #define INSTALL_POSITIONS 16384u
 #define INSTALL_VISITS (UINT64_C(1)<<22)
@@ -186,7 +187,18 @@ done:
 }
 
 #ifndef HEX_GROEBNER_NO_LEAN
-static lean_object *install_bytes(const void *data,size_t size) {
+/* Serialize u32 words little-endian, independent of host byte order. */
+static lean_object *install_words(const uint32_t *data,size_t words) {
+    lean_object *out=lean_alloc_sarray(1,words*4,words*4);
+    uint8_t *o=lean_sarray_cptr(out);
+    for(size_t i=0;i<words;++i) {
+        uint32_t w=data[i];
+        o[4*i]=(uint8_t)w;o[4*i+1]=(uint8_t)(w>>8);o[4*i+2]=(uint8_t)(w>>16);o[4*i+3]=(uint8_t)(w>>24);
+    }
+    return out;
+}
+
+static lean_object *install_bytes(const uint8_t *data,size_t size) {
     lean_object *out=lean_alloc_sarray(1,size,size);
     if(size) memcpy(lean_sarray_cptr(out),data,size);
     return out;
@@ -207,7 +219,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_install_scan(uint8_t order,uint8_t wi
     if((width==1 || width==2 || width==4) && arity && arity<=4096 && count<=UINT32_MAX &&
        n<=INSTALL_POSITIONS && n*arity<=INSTALL_VISITS) {
         ids=malloc(n?n*4:1);
-        if(ids) {
+        if(!ids) lean_internal_panic_out_of_memory();
+        {
             int scalar=1;
             for(size_t p=0;p<n;++p) {
                 lean_object *x=lean_array_get_core(leads,p);
@@ -215,16 +228,21 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_install_scan(uint8_t order,uint8_t wi
                 ids[p]=(uint32_t)lean_unbox(x);
             }
             if(!scalar) plan.status=0;
-            else plan=install_scan(order,width,arity,count,b,lean_sarray_cptr(arena),
-                lean_sarray_size(arena),ids,n);
+            else {
+                plan=install_scan(order,width,arity,count,b,lean_sarray_cptr(arena),
+                    lean_sarray_size(arena),ids,n);
+                /* Admitted frames decline only on private allocation failure;
+                   abort as the Lean runtime does rather than diverge from `scanPortable`. */
+                if(plan.status==3) lean_internal_panic_out_of_memory();
+            }
         }
     }
     free(ids);
     lean_object *out=lean_alloc_ctor(0,5,1);
     if(plan.status==1) {
         lean_ctor_set(out,0,install_bytes(plan.flags,n));
-        lean_ctor_set(out,1,install_bytes(plan.groups,(size_t)plan.group_count*12));
-        lean_ctor_set(out,2,install_bytes(plan.products,(size_t)plan.product_count*4));
+        lean_ctor_set(out,1,install_words(plan.groups,(size_t)plan.group_count*3));
+        lean_ctor_set(out,2,install_words(plan.products,plan.product_count));
         lean_ctor_set(out,3,lean_box(plan.duplicates));
         lean_ctor_set(out,4,lean_box(plan.retire));
     } else {

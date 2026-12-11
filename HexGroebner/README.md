@@ -915,6 +915,8 @@ resolutions and queued-pair interning keep their earlier charges. The native
 frame admits at most 16384 pairs and 2^22 pair-exponents; larger or
 `nativeMonomials := false` installations use the reference plan, with identical
 results and charges ([matched measurements](../reports/bench-results/hexgroebner-install-lcm.md)).
+Planning covers only the pairs the remaining pair and work allowances can
+reach, so an exhausted installation does not first plan the whole frame.
 The interned LCMs of queued pairs still count against
 `monomials` and `packedBytes`; a GM run can exhaust an allowance that suffices
 for the reference route. Native execution, pair criteria, final reduction and batch-cap controls

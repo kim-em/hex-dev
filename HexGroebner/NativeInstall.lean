@@ -109,7 +109,8 @@ def planReference (order : UInt8) (width arity count new : Nat) (arena : @& Byte
         reps := reps.set! g p
         repProduct := repProduct.set! g true
     flags := flags.push flag.toUInt8
-  let sorted := (Array.range reps.size).qsort fun g h => less order vectors[g]! vectors[h]!
+  -- Stable merge sort, within the caller's `m * (log2 m + 1)` comparison reservation.
+  let sorted := (List.range reps.size).mergeSort fun g h => !less order vectors[h]! vectors[g]!
   let mut minimal : Array Nat := #[]
   let mut groups := ByteArray.empty
   for g in sorted do
@@ -137,8 +138,8 @@ def scanPortable (order width : UInt8) (arity count new : UInt64) (arena : @& By
 `count*arity` little-endian exponents of `width` bytes; `leads` are borrowed
 identifiers. The frame allocates private LCM vectors, a grouping table and its
 outputs (below 32 MiB at the admission bound), mutates no Lean object and
-retains no pointer. It equals `scanPortable`, except that private allocation
-failure may also decline with status 3. -/
+retains no pointer. It equals `scanPortable`; private allocation failure panics
+out of memory, as Lean allocation does. Words are serialized little-endian. -/
 @[extern "lean_hex_groebner_install_scan"]
 def scan (order width : UInt8) (arity count new : UInt64) (arena : @& ByteArray)
     (leads : @& Array Nat) : Plan :=

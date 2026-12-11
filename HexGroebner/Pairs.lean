@@ -153,7 +153,8 @@ private def installBuchberger (context : Context) (limits : Limits) (queue : Pai
 
 /-- Charge the plan's considered pairs in order, as one sequential loop: the
 pair allowance, the per-pair unit, the one retirement charge and the GM count
-of equal-LCM duplicates. Commits all of them at once when they fit. -/
+of equal-LCM duplicates. Commits all of them at once when they fit; otherwise
+the plan may cover only the prefix up to the first position that cannot fit. -/
 private def chargeScan (limits : Limits) (plan : Native.Install.Plan) (n unit : Nat) :
     Computation Unit := do
   let state ← get
@@ -228,11 +229,18 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   let degreeB := table.degree b
   let leads := active.map fun i => basis[i]!.polynomial.monomial 0
   let order : UInt8 := match context.order with | .lex => 0 | .grlex => 1 | .grevlex => 2
-  let plan := Native.Install.plan limits.nativeMonomials order table.width.bytes table.arity
-    table.count b table.exponents leads
-  if plan.status != 1 then throw (.representation .index)
   let n := active.size
-  chargeScan limits plan n (2 * (context.variables + 1))
+  let unit := 2 * (context.variables + 1)
+  -- Plan only a prefix the scan charges can reach, so exhaustion is observed
+  -- before planning beyond it. Flags, duplicates and the first retirement are
+  -- prefix-closed, and the sequential charge throws inside a truncated prefix.
+  let statistics := (← get).statistics
+  let fit := min (limits.pairs - statistics.pairs) ((limits.work - statistics.work) / unit)
+  let planned := if fit < n then leads.extract 0 (fit + 1) else leads
+  let plan := Native.Install.plan limits.nativeMonomials order table.width.bytes table.arity
+    table.count b table.exponents planned
+  if plan.status != 1 then throw (.representation .index)
+  chargeScan limits plan n unit
   for k in [:plan.products.size / 4] do
     queue ← queue.resolve limits active[(Packed.read .u32 plan.products k).toNat]! new
     modify fun s => { s with statistics.productPairs := s.statistics.productPairs + 1 }

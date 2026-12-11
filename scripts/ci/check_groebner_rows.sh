@@ -46,6 +46,9 @@ for variant in native portable; do
   if [ "$variant" = portable ]; then row_probe_flags+=(-U__BYTE_ORDER__); fi
   if [ "${HEX_GROEBNER_SANITIZE:-0}" = 1 ]; then
     row_probe_flags+=(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+    # Clang links its static sanitizer runtimes with --export-dynamic, which
+    # keeps every exported Lean entry point alive past --gc-sections.
+    if [ "$(uname)" != Darwin ]; then row_probe_flags+=(-Wl,--no-export-dynamic); fi
   fi
   "$row_probe_cc" "${row_probe_flags[@]}" HexGroebner/ffi/matrix_index_selftest.c -o "$row_probe_dir/index-$variant"
   "$row_probe_dir/index-$variant"
