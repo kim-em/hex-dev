@@ -141,7 +141,7 @@ exporter; a frame does not store selected-sign records.
 uses the identity reader on ℝ, derives both closed-data forms, and applies the
 finite conversions. Do not duplicate these delivered transport constructions.
 
-`Sample.realizeReplay` in
+`Sample.realizeTower` in
 [ReplayRealization](../adapters/HexRealClosureTheory/ReplayRealization.lean)
 supplies the direct theorem over an actual native context. Its inputs are
 provider history and finitely many checked descriptors and selected-sign
@@ -151,8 +151,9 @@ their zero reflection and returns one ordinary reader with these properties:
 - it reads every stored parameter as positive;
 - it binds each selected level's generator to a root of that level's
   descriptor with its Thom signs ([LevelRealization](../adapters/HexRealClosureTheory/LevelRealization.lean)).
-`Sample.realizeFrozen` is its final-context projection. Reached kernel-assembly
-zero packings remain open. General interleaved export must compose returned
+`Sample.realizeFrozen` is its final-context projection. The full
+`Sample.realizeReplay`, with reached kernel-assembly zero packings and
+consumption of accepted replay evidence, remains open. General interleaved export must compose returned
 factory models and retained inclusions with the theorem.
 Delivered `Specialize.realizeReplay` and `Specialize.selected_near` are one-step
 ingredients with a supplied ordered real embedding of the predecessor; they are

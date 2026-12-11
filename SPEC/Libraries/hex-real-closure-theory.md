@@ -758,11 +758,12 @@ and on every reached inventory: each standalone descriptor replay, and each
 package's joint replay and descriptor replay. Each descriptor has exactly one real
 root of its interpreted head in its interpreted interval with its Thom signs.
 Each package has exactly one such root with the Thom signs followed by its
-recorded query signs. `Sample.realizeReplay` additionally binds the tower's
-own coordinates with the same reader: every stored parameter is positive, and
-every selected level's interpreted generator is a root of that level's
-interpreted descriptor with its Thom signs, its coefficients read through the
-actual suffix embedding (`Suffix.Bound`). `Model.extend_levels` retains this
+recorded query signs. `Sample.realizeTower` additionally binds the tower's
+own coordinates with the same reader and domain: every stored parameter is
+positive, and every selected level's generator and coefficients lie in the
+domain, the generator being a root of that level's interpreted descriptor with
+its Thom signs, its coefficients read through the actual suffix embedding
+(`Suffix.Bound`); `Sample.realizeFrozen` is its projection. `Model.extend_levels` retains this
 per-level clause of `Tower.Model.adjoin_inventory` through the suffix.
 
 `Transport.Inventory` enumerates the literal native coefficients, reduction
@@ -791,8 +792,8 @@ A nonempty moment test transports its reached powers and products through a
 reader that changes 2 to 3 and agrees at 0 and 1. No closed domain containing
 the unit supports that reader, since it fails addition at 1 + 1.
 `Sample.realizeFrozen` constructs this arithmetic data for replays submitted
-in the final context. The reached zero packings remain part of the
-`Sample.realizeReplay` contract.
+in the final context. The full `Sample.realizeReplay` still requires the
+reached zero packings and consuming the accepted replay evidence.
 
 `Tower.Model.adjoin_inventory` chooses a native representative of the minimal
 polynomial classically and feeds it to the actual joint producer before

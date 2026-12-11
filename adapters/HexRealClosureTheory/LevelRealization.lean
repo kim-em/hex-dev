@@ -115,26 +115,29 @@ namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}
 
-/-- Every selected level of `suffix` is realized by `read`: at each level, the
-generator, read through the remaining embedding, lies among the real roots of
-that level's interpreted descriptor with its Thom signs. The level's
-coefficients are read by `read` through the actual embedding of that level
-into the final context. -/
-@[expose] noncomputable def Suffix.Bound {G : Type} [Field G] [DecidableEq G] [LinearOrder G]
-    [IsStrictOrderedRing G] [IsRealClosed G] :
-    {source : Context registry} → (suffix : Suffix source) → (suffix.context.Value → G) → Prop
-  | _, .nil, _ => True
-  | source, .root d rest, read =>
-      read (rest.embed (source.adjoin d).generator) ∈
-        Transport.roots (fun a => read (Suffix.embed (.root d rest) a))
-          d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs ∧
-      rest.Bound read
-
 /-- The source values read by a descriptor's root condition. -/
 @[expose] def levelValues {source : Context registry}
     (d : SignDet.Descriptor source.Value Signature source.sign source.signature) :
     List source.Value :=
   Transport.rootValues d.raw.head d.raw.lower d.raw.upper d.raw.queries
+
+/-- Every selected level of `suffix` is realized by `read` on `domain`: at each
+level, the generator, read through the remaining embedding, lies in `domain`
+and among the real roots of that level's interpreted descriptor with its Thom
+signs. The level's coefficients lie in `domain` and are read by `read` through
+the actual embedding of that level into the final context. -/
+@[expose] noncomputable def Suffix.Bound {G : Type} [Field G] [DecidableEq G] [LinearOrder G]
+    [IsStrictOrderedRing G] [IsRealClosed G] :
+    {source : Context registry} → (suffix : Suffix source) → (suffix.context.Value → G) →
+      (suffix.context.Value → Prop) → Prop
+  | _, .nil, _, _ => True
+  | source, .root d rest, read, domain =>
+      domain (rest.embed (source.adjoin d).generator) ∧
+      (∀ a ∈ levelValues d, domain (Suffix.embed (.root d rest) a)) ∧
+      read (rest.embed (source.adjoin d).generator) ∈
+        Transport.roots (fun a => read (Suffix.embed (.root d rest) a))
+          d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs ∧
+      rest.Bound read domain
 
 namespace Model
 
@@ -160,7 +163,8 @@ theorem extend_levels {source : Context registry} (model : Model source K)
             (model.extend suffix).domain extended (suffix.embed a) ∧
               (model.extend suffix).read extended (suffix.embed a) =
                 model.read interpretation a) ∧
-          suffix.Bound ((model.extend suffix).read extended) := by
+          suffix.Bound ((model.extend suffix).read extended)
+            ((model.extend suffix).domain extended) := by
   induction suffix with
   | nil =>
     refine ⟨values, ?_⟩
@@ -189,9 +193,10 @@ theorem extend_levels {source : Context registry} (model : Model source K)
       have middleMember := (model.adjoin descriptor).domain_iff middle _ |>.mpr level.1
       have tail := oldTail ((parent.adjoin descriptor).embed a) middleMember
       exact ⟨tail.1, tail.2.trans (by simpa only [read_apply] using level.2)⟩
-    refine ⟨extended, finiteTail, old, ?_, boundTail⟩
     have top := oldTail (parent.adjoin descriptor).generator
       ((model.adjoin descriptor).domain_iff middle _ |>.mpr generatorMem)
+    refine ⟨extended, finiteTail, old, top.1,
+      fun a member => (old a (members a (List.mem_append_right _ member))).1, ?_, boundTail⟩
     change ((model.adjoin descriptor).extend rest).read extended
         (rest.embed (parent.adjoin descriptor).generator) ∈
       Transport.roots (fun a => ((model.adjoin descriptor).extend rest).read extended
@@ -353,7 +358,8 @@ theorem realize_levels (base : BaseContext.Context registry B sign)
       (∀ a : (Context.base base).Value, following.Parameter a.stored →
         (model.extend suffix).domain interpretation (suffix.embed a) ∧
           0 < (model.extend suffix).read interpretation (suffix.embed a)) ∧
-      suffix.Bound ((model.extend suffix).read interpretation) := by
+      suffix.Bound ((model.extend suffix).read interpretation)
+        ((model.extend suffix).domain interpretation) := by
   obtain ⟨inventory, extend⟩ := model.extend_levels (G := ℝ) suffix values
   obtain ⟨native, data, real, parameters⟩ :=
     following.exists_parameters (inventory.map (fun a => a.stored))
@@ -394,9 +400,9 @@ suffix embedding. -/
     exact fun a => ∃ b, a = suffix.embed b ∧
       BaseContext.Chain.Realization.Parameter following b.stored
 
-/-- Every selected level of the origin's suffix is realized by `read`. -/
+/-- Every selected level of the origin's suffix is realized by `read` on `domain`. -/
 @[expose] noncomputable def Origin.Bound (origin : Origin context) :
-    (context.Value → ℝ) → Prop := by
+    (context.Value → ℝ) → (context.Value → Prop) → Prop := by
   cases origin with
   | pack base suffix same =>
     cases same
@@ -414,8 +420,9 @@ suffix embedding. -/
 /-- A packed origin binds exactly its suffix's levels. -/
 @[simp] theorem Origin.bound_pack {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {sign : B → Int} (base : BaseContext.Context registry B sign)
-    (suffix : Suffix (Context.base base)) (read : suffix.context.Value → ℝ) :
-    (Origin.pack base suffix rfl).Bound read ↔ suffix.Bound read := Iff.rfl
+    (suffix : Suffix (Context.base base)) (read : suffix.context.Value → ℝ)
+    (domain : suffix.context.Value → Prop) :
+    (Origin.pack base suffix rfl).Bound read domain ↔ suffix.Bound read domain := Iff.rfl
 
 /-- `Origin.realize_values`, additionally reading every stored infinitesimal
 parameter as a positive real and binding every selected level of the origin's
@@ -428,7 +435,7 @@ theorem Origin.realize_levels (origin : Origin context)
       (∀ a ∈ values, domain a ∧ (SignType.sign (read a) : Int) = context.sign a) ∧
       (∀ a r, origin.RealValue following a r → domain a ∧ read a = r) ∧
       (∀ a, origin.Parameter following a → domain a ∧ 0 < read a) ∧
-      origin.Bound read := by
+      origin.Bound read domain := by
   cases origin with
   | pack base suffix same =>
     cases same
