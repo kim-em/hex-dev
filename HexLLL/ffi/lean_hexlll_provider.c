@@ -1,3 +1,8 @@
+/* `RTLD_DEFAULT` is a glibc extension exposed by <dlfcn.h> only under
+   `_GNU_SOURCE`; it must be defined before the first system header. */
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
 #include <stdint.h>
 #include <stdatomic.h>
 #include <stdio.h>
