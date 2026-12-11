@@ -27,11 +27,20 @@ root access and writes `PREFIX/comparators.env` for the sweep wrapper.
 |---|---|---|
 | msolve | 0.11.0, master `037477e36e264cafb3cc673f8fda7b15fbe2d49c` (2026-12-09) | Source build: conda-forge GCC 15.3, `-O3 -march=native -frecord-gcc-switches`, GMP 6.3.0, MPFR 4.2.2, FLINT 3.6.0, OpenMP. The engine ELF records `-march=znver4` with AVX-512. `make check`: 133/133 pass. |
 | Groebner.jl | 0.10.12 (latest tag), Julia 1.13.5 official tarball | A dedicated project and depot. An optional PackageCompiler 2.4.5 sysimage is built with a cyclic-5/6 workload that uses no corpus inputs. |
-| Giac | 2.1.0-1 upstream stable tarball (SHA-256 `cdec2989…3f57`) | Source build: GCC 15.3, `-O2 -march=native`, no GUI/PARI/GSL/LAPACK. The newest conda-forge package, 2.1.0.1, cannot be installed against current NTL. |
-| Singular | 4.4.1.5 conda-forge (`pl5321ha6f8f68_2`) | Binary package with generic x86-64 flags. |
+| Giac | 2.1.0-1 upstream stable tarball (SHA-256 `cdec2989…3f57`) | Source build: GCC 15.3, `-O2 -march=native`, no GUI/PARI/GSL/LAPACK. The newest conda-forge package, 2.1.0.1, cannot be installed against current NTL. **The smoke and primary Giac rows below did not use this build's engine**; see [Giac engine](#giac-engine). |
+| Singular | 4.4.1.5 conda-forge (`pl5321ha6f8f68_2`) | Binary package; its recorded flags are conda-forge's generic `-march=nocona -mtune=haswell`. |
 
 The GNU time 1.10 wrapper comes from conda-forge, because the host has no
 `/usr/bin/time`.
+
+The msolve part of the install script was rerun into an empty prefix. It
+resolved the same conda-forge builds of GCC, GMP, MPFR, FLINT, NTL and
+Singular, and `make check` again passed 133/133. The executables embed
+their prefix (rpath and recorded switches), so their hashes differ from
+the measured ones. The measured prefix also has conda's Giac 2.0.0.19
+package from an abandoned attempt; it is not used by any arm. The
+micromamba bootstrap is pinned by version and SHA-256; conda packages are
+pinned by version, not by build lock.
 
 ### Not usable
 
@@ -60,7 +69,13 @@ coefficient and exponent with Hex's output, outside timing. Comparator
 bases are scaled to monic form before comparison, and the number scaled is
 retained. In this sweep no basis needed scaling.
 
-- msolve: `-g 2 -l 2 -t T`.
+- msolve: `-g 2 -l 2 -t T`, with msolve's default signature policy. At this
+  commit that default (`--signature-f4 -1`) starts with signature-based F4
+  over prime fields below 2³¹ and hands over to F4 where it does not pay off;
+  every msolve process in both sweeps logs `signature-based F4 -1`. The
+  milestone is judged against this default. The sweep wrapper also runs
+  plain F4 (`--signature-f4 0`) as the separate `msolve-f4` campaign; see
+  [msolve variants](#msolve-variants).
 - Groebner.jl: the low-level `groebner(ring, monoms, coeffs)` with
   `DegRevLex`, `reduced=true`, `linalg=:deterministic`, `tasks=T`, Julia
   `-t T` and seed 42.
@@ -76,6 +91,11 @@ Hex is `origin/main` `2c9954dcc` (library sources unchanged by this
 branch). The driver is frozen by `groebner_freeze.py` with source
 fingerprint `cc563fc58405` and compute SHA-256 `f4c96289…7e78e`. It uses
 Lean v4.35.0-rc3, the host GCC 11.5 for native C, and degree scheduling.
+Hex's native C is compiled with the lakefile's `-O3` and no `-march`, and
+its experimental AVX-512 dispatch (`hexGroebnerAVX512`) is off, whereas
+msolve and Giac are tuned for the host (`-march=znver4`, AVX-512). The
+freeze now retains Lake's effective native compile commands
+(`native_compile_commands`); this freeze predates that field.
 On this host, the HexLLL FFI object needs `-D_GNU_SOURCE` for
 `RTLD_DEFAULT`. The install script provides a `cc` shim for this, and the
 shim is retained as a freeze compiler input.
@@ -93,7 +113,10 @@ a second boundary. It runs one warm-up call on cyclic-min(n,4), embedded in
 the same field and number of variables. It then times one `groebner` call
 on the real input, with parsing excluded. That time is compared with Hex's
 internal `candidateNanos` (canonicalization, F4 and final interreduction).
-Both boundaries are reported. Neither boundary alone is the whole story.
+Both boundaries are reported. Neither boundary alone is the whole story:
+the process boundary also charges Julia for the small warm-up basis, and
+the in-process boundary compares Hex's first (cold) call with Julia's
+second (warm) one, which favours Groebner.jl.
 
 ## Smoke sweep (30 inputs, one thread)
 
@@ -105,7 +128,7 @@ distinct leased CPUs, and host load averages were 27–57.
 | Comparator | Bases equal | Solved Hex/comparator | Family-balanced Hex/comparator | cyclic | kat | eco | noon | reimer | minrank | sparse | dense-quad | triangular | pos-dim |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | msolve | 60/60 | 30/30 | 1.922 | 5.317 | 1.857 | 5.773 | 1.405 | 1.817 | 1.069 | 2.916 | 1.389 | 1.062 | 1.027 |
-| Giac | 60/60 | 30/30 | 0.514 | 1.166 | 0.440 | 0.973 | 0.418 | 0.447 | 0.323 | 0.823 | 0.439 | 0.351 | 0.335 |
+| Giac (libgiac 2.0.0.19, see below) | 60/60 | 30/30 | 0.514 | 1.166 | 0.440 | 0.973 | 0.418 | 0.447 | 0.323 | 0.823 | 0.439 | 0.351 | 0.335 |
 | Singular | 56/60 | 30/28 | 0.604 | 0.531 | 0.558 | 0.248 | 0.945 | 0.360 | 0.764 | 0.674 | 0.788 | 0.807 | 0.791 |
 | Groebner.jl process | 60/60 | 30/30 | 0.039 | 0.274 | 0.010 | 0.175 | 0.026 | 0.058 | 0.017 | 0.105 | 0.026 | 0.017 | 0.017 |
 | Groebner.jl in-process | | | 1.029 | 3.085 | 1.093 | 1.201 | 1.595 | 0.835 | 0.797 | 0.296 | 2.224 | 0.940 | 0.502 |
@@ -129,11 +152,18 @@ fixed-suite acceptance statistic.
 
 Raw records are in
 [`raw/f4-comparators-smoke-cc563fc58405.tar.xz`](raw/f4-comparators-smoke-cc563fc58405.tar.xz)
-(SHA-256 `3aef89d790f9f9862dec87c1af6dadd143bf995973b5dc7d9eb3341dabb6455d`).
+(SHA-256 `c8c8d917f36ce16579620a4ce512d6a4126e1bed48207a8fe1f740dc74a92e8e`).
 They include metadata, every sample, analyses, inputs, RSS and stderr, the
 Hex freeze manifest and the msolve build log. To keep the capsule small,
 output files over 64 KiB are replaced by their SHA-256 in
-`omitted-outputs.sha256`.
+`omitted-outputs.sha256`. Every capsule is packed by
+`scripts/bench/groebner_comparator_capsule.py`, which replaces the host
+name, home directory, checkout root and login name with `<host>`, `~`,
+`<repo>` and `<user>` and writes owner-free, zero-mtime tar entries; no
+other content changes. In these two capsules the per-sample
+`samples.jsonl` journal is written before each pair's equality is known,
+so its `complete_basis_equal` is always false; `metadata.json` holds the
+final values.
 
 ## Fixed primary suite (90 systems, one thread)
 
@@ -157,7 +187,7 @@ completed and agree.
 | Comparator | Solved Hex/comparator (of 90) | Bases equal | Mismatches | Timeouts Hex/comparator | Family-balanced | cyclic | kat | eco | noon | reimer | minrank | sparse | dense-quad | triangular | pos-dim |
 |---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | msolve | 77/82 | 154/180 | 0 | 26/12 | 2.875 | 7.599 | 1.467 | 14.065 | 2.534 | 2.268 | 2.221 | 3.244 | 4.676 | 1.217 | 1.044 |
-| Giac | 77/79 | 154/180 | 0 | 26/22 | 0.535 | 1.084 | 0.338 | 1.330 | 0.460 | 0.515 | 0.398 | 0.844 | 0.624 | 0.297 | 0.264 |
+| Giac (libgiac 2.0.0.19, see below) | 77/79 | 154/180 | 0 | 26/22 | 0.535 | 1.084 | 0.338 | 1.330 | 0.460 | 0.515 | 0.398 | 0.844 | 0.624 | 0.297 | 0.264 |
 | Singular | 77/70 | 140/180 | 0 | 26/40 | 0.505 | 0.519 | 0.624 | 0.459 | 0.810 | 0.236 | 0.485 | 0.301 | 0.379 | 0.894 | 0.773 |
 | Groebner.jl process | 77/77 | 154/180 | 0 | 26/26 | 0.054 | 0.423 | 0.007 | 0.535 | 0.053 | 0.143 | 0.051 | 0.111 | 0.073 | 0.007 | 0.006 |
 | Groebner.jl in-process | | | | | 0.997 | 2.651 | 0.805 | 1.723 | 1.550 | 0.611 | 1.219 | 0.344 | 1.209 | 1.250 | 0.440 |
@@ -178,6 +208,12 @@ over F₃₂₀₀₃ (48) and 3.044 over F₂₁₄₇₄₈₃₆₄₇ (48). 
   - On kat14 over the two large fields, msolve finished its computation
     in 90–134 s. It was then stopped by the matched 256 MiB output-file
     limit (`SIGXFSZ`) while printing a basis of more than 22 million terms.
+    These four processes are retained as `failed` with GNU time's return
+    code 153 (128 + `SIGXFSZ`); the harness now records such processes as
+    `output_limit`, with the cap in `output_bytes_per_file`. They stay
+    unsolved: the limit is part of the matched protocol (Hex's own output
+    is held to it too), and a complete basis was not produced. Hex timed
+    out on both, so raising the cap would not add a jointly solved pair.
   - It timed out on kat15 over the two large fields, eco15 over the two
     large fields, and cyclic10 over the two large fields.
 - Giac solves 79: cyclic9 over the two large fields beyond Hex.
@@ -221,20 +257,95 @@ has been run.
 
 Raw records are in
 [`raw/f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz)
-(SHA-256 `1fca67c1edfbb6a2d5e1c22ff00b4daefc49126bac75ae02bf4793bcbfceba9b`). The capsule holds every sample, metadata and
+(SHA-256 `02d464bbba6bd35fbb15635aac11b42d6b21650be6f3a16dec3c66940e0b0d33`). The capsule holds every sample, metadata and
 analysis record for each of the 40 campaigns, plus the inputs, logs, the
 launcher and the interrupted attempt. As in the smoke capsule, output
 files over 64 KiB are replaced by their SHA-256.
+
+## Giac engine
+
+The Giac rows of the smoke and primary sweeps above did not measure the
+2.1.0 source build. Its `icas` front end had the conda environment's
+`lib` directory first in its `RPATH`. That directory held conda-forge's
+Giac 2.0.0.19 package, left from an abandoned attempt to install
+2.1.0.1. So the dynamic loader resolved `libgiac.so.0`, which contains the
+Gröbner engine, to the conda 2.0.0.19 build with generic flags. The
+retained provenance shows this in `shared_libraries`. Its `libgiac_sha256`
+and recorded compile commands describe the unused 2.1.0 library. The
+front end still printed `2.1.0`, and 2.0 prints coefficients in symmetric
+residues, which the parser accepts. Every basis still agreed with Hex's.
+
+The install script now puts the build's own `lib` first and checks the
+resolved library. The harness refuses Giac provenance whose loaded
+`libgiac` is not the build's. The measured install's front end was
+re-pointed to its own library. The smoke inputs were then rerun against
+the 2.1.0 engine, with the same Hex executable (freeze `2e8761edb06c`,
+compute SHA-256 `f4c96289…7e78e`):
+
+| Comparator | Bases equal | Solved Hex/Giac | Family-balanced | cyclic | kat | eco | noon | reimer | minrank | sparse | dense-quad | triangular | pos-dim |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Giac 2.1.0 (own build) | 60/60 | 30/30 | 0.654 | 1.278 | 0.606 | 0.974 | 0.592 | 0.529 | 0.461 | 0.996 | 0.580 | 0.495 | 0.464 |
+
+By field the ratios are 0.544 over F₂, 0.681 over F₃₂₀₀₃ and 0.756 over
+F₂₁₄₇₄₈₃₆₄₇. Peak Giac RSS was 0.6 GB. The 2.1.0 engine is faster than
+the 2.0.0.19 package on these inputs, but Hex's whole-process time is
+still below Giac's on every family except cyclic. **The primary-suite Giac
+row has not been rerun with the 2.1.0 engine.** Until it is, the primary
+Giac comparison is against Giac 2.0.0.19 (conda-forge build).
+
+Raw records:
+[`raw/f4-comparators-giac-smoke-2e8761edb06c.tar.xz`](raw/f4-comparators-giac-smoke-2e8761edb06c.tar.xz)
+(SHA-256 `ca280711a43c6945d6d116211507a8413af029181270b42a3c5c5ef6d5f78c64`).
+
+## msolve variants
+
+The milestone is judged against msolve's default, which is the msolve row
+above. Plain F4 (`--signature-f4 0`, campaign `msolve-f4`) was measured
+afterwards with the same msolve build and a byte-identical Hex `compute`
+executable (SHA-256 `f4c96289…7e78e`), frozen from the harness changes
+in this PR (source fingerprint `6690937e062b`). Both msolve variants were
+run on the smoke inputs as adjacent campaigns. The primary suite was then
+run for plain F4 only, as ten concurrent family campaigns. The two primary
+rows ran at different times under different host load. They are separate
+observations, not an AB comparison of the two msolve modes.
+
+| msolve variant | Inputs | Solved Hex/msolve | Bases equal | Family-balanced | cyclic | kat | eco | noon | reimer | minrank | sparse | dense-quad | triangular | pos-dim |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| default (`-1`) | smoke 30 | 30/30 | 60/60 | 2.024 | 5.543 | 2.030 | 5.730 | 1.544 | 1.917 | 1.078 | 2.841 | 1.426 | 1.212 | 1.141 |
+| plain F4 (`0`) | smoke 30 | 30/30 | 60/60 | 2.027 | 6.206 | 1.775 | 5.666 | 1.474 | 1.950 | 1.194 | 2.881 | 1.407 | 1.199 | 1.124 |
+| default (`-1`) | primary 90 | 77/82 | 154/180 | 2.875 | 7.599 | 1.467 | 14.065 | 2.534 | 2.268 | 2.221 | 3.244 | 4.676 | 1.217 | 1.044 |
+| plain F4 (`0`) | primary 90 | 77/82 | 154/180 | 2.792 | 7.744 | 1.485 | 13.608 | 1.990 | 2.270 | 2.237 | 3.285 | 3.421 | 1.366 | 1.187 |
+
+Plain F4 solves the same 82 systems as the default. Its unsolved set is
+identical: cyclic10, eco15, kat14 and kat15 over the two large fields.
+On kat14 over F₃₂₀₀₃ both of its blocks stopped at the 256 MiB output cap
+(`output_limit`), and kat14 over F₂₁₄₇₄₈₃₆₄₇ timed out. By field, Hex/plain
+F4 is 2.081 over F₂, 2.748 over F₃₂₀₀₃ and 2.792 over F₂₁₄₇₄₈₃₆₄₇. Peak
+RSS was 4.6 GB. Hex is slower than msolve on every family in both modes.
+
+Raw records:
+[`raw/f4-comparators-msolve-variants-smoke-6690937e062b.tar.xz`](raw/f4-comparators-msolve-variants-smoke-6690937e062b.tar.xz)
+(SHA-256 `71f4f5332638b6a3b2489dee58c7185ed8305c5059b1902307880ca39a98733a`)
+and
+[`raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz`](raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz)
+(SHA-256 `f9b36773ef7124ed2316fa305d6d587e1bd23cdf8f98efb650ead683dfd6054f`).
 
 ## Running a matched sweep
 
 ```bash
 scripts/bench/groebner_comparators_install.sh ~/opt/hex-comparators
-PATH=~/opt/hex-comparators/ccwrap:$PATH python3 scripts/bench/groebner_freeze.py /tmp/hex-freeze
-# Full fixed primary suite, every comparator, one thread:
+PATH=~/opt/hex-comparators/ccwrap:$PATH python3 scripts/bench/groebner_freeze.py /tmp/hex-freeze \
+  --compiler-input ~/opt/hex-comparators/ccwrap/cc
+# Full fixed primary suite, every comparator and both msolve variants, one thread:
 scripts/bench/groebner_comparator_sweep.sh /tmp/hex-freeze \
-  /path/to/f4-fixed-corpus-v2/suite.json /tmp/sweep msolve groebnerjl giac singular
+  /path/to/f4-fixed-corpus-v2/suite.json /tmp/sweep msolve msolve-f4 groebnerjl giac singular
+# Committable capsule without host names or home paths:
+python3 scripts/bench/groebner_comparator_capsule.py /tmp/sweep reports/bench-results/raw/NAME.tar.xz
 ```
+
+The sweep exits nonzero if any campaign has a failed or timed-out process
+or a basis mismatch, so a sweep over the hard primary systems normally
+exits nonzero.
 
 The wrapper takes these environment settings:
 
