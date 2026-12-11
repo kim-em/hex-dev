@@ -35,7 +35,8 @@ levels. Output is a `QF n`.
   the matrix polynomials are filed by main variable. For `k = N - 1, …, 1`
   the factors with main variable `x_k` are projected by
   `Coverings.project k` (Collins' operator over all reducta, then
-  factoring) and the factors of the result are filed at their levels. The
+  factoring), or by McCallum's operator when requested (see Projection
+  variants), and the factors of the result are filed at their levels. The
   augmented projection (Hong 1990) also closes the factor sets of the free
   levels under the factors of successive derivatives before they are
   projected.
@@ -79,7 +80,7 @@ levels. Output is a `QF n`.
   `ℝᴺ` for a family, with its samples and per-level cell counts.
 
 All of this is untrusted producer code. `Budget.cells` bounds the number of
-cells; exhaustion is an error, never an answer.
+cells of each lifting run; exhaustion is an error, never an answer.
 
 ## Certificates for quantifier elimination
 
@@ -162,9 +163,23 @@ monorepo-wide Mathlib bump, scheduled separately from this library.
 
 ## Projection variants
 
-McCallum's and Lazard's operators come after Collins works, as separately
-certified variants (see the governing text): McCallum needs order-invariance
-evidence and well-orientedness checks; Lazard needs Lazard valuations at the
+McCallum's operator (`Operator.mcCallum`, McCallum 1998) is available to the
+producer as `Options.operator`: the coefficients in the main variable,
+the discriminant of each factor and the resultants of distinct factors,
+factored. Its decomposition is order-invariant only for a squarefree basis
+that is well-oriented. The bounded factorizer may return coarse factors, so
+`Projection.build` refuses a level with a zero discriminant or resultant; the
+lifting refuses a stack in which any factor is nullified over the prefix
+(stricter than well-orientedness, which only excludes nullification over
+cells of positive dimension; since the coefficients are projection factors,
+nullification at a sample is nullification over its cell). On either refusal
+`qeCore` reruns the attempt with Collins' operator. `Result.operator` records which
+operator produced the answer. Collins remains the default, and certificates
+remain Collins-only.
+
+Certifying McCallum answers is a separate variant (see the governing text):
+the certificate must carry order-invariance evidence and the
+well-orientedness checks. Lazard's operator needs Lazard valuations at the
 samples and the reversed coordinate order. Their Tau Ceti theorems are on
 `main` only and need the same repin.
 
@@ -173,7 +188,8 @@ samples and the reversed coordinate order. Their Tau Ceti theorems are on
 `conformance/HexCAD/Conformance.lean` checks projection sizes, hand-counted
 cell counts of full decompositions, solution-formula construction and
 refusal, and every committed elimination against its hand-derived answer at
-rational points. `hexcad_emit_fixtures` emits the corpus answers;
+rational points. `hexcad_emit_fixtures` emits the corpus answers under
+Collins' operator and with McCallum's requested;
 `scripts/oracle/cad_z3.py` proves each answer equivalent to a committed
 reference answer with pinned Z3 (quantifier-free `nlsat`) and also asks Z3's
 quantified procedures for a counterexample to `φ ↔ ψ`, counting their

@@ -5,12 +5,16 @@ Pin: z3-solver 4.15.4.0 and numeric runtime version (4, 15, 4, 0).
 
 Each record carries a prenex formula (free arity, quantifier prefix, matrix
 over `x0, x1, ...` with binders after the free coordinates in prefix order)
-and Lean's quantifier-free answer `psi`. Every committed case has a
+and Lean's quantifier-free answer `psi`, once with Collins' operator and once
+with McCallum's requested (`requested`; `operator` is the operator that
+produced the answer after any fallback). Every committed case has a
 reference answer in `reference` below, derived by hand or taken from the
 literature for that case, never from Lean's output. The contract, uniform
 over all records:
 
-1. Lean returned an answer (a failure status is a failure).
+1. Lean returned an answer (a failure status is a failure), from Collins'
+   operator unless McCallum's was requested; each required case appears
+   under both requests.
 2. Z3 proves `psi` equivalent to the reference answer: `psi xor ref` is
    unsatisfiable in quantifier-free nonlinear real arithmetic (nlsat).
 3. Z3 is also asked whether `exists free. phi xor psi` is satisfiable, with
@@ -166,20 +170,25 @@ def main():
         for line in stream:
             record = json.loads(line)
             case = record.get("case")
+            key = (case, record.get("requested", "collins"))
             try:
-                require(isinstance(case, str) and case not in seen, "duplicate or missing case")
-                seen.add(case)
+                require(isinstance(case, str) and key not in seen, "duplicate or missing case")
+                require(key[1] in ("collins", "mccallum") and
+                        record.get("operator") in ("collins", "mccallum") and
+                        (key[1] == "mccallum" or record["operator"] == "collins"),
+                        "malformed operator")
+                seen.add(key)
                 result = check_record(z3, record)
                 counts[result] = counts.get(result, 0) + 1
             except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
                 failures += 1
                 write_failure(args.failure_dir, library="HexCAD", profile=args.profile,
-                              seed=args.seed, case_id=str(case), kind="qe",
+                              seed=args.seed, case_id=f"{case}/{key[1]}", kind="qe",
                               input_record=record, lean_output=record.get("answer"),
                               oracle_output=None, oracle_name="Z3 nlsat",
                               oracle_version=VERSION, diff=str(exc))
                 print(f"FAIL {case}: {exc}", file=sys.stderr)
-        missing = REQUIRED - seen
+        missing = {(c, op) for c in REQUIRED for op in ("collins", "mccallum")} - seen
         if missing:
             failures += 1
             print(f"FAIL missing cases: {sorted(missing)}", file=sys.stderr)
@@ -187,7 +196,7 @@ def main():
         if source:
             stream.close()
     summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items()))
-    print(f"HexCAD: {len(seen)} cases, {failures} failures ({VERSION}; quantified check {summary})")
+    print(f"HexCAD: {len(seen)} records, {failures} failures ({VERSION}; quantified check {summary})")
     return int(failures != 0)
 
 

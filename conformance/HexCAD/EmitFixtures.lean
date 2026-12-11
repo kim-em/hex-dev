@@ -14,10 +14,10 @@ Quantifier-elimination fixtures.
 Each record carries the prenex input (its free arity, quantifier prefix and
 normalized matrix over coordinates `x0, x1, …`, binders after the free
 coordinates in prefix order) and the quantifier-free formula `qe` returns,
-or the failure reason. `scripts/oracle/cad_z3.py` checks every answer with
-pinned Z3: a sentence's answer must be its truth value, and an elimination
-must satisfy `∀ free. φ ↔ ψ`, both decided by Z3's own quantifier
-procedures.
+or the failure reason, once with Collins' operator and once with McCallum's
+requested (`requested`, with `operator` the operator that produced the
+answer after any fallback). `scripts/oracle/cad_z3.py` checks every answer
+against a hand-derived reference answer with pinned Z3.
 -/
 
 namespace Hex.CAD.Emit
@@ -42,19 +42,24 @@ private def body : Kernel.Body → Json
 private def quant : Quantifier → String
   | .existsReal => "exists" | .forallReal => "forall"
 
-private def emitCase (case : Corpus.Case) : IO Unit := do
+private def operator : Operator → String
+  | .collins => "collins" | .mcCallum => "mccallum"
+
+private def emitCase (op : Operator) (case : Corpus.Case) : IO Unit := do
   let v := case.formula.toView
-  let (status, answer, cells) := match qe case.formula with
-    | .ok r => ("ok", body r.formula.kernelBody, r.stats.total)
-    | .error e => (e, Json.null, 0)
+  let (status, answer, cells, used) := match qe case.formula { operator := op } with
+    | .ok r => ("ok", body r.formula.kernelBody, r.stats.total, operator r.operator)
+    | .error e => (e, Json.null, 0, "")
   IO.println (obj [("schema", toJson "hex-cad"), ("version", toJson (1 : Nat)),
     ("library", toJson "HexCAD"), ("profile", toJson "ci"), ("case", toJson case.name),
-    ("kind", toJson "qe"), ("free", toJson case.free),
-    ("prefix", toJson (v.prefix.map quant)),
+    ("kind", toJson "qe"), ("requested", toJson (operator op)), ("operator", toJson used),
+    ("free", toJson case.free), ("prefix", toJson (v.prefix.map quant)),
     ("matrix", body v.matrix.kernelBody), ("status", toJson status),
     ("answer", answer), ("cells", toJson cells)]).compress
 
-def run : IO Unit := Corpus.all.forM emitCase
+def run : IO Unit := do
+  Corpus.all.forM (emitCase .collins)
+  Corpus.all.forM (emitCase .mcCallum)
 
 end Hex.CAD.Emit
 

@@ -19,7 +19,10 @@ binders are the coordinates `n, n + 1, …` in prefix order. It projects the
 matrix polynomials with Collins' operator, lifts a (partial) decomposition,
 folds the quantifiers, and describes the true free cells by sign conditions
 on the projection factors of the free levels. If the plain projection is not
-projection-definable it retries with the augmented projection.
+projection-definable it retries with the augmented projection. Under
+McCallum's operator, an attempt whose projection levels are not squarefree
+bases or that meets a nullified factor is rerun with Collins'; each attempt
+has the full cell budget. `decompose` uses Collins' operator.
 
 `decompose ps` builds the full sign-invariant decomposition of `ℝᴺ` for a
 family, for exploration of semialgebraic sets.
@@ -38,6 +41,9 @@ structure Options where
   /-- Retry with the augmented projection when the plain projection is not
   projection-definable. -/
   augment : Bool := true
+  /-- Projection operator. Under McCallum's operator a nullified factor
+  makes the run fall back to Collins'. -/
+  operator : Operator := .collins
   deriving Inhabited
 
 /-- A quantifier-free equivalent with the data of the run that produced it. -/
@@ -49,6 +55,8 @@ structure Result (n : Nat) where
   freeCells : Nat
   /-- Whether the augmented projection was needed. -/
   augmented : Bool
+  /-- The operator of the projection that produced the answer. -/
+  operator : Operator
 
 /-- Read a polynomial of level at most `n` in the first `n` coordinates. -/
 def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
@@ -68,9 +76,9 @@ coordinates are free and whose remaining coordinates are bound by `qs`. -/
 def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
     (opts : Options := {}) : Except String (Result n) := do
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
-  let attempt (augment : Nat) : Except String (Option (Result n)) := do
-    let some proj := Projection.build matrix.polys augment
-      | throw "projection failed: inexact division"
+  let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Result n)) := do
+    let some proj := Projection.build matrix.polys augment op
+      | throw (if op = .mcCallum then mcCallumRefused else "projection failed: inexact division")
     let P : Problem N :=
       { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
         prepared := Thunk.mk fun _ => prepare matrix
@@ -87,7 +95,12 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
         throw "internal error: solution formula disagrees at a free sample"
       return some
         { formula := ψ, projection := proj.sizes, stats := st
-          freeCells := cells.size, augmented := decide (augment > 0) }
+          freeCells := cells.size, augmented := decide (augment > 0)
+          operator := proj.operator }
+  let attempt (augment : Nat) : Except String (Option (Result n)) := do
+    match attemptWith augment opts.operator with
+    | .error e => if e == mcCallumRefused then attemptWith augment .collins else .error e
+    | r => r
   match ← attempt 0 with
   | some r => return r
   | none =>

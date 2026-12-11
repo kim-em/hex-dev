@@ -221,7 +221,8 @@ inductive Mode where
 
 /-- Resource bounds. Exhaustion is reported, never a wrong answer. -/
 structure Budget where
-  /-- Maximum number of cells constructed. -/
+  /-- Maximum number of cells constructed by one lifting run. `qe` makes at
+  most four runs (McCallum fallback, augmentation). -/
   cells : Nat := 200000
   deriving Inhabited, Repr
 
@@ -268,6 +269,12 @@ def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : 
 
 abbrev LiftM := ExceptT String (StateM Stats)
 
+/-- The error raised when McCallum's operator does not apply: a projection
+level is not a squarefree basis or a projection factor is nullified. -/
+def mcCallumRefused : String :=
+  "McCallum's operator does not apply: not a squarefree basis, or a factor is nullified"
+
+
 def countCell (k : Nat) : LiftM Unit := do
   let st ← get
   let cells := if st.cells.size ≤ k then st.cells ++ Array.replicate (k + 1 - st.cells.size) 0
@@ -284,6 +291,8 @@ def liftStack (P : Problem N) :
     let k := s.size
     let ps := (P.projection.level k).toArray
     let st := stackOf s ps
+    if P.projection.operator = .mcCallum && st.zeros.any (·.isNone) then
+      throw mcCallumRefused
     let bound := k ≥ P.free
     let q := P.quantifiers.getD (k - P.free) .existsReal
     let mut out : Array Tree := #[]

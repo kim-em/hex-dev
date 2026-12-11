@@ -13,7 +13,7 @@ Oracle: none (core); pinned Z3 4.15.4.0 through `scripts/oracle/cad_z3.py`
 answer in quantifier-free real arithmetic.
 Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
 Covered operations:
-- Projection: `Projection.build`, plain and augmented.
+- Projection: `Projection.build`, plain and augmented, Collins and McCallum.
 - Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
 - Solution formulas: `solution`, `Term.admits`.
 - Entry points: `qe`, `truthValue`, in partial and full mode.
@@ -25,7 +25,8 @@ Covered properties:
 - Sector samples lie strictly between consecutive roots.
 - Each committed elimination agrees with its hand-derived answer at rational
   points on both sides of and at every boundary.
-- Partial and full mode return equivalent answers.
+- Partial and full mode return equivalent answers, and so do Collins' and
+  McCallum's operators, with fallback to Collins on a nullified factor.
 - A solution formula is refused when a true and a false cell share a
   signature, and otherwise holds exactly at the true cells.
 Covered edge cases:
@@ -42,10 +43,12 @@ private def truth (r : Except String Bool) : Option Bool :=
 private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
   match r with | .ok r => some r.formula | .error _ => none
 
-/-- Agreement of a one-variable answer with a reference predicate at points. -/
-private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List Rat) : Bool :=
-  match qe c.formula with
-  | .ok r => pts.all fun q => (h ▸ r.formula : QF 1).evalRat (fun _ => q) == ref q
+/-- Agreement of a one-variable answer with a reference predicate at points,
+produced by the projection operator `op`. -/
+private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List Rat)
+    (opts : Options := {}) (op : Operator := opts.operator) : Bool :=
+  match qe c.formula opts with
+  | .ok r => r.operator == op && pts.all fun q => (h ▸ r.formula : QF 1).evalRat (fun _ => q) == ref q
   | .error _ => false
 
 /-! # Projection -/
@@ -61,6 +64,23 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
 #guard (Projection.build ([X 0 * X 0 * X 0 - K 3 * X 0 + K 1] : List (RealFormula.Poly 1))
   (augment := 1)).map (·.sizes) == some [4]
 #guard (Projection.build ([] : List (RealFormula.Poly 2))).map (·.sizes) == some [0, 0]
+-- McCallum's operator drops Collins' higher subresultant coefficients: for
+-- `y³ + x y² + y + 1` it keeps the discriminant's factors only, and for two
+-- quadratics in `y` it drops the factors of `psc₁` of the pair.
+#guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
+  List (RealFormula.Poly 2))).map (·.sizes) == some [5, 1]
+#guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
+  List (RealFormula.Poly 2)) (op := .mcCallum)).map (·.sizes) == some [2, 1]
+#guard (Projection.build ([X 1 * X 1 + X 0 * X 1 + K 1, X 1 * X 1 + X 1 + X 0] :
+  List (RealFormula.Poly 2))).map (·.sizes) == some [7, 2]
+#guard (Projection.build ([X 1 * X 1 + X 0 * X 1 + K 1, X 1 * X 1 + X 1 + X 0] :
+  List (RealFormula.Poly 2)) (op := .mcCallum)).map (·.sizes) == some [5, 2]
+-- McCallum's operator needs a squarefree basis. Coarse factors from the
+-- bounded factorizer sharing a factor, or with a repeated one, are refused.
+#guard (Projection.mcCallumRaw 1 ([(X 1 - K 1) * (X 1 - X 0), (X 1 - K 1) * (X 1 + X 0)] :
+  List (RealFormula.Poly 2))).isNone
+#guard (Projection.mcCallumRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
+#guard (Projection.mcCallumRaw 1 ([X 1 - X 0, X 1 + X 0] : List (RealFormula.Poly 2))).isSome
 
 /-! # Stacks and full decompositions -/
 
@@ -150,6 +170,12 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 #guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2]
 #guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2]
 #guard agrees1 davenportHeintz rfl (fun d => d == 1 || d == -1) [-2, -1, 0, 1/2, 1, 3]
+-- McCallum's operator gives the same answers. `x y - a` is nullified over
+-- `a = x = 0`, so that run falls back to Collins.
+#guard agrees1 kahanCentre rfl (fun c => -3/4 ≤ c && c ≤ 3/4) [-1, -3/4, -1/2, 0, 3/4, 4/5]
+  { operator := .mcCallum }
+#guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2] { operator := .mcCallum }
+#guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2] { operator := .mcCallum } .collins
 -- `x⁴ + x² - 1` has no rational root: the answer is false at every rational.
 #guard agrees1 circleParabola rfl (fun _ => false) [-1, 0, 1/2, 1, 2]
 -- `∃ x. a x² + b x + c = 0` at integer points of a small box.
