@@ -1,0 +1,30 @@
+env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=3c2306e-dirty, 2026-12-11T22:36:25Z, host=dev-desktop
+Hex.MvFactorBench.runDense4r2e3    [fixed] repeats=5
+  repeat 0  657.664 ms
+  repeat 1  655.276 ms
+  repeat 2  662.142 ms
+  repeat 3  654.276 ms
+  repeat 4  654.447 ms
+  median: 655.276 ms    min: 654.276 ms    max: 662.142 ms
+  hash: all repeats agree
+  observed hash: 0x9a93d8d5c293f3ff
+  expected hash: matches
+  peak RSS: 70_924 kB..71_784 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runFlintDense4r2e3    [fixed] repeats=5
+  repeat 0  7.257 ms  (×2^5, total 232.221 ms)
+  repeat 1  7.241 ms  (×2^5, total 231.721 ms)
+  repeat 2  7.249 ms  (×2^5, total 231.975 ms)
+  repeat 3  7.304 ms  (×2^5, total 233.734 ms)
+  repeat 4  7.265 ms  (×2^5, total 232.496 ms)
+  median: 7.257 ms    min: 7.241 ms    max: 7.304 ms
+  hash: all repeats agree
+  observed hash: 0x9a93d8d5c293f3ff
+  expected hash: matches
+  peak RSS: 73_004 kB..73_664 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runDense4r2e3, the first CLI argument):
+  Hex.MvFactorBench.runDense4r2e3: 1.000× (655.276 ms)
+  Hex.MvFactorBench.runFlintDense4r2e3: 0.011× (7.257 ms)
+agreement: all functions agree on output
+exported to /tmp/eezprof/out/compare-dense4r2e3.json
