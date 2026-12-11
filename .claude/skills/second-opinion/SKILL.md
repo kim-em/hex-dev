@@ -22,7 +22,7 @@ cat src/main.ts | .claude/skills/second-opinion/codex-opinion "What could be imp
 ```
 
 The wrapper script automatically:
-- Runs Codex with full tool access (`--full-auto`)
+- Runs Codex with tool access in the workspace-write sandbox (`--sandbox workspace-write`)
 - Points Codex to the current Claude Code conversation log for full context
 - Runs from the current working directory so Codex can explore the codebase
 
