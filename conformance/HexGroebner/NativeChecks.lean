@@ -24,6 +24,7 @@ import HexGroebner.ProductBatchConformance
 import HexGroebner.ProductConformance
 import HexGroebner.ReducerCacheConformance
 import HexGroebner.F4Conformance
+import HexGroebner.CombinationConformance
 
 namespace Hex.Groebner.NativeChecks
 
@@ -105,6 +106,8 @@ def run : IO Unit := do
     throw (IO.userError "compiled monomial-product batch mismatch")
   if !ProductConformance.runtimeChecks seed then
     throw (IO.userError "compiled current-arena product conformance mismatch")
+  if !CombinationConformance.runtimeChecks seed then
+    throw (IO.userError "compiled quotient-identity accumulator mismatch")
   if !ByteConformance.runtimeChecks then
     throw (IO.userError "compiled bounded-byte conformance mismatch")
   if !PackedWordConformance.runtimeChecks then

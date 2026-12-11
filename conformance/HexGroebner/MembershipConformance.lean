@@ -15,7 +15,7 @@ open Hex.Groebner
 private def context : Context := ⟨⟨2, Hex.Nat.isPrimeTrial_isPrime (by decide +kernel), by decide⟩, 1, .grevlex⟩
 private def generators : Array Certificate.Polynomial := #[[([2],1),([1],1)]]
 private def target : Certificate.Polynomial := [([2],1)]
-private def basis : Certificate.Basis := ⟨⟨[.generator 0],#[0]⟩,⟨[.generator 0],#[0]⟩,#[#[#[[]]]]⟩
+private def basis : Certificate.Basis := ⟨⟨[.generator 0],#[0]⟩,⟨[.generator 0],#[0]⟩,[]⟩
 private def receipt : CheckedBasis := .ofCertificate context generators generators basis (by decide +kernel)
 
 #guard match Certificate.BasisVerification.verifyWith context {} generators generators basis with
@@ -107,12 +107,21 @@ namespace Hex.Groebner.MembershipTest
 
 #guard match memberWith receipt { nodes := 0 } target with
   | .exhausted .nodes state =>
-    match resumeMemberWith { nodes := 2, pairs := 1 } state with
-    | .nonmember _ usage => usage.nodes == 2 && usage.pairs == 1
+    match resumeMemberWith { nodes := 2, pairs := 0 } state with
+    | .nonmember _ usage => usage.nodes == 2 && usage.pairs == 0
     | _ => false
   | _ => false
+-- The nonmembership witness charges its actual pair entries, not `|G|²`.
 #guard match memberWith receipt { pairs := 0 } target with
+  | .nonmember _ usage => usage.pairs == 0
+  | _ => false
+private def repeated : CheckedBasis := .ofCertificate context generators generators
+  { basis with pairs := [.reduce 0 0 [], .reduce 0 0 []] } (by decide +kernel)
+#guard match memberWith repeated { pairs := 1 } target with
   | .exhausted .pairs _ => true
+  | _ => false
+#guard match memberWith repeated { pairs := 2 } target with
+  | .nonmember _ usage => usage.pairs == 2
   | _ => false
 
 end Hex.Groebner.MembershipTest

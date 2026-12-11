@@ -78,6 +78,7 @@ ORACLES=(
   "HexSignDet|hexsigndet_emit_infinitesimal|scripts/oracle/sign_det_z3.py|conformance-fixtures/HexSignDet/infinitesimal.jsonl"
   "HexSignDet|hexsigndet_emit_nested_fields|scripts/oracle/sign_det_nested_z3.py|conformance-fixtures/HexSignDet/nested-fields.jsonl"
   "HexOrderedFn|hexorderedfn_emit_fixtures|scripts/oracle/ordered_fn_z3.py|conformance-fixtures/HexOrderedFn/infinitesimal.jsonl"
+  "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_z3.py|conformance-fixtures/HexCoverings/search.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
   "HexKronecker|hexkronecker_emit_fixtures|scripts/oracle/kronecker_sympy.py|conformance-fixtures/HexKronecker/identities.jsonl"
@@ -626,7 +627,9 @@ if library_selected HexRealClosure || library_selected HexSignDet; then
 fi
 
 # Exercise the independent Lean/native binding in process against the same
-# committed corpus. The executable is built by the shared build phase above;
+# committed corpus: canonical forms on every record, and on every
+# graphisoautos record the generators, orbits and group order hex-graph-iso
+# emits. The executable is built by the shared build phase above;
 # this adds only the FFI calls (about 0.1 s locally), not another elaboration.
 if library_selected HexGraphIso && ! .lake/packages/NautyFFI/.lake/build/bin/nautyffi_tests; then
   echo "Conformance: in-process nauty-ffi fixture check failed." >&2

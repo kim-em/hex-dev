@@ -50,6 +50,8 @@ structure State where
   derivation : Derivation
   checkpoint : Checkpoint
   scheduling : Scheduling
+  /-- Leading exponents of a supplied candidate, or empty for an unguided run. -/
+  cover : Array (List Nat) := #[]
 
 inductive Outcome where
   | candidate (value : Candidate) (statistics : Statistics)
@@ -104,11 +106,29 @@ private def traceFailure (state : State) : Producer.Error → Outcome
   | .matrix error => fail state (.matrix error)
   | .certificate resource => .certificateExhausted resource state
 
+/-- Whether the leading monomials of the working basis generate the supplied
+candidate leading monomials. Once a candidate has been checked to be a Gröbner
+basis whose ideal contains the input, this means the working basis is already a
+Gröbner basis of the same ideal, so its remaining pairs all reduce to zero. -/
+private def covered (context : Context) (limits : Limits) (cover : Array (List Nat))
+    (checkpoint : Checkpoint) : Work Bool := do
+  lift (Computation.spend limits ((cover.size+1)*(checkpoint.basis.size+1)*(context.variables+1)))
+  lift (Computation.allocate limits (64+checkpoint.basis.size*(64+context.variables*16)))
+  let table := (← lift get).table
+  let heads := checkpoint.basis.filterMap fun g =>
+    if g.value.polynomial.size == 0 then none else
+      some (table.exponentsAt (g.value.polynomial.monomial 0)).toList
+  return cover.all fun e => heads.any fun h => Certificate.divides h e
+
 /-- Traced F4 checkpoints retain all work/allocation, including failed attempts.
 Only successful stages commit new basis roots and derivation nodes. The original
-scheduling remains fixed; `limits.scheduling` cannot change it on resumption. -/
+scheduling remains fixed; `limits.scheduling` cannot change it on resumption.
+The certificate term cap defaults to `limits.packedBytes / 128`: every reserved
+term slot also allocates at least 128 packed bytes, so the default scales with
+the caller's allocation allowance instead of a fixed count. An explicit smaller
+cap is reported as resumable `certificateExhausted .allocatedTerms`. -/
 def resumeWith (limits : Limits) (nodeLimit : Nat) (initial : State)
-    (termLimit : Nat := 1000000) (exponentBits : Nat := 64) : Outcome := Id.run do
+    (termLimit : Nat := limits.packedBytes / 128) (exponentBits : Nat := 64) : Outcome := Id.run do
   let limits := { limits with scheduling := initial.scheduling }
   let mut state := { initial with derivation.termLimit := termLimit,derivation.exponentBits := exponentBits }
   if state.derivation.maxExponentBits > exponentBits then return .certificateExhausted .exponentBits state
@@ -133,6 +153,21 @@ def resumeWith (limits : Limits) (nodeLimit : Nat) (initial : State)
       match result with
       | .ok candidate => return .candidate candidate execution.workspace.statistics
       | .error error => return traceFailure { state with workspace := execution.workspace, derivation.allocatedTerms := execution.derivation.allocatedTerms, derivation.maxExponentBits := execution.derivation.maxExponentBits } error
+    -- A guided run tests the committed checkpoint before each pair round and
+    -- skips the remaining rounds once its basis covers the candidate's leading
+    -- monomials. An interrupted test leaves the committed checkpoint intact; the
+    -- final comparison and independent replay still decide acceptance.
+    let mut workspace := workspace
+    if !state.cover.isEmpty && state.checkpoint.phase == .pairs &&
+        !state.checkpoint.queue.heap.isEmpty then
+      let (result,execution) := (covered state.context limits state.cover state.checkpoint).run
+        ⟨workspace,state.derivation⟩
+      match result with
+      | .ok true =>
+        workspace := execution.workspace
+        state := { state with checkpoint := { state.checkpoint with phase := .interreduce } }
+      | .ok false => workspace := execution.workspace
+      | .error error => return traceFailure { state with workspace := execution.workspace } error
     let (result,execution) := (step state.context limits nodeLimit state.generators state.checkpoint).run
       ⟨workspace,state.derivation⟩
     match result with
@@ -144,8 +179,8 @@ def resumeWith (limits : Limits) (nodeLimit : Nat) (initial : State)
 (default degree). Callers preserve cumulative counters. Later `resumeWith` calls
 retain this choice; pass `scheduling := .sugar` here to start a sugar computation. -/
 def begin (context : Context) (generators : Array RawPolynomial) (statistics : Statistics := {})
-    (scheduling : Scheduling := .degree) : State :=
-  ⟨context,generators,{ table := { arity := context.variables }, statistics := statistics },{},{},scheduling⟩
+    (scheduling : Scheduling := .degree) (cover : Array (List Nat) := #[]) : State :=
+  ⟨context,generators,{ table := { arity := context.variables }, statistics := statistics },{},{},scheduling,cover⟩
 
 def computeWith (context : Context) (limits : Limits) (nodeLimit : Nat)
     (generators : Array RawPolynomial) : Outcome :=

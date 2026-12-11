@@ -1046,6 +1046,24 @@ That asymmetry is the point: the cheap test is conclusive exactly in the
 case that occurs most often. The cost is up to one image gcd per
 variable, not one in total.
 
+The `split` certificate also needs the two coefficient-content folds one
+arity down, and each fold step is itself a gcd certificate. A step that
+route 0 does not settle has its common monomial and scalar factor removed
+and is offered to the same image test at the same prime and fresh points,
+up to eight times. Coefficients of a coprime pair are usually coprime, so
+this keeps the whole certificate a tree of image gcds. Only a step that
+stays inconclusive needs the deterministic PRS certificate, and that is
+the expensive case: at arity two or more the subresultant chain on dense
+coefficients costs more than the rest of the certificate. At the smallest
+primes inconclusive steps are common. The integer route therefore passes
+over its prime supply twice. In the first pass, an inconclusive step at
+arity two or more abandons that prime; arity-one and arity-zero steps
+still fall back to PRS, which is cheap there. Only if no prime succeeds
+does a second pass allow the PRS fallback at every arity. The
+fixed-prime producers use the same two passes at their one prime. The
+assembled certificate is replayed once, by `tryCoprimeCert?`, and again
+by the dispatcher's acceptance gate.
+
 The public `isCoprime` remains the exact wrapper specified above. The
 requirement this route places on the implementation is that `gcd f h` must
 not compute an interpolation when `f` and `h` are coprime. The benchmark

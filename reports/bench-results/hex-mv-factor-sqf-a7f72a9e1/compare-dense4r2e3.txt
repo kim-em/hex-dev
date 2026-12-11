@@ -1,0 +1,30 @@
+env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=a7f72a9-dirty, 2026-12-11T03:15:57Z, host=dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com
+Hex.MvFactorBench.runDense4r2e3    [fixed] repeats=5
+  repeat 0  1.905 s
+  repeat 1  1.866 s
+  repeat 2  1.844 s
+  repeat 3  1.853 s
+  repeat 4  1.855 s
+  median: 1.855 s    min: 1.844 s    max: 1.905 s
+  hash: all repeats agree
+  observed hash: 0x9a93d8d5c293f3ff
+  expected hash: matches
+  peak RSS: 70_236 kB..70_860 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runFlintDense4r2e3    [fixed] repeats=5
+  repeat 0  7.213 ms  (×2^5, total 230.820 ms)
+  repeat 1  7.255 ms  (×2^5, total 232.169 ms)
+  repeat 2  7.292 ms  (×2^5, total 233.346 ms)
+  repeat 3  7.233 ms  (×2^5, total 231.463 ms)
+  repeat 4  7.265 ms  (×2^5, total 232.477 ms)
+  median: 7.255 ms    min: 7.213 ms    max: 7.292 ms
+  hash: all repeats agree
+  observed hash: 0x9a93d8d5c293f3ff
+  expected hash: matches
+  peak RSS: 72_856 kB..73_836 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runDense4r2e3, the first CLI argument):
+  Hex.MvFactorBench.runDense4r2e3: 1.000× (1.855 s)
+  Hex.MvFactorBench.runFlintDense4r2e3: 0.004× (7.255 ms)
+agreement: all functions agree on output
+exported to /tmp/sqf-ab/out/compare-dense4r2e3.json

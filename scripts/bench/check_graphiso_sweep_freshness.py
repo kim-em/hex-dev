@@ -28,8 +28,9 @@ that build the cactus executable, allowing edits confined to unrelated build
 helpers, plus a literal HexBasic precompile flag when HexGraphIso already
 forces that dependency to load natively through Lake shared-library dependencies.
 All other graph build declarations must still match.
-The exact proof-only Tau Ceti Thom revision advance is independent when the
-measured import closure excludes TauCeti; other revision changes remain stale.
+The reviewed exact Tau Ceti Thom and NautyFFI revision advances are independent
+when the measured import closure excludes the package; other revision changes
+remain stale.
 Prose under the library tree is edited often enough, and cannot move
 a curve, that making every docstring cost a sweep would either stop the prose
 being written or make regeneration routine enough to stop meaning anything.
@@ -58,6 +59,20 @@ GRAPHISO_EXECUTABLE = "hexgraphiso_cactus"
 GRAPHISO_EXTERN_LIBRARY = "hexnautyffi"
 GRAPHISO_BUILD_DEFS = {"nautyVendorOTarget", "nautyCanonOTarget"}
 TOOLCHAIN_NAMESPACES = {"Init", "Lean", "Std", "Lake"}
+
+# Reviewed exact pin advances of packages outside the measured build. The
+# Tau Ceti advance adds only the two Thom proof modules and retains the
+# compiler and all existing dependency revisions. The NautyFFI advance adds the
+# automorphism binding to a package no hex-dev module imports; it is built only
+# as its own test executable.
+INDEPENDENT_PIN_ADVANCES = (
+    ("TauCeti", "https://github.com/TauCetiProject/TauCeti.git",
+     "ff72a2e86930d5268476ee33d55ab054ed1c3ea5",
+     "0dbbe255a4f418084b30a3ffe6763d824a6b4250"),
+    ("NautyFFI", "https://github.com/leanprover/nauty-ffi.git",
+     "ec8597014d0ae82490a616b855d59a35e6bfa21f",
+     "c3aa3d03b4f35bc220b6e5fc262b9138a807bc06"),
+)
 
 
 def graphiso_blocks(text: str) -> dict[str, str]:
@@ -100,20 +115,25 @@ def lakefile_texts_differ(before: str, after: str) -> bool:
     """Whether a lakefile edit changes the cactus executable's build."""
     old_blocks = graphiso_blocks(before)
     new_blocks = graphiso_blocks(after)
-    # This exact Tau Ceti advance adds only the two Thom proof modules. It
-    # retains the compiler and all existing dependency revisions. Permit the
-    # reviewed pin transition only when neither measured import closure reaches
-    # TauCeti; unknown revisions or requirement changes remain stale.
-    thom_url = r'"https://github\.com/TauCetiProject/TauCeti\.git"'
-    old_thom = freshness.strip_lean_comments(old_blocks.get("require TauCeti", "")).strip()
-    new_thom = freshness.strip_lean_comments(new_blocks.get("require TauCeti", "")).strip()
-    if (re.fullmatch(r'require TauCeti from git\s*' + thom_url + r'\s*@\s*'
-                     r'"ff72a2e86930d5268476ee33d55ab054ed1c3ea5"', old_thom)
-            and re.fullmatch(r'require TauCeti from git\s*' + thom_url + r'\s*@\s*'
-                             r'"0dbbe255a4f418084b30a3ffe6763d824a6b4250"', new_thom)
-            and (prefixes := graph_import_prefixes()) is not None
-            and "TauCeti" not in prefixes):
-        new_blocks["require TauCeti"] = old_blocks["require TauCeti"]
+    # Each reviewed pin transition is permitted only when the measured import
+    # closure does not reach the package; unknown revisions or requirement
+    # changes remain stale.
+    prefixes = None
+    for package, url, old_rev, new_rev in INDEPENDENT_PIN_ADVANCES:
+        key = f"require {package}"
+        pattern = (rf'require {package} from git\s*"{re.escape(url)}"\s*@\s*'
+                   r'"{}"')
+        old_req = freshness.strip_lean_comments(old_blocks.get(key, "")).strip()
+        new_req = freshness.strip_lean_comments(new_blocks.get(key, "")).strip()
+        if not (re.fullmatch(pattern.format(old_rev), old_req)
+                and re.fullmatch(pattern.format(new_rev), new_req)):
+            continue
+        if prefixes is None:
+            prefixes = graph_import_prefixes()
+            if prefixes is None:
+                break
+        if package not in prefixes:
+            new_blocks[key] = old_blocks[key]
     if set(old_blocks) != set(new_blocks):
         return True
     return any(new_blocks[name] != body for name, body in old_blocks.items())

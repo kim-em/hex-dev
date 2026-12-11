@@ -1,0 +1,6 @@
+{
+  "path": "lake-manifest.json",
+  "baseline_blob": "4155ceaae5a9ddc9dc2e7ffabb5b9f39124e49fa",
+  "current_blob": "404c20cf3acd9d7b190202f7483bdf712aad055b",
+  "reason": "Composes the reviewed hasse-tauceti lockfile transition (4155ceaa -> 3a8ccef5) with one further edit: the NautyFFI revision advances to the commit adding the automorphism binding. The exact import closure of HexBench.FactorService contains no NautyFFI module, so its nautyffi extern_lib is not linked into hexbz_factor_service, and every other dependency keeps its revision. The measured factorization binary is unchanged."
+}

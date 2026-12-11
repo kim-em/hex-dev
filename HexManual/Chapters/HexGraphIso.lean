@@ -71,8 +71,10 @@ conclusion back uncoloured, through the single equivalence
 
 The separate [`nauty-ffi`](https://github.com/leanprover/nauty-ffi) package is
 available for users who want direct access to the corresponding dense-nauty
-operations from Lean. It is an unverified native convenience package, not a
-dependency or part of the verified `HexGraphIso` library.
+operations from Lean: canonical forms, isomorphism, and the automorphism
+group (generators, vertex orbits and group order). It is an unverified native
+convenience package, not a dependency or part of the verified `HexGraphIso`
+library.
 
 {docstring Hex.GraphIso.Colored}
 

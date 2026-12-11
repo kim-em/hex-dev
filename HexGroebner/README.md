@@ -578,27 +578,54 @@ This data alone does not certify a Gröbner basis: both ideal containments,
 all final S-pair reductions and reducedness remain separate obligations.
 
 `Certificate.Basis` supplies shared derivations for both ideal containments and
-cofactor arrays for every ordered final S-pair. The Mathlib-free `checkBasis`
+an ordered list of S-pair justifications. The Mathlib-free `checkBasis`
 validates canonical residue lists, nonzero monic reduced output, decreasing
-leading order, both containments and every S-polynomial identity. It also checks
-that each cofactor-times-divisor product has degree at most that S-polynomial's
-actual degree, keeping zero separate from degree zero. Unrestricted ideal
-identities cannot replace this bound. `HexGroebnerTheory.checkBasis_sound`
+leading order, both containments and every S-pair. A `Pair.reduce` entry is a
+sparse quotient row: it lists only the nonzero quotients `(k, q)` of
+`S(gᵢ, gⱼ) = ∑ q·gₖ`, and every product must have leading monomial strictly
+below `lcm(lm gᵢ, lm gⱼ)` (an LCM representation, which a zero-remainder
+division always is). The bound is checked as `lm q · lm gₖ < lcm`, which
+dominates the product's degree, so no product is formed for it. The identity
+is decided by `Certificate.combination`, whose specification
+(`combinationPortable`) is the canonical sum of the actual products; compiled
+replay uses the approved native sparse accumulator `combinationAttempt` on its
+supported range (`2 ≤ p < 2^32`, canonical inputs, exponents below `2^31`):
+one hash update per product term into a table keyed by exact exponent vectors,
+with native-versus-portable agreement checked by `CombinationConformance`.
+Slots use multilinear hashes with weights drawn per call, so the expected probe
+count per update is constant on every input, crafted or not; the answer never
+depends on the weights. Replay reserves the native estimate for a row only when
+every validated exponent is below `2^30`, which keeps the S-polynomial target
+(whose coordinates are sums of two basis coordinates) inside the native range.
+A `Pair.chain i j k` entry applies Buchberger's chain
+criterion: `lm gₖ` divides the pair LCM and the pairs `(i, k)` and `(k, j)` are
+justified by earlier entries. Pairs with coprime leading monomials need no
+entry (Buchberger's product criterion), and neither do diagonal or reversed
+pairs. The checker records justified pairs in a table and finally requires
+every pair to be recorded, coprime or diagonal. Unrestricted ideal identities
+cannot replace the LCM bound. `HexGroebnerTheory.groebner_of_repBelow`
+proves Buchberger's criterion for representations strictly below the pair LCM,
+`RepBelow.coprime` and `RepBelow.chain` prove both criteria, and `HexGroebnerTheory.checkBasis_sound`
 proves the complete semantic postcondition through the existing polynomial and
 order correspondences. Literal examples replay in the ordinary kernel.
 
-Pair replay validates the common basis once, and shape checking caches its
-leading terms. The initial dense pair witness still occupies Θ(|G|³) cofactor
-slots and checks both orientations and the diagonal. This type is provisional,
-not a stable interchange format. Sparse shared pair witnesses and triangular
-pair coverage remain necessary for large computations.
+The witness size is proportional to the explicitly reduced pairs and their
+nonzero quotients; coprime and chain-justified pairs cost no polynomial data.
+The final coverage scan and the justification table are quadratic in the basis
+size. Shared quotient derivations across pairs are not used.
 
 The pure predicates have no operational allowance. The separate
 `Certificate.BasisVerification.verifyWith` wrapper validates and reserves nested
 replay work, coefficient products, degree comparisons, shared derivations,
-term storage and certificate nodes/pairs before invoking `checkBasis`. Repeated
-preflight work is charged on resumption. Compressed S-pair derivations remain
-required. Candidate timing excludes certificate production and replay.
+term storage and certificate nodes/pairs. Each shared derivation is replayed
+once, node by node after its reservation, by the same `evaluate` as the pure
+checker; the replayed values carry their `replay` equation, so the final
+`checkBasisFrom` reuses them (`checkBasis_eq_from`) instead of evaluating the
+derivations again. Quotient identities are charged for the native accumulator
+when every validated exponent is below `2^31`, and for the portable list
+summation otherwise. Repeated
+preflight work is charged on resumption. Each pair entry counts once against
+the pair cap. Candidate timing excludes certificate production and replay.
 
 `divideWith` performs exact ordered division on canonical natural-residue term
 lists and returns explicit quotients plus an irreducible remainder. Divisors
@@ -670,20 +697,39 @@ packed polynomials, pair queue, reducer lookup, symbolic closure and exact
 matrix elimination. Shared `RowOp` derivations become polynomial certificate
 nodes. Independent tail reductions retain each target's coefficient one, so
 restoring its head gives the corresponding full derivation. Original-generator
-divisions construct the reverse containment, and every ordered final S-pair
-gets explicit degree-bounded cofactors. A bounded reverse reachability pass
+divisions construct the reverse containment. Final S-pairs are visited in
+increasing LCM order: coprime pairs are skipped, a pair with an already
+justified chain through some middle element gets a chain entry, and the rest
+get sparse quotient rows from division. A bounded reverse reachability pass
 drops unused forward nodes and renumbers the retained shared derivation before
 replay. Matrix provenance reserves logical bytes per operation actually recorded,
 then polynomial-node construction charges its separately allocated data. Complete
 independent `checkBasis` replay precedes success.
 
-The current `certifyWith` implementation reruns traced F4 and compares its
-canonical output with the supplied candidate before generating the certificate.
-It does not use the external producer's seed or internal state, but still needs
-a full F4 rerun within its allowance. Candidate-only certificate generation with
-early shape, containment and S-pair checks remains required. Checking an existing
-supplied complete certificate through `BasisVerification.verifyWith` does not
-rerun F4. Rejection and exhaustion never produce a checked basis.
+`certifyWith` checks the supplied candidate first, before any F4 run: reduced
+monic sorted shape, division of every input by the candidate with zero remainder
+(the reverse containment), and a zero reduction or criterion for every candidate
+S-pair. Any failure rejects the candidate. It uses neither the external
+producer's seed nor its internal state. These witnesses are retained for the
+final certificate.
+
+The forward containment, expressing each candidate member in terms of the
+inputs, is the one obligation that cannot be read off the candidate. It is an
+ideal-membership lifting problem: finding cofactors for `g ∈ ⟨F⟩` needs a
+Gröbner basis computation of `⟨F⟩` with cofactor tracking, or an equivalent
+solve of a Macaulay system of multiples of `F` at a sufficient degree, which in
+general costs no less than F4 itself. The cheapest sound route used here is
+traced F4 guided by the candidate. Once its working basis `B` has leading
+monomials generating the candidate's, the remaining pair rounds are skipped and
+traced interreduction runs directly. Since `⟨B⟩ ⊆ ⟨F⟩ ⊆ ⟨G⟩`, the candidate `G`
+is a Gröbner basis and `⟨lm B⟩ ⊇ ⟨lm G⟩`, the leading-term ideals agree and
+`⟨B⟩ = ⟨G⟩`. So `B` is already a Gröbner basis and interreduces to `G`. This
+skips the trailing rounds whose pairs all reduce to zero, but not the rounds
+that discover the basis. The guidance only shortens the traced run: the
+canonical comparison with the candidate and complete independent replay still
+decide acceptance. Checking an existing supplied complete certificate through
+`BasisVerification.verifyWith` does not rerun F4. Rejection and exhaustion never
+produce a checked basis.
 
 The traced producer is separate from the fast unchecked candidate route.
 Certificate production and final replay are separately charged and reported;
@@ -698,8 +744,8 @@ representation limits remain distinct.
 The prime-field route retains its current unsigned-32-bit exponent arena.
 Canonical inputs beyond that representation return an explicit exponent
 representation failure; a larger certificate exponent allowance does not
-silently narrow them. Wider representations, compressed/shared S-pair
-witnesses and more efficient certificate production remain required.
+silently narrow them. Wider representations and more efficient certificate
+production remain required.
 
 Verification:
 
