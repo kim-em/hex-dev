@@ -14,7 +14,7 @@ open Lean
 
 namespace Hex.Groebner.Driver
 
-private def usage := "hexgroebner_compute [--route f4|signature] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] [--basis-nanos] input.json"
+private def usage := "hexgroebner_compute [--route f4|signature|auto] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] [--basis-nanos] input.json"
 
 /-- The input filename, the limits and whether `--basis-nanos` was given. -/
 private def parse : List String → Limits → Bool → Except String (String × Limits × Bool)
@@ -31,6 +31,7 @@ private def parse : List String → Limits → Bool → Except String (String ×
     let route ← match value with
       | "f4" => pure Route.f4
       | "signature" => pure Route.signature
+      | "auto" => pure Route.auto
       | _ => throw s!"unknown route {value}; {usage}"
     parse rest { limits with route } timed
   | "--delayed-reduction"::value::rest, limits, timed => do
