@@ -22,9 +22,12 @@ identifies that list with Tau Ceti's `Finset.collinsProjection`.
 
 Principal subresultant coefficients are determinants of the subresultant
 coefficient matrix, computed by `HexResultant`'s Laplace expansion. It is
-structurally recursive, so the kernel reduces it during certificate replay;
-Bareiss elimination needs exact multivariate division, whose well-founded
-recursion the kernel does not reduce.
+structurally recursive, so the kernel reduces it during certificate replay.
+A kernel-reducible fraction-free Bareiss elimination, with a fuel-bounded
+exact quotient, is slower in the kernel on the corpus projections in total.
+On dense families it overtakes Laplace only from about `8 × 8` matrices, where
+both take tens of seconds or more per family. The comparison is the manual
+driver `hexcoverings_det_bench`.
 -/
 
 namespace Hex.Coverings
