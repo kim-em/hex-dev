@@ -747,7 +747,8 @@ finitely many checked descriptors and `Sample.Frozen` packages (a descriptor,
 queries `qs` and `SelectedSigns d qs`) over `parent`. It returns one ordinary
 reader with a closed arithmetic domain. That reader fixes every inherited real
 coefficient and agrees with native signs and zero tests on the requested values
-and on every reached replay inventory. Each descriptor has exactly one real
+and on every reached inventory: each standalone descriptor replay, and each
+package's joint replay and descriptor replay. Each descriptor has exactly one real
 root of its interpreted head in its interpreted interval with its Thom signs.
 Each package has exactly one such root with the Thom signs followed by its
 recorded query signs. `Sample.realizeReplay` must additionally bind the tower's
@@ -868,10 +869,11 @@ relative semantic route; it constructs symbolic ordered real-closed references
 internally. Enlargement rebuilds every native context as one staged base of
 real constants and infinitesimals followed by an algebraic suffix, so
 `Context.realize_values` applies to the supplied inventory of a context whose
-infinitesimals were added after selected roots. An interleaved exporter
-follows the retained inclusions natively into the final context. It submits
-every reached root condition, guard and sign to `Sample.realizeFrozen` there,
-so a single reader realizes all of them. These theorems specialize finite sign
+infinitesimals were added after selected roots. The required interleaved
+exporter must follow the retained inclusions natively into the final context,
+obtain checked target-context descriptors and selected-sign replays, and
+collect every reached root condition, guard and sign. It then submits them to
+`Sample.realizeFrozen`, so a single reader realizes all of them. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

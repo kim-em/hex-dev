@@ -49,20 +49,25 @@ structure Frozen (parent : Context registry) where
   signs : SelectedSigns descriptor queries
 
 /-- The frozen replay's sign condition holds at exactly one real root of the
-interpreted head in the interpreted interval: the descriptor's Thom signs
-followed by the recorded query signs. -/
+interpreted head in the interpreted interval. The condition is the descriptor's
+signs on its mapped derivative queries followed by the recorded query signs.
+For a closed reader, `Transport.descriptor_queries` identifies the mapped
+derivative queries with derivatives of the interpreted head. -/
 @[expose] noncomputable def Frozen.Realized {parent : Context registry} (replay : Frozen parent)
     (read : parent.Value → ℝ) : Prop :=
   ∃! x, x ∈ Transport.roots read replay.descriptor.raw.head replay.descriptor.raw.lower
     replay.descriptor.raw.upper (replay.descriptor.raw.queries ++ replay.queries)
     (replay.descriptor.raw.signs ++ replay.signs.values.toList)
 
-/-- Every coefficient reached by the frozen joint replay. -/
+/-- Every coefficient reached by the frozen joint replay, then by the
+descriptor's own retained replay. -/
 @[expose] def Frozen.inventory {parent : Context registry} (replay : Frozen parent) :
     List parent.Value :=
   Transport.Inventory.replay replay.descriptor.raw.head replay.descriptor.raw.lower
-    replay.descriptor.raw.upper (replay.descriptor.raw.queries ++ replay.queries)
-    replay.signs.evidence
+      replay.descriptor.raw.upper (replay.descriptor.raw.queries ++ replay.queries)
+      replay.signs.evidence ++
+    Transport.Inventory.replay replay.descriptor.raw.head replay.descriptor.raw.lower
+      replay.descriptor.raw.upper replay.descriptor.raw.queries replay.descriptor.evidence
 
 theorem Frozen.realized {parent : Context registry} (replay : Frozen parent)
     {read : parent.Value → ℝ} {domain : parent.Value → Prop}
@@ -80,11 +85,13 @@ theorem Frozen.realized {parent : Context registry} (replay : Frozen parent)
     exact (List.mem_filter.mp member).1
   exact Transport.unique_root read domain closed parent.sign parent.signature _ _ _ _
     replay.signs.evidence
-    (Transport.Inventory.replay_data closed _ _ _ _ replay.signs.evidence agreement) accepted _
+    (Transport.Inventory.replay_data closed _ _ _ _ replay.signs.evidence
+      (agreement.mono fun _ inside => List.mem_append_left _ inside)) accepted _
     (SignTable.count_mem _ row)
 
 /-- A checked descriptor's root condition: exactly one real root of the
-interpreted head in the interpreted interval has its Thom signs. -/
+interpreted head in the interpreted interval has the recorded signs on the
+mapped derivative queries. -/
 @[expose] noncomputable def DescriptorRealized {parent : Context registry}
     (d : Descriptor parent.Value Signature parent.sign parent.signature)
     (read : parent.Value → ℝ) : Prop :=

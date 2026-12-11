@@ -2399,7 +2399,9 @@ and `Sample.Frozen` selected-sign replays. It returns one ordinary reader that
 fixes inherited real coefficients, agrees on the reached inventories and
 realizes every submitted root condition and recorded sign. No model or
 agreement premise is supplied. The full `Sample.realizeReplay` still has to
-bind the tower's own generators and parameters.
+bind the tower's own generators and parameters. The general interleaved
+exporter, which follows retained inclusions and assembles these inputs, also
+remains required work.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,
