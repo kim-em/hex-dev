@@ -25,6 +25,7 @@ import HexGroebner.ProductConformance
 import HexGroebner.ReducerCacheConformance
 import HexGroebner.F4Conformance
 import HexGroebner.CombinationConformance
+import HexGroebner.InstallConformance
 
 namespace Hex.Groebner.NativeChecks
 
@@ -89,6 +90,9 @@ def run : IO Unit := do
     throw (IO.userError "compiled packed-chain search mismatch")
   if !(TrieConformance.runtimeChecks seed && TrieConformance.boundaryChecks && TrieConformance.largeChecks && TrieConformance.cacheChecks seed && TrieConformance.policyChecks) then
     throw (IO.userError "validated trie lookup mismatch")
+  if !(InstallConformance.runtimeChecks seed && InstallConformance.boundaryChecks &&
+      InstallConformance.f4Checks) then
+    throw (IO.userError "Gebauer-Moller installation plan mismatch")
   if !ScanConformance.zeroBoundaryChecks seed then
     throw (IO.userError "compiled zero-scan reservation boundary mismatch")
   if !ScanConformance.runtimeZeroChecks seed then

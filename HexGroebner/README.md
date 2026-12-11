@@ -4,7 +4,7 @@ Mathlib-free finite-field F4 under [the governing contract](../SPEC/Libraries/he
 
 `Hex.Groebner.computeWith` performs deterministic prime-field F4 candidate
 production. Its explicit context fixes the prime field, variable count and
-lawful lex, grlex or grevlex order. Raw terms are validated, repeated monomials
+lawful lex, grlex, grevlex or block (elimination) order. Raw terms are validated, repeated monomials
 combined, zero coefficients removed and supports sorted. Critical pairs use
 explicit total-degree or sugar-degree batching and are held in a persistent leftist heap; product and resolved-dependency chain criteria
 discard unneeded pairs. Symbolic preprocessing closes a selected batch under a
@@ -204,9 +204,58 @@ their selected rows and advanced random state.
 statistics and separate sampling counts. The candidate retains the initial random
 state, sampling controls and monomial-arena counts alongside the advanced state.
 Independent complete-basis certification
-remains necessary. The current route exposes candidate production and separate
-`certifyWith` validation; a checked retry/fallback driver remains to be implemented.
-The conformance corpus includes deliberate rank misses that certification rejects.
+remains necessary. The conformance corpus includes deliberate rank misses that
+certification rejects.
+
+`LasVegas.basisWith` is the checked probabilistic route. It runs seeded sampled
+F4, converts the decoded candidate and passes it to `Checked.certifyFrom`; only
+the resulting `Checked.Basis` receipt reaches `Result.success`, tagged with its
+route (`sampled k` or `deterministic`). A rejected candidate is retried from the
+advanced random state, attempt `k` using `zeroTests * 2^k` zero tests, up to
+`Config.attempts` (default two). A candidate that drew no random words is not
+retried. Then deterministic checked F4 runs within the remaining allowance.
+Internal sampled matrix failures go straight to that fallback. Conversion,
+every sampled attempt, certification and fallback share one cumulative
+work/allocation allowance; the pair, round, matrix-entry and matrix-row counts
+of sampled runs and of rejected traced certifications are subtracted from the
+corresponding parent caps of later stages, and a resumed call whose lowered cap
+is already exceeded reports exhaustion. The initial scheduling choice is sealed
+in the state.
+Exhaustion, address and representation failures expose a sealed `LasVegas.State`
+that retains the stage, its nested continuation, the next random state and the
+accumulated statistics. Invalid sampling configuration consumes no work or random
+words. `HexGroebnerTheory.LasVegas.basisWith_sound` follows from the receipt alone.
+
+Each sampled candidate goes through the candidate-first `certifyWith` checks, so
+a rank miss is usually rejected before any traced F4 run. A rejection reports the
+F4 counters of any traced run it made, which the Las Vegas route charges against
+later attempts.
+
+`Trace.learnWith` runs deterministic F4 and also records a reusable trace:
+the supports of the normalized generators and of the autoreduced input basis,
+and for every pair batch its column map, the multiplied reducer and target rows
+and the supports and sugars of the new basis elements, together with the monomial arena,
+the pair scheduling and the final leading monomials. `Trace.applyWith` rebuilds
+exactly those rows from the current basis over any admitted prime, skipping
+pair selection, criteria and symbolic preprocessing; it installs no pairs. It
+checks the variable count, order and generator supports, the input-basis
+supports and sugars, that every rebuilt row lies within its recorded columns,
+the exact supports and sugars of every batch's new basis elements and the final
+leading monomials. Every recorded target is reduced again. The check is per
+batch, not per target: a changed cancellation is rejected when it changes the
+number, supports or sugars of the batch's new elements; otherwise the batch
+yields the same basis elements up to coefficients, and by induction a validated
+application builds the same matrices as fresh F4 on the new generators. A
+changed support, a vanished coefficient, an unlucky pivot or such a changed
+cancellation is reported as a `Trace.Mismatch`; it is never a completed answer.
+Application is one atomic bounded call whose exhaustion reports its counters,
+including the growth of its monomial arena beyond the trace's. The applied candidate is unchecked, and `Trace.basisWith`
+accepts it only through `Checked.certifyFrom`. A mismatch, an internal failure
+or a rejected candidate continues with deterministic checked F4 within the
+remaining allowance. A sealed `Trace.State` resumes every stage, keeps every
+F4 counter of an exhausted application charged and keeps the original
+scheduling. `HexGroebnerTheory.Trace.basisWith_sound` follows from the receipt
+alone.
 The [sampling measurements](../reports/bench-results/hexgroebner-sampling.md)
 retain the negative and inconclusive development campaigns. Sampling remains
 slower overall than deterministic F4 on that suite and is explicitly opt-in.
@@ -414,7 +463,7 @@ check geometry before access and preserve borrowed source bytes under aliasing.
 The `*Arrays` benchmarks compare complete candidates on these two routes.
 
 Monomial ordering and divisibility use read-only native coordinate comparisons
-for arities through 4096 and u8/u16/u32 exponent storage. Cached degree and mask
+for lex, grlex and grevlex at arities through 4096 and u8/u16/u32 exponent storage. Cached degree and mask
 filters run first. Arbitrary-precision indices are checked before narrowing;
 complete row spans are checked before native reads. Larger arities and
 unsupported shapes retain the portable coordinate loops. The primitives have
@@ -825,8 +874,7 @@ inside an active interval are still scanned. No performance leadership is
 claimed from these kernel or candidate measurements.
 
 Deterministic producer correctness/termination, finite-extension adapters,
-elimination block orders, the full pair-coverage proof, checked probabilistic
-computation, validated learning/traces, delayed reduction, additional SIMD and parallel kernels
+elimination block orders, the full pair-coverage proof, resumable trace learning and application, delayed reduction, additional SIMD and parallel kernels
 and balanced multi-comparator acceptance comparisons remain outstanding.
 Complete basis, division and both membership checkers and soundness proofs are
 available; standalone pure predicates have no operational allowance.
@@ -856,10 +904,26 @@ and termination proofs remain required.
 retain both tested data structures, per-family regressions and the matched
 remaining gap to msolve.
 
-GM installation interns LCMs even for pairs later omitted by its criteria.
-Those stable monomials remain in the arena and count against `monomials` and
-`packedBytes`; a GM run can exhaust an allowance that suffices for the reference
-route. Native execution, pair criteria, final reduction and batch-cap controls
+GM installation plans each new element's pairs on transient LCM exponent
+vectors (`Native.Install.plan`, a bounded native frame in `ffi/pair_install.h`
+with the portable `planReference`): equal-LCM grouping, the product and
+retirement tests, the increasing-order sort and the minimal-LCM divisor tests
+read only the borrowed exponent arena. Only a queued pair interns its LCM, so
+omitted and product pairs add no stable monomials. Each considered pair charges
+`2 * (variables + 1)` work units; the sort reservation, divisor tests, product
+resolutions and queued-pair interning keep their earlier charges. The native
+frame admits at most 16384 pairs and 2^22 pair-exponents; larger or
+`nativeMonomials := false` installations use the reference plan, with identical
+results and charges ([matched measurements](../reports/bench-results/hexgroebner-install-lcm.md)).
+The frame takes a lex, grlex or grevlex order code. Block orders use
+`planWith`, the same reference plan with the LCM sort under
+`TermOrder.compareExponents`, the exponent-vector form of packed block
+comparison; their charges and GM decisions follow the same definition.
+Planning covers only the pairs the remaining pair and work allowances can
+reach, so an exhausted installation does not first plan the whole frame.
+The interned LCMs of queued pairs still count against
+`monomials` and `packedBytes`; a GM run can exhaust an allowance that suffices
+for the reference route. Native execution, pair criteria, final reduction and batch-cap controls
 may change on resume; allowances remain absolute cumulative bounds. Scheduling
 is fixed when the computation starts and retained by its sealed continuations.
 
@@ -901,6 +965,57 @@ Selected S-polynomial identities remain in the resulting row span, including
 disconnected same-LCM pair components. Final certification independently checks
 the complete reduced-basis contract. See the retained
 [multiplied-row measurements](../reports/bench-results/hexgroebner-pair-rows.md).
+
+## Block orders and elimination
+
+`TermOrder.block blocks rest` is the product order of consecutive variable
+blocks. `blocks` lists `(component, size)` pairs from variable `0`, most
+significant first, and `rest` orders every remaining variable, so coverage is
+complete by construction. Blocks are clipped to the arity; a block past it is
+empty. The constructor requires `validBlocks`: at least one block, each of
+positive size (checked by `decide` for literals and by `TermOrder.ofName?`).
+A comparison therefore visits at most one block per variable, so packed and
+certificate comparisons cost `O(arity)` whatever the descriptors, within a
+constant factor of the per-comparison work reserved by sorting and certificate
+replay. Each component is `lex`, `grlex` or `grevlex` on its block, and the first block on
+which two monomials differ decides. The comparator is
+`compareLex (Mono.onBlock start (min size (n - start)) cmp) …` from
+[`HexMvPoly.BlockOrder`](../HexMvPoly/BlockOrder.lean), whose
+`IsMonomialOrder` instance is proved there (a single block is a monomial
+preorder; its lexicographic product with a monomial order is a monomial
+order). Interchange names list the blocks and the remaining component:
+`block [(.grevlex, k)] .grevlex` is `grevlex(k),grevlex`, Singular's
+`(dp(k),dp(n-k))` and msolve's elimination order. Packed comparison of block
+orders uses the portable coordinate loops of `TermOrder.compareBlocksOn`,
+shared with the exponent-vector comparison of the installation plan; like the packed lex, grlex and
+grevlex comparisons, it is checked against the mathematical comparator by
+`MonomialConformance` rather than proved. Certificate replay consumes the
+exponent lists block by block, proved equal to the same comparator in
+`HexGroebnerTheory.Certificate.compare_eq`.
+
+A leading block eliminates its variables. `TermOrder.freeOf_of_block` states
+that a monomial not above a monomial free of the first block is free of it,
+and `HexGroebnerTheory.freeOf_support_of_degree` transports this to Mathlib:
+every monomial of `f` is free of the block once the ordered degree of `f` is.
+Hence the reduced basis polynomials free of the first block's variables are
+the reduced basis of the elimination ideal `I ∩ K[remaining variables]`.
+Implicitizing `(t², t³)` eliminates `t`:
+
+```lean
+def implicit : Hex.Groebner.ComputeResult :=
+  Hex.Groebner.computeWith ⟨field, 3, .block [(.grevlex, 1)] .grevlex⟩ {} #[
+    #[⟨#[0, 1, 0], 1⟩, ⟨#[2, 0, 0], 6⟩],   -- x - t²
+    #[⟨#[0, 0, 1], 1⟩, ⟨#[3, 0, 0], 6⟩]]   -- y - t³
+```
+
+The candidate basis meets `𝔽₇[x, y]` in exactly `x³ - y²`, checked by
+`F4Conformance`; `f4.jsonl` carries this system and every fixture system in
+`grevlex(1),grevlex`, `lex(1),grlex` and `lex(1),grlex(1),grevlex`, compared
+with SymPy's `ProductOrder` and, when available, Singular product orderings.
+The four-variable `elimination-4` system has a three-variable tail block in
+which the grlex and grevlex reduced bases differ, so the fixtures distinguish
+Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
+`grevlex(1),grevlex`.
 
 ## Standalone candidate computation
 
