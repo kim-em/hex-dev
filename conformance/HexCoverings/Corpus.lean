@@ -83,7 +83,12 @@ def named : List Case := [
   ⟨"sphere-product", 3, conj [at3 (a * a + b * b + c * c - 1) .lt,
     at3 (a * b * c - 1) .gt]⟩,
   ⟨"constant-false", 2, at2 (c2 3) .lt⟩,
-  ⟨"constant-true", 2, at2 (c2 0) .eq⟩]
+  ⟨"constant-true", 2, at2 (c2 0) .eq⟩,
+  -- A conjunct whose factor `x - 1` has lower level than the atom.
+  ⟨"lower-factor", 2, conj [at2 ((x - 1) * y) .eq, at2 y .gt]⟩,
+  -- A gap whose simplest rational needs a long continued fraction.
+  ⟨"narrow-gap", 1, .and (.atom ⟨MvPoly.C 17167680177565 * MvPoly.X 0 - MvPoly.C 27777890035288, .gt⟩)
+    (.atom ⟨MvPoly.C 27777890035288 * MvPoly.X 0 - MvPoly.C 44945570212853, .lt⟩)⟩]
 
 /-! # Seeded random formulas -/
 

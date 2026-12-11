@@ -8,6 +8,7 @@ module
 
 public import HexCoverings.Basic
 public import HexMvGcd.Divide
+public import HexResultant.SubresultantMinor
 
 @[expose] public section
 
@@ -36,85 +37,79 @@ variable {n : Nat}
 
 namespace Poly
 
-/-- Fraction-free determinant with checked exact division. A failed exact
-division (impossible for a correct elimination) returns zero, so the producer
-stays total. -/
-def det (m : Array (Array (Poly n))) : Poly n := Id.run do
+/-- Fraction-free (Bareiss) determinant with checked exact division, or
+`none` if an exact division fails (impossible for a correct elimination). -/
+def det (m : Array (Array (Poly n))) : Option (Poly n) := Id.run do
   let size := m.size
-  if size = 0 then return 1
+  if size = 0 then return some 1
   let mut a := m
   let mut sign : Int := 1
   let mut prev : Poly n := 1
   for k in [0:size] do
-    -- Find a nonzero pivot in column `k`.
     let mut piv := k
     while piv < size && (a[piv]!)[k]! = 0 do
       piv := piv + 1
-    if piv = size then return 0
+    if piv = size then return some 0
     if piv ≠ k then
       let rk := a[k]!
       a := (a.set! k a[piv]!).set! piv rk
       sign := -sign
     let pk := (a[k]!)[k]!
+    let rk := a[k]!
     for i in [k+1:size] do
       let ri := a[i]!
-      let rk := a[k]!
       let aik := ri[k]!
-      let mut row := ri
+      let mut row := ri.set! k 0
       for j in [k+1:size] do
-        let num := pk * ri[j]! - aik * rk[j]!
-        row := row.set! j ((MvPoly.divExact? num prev).getD 0)
-      row := row.set! k 0
+        match MvPoly.divExact? (pk * ri[j]! - aik * rk[j]!) prev with
+        | some q => row := row.set! j q
+        | none => return none
       a := a.set! i row
     prev := pk
-  return MvPoly.C sign * (a[size-1]!)[size-1]!
+  return some (MvPoly.C sign * (a[size-1]!)[size-1]!)
 
-/-- The `j`-th principal subresultant coefficient of `f` and `g` in
-coordinate `k`, with formal degrees `df` and `dg`. Rows are the shifted
-coefficient vectors `x^i f` (`i < dg - j`) and `x^i g` (`i < df - j`);
-columns are degrees `df + dg - j - 1` down to `j`. Only its sign up to a
-fixed factor matters to the search. -/
-def psc (k : Nat) (f g : Poly n) (df dg j : Nat) : Poly n :=
-  let cf := coeffsIn k f
-  let cg := coeffsIn k g
-  let size := df + dg - 2 * j
-  let top := df + dg - j - 1
-  let row (c : Array (Poly n)) (shift : Nat) : Array (Poly n) :=
-    (Array.range size).map fun col =>
-      let deg := top - col
-      if deg < shift then 0 else c.getD (deg - shift) 0
-  let rows := (Array.range (dg - j)).reverse.map (row cf ·) ++
-    (Array.range (df - j)).reverse.map (row cg ·)
-  det rows
+/-- Dense univariate view in coordinate `k`. -/
+def toDense (k : Nat) (p : Poly n) : DensePoly (Poly n) := DensePoly.ofCoeffs (coeffsIn k p)
+
+/-- The `j`-th principal subresultant coefficient of the dense views `f` and
+`g` with formal degrees `df` and `dg`: the scalar minor
+`coeffMinorAt df dg j j f g` of `HexResultant`, evaluated by fraction-free
+elimination instead of Laplace expansion. -/
+def psc (f g : DensePoly (Poly n)) (df dg j : Nat) : Option (Poly n) :=
+  let size := (df - j) + (dg - j)
+  let mat := DensePoly.Subresultant.coeffMatrixAt df dg j j f g
+  det <| (Array.finRange size).map fun i => (Array.finRange size).map fun c => mat i c
 
 end Poly
 
 /-- Raw Collins projection of a family of level-`k + 1` polynomials with
-respect to coordinate `k`, before factoring. -/
-def collinsRaw (k : Nat) (family : List (Poly n)) : List (Poly n) := Id.run do
+respect to coordinate `k`, normalized and without duplicates, before
+factoring; `none` if an exact division failed. -/
+def collinsRaw (k : Nat) (family : List (Poly n)) : Option (List (Poly n)) := do
   let red := family.foldl (fun acc p => union acc (Poly.reductaIn k p)) []
-  let red := red.filter fun r => Poly.degIn k r ≥ 1
+  let red := (red.filter fun r => Poly.degIn k r ≥ 1).toArray
+  let views := red.map fun r => (Poly.toDense k r, Poly.degIn k r)
   let mut out : List (Poly n) := []
+  let add (out : List (Poly n)) (p : Poly n) : List (Poly n) :=
+    let q := Poly.normalize p
+    if q = 0 || Poly.isConst q then out else insertNew out q
   for r in red do
     for c in Poly.coeffsIn k r do
-      out := c :: out
-  let ra := red.toArray
-  for a in [0:ra.size] do
-    let r := ra[a]!
-    let dr := Poly.degIn k r
-    let r' := Poly.derivIn k r
-    for j in [0:dr - 1] do
-      out := Poly.psc k r r' dr (dr - 1) j :: out
-    for b in [a+1:ra.size] do
-      let s := ra[b]!
-      let ds := Poly.degIn k s
-      for j in [0:min dr ds] do
-        out := Poly.psc k r s dr ds j :: out
-  return out.reverse
+      out := add out c
+  for a in [0:views.size] do
+    let some (f, df) := views[a]? | none
+    let f' := Poly.toDense k (Poly.derivIn k red[a]!)
+    for j in [0:df - 1] do
+      out := add out (← Poly.psc f f' df (df - 1) j)
+    for b in [a+1:views.size] do
+      let some (g, dg) := views[b]? | none
+      for j in [0:min df dg] do
+        out := add out (← Poly.psc f g df dg j)
+  return out
 
 /-- Collins projection of a family with respect to coordinate `k`, stored as
 normalized irreducible factors without duplicates. -/
-def project (k : Nat) (family : List (Poly n)) : List (Poly n) :=
-  factorSet (collinsRaw k family)
+def project (k : Nat) (family : List (Poly n)) : Option (List (Poly n)) :=
+  (collinsRaw k family).map factorSet
 
 end Hex.Coverings

@@ -56,28 +56,28 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard
   let f : RealFormula.Poly 2 := y * y - c 2
   let g : RealFormula.Poly 2 := y * y * y - y + c 1
-  let r := Poly.psc 1 f g 2 3 0
+  let r := (Poly.psc (Poly.toDense 1 f) (Poly.toDense 1 g) 2 3 0).getD 0
   let rf : DensePoly Int := DensePoly.ofList [-2, 0, 1]
   let rg : DensePoly Int := DensePoly.ofList [1, -1, 0, 1]
   let res := DensePoly.resultant rf rg
   r == c res || r == c (-res)
 
 -- A nonsquare determinant needing a pivot swap.
-#guard Poly.det #[#[0, c 1], #[c 1, 0]] == c (-1)
-#guard Poly.det #[#[x, y], #[c 1, c 1]] == x - y
-#guard Poly.det (#[] : Array (Array (RealFormula.Poly 2))) == 1
+#guard Poly.det #[#[0, c 1], #[c 1, 0]] == some (c (-1))
+#guard Poly.det #[#[x, y], #[c 1, c 1]] == some (x - y)
+#guard Poly.det (#[] : Array (Array (RealFormula.Poly 2))) == some 1
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard
-  let p := project 1 [x * x + y * y - c 1]
+  let p := (project 1 [x * x + y * y - c 1]).getD []
   p.contains (x - c 1) && p.contains (x + c 1)
 
 -- Resultant of two circles: the common `x = 1/2` appears.
-#guard (project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).contains
+#guard ((project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).getD []).contains
   (c 2 * x - c 1)
 
 -- `(x - y)²` projects to constants only (its coefficients `1, -2x, x²`).
-#guard project 1 [(x - y) * (x - y)] == [x]
+#guard project 1 [(x - y) * (x - y)] == some [x]
 
 /-! # Lifting -/
 
@@ -119,7 +119,8 @@ private def verdict {n : Nat} : SearchOutcome n → String
     ("tower4", "unsat"), ("tower4-model", "sat"), ("tower8", "unsat"),
     ("disjunction", "sat"), ("negated-implication", "unsat"),
     ("sphere-section", "sat"), ("sphere-product", "unsat"),
-    ("constant-false", "unsat"), ("constant-true", "sat")]
+    ("constant-false", "unsat"), ("constant-true", "sat"),
+    ("lower-factor", "sat"), ("narrow-gap", "sat")]
 
 -- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
 #guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with

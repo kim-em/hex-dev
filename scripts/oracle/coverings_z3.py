@@ -8,8 +8,8 @@ terms and decides it with Z3's nonlinear real arithmetic (`qfnra`, nlsat).
 A Lean `sat` or `unsat` verdict must agree with a definite Z3 verdict; Lean's
 `unknown` and Z3's `unknown` are not disagreements. A `sat` record must also
 carry an exact model: each coordinate is an exact rational or the unique root
-of its integer polynomial in an open rational interval. Z3 checks uniqueness
-of that root and that the formula holds at the selected point.
+of its integer polynomial in an open rational interval. Z3 checks existence
+and uniqueness of that root and that the formula holds at the selected point.
 
 Mode: `if_available`. A missing `z3` import is a SKIP unless
 `HEX_REQUIRE_ORACLES=1`.
@@ -132,6 +132,7 @@ def check_record(z3, record):
             if unique is not None:
                 require(solve(z3, unique) == "unsat", f"interval for {x} is not isolating")
             point += fixed
+        require(solve(z3, point) == "sat", "an isolating interval contains no root")
         require(solve(z3, point + [z3.Not(phi)]) == "unsat", "model falsifies the formula")
     else:
         require(record["model"] is None, "model on a non-sat verdict")

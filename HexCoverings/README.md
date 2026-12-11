@@ -45,10 +45,12 @@ directly, and redundant cells are pruned before each projection.
 - `Poly.coeffsIn`, `reductaIn`, `derivIn`, `normalize` and `factors` give the
   recursive view of `RealFormula.Poly n` in a chosen coordinate. Factoring
   uses the checked bounded `HexMvFactor` factorizer.
-- `Poly.psc k f g df dg j` is the `j`-th principal subresultant coefficient
-  in coordinate `k`, a determinant computed by fraction-free elimination with
-  `HexMvGcd` exact division. `collinsRaw` and `project` give the Collins
-  projection over the reducta, before and after factoring.
+- `Poly.psc f g df dg j` is the `j`-th principal subresultant coefficient of
+  two dense views (`Poly.toDense k`) at formal degrees `df`, `dg`. It is
+  `HexResultant`'s scalar minor `coeffMinorAt df dg j j f g`, evaluated by
+  fraction-free elimination with checked `HexMvGcd` exact division.
+  `collinsRaw` and `project` give the Collins projection over the reducta,
+  before and after factoring; a failed exact division returns `none`.
 - `specialize`, `rootsOver` and `nullified` lift over a canonical sample,
   with exact rational and integer fast paths before
   `RealAlgebraicPoly.roots`. `ratBetween` chooses the simplest rational in a

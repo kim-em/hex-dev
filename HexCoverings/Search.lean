@@ -104,6 +104,8 @@ structure Budget where
   cells : Nat := 2000
   /-- Maximum number of samples tried per covering. -/
   samplesPerLevel : Nat := 200
+  /-- Maximum total degree of a projection factor. -/
+  degree : Nat := 48
   deriving Inhabited, Repr
 
 /-- Search outcome: an exact model, a covering tree of the first coordinate,
@@ -210,29 +212,51 @@ def sortedEndpoints (cells : List Cell) : Array RAN :=
   let sorted := all.mergeSort fun a b => decide (a ≤ b)
   sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
 
-/-- A coordinate value not covered by any cell, trying open gaps (rational
-samples) before endpoints. -/
+/-- Slots of the line cut at sorted endpoints `e₀ < … < e_{m-1}`: slot `2i`
+is the open gap below `eᵢ` (slot `2m` the gap above the last endpoint) and
+slot `2i + 1` is `eᵢ` itself. A cell covers an inclusive slot range. -/
+def cellSlots (es : Array RAN) (c : Cell) : Nat × Nat :=
+  let idx (r : RAN) := (es.findIdx? (· == r)).getD 0
+  match c with
+  | .section r => (2 * idx r + 1, 2 * idx r + 1)
+  | .sector lo hi =>
+    (match lo with | none => 0 | some l => 2 * idx l + 2,
+     match hi with | none => 2 * es.size | some h => 2 * idx h)
+
+/-- The first slot covered by none of the ranges, trying gaps before
+endpoints. -/
+def freeSlot (slots : Nat) (ranges : List (Nat × Nat)) : Option Nat :=
+  let covered := ranges.foldl (fun acc (a, b) =>
+    (List.range (b + 1 - a)).foldl (fun acc i => acc.set! (a + i) true) acc)
+    (Array.replicate slots false)
+  let free := (List.range slots).filter fun i => !covered[i]!
+  match free.find? (· % 2 == 0) with
+  | some i => some i
+  | none => free.head?
+
+/-- A coordinate value covered by no cell: a rational in an open gap when
+one is free, otherwise a free endpoint. -/
 def uncovered (cells : List Cell) : Option RAN :=
   let es := sortedEndpoints cells
-  let gaps : List RAN := (List.range (es.size + 1)).map fun i =>
-    ratBetween (if i = 0 then none else es[i-1]?) es[i]?
-  let free (x : RAN) := !(cells.any fun c => c.contains x)
-  match gaps.find? free with
-  | some x => some x
-  | none => es.toList.find? free
+  (freeSlot (2 * es.size + 1) (cells.map (cellSlots es))).map fun i =>
+    if i % 2 == 1 then es[i / 2]!
+    else ratBetween (if i = 0 then none else es[i / 2 - 1]?) es[i / 2]?
 
 /-- Drop cells whose removal keeps the line covered, trying the cells with
-the most polynomials first. -/
+the most polynomials first. Coverage is decided on endpoint slots only. -/
 def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run do
   let arr := ts.toArray
+  let es := sortedEndpoints (ts.map (·.info.cell))
+  let slots := 2 * es.size + 1
+  let ranges := arr.map fun t => cellSlots es t.info.cell
   let cost (t : Tree n) := t.info.boundary.length + t.info.lower.length
   let order := (List.range arr.size).mergeSort fun i j => cost arr[i]! ≥ cost arr[j]!
   let mut keep := Array.replicate arr.size true
   for i in order do
     let trial := keep.set! i false
-    let cells := (List.range arr.size).filterMap fun j =>
-      if trial[j]! then some arr[j]!.info.cell else none
-    if (uncovered cells).isNone then keep := trial
+    let kept := (List.range arr.size).filterMap fun j =>
+      if trial[j]! then some ranges[j]! else none
+    if (freeSlot slots kept).isNone then keep := trial
   return (List.range arr.size).filterMap fun j => if keep[j]! then some arr[j]! else none
 
 /-- Split normalized polynomials into those with main variable `x_k` and
@@ -242,11 +266,11 @@ def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :
 
 /-- Characterization of a covering of `x_{k+1}`: the lower polynomials of
 its cells together with the Collins projection of their boundaries. Every
-member has level at most `k + 1`. -/
-def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
+member has level at most `k + 1`. `none` if projection failed. -/
+def characterize (k : Nat) (cover : List (Tree n)) : Option (List (Poly n)) :=
   let bnd := cover.foldl (fun acc t => union acc t.info.boundary) []
   let low := cover.foldl (fun acc t => union acc t.info.lower) []
-  union low (project (k + 1) bnd)
+  (project (k + 1) bnd).map (union low)
 
 /-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
 `ps`, which all have level at most `k + 1`. -/
@@ -255,12 +279,12 @@ def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
   { cell := cellAround s bnd x, sample := x, boundary := bnd, lower := low }
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
-`x_k` is false. -/
+`x_k` is false. Factors of lower level stay in the cell's lower set. -/
 def atomConflicts (s : Array RAN) (atoms : List (Atom n)) : List (Tree n) :=
   atoms.flatMap fun a =>
     if Poly.level a.p != s.size + 1 then [] else
-    let fs := Poly.factors a.p
-    let es := (fs.foldl (fun acc p => acc ++ (rootsOver s p).toList) []).mergeSort
+    let (bnd, low) := splitLevel s.size (Poly.factors a.p)
+    let es := (bnd.foldl (fun acc p => acc ++ (rootsOver s p).toList) []).mergeSort
       fun a b => decide (a ≤ b)
     let es := es.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
     let sectors := (List.range (es.size + 1)).map fun i =>
@@ -270,7 +294,7 @@ def atomConflicts (s : Array RAN) (atoms : List (Atom n)) : List (Tree n) :=
     let sections := es.toList.map fun r => (Cell.section r, r)
     (sectors ++ sections).filterMap fun (c, x) =>
       if a.cmp.holds (Sample.sign (s.push x) a.p) then none
-      else some (.conflict { cell := c, sample := x, boundary := fs, lower := [] })
+      else some (.conflict { cell := c, sample := x, boundary := bnd, lower := low })
 
 /-- Mutable search counters. -/
 structure Stats where
@@ -283,7 +307,9 @@ def cover (φ : Prepared n) (atoms : List (Atom n)) (budget : Budget) :
     Nat → Array RAN → StateM Stats (SearchOutcome n)
   | 0, _ => return .unknown "depth fuel exhausted"
   | fuel + 1, s => do
+    if (← get).cells ≥ budget.cells then return .unknown "cell budget exhausted"
     let mut cells : List (Tree n) := atomConflicts s atoms
+    modify fun st => { st with cells := st.cells + cells.length }
     for _ in [0:budget.samplesPerLevel] do
       let st ← get
       if st.cells ≥ budget.cells then return .unknown "cell budget exhausted"
@@ -302,7 +328,10 @@ def cover (φ : Prepared n) (atoms : List (Atom n)) (budget : Budget) :
           | .unknown r => return .unknown r
           | .unsat children =>
             modify fun st => { st with projections := st.projections + 1 }
-            let r := characterize s.size children
+            let some r := characterize s.size children
+              | return .unknown "projection failed"
+            if r.any (fun p => p.totalDegree > budget.degree) then
+              return .unknown "projection degree budget exhausted"
             cells := cells ++ [.split (explain s r x) children]
     return .unknown "sample budget exhausted"
 

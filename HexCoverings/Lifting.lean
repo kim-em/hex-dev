@@ -103,9 +103,11 @@ def evalUni (cs : Array RAN) (x : RAN) : RAN :=
 /-! # Rational sample points -/
 
 /-- The simplest rational in the open interval `(lo, hi)` of nonnegative
-`lo`; `hi = none` means `+∞`. Continued-fraction descent with fuel. -/
+`lo`; `hi = none` means `+∞`. Continued-fraction descent with fuel; on
+exhaustion it returns the midpoint (or `lo + 1`), still strictly inside. -/
 def simplestNonneg : Nat → Rat → Option Rat → Rat
-  | 0, lo, _ => lo + 1
+  | 0, lo, none => lo + 1
+  | 0, lo, some h => (lo + h) / 2
   | fuel + 1, lo, hi =>
     let f : Int := lo.floor
     let c : Rat := f + 1
@@ -138,11 +140,20 @@ def ratBounds (a : RAN) (prec : Int) : Rat × Rat :=
     let b := a.approxBall prec
     (b.re.toRat - b.radius.toRat, b.re.toRat + b.radius.toRat)
 
+/-- An exact point strictly inside a gap with distinct finite ends. -/
+def midpoint (lo hi : Option RAN) : RAN :=
+  match lo, hi with
+  | some l, some h => (l + h) * RealAlgebraicNumber.ofRat (1 / 2)
+  | some l, none => l + 1
+  | none, some h => h - 1
+  | none, none => 0
+
 /-- A simple rational strictly between two distinct canonical numbers, or an
-unbounded side. -/
+unbounded side. Falls back to the exact midpoint if refinement to 16384 bits
+does not separate the ends. -/
 def ratBetween (lo hi : Option RAN) : RAN :=
   let rec go : Nat → Int → RAN
-    | 0, _ => lo.getD 0
+    | 0, _ => midpoint lo hi
     | fuel + 1, prec =>
       let l := lo.map fun a => (ratBounds a prec).2
       let h := hi.map fun a => (ratBounds a prec).1
@@ -151,6 +162,6 @@ def ratBetween (lo hi : Option RAN) : RAN :=
         | _, _ => true
       if ok then RealAlgebraicNumber.ofRat (simplestBetween l h)
       else go fuel (2 * prec)
-  go 40 4
+  go 12 4
 
 end Hex.Coverings
