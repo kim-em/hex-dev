@@ -183,7 +183,8 @@ def main() -> None:
             native_commands = sorted({
                 line.split("> ", 1)[-1].strip().replace(str(checkout), "<source>")
                 for line in (output / "build.log").read_text().splitlines()
-                if re.search(r"\s-c\s", line) and re.search(r"\.c(\s|$)", line)})
+                if re.search(r"\s-c\s", line) and re.search(r"\.c(\s|$)", line)
+                and "LEAN_PATH=" not in line})
             for name, target in executables:
                 original = checkout / ".lake/build/bin" / target
                 shutil.copy2(original, binaries / name)
