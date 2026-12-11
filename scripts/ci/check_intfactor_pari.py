@@ -14,6 +14,8 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+# False while HexECPPTheory is excluded from CI (see check_mixed).
+ECPP_THEORY_BUILDS = False
 
 
 def build(module: str, env: dict[str, str], error: str | None = None) -> str:
@@ -58,7 +60,12 @@ def check_mixed(scratch: Path, env: dict[str, str], gp: str | None, large: bool)
             f"import {module}.{name}\n"
             f"def wrong : Hex.Nat.Mixed.{checked} {subject + 1} := certificate_checked\n")
         build(f"{module}.Wrong{name}", env, "Type mismatch")
-    with scratch_modules("HexIntFactorTheory") as proof_scratch:
+    # HexIntFactorTheory.Mixed imports HexECPPTheory, which is temporarily
+    # excluded from CI until TauCeti supports Mathlib v4.37.0-rc2
+    # (https://github.com/TauCetiProject/TauCeti/pull/56588). Restore this proof
+    # check together with it.
+    if ECPP_THEORY_BUILDS:
+      with scratch_modules("HexIntFactorTheory") as proof_scratch:
         # Use the correspondence itself, without evaluating a second factorization algorithm.
         (proof_scratch / "MixedProof.lean").write_text(
             f"module\npublic import {module}.MixedPartial\n"

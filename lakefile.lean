@@ -1513,8 +1513,11 @@ lean_lib HexRCFCellRequestedStress where
 -- `*_emit_fixtures` exes below, carrying `srcDir := "conformance"`.
 /-- Libraries whose conformance modules are not built while they are parked.
 HexInterval is parked: none of its libraries, executables or conformance
-modules are built in CI. Remove a prefix here to restore its conformance. -/
-def parkedConformancePrefixes : List String := ["HexInterval"]
+modules are built in CI. HexECPPTheory is parked temporarily, until TauCeti
+supports Mathlib v4.37.0-rc2 (TauCetiProject/TauCeti#56588): its Hasse bound
+import does not build against that Mathlib yet. Remove a prefix here to restore
+its conformance. -/
+def parkedConformancePrefixes : List String := ["HexInterval", "HexECPPTheory"]
 
 def isParkedGlob : Glob → Bool
   | .one n | .submodules n | .andSubmodules n =>
