@@ -748,23 +748,33 @@ coordinates. A consumer whose samples are `r±ε` or `±1/ε` over fixed real
 coefficients can instead check signs at the selected real root `r`, or leading
 coefficients, and apply `LocalSign`.
 
-`Sample.realizeFrozen` is the final-context step. Its inputs are an actual
-native context `parent` and `following : parent.origin.base.Realization`, plus
-finitely many checked descriptors and `Sample.Frozen` packages (a descriptor,
-queries `qs` and `SelectedSigns d qs`) over `parent`. It returns one ordinary
+`Sample.realizeReplay` is delivered over an actual native context `parent`
+and `following : parent.origin.base.Realization`. Its accepted evidence is
+finitely many checked descriptors, `Sample.Frozen` packages (a descriptor,
+queries `qs` and `SelectedSigns d qs`) over `parent`, and packing records at
+every selected level of the context's stored suffix (`Origin.Packings`). A
+`Sample.Packing d` retains an original polynomial, its retained
+representative, the cached sign and the checked joint replay of
+`[representative, original - representative]` at `d`; `Packing.ofAlgebraic`
+converts each kernel-assembly `Algebraic.Packing` record at the native level
+adjoining `d`, including canonical zero. The theorem returns one ordinary
 reader with a closed arithmetic domain. That reader fixes every inherited real
 coefficient and agrees with native signs and zero tests on the requested values
 and on every reached inventory: each standalone descriptor replay, and each
 package's joint replay and descriptor replay. Each descriptor has exactly one real
 root of its interpreted head in its interpreted interval with its Thom signs.
 Each package has exactly one such root with the Thom signs followed by its
-recorded query signs. `Sample.realizeTower` additionally binds the tower's
-own coordinates with the same reader and domain: every stored parameter is
-positive, and every selected level's generator and coefficients lie in the
-domain, the generator being a root of that level's interpreted descriptor with
-its Thom signs, its coefficients read through the actual suffix embedding
-(`Suffix.Bound`); `Sample.realizeFrozen` is its projection. `Model.extend_levels` retains this
-per-level clause of `Tower.Model.adjoin_inventory` through the suffix.
+recorded query signs. The same reader binds the tower's own coordinates: every
+stored parameter is positive, and every selected level's generator and
+coefficients lie in the domain, the generator being a root of that level's
+interpreted descriptor with its Thom signs, its coefficients read through the
+actual suffix embedding (`Suffix.Bound`). At that generator every packing
+record of the level has its original polynomial equal to its representative,
+with the recorded sign (`Suffix.Packed`), so a canonical-zero packing retains
+its original equation. `Model.extend_packed` retains these per-level clauses
+of `Tower.Model.adjoin_inventory` through the suffix. `Sample.realizeTower`
+(no packing records) and `Sample.realizeFrozen` (final-context clauses only)
+are its projections.
 
 `Transport.Inventory` enumerates the literal native coefficients, reduction
 scales and quotients, remainder-chain rows, endpoint evaluations and interval
@@ -791,9 +801,8 @@ inventory and consumes the closed-to-finite compatibility constructors.
 A nonempty moment test transports its reached powers and products through a
 reader that changes 2 to 3 and agrees at 0 and 1. No closed domain containing
 the unit supports that reader, since it fails addition at 1 + 1.
-`Sample.realizeFrozen` constructs this arithmetic data for replays submitted
-in the final context. The full `Sample.realizeReplay` still requires the
-reached zero packings and consuming the accepted replay evidence.
+`Sample.realizeReplay` constructs this arithmetic data for replays and
+packing records submitted in the final context.
 
 `Tower.Model.adjoin_inventory` chooses a native representative of the minimal
 polynomial classically and feeds it to the actual joint producer before
@@ -833,8 +842,7 @@ from the context's actual origin and provider history, returning an ordinary
 reader and its closed arithmetic domain without an ambient-model input
 premise. It constructs a symbolic ordered real-closed reference using
 `Ambient.ofField`; this is the relative realization route. Deriving its
-inputs from an accepted frozen replay is the separate `Sample.realizeReplay`
-obligation above, whose final-context step is `Sample.realizeFrozen`.
+inputs from an accepted frozen replay is `Sample.realizeReplay` above.
 `Suffix.realize_values` states inherited-value preservation directly at the
 known suffix embedding; `Suffix.realize_packed` accepts the nominal base
 returned by the provider constructors. The `realValue_real`, `realValue_infinitesimal` and
@@ -883,8 +891,8 @@ real constants and infinitesimals followed by an algebraic suffix, so
 infinitesimals were added after selected roots. The required interleaved
 exporter must follow the retained inclusions natively into the final context,
 obtain checked target-context descriptors and selected-sign replays, and
-collect every reached root condition, guard and sign. It then submits them to
-`Sample.realizeFrozen`, so a single reader realizes all of them. These theorems specialize finite sign
+collect every reached root condition, guard, packing record and sign. It then
+submits them to `Sample.realizeReplay`, so a single reader realizes all of them. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

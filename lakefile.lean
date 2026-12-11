@@ -1105,7 +1105,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.RegularEvaluation,
     `HexRealClosureTheory.ModelEvaluation,
     `HexRealClosureTheory.AlgebraicEvaluation, `HexRealClosureTheory.ModelInventory,
-    `HexRealClosureTheory.SuffixEvaluation,
+    `HexRealClosureTheory.FrozenReplay, `HexRealClosureTheory.SuffixEvaluation,
     `HexRealClosureTheory.StagedEvaluation,
     `HexRealClosureTheory.BaseEvaluation,
     `HexRealClosureTheory.NativeRealization,

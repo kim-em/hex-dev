@@ -2392,20 +2392,22 @@ real coefficients, `LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`)
 gives the joint real witness. Its premises are signs of iterated derivatives at
 the selected real root `r` for `r±ε`, and leading coefficients and degrees for
 `±1/ε`. Run `lake build HexRealClosureTheory.LocalSignsTests` for its examples.
-`Sample.realizeFrozen` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
-is the final-context step of frozen tower replays. Its inputs are an actual
-native context, its provider history, and finitely many checked descriptors
-and `Sample.Frozen` selected-sign replays. It returns one ordinary reader that
-fixes inherited real coefficients, agrees on the reached inventories and
-realizes every submitted root condition and recorded sign. No model or
-agreement premise is supplied. `Sample.realizeTower` adds the tower's own
-coordinates with the same reader: stored parameters are positive and each
-selected level's generator is a root of its descriptor with its Thom signs
-(`Suffix.Bound`, `adapters/HexRealClosureTheory/LevelRealization.lean`). The
-full `Sample.realizeReplay`, with reached kernel-assembly zero packings and
-consumption of accepted replay evidence, remains open. The general interleaved
-exporter, which follows retained inclusions and assembles these inputs, also
-remains required work.
+`Sample.realizeReplay` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
+realizes frozen tower replays. Its inputs are an actual native context, its
+provider history, finitely many checked descriptors and `Sample.Frozen`
+selected-sign replays, and packing records at every selected level
+(`Origin.Packings`; `Sample.Packing.ofAlgebraic` converts kernel-assembly
+`Algebraic.Packing` records, including canonical zero). It returns one
+ordinary reader that fixes inherited real coefficients, agrees on the reached
+inventories and realizes every submitted root condition and recorded sign. No
+model or agreement premise is supplied. The same reader binds the tower's own
+coordinates: stored parameters are positive, each selected level's generator
+is a root of its descriptor with its Thom signs (`Suffix.Bound`), and at that
+generator each packing record's original polynomial equals its representative
+with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
+`Sample.realizeFrozen` are its projections. The general interleaved exporter,
+which follows retained inclusions and assembles these inputs, remains
+required work.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,
