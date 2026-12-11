@@ -17,10 +17,12 @@ The `virtual_subst` tactic: exact reflection of a real-arithmetic goal.
 
 The goal, with its free real locals and the explicitly selected hypotheses
 universally closed, is reified by the shared `Hex.RealFormula` reifier. The
-compiled eliminator first runs at elaboration time to produce diagnostics;
-the proof then asks the kernel to reduce `Kernel.decide?` on the reified
-sentence's list form, and `decide_correct` and the reifier's equivalence
-transport the result to the goal. A closed computation of `false` is reported
+compiled eliminator first runs at elaboration time to select a route and
+produce diagnostics. The nested route asks the kernel to reduce
+`Kernel.decideTree` on the scoped formula, eliminating each quantified
+subformula over the variables in scope there; the prenex route reduces
+`Kernel.decide?` on the prenex form. `decideScoped_correct` or `decide_correct`
+and the reifier's equivalence transport the result to the goal. A closed computation of `false` is reported
 and leaves the goal open.
 -/
 
@@ -69,13 +71,32 @@ def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .termBudget => m!"termBudget: eliminated formula exceeds maxTerms = {b.maxTerms}"
   | reason => m!"{repr reason}"
 
-private unsafe def evalOutcomeUnsafe (e : Expr) : MetaM (Kernel.Outcome × Nat) := do
-  let ty ← mkAppM ``Prod #[mkConst ``Kernel.Outcome, mkConst ``Nat]
-  evalExpr (Kernel.Outcome × Nat) ty e
+/-- A nested-route decline. Its coordinates count the binders enclosing a
+subformula, so a degree refusal names the depth of the eliminated binder. -/
+def describeNested (r : Reify.Result) (b : Budget) : Reason → MessageData
+  | .degreeExceeded i d bound =>
+      m!"degreeExceeded: the binder at depth {i} has degree {d}, above the quadratic bound {bound}"
+  | reason => describe r b reason
 
-/-- Compiled evaluation of the eliminator and the matrix size, for diagnostics only. -/
+private unsafe def evalOutcomeUnsafe (e : Expr) : MetaM Kernel.Outcome :=
+  evalExpr Kernel.Outcome (mkConst ``Kernel.Outcome) e
+
+/-- Compiled evaluation of the prenex eliminator, to select the route. -/
 @[implemented_by evalOutcomeUnsafe]
-private opaque evalOutcome (e : Expr) : MetaM (Kernel.Outcome × Nat)
+private opaque evalOutcome (e : Expr) : MetaM Kernel.Outcome
+
+private unsafe def evalNestedUnsafe (e : Expr) : MetaM (ElimResult Formula) := do
+  evalExpr (ElimResult Formula) (← mkAppM ``ElimResult #[mkConst ``Kernel.Body]) e
+
+/-- Compiled evaluation of nested elimination, to select the route. -/
+@[implemented_by evalNestedUnsafe]
+private opaque evalNested (e : Expr) : MetaM (ElimResult Formula)
+
+private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat := evalExpr Nat (mkConst ``Nat) e
+
+/-- Compiled evaluation of a size, for the report. -/
+@[implemented_by evalNatUnsafe]
+private opaque evalNat (e : Expr) : MetaM Nat
 
 /-- Add a closed proof as an auxiliary lemma, checked by the kernel exactly once. -/
 def addClosedProof (target proof : Expr) : MetaM Expr := do
@@ -87,9 +108,10 @@ def addClosedProof (target proof : Expr) : MetaM Expr := do
 
 /-- What a successful run reports. -/
 structure Report where
+  route : String
   parameters : Nat
   binders : Nat
-  matrixNodes : Nat
+  nodes : Nat
   kernelMs : Nat
 
 /-- Real local constants occurring in the given expressions, in context order.
@@ -118,32 +140,48 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
     throwError "virtual_subst: the goal depends on a non-real local or an unselected hypothesis"
   let r ← Reify.reify! source (config := { reference := stx })
   let budget := cfg.budget
+  let ρ := mkApp (mkConst ``Fin.elim0 [1]) (mkConst ``Real)
+  let rhs ← mkAppM ``Option.some #[mkConst ``Bool.true]
+  let iff := mkApp r.proof ρ
+  let finish (route : String) (lhs : Expr) (sentence : Expr → Expr) (size : Expr) := do
+    let nodes ← evalNat size
+    let t0 ← IO.monoMsNow
+    let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
+    let t1 ← IO.monoMsNow
+    let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence hEq]) source
+    return (mkAppN closed (params ++ hyps),
+      ⟨route, params.size, r.binders.size, nodes, t1 - t0⟩)
+  let falseVerdict : MetaM (Expr × Report) :=
+    throwError "virtual_subst: the closed computation is false; the goal is not proved \
+      (a false verdict is diagnostic only)"
+  -- Nested route: eliminate each quantified subformula over the variables in scope.
+  let tree ← mkAppM ``toTree #[r.scopedFormula]
+  let nestedReason ← match ← evalNested (mkApp3 (mkConst ``Kernel.nested) (mkNatLit 0) tree
+      (quoteBudget budget)) with
+    | .success ψ =>
+      unless Kernel.evalClosed ψ do return ← falseVerdict
+      return ← finish "nested" (mkApp2 (mkConst ``Kernel.decideTree) tree (quoteBudget budget))
+        (fun h => mkApp4 (mkConst ``decideScoped_correct) r.scopedFormula
+          (quoteBudget budget) h ρ)
+        (mkApp (mkConst ``Kernel.Tree.nodeCount) tree)
+    | .declined reason => pure reason
+  -- Prenex route, whose residuals name the source binder of a failing coordinate.
   let parts ← mkAppM ``kernelParts #[r.formula]
   let qs ← mkAppM ``Prod.fst #[parts]
   let φ ← mkAppM ``Prod.snd #[parts]
-  let (outcome, nodes) ← evalOutcome (← mkAppM ``Prod.mk
-    #[mkApp4 (mkConst ``Kernel.qe) (mkNatLit 0) qs φ (quoteBudget budget),
-      ← mkAppM ``Formula.nodeCount #[φ]])
+  let outcome ← evalOutcome (mkApp4 (mkConst ``Kernel.qe) (mkNatLit 0) qs φ (quoteBudget budget))
   match outcome with
   | .residual pre _ reason =>
     let pre := String.intercalate " " (pre.map fun | .existsReal => "∃" | .forallReal => "∀")
     throwError "virtual_subst: {describe r budget reason}; residual prefix `{pre}`. \
+      The nested route also declined: {describeNested r budget nestedReason}. \
       No fallback backend is available for this residual."
   | .success ψ =>
-    unless Kernel.evalClosed ψ do
-      throwError "virtual_subst: the closed computation is false; the goal is not proved \
-        (a false verdict is diagnostic only)"
+    unless Kernel.evalClosed ψ do return ← falseVerdict
   let lhs := mkApp3 (mkConst ``Kernel.decide?) qs φ (quoteBudget budget)
-  let rhs ← mkAppM ``Option.some #[mkConst ``Bool.true]
-  let t0 ← IO.monoMsNow
-  let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
-  let t1 ← IO.monoMsNow
-  let ρ := mkApp (mkConst ``Fin.elim0 [1]) (mkConst ``Real)
-  let sentence := mkApp4 (mkConst ``decide_correct) r.formula (quoteBudget budget) hEq ρ
-  let iff := mkApp r.proof ρ
-  let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence]) source
-  let proof := mkAppN closed (params ++ hyps)
-  return (proof, ⟨params.size, r.binders.size, nodes, t1 - t0⟩)
+  finish "prenex" lhs
+    (fun h => mkApp4 (mkConst ``decide_correct) r.formula (quoteBudget budget) h ρ)
+    (← mkAppM ``Formula.nodeCount #[φ])
 
 /-- Prove a real-arithmetic goal by quadratic virtual substitution. Free real
 locals are universally closed; hypotheses are used only when listed. -/
@@ -166,8 +204,8 @@ def run (stx : Syntax) (report : Bool) : TacticM Unit := withMainContext do
   if report then
     let plain := mkNode ``virtualSubst #[Lean.mkAtom "virtual_subst", stx[1], stx[2]]
     Meta.Tactic.TryThis.addSuggestion stx plain
-    logInfo m!"route: reflect; {rep.parameters} parameter(s) closed, {rep.binders} binder(s), \
-      matrix {rep.matrixNodes} node(s), kernel check {rep.kernelMs} ms"
+    logInfo m!"route: reflect ({rep.route}); {rep.parameters} parameter(s) closed, \
+      {rep.binders} binder(s), {rep.nodes} node(s), kernel check {rep.kernelMs} ms"
 
 @[tactic virtualSubst] def evalVirtualSubst : Tactic := fun stx => run stx false
 @[tactic virtualSubstQ] def evalVirtualSubstQ : Tactic := fun stx => run stx true

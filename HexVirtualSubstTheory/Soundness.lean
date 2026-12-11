@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexVirtualSubstTheory.Correct
+public import HexRealFormulaTheory.Normalization
 
 @[expose] public section
 
@@ -219,7 +220,96 @@ theorem decide_false {qs : List Quantifier} {φ : Formula} {budget : Budget}
     simp
   · cases h
 
+/-- Interpretation of a tree of arity `n`. -/
+def Tree.toProp : (n : Nat) → Tree → (Fin n → ℝ) → Prop
+  | _, .body φ, ρ => RealFormula.Kernel.Body.toProp φ ρ
+  | n, .not t, ρ => ¬ t.toProp n ρ
+  | n, .and s t, ρ => s.toProp n ρ ∧ t.toProp n ρ
+  | n, .or s t, ρ => s.toProp n ρ ∨ t.toProp n ρ
+  | n, .quant .existsReal t, ρ => ∃ x, t.toProp (n + 1) (append ρ x)
+  | n, .quant .forallReal t, ρ => ∀ x, t.toProp (n + 1) (append ρ x)
+
+theorem nested_correct {n : Nat} {t : Tree} {ψ : Formula} {budget : Budget}
+    (h : Kernel.nested n t budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ t.toProp n ρ := by
+  induction t generalizing n ψ with
+  | body φ =>
+    simp only [Kernel.nested] at h
+    split_ifs at h
+    cases h; rfl
+  | not t ih =>
+    simp only [Kernel.nested] at h
+    split at h
+    · rename_i h'; cases h
+      rw [toProp_iff_holds, holds_mkNot, ← toProp_iff_holds, ih h']; rfl
+    · cases h
+  | and s t ihs iht =>
+    simp only [Kernel.nested] at h
+    split at h
+    · rename_i hs
+      split at h
+      · rename_i ht; cases h
+        rw [toProp_iff_holds, holds_mkAnd, ← toProp_iff_holds, ← toProp_iff_holds, ihs hs,
+          iht ht]; rfl
+      · cases h
+    · cases h
+  | or s t ihs iht =>
+    simp only [Kernel.nested] at h
+    split at h
+    · rename_i hs
+      split at h
+      · rename_i ht; cases h
+        rw [toProp_iff_holds, holds_mkOr, ← toProp_iff_holds, ← toProp_iff_holds, ihs hs,
+          iht ht]; rfl
+      · cases h
+    · cases h
+  | quant q t ih =>
+    simp only [Kernel.nested] at h
+    split at h
+    · rename_i ψ' h'
+      rw [elimQuant_correct h ρ]
+      cases q
+      · exact exists_congr fun x => ih h' _
+      · exact forall_congr' fun x => ih h' _
+    · cases h
+
+/-- A closed scoped decision of `true` proves the tree. -/
+theorem decideTree_sound {t : Tree} {budget : Budget}
+    (h : Kernel.decideTree t budget = some true) (ρ : Fin 0 → ℝ) : t.toProp 0 ρ := by
+  unfold Kernel.decideTree at h
+  split at h
+  · rename_i ψ hψ
+    cases h' : evalClosed ψ <;> rw [h'] at h <;> cases h
+    exact (nested_correct hψ ρ).mp ((evalClosed_correct ψ ρ).mp h')
+  · cases h
+
 end Kernel
+
+/-- The list-form tree of a scoped formula. -/
+def toTree : Scoped n → Kernel.Tree
+  | .matrix p => .body p.kernelBody
+  | .not p => .not (toTree p)
+  | .and p q => .and (toTree p) (toTree q)
+  | .or p q => .or (toTree p) (toTree q)
+  | .quant q p => .quant q (toTree p)
+
+theorem toTree_correct (p : Scoped n) (ρ : Fin n → ℝ) :
+    (toTree p).toProp n ρ ↔ p.toProp ρ := by
+  induction p with
+  | matrix φ => exact QF.kernel_correct φ ρ
+  | not p ih => exact not_congr (ih ρ)
+  | and p q ihp ihq => exact and_congr (ihp ρ) (ihq ρ)
+  | or p q ihp ihq => exact or_congr (ihp ρ) (ihq ρ)
+  | quant q p ih =>
+    cases q
+    · exact exists_congr fun x => ih _
+    · exact forall_congr' fun x => ih _
+
+/-- A closed nested decision of `true` proves the sentence. -/
+theorem decideScoped_correct {p : Scoped 0} {budget : Budget}
+    (h : Kernel.decideTree (toTree p) budget = some true) (ρ : Fin 0 → ℝ) :
+    p.toPrenex.toProp ρ :=
+  (p.toPrenex_correct ρ).mpr ((toTree_correct p ρ).mp (Kernel.decideTree_sound h ρ))
 
 /-- The kernel parts of a prenex formula have the same interpretation. -/
 theorem kernelParts_correct (p : Prenex n) (ρ : Fin n → ℝ) :

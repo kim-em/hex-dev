@@ -138,6 +138,56 @@ def decide? (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Opti
   | .success ψ => some (evalClosed ψ)
   | .residual .. => none
 
+/-- A formula with quantifiers under connectives, its leaves list-form
+matrices. A leaf under `k` binders of a tree of arity `n` has arity `n + k`. -/
+inductive Tree where
+  | body (φ : Formula)
+  | not (t : Tree)
+  | and (s t : Tree)
+  | or (s t : Tree)
+  | quant (q : Quantifier) (t : Tree)
+  deriving Repr
+
+/-- Eliminate every quantifier of a tree of arity `n`, innermost subformulas
+first, so each elimination sees only the variables in scope there. -/
+def nested (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult Formula :=
+  match t with
+  | .body φ => if φ.Valid n then .success φ else .declined .malformed
+  | .not t =>
+    match nested n t budget with
+    | .success ψ => .success (mkNot ψ)
+    | .declined r => .declined r
+  | .and s t =>
+    match nested n s budget with
+    | .success ψ =>
+      match nested n t budget with
+      | .success χ => .success (mkAnd ψ χ)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .or s t =>
+    match nested n s budget with
+    | .success ψ =>
+      match nested n t budget with
+      | .success χ => .success (mkOr ψ χ)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .quant q t =>
+    match nested (n + 1) t budget with
+    | .success ψ => elimQuant q n ψ budget
+    | .declined r => .declined r
+
+/-- Connective, quantifier and leaf-formula nodes of a tree. -/
+def Tree.nodeCount : Tree → Nat
+  | .body φ => Formula.nodeCount φ
+  | .not t | .quant _ t => t.nodeCount + 1
+  | .and s t | .or s t => s.nodeCount + t.nodeCount + 1
+
+/-- Decide a closed tree by nested elimination. -/
+def decideTree (t : Tree) (budget : Budget := {}) : Option Bool :=
+  match nested 0 t budget with
+  | .success ψ => some (evalClosed ψ)
+  | .declined _ => none
+
 end Kernel
 
 /-- Eliminate `∃ x` from `φ : QF (n+1)`, `x` being the last coordinate. -/

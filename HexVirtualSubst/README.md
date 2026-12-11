@@ -28,7 +28,8 @@ open Hex.VirtualSubst Hex.RealFormula
 - `substitute n t φ` applies the finite-root, root-plus-ε and negative-infinity
   sign tables, producing integer-polynomial atoms only.
 - `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe` and `Kernel.decide?` are the
-  budgeted list-form entry points; `elim` and `qe` are the public `QF` and
+  budgeted list-form entry points; `Kernel.nested` and `Kernel.decideTree`
+  eliminate quantified subformulas under connectives, innermost first; `elim` and `qe` are the public `QF` and
   `Prenex` wrappers. Declines carry a stable `Reason` such as
   `degreeExceeded coordinate degree bound`. Atoms are normalized before the
   degree check, and each `Budget` field limits one elimination step.

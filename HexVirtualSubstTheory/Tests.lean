@@ -17,6 +17,14 @@ namespace Hex.VirtualSubst.Tests
 -- SPEC example 1.
 theorem amGm : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst
 
+-- SPEC example 2, by the nested route: each existential is eliminated with
+-- `a, b, c` as parameters before the outer universals.
+theorem quadRoot : ∀ a b c : ℝ, (∃ x : ℝ, a * x ^ 2 + b * x + c = 0) ↔
+    (a = 0 ∧ (b ≠ 0 ∨ c = 0)) ∨ (a ≠ 0 ∧ b ^ 2 - 4 * a * c ≥ 0) := by virtual_subst
+
+example : ∀ a : ℝ, (∃ x : ℝ, x ^ 2 = a) ↔ a ≥ 0 := by virtual_subst
+example : (∃ x : ℝ, x ^ 2 < 0) ∨ ∀ y : ℝ, y ^ 2 + 1 > 0 := by virtual_subst
+
 -- SPEC example 3.
 theorem halfBound : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ 2 * δ < ε := by virtual_subst
 
@@ -38,7 +46,7 @@ example : let x : ℝ := 1; x = 1 := by intro x; virtual_subst
 info: Try this:
   [apply] virtual_subst (maxSteps := 100) [h]
 ---
-info: route: reflect; 1 parameter(s) closed, 2 binder(s), matrix 3 node(s), kernel check
+info: route: reflect (nested); 1 parameter(s) closed, 2 binder(s), 6 node(s), kernel check
 -/
 #guard_msgs (substring := true) in
 example (y : ℝ) (h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by virtual_subst? (maxSteps := 100) [h]
@@ -51,7 +59,7 @@ info: 'Hex.VirtualSubst.Tests.amGm' depends on axioms: [propext, Classical.choic
 
 -- SPEC example 4: degree three is refused with its residual.
 /--
-error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∃`. No fallback backend is available for this residual.
+error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 3, above the quadratic bound 2. No fallback backend is available for this residual.
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst
@@ -71,7 +79,7 @@ error: virtual_subst: the closed computation is false; the goal is not proved (a
 example (y : ℝ) (_h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by virtual_subst
 
 /--
-error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual prefix `∀ ∀`. No fallback backend is available for this residual.
+error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual prefix `∀ ∀`. The nested route also declined: stepBudget: more than maxSteps = 1 test points. No fallback backend is available for this residual.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (maxSteps := 1)

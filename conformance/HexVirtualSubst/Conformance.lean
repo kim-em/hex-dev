@@ -13,8 +13,8 @@ Mode: core is always enabled.
 
 Covered operations: coefficient extraction in the last coordinate, test-point
 generation, the finite-root, root-plus-ε and negative-infinity substitution
-tables, `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe`, `Kernel.decide?`, and the
-public `elim` and `qe` wrappers.
+tables, `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe`, `Kernel.decide?`,
+`Kernel.nested`, `Kernel.decideTree`, and the public `elim` and `qe` wrappers.
 
 Covered properties: closed decisions of the four SPEC acceptance examples;
 parameterized exact outputs agree with hand-derived closed forms at rational
@@ -157,6 +157,22 @@ private def recip : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .eq
   (match Kernel.elimForall 1 (.atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .gt) with
     | .success ψ => ψ.evalRat [b]
     | .declined _ => false) == decide (b * b < 4)
+
+/-! # Nested elimination -/
+
+-- `∀ ε, ε ≤ 0 ∨ ∃ δ, δ > 0 ∧ 2δ < ε`, eliminating the existential under the connective.
+#guard Kernel.decideTree (.quant all (.or (.body (.atom [([1], 1)] .le))
+  (.quant ex (.body (.and (.atom [([0, 1], 1)] .gt) (.atom [([0, 1], 2), ([1, 0], -1)] .lt)))))) ==
+  some true
+-- `∀ a, (∃ x, x² = a) ↔ a ≥ 0`, with the existential copied by the biconditional.
+private def sqrtEx : Kernel.Tree := .quant ex (.body (.atom [([0, 2], 1), ([1, 0], -1)] .eq))
+private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
+#guard Kernel.decideTree (.quant all (.and (.or (.not sqrtEx) nonneg) (.or (.not nonneg) sqrtEx))) ==
+  some true
+-- A leaf of the wrong arity, and a cubic leaf, are declined.
+#guard Kernel.decideTree (.quant ex (.body (.atom [([1, 0], 1)] .eq))) == none
+#guard Kernel.nested 0 (.quant ex (.body (.atom [([3], 1), ([0], -2)] .eq))) matches
+  .declined (.degreeExceeded 0 3 2)
 
 /-! # Refusals and budgets -/
 
