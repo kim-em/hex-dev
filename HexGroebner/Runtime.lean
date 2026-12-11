@@ -66,12 +66,22 @@ inductive ComputeError where
   | representation (error : MonomialError)
   | exhausted (resource : F4Resource)
   | matrix (error : MatrixError)
+  /-- The requested candidate route does not support this field or order, or
+  differs from the route of the state being resumed. -/
+  | route
   deriving BEq, Repr
 
 /-- Deterministic critical-pair batching. Both orders break ties by stable
 basis indices; propagated sugar labels remain available with either strategy. -/
 inductive Scheduling where
   | degree | sugar
+  deriving BEq, DecidableEq, Repr, Inhabited
+
+/-- Candidate route, fixed when a computation starts. Signature-based F4
+(`HexGroebner/Signature/F4.lean`) supports degree reverse lexicographic order over
+primes `2 < p < 2^31`; other contexts reject it with `ComputeError.route`. -/
+inductive Route where
+  | f4 | signature
   deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- Absolute cumulative allowances, also used when resuming a computation.
@@ -97,6 +107,8 @@ structure Limits where
   batchSize : Nat := 1024
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree
+  /-- Fixed when a computation starts; resumption retains the original route. -/
+  route : Route := .f4
   /-- Use bounded native row translation and elimination; false selects Lean models. -/
   nativeRows : Bool := true
   /-- Prepare checked dense M31 pivots in deterministic untraced matrices,
@@ -120,6 +132,42 @@ structure Limits where
   /-- Share symbolic preprocessing across independent final tail reductions. -/
   batchInterreduce : Bool := true
   deriving Inhabited
+
+/-- Signature-route counters; all zero on the plain route. Pair attempts are
+also counted in `Statistics.pairs`. -/
+structure SignatureStatistics where
+  /-- Pairs of equal ratio, which are not formed. -/
+  singularPairs : Nat := 0
+  /-- Regular pairs with coprime leading monomials, entered as syzygy signatures. -/
+  coprimePairs : Nat := 0
+  /-- Pair signatures discarded at installation by the syzygy criterion. -/
+  syzygyPairs : Nat := 0
+  /-- Pending signatures installed. -/
+  signatures : Nat := 0
+  /-- Pending signatures selected, including repeated and discarded ones. -/
+  selected : Nat := 0
+  /-- Selected signatures equal to an earlier selected signature: the rewrite
+  criterion yields one row per signature. -/
+  rewritten : Nat := 0
+  /-- Selected signatures discarded by the syzygy criterion. -/
+  syzygySignatures : Nat := 0
+  /-- Signature rows consumed by the 1-singular rule after reduction. -/
+  singular : Nat := 0
+  /-- Rows of labelled-phase matrices, and the selected signature rows among them. -/
+  rows : Nat := 0
+  signatureRows : Nat := 0
+  /-- Matrix rows reduced to zero, each adding a syzygy signature. -/
+  zeroReductions : Nat := 0
+  /-- Symbolic reducer rows dropped by the signature bound. -/
+  droppedReducers : Nat := 0
+  /-- Reducer rows repeating an earlier row's signature. They reduce later rows
+  but yield neither a labelled element nor a syzygy signature. -/
+  duplicates : Nat := 0
+  /-- Syzygy signatures inserted into the minimal sets. -/
+  syzygies : Nat := 0
+  /-- Labelled basis elements, including the indexed generators. -/
+  elements : Nat := 0
+  deriving Repr, BEq, Inhabited
 
 /-- Cumulative counters survive failure and resumption. -/
 structure Statistics where
@@ -147,6 +195,9 @@ structure Statistics where
   productPairs : Nat := 0
   chainPairs : Nat := 0
   gmPairs : Nat := 0
+  /-- Route that produced these counters. -/
+  route : Route := .f4
+  signature : SignatureStatistics := {}
   deriving Repr, BEq, Inhabited
 
 /-- Merge one matrix call's counters, preserving consumed prefixes on failure.
