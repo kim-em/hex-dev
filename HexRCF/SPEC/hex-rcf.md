@@ -81,11 +81,13 @@ semantics. The reifier returns a `Sentence` with a kernel proof of
 across a comparison, clearing denominators and relating `ZPoly` evaluation to
 the source expression all need proofs. Each atom side and each bounded endpoint
 built from the variable, numerals, `+`, `-`, `*`, negation, natural powers and
-inversion or division by nonzero constants is reflected as a `RealExpr`
+inversion or division by closed expressions that evaluate to nonzero constants
+is reflected as a `RealExpr`
 (`HexRCF/RealExpr.lean`). The kernel evaluates `RealExpr.check` on raw
 coefficient lists, and `RealExpr.check_sound` gives the scaled evaluation
 identity, with `RealExpr.denote` unfolding definitionally to the source
-expression. Other syntax (scientific literals, unfolded definitions, closed
+expression. Only comparisons through the canonical real order are reflected.
+Other syntax (scientific literals, unfolded definitions, closed
 coefficients outside this grammar) falls back to `norm_num` scalar evaluation
 and the `rcf_ring` identity tactic.
 
@@ -498,10 +500,16 @@ literal forms of the certificate change it by at most a few percent.
 Reification was chosen by paired measurement on the same harness (`tactic`
 arms, which rerun `proveGoal` every round and report its time as `meta_ns`
 next to the kernel time). Against the `simp`/`norm_num`/`ring`
-reifier, `RealExpr` reflection takes `proveGoal` elaboration to 0.03–0.14
-times and kernel time of the whole proof to 0.50–0.95 times, so elaboration and
-kernel together are 0.11–0.49 times. Dropping the elaboration-time agreement
-check for reflected atoms saved 2–21% of the remaining elaboration time.
+reifier with the `DensePoly` carrier degree check, `RealExpr` reflection
+together with the raw-tail degree check `CoeffList.posDegree` takes
+`proveGoal` elaboration to 0.03–0.14 times and kernel time of the whole proof to
+0.50–0.93 times, so elaboration and kernel together are 0.11–0.48 times. On the
+certificate alone, where only the degree check changes, kernel time is
+0.83–1.03 times, apart from a one-off cold start of 4–10 ms on the first
+check in a process. Powers of the variable and of constants are computed directly
+(`RealExpr.monomial`, `RealExpr.intPow`): by repeated multiplication, `x^32`
+took 1.5 times and a closed `(1/2 + 1/2)^256` about twice the old kernel
+time. Dropping the elaboration-time agreement check for reflected atoms saved 2–21% of the remaining elaboration time.
 Linking the source to `denote` by explicit congruence proofs gave no
 consistent gain (0.88–1.03 elaboration, 0.95–1.05 kernel), so the kernel
 checks that link definitionally.

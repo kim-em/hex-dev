@@ -327,6 +327,16 @@ private meta def comparison? (e : Expr) : Option (Cmp × Expr × Expr) :=
       | _ => none
   | _ => none
 
+/-- Whether a comparison uses the canonical real order. Equalities carry no
+instance. -/
+private meta def canonicalCmp (e : Expr) : Bool :=
+  match e.consumeMData.getAppFnArgs with
+  | (``LT.lt, #[_, inst, _, _]) | (``GT.gt, #[_, inst, _, _]) =>
+      inst == (q((0 : ℝ) < 0) : Expr).getAppArgs[1]!
+  | (``LE.le, #[_, inst, _, _]) | (``GE.ge, #[_, inst, _, _]) =>
+      inst == (q((0 : ℝ) ≤ 0) : Expr).getAppArgs[1]!
+  | _ => true
+
 /-- Literal array expression built from a literal list. -/
 private meta def arrayLit (ty : Expr) (xs : List Expr) : Expr :=
   let nil := mkApp (mkConst ``List.nil [Level.zero]) ty
@@ -493,6 +503,9 @@ private meta partial def reflect? (x : Option Expr) (input : Expr) :
   if let some x := x then
     if input == x then return some (.var, mkConst ``RealExpr.var)
   let real := mkConst ``Real
+  -- Divisors containing the variable are left to `parsePoly`, which rejects
+  -- them even when they cancel to a constant.
+  let closed (e : Expr) : Bool := x.all fun x => !e.containsFVar x.fvarId!
   let binary (ctor : RealExpr → RealExpr → RealExpr) (name : Name) (a b : Expr) := do
     let some (ra, ea) ← reflect? x a | return none
     let some (rb, eb) ← reflect? x b | return none
@@ -516,14 +529,14 @@ private meta partial def reflect? (x : Option Expr) (input : Expr) :
       unless inst == (q((0 : ℝ) * 0) : Expr).getAppArgs[3]! do return none
       binary .mul ``RealExpr.mul a b
   | (``HDiv.hDiv, #[_, _, _, inst, a, b]) =>
-      unless inst == (q((0 : ℝ) / 0) : Expr).getAppArgs[3]! do return none
+      unless inst == (q((0 : ℝ) / 0) : Expr).getAppArgs[3]! && closed b do return none
       binary .div ``RealExpr.div a b
   | (``Neg.neg, #[_, inst, a]) =>
       unless inst == (q(-(0 : ℝ)) : Expr).getAppArgs[1]! do return none
       let some (ra, ea) ← reflect? x a | return none
       return some (.neg ra, mkApp (mkConst ``RealExpr.neg) ea)
   | (``Inv.inv, #[_, inst, a]) =>
-      unless inst == (q((0 : ℝ)⁻¹) : Expr).getAppArgs[1]! do return none
+      unless inst == (q((0 : ℝ)⁻¹) : Expr).getAppArgs[1]! && closed a do return none
       let some (ra, ea) ← reflect? x a | return none
       return some (.inv ra, mkApp (mkConst ``RealExpr.inv) ea)
   | (``HPow.hPow, #[_, _, _, inst, a, k]) =>
@@ -593,9 +606,11 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
     throwError "rcf: comparison operand is not real{indentExpr lhs}"
   unless ← isDefEq (← inferType rhs) realType do
     throwError "rcf: comparison operand is not real{indentExpr rhs}"
-  -- Reflective path: `RealExpr` syntax with an exact rational value. Any
-  -- unrecognized syntax or divisor falls back to `parsePoly` and `rcf_ring`.
+  -- Reflective path: a canonical real comparison of `RealExpr` syntax with an
+  -- exact rational value. Anything else falls back to `parsePoly`, `rcf_ring`
+  -- and the agreement check below.
   let reflected? ← do
+    let true := canonicalCmp source | pure none
     let some (rl, el) ← reflect? (some x) lhs | pure none
     let some (rr, er) ← reflect? (some x) rhs | pure none
     let r := RealExpr.sub rl rr

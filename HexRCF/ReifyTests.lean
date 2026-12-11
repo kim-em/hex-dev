@@ -97,6 +97,25 @@ example : ∀ x : ℝ, x ∈ Set.Ioc (0.5 : ℝ) 1 → x > 0 := by
 example : ∀ x : ℝ, x / 0 ≥ 0 := by
   rcf
 
+-- Constant powers, including odd powers of negative constants.
+example : ∀ x : ℝ, x ^ 2 + ((1 : ℝ) / 2 + 1 / 2) ^ 64 > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (-(3 : ℝ) / 2) ^ 3 + 27 / 8 ≥ 0 ∧ (-2 : ℝ) ^ 4 = 16 := by
+  rcf
+
+-- A divisor containing the variable is rejected even when it cancels.
+/-- error: rcf: division by an expression containing the variable is not polynomial. Clear denominators by hand -/
+#guard_msgs in
+example : ∀ x : ℝ, x / (x - x + 1) = x := by
+  rcf
+
+-- A comparison through a noncanonical order instance is not reflected.
+/-- error: rcf: internal comparison equivalence mismatch -/
+#guard_msgs in
+example : ∀ x : ℝ, @LT.lt ℝ ⟨fun _ _ => True⟩ x x := by
+  rcf
+
 /-! # Roots and half-open endpoint ownership -/
 
 example : ∃ x : ℝ, x ^ 3 - x - 1 = 0 ∧ 1 < x ∧ x < 2 := by

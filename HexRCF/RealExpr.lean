@@ -26,7 +26,7 @@ integer coefficient list `l` and a positive denominator `d` with
 `d · denote x e = l(x)`. `RealExpr.check e p s` accepts exactly when
 `d · p = s · l` as coefficient lists, and `RealExpr.check_sound` turns
 acceptance into the scaled evaluation identity that `rcf` needs for an atom:
-`aeval x p = s · denote x e`. `RealExpr.endpoint_sound` does the same for a
+`aeval x p = s · denote x e`. `RealExpr.checkEndpoint_sound` does the same for a
 closed endpoint and a dyadic literal.
 -/
 
@@ -76,10 +76,27 @@ noncomputable def mulPow (l : List Int) (n : Nat) : List Int :=
 noncomputable def monomial (n : Nat) : List Int :=
   Nat.rec [Int.ofNat 1] (fun _ r => Int.ofNat 0 :: r) n
 
-/-- Power of a coefficient list, reading off `x ^ n` directly. -/
+/-- `c ^ n`, computed with the kernel's `Nat.pow`. -/
+@[expose]
+noncomputable def intPow (c : Int) (n : Nat) : Int :=
+  Int.rec (motive := fun _ => Int) (fun m => Int.ofNat (Nat.pow m n))
+    (fun m => Bool.rec (motive := fun _ => Int) (Int.ofNat (Nat.pow (Nat.succ m) n))
+      (Int.neg (Int.ofNat (Nat.pow (Nat.succ m) n))) (Nat.beq (Nat.mod n 2) 1))
+    c
+
+/-- Power of a coefficient list, computing a constant's power directly. -/
+@[expose]
+noncomputable def powConst (l : List Int) (n : Nat) : List Int :=
+  List.rec (motive := fun _ => List Int) (mulPow [] n)
+    (fun c rest _ => Bool.rec (motive := fun _ => List Int) (mulPow (c :: rest) n)
+      [intPow c n] (CoeffList.eq rest []))
+    l
+
+/-- Power of a coefficient list, reading off `x ^ n` and constant powers
+directly. -/
 @[expose]
 noncomputable def powList (l : List Int) (n : Nat) : List Int :=
-  Bool.rec (mulPow l n) (monomial n) (CoeffList.eq l [Int.ofNat 0, Int.ofNat 1])
+  Bool.rec (powConst l n) (monomial n) (CoeffList.eq l [Int.ofNat 0, Int.ofNat 1])
 
 /-- Inverse of a raw constant `c / d`: `sign c · d / |c|`, or `none` if the
 list is not a nonzero constant. -/
@@ -246,13 +263,56 @@ private theorem evalList_monomial (x : ℝ) (n : Nat) : evalList x (monomial n) 
       rw [evalList_cons, ih, pow_succ']
       simp
 
+private theorem intPow_cast (c : Int) (n : Nat) : ((intPow c n : Int) : ℝ) = (c : ℝ) ^ n := by
+  cases c with
+  | ofNat m =>
+      show ((Int.ofNat (m ^ n) : Int) : ℝ) = _
+      rw [Int.ofNat_eq_natCast, Int.cast_natCast, Nat.cast_pow, Int.ofNat_eq_natCast,
+        Int.cast_natCast]
+  | negSucc m =>
+      have hc : ((Int.negSucc m : Int) : ℝ) = -((m + 1 : Nat) : ℝ) := by
+        rw [Int.cast_negSucc]
+      rw [hc]
+      rcases Nat.even_or_odd n with he | ho
+      · have hm : Nat.mod n 2 = 0 := Nat.even_iff.mp he
+        show ((Bool.rec (motive := fun _ => Int) (Int.ofNat ((m + 1) ^ n))
+          (Int.neg (Int.ofNat ((m + 1) ^ n))) (Nat.beq (Nat.mod n 2) 1) : Int) : ℝ) = _
+        rw [hm, he.neg_pow]
+        show ((Int.ofNat ((m + 1) ^ n) : Int) : ℝ) = _
+        rw [Int.ofNat_eq_natCast, Int.cast_natCast, Nat.cast_pow]
+      · have hm : Nat.mod n 2 = 1 := Nat.odd_iff.mp ho
+        show ((Bool.rec (motive := fun _ => Int) (Int.ofNat ((m + 1) ^ n))
+          (Int.neg (Int.ofNat ((m + 1) ^ n))) (Nat.beq (Nat.mod n 2) 1) : Int) : ℝ) = _
+        rw [hm, ho.neg_pow]
+        show ((Int.neg (Int.ofNat ((m + 1) ^ n)) : Int) : ℝ) = _
+        rw [show Int.neg (Int.ofNat ((m + 1) ^ n)) = -(((m + 1) ^ n : Nat) : Int) from rfl,
+          Int.cast_neg, Int.cast_natCast, Nat.cast_pow]
+
+private theorem evalList_powConst (x : ℝ) (l : List Int) (n : Nat) :
+    evalList x (powConst l n) = evalList x l ^ n := by
+  cases l with
+  | nil => exact evalList_mulPow x [] n
+  | cons c rest =>
+      cases h : CoeffList.eq rest [] with
+      | false =>
+          show evalList x (Bool.rec _ _ (CoeffList.eq rest [])) = _
+          rw [h]
+          exact evalList_mulPow x _ n
+      | true =>
+          show evalList x (Bool.rec _ _ (CoeffList.eq rest [])) = _
+          rw [h]
+          have hr : evalList x rest = 0 := by
+            rw [evalList, CoeffList.denote_eq_of_eq h, ← evalList, evalList_nil]
+          rw [evalList_cons, evalList_nil, evalList_cons, hr, intPow_cast]
+          simp
+
 private theorem evalList_powList (x : ℝ) (l : List Int) (n : Nat) :
     evalList x (powList l n) = evalList x l ^ n := by
   cases h : CoeffList.eq l [Int.ofNat 0, Int.ofNat 1] with
   | false =>
       show evalList x (Bool.rec _ _ (CoeffList.eq l _)) = _
       rw [h]
-      exact evalList_mulPow x l n
+      exact evalList_powConst x l n
   | true =>
       show evalList x (Bool.rec _ _ (CoeffList.eq l _)) = _
       rw [h]

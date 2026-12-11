@@ -30,8 +30,7 @@ Arms:
 * `mkraw`: both literal changes.
 * `tactic`: the production `Hex.RCF.proveGoal` proof of the original goal,
   whatever this checkout implements, rerun in every round; `meta_ns` is its
-  elaboration time. `tactic:N` sets the option `rcf.reify` to `N`, for
-  checkouts that register it.
+  elaboration time.
 * `dyadic`: `refl`, with certificate dyadics quoted as `Dyadic.ofOdd n k rfl`
   instead of `Dyadic.ofInt a >>> k`.
 * `part:carrier`, `part:sturm`, `part:isolation`, `part:signs`: attribution
@@ -211,21 +210,16 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
   -- `tactic` arms rerun the production `proveGoal` (reification, compiled
   -- search, quotation and Meta-level agreement checks) in every round and
   -- kernel-check its proof of the original goal; `meta_ns` is the `proveGoal`
-  -- time. `tactic:N` sets the option `rcf.reify` to `N`; checkouts without
-  -- that option ignore it.
-  let tactic (arm : String) : MetaM (Expr × Nat) := do
-    let level := ((arm.splitOn ":").getD 1 "").toNat?
+  -- time.
+  let tactic : MetaM (Expr × Nat) := do
     let saved ← saveState
     let m0 ← IO.monoNanosNow
-    let proof ← withOptions (fun o => match level with
-        | some n => o.set `rcf.reify n
-        | none => o) do
-      instantiateMVars (← Hex.RCF.proveGoal target)
+    let proof ← instantiateMVars (← Hex.RCF.proveGoal target)
     let m1 ← IO.monoNanosNow
     saved.restore
     return (proof, m1 - m0)
   let proofs ← config.arms.mapM fun arm => do
-    if arm.startsWith "tactic" then return (arm, target, none)
+    if arm == "tactic" then return (arm, target, none)
     let (ty, proof) ← armProof arm s cert
     return (arm, ty, some proof)
   if config.negative then
@@ -239,7 +233,7 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
       let (arm, ty, proof?) := order[position]
       let (proof, metaNs) ← match proof? with
         | some proof => pure (proof, 0)
-        | none => tactic arm
+        | none => tactic
       let ns ← kernelNs ty proof
       jsonLine [("goal", name), ("family", family), ("param", param),
         ("kind", kind), ("roots", roots), ("degree", degree),

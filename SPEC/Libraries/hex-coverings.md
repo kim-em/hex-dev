@@ -304,7 +304,7 @@ Measured on the univariate `rcf` replay
   the kernel check. Reflecting each atom side as a `RealExpr` checked by kernel
   evaluation on raw coefficient lists, with the source linked to `denote`
   definitionally, cut `proveGoal` elaboration to 0.03–0.14 times and the whole
-  proof's kernel time to 0.50–0.95 times
+  proof's kernel time to 0.50–0.93 times
   ([hex-rcf Performance](../../HexRCF/SPEC/hex-rcf.md#performance)).
 
 ## Sample corpus

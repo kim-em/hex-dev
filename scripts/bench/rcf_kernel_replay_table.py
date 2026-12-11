@@ -28,7 +28,7 @@ def main() -> None:
                         help="TREE:ARM=TREE:ARM, ratio second / first")
     parser.add_argument("--metric", default="kernel",
                         choices=["kernel", "meta", "total"],
-                        help="kernel_ns, meta_ns (tactic arms) or their sum")
+                        help="kernel_ns, or meta_ns or their sum for the tactic arm")
     parser.add_argument("--columns", default="",
                         help="comma-separated TREE:ARM medians to print")
     args = parser.parse_args()
@@ -41,8 +41,11 @@ def main() -> None:
                 rows.append(row)
     samples = collections.defaultdict(list)
     for r in rows:
-        value = {"kernel": r["kernel_ns"], "meta": r.get("meta_ns", 0),
-                 "total": r["kernel_ns"] + r.get("meta_ns", 0)}[args.metric]
+        # Only the tactic arm measures elaboration.
+        if args.metric != "kernel" and r["arm"] != "tactic":
+            continue
+        value = {"kernel": r["kernel_ns"], "meta": r["meta_ns"],
+                 "total": r["kernel_ns"] + r["meta_ns"]}[args.metric]
         samples[(r["goal"], r["tree"], r["arm"], r["block"])].append(value / 1e6)
     goals = list(dict.fromkeys(r["goal"] for r in rows))
     blocks = sorted({r["block"] for r in rows})
