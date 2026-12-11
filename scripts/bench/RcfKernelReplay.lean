@@ -28,6 +28,8 @@ Arms:
 * `raw`: `refl`, with integer literals quoted as `Int.ofNat n` and
   `Int.negSucc n` on raw natural literals instead of `OfNat.ofNat`.
 * `mkraw`: both literal changes.
+* `tactic`: the production `Hex.RCF.proveGoal` proof of the original goal,
+  whatever this checkout implements; `meta_ns` is its elaboration time.
 * `dyadic`: `refl`, with certificate dyadics quoted as `Dyadic.ofOdd n k rfl`
   instead of `Dyadic.ofInt a >>> k`.
 * `part:carrier`, `part:sturm`, `part:isolation`, `part:signs`: attribution
@@ -203,7 +205,17 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
   let degree := match result.certificate with
     | .cells data => data.carrier.carrier.natDegree
     | .noRoots data => data.carrier.carrier.natDegree | _ => 0
-  let proofs ← config.arms.mapM fun arm => do return (arm, ← armProof arm s cert)
+  -- The `tactic` arm reruns the production `proveGoal` (reification, compiled
+  -- search, quotation and Meta-level agreement checks) and kernel-checks its
+  -- proof of the original goal; `meta_ns` records the `proveGoal` time.
+  let proofs ← config.arms.mapM fun arm => do
+    if arm == "tactic" then
+      let m0 ← IO.monoNanosNow
+      let proof ← instantiateMVars (← Hex.RCF.proveGoal target)
+      let m1 ← IO.monoNanosNow
+      return (arm, target, proof, m1 - m0)
+    let (ty, proof) ← armProof arm s cert
+    return (arm, ty, proof, 0)
   if config.negative then
     let (ty, _) ← armProof "refl" s cert
     let bad := ty.replace fun e => if e.isConstOf ``Bool.true then some (mkConst ``Bool.false) else none
@@ -212,12 +224,13 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
   for round in [0:config.rounds] do
     let order := if round % 2 = 0 then proofs else proofs.reverse
     for h : position in [0:order.length] do
-      let (arm, ty, proof) := order[position]
+      let (arm, ty, proof, metaNs) := order[position]
       let ns ← kernelNs ty proof
       jsonLine [("goal", name), ("family", family), ("param", param),
         ("kind", kind), ("roots", roots), ("degree", degree),
         ("arm", arm), ("round", round), ("position", position),
-        ("kernel_ns", ns), ("build_ns", t1 - t0), ("quote_ns", t2 - t1)]
+        ("kernel_ns", ns), ("build_ns", t1 - t0), ("quote_ns", t2 - t1),
+        ("meta_ns", metaNs)]
 
 /-- `#rcf_kernel name family param : goal` times the kernel replay of `goal`. -/
 elab "#rcf_kernel " n:ident f:str p:num " : " t:term : command =>
