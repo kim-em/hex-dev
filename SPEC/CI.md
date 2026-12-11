@@ -122,6 +122,14 @@ Concretely:
   filter empty and run every oracle, library-specific gate, and bench verify.
   The oracle log records wall time for each tuple, and the bench log records
   wall time for each executable.
+  Within the selected HexGroebner F4 tuple, the replays of archived
+  measurement evidence (the sparse, buffer, wide-prime, prime and delayed
+  reports under `reports/bench-results/`) are deterministic functions of the
+  committed archives, reports and Python checkers. A pull request runs them
+  only when it changes `reports/bench-results/hexgroebner-*`,
+  `reports/bench-results/raw/f4-*`, `scripts/bench/`, `scripts/oracle/`,
+  `scripts/ci/run_oracles.sh` or `ci.yml`, or when its diff is unreadable or
+  empty; pushes to `main` and manual runs always replay them.
 - Conformance used to be a second workflow (`conformance.yml`). It was
   folded into this job because a separate workflow re-elaborated the
   entire hex graph on a second runner — pure duplicated compute. Sharing

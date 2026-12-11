@@ -371,42 +371,49 @@ run_tuple() {
       echo "FAIL: $lib :: scientific capsule parts validation failed"
       return 1
     fi
-    if ! python3 scripts/bench/groebner_sparse_report.py \
-        --archive reports/bench-results/raw/f4-sparse-production-5fd07b982681.tar.xz \
-        --experiments reports/bench-results/raw/f4-sparse-experiments-e36a6d3dba87.tar.xz \
-        --heldout reports/bench-results/raw/f4-sparse-heldout-5fd07b982681.parts.json \
-        --report reports/bench-results/hexgroebner-sparse.md --check; then
-      echo "FAIL: $lib :: sparse F2 measured-snapshot evidence replay failed"
-      return 1
-    fi
-    if ! python3 scripts/bench/groebner_buffers_report.py \
-        --archive reports/bench-results/raw/f4-sparse-buffers-45745225e6b0.tar.xz \
-        --heldout reports/bench-results/raw/f4-buffer-heldout-45745225e6b0.parts.json \
-        --report reports/bench-results/hexgroebner-buffers.md --check; then
-      echo "FAIL: $lib :: sparse buffer evidence replay failed"
-      return 1
-    fi
-    if ! python3 scripts/bench/groebner_scatter_report.py \
-        --archive reports/bench-results/raw/f4-wide-production-8b78fab53166.parts.json \
-        --heldout reports/bench-results/raw/f4-wide-heldout-8b78fab53166.parts.json \
-        --report reports/bench-results/hexgroebner-wide-prime.md --check; then
-      echo "FAIL: $lib :: wide-prime measured-snapshot evidence replay failed"
-      return 1
-    fi
-    if ! python3 scripts/bench/groebner_prime_report.py \
-        --archive reports/bench-results/raw/f4-prime-current-c4cb8197a53d.tar.xz \
-        --replay reports/bench-results/raw/f4-delayed-m31-replay-fa4f77c3cf24.tar.xz \
-        --report reports/bench-results/hexgroebner-prime.md --check --snapshot; then
-      echo "FAIL: $lib :: delayed prime-field evidence replay failed"
-      return 1
-    fi
-    if ! python3 scripts/bench/groebner_delayed_report.py \
-        --archive reports/bench-results/raw/f4-delayed-p16-5d76c73aac25.tar.xz \
-        --replay reports/bench-results/raw/f4-delayed-replay-11e6d0100e34.tar.xz \
-        --audit reports/bench-results/raw/f4-delayed-config-dd9d311285d9.tar.xz \
-        --report reports/bench-results/hexgroebner-delayed.md --check; then
-      echo "FAIL: $lib :: historical small-prime evidence replay failed"
-      return 1
+    # Archived-measurement replays are pure functions of committed archives,
+    # reports and checkers; CI sets HEX_GROEBNER_EVIDENCE=false on pull
+    # requests that change none of those inputs. Unset means replay.
+    if [ "${HEX_GROEBNER_EVIDENCE:-true}" = false ]; then
+      echo "SKIP: $lib :: archived F4 evidence replays (inputs unchanged in this pull request)"
+    else
+      if ! python3 scripts/bench/groebner_sparse_report.py \
+          --archive reports/bench-results/raw/f4-sparse-production-5fd07b982681.tar.xz \
+          --experiments reports/bench-results/raw/f4-sparse-experiments-e36a6d3dba87.tar.xz \
+          --heldout reports/bench-results/raw/f4-sparse-heldout-5fd07b982681.parts.json \
+          --report reports/bench-results/hexgroebner-sparse.md --check; then
+        echo "FAIL: $lib :: sparse F2 measured-snapshot evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_buffers_report.py \
+          --archive reports/bench-results/raw/f4-sparse-buffers-45745225e6b0.tar.xz \
+          --heldout reports/bench-results/raw/f4-buffer-heldout-45745225e6b0.parts.json \
+          --report reports/bench-results/hexgroebner-buffers.md --check; then
+        echo "FAIL: $lib :: sparse buffer evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_scatter_report.py \
+          --archive reports/bench-results/raw/f4-wide-production-8b78fab53166.parts.json \
+          --heldout reports/bench-results/raw/f4-wide-heldout-8b78fab53166.parts.json \
+          --report reports/bench-results/hexgroebner-wide-prime.md --check; then
+        echo "FAIL: $lib :: wide-prime measured-snapshot evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_prime_report.py \
+          --archive reports/bench-results/raw/f4-prime-current-c4cb8197a53d.tar.xz \
+          --replay reports/bench-results/raw/f4-delayed-m31-replay-fa4f77c3cf24.tar.xz \
+          --report reports/bench-results/hexgroebner-prime.md --check --snapshot; then
+        echo "FAIL: $lib :: delayed prime-field evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_delayed_report.py \
+          --archive reports/bench-results/raw/f4-delayed-p16-5d76c73aac25.tar.xz \
+          --replay reports/bench-results/raw/f4-delayed-replay-11e6d0100e34.tar.xz \
+          --audit reports/bench-results/raw/f4-delayed-config-dd9d311285d9.tar.xz \
+          --report reports/bench-results/hexgroebner-delayed.md --check; then
+        echo "FAIL: $lib :: historical small-prime evidence replay failed"
+        return 1
+      fi
     fi
   fi
 

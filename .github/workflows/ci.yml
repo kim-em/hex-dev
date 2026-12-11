@@ -105,8 +105,24 @@ jobs:
               esac
             done
           fi
+          # The archived HexGroebner F4 measurement replays (sparse, buffer,
+          # wide-prime, prime and delayed reports) are pure functions of their
+          # committed archives, reports and Python checkers, and take most of
+          # the oracle tail's longest tuple. A pull request replays them only
+          # when it changes one of those inputs; other events always do.
+          groebner_evidence=true
+          if [ -n "$base" ] && [ "${#changed[@]}" -gt 0 ]; then
+            groebner_evidence=false
+            for f in "${changed[@]}"; do
+              case "$f" in
+                reports/bench-results/hexgroebner-*|reports/bench-results/raw/f4-*|scripts/bench/*|scripts/oracle/*|scripts/ci/run_oracles.sh|.github/workflows/ci.yml)
+                  groebner_evidence=true ;;
+              esac
+            done
+          fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "build_manual=$build_manual" >> "$GITHUB_OUTPUT"
+          echo "groebner_evidence=$groebner_evidence" >> "$GITHUB_OUTPUT"
           python3 scripts/ci/classify_changed_libraries.py \
             --event "$EVENT_NAME" --base "$base" --github-output "$GITHUB_OUTPUT"
           manual_only="$(sed -n 's/^manual_only=//p' "$GITHUB_OUTPUT")"
@@ -729,6 +745,7 @@ jobs:
           # Missing comparator packages are release failures, not green skips.
           HEX_REQUIRE_ORACLES: "1"
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
+          HEX_GROEBNER_EVIDENCE: ${{ steps.classify.outputs.groebner_evidence }}
         run: |
           selected() { [ -z "$HEX_LIBRARY_FILTER" ] || [[ " $HEX_LIBRARY_FILTER " == *" $1 "* ]]; }
           echo "Conformance check library filter: ${HEX_LIBRARY_FILTER:-all libraries (no filter)}"
