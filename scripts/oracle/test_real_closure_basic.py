@@ -24,7 +24,7 @@ class BasicTests(unittest.TestCase):
         self.reject(lambda rows: rows[1].__setitem__('original_bound', rows[1]['bound']))
 
     def test_actual_source_operations(self):
-        self.assertEqual(verify(self.rows), 22)
+        self.assertEqual(verify(self.rows), 25)
 
     def test_root_order_and_multiplicity(self):
         self.reject(lambda rows: rows[0]['roots'].reverse())
@@ -105,12 +105,23 @@ class BasicTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     verify(rows)
 
+    def test_paper_example_3(self):
+        self.reject(lambda rows: rows[3]['roots'].reverse())
+        self.reject(lambda rows: rows[3]['roots'].pop())
+        self.reject(lambda rows: rows[3]['multiplicities'].__setitem__(0, 2))
+        self.reject(lambda rows: rows[3]['third_derivative_signs'].__setitem__(1, 1))
+        self.reject(lambda rows: rows[3]['head'].__setitem__(0, rows[3]['head'][2]))
+        def swap_thom(rows):
+            # Select the other positive root with the middle root's descriptor.
+            rows[3]['roots'][1][5] = copy.deepcopy(rows[3]['roots'][2][5])
+        self.reject(swap_thom)
+
     def test_literals_and_source_noncoverage(self):
         for value in [True, None, '0', {}]:
             self.reject(lambda rows, value=value: rows[0]['context'].__setitem__(1, value))
-        self.reject(lambda rows: rows[3]['cases'].pop())
-        self.reject(lambda rows: rows[3]['cubic_coefficients'].__setitem__(0, '-3'))
-        self.reject(lambda rows: rows[3].__setitem__('comparison', 'epsilon < 1'))
+        self.reject(lambda rows: rows[4]['cases'].pop())
+        self.reject(lambda rows: rows[4]['cubic_coefficients'].__setitem__(0, '-3'))
+        self.reject(lambda rows: rows[4].__setitem__('comparison', 'epsilon < 1'))
         self.reject(lambda rows: rows[0]['signs'].__setitem__(0, True))
         for text in ['{"x":1,"x":2}', '[1.0]', '[NaN]']:
             with self.assertRaises(ValueError):

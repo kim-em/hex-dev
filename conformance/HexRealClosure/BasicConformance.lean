@@ -28,7 +28,8 @@ private def descriptor {parent : Context registry} (root : Tower.Root parent) : 
   return Tower.rootData parent.codec data
 
 /-- Exact introductory examples from de Moura–Passmore, CADE 2013, section 4.
-The selected square root is retained while adding the later infinitesimal. -/
+The selected square root is retained while adding the later infinitesimal.
+The corrected paper Example 3 records its three selected roots and `P'''` signs. -/
 def main : IO Unit := do
   let base := Context.base (BaseContext.rational registry)
   let x : base.Poly := DensePoly.ofList [0,1]
@@ -120,6 +121,23 @@ def main : IO Unit := do
     ("transported_signs", Json.of (retained.map next.sign).toList),
     ("values", .arr (successiveValues.map next.codec.encode)),
     ("signs", Json.of successiveSigns.toList)])
+
+  let base1 := Context.base (BaseContext.rational registry).infinitesimal
+  let eps1 : base1.Value := BaseContext.Element.infinitesimal (BaseContext.rational registry)
+  let z : base1.Poly := DensePoly.ofList [0,1]
+  let example3 := (DensePoly.C eps1*z*z-1)*(DensePoly.C eps1*z*z*z-1)
+  let third := example3.derivative.derivative.derivative
+  let .finite example3Roots := base1.roots example3
+    | throw (IO.userError "corrected Example 3 producer result changed")
+  let example3Signs := example3Roots.map (·.root.signAt third)
+  unless example3Roots.length == 3 && example3Signs == [1,-1,1] do
+    throw (IO.userError "corrected Example 3 roots or Thom signs changed")
+  emit (object [("case", .string "paper example 3"),
+    ("head", .arr (example3.toArray.map base1.codec.encode)),
+    ("roots", .array (← example3Roots.foldrM
+      (fun entry rest => return Json.Values.cons (← descriptor entry.root) rest) .nil)),
+    ("multiplicities", Json.of (example3Roots.map (·.multiplicity))),
+    ("third_derivative_signs", Json.of example3Signs)])
 
   emit (object [("case", .string "basic unsupported"),
     ("cases", Json.of (["pi-infinitesimal-cubic", "pi-infinitesimal-comparison"] : List String)),

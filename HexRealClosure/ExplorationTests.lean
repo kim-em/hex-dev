@@ -52,6 +52,9 @@ private def run : IO Unit := do
   let delta := enlarged.parameter
   let s := enlarged.conversion.value root.value
   let e := enlarged.conversion.value (root.embed epsilon)
+  require (next.signature.base.infinitesimals == root.context.signature.base.infinitesimals + 1 &&
+      next.signature.roots.length == root.context.signature.roots.length)
+    "enlargement did not add one infinitesimal below the retained root"
   require (next.sign delta == 1 && next.sign s == 1 && s * s == e &&
       next.sign (s - e) == 1 && next.sign (s - 1) == -1) "enlargement changed sqrt(ε)"
   for k in [1, 2, 10, 50] do
@@ -59,7 +62,9 @@ private def run : IO Unit := do
       s!"δ is not below power {k}"
   -- Corrected Example 3: `(εX²-1)(εX³-1)` has roots `-v < u < v`, where
   -- `u = ε^(-1/3)`, `v = ε^(-1/2)`; `P''' = 60ε²X²-6ε` separates `u` and `v`.
-  let p := (DensePoly.C epsilon * x * x - 1) * (DensePoly.C epsilon * x * x * x - 1)
+  let square := DensePoly.C epsilon * x * x - 1
+  let cube := DensePoly.C epsilon * x * x * x - 1
+  let p := square * cube
   let third := DensePoly.C (integer 60 * epsilon * epsilon) * x * x - DensePoly.C (integer 6 * epsilon)
   require (p.derivative.derivative.derivative == third) "wrong Example 3 third derivative"
   let .finite [left, middle, right] := base.roots p
@@ -67,14 +72,11 @@ private def run : IO Unit := do
   require ([left, middle, right].all (·.multiplicity == 1) &&
       left.root.compare middle.root == .lt && middle.root.compare right.root == .lt)
     "Example 3 roots changed order or multiplicity"
-  let square := DensePoly.C epsilon * x * x - 1
-  let cube := DensePoly.C epsilon * x * x * x - 1
   require (left.root.signAt x == -1 && left.root.signAt square == 0 &&
       middle.root.signAt (x - 1) == 1 && middle.root.signAt cube == 0 &&
       right.root.signAt (x - 1) == 1 && right.root.signAt square == 0)
     "Example 3 roots are not -v, u, v"
-  require (middle.root.signAt (DensePoly.C (integer 10 * epsilon) * x * x - 1) == -1 &&
-      [left, middle, right].map (·.root.signAt third) == [1, -1, 1])
+  require ([left, middle, right].map (·.root.signAt third) == [1, -1, 1])
     "P''' does not separate u and v"
   IO.println "exploration examples passed"
 

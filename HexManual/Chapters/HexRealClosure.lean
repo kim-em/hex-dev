@@ -523,6 +523,9 @@ infinitesimal `δ`, adjoined after that root, lies below the fixed powers
 Example 3, `(εX² - 1)(εX³ - 1)` has the three simple roots `-v < u < v`,
 where `u = ε^(-1/3)` and `v = ε^(-1/2)`. The signs of `P''' = 60ε²X² - 6ε` at
 these roots are `1, -1, 1`, which separates the two positive roots.
+`BasicConformance` emits the same Example 3 roots for the exact Z3 oracle.
+That oracle selects from the positive multiple `ε²P`, because Z3 4.15.4
+`MkRoots` misreads the descriptor's normalized head with coefficients `1/ε`.
 
 # The Mathlib correspondence
 
