@@ -4,8 +4,9 @@ Gebauer–Möller installation is the largest Lean-side cost on the medium
 systems after the unboxed loops of [hexgroebner-orchestration.md](hexgroebner-orchestration.md):
 about 600 ns per considered pair on Cyclic-7, a fifth to a quarter of Cyclic-7
 and Noon-7 samples. This change keeps the scan's retained indices, equal-LCM
-slots, chosen pairs and product flags in one record updated in place, hoists
-the new element's leading monomial, degree and sugar out of the loop, and
+slots, chosen pairs and product flags in one record whose arrays the generated
+C extends in place, hoists the new element's leading monomial, degree and sugar
+out of the loop, and
 constructs a `CriticalPair` only when it becomes a slot's chosen pair. LCMs are
 still interned natively; pair selection, criteria, work charges and exhaustion
 prefixes are unchanged.

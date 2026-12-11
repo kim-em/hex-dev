@@ -158,8 +158,9 @@ private def firstDivisor (table : @& MonomialTable) (divisors : @& Array Nat) (l
     else stop
 termination_by i => stop - i
 
-/-- Loop state of one Gebauer–Möller installation, updated in place. Each
-distinct LCM has a slot holding its chosen pair and whether it is a product pair. -/
+/-- Loop state of one Gebauer–Möller installation, threaded through the scan as
+one record so its arrays are extended in place. Each distinct LCM has a slot
+holding its chosen pair and whether it is a product pair. -/
 private structure Scan where
   retained : Array Nat := #[]
   retired : Bool := false
