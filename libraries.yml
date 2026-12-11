@@ -606,7 +606,7 @@ libraries:
     done_through: 0
     status: planned
   HexResultantTheory:
-    deps: [HexResultant, HexPolyTheory]
+    deps: [HexResultant, HexPolyTheory, HexMvPolyTheory]
     mathlib: true
     done_through: 7
     status: active
