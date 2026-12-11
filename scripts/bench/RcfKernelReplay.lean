@@ -28,6 +28,8 @@ Arms:
 * `raw`: `refl`, with integer literals quoted as `Int.ofNat n` and
   `Int.negSucc n` on raw natural literals instead of `OfNat.ofNat`.
 * `mkraw`: both literal changes.
+* `dyadic`: `refl`, with certificate dyadics quoted as `Dyadic.ofOdd n k rfl`
+  instead of `Dyadic.ofInt a >>> k`.
 * `part:carrier`, `part:sturm`, `part:isolation`, `part:signs`: attribution
   arms checking one component of a cells certificate (`CarrierCert.check`,
   its `SturmReplay.check`, `IsolationCert.checkStrict`, `SignMatrixCert.check`)
@@ -90,6 +92,40 @@ def mkPolys (e : Expr) : MetaM Expr := do
       return .done (← mkAppOptM ``Hex.DensePoly.mk #[args[0]!, args[1]!, args[2]!, arr, proof])
     return .continue)
 
+/-- Read an integer literal quoted by `mkIntLit`. -/
+def intLit? (e : Expr) : Option Int :=
+  match e.getAppFnArgs with
+  | (``OfNat.ofNat, #[_, .lit (.natVal n), _]) => some n
+  | (``Neg.neg, #[_, _, arg]) =>
+      match arg.getAppFnArgs with
+      | (``OfNat.ofNat, #[_, .lit (.natVal n), _]) => some (-(n : Int))
+      | _ => none
+  | _ => none
+
+/-- Quote a dyadic value as `Dyadic.zero` or `Dyadic.ofOdd n k rfl`. -/
+def dyadicLit (d : Dyadic) : Expr :=
+  match d with
+  | .zero => mkConst ``Dyadic.zero
+  | .ofOdd n k _ =>
+      mkApp3 (mkConst ``Dyadic.ofOdd) (mkIntLit n) (mkIntLit k)
+        (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Int) (mkIntLit 1))
+
+/-- Replace the quoted dyadic forms `Dyadic.ofInt a` and `Dyadic.ofInt a >>> k`
+by their normalized `Dyadic.ofOdd` constructor form. -/
+def ofOddDyadics (e : Expr) : MetaM Expr :=
+  Meta.transform e (pre := fun sub => do
+    match sub.getAppFnArgs with
+    | (``Dyadic.ofInt, #[a]) =>
+        if let some n := intLit? a then return .done (dyadicLit (Dyadic.ofInt n))
+        return .continue
+    | (``HShiftRight.hShiftRight, #[ty, _, _, _, base, k]) =>
+        if ty.isConstOf ``Dyadic then
+          if let (``Dyadic.ofInt, #[a]) := base.getAppFnArgs then
+            if let (some n, some k) := (intLit? a, intLit? k) then
+              return .done (dyadicLit (Dyadic.ofInt n >>> k))
+        return .continue
+    | _ => return .continue)
+
 /-- Per-goal configuration read from the environment. -/
 structure Config where
   arms : List String
@@ -116,6 +152,9 @@ def armProof (arm : String) (s cert : Expr) : MetaM (Expr × Expr) := do
       return (← goalFor c, reflBoolTrue)
   | "raw" => do
       let c := rawInts cert
+      return (← goalFor c, reflBoolTrue)
+  | "dyadic" => do
+      let c ← ofOddDyadics cert
       return (← goalFor c, reflBoolTrue)
   | "mkraw" => do
       let c := rawInts (← mkPolys cert)

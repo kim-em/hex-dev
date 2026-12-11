@@ -63,7 +63,7 @@ the derived array equality that does not kernel-reduce through modules. -/
 @[expose]
 def containsPoly (p : ZPoly) : List ZPoly → Bool
   | [] => false
-  | q :: qs => DensePoly.beqCoeffs p q || containsPoly p qs
+  | q :: qs => CoeffList.beqPoly p q || containsPoly p qs
 
 /-- Coefficient-based polynomial membership agrees with list membership. -/
 theorem containsPoly_iff {p : ZPoly} {ps : List ZPoly} :
@@ -71,7 +71,7 @@ theorem containsPoly_iff {p : ZPoly} {ps : List ZPoly} :
   induction ps with
   | nil => simp [containsPoly]
   | cons q qs ih =>
-      simp [containsPoly, Bool.or_eq_true, DensePoly.beqCoeffs_iff_eq, ih]
+      simp [containsPoly, Bool.or_eq_true, CoeffList.beqPoly_iff, ih]
 
 /-- The coefficient-equality membership test is false exactly on
 nonmembership. -/
@@ -154,7 +154,7 @@ def checkCommon (carrier : ZPoly) :
 def findCommon? (p : ZPoly) :
     List ZPoly → List CommonRootCert → Option CommonRootCert
   | q :: qs, common :: commons =>
-      if DensePoly.beqCoeffs p q then some common
+      if CoeffList.beqPoly p q then some common
       else findCommon? p qs commons
   | _, _ => none
 
@@ -175,12 +175,12 @@ theorem findCommon?_of_check {carrier p : ZPoly} {ps : List ZPoly}
           rcases hcheck with ⟨hhead, htail⟩
           by_cases hpq : p = q
           · subst q
-            exact ⟨common, by simp [findCommon?, DensePoly.beqCoeffs_iff_eq], hhead⟩
+            exact ⟨common, by simp [findCommon?, CoeffList.beqPoly_iff], hhead⟩
           · have htailMem : p ∈ qs := by
               simpa [hpq] using hmem
             obtain ⟨found, hfind, hfound⟩ := ih htail htailMem
             refine ⟨found, ?_, hfound⟩
-            simp [findCommon?, DensePoly.beqCoeffs_iff_eq, hpq, hfind]
+            simp [findCommon?, CoeffList.beqPoly_iff, hpq, hfind]
 
 /-- Common-root data carried by the sign-matrix layer. No signs or formula
 truth values are trusted fields: both are recomputed exactly. -/
@@ -237,7 +237,7 @@ structure SignEntry where
 def findSign? (p : ZPoly) : List SignEntry → Option Sign
   | [] => none
   | entry :: entries =>
-      if DensePoly.beqCoeffs p entry.poly then some entry.sign
+      if CoeffList.beqPoly p entry.poly then some entry.sign
       else findSign? p entries
 
 /-- Materialize a sign row once for each polynomial in a recomputed distinct
@@ -270,9 +270,9 @@ theorem findSign?_of_build {signOf : ZPoly → Option Sign} {ps : List ZPoly}
               subst entries
               by_cases hpq : p = q
               · subst q
-                simp [findSign?, DensePoly.beqCoeffs_iff_eq, hq]
+                simp [findSign?, CoeffList.beqPoly_iff, hq]
               · have htail : p ∈ qs := by simpa [hpq] using hmem
-                simp [findSign?, DensePoly.beqCoeffs_iff_eq, hpq,
+                simp [findSign?, CoeffList.beqPoly_iff, hpq,
                   ih hrest htail]
 
 /-- A total option-valued environment builds a complete cached row. -/

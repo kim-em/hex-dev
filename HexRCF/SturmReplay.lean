@@ -45,7 +45,8 @@ theorem checkStep_sound {a b c : ZPoly} {step : SturmStep}
     HexRealRootsTheory.ZReplayStep a b c := by
   simp only [checkStep, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ⟨step.leftScale, step.quotient, step.rightScale,
-    h.1.1, h.1.2, DensePoly.eq_of_beqCoeffs h.2⟩
+    h.1.1, h.1.2, CoeffList.eq_sound (by coeff_list_denote)
+      (by coeff_list_denote) h.2⟩
 
 /-- A successful recurrence walk constructs an abstract integer replay. -/
 theorem checkSteps_sound {a b : ZPoly} {rest : List ZPoly}
@@ -77,12 +78,13 @@ theorem check_sound {f : ZPoly} {cert : SturmReplay}
       simp only [Bool.and_eq_true, decide_eq_true_eq] at h
       obtain ⟨⟨⟨⟨⟨⟨⟨hsize, hhead⟩, hnz⟩, hdegrees⟩, hcount⟩,
         hderivPos⟩, hderiv⟩, hsteps⟩ := h
-      have ha : a = f := DensePoly.eq_of_beqCoeffs hhead
+      have ha : a = f := CoeffList.beqPoly_iff.mp hhead
       subst a
       refine ⟨s₁, rest, hm, checkSteps_sound hsteps, ?_, ?_, hderivPos, ?_, hcount⟩
       · exact checkNonzero_sound hnz
       · exact checkDegrees_sound hdegrees
-      · exact DensePoly.eq_of_beqCoeffs hderiv
+      · exact CoeffList.eq_sound (by coeff_list_denote)
+          (by coeff_list_denote) hderiv
 
 /-- An accepted replay is a Sturm chain after casting its literal entries to
 real polynomials. -/
