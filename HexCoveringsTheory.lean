@@ -9,6 +9,7 @@ public import HexCoveringsTheory.RootIndex
 public import HexCoveringsTheory.Cell
 public import HexCoveringsTheory.Coordinates
 public import HexCoveringsTheory.Ambient
+public import HexCoveringsTheory.Model
 
 public section
 
