@@ -2,6 +2,8 @@
 # Get a second opinion from OpenAI Codex
 # Usage: codex-opinion "prompt" [working-dir]
 #        echo "context" | codex-opinion "prompt" [working-dir]
+# Piped context is read only if its first byte arrives within
+# CODEX_STDIN_TIMEOUT seconds (default 2); otherwise stdin is ignored.
 #
 # Model: defaults to Sol (global.openai.gpt-6.2-sol). Override with the
 # CODEX_MODEL environment variable, e.g. CODEX_MODEL=global.openai.gpt-6.2-astra for really
@@ -25,9 +27,15 @@ PROMPT="${1:-Provide your analysis of this context}"
 WORKDIR="${2:-$(pwd)}"
 CONTEXT=""
 
-# Read context from stdin if available
+# Read context from stdin if it arrives. Agents call this from shells whose
+# stdin is open but never written or closed, so a bare `cat` would block
+# forever: wait up to CODEX_STDIN_TIMEOUT seconds (default 2) for the first
+# byte, and only then read the rest.
 if [ ! -t 0 ]; then
-    CONTEXT=$(cat)
+    FIRST=""
+    if IFS= read -r -N 1 -t "${CODEX_STDIN_TIMEOUT:-2}" FIRST; then
+        CONTEXT="$FIRST$(cat)"
+    fi
 fi
 
 # Find current Claude Code conversation log
