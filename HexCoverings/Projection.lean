@@ -7,7 +7,6 @@ Authors: Kim Morrison
 module
 
 public import HexCoverings.Basic
-public import HexMvGcd.Divide
 public import HexResultant.Collins
 
 @[expose] public section
@@ -22,8 +21,10 @@ with its derivative and with every reductum. Its theory companion
 identifies that list with Tau Ceti's `Finset.collinsProjection`.
 
 Principal subresultant coefficients are determinants of the subresultant
-coefficient matrix, computed here by fraction-free Bareiss elimination with
-checked exact division.
+coefficient matrix, computed by `HexResultant`'s Laplace expansion. It is
+structurally recursive, so the kernel reduces it during certificate replay;
+Bareiss elimination needs exact multivariate division, whose well-founded
+recursion the kernel does not reduce.
 -/
 
 namespace Hex.Coverings
@@ -34,50 +35,17 @@ variable {n : Nat}
 
 namespace Poly
 
-/-- Fraction-free (Bareiss) determinant with checked exact division, or
-`none` if an exact division fails (impossible for a correct elimination). -/
-def det (m : Array (Array (Poly n))) : Option (Poly n) := Id.run do
-  let size := m.size
-  if size = 0 then return some 1
-  let mut a := m
-  let mut sign : Int := 1
-  let mut prev : Poly n := 1
-  for k in [0:size] do
-    let some piv := (List.range' k (size - k)).find? (fun i => (a[i]!)[k]! != 0)
-      | return some 0
-    if piv ≠ k then
-      let rk := a[k]!
-      a := (a.set! k a[piv]!).set! piv rk
-      sign := -sign
-    let pk := (a[k]!)[k]!
-    let rk := a[k]!
-    for i in [k+1:size] do
-      let ri := a[i]!
-      let aik := ri[k]!
-      let mut row := ri.set! k 0
-      for j in [k+1:size] do
-        match MvPoly.divExact? (pk * ri[j]! - aik * rk[j]!) prev with
-        | some q => row := row.set! j q
-        | none => return none
-      a := a.set! i row
-    prev := pk
-  return some (MvPoly.C sign * (a[size-1]!)[size-1]!)
-
 /-- Dense univariate view in coordinate `k`. -/
 def toDense (k : Nat) (p : Poly n) : DensePoly (Poly n) := DensePoly.ofCoeffs (coeffsIn k p)
 
-/-- The determinant of a square coefficient matrix by `det`, falling back to
-`HexResultant`'s Laplace determinant if an exact division fails (which a
-correct elimination never produces). This is the determinant parameter of
-`collinsProjectionWith`. -/
+/-- The determinant of a square coefficient matrix by Laplace expansion. This is
+the determinant parameter of `collinsProjectionWith`. -/
 def detSquare {size : Nat} (M : SubresultantMinor.Square (Poly n) size) : Poly n :=
-  match det ((Array.finRange size).map fun i => (Array.finRange size).map fun c => M i c) with
-  | some d => d
-  | none => SubresultantMinor.det M
+  SubresultantMinor.det M
 
 /-- The `j`-th principal subresultant coefficient of the dense views `f` and
 `g` at formal degrees `df` and `dg`: `HexResultant`'s `pscWith` with the
-Bareiss determinant. -/
+Laplace determinant. -/
 def psc (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
   DensePoly.Subresultant.pscWith detSquare df dg j f g
 
@@ -85,7 +53,7 @@ end Poly
 
 /-- Raw Collins projection of a family with respect to coordinate `k`:
 `HexResultant`'s `collinsProjectionWith` of the dense views, with the
-Bareiss determinant, normalized, without constants and duplicates, before
+Laplace determinant, normalized, without constants and duplicates, before
 factoring. -/
 def collinsRaw (k : Nat) (family : List (Poly n)) : List (Poly n) :=
   let views := (family.map Poly.normalize).eraseDups.map (Poly.toDense k)

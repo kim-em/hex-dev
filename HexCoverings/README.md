@@ -49,8 +49,8 @@ directly, and redundant cells are pruned before each projection.
   chosen coordinate, before and after factoring. They are `HexResultant`'s
   `collinsProjectionWith` of the dense views (`Poly.toDense k`), whose theory
   companion identifies it with Tau Ceti's `Finset.collinsProjection`, with
-  principal subresultant coefficients evaluated by fraction-free elimination
-  with checked `HexMvGcd` exact division (`Poly.detSquare`).
+  principal subresultant coefficients evaluated by Laplace expansion
+  (`Poly.detSquare`), which the kernel reduces during replay.
 - `specialize`, `rootsOver` and `nullified` lift over a canonical sample,
   with exact rational and integer fast paths before
   `RealAlgebraicPoly.roots`. `ratBetween` chooses the simplest rational in a
@@ -115,8 +115,9 @@ identity.
 
 The theory target is
 `checkRefutation n φ.kernelBody cert = true → ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
-The compiled checker accepts every `unsat` fixture. Kernel replay is not yet
-available: `MvPoly.divExact?`, used by the projection's Bareiss determinant,
+The compiled checker accepts every `unsat` fixture, and the kernel replays
+refutations: the projection's determinant is Laplace expansion, because the
+well-founded recursion of `MvPoly.divExact?` (which Bareiss elimination needs)
 does not reduce in the kernel.
 
 ## Verification

@@ -14,7 +14,7 @@ Oracle: none (core); pinned Z3 4.15.4.0 verdicts and model checks through
 Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
-- Projection: `Poly.det`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
+- Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
@@ -66,10 +66,10 @@ private def verdict {n : Nat} : SearchOutcome n → String
   let res := DensePoly.resultant rf rg
   r == c res || r == c (-res)
 
--- A nonsquare determinant needing a pivot swap.
-#guard Poly.det #[#[0, c 1], #[c 1, 0]] == some (c (-1))
-#guard Poly.det #[#[x, y], #[c 1, c 1]] == some (x - y)
-#guard Poly.det (#[] : Array (Array (RealFormula.Poly 2))) == some 1
+-- A determinant needing a pivot swap, a polynomial determinant, and the empty one.
+#guard Poly.detSquare (n := 2) (size := 2) (fun i j => if i = j then 0 else c 1) == c (-1)
+#guard Poly.detSquare (size := 2) (fun i j => #[#[x, y], #[c 1, c 1]][i]![j]!) == x - y
+#guard Poly.detSquare (n := 2) (size := 0) (fun _ _ => 0) == 1
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard

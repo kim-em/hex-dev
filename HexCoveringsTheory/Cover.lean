@@ -71,18 +71,21 @@ theorem signInvariant_of_identity {k : ℕ} {S : Set (Fin k → ℝ)} {q : KPoly
     rw [div_mul_eq_mul_div, eq_div_iff (Int.cast_ne_zero.2 hc), mul_comm, hid z]
   simp only [e, sign_mul, hprod']
 
+/-- The projection's determinant is the Laplace determinant. -/
+theorem lawfulDet_detSquare {k : ℕ} : DensePoly.Subresultant.LawfulDet (@Poly.detSquare k) :=
+  DensePoly.Subresultant.lawfulDet_det
+
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly}
 
 /-- **Projection.** The checked product identities of a covering make the Collins projection of
 its family sign-invariant on the base. -/
-theorem projection_signInvariant (hdet : DensePoly.Subresultant.LawfulDet (@Poly.detSquare k))
-    (hgood : PathGood path k) {proj : List Cert.Prod}
+theorem projection_signInvariant (hgood : PathGood path k) {proj : List Cert.Prod}
     (h : ((Cert.projection k fam).length == proj.length &&
       ((Cert.projection k fam).zip proj).all fun ((q, pr) : KPoly × Cert.Prod) ↦
         pr.check path k q) = true) :
     ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
       SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k) := by
-  have key := signInvariant_collinsProjection_of_scaled hdet
+  have key := signInvariant_collinsProjection_of_scaled lawfulDet_detSquare
     (fam.map fun f ↦ MvPoly.rename Mono.lex (Cert.toFront k)
       (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
     (pathSet path k) ((Cert.projection k fam).map fun l ↦ (MvPoly.Kernel.denote l : RealFormula.Poly k))
@@ -329,9 +332,6 @@ theorem exists_forall₂ {α β : Type*} {R : α → β → Prop} :
     obtain ⟨l', hl'⟩ := exists_forall₂ fun a' ha' ↦ h a' (List.mem_cons_of_mem _ ha')
     exact ⟨b :: l', List.Forall₂.cons hb hl'⟩
 
-variable (hdet : ∀ k, DensePoly.Subresultant.LawfulDet (@Poly.detSquare k))
-include hdet
-
 theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 1) := by
   intro path k cover hgood hkn h ρ hρ
   obtain ⟨fam, proj, chain, children, assign⟩ := cover
@@ -339,7 +339,7 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
   obtain ⟨⟨⟨-, hfamb⟩, hprojc⟩, hm⟩ := h
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb
-  have hproj := projection_signInvariant (hdet k) hgood (by simpa using hprojc)
+  have hproj := projection_signInvariant hgood (by simpa using hprojc)
   split at hm
   · contradiction
   rename_i pts hmapM
@@ -424,7 +424,7 @@ theorem checkCover_sound (hφ : φ.Valid n) : ∀ fuel, NodeOK n φ fuel ∧ Cov
       fun _ _ _ _ _ h ↦ by simp [Cert.checkCover] at h⟩
   | fuel + 1 =>
     have ih := checkCover_sound hφ fuel
-    ⟨node_sound hφ ih.2, cover_sound hdet ih.1⟩
+    ⟨node_sound hφ ih.2, cover_sound ih.1⟩
 
 end Induction
 
@@ -438,8 +438,7 @@ theorem evalPoly_nil (f : KPoly) (acc : ℤ) :
 
 /-- **Refutation soundness.** A refutation certificate accepted by `checkRefutation n φ` shows
 that the kernel formula `φ` has no real solution. -/
-theorem checkRefutation_sound (hdet : ∀ k, DensePoly.Subresultant.LawfulDet (@Poly.detSquare k))
-    {n : ℕ} {φ : Kernel.Body} {cert : Cert.RefutationCert}
+theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : Cert.RefutationCert}
     (h : Cert.checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
   rintro ⟨ρ, hρ⟩
   simp only [Cert.checkRefutation, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -464,6 +463,13 @@ theorem checkRefutation_sound (hdet : ∀ k, DensePoly.Subresultant.LawfulDet (@
       have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
       rw [this]
       exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
-    exact (checkCover_sound hdet hφ _).2 [] 0 cert hgood (by omega) h ρ (fun j hj ↦ by simp at hj) hρ
+    exact (checkCover_sound hφ _).2 [] 0 cert hgood (by omega) h ρ (fun j hj ↦ by simp at hj) hρ
+
+/-- **Refutation soundness for shared formulas.** A refutation of `¬ φ` proves `φ` everywhere. -/
+theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : Cert.RefutationCert}
+    (h : Cert.checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
+    φ.toProp ρ := by
+  by_contra hρ
+  exact checkRefutation_sound h ⟨ρ, (QF.kernel_correct (.not φ) ρ).2 hρ⟩
 
 end HexCoveringsTheory
