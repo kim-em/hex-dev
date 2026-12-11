@@ -245,17 +245,25 @@ def insertionChecks (seed : Nat) : Bool := Id.run do
 /-- Narrow (u8/u16) arenas with full hashes compare packed product rows directly.
 Mixed coordinates over several row lengths cover stored hits, repeated virtual
 insertions and a slice whose later product exceeds the width after earlier hits
-and insertions; the reduced-hash route keeps the coordinate-array comparison. -/
+and insertions; the reduced-hash route keeps the coordinate-array comparison.
+A table interned with zero hash bits and then read with full hashes has every
+row in one chain under one full hash, so every packed comparison is a full-hash
+collision that must still compare the rows exactly. Two lawful rows with
+equal full hashes check the same branch at both widths.
+The odd multiplier keeps all 40 rows distinct and the intended width for every seed. -/
 def narrowChecks (seed : Nat) : Bool := Id.run do
+  let step := 2*(seed % 500)+103
   for arity in [2,7,8,9,17] do
-    for (top,bits) in [((200 : Nat),64),(200,3),(60000,64),(60000,3)] do
+    for (top,bits) in [((200 : Nat),64),(200,3),(200,0),(60000,64),(60000,3),(60000,0)] do
       let mut table : MonomialTable := { arity,hashBits := bits }
       for i in [:40] do
         let values := (Array.range arity).map fun j =>
-          (if j % 3 == 0 then (i*(j+1)*(seed+5)) % top else (i+j) % 4).toUInt64
+          (if j % 3 == 0 then (i*(j+1)*step) % top else if j == 1 then i else (i+j) % 4).toUInt64
         let next := table.internOwned values 1000 10000000 1000000000
         let .ok _ := next.result | return false
         table := next.table
+      if table.count != 40 || table.width != (if top == 200 then .u8 else .u16) then return false
+      if bits == 0 then table := { table with hashBits := 64 }
       let mut ids := #[]
       for i in [:40] do ids := ids.push (i*7 % 40)
       ids := ids ++ #[3,3,5,5,39]
@@ -263,6 +271,24 @@ def narrowChecks (seed : Nat) : Bool := Id.run do
       for monomial in [0,1,2,20,39] do
         for (start,count) in [(0,1),(0,8),(3,17),(0,40),(40,5),(30,15)] do
           if !check table support monomial start count 1000 10000000 1000000000 true then return false
+  -- `a` and `b` share their full 64-bit hash, and `b` heads the chain.
+  let a : Array UInt64 := #[48,46,0,0,0,0,0,0,16]
+  let b : Array UInt64 := #[0,0,36,73,5,18,37,28,0]
+  for rows in [[Array.replicate 9 0,a,b],[Array.replicate 9 0,#[300,0,0,0,0,0,0,0,0],a,b]] do
+    let mut table : MonomialTable := { arity := 9 }
+    for values in rows do
+      let next := table.internOwned values 1000 10000000 1000000000
+      let .ok _ := next.result | return false
+      table := next.table
+    let found := rows.length-2
+    if table.hashAt found != table.hashAt (found+1) then return false
+    let support := Packed.push .u32 (Packed.push .u32 {} found.toUInt64) (found+1).toUInt64
+    let expected := Packed.push .u32 (Packed.push .u32 {} found.toUInt64) (found+1).toUInt64
+    match table.productsAttempt support 0 0 2 1000 10000000 1000000000 true with
+    | .accepted ⟨.ok ids,result⟩ =>
+      if ids.data != expected.data || result.count != table.count then return false
+    | _ => return false
+    if !check table support 0 0 2 1000 10000000 1000000000 true then return false
   return true
 
 #guard narrowChecks 0
