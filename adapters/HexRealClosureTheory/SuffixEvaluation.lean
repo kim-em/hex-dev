@@ -10,6 +10,7 @@ public import HexRealClosureTheory.TowerTransport
 public import HexRealClosureTheory.TransportSample
 public import HexRealClosureTheory.TransportInventory
 public import HexRealClosureTheory.FrozenReplay
+public import HexRealClosureTheory.ModelInventory
 
 public section
 
@@ -255,14 +256,8 @@ theorem extend_packed {source : Context registry} (model : Model source K)
           List.mem_append_right _ (List.mem_append_right _
             (List.mem_flatMap.mpr ⟨entry, member, inside⟩))
         ⟨members a total, signs a total⟩
-      have agreement : Transport.Inventory.Agreement (model.read interpretation)
-          (model.domain interpretation) parent.sign (fun y : G => (SignType.sign y : Int))
-          entry.inventory := by
-        intro a inside
-        obtain ⟨domainMem, sign⟩ := entryMem a inside
-        refine ⟨domainMem, sign, ?_⟩
-        rw [← Sample.signCast_eq_zero, sign, model.sign, Sample.signCast_eq_zero]
-        exact model.zero_iff a
+      have agreement := model.inventory_agreement interpretation entry.inventory
+        (fun a inside => (entryMem a inside).1) (fun a inside => (entryMem a inside).2)
       obtain ⟨equal, signed⟩ := entry.realized (model.closed interpretation) agreement selectedRoot
       have stored : ∀ a ∈ Transport.Inventory.coefficients entry.original ++
           Transport.Inventory.coefficients entry.representative,

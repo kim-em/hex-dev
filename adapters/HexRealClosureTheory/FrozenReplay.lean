@@ -111,12 +111,13 @@ theorem descriptor_realized {parent : Context registry}
     (Transport.Inventory.replay_data closed _ _ _ _ d.evidence agreement) accepted _ one
 
 
-/-- A packing record at the level adjoining `descriptor`: the original
-polynomial, the representative native packing retains for it, and a checked
-joint replay at the descriptor's root recording the representative's sign and
-the zero difference between the original and the representative. A
-canonical-zero packing has sign `0`; its record retains the original
-equation. -/
+/-- A packing record at the level adjoining `descriptor`: an original
+polynomial, a representative, and a checked joint replay at the descriptor's
+root recording the representative's sign and the zero difference between the
+original and the representative. The record certifies only these root facts;
+`Packing.ofAlgebraic` builds it from a kernel-assembly record, whose
+representative is the actual native reduction. A canonical-zero packing has
+sign `0`, so its record retains the original equation. -/
 structure Packing {source : Context registry}
     (descriptor : Descriptor source.Value Signature source.sign source.signature) where
   original : source.Poly
@@ -136,7 +137,7 @@ descriptor replays, and the original and representative coefficients. -/
 @[expose] def Packing.inventory {source : Context registry}
     {descriptor : Descriptor source.Value Signature source.sign source.signature}
     (entry : Packing descriptor) : List source.Value :=
-  entry.frozen.inventory ++ descriptorInventory descriptor ++
+  entry.frozen.inventory ++
     (Transport.Inventory.coefficients entry.original ++
       Transport.Inventory.coefficients entry.representative)
 
@@ -161,7 +162,7 @@ theorem Packing.realized {source : Context registry}
         (Transport.polynomial read entry.original)).eval x) : Int) = entry.sign := by
   classical
   have joint := entry.frozen.realized closed
-    (agreement.mono fun _ inside => List.mem_append_left _ (List.mem_append_left _ inside))
+    (agreement.mono fun _ inside => List.mem_append_left _ inside)
   have unique := descriptor_realized descriptor closed
     (agreement.mono fun _ inside => List.mem_append_left _ (List.mem_append_right _ inside))
   obtain ⟨z, member, -⟩ := joint

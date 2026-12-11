@@ -774,7 +774,9 @@ with the recorded sign (`Suffix.Packed`), so a canonical-zero packing retains
 its original equation. `Model.extend_packed` retains these per-level clauses
 of `Tower.Model.adjoin_inventory` through the suffix. `Sample.realizeTower`
 (no packing records) and `Sample.realizeFrozen` (final-context clauses only)
-are its projections.
+are its projections. The theorem realizes whatever finite family it receives;
+showing that this family covers every obligation a consumer's replay reached is
+the collector's and exporter's obligation below.
 
 `Transport.Inventory` enumerates the literal native coefficients, reduction
 scales and quotients, remainder-chain rows, endpoint evaluations and interval

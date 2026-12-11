@@ -41,8 +41,11 @@ read through the actual suffix embedding. At the same generator every packing
 record of that level, including canonical-zero packings, has its original
 polynomial equal to its representative with the recorded sign. The reader
 agrees with the native signs and zero tests on the requested `values` and on
-every reached replay inventory, and realizes every descriptor's root condition
-and every replay's joint sign condition at once. Values and replays from
+the reached inventory of every submitted descriptor and replay, and realizes
+every descriptor's root condition and every replay's joint sign condition at
+once. Coverage of every obligation a consumer's replay reached is the
+collector's responsibility: the theorem realizes whatever finite family it is
+given. Values and replays from
 earlier contexts enter through the retained native inclusions into `parent`;
 enlargement keeps `parent` in staged normal form, so this also covers
 infinitesimals added after selected roots. Every input is accepted checker
