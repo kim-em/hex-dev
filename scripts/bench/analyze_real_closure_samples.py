@@ -40,9 +40,14 @@ def audit_archive(directory, index_path, digest_field='archive_sha256'):
 def analyze(directory, archive_index=None):
     directory = Path(directory)
     metadata = json.loads((directory / 'metadata.json').read_text())
-    pairs = [pair[0] for pair in metadata['pairs']]
-    if any(pair[1] != 'infinitesimal' for pair in metadata['pairs']) or not pairs:
+    declared = metadata.get('pairs')
+    if (type(declared) is not list or not declared or
+            any(type(pair) is not list or len(pair) != 2 or pair[1] != 'infinitesimal'
+                for pair in declared)):
         raise ValueError('capture pairs are not alternative/infinitesimal')
+    pairs = [pair[0] for pair in declared]
+    if len(set(pairs)) != len(pairs):
+        raise ValueError('capture pairs repeat an alternative')
     expected_count = 6 * len(GAPS) * len(pairs) * 2
     if metadata['status'] != 'completed' or len(metadata['observations']) != expected_count:
         raise ValueError(f'capture did not complete all {expected_count} registered arms')
@@ -68,6 +73,9 @@ def analyze(directory, archive_index=None):
     rows = metadata['observations']
     if [(r['trial'], r['gap'], r['pair'], r['arm']) for r in rows] != expected_schedule:
         raise ValueError('paired adjacency or alternating trial schedule changed')
+    if (len({r['export'] for r in rows}) != len(rows) or
+            [r['command_index'] for r in rows] != sorted({r['command_index'] for r in rows})):
+        raise ValueError('observations reuse an export or command, or are out of order')
     timings = {}
     details = []
     for row in rows:

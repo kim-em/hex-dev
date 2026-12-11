@@ -20,7 +20,9 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 
 GAPS = (0, 4, 8, 12)
-ALTERNATIVES = ('midpoint', 'dyadic', 'localSigns')
+# Each registered comparison and the committed protocol it follows.
+PROTOCOLS = {('midpoint', 'dyadic'): 'reports/bench-results/real-closure-samples/protocol.md',
+             ('localSigns',): 'reports/bench-results/real-closure-local-signs/protocol.md'}
 COMMON_SOURCES = ('bench/HexRealClosure/SampleMeasurements.lean',
                   'scripts/bench/collect_real_closure_samples.py',
                   'scripts/oracle/real_closure_sample_measurements.py',
@@ -46,13 +48,13 @@ def main():
     parser.add_argument('--oracle-python', type=Path, required=True)
     parser.add_argument('--alternatives', default='midpoint,dyadic',
                         help='comma-separated arms each paired with infinitesimal')
-    parser.add_argument('--protocol', default='reports/bench-results/real-closure-samples/protocol.md')
     args = parser.parse_args()
     alternatives = tuple(args.alternatives.split(','))
-    if not alternatives or any(arm not in ALTERNATIVES for arm in alternatives):
-        parser.error('unknown alternative arm')
+    if alternatives not in PROTOCOLS:
+        parser.error('alternatives must be one registered comparison: ' +
+                     '; '.join(','.join(key) for key in PROTOCOLS))
     PAIRS = tuple((arm, 'infinitesimal') for arm in alternatives)
-    SOURCES = COMMON_SOURCES + (args.protocol,)
+    SOURCES = COMMON_SOURCES + (PROTOCOLS[alternatives],)
     destination = args.destination.resolve()
     if destination == ROOT or ROOT in destination.parents:
         parser.error('retain raw evidence outside the frozen checkout')

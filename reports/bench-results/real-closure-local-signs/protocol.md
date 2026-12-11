@@ -26,7 +26,10 @@ sign of the arm's retained value.
 ## Capture schedule
 
 Use `hexrealclosure_samples_bench` and run
-`scripts/bench/collect_real_closure_samples.py --alternatives localSigns --protocol <this file>`.
+`scripts/bench/collect_real_closure_samples.py <destination> --oracle-python <python> --alternatives localSigns`.
+The `<destination>` must lie outside the checkout. The `<python>` interpreter
+needs pinned Z3 and python-flint. The collector records this protocol for the
+localSigns comparison.
 Register six trial-major rounds. Each round visits gaps `0,4,8,12`, and each
 gap runs the localSigns/infinitesimal pair as adjacent arms. The arm order
 alternates AB/BA between rounds. Each invocation uses `--repeats 1

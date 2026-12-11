@@ -34,10 +34,17 @@ In every retained pair, localSigns took about 6% of the infinitesimal arm's
 time, roughly a 17× difference. The infinitesimal arm rebuilds the boundary's
 algebraic context over a new infinitesimal base and evaluates there. localSigns
 evaluates the polynomial and, where it vanishes, its derivative at the
-existing selected root, with no enlargement. Neither arm depends on the gap,
-as expected: both work at the lower boundary alone. The infinitesimal medians
+existing selected root, with no enlargement. Neither timed path constructs
+the upper boundary. Over the four tested inputs, the timings vary little with
+`k`, although both arms evaluate `X² - (2 + 2^(-k))`, whose coefficient changes
+with `k`. The infinitesimal medians
 are higher than in the earlier capture (about 0.30 ms on another host). Those
 absolute values are host-specific and are not compared across captures.
+
+The localSigns arm fills the sample-shaped result with the lower boundary
+root. Its timed check therefore forces that boundary's sign together with the
+exact sign vector. As in the other arms, the exported hash `1` is a success
+marker. The functional fixture records the sign vector, and the oracle checks it.
 
 localSigns returns only signs, with no sample value. That suffices for
 consumers that need the sector's sign vector, such as `rcf` with fixed real

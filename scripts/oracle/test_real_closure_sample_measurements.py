@@ -66,7 +66,10 @@ class SampleTests(unittest.TestCase):
         self.reject(lambda rows: rows[3].__setitem__('signs', [1, 1]))
 
     def test_local_wrong_boundary(self):
-        self.reject(lambda rows: rows[3].__setitem__('value', rows[0]['value']))
+        rows = copy.deepcopy(self.rows)
+        rows[3]['value'] = [[[0, 2, 1]], 1]
+        with self.assertRaisesRegex(Exception, 'lower boundary root'):
+            verify(rows)
 
     def test_boolean_sign(self):
         self.reject(lambda rows: rows[0].__setitem__('value_sign', True))
