@@ -167,6 +167,16 @@ def lastDegree (n : Nat) : Formula → Nat
   | .not p => lastDegree n p
   | .and p q | .or p q => max (lastDegree n p) (lastDegree n q)
 
+/-- Canonicalize every atom polynomial, combining repeated exponents and
+removing zero terms. -/
+def normalizeAtoms : Formula → Formula
+  | .atom p c => .atom (MvPoly.Kernel.normalize p) c
+  | .tt => .tt
+  | .ff => .ff
+  | .not p => .not (normalizeAtoms p)
+  | .and p q => .and (normalizeAtoms p) (normalizeAtoms q)
+  | .or p q => .or (normalizeAtoms p) (normalizeAtoms q)
+
 /-- The first atom polynomial whose degree in coordinate `n` exceeds `bound`. -/
 def offending? (n bound : Nat) (p : Formula) : Option (ListPoly × Nat) :=
   (polys p).find? (fun q => bound < ListPoly.lastDegree n q) |>.map
@@ -174,7 +184,7 @@ def offending? (n bound : Nat) (p : Formula) : Option (ListPoly × Nat) :=
 
 end Formula
 
-/-- Remove repeated entries, keeping first occurrences. -/
+/-- Remove repeated entries, keeping last occurrences. -/
 def dedup [DecidableEq α] : List α → List α
   | [] => []
   | a :: as => let r := dedup as; if a ∈ r then r else a :: r

@@ -33,6 +33,9 @@ Use `toUnivariate` in a selected main variable, with a proved coordinate
 permutation and coefficient extraction. Pass the fixed lexicographic order
 on the remaining coordinates as `toUnivariate`'s coefficient comparator
 `cmp'`, so its coefficients already have the formula library's order.
+The reference kernel eliminates the innermost prenex binder, which is the last
+coordinate, and splits exponent lists at that coordinate directly, so the
+coordinate map is the identity.
 After normalization every atom is
 `p(x) = a*x² + b*x + c`, where `a,b,c : Poly n`. The eligibility check bounds
 **each atom's degree in x**, not total degree or the degree of a product of
@@ -165,7 +168,8 @@ Nε := N₀ ∨ (Z₀ ∧ N₁) ∨ (Z₀ ∧ Z₁ ∧ N₂).
 
 The six rows of the finite-root table apply with `Zε,Pε,Nε`. In particular,
 equality just to the right of a root requires all derivatives to vanish;
-`q(r)=0` alone is insufficient. Prove `eps_sign` by the exact Taylor identity
+`q(r)=0` alone is insufficient. For the atom polynomial that generated `r`,
+whose guard excludes the identically zero case, `Zε` is `False`. Prove `eps_sign` by the exact Taylor identity
 `q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2` and the sign of the first nonzero
 coefficient for sufficiently small **positive** `h`. Include the all-zero
 case and prove a common positive bound for a finite formula. `ε` is not a
@@ -207,7 +211,8 @@ elimination. Its equivalence is proved for the raw list semantics, which needs
 no canonicality hypothesis: list evaluation is a ring homomorphism on arbitrary
 term lists. The wrapper composes that theorem with the encoder and the
 arity-checking decoder round trips; a decoder failure would be reported as
-`malformed`, so no separate arity-preservation theorem is needed.
+`malformed`, so no separate arity-preservation theorem is needed; conformance
+checks that decoding succeeds on eligible input.
 The implementation and degree checks reduce over the list kernel form from
 [HexMvPoly.Kernel](../../HexMvPoly/Kernel.lean), using `decide +kernel`, never
 `native_decide`. The certificate APIs use the same validated boundary.
@@ -340,7 +345,9 @@ The companion exposes:
   and a route/size report; it is not a counterexample prover.
 - `virtual_subst (mode := reflect)` and `(mode := certificate)`: explicit
   proof routes; `maxSteps`, `maxNodes`, `maxTerms`, and `maxReplay` budgets
-  are separate from Lean's heartbeats. Default mode is reflection until the
+  are separate from Lean's heartbeats. Each applies to one elimination step:
+  `maxSteps` bounds its test points before substitution, and `maxNodes` and
+  `maxTerms` bound the formula it produces. Default mode is reflection until the
   certificate route is implemented and validated.
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.

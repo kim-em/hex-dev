@@ -30,6 +30,7 @@ open Hex.VirtualSubst Hex.RealFormula
 - `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe` and `Kernel.decide?` are the
   budgeted list-form entry points; `elim` and `qe` are the public `QF` and
   `Prenex` wrappers. Declines carry a stable `Reason` such as
-  `degreeExceeded coordinate degree bound`.
+  `degreeExceeded coordinate degree bound`. Atoms are normalized before the
+  degree check, and each `Budget` field limits one elimination step.
 
 The equivalence theorems are in `HexVirtualSubstTheory`.

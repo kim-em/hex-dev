@@ -19,12 +19,14 @@ public `elim` and `qe` wrappers.
 Covered properties: closed decisions of the four SPEC acceptance examples;
 parameterized exact outputs agree with hand-derived closed forms at rational
 samples (both signs of a symbolic leading coefficient, all three discriminant
-signs, `a = b = c = 0`); every comparison at all three point kinds; the
+signs, `a = b = c = 0`); every comparison at all three point kinds, both
+through `decide?` and through `substitute` directly; the
 syntactic test-point bound `6*m + 1`; residuals retain the unchanged input.
 
 Covered edge cases: identically zero polynomials, absent (vacuous) binders,
 linear and constant degenerations, coincident roots (`D = 0`), irrational roots,
-equality just right of a root, strict versus non-strict boundaries, quantifier
+equality just right of a root, a root's own polynomial right of it,
+unnormalized atoms, nonconstant radicals, strict versus non-strict boundaries, quantifier
 alternation, degree refusal, malformed arity, and each budget dimension.
 -/
 
@@ -98,6 +100,25 @@ private def pos : ListPoly := [([2], 1), ([0], 1)]
 #guard Kernel.decide? [all, ex] (.atom [([0, 1], 1), ([1, 0], -1)] .gt) == some true
 #guard Kernel.decide? [ex, all] (.atom [([1, 0], 1), ([0, 1], -1)] .gt) == some false
 
+-- Atoms are normalized before the degree check: `x³ - x³ + x > 0`.
+#guard Kernel.decide? [ex] (.atom [([3], 1), ([3], -1), ([1], 1)] .gt) == some true
+-- A nonconstant radical: `∀ b ∃ x, x² + b*x - 1 = 0`, also checked by the kernel.
+private def unitRoot : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], -1)] .eq
+#guard Kernel.decide? [all, ex] unitRoot == some true
+example : Kernel.decide? [all, ex] unitRoot = some true := by decide +kernel
+
+/-! # Substitution at each point kind -/
+
+-- The six comparisons of `x` at the root `0`, at `0 + ε`, and at `−∞`.
+private def zero : Root := ⟨[], [], [([], 1)], [], [], []⟩
+private def atPoint (t : Point) : List Bool :=
+  [Cmp.eq, .ne, .lt, .le, .gt, .ge].map fun c => (substitute 0 t (.atom [([1], 1)] c)).evalRat []
+#guard atPoint (.root zero) == [true, false, false, true, false, true]
+#guard atPoint (.eps zero) == [false, true, false, false, true, true]
+#guard atPoint .negInf == [false, true, true, true, false, false]
+-- A root's own polynomial is nonzero just right of it, even before its guard is applied.
+#guard (substitute 0 (.eps { zero with src := [([1], 1)] }) (.atom [([1], 1)] .eq)) == .ff
+
 /-! # Parameterized exact outputs -/
 
 /-- The output of eliminating the last coordinate, evaluated at a rational sample. -/
@@ -123,6 +144,11 @@ private def delta : Formula := .and (.atom [([0, 1], 1)] .gt) (.atom [([0, 1], 2
 private def lin : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .gt
 #guard [(-2 : Rat), 0, 3].all fun a => elimAt 1 lin [a] == some (a != 0)
 
+-- `∃ x, y*x = 1` is exactly `y ≠ 0`, so `∀ y, y = 0 ∨ ∃ x, y*x = 1` decides.
+private def recip : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .eq
+#guard Kernel.elim 1 recip == .success (.atom [([1], 1)] .ne)
+#guard Kernel.decide? [all, ex] (.or (.atom [([1, 0], 1)] .eq) recip) == some true
+
 -- A vacuous binder: `∃ x, y > 0` is `y > 0`.
 #guard [(-1 : Rat), 0, 2].all fun y => elimAt 1 (.atom [([1, 0], 1)] .gt) [y] == some (decide (0 < y))
 
@@ -143,6 +169,15 @@ private def lin : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .gt
 #guard Kernel.elim 0 (.atom two .eq) { maxSteps := 2 } == .declined .stepBudget
 #guard Kernel.elim 0 (.atom two .eq) { maxNodes := 0 } == .declined .nodeBudget
 #guard Kernel.elim 3 quad.not { maxTerms := 1 } == .declined .termBudget
+-- The node budget of `∀` applies after the outer negation.
+private def posQuad : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .gt
+#guard match Kernel.elimCore 1 posQuad.not {} with
+  | .success ψ => Kernel.elimForall 1 posQuad { maxNodes := Formula.nodeCount ψ } ==
+      .declined .nodeBudget
+  | .declined _ => false
+-- The matrix arity is checked even under an empty prefix.
+#guard Kernel.qe 0 [] (.atom [([1], 1)] .gt) == .residual [] (.atom [([1], 1)] .gt) .malformed
+#guard Kernel.decide? [] (.atom [([1], 1)] .gt) == none
 
 /-! # Public wrappers -/
 

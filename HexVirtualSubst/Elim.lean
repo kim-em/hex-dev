@@ -23,13 +23,15 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula
 
-/-- Resource limits, separate from Lean's heartbeats. -/
+/-- Resource limits, separate from Lean's heartbeats. Each applies to one
+elimination step; a prefix receives the same limits at every step. -/
 structure Budget where
-  /-- Total number of test points processed. -/
+  /-- Test points of one elimination, checked before any substitution. -/
   maxSteps : Nat := 100000
-  /-- Nodes of each eliminated formula. -/
+  /-- Nodes of the formula produced by one elimination. -/
   maxNodes : Nat := 1000000
-  /-- Polynomial terms over all atom occurrences of each eliminated formula. -/
+  /-- Polynomial terms over all atom occurrences of the formula produced by one
+  elimination. -/
   maxTerms : Nat := 1000000
   deriving DecidableEq, Repr, Inhabited
 
@@ -58,23 +60,35 @@ inductive ElimResult (α : Type) where
 
 namespace Kernel
 
-/-- Eliminate `∃ x` from a list-form formula of arity `n + 1`, `x` being the
-last coordinate. Every atom must have degree at most two in `x`. -/
-def elim (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
+/-- Validate, normalize, check degrees and the step budget, and substitute.
+The output size is not yet checked. -/
+def elimCore (n : Nat) (φ : Formula) (budget : Budget) : ElimResult Formula :=
   if ¬ φ.Valid (n + 1) then .declined .malformed else
+  let φ := Formula.normalizeAtoms φ
   match Formula.offending? n 2 φ with
   | some (_, d) => .declined (.degreeExceeded n d 2)
   | none =>
-    if budget.maxSteps < (testPoints n φ).length then .declined .stepBudget else
-    let ψ := eliminate n φ
-    if budget.maxNodes < Formula.nodeCount ψ then .declined .nodeBudget
-    else if budget.maxTerms < Formula.termCount ψ then .declined .termBudget
-    else .success ψ
+    let pts := testPoints n φ
+    if budget.maxSteps < pts.length then .declined .stepBudget
+    else .success (eliminateAt n pts φ)
+
+/-- Accept a produced formula within the node and term budgets. -/
+def checkSize (budget : Budget) (ψ : Formula) : ElimResult Formula :=
+  if budget.maxNodes < Formula.nodeCount ψ then .declined .nodeBudget
+  else if budget.maxTerms < Formula.termCount ψ then .declined .termBudget
+  else .success ψ
+
+/-- Eliminate `∃ x` from a list-form formula of arity `n + 1`, `x` being the
+last coordinate. Every atom must have degree at most two in `x`. -/
+def elim (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
+  match elimCore n φ budget with
+  | .success ψ => checkSize budget ψ
+  | .declined r => .declined r
 
 /-- Eliminate `∀ x` as `¬ ∃ x, ¬ φ`. -/
 def elimForall (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
-  match elim n (.not φ) budget with
-  | .success ψ => .success (mkNot ψ)
+  match elimCore n (.not φ) budget with
+  | .success ψ => checkSize budget (mkNot ψ)
   | .declined r => .declined r
 
 /-- Eliminate one quantifier of the given kind. -/
@@ -91,17 +105,23 @@ inductive Outcome where
   | residual («prefix» : List Quantifier) (matrix : Formula) (reason : Reason)
   deriving DecidableEq, Repr
 
-/-- Eliminate the prefix `qs` over the free arity `n`, innermost first. -/
-def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Outcome :=
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost first,
+without validating the matrix. -/
+def qeAux (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) : Outcome :=
   match qs with
   | [] => .success φ
   | q :: qs =>
-    match qe (n + 1) qs φ budget with
+    match qeAux (n + 1) qs φ budget with
     | .success ψ =>
       match elimQuant q n ψ budget with
       | .success χ => .success χ
       | .declined r => .residual [q] ψ r
     | .residual qs' ψ r => .residual (q :: qs') ψ r
+
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost first. The
+matrix must have arity `n + qs.length`. -/
+def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Outcome :=
+  if φ.Valid (n + qs.length) then qeAux n qs φ budget else .residual qs φ .malformed
 
 /-- Closed evaluation of a list-form formula with every atom constant. -/
 def evalClosed : Formula → Bool

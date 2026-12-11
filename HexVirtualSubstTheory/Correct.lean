@@ -52,7 +52,7 @@ theorem substitute_eventually (ρ : List ℝ) (t : Point) (hv : t.Valid ρ) (φ 
     ∀ᶠ x in t.filter ρ, (holds (ρ ++ [x]) φ ↔ holds ρ (substitute ρ.length t φ)) := by
   induction φ with
   | atom p c =>
-    obtain ⟨v, hs, he⟩ := t.sign_correct ρ (quadratic ρ.length p) hv
+    obtain ⟨v, hs, he⟩ := t.sign_correct ρ p hv
     filter_upwards [he] with y hy
     simp only [holds, substitute]
     rw [ev_quadratic ρ y p (hφ p (by simp [Formula.polys])), hy.cmp, hs.cmp]
@@ -83,16 +83,16 @@ theorem boundaries_valid (ρ : List ℝ) (p : ListPoly) {t : TestPoint}
     · split at ht
       · rcases mem_pair.mp ht with rfl | rfl <;>
           simp only [holds_mkAnd, holds_mkAtom, Cmp.toProp] at hg <;>
-          exact ⟨by simp [ev_smul, hg.1], by simp, by simp⟩
+          exact ⟨by simp [ev_smul, hg.1], by simp, by simp, .inl hg.1⟩
       · rcases List.mem_append.mp ht with ht | ht <;>
           rcases mem_pair.mp ht with rfl | rfl <;>
           simp only [holds_mkAnd, holds_mkAtom, Cmp.toProp] at hg <;>
-          exact ⟨by simp [ev_smul, hg.1], hg.2, by simp⟩
+          exact ⟨by simp [ev_smul, hg.1], hg.2, by simp, .inl hg.1⟩
   · split at ht
     · simp at ht
     · rcases mem_pair.mp ht with rfl | rfl <;>
         simp only [holds_mkAnd, holds_mkAtom, Cmp.toProp] at hg <;>
-        exact ⟨hg.2, by simp, hg.1⟩
+        exact ⟨hg.2, by simp, hg.1, .inr hg.2⟩
 
 theorem mem_testPoints {n : Nat} {φ : Formula} {t : TestPoint} :
     t ∈ testPoints n φ ↔ t = ⟨.tt, .negInf⟩ ∨
@@ -150,7 +150,7 @@ theorem eps_mem_testPoints {n : Nat} {φ : Formula} {t : TestPoint} {r : Root}
 
 theorem eliminate_sound (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ)
     (h : holds ρ (eliminate ρ.length φ)) : ∃ x, holds (ρ ++ [x]) φ := by
-  simp only [eliminate, holds_mkOrList, List.mem_map] at h
+  simp only [eliminate, eliminateAt, holds_mkOrList, List.mem_map] at h
   obtain ⟨_, ⟨t, ht, rfl⟩, h⟩ := h
   rw [holds_mkAnd] at h
   have he := substitute_eventually ρ t.point (testPoints_valid ρ φ ht h.1) φ hφ
@@ -199,7 +199,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
         cases h : q.b with
         | nil => simp [h] at hb
         | cons _ _ => rfl
-      let r : Root := ⟨neg q.c, [], q.b, [], q.a⟩
+      let r : Root := ⟨neg q.c, [], q.b, [], q.a, p⟩
       let g := mkAnd (mkAtom q.a .eq) (mkAtom q.b .ne)
       have ht : (⟨g, .root r⟩ : TestPoint) ∈ boundaries n p := by
         simp only [boundaries, ← hq, hbne, Bool.false_eq_true, ↓reduceIte, List.mem_append]
@@ -226,7 +226,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
     rw [← hDv] at hsq
     have h2a : 2 * ev ρ q.a ≠ 0 := by simpa using ha
     by_cases hDe : D.isEmpty
-    · let r : Root := ⟨neg q.b, [], smul 2 q.a, [], []⟩
+    · let r : Root := ⟨neg q.b, [], smul 2 q.a, [], [], p⟩
       have ht : (⟨g, .root r⟩ : TestPoint) ∈ boundaries n p := by
         simp only [boundaries, ← hq, hane, Bool.false_eq_true, ↓reduceIte, List.mem_append]
         refine .inl ?_
@@ -243,7 +243,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
       exact mem_boundaries_root ρ φ hp ht rfl hg
     · have hDe' : D.isEmpty = false := by simpa using hDe
       rcases abs_choice (2 * ev ρ q.a * x + ev ρ q.b) with hs | hs
-      · let r : Root := ⟨neg q.b, const n 1, smul 2 q.a, D, []⟩
+      · let r : Root := ⟨neg q.b, const n 1, smul 2 q.a, D, [], p⟩
         have ht : (⟨g, .root r⟩ : TestPoint) ∈ boundaries n p := by
           simp only [boundaries, ← hq, hane, Bool.false_eq_true, ↓reduceIte, List.mem_append]
           refine .inl ?_
@@ -256,7 +256,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
           ring
         rw [← hreal]
         exact mem_boundaries_root ρ φ hp ht rfl hg
-      · let r : Root := ⟨neg q.b, const n (-1), smul 2 q.a, D, []⟩
+      · let r : Root := ⟨neg q.b, const n (-1), smul 2 q.a, D, [], p⟩
         have ht : (⟨g, .root r⟩ : TestPoint) ∈ boundaries n p := by
           simp only [boundaries, ← hq, hane, Bool.false_eq_true, ↓reduceIte, List.mem_append]
           refine .inl ?_
@@ -316,7 +316,7 @@ theorem holds_of_noRoot (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length 
 
 theorem eliminate_complete (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) {x : ℝ}
     (hx : holds (ρ ++ [x]) φ) : holds ρ (eliminate ρ.length φ) := by
-  simp only [eliminate, holds_mkOrList, List.mem_map]
+  simp only [eliminate, eliminateAt, holds_mkOrList, List.mem_map]
   -- A guarded point along whose filter the formula eventually agrees with `x`.
   suffices ∃ t ∈ testPoints ρ.length φ, holds ρ t.guard ∧
       ∀ᶠ y in t.point.filter ρ, (holds (ρ ++ [y]) φ ↔ holds (ρ ++ [x]) φ) by

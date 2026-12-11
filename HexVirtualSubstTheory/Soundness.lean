@@ -38,33 +38,55 @@ theorem bounded_of_offending {n : Nat} {φ : Formula} (h : Formula.offending? n 
 
 namespace Kernel
 
-theorem elim_eq {n : Nat} {φ ψ : Formula} {budget : Budget}
-    (h : Kernel.elim n φ budget = .success ψ) : Bounded n φ ∧ ψ = eliminate n φ := by
-  unfold Kernel.elim at h
+theorem holds_normalizeAtoms (l : List ℝ) (φ : Formula) :
+    holds l (Formula.normalizeAtoms φ) ↔ holds l φ := by
+  induction φ with
+  | atom p c => simp only [Formula.normalizeAtoms, holds, ev_normalize]
+  | tt | ff => rfl
+  | not p ih => simp only [Formula.normalizeAtoms, holds, ih]
+  | and p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
+  | or p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
+
+theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elimCore n φ budget = .success ψ) :
+    Bounded n (Formula.normalizeAtoms φ) ∧ ψ = eliminate n (Formula.normalizeAtoms φ) := by
+  unfold Kernel.elimCore at h
   split at h
   · cases h
-  · split at h
+  · dsimp only at h
+    split at h
     · cases h
     · rename_i hoff
       split at h
       · cases h
-      · dsimp only at h
-        split at h
-        · cases h
-        · split at h
-          · cases h
-          · cases h; exact ⟨bounded_of_offending hoff, rfl⟩
+      · cases h; exact ⟨bounded_of_offending hoff, rfl⟩
+
+theorem checkSize_eq {budget : Budget} {ψ χ : Formula}
+    (h : Kernel.checkSize budget ψ = .success χ) : χ = ψ := by
+  unfold Kernel.checkSize at h
+  split_ifs at h
+  cases h; rfl
+
+theorem elimCore_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elimCore n φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
+  obtain ⟨hb, rfl⟩ := elimCore_eq h
+  have hl : (List.ofFn ρ).length = n := List.length_ofFn
+  simp only [toProp_iff_holds, ofFn_append, ← holds_normalizeAtoms _ φ]
+  have := eliminate_correct (List.ofFn ρ) _ (by rw [hl]; exact hb)
+  simp only [List.length_ofFn] at this
+  exact this.symm
 
 /-- `elim_sound` for the list-form eliminator. -/
 theorem elim_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
     (h : Kernel.elim n φ budget = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
-  obtain ⟨hb, rfl⟩ := elim_eq h
-  have hl : (List.ofFn ρ).length = n := List.length_ofFn
-  simp only [toProp_iff_holds, ofFn_append]
-  have := eliminate_correct (List.ofFn ρ) φ (by rw [hl]; exact hb)
-  simp only [List.length_ofFn] at this
-  exact this.symm
+  unfold Kernel.elim at h
+  split at h
+  · rename_i ψ' h'
+    rw [checkSize_eq h]
+    exact elimCore_sound h' ρ
+  · cases h
 
 theorem elimForall_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
     (h : Kernel.elimForall n φ budget = .success ψ) (ρ : Fin n → ℝ) :
@@ -72,8 +94,8 @@ theorem elimForall_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
   unfold Kernel.elimForall at h
   split at h
   · rename_i ψ' h'
-    cases h
-    rw [toProp_iff_holds, holds_mkNot, ← toProp_iff_holds, elim_sound h' ρ]
+    rw [checkSize_eq h]
+    rw [toProp_iff_holds, holds_mkNot, ← toProp_iff_holds, elimCore_sound h' ρ]
     simp [RealFormula.Kernel.Body.toProp]
   · cases h
 
@@ -98,15 +120,14 @@ theorem prenexToProp_cons (q : Quantifier) (n : Nat) (qs : List Quantifier) (φ 
   · exact exists_congr fun x => h _
   · exact forall_congr' fun x => h _
 
-/-- `qe_correct` for the list-form prefix eliminator. -/
-theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
-    (h : Kernel.qe n qs φ budget = .success ψ) (ρ : Fin n → ℝ) :
+theorem qeAux_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.qeAux n qs φ budget = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n qs φ ρ := by
   induction qs generalizing n ψ with
-  | nil => simp only [Kernel.qe] at h; cases h; rfl
+  | nil => simp only [Kernel.qeAux] at h; cases h; rfl
   | cons q qs ih =>
-    simp only [Kernel.qe] at h
-    cases h' : Kernel.qe (n + 1) qs φ budget with
+    simp only [Kernel.qeAux] at h
+    cases h' : Kernel.qeAux (n + 1) qs φ budget with
     | success ψ' =>
       simp only [h'] at h
       cases hχ : Kernel.elimQuant q n ψ' budget with
@@ -118,15 +139,14 @@ theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : 
       | declined r => simp [hχ] at h
     | residual qs' ψ' r => simp [h'] at h
 
-/-- `qe_residual` for the list-form prefix eliminator. -/
-theorem qe_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
-    {r : Reason} (h : Kernel.qe n qs φ budget = .residual qs' ψ r) (ρ : Fin n → ℝ) :
+theorem qeAux_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
+    {r : Reason} (h : Kernel.qeAux n qs φ budget = .residual qs' ψ r) (ρ : Fin n → ℝ) :
     prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
   induction qs generalizing n qs' ψ with
-  | nil => simp [Kernel.qe] at h
+  | nil => simp [Kernel.qeAux] at h
   | cons q qs ih =>
-    simp only [Kernel.qe] at h
-    cases h' : Kernel.qe (n + 1) qs φ budget with
+    simp only [Kernel.qeAux] at h
+    cases h' : Kernel.qeAux (n + 1) qs φ budget with
     | success ψ' =>
       simp only [h'] at h
       cases hχ : Kernel.elimQuant q n ψ' budget with
@@ -134,11 +154,30 @@ theorem qe_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budg
       | declined r' =>
         simp only [hχ, Outcome.residual.injEq] at h
         obtain ⟨rfl, rfl, rfl⟩ := h
-        exact prenexToProp_cons q n [] ψ' φ ρ (fun ρ' => qe_correct h' ρ')
+        exact prenexToProp_cons q n [] ψ' φ ρ (fun ρ' => qeAux_correct h' ρ')
     | residual qs'' ψ'' r' =>
       simp only [h', Outcome.residual.injEq] at h
       obtain ⟨rfl, rfl, rfl⟩ := h
       exact prenexToProp_cons q n qs'' ψ'' φ ρ (fun ρ' => ih h' ρ')
+
+/-- `qe_correct` for the list-form prefix eliminator. -/
+theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.qe n qs φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n qs φ ρ := by
+  unfold Kernel.qe at h
+  split_ifs at h
+  exact qeAux_correct h ρ
+
+/-- `qe_residual` for the list-form prefix eliminator. -/
+theorem qe_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
+    {r : Reason} (h : Kernel.qe n qs φ budget = .residual qs' ψ r) (ρ : Fin n → ℝ) :
+    prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
+  unfold Kernel.qe at h
+  split_ifs at h
+  · exact qeAux_residual h ρ
+  · simp only [Outcome.residual.injEq] at h
+    obtain ⟨rfl, rfl, rfl⟩ := h
+    rfl
 
 theorem ev_nil_point (p : ListPoly) : ev [] p = (p.foldr (fun t s => t.2 + s) 0 : Int) := by
   induction p with

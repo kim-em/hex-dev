@@ -36,6 +36,8 @@ structure Root.Valid (l : List ℝ) (r : Root) : Prop where
   w : ev l r.w ≠ 0
   d : 0 ≤ ev l r.d
   known : ev l r.known = 0
+  /-- The root's own polynomial does not vanish identically in the last coordinate. -/
+  src : ev l (quadratic l.length r.src).a ≠ 0 ∨ ev l (quadratic l.length r.src).b ≠ 0
 
 /-- The real number denoted by a formal root. -/
 noncomputable def Root.real (l : List ℝ) (r : Root) : ℝ :=
@@ -72,6 +74,14 @@ theorem Root.value_eq (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l)
 
 theorem Root.sign_correct (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
     SignOf l (r.sign q) (qeval l q (r.real l)) := by
+  unfold Root.sign
+  split
+  · rename_i hc
+    simp only [Bool.and_eq_true] at hc
+    have e : qeval l q (r.real l) = ev l q.c := by
+      simp [qeval, ev_isEmpty hc.1, ev_isEmpty hc.2]
+    rw [e]; exact signOf_ofPoly l q.c
+  dsimp only
   have h := radicalSign_correct l (r.value q).1 (r.value q).2 r.d hv.d
   rw [Root.value_eq l r q hv] at h
   have hw : 0 < ev l r.w ^ 2 := by have := hv.w; positivity
@@ -85,6 +95,16 @@ theorem Root.reduce_eval (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid
     simp only [qeval, ev_nil, zero_mul, zero_add]
     rw [h, hv.known]; ring
   · rfl
+
+theorem Root.reduce_a (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
+    ev l (r.reduce q).a = ev l q.a := by
+  unfold Root.reduce
+  split
+  · rename_i h; simp only [ev_nil]; rw [h, hv.known]
+  · rfl
+
+theorem Root.reduce_b (r : Root) (q : Quadratic) : (r.reduce q).b = q.b := by
+  unfold Root.reduce; split <;> rfl
 
 /-! # Eventual signs -/
 
@@ -183,14 +203,27 @@ theorem signOf_first (l : List ℝ) (z0 p0 n0 z1 p1 n1 z2 p2 n2 : Formula) (a0 a
   by_cases e0 : a0 = 0 <;> by_cases e1 : a1 = 0 <;>
     simp [e0, e1]
 
+/-- The eventual sign right of a root, which is nonzero unless `q` vanishes
+identically. -/
 theorem Root.epsSign_correct (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
-    EventualSign l (𝓝[>] (r.real l)) (r.epsSign q) (qeval l q) := by
+    ∃ v, SignOf l (r.epsSign q) v ∧ (ev l q.a ≠ 0 ∨ ev l q.b ≠ 0 → v ≠ 0) ∧
+      ∀ᶠ y in 𝓝[>] (r.real l), SameSign (qeval l q y) v := by
   set x0 := r.real l
   have h0 := r.sign_correct l q hv
   have h1 := r.sign_correct l ⟨[], smul 2 q.a, q.b⟩ hv
   have h2 := signOf_ofPoly l q.a
   refine ⟨firstNonzero (qeval l q x0) (qeval l ⟨[], smul 2 q.a, q.b⟩ x0) (ev l q.a),
-    signOf_first l _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2, ?_⟩
+    signOf_first l _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2, ?_, ?_⟩
+  · intro hq hz
+    simp only [firstNonzero] at hz
+    split_ifs at hz with e0 e1
+    · exact e0 hz
+    · exact e1 hz
+    · simp only [not_not, qeval, ev_nil, ev_smul] at e0 e1
+      push_cast at e1
+      rcases hq with hq | hq
+      · exact hq hz
+      · apply hq; rw [hz] at e1; linear_combination e1
   filter_upwards [eps_sameSign (qeval l q x0) (qeval l ⟨[], smul 2 q.a, q.b⟩ x0) (ev l q.a) x0]
     with y hy
   convert hy using 1
@@ -208,17 +241,24 @@ theorem negInfSign_correct (l : List ℝ) (q : Quadratic) :
     simpa [negInfSign, Sign.ofPoly] using h
   · exact negInf_sameSign _ _ _
 
-theorem Point.sign_correct (l : List ℝ) (t : Point) (q : Quadratic) (hv : t.Valid l) :
-    EventualSign l (t.filter l) (t.sign q) (qeval l q) := by
+theorem Point.sign_correct (l : List ℝ) (t : Point) (p : ListPoly) (hv : t.Valid l) :
+    EventualSign l (t.filter l) (t.sign l.length p) (qeval l (quadratic l.length p)) := by
   cases t with
-  | negInf => exact negInfSign_correct l q
+  | negInf => exact negInfSign_correct l _
   | root r =>
-    refine ⟨qeval l q (r.real l), ?_, ?_⟩
-    · have := r.sign_correct l (r.reduce q) hv
-      rwa [r.reduce_eval l q hv] at this
+    refine ⟨qeval l (quadratic l.length p) (r.real l), ?_, ?_⟩
+    · have := r.sign_correct l (r.reduce (quadratic l.length p)) hv
+      rwa [r.reduce_eval l _ hv] at this
     · simp only [Point.filter, eventually_pure]; exact SameSign.refl _
   | eps r =>
-    obtain ⟨v, hs, he⟩ := r.epsSign_correct l (r.reduce q) hv
-    exact ⟨v, hs, by simpa only [Point.filter, r.reduce_eval l q hv] using he⟩
+    obtain ⟨v, hs, hnz, he⟩ := r.epsSign_correct l (r.reduce (quadratic l.length p)) hv
+    refine ⟨v, ?_, by simpa only [Point.filter, r.reduce_eval l _ hv] using he⟩
+    simp only [Point.sign]
+    split
+    · rename_i hp
+      subst hp
+      have hv0 : v ≠ 0 := hnz (by rw [r.reduce_a l _ hv, r.reduce_b]; exact hv.src)
+      exact ⟨by simp [holds, hv0], hs.2⟩
+    · exact hs
 
 end Hex.VirtualSubst

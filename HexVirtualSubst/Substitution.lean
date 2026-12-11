@@ -24,15 +24,17 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula ListPoly
 
-/-- The formal root `(u + v*√d)/w`. Under the guard of its test point,
-`known` evaluates to zero; it is the leading coefficient of the polynomial a
-linear root came from, and `[]` for quadratic roots. -/
+/-- The formal root `(u + v*√d)/w` of the atom polynomial `src`. Under the
+guard of its test point, `src` does not vanish identically in the eliminated
+variable and `known` evaluates to zero; `known` is the leading coefficient of
+`src` for a linear root, and `[]` for quadratic roots. -/
 structure Root where
   u : ListPoly
   v : ListPoly
   w : ListPoly
   d : ListPoly
   known : ListPoly := []
+  src : ListPoly := []
   deriving DecidableEq, Repr
 
 /-- The three kinds of test point. -/
@@ -95,8 +97,10 @@ def Root.value (r : Root) (q : Quadratic) : ListPoly × ListPoly :=
   let V := add (smul 2 (mul q.a (mul r.u r.v))) (mul q.b (mul r.v r.w))
   (U, V)
 
-/-- The sign of `q` at a finite root. -/
+/-- The sign of `q` at a finite root. A constant keeps its own sign, rather
+than that of its scaling by `w²`. -/
 def Root.sign (r : Root) (q : Quadratic) : Sign :=
+  if q.a.isEmpty && q.b.isEmpty then Sign.ofPoly q.c else
   let (U, V) := r.value q
   radicalSign U V r.d
 
@@ -122,15 +126,19 @@ def negInfSign (q : Quadratic) : Sign :=
     mkOr (mkAtom q.a .lt) (mkOr (mkAnd (mkAtom q.a .eq) (mkAtom q.b .gt))
       (mkAnd (mkAtom q.a .eq) (mkAnd (mkAtom q.b .eq) (mkAtom q.c .lt))))⟩
 
-/-- The sign of `q` at a test point. -/
-def Point.sign : Point → Quadratic → Sign
-  | .negInf, q => negInfSign q
-  | .root r, q => r.sign (r.reduce q)
-  | .eps r, q => r.epsSign (r.reduce q)
+/-- The sign of the atom polynomial `p` at a test point. A root's own
+polynomial does not vanish on the interval to its right, since its guard
+excludes the identically zero case. -/
+def Point.sign (n : Nat) : Point → ListPoly → Sign
+  | .negInf, p => negInfSign (quadratic n p)
+  | .root r, p => r.sign (r.reduce (quadratic n p))
+  | .eps r, p =>
+    let s := r.epsSign (r.reduce (quadratic n p))
+    if p = r.src then { s with zero := .ff } else s
 
 /-- Substitute a test point for coordinate `n` throughout a formula. -/
 def substitute (n : Nat) (t : Point) : Formula → Formula
-  | .atom p c => (t.sign (quadratic n p)).cmp c
+  | .atom p c => (t.sign n p).cmp c
   | .tt => .tt
   | .ff => .ff
   | .not p => mkNot (substitute n t p)
@@ -148,12 +156,12 @@ def boundaries (n : Nat) (p : ListPoly) : List TestPoint :=
     if q.a.isEmpty then [] else
       let D := sub (mul q.b q.b) (smul 4 (mul q.a q.c))
       let g := mkAnd (mkAtom q.a .ne) (mkAtom D .ge)
-      if D.isEmpty then TestPoint.pair g ⟨neg q.b, [], smul 2 q.a, [], []⟩
-      else TestPoint.pair g ⟨neg q.b, const n 1, smul 2 q.a, D, []⟩ ++
-        TestPoint.pair g ⟨neg q.b, const n (-1), smul 2 q.a, D, []⟩
+      if D.isEmpty then TestPoint.pair g ⟨neg q.b, [], smul 2 q.a, [], [], p⟩
+      else TestPoint.pair g ⟨neg q.b, const n 1, smul 2 q.a, D, [], p⟩ ++
+        TestPoint.pair g ⟨neg q.b, const n (-1), smul 2 q.a, D, [], p⟩
   let lin : List TestPoint :=
     if q.b.isEmpty then [] else
-      TestPoint.pair (mkAnd (mkAtom q.a .eq) (mkAtom q.b .ne)) ⟨neg q.c, [], q.b, [], q.a⟩
+      TestPoint.pair (mkAnd (mkAtom q.a .eq) (mkAtom q.b .ne)) ⟨neg q.c, [], q.b, [], q.a, p⟩
   quad ++ lin
 
 /-- The complete guarded elimination set: `−∞` and every boundary of every
@@ -162,8 +170,11 @@ def testPoints (n : Nat) (φ : Formula) : List TestPoint :=
   ⟨.tt, .negInf⟩ ::
     ((dedup (Formula.polys φ)).flatMap (boundaries n)).filter (fun t => !isFalse t.guard)
 
+/-- The disjunction over the given points of `guard ∧ φ[t/x]`. -/
+def eliminateAt (n : Nat) (pts : List TestPoint) (φ : Formula) : Formula :=
+  mkOrList (pts.map fun t => mkAnd t.guard (substitute n t.point φ))
+
 /-- The disjunction over the elimination set of `guard ∧ φ[t/x]`. -/
-def eliminate (n : Nat) (φ : Formula) : Formula :=
-  mkOrList ((testPoints n φ).map fun t => mkAnd t.guard (substitute n t.point φ))
+def eliminate (n : Nat) (φ : Formula) : Formula := eliminateAt n (testPoints n φ) φ
 
 end Hex.VirtualSubst
