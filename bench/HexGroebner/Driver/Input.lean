@@ -51,7 +51,13 @@ def signature (s : SignatureStatistics) : Json := Json.mkObj [
   ("syzygySignatures",toJson s.syzygySignatures),("singular",toJson s.singular),
   ("rows",toJson s.rows),("signatureRows",toJson s.signatureRows),
   ("zeroReductions",toJson s.zeroReductions),("droppedReducers",toJson s.droppedReducers),("duplicates",toJson s.duplicates),
-  ("syzygies",toJson s.syzygies),("elements",toJson s.elements)]
+  ("syzygies",toJson s.syzygies),("elements",toJson s.elements),
+  ("handover",match s.handover with
+    | none => Json.null
+    | some h => toJson (match h with
+      | .context => "context" | .dense => "dense" | .work => "work" | .early => "early"
+      | .gap => "gap" | .outgrown => "outgrown" | .pairs => "pairs")),
+  ("handoverRound",toJson s.handoverRound)]
 
 def statistics (s : Statistics) : Json := Json.mkObj [
   ("work",toJson s.work),("allocatedBytes",toJson s.allocatedBytes),
@@ -62,7 +68,7 @@ def statistics (s : Statistics) : Json := Json.mkObj [
   ("largestBatch",toJson s.largestBatch),
   ("peakMatrixRows",toJson s.peakMatrixRows),("peakMatrixEntries",toJson s.peakMatrixEntries),
   ("productPairs",toJson s.productPairs),("chainPairs",toJson s.chainPairs),("gmPairs",toJson s.gmPairs),
-  ("route",toJson (match s.route with | .f4 => "f4" | .signature => "signature")),
+  ("route",toJson (match s.route with | .f4 => "f4" | .signature => "signature" | .auto => "auto")),
   ("signature",signature s.signature)]
 
 end Hex.Groebner.Driver

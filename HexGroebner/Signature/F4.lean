@@ -10,9 +10,10 @@ public import HexGroebner.Signature.Symbolic
 
 public section
 
-/-! Deterministic signature-based F4 rounds (SPEC `## Signature-based F4`),
-with handover to plain F4 disabled. `computeWith` dispatches here on
-`Limits.route = .signature`; the labelled phase ends in plain F4's final
+/-! Deterministic signature-based F4 rounds (SPEC `## Signature-based F4`).
+`computeWith` dispatches here on `Limits.route = .signature`, which never hands
+over, and on `.auto`, which applies the handover policy `F4.handover` and then
+restarts plain F4 from the input generators. The labelled phase ends in plain F4's final
 minimisation and interreduction (`F4.step` in phase `.interreduce`). The result
 is an unchecked candidate like plain F4's. No termination or completeness claim
 is made: certification establishes whether a completed candidate is the reduced
@@ -23,10 +24,31 @@ namespace Signature
 open Computation
 
 /-- Signature-route phases. `interreduce` hands the labelled basis to plain F4's
-final interreduction; `complete` carries the unit basis. -/
+final interreduction; `complete` carries the unit basis; `handover` abandons the
+labelled state for plain F4 from the input generators. -/
 inductive Phase where
-  | input | rounds | interreduce | complete
+  | input | rounds | interreduce | complete | handover
   deriving BEq, Inhabited
+
+/-- Handover-gate counters of the current degree class: the rounds selecting one
+degree's pending signatures, which are a single round without a batch cap. -/
+structure Gate where
+  /-- New elements, zero reductions, new elements whose leading monomial an
+  older element's divides, and elimination work of the class so far. -/
+  fresh : Nat := 0
+  zero : Nat := 0
+  divisible : Nat := 0
+  work : Nat := 0
+  /-- Largest Schreyer degree minus leading degree of a new element of the class. -/
+  gap : Nat := 0
+  /-- Largest elimination work of an earlier class. msolve compares with the
+  previous round; the largest earlier class keeps a small class between two
+  large ones from stopping the next. -/
+  previous : Nat := 0
+  /-- Whether the early and gap tests have been taken. -/
+  early : Bool := false
+  late : Bool := false
+  deriving Inhabited
 
 /-- Atomic checkpoint: the indexed generators, labelled basis, syzygy and pending
 signatures and reducer cache commit only after a whole stage succeeds. On
@@ -37,6 +59,11 @@ structure Checkpoint where
   cache : ReducerCache := .empty
   /-- Batch cap of the labelled phase, fixed when the computation starts. -/
   batchSize : Nat := 1024
+  /-- Whether the handover policy applies (`Route.auto`), fixed at the start. -/
+  policy : Bool := false
+  gate : Gate := {}
+  /-- Committed labelled rounds, which number a handover's round. -/
+  ordinal : Nat := 0
   deriving Inhabited
 
 namespace F4
@@ -93,8 +120,8 @@ batch limit caps the degree class; every pending copy of a selected signature is
 consumed with it. Repeated signatures yield one row; signatures passing the
 syzygy criterion are kept. -/
 private def select (context : Context) (limits : Limits) (state : State) :
-    Computation (Array Sig × State) := do
-  let some (degree, batch) := state.pending.minEntry? | return (#[], state)
+    Computation (Array Sig × State × Bool) := do
+  let some (degree, batch) := state.pending.minEntry? | return (#[], state, true)
   spend limits (batch.size * (batch.size.log2 + 1) * (context.variables + 1) + 1)
   let table := (← get).table
   let sorted := (batch.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
@@ -122,7 +149,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
       bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
       continue
     selected := selected.push s
-  return (selected, state)
+  return (selected, state, rest.isEmpty)
 
 /-- Reduce the rows in signature order and classify each row. A duplicate row
 is only a pivot. Any other row reducing to zero adds its signature to the
@@ -163,31 +190,140 @@ private def classify (context : Context) (limits : Limits) (state : State) (rows
         bump fun s => { s with singular := s.singular + 1 }
   return (fresh, state)
 
+/-- The handover decision after a degree class made `fresh` new elements, with
+the thresholds of msolve's `sg_hand_over` (`src/neogb/sigf4.c`, 037477e3):
+- `early`: at the first class whose gap (Schreyer degree minus leading degree of
+  a new element) reaches 2, at least 25 new elements and fewer zero reductions
+  than 25% of them, or more than 60% of them divisible;
+- `gap`: at the first class whose gap reaches 4, fewer zero reductions than half
+  the new elements, or more than 60% of them divisible;
+- `outgrown`: at least 5 new elements, at least 80% of them divisible;
+- `pairs`: the pairs the new elements form, `n·old + n(n-1)/2`, at least 1000
+  and at least `⌊3w/2⌋` for the class's elimination work `w`.
+A new element is divisible when the leading monomial of an element older than
+its class divides its leading monomial. The gate's `early` and `late` flags
+record which tests have been taken. -/
+def handover (gate : Gate) (size : Nat) : Option Handover × Gate := Id.run do
+  let n := gate.fresh
+  let mut gate := gate
+  if n == 0 then return (none, gate)
+  if !gate.early && gate.gap ≥ 2 then
+    gate := { gate with early := true }
+    if n ≥ 25 && (100 * gate.zero < 25 * n || 10 * gate.divisible > 6 * n) then
+      return (some .early, gate)
+  if !gate.late && gate.gap ≥ 4 then
+    gate := { gate with late := true }
+    if 2 * gate.zero < n || 10 * gate.divisible > 6 * n then return (some .gap, gate)
+  if n ≥ 5 && 10 * gate.divisible ≥ 8 * n then return (some .outgrown, gate)
+  let old := size - n
+  let pairs := n * old + n * (n - 1) / 2
+  if pairs ≥ 1000 && pairs ≥ 3 * gate.work / 2 then return (some .pairs, gate)
+  return (none, gate)
+
+/-- Test the gate at the end of a degree class of `size` elements, and start the
+next class. -/
+private def close (gate : Gate) (size : Nat) : Option Handover × Gate :=
+  let (reason, next) := handover gate size
+  (reason, { next with fresh := 0, zero := 0, divisible := 0, work := 0, gap := 0,
+                       previous := max gate.previous gate.work })
+
+private def handOver (checkpoint : Checkpoint) (reason : Handover) : Computation Checkpoint := do
+  bump fun s => { s with handover := some reason }
+  modify fun s => { s with statistics.signature.handoverRound := checkpoint.ordinal + 1 }
+  return { phase := .handover, batchSize := checkpoint.batchSize, policy := checkpoint.policy,
+           ordinal := checkpoint.ordinal + 1 }
+
+/-- Whether a round's matrix is dense, as msolve's test before its sparse
+elimination: at least 1000 signature rows and at least 10% of all row-column
+positions nonzero. -/
+private def dense (round : Round) : Bool :=
+  let signed := (round.rows.filter (·.selected)).size
+  let entries := round.rows.foldl (fun n r => n + r.polynomial.size) 0
+  signed ≥ 1000 && 10 * entries ≥ round.rows.size * round.columns.size
+
+/-- New elements whose leading monomial an element below `old` divides. -/
+private def divisible (context : Context) (limits : Limits) (state : State) (old : Nat)
+    (fresh : Array (Polynomial × Sig)) : Computation Nat := do
+  let table := (← get).table
+  let mut count := 0
+  let mut work := fresh.size
+  for (g, _) in fresh do
+    let lead := g.monomial 0
+    let mask := table.mask lead
+    let mut found := false
+    for k in [:old] do
+      work := work + 1
+      let l := state.leadingAt k
+      if table.mask l &&& mask == table.mask l then
+        work := work + context.variables
+        if table.divides l lead then
+          found := true
+          break
+    if found then count := count + 1
+  spend limits work
+  return count
+
 /-- One atomic round: select, rewrite, preprocess, reduce in signature order,
 then install the syzygy signatures and pairs of the new elements before testing
-for completion. -/
+for completion. Under the handover policy a dense matrix hands over before
+elimination; a degree class whose elimination work exceeds 24 times that of
+every earlier class, and `2^27`, stops and hands over; and the gate `handover` is tested when a
+degree class is complete. A handover discards the round's elements. -/
 def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
   if checkpoint.state.pending.isEmpty then return { checkpoint with phase := .interreduce }
   let s ← get
   if s.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   set { s with statistics.rounds := s.statistics.rounds + 1 }
-  let (selected, state) ← select context limits checkpoint.state
+  let (selected, state, whole) ← select context limits checkpoint.state
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch selected.size }
-  if selected.isEmpty then return { checkpoint with state }
+  if selected.isEmpty then
+    -- A class whose last batch the syzygy criterion discards still ends here.
+    if !(checkpoint.policy && whole) then return { checkpoint with state }
+    let (reason, gate) := close checkpoint.gate state.basis.size
+    if let some reason := reason then return ← handOver checkpoint reason
+    return { checkpoint with state, gate, ordinal := checkpoint.ordinal + 1 }
   let round ← prepare context limits state checkpoint.cache selected
   let total := round.rows.size
   let signed := (round.rows.filter (·.selected)).size
   bump fun s => { s with rows := s.rows + total, signatureRows := s.signatureRows + signed }
   spend limits round.rows.size
+  if checkpoint.policy && dense round then return ← handOver checkpoint .dense
   let rows := round.rows.zipIdx.map fun (r, i) => SymbolicReducer.mk r.source r.multiplier r.polynomial i
   let matrix : SymbolicMatrix := ⟨round.columns, rows, #[], round.cache⟩
-  let pivots ← matrix.ordered context limits (kept round.rows)
+  let gate := checkpoint.gate
+  let before := (← get).statistics.work
+  -- msolve's `SG_WORK_GROWTH` and `SG_WORK_MIN`, applied to the degree class.
+  let allowed := max (24 * gate.previous) (2 ^ 27)
+  let capped := checkpoint.policy && gate.previous > 0 && before + (allowed - gate.work) < limits.work
+  let bounded := if capped then { limits with work := before + (allowed - gate.work) } else limits
+  -- The cap is applied only below the caller's allowance; a charge crossing
+  -- both is a handover, after which plain F4 meets the caller's allowance.
+  let attempt ← tryCatch (some <$> matrix.ordered context bounded (kept round.rows)) fun error =>
+    if capped && error matches .exhausted .work then pure none else throw error
+  let some pivots := attempt | return ← handOver checkpoint .work
+  let work := (← get).statistics.work - before
+  let zeros := (← get).statistics.signature.zeroReductions
   let (fresh, state) ← classify context limits state round.rows pivots
+  let zero := (← get).statistics.signature.zeroReductions - zeros
   let table := (← get).table
   if let some (g, _) := fresh.find? fun (g, _) => table.degree (g.monomial 0) == 0 then
     if limits.basis == 0 then throw (.exhausted .basis)
     return { phase := .complete, state := { basis := #[⟨g, 0⟩] }, cache := round.cache }
+  let mut gate := { gate with fresh := gate.fresh + fresh.size, zero := gate.zero + zero,
+                              work := gate.work + work }
+  if checkpoint.policy then
+    -- Elements older than the degree class.
+    let old := state.basis.size - (gate.fresh - fresh.size)
+    let table := (← get).table
+    let mut gap := gate.gap
+    for (g, sig) in fresh do
+      gap := max gap (table.degree sig.schreyer - table.degree (g.monomial 0))
+    gate := { gate with gap, divisible := gate.divisible + (← divisible context limits state old fresh) }
+    if whole then
+      let (reason, next) := close gate (state.basis.size + fresh.size)
+      if let some reason := reason then return ← handOver checkpoint reason
+      gate := next
   let start := state.basis.size
   let mut state := state
   for (g, sig) in fresh do
@@ -195,7 +331,8 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     state ← state.push context limits ⟨g, (← get).table.degree sig.schreyer⟩ sig.index t sig.schreyer
   for n in [start:state.basis.size] do state ← state.principal context limits n
   for n in [start:state.basis.size] do state ← state.install context limits n
-  return { phase := .rounds, state, cache := round.cache }
+  return { checkpoint with phase := .rounds, state, cache := round.cache, gate,
+                           ordinal := checkpoint.ordinal + 1 }
 
 /-- Advance one atomic checkpoint of the labelled phase. The caller supplies
 `limits.batchSize` from the checkpoint. -/
@@ -203,9 +340,10 @@ def step (context : Context) (limits : Limits) (raw : Array RawPolynomial)
     (checkpoint : Checkpoint) : Computation Checkpoint := do
   spend limits 1
   match checkpoint.phase with
-  | .input => return { (← input context limits raw) with batchSize := checkpoint.batchSize }
+  | .input => return { (← input context limits raw) with
+      batchSize := checkpoint.batchSize, policy := checkpoint.policy }
   | .rounds => return { (← round context limits checkpoint) with batchSize := checkpoint.batchSize }
-  | .interreduce | .complete => return checkpoint
+  | .interreduce | .complete | .handover => return checkpoint
 
 end F4
 

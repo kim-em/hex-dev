@@ -79,9 +79,36 @@ inductive Scheduling where
 
 /-- Candidate route, fixed when a computation starts. Signature-based F4
 (`HexGroebner/Signature/F4.lean`) supports degree reverse lexicographic order over
-primes `2 < p < 2^31`; other contexts reject it with `ComputeError.route`. -/
+primes `2 < p < 2^31`.
+- `f4`: plain F4.
+- `signature`: signature-based F4 that never hands over, for testing; other
+  contexts reject it with `ComputeError.route`.
+- `auto`: signature-based F4 with the handover policy of
+  `Signature.F4.handover`, which restarts plain F4 from the input generators;
+  other contexts run plain F4 at once. -/
 inductive Route where
-  | f4 | signature
+  | f4 | signature | auto
+  deriving BEq, DecidableEq, Repr, Inhabited
+
+/-- Why a signature run handed over to plain F4. -/
+inductive Handover where
+  /-- The context is not supported by signature-based F4. -/
+  | context
+  /-- A matrix of at least 1000 signature rows with density at least 10%. -/
+  | dense
+  /-- A degree class's elimination work exceeded 24 times that of every earlier
+  class, and `2^27`. -/
+  | work
+  /-- The first degree class reaching signature-minus-lead degree 2 made few zero
+  reductions or mostly divisible elements. -/
+  | early
+  /-- The first degree class reaching signature-minus-lead degree 4 made few zero
+  reductions or mostly divisible elements. -/
+  | gap
+  /-- At least 80% of a degree class's new elements have a divisible leading monomial. -/
+  | outgrown
+  /-- The pairs of a degree class's new elements outweigh its elimination work. -/
+  | pairs
   deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- Absolute cumulative allowances, also used when resuming a computation.
@@ -167,6 +194,10 @@ structure SignatureStatistics where
   syzygies : Nat := 0
   /-- Labelled basis elements, including the indexed generators. -/
   elements : Nat := 0
+  /-- The handover to plain F4, if any, and the committed labelled round it ended
+  (zero for a handover before the first round); retried rounds are not counted. -/
+  handover : Option Handover := none
+  handoverRound : Nat := 0
   deriving Repr, BEq, Inhabited
 
 /-- Cumulative counters survive failure and resumption. -/
