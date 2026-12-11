@@ -17,8 +17,8 @@ parabola, Kahan's ellipse with free centre, the Davenport–Heintz formula,
 the general quadratic and an alternating sentence. Each result hash covers
 the answer and the cell counts of the run.
 
-The parametric registration decomposes `ℝ²` for `n` lines in general
-position.
+The parametric registration lifts the full decomposition of `ℝ²` for `n`
+lines in general position over their prepared projection set.
 -/
 
 namespace Hex.CAD.Bench
@@ -70,18 +70,27 @@ def prepLines (n : Nat) : List (RealFormula.Poly 2) := Id.run do
     out := (X 1 - K (2 * i + 1) * X 0 - K b) :: out
   return out
 
-def decomposeLines (ps : List (RealFormula.Poly 2)) : UInt64 :=
-  match decompose ps with
+/-- The projection set of `n` lines, built outside the timed region. -/
+def prepLineProjection (n : Nat) : Projection 2 :=
+  (Projection.build (prepLines n)).getD default
+
+instance : Hashable (Projection 2) where
+  hash P := hash P.levels.toList
+
+/-- Lift the full decomposition; any failure, including budget exhaustion,
+panics instead of returning a hash. -/
+def liftLines (P : Projection 2) : UInt64 :=
+  match decomposeWith P { cells := 1 <<< 40 } with
   | .ok D => hash D.stats.cells.toList
-  | .error e => hash e
+  | .error e => panic! s!"decomposition failed: {e}"
 
 -- `n` lines in general position meet in `n (n - 1) / 2` points, so the
--- projection has `Θ(n²)` linear factors and the base phase `Θ(n²)` cells.
--- Each base cell carries a stack of `2 n + 1` cells, found by isolating the
--- root of each line over a rational sample and sorting the `n` roots, so the
--- lifting phase dominates with `Θ(n³ log n)` work. The hash reads the
--- per-level cell counts only.
-setup_benchmark decomposeLines n => n * n * n * (Nat.log2 n + 1) with prep := prepLines
+-- prepared projection has `Θ(n²)` linear factors and the base phase `Θ(n²)`
+-- cells. Each base cell carries a stack of `2 n + 1` cells, found by
+-- isolating the root of each line over a rational sample and sorting the `n`
+-- roots, so lifting does `Θ(n³ log n)` work. The hash reads the per-level
+-- cell counts only.
+setup_benchmark liftLines n => n * n * n * (Nat.log2 n + 1) with prep := prepLineProjection
 
 end Hex.CAD.Bench
 

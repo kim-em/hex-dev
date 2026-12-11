@@ -80,11 +80,12 @@ step; the kernel replays it and nothing is recomputed by search.
    each level `k ≥ 1`, every member `q` of
    `collinsProjectionWith det (P_k as univariate polynomials)` (the list form
    of Tau Ceti's `Finset.collinsProjection`, in `HexResultant/Collins.lean`)
-   is zero or satisfies `c · q = ∏ fᵢ^{eᵢ}` for a nonzero integer `c` and
-   factors `fᵢ` of lower levels, checked by multiplication. Each matrix
-   polynomial carries the same kind of product witness over the factor table.
-   Sign-invariance of the factors gives sign-invariance of the products. This
-   generalizes the scaling witnesses of
+   is zero or satisfies `q = c · ∏ fᵢ^{eᵢ}` for a nonzero integer `c` (the
+   signed content) and factors `fᵢ` of lower levels, checked by
+   multiplication; a nonzero constant member has the empty product. Each
+   matrix polynomial carries the same kind of product witness over the factor
+   table. Sign-invariance of the factors gives sign-invariance of the
+   products. This generalizes the scaling witnesses of
    `signInvariant_collinsProjection_of_scaled` from a single stored
    representative to a product of stored factors.
 2. **Cell tree.** Each cell carries its literal sample coordinate (a rational

@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexCAD.Decompose
+public import Std.Data.HashSet
 
 @[expose] public section
 
@@ -53,11 +54,14 @@ def restrict (keep : Array Bool) (sig : Array Int) : Array Int :=
   (List.range sig.size).foldl (fun acc i => if keep[i]! then acc.push sig[i]! else acc) #[]
 
 /-- Distinct elements, preserving the first occurrence. -/
-def dedup [BEq α] (xs : Array α) : Array α :=
-  xs.foldl (fun acc x => if acc.contains x then acc else acc.push x) #[]
+def dedup [BEq α] [Hashable α] (xs : Array α) : Array α :=
+  (xs.foldl (fun (acc : Array α × Std.HashSet α) x =>
+    if acc.2.contains x then acc else (acc.1.push x, acc.2.insert x)) (#[], {})).1
 
 /-- Whether two signature sets are disjoint. -/
-def disjoint (a b : Array (Array Int)) : Bool := a.all fun x => !b.contains x
+def disjoint (a b : Array (Array Int)) : Bool :=
+  let bs : Std.HashSet (Array Int) := Std.HashSet.ofArray b
+  a.all fun x => !bs.contains x
 
 /-- Drop factors, last first, while the restricted signatures stay distinct. -/
 def selectFactors (width : Nat) (yes no : Array (Array Int)) : Array Bool := Id.run do
@@ -83,17 +87,21 @@ def widen (no : Array (Array Int)) (t : Term) : Term := Id.run do
   return t
 
 /-- Remove terms whose admitted signatures of `yes` are admitted by the
-remaining terms. -/
+remaining terms, keeping a count of the kept terms admitting each signature. -/
 def prune (yes : Array (Array Int)) (ts : Array Term) : Array Term := Id.run do
+  let cover : Array (Array Nat) := ts.map fun t =>
+    ((List.range yes.size).filter fun j => Term.admits t yes[j]!).toArray
+  let mut count : Array Nat := Array.replicate yes.size 0
+  for c in cover do
+    for j in c do count := count.modify j (· + 1)
   let mut keep := Array.replicate ts.size true
   -- Try to remove the most specific terms first.
   let width (t : Term) := t.foldl (fun acc m => acc + (if m == 7 then 0 else 1)) 0
   let order := (List.range ts.size).mergeSort fun i j => width ts[i]! ≥ width ts[j]!
   for i in order do
-    let trial := keep.set! i false
-    let covered := yes.all fun s =>
-      (List.range ts.size).any fun j => trial[j]! && Term.admits ts[j]! s
-    if covered then keep := trial
+    if cover[i]!.all fun j => count[j]! > 1 then
+      keep := keep.set! i false
+      for j in cover[i]! do count := count.modify j (· - 1)
   return ((List.range ts.size).filterMap fun j => if keep[j]! then some ts[j]! else none).toArray
 
 /-- Comparison of a nonempty proper sign mask. -/

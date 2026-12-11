@@ -55,8 +55,10 @@ def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
   MvPoly.ofTerms (p.termsList.map fun (m, c) =>
     (Vector.ofFn fun i : Fin n => m.toArray.getD i.val 0, c))
 
-/-- Lift a problem from the empty prefix. -/
+/-- Lift a problem from the empty prefix. The space `ℝ⁰` is the single
+point `#[]`, at which the matrix is evaluated directly. -/
 def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Stats) :=
+  if N = 0 then .ok (#[], holdsAt #[] P.matrix, {}) else
   match (liftStack P (N + 1) #[]).run {} with
   | (.ok (ts, b), st) => .ok (ts, b, st)
   | (.error e, _) => .error e
@@ -65,6 +67,7 @@ def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Sta
 coordinates are free and whose remaining coordinates are bound by `qs`. -/
 def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
     (opts : Options := {}) : Except String (Result n) := do
+  unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
   let attempt (augment : Nat) : Except String (Option (Result n)) := do
     let some proj := Projection.build matrix.polys augment
       | throw "projection failed: inexact division"
@@ -110,15 +113,20 @@ structure Decomposition (N : Nat) where
   cells : Array Tree
   stats : Stats
 
-/-- Build the full Collins decomposition of `ℝᴺ` sign-invariant for `ps`. -/
-def decompose {N : Nat} (ps : List (Poly N)) (budget : Budget := {}) :
+/-- Lift the full decomposition of `ℝᴺ` for a projection set. -/
+def decomposeWith {N : Nat} (proj : Projection N) (budget : Budget := {}) :
     Except String (Decomposition N) := do
-  let some proj := Projection.build ps | throw "projection failed: inexact division"
   let P : Problem N :=
     { free := N, quantifiers := #[], matrix := .tt, prepared := .tt
       projection := proj, mode := .full, budget := budget }
   let (cells, _, stats) ← runLift P
   return { projection := proj, cells, stats }
+
+/-- Build the full Collins decomposition of `ℝᴺ` sign-invariant for `ps`. -/
+def decompose {N : Nat} (ps : List (Poly N)) (budget : Budget := {}) :
+    Except String (Decomposition N) := do
+  let some proj := Projection.build ps | throw "projection failed: inexact division"
+  decomposeWith proj budget
 
 /-- Full samples of the top-dimensional and lower-dimensional cells of `ℝᴺ`. -/
 def Decomposition.samples {N : Nat} (D : Decomposition N) : Array (Array RAN) :=

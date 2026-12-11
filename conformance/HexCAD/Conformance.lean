@@ -28,8 +28,8 @@ Covered properties:
   signature, and otherwise holds exactly at the true cells.
 Covered edge cases:
 - An empty family, a nullified polynomial (`x z - y` over `x = y = 0`), sentences
-  with no free coordinate, a quantifier-free input, constant matrices and the
-  augmented projection.
+  with no free coordinate, `ℝ⁰`, a quantifier-free input, constant matrices,
+  a quantifier prefix of the wrong length and the augmented projection.
 -/
 
 open Hex Hex.RealFormula Hex.CAD Hex.CAD.Corpus
@@ -129,3 +129,13 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
   | some ψ => ψ == .tt | none => false
 -- Full mode returns the same answer as partial mode on a two-level example.
 #guard ok (qe disc.formula { mode := .full }) == ok (qe disc.formula)
+
+/-! # Zero dimensions and malformed prefixes -/
+
+-- `ℝ⁰` is one point: a constant sentence in both modes, one cell.
+#guard truth (truthValue (.matrix .ff)) == some false
+#guard truth (truthValue (.matrix .tt) { mode := .full }) == some true
+#guard cells ([] : List (RealFormula.Poly 0)) == some 1
+-- A prefix that does not account for every bound coordinate is refused.
+#guard (ok (qeCore 0 #[] (at' (X 0) .gt : QF 1))).isNone
+#guard (ok (qeCore 0 #[.existsReal] (at' (X 0) .gt : QF 1))) == some .tt

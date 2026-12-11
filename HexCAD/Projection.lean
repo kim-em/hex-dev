@@ -69,18 +69,15 @@ def fileDerivs (k : Nat) (levels : Array (List (Poly N))) (f : Poly N) :
   return levels
 
 /-- Close the factors with main variable `x_k` under taking the factors of
-successive derivatives in `x_k`. Factors created on the way are closed too,
-up to a fuel bound; the result is a projection set either way. -/
+successive derivatives in `x_k`. A factor of a derivative of `f` has smaller
+degree in `x_k` than `f`, so processing the degrees from the top down
+reaches every factor created on the way. -/
 def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)) := Id.run do
   let mut levels := levels
-  let mut done : List (Poly N) := []
-  let start := levels.getD k []
-  let maxDeg := start.foldl (fun acc f => max acc (Poly.degIn k f)) 0
-  for _ in [0:(start.length + 1) * (maxDeg + 1) * (maxDeg + 1)] do
-    match (levels.getD k []).find? (!done.contains ·) with
-    | none => break
-    | some f =>
-      done := f :: done
+  let maxDeg := (levels.getD k []).foldl (fun acc f => max acc (Poly.degIn k f)) 0
+  for i in [0:maxDeg] do
+    let d := maxDeg - i
+    for f in (levels.getD k []).filter (Poly.degIn k · == d) do
       levels := fileDerivs k levels f
   return levels
 

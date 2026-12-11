@@ -123,7 +123,8 @@ def davenportHeintz : Case :=
 
 /-- Kahan's ellipse in the unit circle with free centre `c` and free axis `b`:
 `∀ x ∀ y. 4 b² (x - c)² + 16 y² ≤ b² → x² + y² ≤ 1`, the ellipse with
-semi-axes `1/2` and `b/4` when `b ≠ 0`. Coordinates: `b, c, x, y`. -/
+semi-axes `1/2` and `b/4` when `b ≠ 0`. Coordinates: `b, c, x, y`. A stress
+case outside `all`: its decomposition exceeds the conformance time budget. -/
 def kahanAxis : Case :=
   ⟨"kahan-axis", 2, pre 2 [A, A] (.or
     (at' (K 4 * X 0 * X 0 * (X 2 - X 1) * (X 2 - X 1) + K 16 * X 3 * X 3 - X 0 * X 0) .gt)
