@@ -185,8 +185,11 @@ and is not yet published to the split repository. See the
 
 The explicit fixed-field API also separates preparation and finite replay.
 `Coefficients.prepare` authenticates the supported exact algebraic sources,
-coefficient order and all original divisors; `Environment.proveReplay` builds
-and quotes an ordinary proof through `Replay.check_sound`. `Specialize.prepare`
+coefficient order and all original divisors, returning `Coordinates` whose
+`build` produces a frozen certificate and whose `check` revalidates the source
+before replaying it. The legacy `Coefficients.prepareField` returns an
+`Environment`, whose `proveReplay` builds and quotes an ordinary proof through
+`Replay.check_sound`. `Specialize.prepare`
 and `FieldSpecialize.prepare` retain every shared atom, with proved evaluation
 and semantic degree. `Replay.Input` binds the complete formula, quantifier,
 coefficient order, divisor order and context; its type fixes the polynomial and

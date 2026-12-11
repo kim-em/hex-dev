@@ -112,7 +112,7 @@ def run (args : List String) : IO UInt32 := do
   let response ← match result with
     | .candidate candidate stats => do
       let stop ← IO.monoNanosNow
-      let order := match context.order with | .lex => "lex" | .grlex => "grlex" | .grevlex => "grevlex"
+      let order := context.order.name
       let metadata := (Json.mkObj [("kind",toJson "unchecked_candidate"),
         ("p",toJson context.field.modulus.toNat),("variables",toJson context.variables),
         ("order",toJson order),

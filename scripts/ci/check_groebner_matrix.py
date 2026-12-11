@@ -165,7 +165,9 @@ def run() -> None:
 #define lean_hex_groebner_compare_monomials hex_test_compare
 #define lean_hex_groebner_validate_trie hex_test_validate
 #define lean_hex_groebner_lookup_trie hex_test_trie
+#define lean_hex_groebner_install_scan hex_test_install_scan
 #include ROW_SOURCE
+#undef lean_hex_groebner_install_scan
 #undef lean_hex_groebner_compare_monomials
 #undef lean_hex_groebner_validate_trie
 #undef lean_hex_groebner_lookup_trie
@@ -1170,6 +1172,21 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_lookup_trie(b_lean_obj_arg vie
  if(lean_ctor_get_uint8(result,2*sizeof(void*))==3) ++trie_declines;
  return result;
 }
+static uint64_t install_calls=0,install_declines=0;
+__typeof__(hex_test_install_scan) __wrap_lean_hex_groebner_install_scan;
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_install_scan(uint8_t order,uint8_t width,uint64_t arity,
+ uint64_t count,uint64_t b,b_lean_obj_arg arena,b_lean_obj_arg leads) {
+ ++install_calls;
+ lean_object *result=hex_test_install_scan(order,width,arity,count,b,arena,leads);
+ if(lean_ctor_get_uint8(result,5*sizeof(void*))==3) ++install_declines;
+ return result;
+}
+LEAN_EXPORT lean_obj_res hex_test_install_counts(lean_obj_arg world) {
+ (void)world;lean_object *pair=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(pair,0,lean_box_uint64(install_calls));
+ lean_ctor_set(pair,1,lean_box_uint64(install_declines));
+ return lean_io_result_mk_ok(pair);
+}
 LEAN_EXPORT lean_obj_res hex_test_trie_counts(lean_obj_arg world) {
  (void)world;lean_object *pair=lean_alloc_ctor(0,2,0);
  lean_ctor_set(pair,0,lean_box_uint64(trie_calls));
@@ -1263,6 +1280,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
   let body ← inputTextFile (FilePath.mk BODY)
   let row ← inputTextFile (FilePath.mk ROW)
   let trie ← inputTextFile (FilePath.mk TRIE)
+  let install ← inputTextFile (FilePath.mk INSTALL)
   let hit ← inputTextFile (FilePath.mk HITCODE)
   let runtimeHeader ← inputTextFile (FilePath.mk RUNTIME_HEADER)
   let whole ← inputTextFile (FilePath.mk WHOLECODE)
@@ -1271,7 +1289,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
   let inputs := ((source.zipWith (fun s _ => s) scan).zipWith (fun s _ => s) simd).zipWith (fun s _ => s) body
   let inputs := inputs.zipWith (fun s _ => s) wide
   let inputs := (inputs.zipWith (fun s _ => s) row).zipWith (fun s _ => s) trie
-  let inputs := inputs.zipWith (fun s _ => s) hit
+  let inputs := (inputs.zipWith (fun s _ => s) hit).zipWith (fun s _ => s) install
   let inputs := (inputs.zipWith (fun s _ => s) whole).zipWith (fun s _ => s) continuation
   let inputs := inputs.zipWith (fun s _ => s) runtimeHeader
   let inputs := inputs.zipWith (fun s _ => s) delayed
@@ -1283,7 +1301,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
             "SIMD", json.dumps(str(source.parent / "matrix_simd.h"))).replace(
             "BODY", json.dumps(str(source.parent / "matrix_scan_impl.h"))).replace(
             "WIDE_HEADER", json.dumps(str(source.parent / "matrix_avx512.h"))).replace(
-            "ROW", json.dumps(str(source.parent / "row_update.c"))).replace("COMPILER", json.dumps(cc)).replace("TRIE", json.dumps(str(source.parent / "trie_lookup.h"))).replace("HITCODE", json.dumps(str(source.parent / "monomial_hit.c"))).replace("STATECODE", json.dumps(str(source.parent / "matrix_state.c"))).replace("WHOLECODE", json.dumps(str(source.parent / "matrix_eliminate.c")))
+            "ROW", json.dumps(str(source.parent / "row_update.c"))).replace("COMPILER", json.dumps(cc)).replace("TRIE", json.dumps(str(source.parent / "trie_lookup.h"))).replace("INSTALL", json.dumps(str(source.parent / "pair_install.h"))).replace("HITCODE", json.dumps(str(source.parent / "monomial_hit.c"))).replace("STATECODE", json.dumps(str(source.parent / "matrix_state.c"))).replace("WHOLECODE", json.dumps(str(source.parent / "matrix_eliminate.c")))
         config = config.replace("DELAYED_HEADER", json.dumps(str(source.parent / "matrix_delayed.h")))
         flags = ["-O3", "-g", "-Wall", "-Wextra", "-Werror", "-fPIC", "-DLEAN_EXPORTING", "-DHEX_GROEBNER_ENABLE_AVX512"]
         if sanitize:
@@ -1295,7 +1313,8 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                      "-Wl,--wrap=lean_hex_groebner_eliminate_matrix",
                      "-Wl,--wrap=lean_hex_groebner_combine_owned",
                      "-Wl,--wrap=lean_hex_groebner_search_monomial",
-                     "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_validate_trie"] + libraries
+                     "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_validate_trie",
+                     "-Wl,--wrap=lean_hex_groebner_install_scan"] + libraries
         targets = []
         variant_flags = {}
         for variant, extra in variants.items():
@@ -1351,6 +1370,7 @@ import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_comparison_count"] opaque comparisonCount : IO UInt64
 @[extern "hex_test_comparison_declines"] opaque comparisonDeclines : IO UInt64
 @[extern "hex_test_trie_counts"] opaque trieCounts : IO (UInt64 × UInt64)
+@[extern "hex_test_install_counts"] opaque installCounts : IO (UInt64 × UInt64)
 @[extern "hex_test_counts"] opaque counts : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_modes"] opaque wholeModes : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_counts"] opaque wholeCounts : IO (UInt64 × UInt64)
@@ -1829,6 +1849,7 @@ def main : IO Unit := do
   let comparedBefore ← comparisonCount
   let declinedBefore ← comparisonDeclines
   let trieBefore ← trieCounts
+  let installBefore ← installCounts
   let primitiveUnique ← uniqueCount
   let primitiveInserts ← insertCount
   let primitiveAccepted ← acceptedCount
@@ -1902,6 +1923,11 @@ def main : IO Unit := do
   if trieAfter.1 ≤ trieBefore.1 || trieAfter.2 != trieBefore.2 then
     throw (IO.userError "F4 did not obtain valid native trie answers")
   IO.println s!"trie calls/declines: {trieAfter}; F4 calls: {trieAfter.1-trieBefore.1}"
+  let installAfter ← installCounts
+  if installBefore.1 == 0 || installBefore.2 == 0 || installAfter.1 ≤ installBefore.1 ||
+      installAfter.2 != installBefore.2 then
+    throw (IO.userError "F4 did not obtain native installation plans")
+  IO.println s!"installation plan calls/declines: {installAfter}; F4 calls: {installAfter.1-installBefore.1}"
   let afterZero ← zeroCount
   let comparedAfter ← comparisonCount
   let declinedAfter ← comparisonDeclines

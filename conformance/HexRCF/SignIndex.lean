@@ -193,7 +193,7 @@ run_meta do
 #guard_msgs (whitespace := lax) in
 #print axioms Table.lookupIndex_isSome
 
-/-- info: 'Hex.RCF.RealCoefficients.LiteralSign.Index.lookup_entry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RCF.RealCoefficients.LiteralSign.Index.lookup_entry' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Index.lookup_entry
 /-- info: 'Hex.RCF.RealCoefficients.LiteralSign.Table.lookupIndex_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/

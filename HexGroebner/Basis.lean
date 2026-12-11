@@ -37,7 +37,10 @@ inductive Result (context : Context) (generators : Array Certificate.Polynomial)
     (expected : Option (Array Certificate.Polynomial)) where
   | success (basis : Basis context generators expected) (usage : Certificate.Usage)
   | invalid (index : Nat) (usage : Certificate.Usage)
-  | rejected (usage : Certificate.Usage)
+  /-- The candidate was rejected. `statistics` holds the F4 counters of the
+  traced certification run (empty when rejected before F4); a parent running
+  further nested work charges them against its own caps. -/
+  | rejected (usage : Certificate.Usage) (statistics : Statistics)
   | computeExhausted (resource : F4Resource) (state : State context generators expected)
   | certificateExhausted (resource : Certificate.Resource) (state : State context generators expected)
   | representation (error : MonomialError) (state : State context generators expected)
@@ -91,14 +94,16 @@ private def produced (context : Context) (budget : Producer.Budget)
   | .invalid (.arity i _) statistics => .invalid i { work := statistics.work,allocatedBytes := statistics.allocatedBytes }
   | .invalid (.coefficient i _) statistics => .invalid i { work := statistics.work,allocatedBytes := statistics.allocatedBytes }
   | .invalid _ statistics => .internal { work := statistics.work,allocatedBytes := statistics.allocatedBytes }
-  | .rejected usage => .rejected usage
+  | .rejected usage statistics => .rejected usage statistics
   | .computeExhausted resource state => .computeExhausted resource ⟨.running state⟩
   | .certificateExhausted resource state => .certificateExhausted resource ⟨.running state⟩
   | .representation error state => .representation error ⟨.running state⟩
   | .address state => .address ⟨.running state⟩
   | .internal usage => .internal usage
 
-private def prepare (context : Context) (budget : Certificate.Budget)
+/-- Validate canonical generators and convert them to raw interchange input,
+charging the supplied certificate allowance. -/
+def prepare (context : Context) (budget : Certificate.Budget)
     (generators : Array Certificate.Polynomial) : Certificate.Work (Array RawPolynomial) := do
   if context.variables > budget.variables then throw (.exhausted .variables)
   Certificate.checkAddress (64+generators.size*16)
@@ -149,7 +154,7 @@ def resumeWith {context : Context} {generators : Array Certificate.Polynomial}
     | .error (.exhausted resource) => return .certificateExhausted resource state
     | .error .address => return .address state
     | .error .arithmetic => return .representation .exponent state
-    | .error .rejected => return .rejected usage
+    | .error .rejected => return .rejected usage {}
 
 def basisWith (context : Context) (budget : Producer.Budget)
     (generators : Array Certificate.Polynomial) : Result context generators none :=
@@ -158,6 +163,24 @@ def basisWith (context : Context) (budget : Producer.Budget)
 def certifyWith (context : Context) (budget : Producer.Budget)
     (generators candidate : Array Certificate.Polynomial) : Result context generators (some candidate) :=
   resumeWith budget ⟨.prepare {} budget.computation.scheduling⟩
+
+/-- Start a nested checked computation after a parent has consumed `usage`;
+the child continues those cumulative counters rather than resetting them. -/
+def basisFrom (context : Context) (budget : Producer.Budget)
+    (generators : Array Certificate.Polynomial) (usage : Certificate.Usage) : Result context generators none :=
+  resumeWith budget ⟨.prepare usage budget.computation.scheduling⟩
+
+/-- Nested certification of an explicit candidate, continuing parent counters. -/
+def certifyFrom (context : Context) (budget : Producer.Budget)
+    (generators candidate : Array Certificate.Polynomial) (usage : Certificate.Usage) :
+    Result context generators (some candidate) :=
+  resumeWith budget ⟨.prepare usage budget.computation.scheduling⟩
+
+/-- An accepted certified candidate is an accepted basis of the same input. -/
+def Basis.forget {context : Context} {generators : Array Certificate.Polynomial}
+    {expected : Option (Array Certificate.Polynomial)} (basis : Basis context generators expected) :
+    Basis context generators none :=
+  ⟨basis.value,basis.history,basis.context_eq,basis.generators_eq,by intro _ h; cases h⟩
 
 end Hex.Groebner.Checked
 

@@ -23,10 +23,10 @@ private def complete : Bool := Id.run do
   | .invalid (.arity 0 0) _ => true
   | _ => false
 #guard match certifyWith context {} generators #[[([1,0],1)]] with
-  | .rejected _ => true
+  | .rejected _ _ => true
   | _ => false
 #guard match certifyWith context {} generators #[[([0,0],7)]] with
-  | .rejected _ => true
+  | .rejected _ _ => true
   | _ => false
 
 private def resume (operation : Bool) : Bool := Id.run do
@@ -93,15 +93,15 @@ private def comparisonBudget : Bool := Id.run do
   let wrong : Array Certificate.Polynomial := #[
     [([2,0],1),([0,1],6)], [([1,1],1),([0,0],6)], [([1,0],6),([0,2],2)]]
   let .candidate _ statistics := computeWith context {} 1000000 generators | return false
-  let .rejected total := certifyWith context {} generators wrong | return false
+  let .rejected total _ := certifyWith context {} generators wrong | return false
   if total.work ≥ statistics.work then return false
-  let .rejected exact := certifyWith context { certificate.work := total.work } generators wrong
+  let .rejected exact _ := certifyWith context { certificate.work := total.work } generators wrong
     | return false
   if exact.work != total.work then return false
   let state ← match certifyWith context { certificate.work := total.work-1 } generators wrong with
     | .computeExhausted .work state | .certificateExhausted .work state => pure state
     | _ => return false
-  let .rejected resumed := resumeBasisWith {} state | return false
+  let .rejected resumed _ := resumeBasisWith {} state | return false
   return resumed.work ≥ total.work
 
 /-- Each candidate-first obligation rejects on its own: a nonreduced candidate,
@@ -116,7 +116,7 @@ private def earlyRejections : Bool := Id.run do
     #[[([1,0],6),([0,2],1)]],
     expected.generators]
   cases.all fun wrong => match certifyWith context {} generators wrong with
-    | .rejected _ => true
+    | .rejected _ _ => true
     | _ => false
 
 #guard earlyRejections
@@ -132,7 +132,7 @@ private def beforeF4 : Bool := Id.run do
     #[[([1,0],6),([0,2],1)]],
     expected.generators]
   let rejected := early.all fun wrong => match certifyWith context budget generators wrong with
-    | .rejected usage => usage.nodes == 0
+    | .rejected usage _ => usage.nodes == 0
     | _ => false
   let larger := match certifyWith context budget generators #[[([0,0],1)]] with
     | .computeExhausted .rounds _ => true

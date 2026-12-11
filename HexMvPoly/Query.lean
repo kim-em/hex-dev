@@ -202,16 +202,68 @@ theorem eq_C_of_vars_eq_nil [Zero R] [BEq R] [LawfulBEq R]
         change m[i] ≤ 0 at hle
         omega
 
-/-- Greatest supported term in the polynomial's monomial order. -/
-@[expose] def leadingTerm [Zero R] [IsMonomialOrder cmp]
+/-- Greatest supported term, read from the maximum key of the term map. This
+is the compiled implementation of `leadingTerm`. -/
+@[expose] def leadingTermTree [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) : Option (Mono n × R) :=
   p.maxTerm?
+
+/-- Greatest supported term in the polynomial's monomial order: the last entry
+of the increasing term list. The term map's maximum-key query is defined by
+well-founded recursion, which the kernel does not unfold, whereas the term
+list reduces; compiled code runs `leadingTermTree` through `@[csimp]`. -/
+@[expose] def leadingTerm [Zero R] [IsMonomialOrder cmp]
+    (p : MvPoly n R cmp) : Option (Mono n × R) :=
+  p.termsList.getLast?
+
+/-- The last entry of the increasing term list is a stored coefficient whose
+monomial bounds every supported monomial. -/
+private theorem getLast?_termsList_spec [Zero R] (p : MvPoly n R cmp)
+    {m : Mono n} {c : R} (h : p.termsList.getLast? = some (m, c)) :
+    p.coeff? m = some c ∧ ∀ k ∈ p.monomials, (cmp k m).isLE := by
+  obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp h
+  have hmem : (m, c) ∈ p.termsInternal.toList := by
+    change (m, c) ∈ p.termsList
+    rw [hys]
+    exact List.mem_append_right _ (List.mem_singleton_self _)
+  refine ⟨Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some.mp hmem, ?_⟩
+  intro k hk
+  obtain ⟨⟨k', d⟩, he, hk'⟩ := List.mem_map.mp hk
+  subst hk'
+  have hord : p.termsList.Pairwise (fun a b => cmp a.1 b.1 = .lt) :=
+    p.termsInternal.ordered_keys_toList
+  rw [hys] at he hord
+  rcases List.mem_append.mp he with hy | hlast
+  · have hlt := (List.pairwise_append.mp hord).2.2 _ hy _
+      (List.mem_singleton_self _)
+    simp only at hlt
+    simp [hlt]
+  · rw [List.mem_singleton] at hlast
+    cases hlast
+    simp [Std.ReflCmp.compare_self]
 
 /-- The leading term is the maximum entry of the canonical term map. -/
 theorem leadingTerm_eq [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) :
     leadingTerm p = p.maxTerm? := by
-  rfl
+  unfold leadingTerm
+  cases h : p.termsList.getLast? with
+  | none =>
+      have hnil : p.termsInternal = ∅ :=
+        Std.ExtTreeMap.toList_eq_nil_iff.mp (List.getLast?_eq_none_iff.mp h)
+      unfold maxTerm?
+      rw [hnil, Std.ExtTreeMap.maxKey?_empty]
+      rfl
+  | some t =>
+      obtain ⟨m, c⟩ := t
+      exact ((maxTerm?_eq_some_iff p m c).mpr
+        (getLast?_termsList_spec p h)).symm
+
+/-- Compiled code reads the leading term from the term map's maximum key. -/
+@[csimp] theorem leadingTerm_eq_leadingTermTree :
+    @leadingTerm = @leadingTermTree := by
+  funext n R cmp _ _ _ _ p
+  exact leadingTerm_eq p
 
 /-- A leading term is exactly a stored coefficient whose monomial bounds
 every monomial in the canonical support. -/
@@ -219,8 +271,9 @@ theorem leadingTerm_eq_some_iff [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) (m : Mono n) (c : R) :
     p.leadingTerm = some (m, c) ↔
       p.coeff? m = some c ∧
-        ∀ k ∈ p.monomials, (cmp k m).isLE :=
-  maxTerm?_eq_some_iff p m c
+        ∀ k ∈ p.monomials, (cmp k m).isLE := by
+  rw [leadingTerm_eq]
+  exact maxTerm?_eq_some_iff p m c
 
 /-- The coefficient recorded by a leading term is the public coefficient at
 its monomial. -/
@@ -322,7 +375,8 @@ theorem leadingTerm_monomial [Zero R] [BEq R] [LawfulBEq R]
     (p : MvPoly n R cmp) : p.leadingTerm = none ↔ p = 0 := by
   constructor
   · intro hnone
-    unfold leadingTerm maxTerm? at hnone
+    rw [leadingTerm_eq] at hnone
+    unfold maxTerm? at hnone
     cases hmax : p.termsInternal.maxKey? with
     | none =>
         have hempty : p.termsInternal = ∅ :=
@@ -343,7 +397,8 @@ theorem leadingTerm_monomial [Zero R] [BEq R] [LawfulBEq R]
         | none => simp [hcoeff] at hisSome
         | some c => simp [hmax, hcoeff] at hnone
   · rintro rfl
-    unfold leadingTerm maxTerm?
+    rw [leadingTerm_eq]
+    unfold maxTerm?
     change
       ((∅ : Std.ExtTreeMap (Mono n) R cmp).maxKey?.bind fun m =>
         (∅ : Std.ExtTreeMap (Mono n) R cmp)[m]?.map fun c => (m, c)) = none
@@ -427,7 +482,8 @@ theorem coeff_restrictBy [Zero R]
 /-- The zero polynomial has no leading term. -/
 @[simp] theorem leadingTerm_zero [Zero R] [IsMonomialOrder cmp] :
     leadingTerm (0 : MvPoly n R cmp) = none := by
-  unfold leadingTerm maxTerm?
+  rw [leadingTerm_eq]
+  unfold maxTerm?
   change
     ((∅ : Std.ExtTreeMap (Mono n) R cmp).maxKey?.bind fun m =>
       (∅ : Std.ExtTreeMap (Mono n) R cmp)[m]?.map fun c => (m, c)) = none

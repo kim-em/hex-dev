@@ -10,6 +10,8 @@ A Lean `sat` or `unsat` verdict must agree with a definite Z3 verdict; Lean's
 carry an exact model: each coordinate is an exact rational or the unique root
 of its integer polynomial in an open rational interval. Z3 checks existence
 and uniqueness of that root and that the formula holds at the selected point.
+The same checks apply to the literal sample of the model certificate
+(`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`).
 
 Mode: `if_available`. A missing `z3` import is a SKIP unless
 `HEX_REQUIRE_ORACLES=1`.
@@ -46,6 +48,14 @@ def rat(value):
     require(isinstance(value, list) and len(value) == 2 and
             all(type(v) is int for v in value) and value[1] > 0, "malformed rational")
     return Fraction(value[0], value[1])
+
+
+def horner(z3, coeffs, v):
+    """Horner form, avoiding `v ** 0`, which Z3 leaves unspecified at zero."""
+    total = z3.RealVal(0)
+    for c in reversed(coeffs):
+        total = total * v + z3.RealVal(c)
+    return total
 
 
 def poly(z3, terms, xs):
@@ -98,7 +108,7 @@ def coordinate(z3, x, coord):
     require(lo < hi, "empty isolating interval")
 
     def value(v):
-        return sum((z3.RealVal(c) * v ** i for i, c in enumerate(coeffs)), z3.RealVal(0))
+        return horner(z3, coeffs, v)
 
     def inside(v):
         return z3.And(v > z3.RealVal(f"{lo.numerator}/{lo.denominator}"),
@@ -107,6 +117,39 @@ def coordinate(z3, x, coord):
     other = z3.Real(f"{x}_other")
     unique = [value(x) == 0, inside(x), value(other) == 0, inside(other), other != x]
     return [value(x) == 0, inside(x)], unique
+
+
+def check_literal(z3, cert, xs, phi, canonical):
+    """The certificate sample: the unique root θ of m in (lo, hi) and
+    coordinates aᵢ(θ)/dᵢ must satisfy the formula and denote the canonical
+    search model (`canonical` pins each coordinate to a unique value)."""
+    require(isinstance(cert, dict), "missing model certificate")
+    m = cert["m"]
+    require(isinstance(m, list) and len(m) >= 2 and all(type(c) is int for c in m),
+            "malformed defining polynomial")
+    lo, hi = rat(cert["lo"]), rat(cert["hi"])
+    theta, other = z3.Real("theta"), z3.Real("theta_other")
+
+    def ev(coeffs, v):
+        return horner(z3, coeffs, v)
+
+    def inside(v):
+        return z3.And(v > z3.RealVal(f"{lo.numerator}/{lo.denominator}"),
+                      v < z3.RealVal(f"{hi.numerator}/{hi.denominator}"))
+
+    root = [ev(m, theta) == 0, inside(theta)]
+    require(solve(z3, root) == "sat", "certificate interval contains no root")
+    require(solve(z3, root + [ev(m, other) == 0, inside(other), other != theta]) == "unsat",
+            "certificate interval is not isolating")
+    coords = cert["coords"]
+    require(isinstance(coords, list) and len(coords) == len(xs), "certificate arity")
+    point = list(root)
+    for x, c in zip(xs, coords):
+        require(type(c["den"]) is int and c["den"] > 0 and
+                all(type(a) is int for a in c["num"]), "malformed coordinate")
+        point.append(x * c["den"] == ev(c["num"], theta))
+    require(solve(z3, point + [z3.Not(phi)]) == "unsat", "certificate sample falsifies the formula")
+    require(solve(z3, point + canonical) == "sat", "certificate sample is not the search model")
 
 
 def check_record(z3, record):
@@ -134,6 +177,7 @@ def check_record(z3, record):
             point += fixed
         require(solve(z3, point) == "sat", "an isolating interval contains no root")
         require(solve(z3, point + [z3.Not(phi)]) == "unsat", "model falsifies the formula")
+        check_literal(z3, record["certificate"], xs, phi, point)
     else:
         require(record["model"] is None, "model on a non-sat verdict")
     return expected

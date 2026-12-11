@@ -75,10 +75,6 @@ def UniCongr (q : Nat) (f g : ZPoly) : Prop :=
 def UniSymCanonical (q : Nat) (f : ZPoly) : Prop :=
   ∀ k : Nat, -(q : Int) < 2 * f.coeff k ∧ 2 * f.coeff k ≤ (q : Int)
 
-private theorem symMod_zero (q : Nat) : Modular.symMod 0 q = 0 := by
-  unfold Modular.symMod
-  split <;> simp_all
-
 private theorem arrayMap_getD {R S : Type} [Zero R] [Zero S]
     (f : R → S) (hzero : f 0 = 0) (a : Array R) (k : Nat) :
     (a.map f).getD k 0 = f (a.getD k 0) := by
@@ -344,13 +340,6 @@ private theorem qdvd_reduce' {q : Nat} (hq : 0 < q) (r : ZPoly) :
   obtain ⟨w, hw⟩ := h
   exact ⟨-w, by rw [Int.mul_neg, ← hw]; omega⟩
 
-private theorem size_le_of_coeff {p : ZPoly} {n : Nat}
-    (h : ∀ k, n ≤ k → p.coeff k = 0) : p.size ≤ n := by
-  rcases Nat.lt_or_ge n p.size with hlt | hle
-  · exact absurd (h (p.size - 1) (by omega))
-      (DensePoly.coeff_last_ne_zero_of_pos_size p (by omega))
-  · exact hle
-
 private theorem size_reduceUni_le (q : Nat) (r : ZPoly) :
     (reduceUni q r).size ≤ r.size := by
   unfold reduceUni
@@ -436,7 +425,7 @@ private theorem zSub_eq (f g : ZPoly) : zSub f g = f - g := by
   simp [zSub, ← DensePoly.sub_eq_subImpl]
   rfl
 
-private theorem zMul_eq (f g : ZPoly) : zMul f g = f * g := by
+theorem zMul_eq (f g : ZPoly) : zMul f g = f * g := by
   simp [zMul, ← DensePoly.mul_eq_mulImpl]
   rfl
 
@@ -770,7 +759,7 @@ private theorem getD_map_mul (x : ZPoly) : ∀ (l : List ZPoly) (j : Nat),
       simp only [List.map_cons, List.getD_cons_succ]
       exact getD_map_mul x l j (by simpa using h)
 
-private theorem getD_map_of_lt (f : ZPoly → ZPoly) : ∀ (l : List ZPoly) (j : Nat),
+theorem getD_map_of_lt {α β : Type} [Zero α] [Zero β] (f : α → β) : ∀ (l : List α) (j : Nat),
     j < l.length → (l.map f).getD j 0 = f (l.getD j 0)
   | [], _, h => absurd h (by simp)
   | _ :: _, 0, _ => rfl
@@ -963,7 +952,7 @@ private theorem comb_low {n : Nat} : ∀ (xs bs : List ZPoly),
 
 /-! # The univariate solver -/
 
-private theorem solveUniGo_length (q : Nat) (c : ZPoly) :
+theorem solveUniGo_length (q : Nat) (c : ZPoly) :
     ∀ (images witness : List ZPoly), witness.length = images.length →
       (solveUniGo q c images witness).length = images.length
   | [], witness, _ => by cases witness <;> rfl
