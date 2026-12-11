@@ -2102,6 +2102,12 @@ lean_exe hexcoverings_det_bench where
   root := `HexCoverings.DetBench
   supportInterpreter := true
 
+-- Manual kernel-cost comparison of candidate replay encodings.
+lean_exe hexcoverings_encoding_bench where
+  srcDir := "conformance"
+  root := `HexCoverings.EncodingBench
+  supportInterpreter := true
+
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"
   root := `HexRCF.EmitFixtures
