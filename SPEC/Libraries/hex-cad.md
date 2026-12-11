@@ -125,6 +125,32 @@ therefore agrees with the formula on each cell. The construction needs only
 the delineability theorem the coverings glue already consumes, not the CAD
 existence theorems.
 
+**Checker** (`HexCAD/Cert.lean`). The certificate is a tree in the
+format of hex-coverings' refutation certificates (`Hex.Coverings.Cert`:
+root-index `Cell`s, `Point`s with root-count `Fact`s, `Prod` identities
+for every member of `collinsProjectionWith` of each level's family, chains
+of boundary points and assignments of chain cells to children), with two
+changes:
+
+- A leaf carries a truth value: the signs of the atoms of level at most the
+  leaf's, checked at its point and factored over the path, must fix the
+  matrix to that value by Kleene evaluation (a full sample, or a truncated
+  cell of partial mode).
+- A cover of a bound coordinate returns the fold of its children's values.
+  A witnessing child (true under `∃`, false under `∀`) fixes the fold
+  without coverage, because a valid cell is nonempty over the whole base;
+  otherwise, and at every free coordinate, the children must cover the
+  chain. So partial-mode stacks that stop at a deciding cell certify as
+  they are.
+
+Every node of the last free coordinate also carries sign evidence for the
+atoms of `ψ`, which must evaluate to the node's value. A closed matrix is
+compared by its constant atoms. The theorem to prove is
+`checkQE S cert = true → ∀ x, (Q y. φ (x, y)) ↔ ψ x`, reusing the per-level
+glue of refutation soundness. `certify` runs `qe` under Collins' operator
+and exports the certificate from the run's decomposition (`Result.problem`,
+`Result.tree`).
+
 Encodings are chosen by measurement among the candidates of
 [hex-coverings](hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
 
@@ -156,10 +182,11 @@ In dependency order:
 T6 consumes `exists_isQF_realize_iff` and `exists_isCAD_signInvariant` only
 as statement shapes; soundness of a checked certificate does not depend on
 them. Both are on Tau Ceti `main` but not at the current pin `1c497c3`
-(they first appear in `74f8bed` and `c8119ff`). The earliest Tau Ceti commit
-with both, `c8119ff`, is on the same Lean toolchain as the monorepo but
-requires Mathlib `0f64d30` instead of the pinned `6b7abb3`, so the repin is a
-monorepo-wide Mathlib bump, scheduled separately from this library.
+(they first appear in `74f8bed` and `c8119ff`). The monorepo moves to Tau
+Ceti `main`, with its Mathlib, once Tau Ceti is on Lean `v4.37.0-rc2`; that
+bump is done monorepo-wide, separately from this library. T1 and T6, and the
+McCallum and Lazard certificate variants, start on the new pin. T2–T5 use
+only the delineability theorem at the current pin.
 
 ## Projection variants
 

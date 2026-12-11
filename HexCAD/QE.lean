@@ -60,6 +60,12 @@ structure Result (n : Nat) where
   augmented : Bool
   /-- The operator of the projection that produced the answer. -/
   operator : Operator
+  /-- Number of coordinates of the matrix. -/
+  arity : Nat
+  /-- The lifting problem of the run that produced the answer. -/
+  problem : Problem arity
+  /-- The cells of its decomposition, from the base phase up. -/
+  tree : Array Tree
 
 /-- Read a polynomial of level at most `n` in the first `n` coordinates. -/
 def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
@@ -99,7 +105,7 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
       return some
         { formula := ψ, projection := proj.sizes, stats := st
           freeCells := cells.size, augmented := decide (augment > 0)
-          operator := proj.operator }
+          operator := proj.operator, arity := N, problem := P, tree := root }
   let attempt (op : Operator) (augment : Nat) : Except String (Option (Result n)) := do
     match attemptWith augment op with
     | .error e => if e == operatorRefused then attemptWith augment .collins else .error e

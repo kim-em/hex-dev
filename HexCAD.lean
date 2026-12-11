@@ -10,6 +10,7 @@ public import HexCAD.Projection
 public import HexCAD.Decompose
 public import HexCAD.Solution
 public import HexCAD.QE
+public import HexCAD.Cert
 
 public section
 

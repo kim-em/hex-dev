@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexCAD
+import HexCAD.Cert
 import HexCAD.Corpus
 
 /-!
@@ -230,3 +231,29 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 -- A prefix that does not account for every bound coordinate is refused.
 #guard (ok (qeCore 0 #[] (at' (X 0) .gt : QF 1))).isNone
 #guard (ok (qeCore 0 #[.existsReal] (at' (X 0) .gt : QF 1))) == some .tt
+
+/-! # Certificates -/
+
+/-- Flip the value of the first leaf. -/
+private partial def flipCover : Cert.Cover → Cert.Cover
+  | .mk fam proj chain children assign =>
+    .mk fam proj chain (flipFirst children) assign
+where
+  flipFirst : List Cert.Node → List Cert.Node
+    | [] => []
+    | .leaf c m p a v ans :: rest => .leaf c m p a (!v) ans :: rest
+    | .split c m p cov ans :: rest => .split c m p (flipCover cov) ans :: rest
+
+/-- A certificate exists, checks, and is refused for the negated answer and
+after flipping a leaf. -/
+private def certChecks {n : Nat} (φ : Prenex n) : Bool :=
+  match Cert.certify φ with
+  | .ok (r, S, c) => Cert.checkQE S c && !Cert.checkQE { S with ψ := (QF.not r.formula).kernelBody } c &&
+      !Cert.checkQE S (flipCover c)
+  | .error _ => false
+
+#guard certChecks disc.formula
+#guard certChecks sqrtExists.formula
+#guard certChecks inverseExists.formula
+#guard certChecks productValue.formula
+#guard certChecks quadraticNonneg.formula
