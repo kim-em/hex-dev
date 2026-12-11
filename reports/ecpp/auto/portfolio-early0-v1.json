@@ -1,0 +1,3457 @@
+{
+ "protocol": "ecpp-auto-portfolio/v1",
+ "source": "66d21430d6c7d9491f4d33ae10c87004d09ba701",
+ "dirty": true,
+ "host": "dev-desktop",
+ "limit_s": 900.0,
+ "corpus": "reports/ecpp/auto/portfolio-corpus-v1.tsv",
+ "complete": true,
+ "results": [
+  {
+   "id": "random-30-2",
+   "bits": 100,
+   "stratum": "random",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5019560957,
+     "heartbeats": 431167,
+     "tactic_ns": 62175945,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 698070851652987901729161336889 2591619397 4190462528 2591619390\n        [(7, 2, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 193),\n          (2, 0, Hex.Nat.PrimeCert.pock 656771 [(2, 0, Hex.Nat.PrimeCert.small 65677)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4799408607,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 32254106284,
+     "heartbeats": 474493,
+     "tactic_ns": 51142982,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 43119 heartbeats, 10049730 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 698070851652987901729161336889 2591619397 4190462528 2591619390\n        [(7, 2, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 193),\n          (2, 0, Hex.Nat.PrimeCert.pock 656771 [(2, 0, Hex.Nat.PrimeCert.small 65677)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5012896338,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5121837315,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-4",
+   "bits": 67,
+   "stratum": "random",
+   "cpu": 146,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5052394721,
+     "heartbeats": 26020,
+     "tactic_ns": 6839861,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 92132476733199818639\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 53430989473 1487 35787 1387 23\n              [(5, 4, Hex.Nat.PrimeCert.small 2), (2, 2, Hex.Nat.PrimeCert.small 3)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4989639599,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 32260994747,
+     "heartbeats": 32790,
+     "tactic_ns": 5805067,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 6563 heartbeats, 895913 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 92132476733199818639\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 53430989473 1487 35787 1387 23\n              [(5, 4, Hex.Nat.PrimeCert.small 2), (2, 2, Hex.Nat.PrimeCert.small 3)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5267098518,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5122928009,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-0",
+   "bits": 67,
+   "stratum": "random",
+   "cpu": 141,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5459504609,
+     "heartbeats": 27169,
+     "tactic_ns": 6549501,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 89141295806827968289\n        [(7, 4, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 16729),\n          (2, 0, Hex.Nat.PrimeCert.small 25117)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5307993604,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 31702515025,
+     "heartbeats": 37673,
+     "tactic_ns": 7672424,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 10297 heartbeats, 3855172 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 89141295806827968289\n        [(7, 4, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 16729),\n          (2, 0, Hex.Nat.PrimeCert.small 25117)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5353275839,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5528498925,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-30-4",
+   "bits": 99,
+   "stratum": "random",
+   "cpu": 156,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5121497392,
+     "heartbeats": 1977852,
+     "tactic_ns": 653455193,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 580072880956370680884552196513\n        [(2, 0, Hex.Nat.PrimeCert.small 51803),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 9417692079997\n              [(2, 0, Hex.Nat.PrimeCert.small 1747), (2, 0, Hex.Nat.PrimeCert.small 5179)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4799514538,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 32123875022,
+     "heartbeats": 1596339,
+     "tactic_ns": 155481087,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 304700 heartbeats, 33215659 ns, proposed",
+      "elaboration: 730138 heartbeats, 49278579 ns",
+      "kernel acceptance: 547283 heartbeats, 69540748 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[580072880956370680884552196513,579000657516525265625702647873,1,0,[64972581950822702468053565870,485284087079594037694025311099]]]\" using\n      Hex.Nat.PrimeCert.pock 1072223439845415258849548641\n        [(11, 4, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 5),\n          (5, 0, Hex.Nat.PrimeCert.small 19), (2, 0, Hex.Nat.PrimeCert.small 151), (2, 0, Hex.Nat.PrimeCert.small 1831),\n          (2, 0, Hex.Nat.PrimeCert.small 28433)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9252656254,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5150125851,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-30-0",
+   "bits": 99,
+   "stratum": "random",
+   "cpu": 152,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5107609648,
+     "heartbeats": 1851550,
+     "tactic_ns": 225057963,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 532091380065450422753524290373 41802004342847 287 41802004342846\n        [(2, 1, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 7602523544167\n              [(2, 1, Hex.Nat.PrimeCert.small 19), (2, 0, Hex.Nat.PrimeCert.small 34939)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5052696076,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 32220582305,
+     "heartbeats": 1232185,
+     "tactic_ns": 117216372,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 175381 heartbeats, 22938970 ns, proposed",
+      "elaboration: 592311 heartbeats, 41235212 ns",
+      "kernel acceptance: 451229 heartbeats, 51589805 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[532091380065450422753524290373,532091376547855761445688231575,1,0,[420127761249173108483219833945,434109259895774051404929732981]]]\" using\n      Hex.Nat.PrimeCert.pock3 3517594661307836058799 283422433 47429 283422432\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 149),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 646199 [(2, 0, Hex.Nat.PrimeCert.small 101), (2, 0, Hex.Nat.PrimeCert.small 457)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9180569122,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5009702100,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-20-0",
+   "bits": 66,
+   "stratum": "pminus1-hard",
+   "cpu": 148,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5052786042,
+     "heartbeats": 57634,
+     "tactic_ns": 21704328,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 73145408019398670743\n        [(5, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 7322667101 153 7472 0 10\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (3, 1, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 7)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4989194858,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 32136384394,
+     "heartbeats": 710076,
+     "tactic_ns": 76585339,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 68618 heartbeats, 9992101 ns, proposed",
+      "elaboration: 360145 heartbeats, 31985804 ns",
+      "kernel acceptance: 272768 heartbeats, 33279211 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[73145408019398670743,73145299328631781595,1,22059726228072614984,[27778088581514210841,66494572215990634601]]]\" using\n      Hex.Nat.PrimeCert.pock 108690766889149\n        [(2, 0, Hex.Nat.PrimeCert.small 43),\n          (2, 0, Hex.Nat.PrimeCert.pock 358447 [(2, 0, Hex.Nat.PrimeCert.small 5431)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9401754284,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5247495481,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-20-2",
+   "bits": 65,
+   "stratum": "pminus1-hard",
+   "cpu": 150,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5412135437,
+     "heartbeats": 2196486,
+     "tactic_ns": 730298970,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 32344558013042989823\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock 6877925627\n              [(2, 0, Hex.Nat.PrimeCert.small 2017), (2, 0, Hex.Nat.PrimeCert.small 11923)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5236413510,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 31933828340,
+     "heartbeats": 783211,
+     "tactic_ns": 90494252,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 73816 heartbeats, 15997939 ns, proposed",
+      "elaboration: 383326 heartbeats, 28327803 ns",
+      "kernel acceptance: 317696 heartbeats, 42474449 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[32344558013042989823,32340961375879462121,1,27898642947869432552,[24283087360145322577,16985995551557614843]]]\" using\n      Hex.Nat.PrimeCert.pock3 3596637163527703 508707 1962 508706\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 251), (2, 0, Hex.Nat.PrimeCert.small 1907)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9280597174,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5090494190,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-30-3",
+   "bits": 99,
+   "stratum": "random",
+   "cpu": 155,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37372988229,
+     "heartbeats": 92701,
+     "tactic_ns": 21436265,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 31849 heartbeats, 10987523 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 492434526072065825659842317693\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 9469894732155112031920044571 584517103 17741385710 584516981 22\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 859), (2, 0, Hex.Nat.PrimeCert.small 20047)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5015154444,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5231866825,
+     "heartbeats": 60645,
+     "tactic_ns": 21195645,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 492434526072065825659842317693\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 9469894732155112031920044571 584517103 17741385710 584516981 22\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 859), (2, 0, Hex.Nat.PrimeCert.small 20047)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5043677555,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4923419681,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-5",
+   "bits": 66,
+   "stratum": "random",
+   "cpu": 147,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37355363396,
+     "heartbeats": 39918,
+     "tactic_ns": 5469256,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 11406 heartbeats, 2642628 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 67616856428133432313 33763115 43006 33763114\n        [(5, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 457), (2, 0, Hex.Nat.PrimeCert.small 7669)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5046464269,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5185536595,
+     "heartbeats": 28305,
+     "tactic_ns": 6847511,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 67616856428133432313 33763115 43006 33763114\n        [(5, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 457), (2, 0, Hex.Nat.PrimeCert.small 7669)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5204734758,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4984578103,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-2",
+   "bits": 64,
+   "stratum": "random",
+   "cpu": 143,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5526929713,
+     "heartbeats": 39413,
+     "tactic_ns": 11666546,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 16380047668743016459 167203311 762 167203310\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0, Hex.Nat.PrimeCert.pock 51809011 [(2, 0, Hex.Nat.PrimeCert.small 8263)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5435433985,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 31883066446,
+     "heartbeats": 646741,
+     "tactic_ns": 73801282,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 112741 heartbeats, 17636013 ns, proposed",
+      "elaboration: 287797 heartbeats, 22385115 ns",
+      "kernel acceptance: 240698 heartbeats, 30293191 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert% \"[[16380047668743016459,16380047514401639617,1,0,[15266447927685679162,15662286135581653420]]]\" using\n      Hex.Nat.PrimeCert.pock3Sieve 154341376843 2201 10415 2181 3\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 1361)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9719627983,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5465893849,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-1",
+   "bits": 65,
+   "stratum": "random",
+   "cpu": 142,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37379075107,
+     "heartbeats": 36776,
+     "tactic_ns": 7690374,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 9937 heartbeats, 3848412 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 33085329918206668327 15094811 231410 15094810\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 367), (2, 0, Hex.Nat.PrimeCert.small 11519)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5340227477,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5497824905,
+     "heartbeats": 26632,
+     "tactic_ns": 3767061,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 33085329918206668327 15094811 231410 15094810\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 367), (2, 0, Hex.Nat.PrimeCert.small 11519)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5185888677,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5020956391,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-3",
+   "bits": 66,
+   "stratum": "random",
+   "cpu": 144,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37363662582,
+     "heartbeats": 33157,
+     "tactic_ns": 5549206,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 5642 heartbeats, 2875759 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 56347941488671175939\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 11810607971 4461 584 4460\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.small 227)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5305272781,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5177156360,
+     "heartbeats": 27308,
+     "tactic_ns": 3683602,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 56347941488671175939\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 11810607971 4461 584 4460\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.small 227)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5324004529,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5294945735,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-30-5",
+   "bits": 100,
+   "stratum": "random",
+   "cpu": 157,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37404623252,
+     "heartbeats": 1557422,
+     "tactic_ns": 154643744,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 200448 heartbeats, 25632238 ns, proposed",
+      "elaboration: 741154 heartbeats, 50149959 ns",
+      "kernel acceptance: 602649 heartbeats, 75328856 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[949744180731885995755201761317,933369281064094891491240670421,1,250918512690809316678437190290,[788050022347656352608809151289,197132400700396807759175926122]]]\" using\n      Hex.Nat.PrimeCert.pock 16374899667791104263961090897\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 5091697657895243863171981 56675917 1023420017 56675844 14\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 1439), (2, 0, Hex.Nat.PrimeCert.small 1733)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9131817485,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5152115527,
+     "heartbeats": 287229,
+     "tactic_ns": 46682146,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 949744180731885995755201761317 4324333083257 1642 4324333083256\n        [(2, 1, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 4251331211329 643015 1 643014\n              [(7, 5, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 20407)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5115811021,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4971421864,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-30-1",
+   "bits": 97,
+   "stratum": "random",
+   "cpu": 153,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37519573618,
+     "heartbeats": 2863941,
+     "tactic_ns": 284868674,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 532300 heartbeats, 57644242 ns, proposed",
+      "elaboration: 1236283 heartbeats, 84435304 ns",
+      "kernel acceptance: 1079387 heartbeats, 139059166 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[129435491258142854431345539667,127164693165894738241058780089,1,0,[51664502342990954001805519374,128679648979764696001678476748]],[2270798092248116190286759579,2253195006261695981545211809,1,0,[993309600772672643600597668,1963850319218467239622116021]]]\" using\n      Hex.Nat.PrimeCert.pock3 17603085986420208741547771 105605945081 821 105605945080\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 161071 7 119 0 5\n              [(3, 0, Hex.Nat.PrimeCert.small 2), (5, 0, Hex.Nat.PrimeCert.small 13)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 321311 [(2, 0, Hex.Nat.PrimeCert.small 23), (2, 0, Hex.Nat.PrimeCert.small 127)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9377234243,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5139119016,
+     "heartbeats": 547417,
+     "tactic_ns": 74204292,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 129435491258142854431345539667 31464448237 26457875 31464448236\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 1327),\n          (2, 0, Hex.Nat.PrimeCert.pock 18635167 [(2, 0, Hex.Nat.PrimeCert.small 94117)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4949295641,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5072584627,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-20-1",
+   "bits": 66,
+   "stratum": "pminus1-hard",
+   "cpu": 149,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37324406042,
+     "heartbeats": 596997,
+     "tactic_ns": 65233975,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 57178 heartbeats, 13271780 ns, proposed",
+      "elaboration: 294547 heartbeats, 23773820 ns",
+      "kernel acceptance: 238103 heartbeats, 26984712 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[57240633272008445759,57240631776664565419,1,41735749305935657109,[13790033316336829,52487181682508568918]]]\" using\n      Hex.Nat.PrimeCert.pock 1495343880341\n        [(2, 0, Hex.Nat.PrimeCert.small 13249), (2, 0, Hex.Nat.PrimeCert.small 22483)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9309692023,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5207721953,
+     "heartbeats": 1550953,
+     "tactic_ns": 262882212,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 57240633272008445759\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 7900027981 421 212 418\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 13),\n                (2, 0, Hex.Nat.PrimeCert.small 83)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5348516885,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5225418176,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-20-3",
+   "bits": 65,
+   "stratum": "pminus1-hard",
+   "cpu": 151,
+   "host": "dev-desktop",
+   "load": [
+    46.34,
+    94.65,
+    117.43
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 37330913791,
+     "heartbeats": 929662,
+     "tactic_ns": 102802909,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 84202 heartbeats, 16962402 ns, proposed",
+      "elaboration: 474309 heartbeats, 33830439 ns",
+      "kernel acceptance: 360272 heartbeats, 50603663 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[28304903992001171147,28194337960821676925,1,20125813533343659608,[4032161167327771024,23835255885368688499]]]\" using\n      Hex.Nat.PrimeCert.pock 110566031179494223\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 149818470432919 20771 264087 20720 10\n              [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.small 401)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9566457992,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5373510850,
+     "heartbeats": 1837921,
+     "tactic_ns": 514379236,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 28304903992001171147\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2737787677\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 17549921\n                    [(2, 0, Hex.Nat.PrimeCert.small 23), (2, 0, Hex.Nat.PrimeCert.small 251)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5323893028,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5394498841,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-30-0",
+   "bits": 99,
+   "stratum": "pminus1-hard",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    58.83,
+    90.6,
+    114.86
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5236280766,
+     "heartbeats": 23610555,
+     "tactic_ns": 2619853373,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 373125177293132002050082521683\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 541073700177679\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock3 76878900281 1297 2901 1288\n                    [(3, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5),\n                      (2, 0, Hex.Nat.PrimeCert.small 7), (2, 0, Hex.Nat.PrimeCert.small 13)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5054476497,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9218876170,
+     "heartbeats": 1417324,
+     "tactic_ns": 137787799,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 179275 heartbeats, 27924519 ns, proposed",
+      "elaboration: 683896 heartbeats, 45383361 ns",
+      "kernel acceptance: 541128 heartbeats, 62899295 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[373125177293132002050082521683,373092075343407629114856719833,1,178885398171159091707668405520,[155378406055109768244135887488,38504528307528274902236233662]]]\" using\n      Hex.Nat.PrimeCert.pock 33101949724372935225801851\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 237886810811160152539 69683085 12696 69683084\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 13),\n                (2, 0, Hex.Nat.PrimeCert.small 199), (2, 0, Hex.Nat.PrimeCert.small 1439)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 8984217853,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4977511908,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-40-0",
+   "bits": 132,
+   "stratum": "random",
+   "cpu": 152,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 4938163939,
+     "heartbeats": 77627,
+     "tactic_ns": 15766707,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3Sieve 4106510789083307455245576704007431911801 17823439509223 23200896296351 17823439509217\n        2\n        [(13, 2, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 107),\n          (2, 0, Hex.Nat.PrimeCert.small 389), (2, 0, Hex.Nat.PrimeCert.small 1019),\n          (2, 0, Hex.Nat.PrimeCert.small 1109)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4945991575,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9220561602,
+     "heartbeats": 124616,
+     "tactic_ns": 22041917,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 46782 heartbeats, 8195375 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3Sieve 4106510789083307455245576704007431911801 17823439509223 23200896296351 17823439509217\n        2\n        [(13, 2, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 107),\n          (2, 0, Hex.Nat.PrimeCert.small 389), (2, 0, Hex.Nat.PrimeCert.small 1019),\n          (2, 0, Hex.Nat.PrimeCert.small 1109)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4933669490,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5163997521,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-40-2",
+   "bits": 131,
+   "stratum": "random",
+   "cpu": 150,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5076518818,
+     "heartbeats": 969135,
+     "tactic_ns": 104122739,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 2479468638975432884776088658757602939707 5100042542659 2048378328603 5100042542657\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 1093), (2, 0, Hex.Nat.PrimeCert.small 5009),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2246767\n              [(2, 0, Hex.Nat.PrimeCert.pock 374461 [(2, 1, Hex.Nat.PrimeCert.small 79)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5103848887,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9705963095,
+     "heartbeats": 1116746,
+     "tactic_ns": 117552508,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 147404 heartbeats, 30478993 ns, exhausted"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 2479468638975432884776088658757602939707 5100042542659 2048378328603 5100042542657\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 1093), (2, 0, Hex.Nat.PrimeCert.small 5009),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2246767\n              [(2, 0, Hex.Nat.PrimeCert.pock 374461 [(2, 1, Hex.Nat.PrimeCert.small 79)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5083914659,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5081578359,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-40-1",
+   "bits": 133,
+   "stratum": "random",
+   "cpu": 148,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9639343978,
+     "heartbeats": 505697,
+     "tactic_ns": 58710622,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 39405 heartbeats, 6451609 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 6035852496178954831571247163407460003207 13226115464303467 1876540 13226115464303466\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 33923),\n          (2, 0, Hex.Nat.PrimeCert.pock 480329 [(2, 0, Hex.Nat.PrimeCert.small 60041)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 1230587 [(2, 0, Hex.Nat.PrimeCert.small 29), (2, 0, Hex.Nat.PrimeCert.small 433)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5345762823,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5314224095,
+     "heartbeats": 466085,
+     "tactic_ns": 56707758,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 6035852496178954831571247163407460003207 13226115464303467 1876540 13226115464303466\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 33923),\n          (2, 0, Hex.Nat.PrimeCert.pock 480329 [(2, 0, Hex.Nat.PrimeCert.small 60041)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 1230587 [(2, 0, Hex.Nat.PrimeCert.small 29), (2, 0, Hex.Nat.PrimeCert.small 433)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5166017385,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5075708341,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-30-1",
+   "bits": 99,
+   "stratum": "pminus1-hard",
+   "cpu": 146,
+   "host": "dev-desktop",
+   "load": [
+    58.83,
+    90.6,
+    114.86
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9408352497,
+     "heartbeats": 1489671,
+     "tactic_ns": 144574590,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 180453 heartbeats, 27865747 ns, proposed",
+      "elaboration: 728173 heartbeats, 51792601 ns",
+      "kernel acceptance: 567326 heartbeats, 63232367 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[350160424798742759976163225919,349407391627132560589435205027,1,122821553863848227477550332576,[13756559548204102761843443744,295020408268221825149350695240]]]\" using\n      Hex.Nat.PrimeCert.pock3 753033171610199386728020893 24290817725 1740794 24290817724\n        [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (2, 1, Hex.Nat.PrimeCert.small 7),\n          (3, 0, Hex.Nat.PrimeCert.small 11), (2, 0, Hex.Nat.PrimeCert.small 67),\n          (2, 0, Hex.Nat.PrimeCert.small 33937)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9623870186,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5312331213,
+     "heartbeats": 20265111,
+     "tactic_ns": 2250084170,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 350160424798742759976163225919\n        [(11, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 422600291694769 12911 553641 12738 22\n              [(7, 3, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 11),\n                (2, 0, Hex.Nat.PrimeCert.small 37)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5289568526,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5201010697,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-30-2",
+   "bits": 98,
+   "stratum": "pminus1-hard",
+   "cpu": 141,
+   "host": "dev-desktop",
+   "load": [
+    58.83,
+    90.6,
+    114.86
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5123560425,
+     "heartbeats": 253861,
+     "tactic_ns": 42947133,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 193056776561278015980331792259\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 409111482303571 34573 215714 34548 5\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 89),\n                (2, 0, Hex.Nat.PrimeCert.small 173)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5335876593,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9877360059,
+     "heartbeats": 1137009,
+     "tactic_ns": 120551976,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 118177 heartbeats, 22368601 ns, proposed",
+      "elaboration: 562898 heartbeats, 39515343 ns",
+      "kernel acceptance: 444401 heartbeats, 57084217 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[193056776561278015980331792259,193056774733163492008269486271,1,94996191641263785641115643808,[88022580365048131357514484889,117034910167916102474252400699]]]\" using\n      Hex.Nat.PrimeCert.pock3 1828114523972062305989 10038983 6709428 10038980\n        [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 101), (2, 0, Hex.Nat.PrimeCert.small 167),\n          (2, 0, Hex.Nat.PrimeCert.small 173)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9337297600,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5160317578,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-40-4",
+   "bits": 133,
+   "stratum": "random",
+   "cpu": 147,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5351397604,
+     "heartbeats": 73763,
+     "tactic_ns": 20061552,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 5691762544119652561774863440369906844437\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 364202875871490437789535669335161687 35865163382771 278235161 35865163382770\n              [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5309),\n                (2, 0, Hex.Nat.PrimeCert.small 45263), (2, 0, Hex.Nat.PrimeCert.small 53231)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5064492306,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9559909216,
+     "heartbeats": 127658,
+     "tactic_ns": 26460760,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 53688 heartbeats, 7646654 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 5691762544119652561774863440369906844437\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 364202875871490437789535669335161687 35865163382771 278235161 35865163382770\n              [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5309),\n                (2, 0, Hex.Nat.PrimeCert.small 45263), (2, 0, Hex.Nat.PrimeCert.small 53231)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5228607813,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5239588049,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-30-3",
+   "bits": 98,
+   "stratum": "pminus1-hard",
+   "cpu": 156,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9453532820,
+     "heartbeats": 1128841,
+     "tactic_ns": 117167916,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 180968 heartbeats, 29503843 ns, proposed",
+      "elaboration: 517497 heartbeats, 37001925 ns",
+      "kernel acceptance: 419850 heartbeats, 49208994 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[291462039417529160134129133447,291462039395633182206416183447,1,214002205531414199976362886074,[96486406729301969395033962993,185900605982080116510382561333]]]\" using\n      Hex.Nat.PrimeCert.pock3 21895977927712950001 4156691 21722 4156690\n        [(7, 3, Hex.Nat.PrimeCert.small 2), (2, 4, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 449)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9080873615,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5062932368,
+     "heartbeats": 23238064,
+     "tactic_ns": 2374824475,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 291462039417529160134129133447\n        [(5, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 420049529748743 103011 5513 103010\n              [(5, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 23),\n                (2, 0, Hex.Nat.PrimeCert.small 4243)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4956402556,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4965666966,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-40-3",
+   "bits": 131,
+   "stratum": "random",
+   "cpu": 155,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9346902049,
+     "heartbeats": 1970252,
+     "tactic_ns": 193068371,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 218658 heartbeats, 34178256 ns, proposed",
+      "elaboration: 896911 heartbeats, 61127230 ns",
+      "kernel acceptance: 841943 heartbeats, 96029449 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[2422826055474583228921907957491514182859,2422826055474535652906641533437772596899,1,2345910942602374237527561673126704208798,[1697386304230495039473783970836519029884,1706409368549155238007902716557418493353]],[47576015266424053741585961,47576015206818110756336813,1,6492052846068518795605586,[27747230434885782234801082,35056484844012722442747149]]]\" using\n      Hex.Nat.PrimeCert.pock 59605942985249149\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 1294543110617 8141 14931 8133 2\n              [(3, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 823)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9147093911,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 4939029912,
+     "heartbeats": 37828679,
+     "tactic_ns": 3469133307,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 2422826055474583228921907957491514182859 4914889753791025 1577581 4914889753791024\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 13855438612076161 858999 23754 858998\n              [(17, 6, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 4219)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4970288219,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5098850162,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-50-0",
+   "bits": 165,
+   "stratum": "random",
+   "cpu": 149,
+   "host": "dev-desktop",
+   "load": [
+    61.16,
+    90.03,
+    114.41
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5160796310,
+     "heartbeats": 145796,
+     "tactic_ns": 34203394,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 25506407477791946292328442221784192235710653410347\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 2049584323099726835992560849340661407 110123242681 8873160548618 110123242358\n              23\n              [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 71),\n                (2, 0, Hex.Nat.PrimeCert.small 31231), (2, 0, Hex.Nat.PrimeCert.small 76631)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5185722861,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9258046606,
+     "heartbeats": 220169,
+     "tactic_ns": 41802497,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 74166 heartbeats, 19378259 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 25506407477791946292328442221784192235710653410347\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 2049584323099726835992560849340661407 110123242681 8873160548618 110123242358\n              23\n              [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 71),\n                (2, 0, Hex.Nat.PrimeCert.small 31231), (2, 0, Hex.Nat.PrimeCert.small 76631)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5349220278,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5208600645,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-40-0",
+   "bits": 131,
+   "stratum": "pminus1-hard",
+   "cpu": 142,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5472498951,
+     "heartbeats": 37881179,
+     "tactic_ns": 3952203257,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 1805568823398242473499130817164003686003\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 41501661867465575599\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock3 2305647881525865311 10055563 15036 10055562\n                    [(7, 0, Hex.Nat.PrimeCert.small 2),\n                      (2, 0,\n                        Hex.Nat.PrimeCert.pock 4378013\n                          [(2, 0, Hex.Nat.PrimeCert.small 107), (2, 0, Hex.Nat.PrimeCert.small 193)])])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5180078920,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9845894665,
+     "heartbeats": 1847439,
+     "tactic_ns": 202899387,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 296307 heartbeats, 48081146 ns, proposed",
+      "elaboration: 862492 heartbeats, 61499077 ns",
+      "kernel acceptance: 669743 heartbeats, 91221408 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[1805568823398242473499130817164003686003,1805568814106129454266242608354505178035,1,1713447965061597449341011897920942273448,[250518351294133732978226953248962230616,106315225161104704306047020918661457757]]]\" using\n      Hex.Nat.PrimeCert.pock 9292113019232888208809498507969\n        [(3, 5, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 7641540311869151487507811273 331100295 24927521031 331099993 45\n              [(5, 2, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 13),\n                (2, 0,\n                  Hex.Nat.PrimeCert.pock 3764459\n                    [(2, 0,\n                        Hex.Nat.PrimeCert.pock 1882229\n                          [(2, 0, Hex.Nat.PrimeCert.small 41), (2, 0, Hex.Nat.PrimeCert.small 499)])])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9828813821,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5277025603,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-40-5",
+   "bits": 133,
+   "stratum": "random",
+   "cpu": 143,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10577264020,
+     "heartbeats": 6191152,
+     "tactic_ns": 768414902,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1403841 heartbeats, 149652566 ns, proposed",
+      "elaboration: 2372889 heartbeats, 195613508 ns",
+      "kernel acceptance: 2402372 heartbeats, 421306251 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[6408292649403514894583231533671403353883,5492822270917298481086961156232623049123,1,0,[492060607959534271384263589620388873078,2630318773784425594152249187552016371616]],[915470378486216413496270377438780304761,915470257475629860472234492380054247303,1,0,[635307928078009119645007378463420126609,681112225969785014419070888395483348415]],[121010586553024035885058726057459,121010584640840741734241960890363,1,0,[36588708930768165049048234933500,89924430919347793251236166464762]],[1912183294150816765167097,1841361690663821389041151,1,0,[615750970620212244925597,896072216142044329963092]]]\" using\n      Hex.Nat.PrimeCert.pock3 70821603486995376125947 163394423 3702904 163394422\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3109),\n          (2, 0, Hex.Nat.PrimeCert.small 15727)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10026569168,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5065771789,
+     "heartbeats": 290949,
+     "tactic_ns": 39477473,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 6408292649403514894583231533671403353883\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 2068384302531648695011601 36698561 2114480988 36698330 53\n              [(3, 3, Hex.Nat.PrimeCert.small 2), (3, 1, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 13),\n                (2, 0, Hex.Nat.PrimeCert.small 4253)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5481046454,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5309564143,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-50-1",
+   "bits": 167,
+   "stratum": "random",
+   "cpu": 151,
+   "host": "dev-desktop",
+   "load": [
+    61.16,
+    90.03,
+    114.41
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10979528797,
+     "heartbeats": 14320754,
+     "tactic_ns": 1597250342,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 143625 heartbeats, 27791014 ns, exhausted"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 94420862069165145816914542864263934561199182655051 91879808609710839 513748392095978\n        91879808609710838\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 47),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 3224897320108549\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 1323849474593\n                    [(2, 0, Hex.Nat.PrimeCert.small 2687), (2, 0, Hex.Nat.PrimeCert.small 4423)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5264108263,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5410080019,
+     "heartbeats": 14176922,
+     "tactic_ns": 1814800467,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 94420862069165145816914542864263934561199182655051 91879808609710839 513748392095978\n        91879808609710838\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 47),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 3224897320108549\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 1323849474593\n                    [(2, 0, Hex.Nat.PrimeCert.small 2687), (2, 0, Hex.Nat.PrimeCert.small 4423)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5202218824,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5213211646,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-40-1",
+   "bits": 132,
+   "stratum": "pminus1-hard",
+   "cpu": 144,
+   "host": "dev-desktop",
+   "load": [
+    58.04,
+    89.91,
+    114.5
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 16206211194,
+     "heartbeats": 85012663,
+     "tactic_ns": 6763389781,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 104179 heartbeats, 22137949 ns, exhausted"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 3881803040664952655847993795801570847907\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 50291216419217938141 21823455 30735 21823454\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 113),\n                (2, 0, Hex.Nat.PrimeCert.small 63281)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5199635538,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5151856332,
+     "heartbeats": 84908277,
+     "tactic_ns": 7857800298,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 3881803040664952655847993795801570847907\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 50291216419217938141 21823455 30735 21823454\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 113),\n                (2, 0, Hex.Nat.PrimeCert.small 63281)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5192996606,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5378413437,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-40-3",
+   "bits": 131,
+   "stratum": "pminus1-hard",
+   "cpu": 153,
+   "host": "dev-desktop",
+   "load": [
+    61.16,
+    90.03,
+    114.41
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9372651489,
+     "heartbeats": 1304382,
+     "tactic_ns": 128374110,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 192394 heartbeats, 29151088 ns, proposed",
+      "elaboration: 603377 heartbeats, 41242766 ns",
+      "kernel acceptance: 495245 heartbeats, 56254821 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[2686860368157099469425618546001907410079,2686860368157084945542315358191006092387,1,2652088371234096027708743908180119418581,[71449937718404686798377766165079807911,1940966723514844115683801418062440237747]]]\" using\n      Hex.Nat.PrimeCert.pock3Sieve 14523883303187810901317693 252687603 336376556 252687597 2\n        [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 19), (2, 0, Hex.Nat.PrimeCert.small 269),\n          (2, 0, Hex.Nat.PrimeCert.small 7187)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9249113684,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5077691357,
+     "heartbeats": 162820704,
+     "tactic_ns": 15189377516,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 2686860368157099469425618546001907410079 65290970353970941633 0 65290970353970941633\n        [(13, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 20576048675570701583 2497595 356656 2497594\n              [(5, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 571),\n                (2, 0, Hex.Nat.PrimeCert.small 4703)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4861019620,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4989058297,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-40-2",
+   "bits": 131,
+   "stratum": "pminus1-hard",
+   "cpu": 157,
+   "host": "dev-desktop",
+   "load": [
+    61.16,
+    90.03,
+    114.41
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5190971254,
+     "heartbeats": 14352485,
+     "tactic_ns": 1824979118,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 2003244965015809206570243567480658022327\n        [(5, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 23738281969936160449 1007801 7323962 1007771 5\n              [(17, 5, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 19891)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4918291092,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9611407222,
+     "heartbeats": 3887376,
+     "tactic_ns": 423968541,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 697332 heartbeats, 122747083 ns, proposed",
+      "elaboration: 1573064 heartbeats, 108755812 ns",
+      "kernel acceptance: 1605437 heartbeats, 190731129 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[2003244965015809206570243567480658022327,2002740623383126475148668783892712954115,1,1726146494612364941110219032230243735922,[445467541231131331857496113936361139379,1990195153881485973025109536805743977963]],[504341632682731421574783587945068213,504340200671031285195884523367416955,1,0,[2278294169925142426942045819414665,375815264642128558264325936639687829]],[1432011700136378899064577651259,1432011700136357693528703341227,1,0,[735098089543413930931256380836,600074103285674369212429530256]]]\" using\n      Hex.Nat.PrimeCert.pock3Sieve 21205535874310033 125059 1882124 124998 14\n        [(5, 3, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 4691)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9499237821,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5104777950,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-50-2",
+   "bits": 166,
+   "stratum": "random",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    72.7,
+    90.4,
+    113.88
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5044550091,
+     "heartbeats": 1050466,
+     "tactic_ns": 118106100,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 55590883573239889124187001949369162506993223848303 16983168897902903 5019529860855622\n        16983168897902901\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 73), (2, 0, Hex.Nat.PrimeCert.small 331),\n          (2, 0, Hex.Nat.PrimeCert.pock 590573 [(2, 0, Hex.Nat.PrimeCert.small 773)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2607359 [(2, 1, Hex.Nat.PrimeCert.small 17), (2, 0, Hex.Nat.PrimeCert.small 347)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4822327408,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9092917040,
+     "heartbeats": 1153519,
+     "tactic_ns": 110550622,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 102846 heartbeats, 18944437 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 55590883573239889124187001949369162506993223848303 16983168897902903 5019529860855622\n        16983168897902901\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 73), (2, 0, Hex.Nat.PrimeCert.small 331),\n          (2, 0, Hex.Nat.PrimeCert.pock 590573 [(2, 0, Hex.Nat.PrimeCert.small 773)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2607359 [(2, 1, Hex.Nat.PrimeCert.small 17), (2, 0, Hex.Nat.PrimeCert.small 347)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5014533379,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4908607436,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-50-3",
+   "bits": 164,
+   "stratum": "random",
+   "cpu": 152,
+   "host": "dev-desktop",
+   "load": [
+    72.7,
+    90.4,
+    113.88
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9580914245,
+     "heartbeats": 4250720,
+     "tactic_ns": 419812152,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 549752 heartbeats, 68208336 ns, proposed",
+      "elaboration: 2007638 heartbeats, 140122710 ns",
+      "kernel acceptance: 1663654 heartbeats, 208882469 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[21758912047731474597339461192127301307485637664863,21758901727561578021675412163432550067446812968337,1,20074214573710581833482103646774244421988645181817,[5676273392182530868253700249228443856841809779508,20893172685762051328187555125133553450146371467901]],[10320169896575664049028694751240038824696527,10320136418117670142319005186521219021186739,1,0,[9619684544418436290331219165490430843520142,2166439871560369813375387563941391112562411]]]\" using\n      Hex.Nat.PrimeCert.pock 33478457993906709689564718819803509789\n        [(2, 1, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 7),\n          (2, 0, Hex.Nat.PrimeCert.small 83), (2, 0, Hex.Nat.PrimeCert.small 277),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 9011287 [(2, 0, Hex.Nat.PrimeCert.small 61), (2, 0, Hex.Nat.PrimeCert.small 283)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 1923718303190533906603171\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 548067892646875756867\n                    [(2, 0,\n                        Hex.Nat.PrimeCert.pock 8610109225608379\n                          [(2, 0,\n                              Hex.Nat.PrimeCert.pock3Sieve 352324626631 49 24711 0 10\n                                [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3),\n                                  (2, 0, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 89)])])])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9078904142,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5088160011,
+     "heartbeats": 12320268,
+     "tactic_ns": 1511797618,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 21758912047731474597339461192127301307485637664863 22295547361378631 23197834019935009\n        22295547361378626\n        [(5, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 10828040624704157\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 22747984505681\n                    [(2, 0,\n                        Hex.Nat.PrimeCert.pock3 40621400903 2099 1120 2096\n                          [(5, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 2129)])])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4785716463,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4833584222,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-50-5",
+   "bits": 165,
+   "stratum": "random",
+   "cpu": 148,
+   "host": "dev-desktop",
+   "load": [
+    72.7,
+    90.4,
+    113.88
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9991470811,
+     "heartbeats": 4481222,
+     "tactic_ns": 561029107,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 911569 heartbeats, 111585546 ns, proposed",
+      "elaboration: 1825856 heartbeats, 147582973 ns",
+      "kernel acceptance: 1725575 heartbeats, 299696602 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[39040404591084341346662549094948348743060320699801,39040402876896001724846104066824399755448832904119,1,0,[18259306889389632762703181671821321533265540825774,51811489731534771105474076167479357823275226253]],[1714188339621816445028123948987611487795683,1469304291104414095738189366932520967943691,1,0,[1171753025398375484188814704796450363379684,1367632803251967761407962939060080324247836]]]\" using\n      Hex.Nat.PrimeCert.pock 244884048517402349289934582055090519851993\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 248865902964839785863754656560051341313 50279363042049 182430999815 50279363042048\n              [(3, 10, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 281),\n                (2, 0,\n                  Hex.Nat.PrimeCert.pock3 45381841 381 306 377\n                    [(11, 3, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 17)])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9409639815,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5028823844,
+     "heartbeats": 143959,
+     "tactic_ns": 31893578,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 39040404591084341346662549094948348743060320699801 123961014798850927 1863515184948986\n        123961014798850926\n        [(7, 2, Hex.Nat.PrimeCert.small 2), (5, 1, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 131),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 3906379190327 57033 509 57032\n              [(5, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 83),\n                (2, 0, Hex.Nat.PrimeCert.small 373)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5106220877,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5322158817,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-50-4",
+   "bits": 166,
+   "stratum": "random",
+   "cpu": 150,
+   "host": "dev-desktop",
+   "load": [
+    72.7,
+    90.4,
+    113.88
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5215659727,
+     "heartbeats": 156077913,
+     "tactic_ns": 14038995008,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 66692509289293145935121681951092939690749457566661\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock 1111541821488219098918694699184882328179157626111\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 12350464683202434432429941102054248090879529179\n                    [(2, 0, Hex.Nat.PrimeCert.small 71),\n                      (2, 0,\n                        Hex.Nat.PrimeCert.pock3Sieve 1880365215188765413951 3502013 22852514 3501986 3\n                          [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3),\n                            (2, 1, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 61),\n                            (2, 0, Hex.Nat.PrimeCert.small 701)])])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4971536268,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 10529515744,
+     "heartbeats": 7896119,
+     "tactic_ns": 967544079,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 2235270 heartbeats, 265497357 ns, proposed",
+      "elaboration: 2813046 heartbeats, 250150040 ns",
+      "kernel acceptance: 2832797 heartbeats, 449869866 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[66692509289293145935121681951092939690749457566661,66692509289226381648177549744514300948329217177303,1,0,[36751608091296791566980034113077104202556395323551,45002141440115297616996169716019343679951462645549]],[66764286944132206578638742420240389359,66752011840814660668253596068576306649,1,0,[35051687304582239945933414312923985096,13652896468824293876262414536147185126]],[12275103317545910385146351664082711,9206327488159432844175548804387653,1,0,[3895420417996098507636506810786674,10414317005142124337050542957961459]],[3068775829386477540970802859695059,2045850552924318377359553123525263,1,0,[2984081248643257619941243663071123,2098047439092520504753225606008564]]]\" using\n      Hex.Nat.PrimeCert.pock3 1022925276462159163611249736169797 60061740277 39445857634 60061740274\n        [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 31), (2, 0, Hex.Nat.PrimeCert.small 17021),\n          (2, 0, Hex.Nat.PrimeCert.small 53951)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9743256096,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5184485921,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-50-1",
+   "bits": 166,
+   "stratum": "pminus1-hard",
+   "cpu": 141,
+   "host": "dev-desktop",
+   "load": [
+    72.7,
+    90.4,
+    113.88
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10080267028,
+     "heartbeats": 4031696,
+     "tactic_ns": 465082859,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 566194 heartbeats, 72083919 ns, proposed",
+      "elaboration: 1795150 heartbeats, 139269858 ns",
+      "kernel acceptance: 1651052 heartbeats, 251458735 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[47454815411155069282048272943999671503337664303559,47454810054607711749766437873444329148780293942219,1,34239749419789592435450681889993711105200320189727,[44863699908010054738496962060827059759183675726264,32147096724864077828726425008305729453594197188572]],[5356547357532281835070555342354557370361341,5356405202404829477600343133645357465197661,1,0,[1178486948974012532450003853532559855214114,135517895986538518208440390184267709852916]]]\" using\n      Hex.Nat.PrimeCert.pock3 142155127452357470212208709199905163681 411348802929888589 1281 411348802929888588\n        [(17, 4, Hex.Nat.PrimeCert.small 2), (3, 5, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 5),\n          (2, 0, Hex.Nat.PrimeCert.small 11), (2, 0, Hex.Nat.PrimeCert.small 59), (3, 0, Hex.Nat.PrimeCert.small 151),\n          (2, 0, Hex.Nat.PrimeCert.small 2389), (2, 0, Hex.Nat.PrimeCert.small 8623)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10006318326,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5404962420,
+     "heartbeats": 173044507,
+     "tactic_ns": 14807073150,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 47454815411155069282048272943999671503337664303559\n        [(11, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 5847896649316889559992491 39023953 232068221 39023929 2\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (3, 2, Hex.Nat.PrimeCert.small 3), (2, 1, Hex.Nat.PrimeCert.small 11),\n                (2, 0, Hex.Nat.PrimeCert.small 41), (2, 0, Hex.Nat.PrimeCert.small 419)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5196528017,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5413777439,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-60-0",
+   "bits": 199,
+   "stratum": "random",
+   "cpu": 155,
+   "host": "dev-desktop",
+   "load": [
+    73.69,
+    90.31,
+    113.73
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 4954619441,
+     "heartbeats": 154603274,
+     "tactic_ns": 13842832716,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 484134631319615906267246303484832069749084176720650969405759\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 237918677662848067855397342294158981093908431 11134163159751225 98524623410\n              11134163159751224\n              [(7, 0, Hex.Nat.PrimeCert.small 2),\n                (2, 0,\n                  Hex.Nat.PrimeCert.pock 17373882635723671\n                    [(2, 0,\n                        Hex.Nat.PrimeCert.pock 82732774455827\n                          [(2, 0,\n                              Hex.Nat.PrimeCert.pock 3760580657083\n                                [(2, 0,\n                                    Hex.Nat.PrimeCert.pock 13335392401\n                                      [(2, 0, Hex.Nat.PrimeCert.small 59),\n                                        (2, 0, Hex.Nat.PrimeCert.small 17123)])])])])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4927151572,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9467626798,
+     "heartbeats": 5236135,
+     "tactic_ns": 583604746,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1223949 heartbeats, 137867395 ns, proposed",
+      "elaboration: 2118931 heartbeats, 149273939 ns",
+      "kernel acceptance: 1866170 heartbeats, 293862114 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[484134631319615906267246303484832069749084176720650969405759,484134631309932411657122763095314087532521701658505767145023,1,0,[198358723340188063994782257708996985632646384669866060381026,313861023419143482453706599021028032252185356620127895396324]],[9683494610123540389517982216562475062145202260737,9683492840007738334120485200638221922099472019379,1,0,[3135300130372897672961107083646499334066380504638,941730470538257399429553757085449624226694914596]]]\" using\n      Hex.Nat.PrimeCert.pock 1770115802055397497015924253140045730241359\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 11),\n          (2, 0, Hex.Nat.PrimeCert.small 73), (2, 0, Hex.Nat.PrimeCert.small 167),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2199978377063304893346463055383685593\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock3 19036423344374782795272737651 6989603619 458630951 6989603618\n                    [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 5),\n                      (2, 0, Hex.Nat.PrimeCert.small 11), (2, 0, Hex.Nat.PrimeCert.small 19),\n                      (2, 0, Hex.Nat.PrimeCert.small 233), (2, 0, Hex.Nat.PrimeCert.small 1871)])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 8965601802,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4973198521,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-60-1",
+   "bits": 198,
+   "stratum": "random",
+   "cpu": 149,
+   "host": "dev-desktop",
+   "load": [
+    73.69,
+    90.31,
+    113.73
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10190485825,
+     "heartbeats": 7397341,
+     "tactic_ns": 875075844,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1278749 heartbeats, 147590574 ns, proposed",
+      "elaboration: 3205171 heartbeats, 231703384 ns",
+      "kernel acceptance: 2882329 heartbeats, 492967438 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[338332078279336358474497157289776303835106201452709862769349,338332078279024653870841400946981209453363753563515706099273,1,0,[320105667413273244358810613719137382913401414887394475124049,61203747940408504944606035604290607026868549132031554748311]],[311704603655756342795094381742447889194156670077,267175374562076865252938194481663345249642869999,1,0,[129269668253205421819006197863144449698743583303,203523458785979346670923943048421909123466611568]],[44529229093679477542156187260784543944513800079,44517233072910706131180390984003153682818390979,1,12015823723691287590740558467195829318360866686,[12783793025768366187778215745835205570407688571,44056852738653266829147542548206294546276877680]]]\" using\n      Hex.Nat.PrimeCert.pock 11996020768771410975796276781390261695409101\n        [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 1, Hex.Nat.PrimeCert.small 5),\n          (2, 0, Hex.Nat.PrimeCert.small 7), (2, 0, Hex.Nat.PrimeCert.small 13), (2, 0, Hex.Nat.PrimeCert.small 37),\n          (2, 0, Hex.Nat.PrimeCert.small 673), (2, 0, Hex.Nat.PrimeCert.small 7639),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 770016460146226635817719372851\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock3 810543642259185932439704603 25153719837 184427 25153719836\n                    [(2, 0, Hex.Nat.PrimeCert.small 2),\n                      (2, 0, Hex.Nat.PrimeCert.pock 143249 [(2, 0, Hex.Nat.PrimeCert.small 1279)]),\n                      (2, 0,\n                        Hex.Nat.PrimeCert.pock 163621\n                          [(2, 0, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 101)])])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9809003023,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5215868260,
+     "heartbeats": 721662,
+     "tactic_ns": 90267560,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 338332078279336358474497157289776303835106201452709862769349\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock 4067696234007700724270455321927172556274683407\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock3 241762149676533428466770171143082729 29501103696177781 136 29501103696177780\n                    [(3, 2, Hex.Nat.PrimeCert.small 2),\n                      (2, 0,\n                        Hex.Nat.PrimeCert.pock 3719886933185737\n                          [(2, 0, Hex.Nat.PrimeCert.small 13187), (2, 0, Hex.Nat.PrimeCert.small 23581)])])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5105584196,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5104066244,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-60-5",
+   "bits": 199,
+   "stratum": "random",
+   "cpu": 144,
+   "host": "dev-desktop",
+   "load": [
+    75.87,
+    90.49,
+    113.66
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9819857299,
+     "heartbeats": 3900091,
+     "tactic_ns": 459723575,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 823634 heartbeats, 106848798 ns, proposed",
+      "elaboration: 1561353 heartbeats, 115851609 ns",
+      "kernel acceptance: 1496719 heartbeats, 234769942 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[714934389440082198140377123042632725298213363052751832358231,714934389440082197683569064700893328137831082800618858596793,1,0,[176396299330573852474539406486172980547315064818869927922682,97027396479434429981434305403284909304964178735202932553155]],[456808058341739397160382280252132973761439,456808056546614078730242618698074292130407,1,0,[139126549203237590569387055945831897933421,104372864465650442332092693991348268850252]]]\" using\n      Hex.Nat.PrimeCert.pock3 1795125318430139661554058681631033 699563010009 5767935513 699563010008\n        [(5, 2, Hex.Nat.PrimeCert.small 2),\n          (2, 0, Hex.Nat.PrimeCert.pock 107621 [(2, 0, Hex.Nat.PrimeCert.small 5381)]),\n          (2, 0, Hex.Nat.PrimeCert.pock 458179 [(2, 0, Hex.Nat.PrimeCert.small 10909)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9332581997,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5271668591,
+     "heartbeats": 11621093,
+     "tactic_ns": 1483901489,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 714934389440082198140377123042632725298213363052751832358231 20742858041235548640361\n        302820229737802 20742858041235548640360\n        [(3, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 1526777491 515 11120 419 22\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 131)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 11251745735273 24729 16718 24726\n              [(3, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 2293)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5125118544,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5118661331,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-60-2",
+   "bits": 199,
+   "stratum": "random",
+   "cpu": 142,
+   "host": "dev-desktop",
+   "load": [
+    75.87,
+    90.49,
+    113.66
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5576452189,
+     "heartbeats": 22854717,
+     "tactic_ns": 2389903627,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 522900049555692736824414364410438683000150169117283689463511 34149643519049600908661\n        521772918828271 34149643519049600908660\n        [(118195498123948191150542834022951733731562122416774864504050, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0, Hex.Nat.PrimeCert.small 13381),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 836440417348965911\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock3 5551472870173 28497 1167 28496\n                    [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 73),\n                      (2, 0, Hex.Nat.PrimeCert.small 167)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5378563958,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 10725514019,
+     "heartbeats": 8662143,
+     "tactic_ns": 1151766958,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1137913 heartbeats, 131478266 ns, proposed",
+      "elaboration: 3790791 heartbeats, 387445193 ns",
+      "kernel acceptance: 3707789 heartbeats, 629672329 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[522900049555692736824414364410438683000150169117283689463511,522879420707280408722125252276763087179126709509334475171625,1,73522150615697051795658873943197816323433005649064004737872,[136040606924728876125016824490341893122221286294812791806500,357862384484529978019185870956685787740558109148778538542070]],[20628848412328102289112133675595821023459607949214291887,20628847833131961564386344475055673577248960097209015331,1,13688252212177562613253996758961621749004777041731279104,[8210156928976157383104325911497704731583130400624359273,4129503384551604966352130021352820351422623341041548228]],[579196140724725789200540147446210647852005276557,578211113274513670511423584764247548821010062485,1,0,[490969193453394861568626667811074819776407383546,382765597710331510830043922753093810433165775685]],[985027450212118689116562681963099030995214073,985027428146638766942619076207264598203991713,1,0,[328624661154158478008551761284147751531956964,460957843953730850590905746771436170430709493]]]\" using\n      Hex.Nat.PrimeCert.pock 22065479922173943605755834432791222361\n        [(7, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (3, 0, Hex.Nat.PrimeCert.small 5),\n          (2, 0, Hex.Nat.PrimeCert.small 4663),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 641701 215 20 214\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 31)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 61451713931682803405859431 162074015 3842058910 162073920 23\n              [(7, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5171),\n                (2, 0, Hex.Nat.PrimeCert.small 8647)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10581554695,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5361122316,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-60-3",
+   "bits": 199,
+   "stratum": "random",
+   "cpu": 143,
+   "host": "dev-desktop",
+   "load": [
+    75.87,
+    90.49,
+    113.66
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 11667088504,
+     "heartbeats": 13537349,
+     "tactic_ns": 1903602711,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 2562127 heartbeats, 333222255 ns, proposed",
+      "elaboration: 5399208 heartbeats, 536863934 ns",
+      "kernel acceptance: 5557128 heartbeats, 1031009655 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[612526331891395332799989256824058433581918346467862488344799,1314046336685833498092018001687,1,0,[403662723287313594787441342129687977863733749127829235661212,231719613526049496744012345587633697930124260187853031381683]],[612526331891395332799989256822744387245232512969770470343113,612520053948505334077736059163093456007512933336731210997593,1,1,[373570802303728426504341111339962080060355079660094941268273,294456928993363884827130454548790262762571351351054295750078]],[6277942889998722253197659650931237719579633039259345521,6277670232327061070906532716744300541650817318586319161,1,0,[5471552392459190666688827367373502045974089511182466767,1214417660653851881662743786677321440702795472143646617]],[272657671661182291126934186937177928815720673026361,272657663204506495254634520711860237983932109300691,1,0,[216001228908088656486586045002206977654797091093069,265251068809773431926716351391268566676970312794497]],[8456675795872299666225317690831788563725671,8456665303393257670754408266951720060131469,1,0,[5320912938989640332239367505156335348405836,6944838232343661832564485516691989903601015]],[10492479041995470909423880068503594203,3893942268255593755,1,0,[115658290057025512082806295540899480,6093413521444770483998133834070066190]]]\" using\n      Hex.Nat.PrimeCert.pock3 10492479041995470905529937800248000449 7510637920469 1383800375 7510637920468\n        [(11, 5, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 13),\n          (2, 0, Hex.Nat.PrimeCert.small 53), (2, 0, Hex.Nat.PrimeCert.small 1579),\n          (2, 0, Hex.Nat.PrimeCert.small 98257)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11155050975,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5337242601,
+     "heartbeats": 12025406,
+     "tactic_ns": 1531560948,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3Sieve 612526331891395332799989256824058433581918346467862488344799 14493327413464695065\n        271211884895590710136 14493327413464694990 7\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2363029\n              [(2, 0, Hex.Nat.PrimeCert.pock 196919 [(2, 0, Hex.Nat.PrimeCert.small 98459)])]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 790044344819 47309 352 47308\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 29),\n                (2, 0, Hex.Nat.PrimeCert.small 577)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5441403034,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5531349607,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-70-2",
+   "bits": 232,
+   "stratum": "random",
+   "cpu": 141,
+   "host": "dev-desktop",
+   "load": [
+    72.95,
+    88.44,
+    112.24
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5361108416,
+     "heartbeats": 231871,
+     "tactic_ns": 41446725,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 5269913762210477927256137565424694729143468025811431961813299243375621\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 174466694237425542405961643305620058046141701574539 53388099433520125\n              64401586711885654 53388099433520120 2\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 13),\n                (2, 0, Hex.Nat.PrimeCert.small 31), (2, 0, Hex.Nat.PrimeCert.small 59),\n                (2, 0, Hex.Nat.PrimeCert.small 107), (2, 0, Hex.Nat.PrimeCert.small 353),\n                (2, 0, Hex.Nat.PrimeCert.small 569), (2, 0, Hex.Nat.PrimeCert.small 36011)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5377334451,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9567871780,
+     "heartbeats": 410460,
+     "tactic_ns": 62956089,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 178382 heartbeats, 33555993 ns, exhausted"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 5269913762210477927256137565424694729143468025811431961813299243375621\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 174466694237425542405961643305620058046141701574539 53388099433520125\n              64401586711885654 53388099433520120 2\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 13),\n                (2, 0, Hex.Nat.PrimeCert.small 31), (2, 0, Hex.Nat.PrimeCert.small 59),\n                (2, 0, Hex.Nat.PrimeCert.small 107), (2, 0, Hex.Nat.PrimeCert.small 353),\n                (2, 0, Hex.Nat.PrimeCert.small 569), (2, 0, Hex.Nat.PrimeCert.small 36011)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5431726930,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5287658408,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-70-0",
+   "bits": 232,
+   "stratum": "random",
+   "cpu": 148,
+   "host": "dev-desktop",
+   "load": [
+    74.59,
+    89.02,
+    112.56
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5135444547,
+     "heartbeats": 26606994,
+     "tactic_ns": 2711601115,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 4729795049225248713731163755404553698505923280881827464664403729330279\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock 1068236084236205441419076689318935729640825131729081241520789\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 11424007402962371576967496784434868991325075199224464661\n                    [(2, 0,\n                        Hex.Nat.PrimeCert.pock3 84547081298215183961973244694962452172817449 297529193479826145\n                          596367936 297529193479826144\n                          [(11, 2, Hex.Nat.PrimeCert.small 2),\n                            (2, 0,\n                              Hex.Nat.PrimeCert.pock3 33280296137695781 100999787 3 100999786\n                                [(2, 1, Hex.Nat.PrimeCert.small 2),\n                                  (2, 0,\n                                    Hex.Nat.PrimeCert.pock 16633427 [(2, 0, Hex.Nat.PrimeCert.small 43543)])])])])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4966471011,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 10332969955,
+     "heartbeats": 11580793,
+     "tactic_ns": 1371450031,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 2385423 heartbeats, 255163130 ns, proposed",
+      "elaboration: 4523692 heartbeats, 357501410 ns",
+      "kernel acceptance: 4652778 heartbeats, 756360515 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[4729795049225248713731163755404553698505923280881827464664403729330279,4729795048769305598626333482496603949722074906700614463605504604734217,1,0,[490218308695859369675034485420813947815502964471568410740600104367115,2873038645934798643633016382375717599874697238624641902195859774738763]],[455943115104830272907949748783848374181213001058899124596063,455943115099218900904621099587355121495030432950874648617753,1,0,[363394747879195774988598003540190958043495202739055152940210,370849933681869521540753432950546593284690127481461203955674]],[5611372003328649196493252686182568108024475978311,5611371999323546827835922992347383976267355789929,1,0,[840858614388870481239742911122539019231811749158,1863650824299856279257893144828921782050468309673]],[4005102368657329693835184131757120188383,4005091357370379158599433612222698203877,1,0,[393413066050456542336422123876715460954,953132570306402373450511799294754278055]],[11011286950535235750519534421984507,11011286843356567702088693077980319,1,0,[4059590992857150364447130525992262,9831226475332614035869005416520098]],[107178668048430841344004189,107169371607451709548112533,1,0,[22383182581042015918241981,34812266490503799994231643]]]\" using\n      Hex.Nat.PrimeCert.pock3 9296440979131795891657 1501127285 1738 1501127284\n        [(5, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 631),\n          (2, 0, Hex.Nat.PrimeCert.pock 323923 [(2, 0, Hex.Nat.PrimeCert.small 53987)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10090421950,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5114476539,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-70-1",
+   "bits": 232,
+   "stratum": "random",
+   "cpu": 150,
+   "host": "dev-desktop",
+   "load": [
+    74.59,
+    89.02,
+    112.56
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10669067265,
+     "heartbeats": 10360760,
+     "tactic_ns": 1230725027,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 2050043 heartbeats, 231223775 ns, proposed",
+      "elaboration: 4184031 heartbeats, 379408499 ns",
+      "kernel acceptance: 4099922 heartbeats, 617281804 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[4877491811469456010566494147186018072797121208315620556065446560527863,4877491767972892815840217961082963290114625511743197441794995987459535,1,0,[2676601446834950162431749058439353872692119008149672593229771274375939,4304303079843370252127340717097460438706802860034025126231444349234794]],[43496563194726276186103054782682495696572423114270450573068329,43496545653971772704784149515864610662504092352577051159246473,1,0,[12820326835564043522014207302511729439596131731696309456474634,36077291655211458647202952668513787001581425475725356834077578]],[17540754503481318905266817885034068330761693399413821857,17540745803879676327796376031325969875503465711138688805,1,0,[15490169841138600024039809317941089328760546489846634534,14132386341014483949031929823322127987512256363980128424]],[8699601642577470441853708098455258227688275133053,8699601642564693842283361277042407264335231161893,1,5277915400917324659355679331938135178276968959002,[1665266680739533497712656847849450960210816341816,4128640989982179311485911475600730306790606403019]]]\" using\n      Hex.Nat.PrimeCert.pock 12776599570346821412850963353043971161\n        [(11, 2, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 5),\n          (2, 0, Hex.Nat.PrimeCert.small 7), (2, 0, Hex.Nat.PrimeCert.small 769), (2, 0, Hex.Nat.PrimeCert.small 33013),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 199711655324261943593666189 10162834941 1397510 10162834940\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 11),\n                (2, 0, Hex.Nat.PrimeCert.small 1571), (2, 0, Hex.Nat.PrimeCert.small 11117)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9886229764,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5280611427,
+     "heartbeats": 12807226,
+     "tactic_ns": 1587105096,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3Sieve 4877491811469456010566494147186018072797121208315620556065446560527863\n        166158358788048960314865 268414630274662953684204 166158358788048960314858 2\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 7),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 6808511087150532614893\n              [(2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 44953),\n                (2, 0, Hex.Nat.PrimeCert.pock 483491 [(2, 0, Hex.Nat.PrimeCert.small 6907)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4961159901,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5131756358,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-70-4",
+   "bits": 233,
+   "stratum": "random",
+   "cpu": 149,
+   "host": "dev-desktop",
+   "load": [
+    72.95,
+    88.44,
+    112.24
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5002071920,
+     "heartbeats": 28088716,
+     "tactic_ns": 3333219424,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 9642070476451117816165279678933037874709821946012066855621319710293739\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock 79455328364182309175194617399292985209713990975813461081448827\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 213381946504160760698445645364706885261422999596665237273\n                    [(2, 0,\n                        Hex.Nat.PrimeCert.pock 180487036506917156691521832452408231\n                          [(2, 0,\n                              Hex.Nat.PrimeCert.pock3 18048703650691715669152183245240823 594265523003 93070598441\n                                594265523002\n                                [(3, 0, Hex.Nat.PrimeCert.small 2),\n                                  (2, 0,\n                                    Hex.Nat.PrimeCert.pock3 155693958389 17363 583 17362\n                                      [(2, 1, Hex.Nat.PrimeCert.small 2),\n                                        (2, 0, Hex.Nat.PrimeCert.small 2887)])])])])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5060484973,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 10724409795,
+     "heartbeats": 12479661,
+     "tactic_ns": 1509188890,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 2448757 heartbeats, 299242315 ns, proposed",
+      "elaboration: 4961216 heartbeats, 443363531 ns",
+      "kernel acceptance: 5047095 heartbeats, 763961667 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[9642070476451117816165279678933037874709821946012066855621319710293739,9633707882802851452057590798031968457802330666767314451125809911599013,1,0,[5632448263193903883930732659480212075859324233179994619973005479186117,4400049351868766792322349439780471584526179186874851308453807285648638]],[8362593648266364107688880901069416907491279244752404495509798694727,8361716422456202944979588036189413821105186448152267052779217440967,1,6114889191799535282356733056537664545208456174479279566578474231987,[6231358349656680900950274772954046814367601706950097555084484426128,5926673338957863493231145045349837815174111294541029705880153754685]],[877225810161162709292864880003086386092796600137442730581253761,877225809565808587507154478020520965162289628238323786056259411,1,0,[542744960794558247310602782500779810338427984146786759632786520,198484076807266991713778486416584895762556730765087422383094304]],[595354121785710401982565420930506971899118944524994351,595354121785708984922689826136850977136722854089955311,1,0,[203340169945917497771494545872047386426045426278736082,344811099978387926414504455412189367697786288928085422]],[1417059875594793655994762396090435039041,1417059875378198898103951338339030369109,1,0,[1376015485456406515595906365306246224709,1330421492501766015144074143907066568408]]]\" using\n      Hex.Nat.PrimeCert.pock 216594757890811057751404669933\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 18049563157567588145950389161 2233163947 2130929778 2233163943\n              [(3, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 433),\n                (2, 0,\n                  Hex.Nat.PrimeCert.pock 118819\n                    [(2, 0, Hex.Nat.PrimeCert.small 23), (2, 0, Hex.Nat.PrimeCert.small 41)])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10382202750,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4964842499,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-70-5",
+   "bits": 233,
+   "stratum": "random",
+   "cpu": 144,
+   "host": "dev-desktop",
+   "load": [
+    71.91,
+    87.96,
+    111.96
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10804698511,
+     "heartbeats": 12180096,
+     "tactic_ns": 1610684497,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1827759 heartbeats, 204703198 ns, proposed",
+      "elaboration: 5107298 heartbeats, 470727719 ns",
+      "kernel acceptance: 5223481 heartbeats, 932652223 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[8116473536698803056277522567649750010540875036611580626467622855066199,8083613319951034622851297779926471671072497655404478653673380642536737,1,0,[2124712794757436855934372896176019117438601351143259526959875064164277,905198649754756345422521290365308728717556929621574186143515877671508]],[32860216747768433426224787723278339468377381207101972794242212529463,32860215935110603375784852986127325336253415668727167875020064194341,1,0,[18802889742504940101450102147737650468287114035043832312683263783113,5177607819685663205259135653850951050372475158548806385162316298925]],[812657830050439934737151014132123965538374804919222148335123,812657808834123204028189689170284663875263753511762277828147,1,0,[736725217621804834722041758645089166795094148148451560018295,690081892767313804512166962791889132389931484192201286048444]],[21216316730708961324961839301663111051407459870506977,21216264811374753442812943055971834835191783828936285,1,1,[12191086048212090223300842007951908086891815057393800,15375967404635601942827477680752957190946903613158105]],[51919334207882148896245691276216215676041570693,51919334172090181858195252703737014817970283763,1,0,[1570752738646467104753007689603161103102584251,48232071873918951375796625736980900119326145204]]]\" using\n      Hex.Nat.PrimeCert.pock3 35791967038050438572479200858071286931 548337875057627 155839586 548337875057626\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (7, 0, Hex.Nat.PrimeCert.small 5),\n          (2, 0, Hex.Nat.PrimeCert.small 13), (2, 0, Hex.Nat.PrimeCert.small 431),\n          (2, 0, Hex.Nat.PrimeCert.small 24979), (2, 0, Hex.Nat.PrimeCert.small 26903)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10383997849,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5029269918,
+     "heartbeats": 35000395,
+     "tactic_ns": 3494507188,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 8116473536698803056277522567649750010540875036611580626467622855066199\n        8783615925501286626683581047 143097193767399 8783615925501286626683581046\n        [(3, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 20069028656629 1061 57695 814 5\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (5, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.small 157)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 132677348392741 6187 546265 5823 39\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 19),\n                (2, 0, Hex.Nat.PrimeCert.small 29)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4843992455,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4968215483,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-50-3",
+   "bits": 164,
+   "stratum": "pminus1-hard",
+   "cpu": 156,
+   "host": "dev-desktop",
+   "load": [
+    73.69,
+    90.31,
+    113.73
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9556583922,
+     "heartbeats": 3460603,
+     "tactic_ns": 333569801,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 421469 heartbeats, 54424302 ns, proposed",
+      "elaboration: 1653195 heartbeats, 108671977 ns",
+      "kernel acceptance: 1360103 heartbeats, 168155894 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[16110320076193755847784448275827569861070985324759,16110320076186622487183163902248520708383136926729,1,12289801168530343357623685717259200020897645497578,[14771318590599100966238269320701473161232633695324,3120444761282773650688396920418135409444294545394]],[7133360601284373579049152687848398031,7133360224000236642336037395240530585,1,608784021630948394501411917701347510,[3200790110574949154067321190288506365,587985163423199756262774216222458079]]]\" using\n      Hex.Nat.PrimeCert.pock 377284136936713115292607867447\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (17, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 29),\n          (2, 0, Hex.Nat.PrimeCert.small 37), (2, 0, Hex.Nat.PrimeCert.small 56179),\n          (2, 0, Hex.Nat.PrimeCert.pock 586309 [(2, 0, Hex.Nat.PrimeCert.small 48859)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2756423 [(2, 0, Hex.Nat.PrimeCert.small 863), (2, 0, Hex.Nat.PrimeCert.small 1597)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 645462689 745 1864 734 3\n              [(3, 4, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 13)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 8678609307,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "error",
+     "wall_ns": 53731428501,
+     "heartbeats": 577667836,
+     "tactic_ns": 44850640698,
+     "phases": [],
+     "error": "(deterministic) timeout at `transform`, maximum number of heartbeats (200000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4763383554,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-60-4",
+   "bits": 198,
+   "stratum": "random",
+   "cpu": 151,
+   "host": "dev-desktop",
+   "load": [
+    75.87,
+    90.49,
+    113.66
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 49035893140,
+     "heartbeats": 449599942,
+     "tactic_ns": 39454230024,
+     "phases": [],
+     "error": "(deterministic) timeout at `transform`, maximum number of heartbeats (200000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.",
+     "route": null
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9984420393,
+     "heartbeats": 8248624,
+     "tactic_ns": 974715931,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1368354 heartbeats, 155708584 ns, proposed",
+      "elaboration: 3543607 heartbeats, 282254247 ns",
+      "kernel acceptance: 3307071 heartbeats, 533970143 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[392678019267467454500073638549009056961091138797382131807911,392421869222283196538886375901554443378881863212992743581305,1,0,[102484781936837306199580193714826504087773490054783449497679,10844550245754206056908210964007361223073629699925862386526]],[256150045184257961187262647454613582209275584389388226607,219557181586506823874796554965545886335497086333842108949,1,0,[152830721899533948493691887831284547666472331310296421276,237912209160415990317710396163477309637428122668888594997]],[36592863597751137312466092489067695873778498055546117659,36592857824497213100548669833636698051550621908934371149,1,0,[8168267655879597924290754349305920746932865266700051319,12976792493658970050172962270894381101564326463328357878]]]\" using\n      Hex.Nat.PrimeCert.pock 5773253924211917422655430997822227876146611746511\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 5),\n          (2, 0, Hex.Nat.PrimeCert.pock 381461 [(2, 0, Hex.Nat.PrimeCert.small 19073)]),\n          (2, 0, Hex.Nat.PrimeCert.pock 1094183 [(2, 0, Hex.Nat.PrimeCert.small 5113)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 461061967034576305131845694911300659 5724830725190735 3989 5724830725190734\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (5, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.small 31), (2, 0, Hex.Nat.PrimeCert.small 8039),\n                (2, 0, Hex.Nat.PrimeCert.small 10691), (2, 0, Hex.Nat.PrimeCert.small 67933)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9889200260,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4917419832,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-M61",
+   "bits": 61,
+   "stratum": "special",
+   "cpu": 150,
+   "host": "dev-desktop",
+   "load": [
+    66.93,
+    85.5,
+    110.5
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5216721125,
+     "heartbeats": 268395,
+     "tactic_ns": 17315481,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3Sieve 2305843009213693951 382437 1507572 382421 2\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 331), (3, 0, Hex.Nat.PrimeCert.small 1321)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4924704785,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9222030315,
+     "heartbeats": 270447,
+     "tactic_ns": 8457681,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1845 heartbeats, 358421 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3Sieve 2305843009213693951 382437 1507572 382421 2\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 331), (3, 0, Hex.Nat.PrimeCert.small 1321)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5039428559,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5054665373,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-M89",
+   "bits": 89,
+   "stratum": "special",
+   "cpu": 149,
+   "host": "dev-desktop",
+   "load": [
+    64.9,
+    84.46,
+    109.9
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 8978129950,
+     "heartbeats": 143860,
+     "tactic_ns": 20604644,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 39113 heartbeats, 3761210 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 618970019642690137449562111 573003473 235699256 573003471\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 397), (3, 0, Hex.Nat.PrimeCert.small 683),\n          (3, 0, Hex.Nat.PrimeCert.small 2113)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5272217590,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5122250023,
+     "heartbeats": 104540,
+     "tactic_ns": 12172494,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 618970019642690137449562111 573003473 235699256 573003471\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (3, 0, Hex.Nat.PrimeCert.small 397), (3, 0, Hex.Nat.PrimeCert.small 683),\n          (3, 0, Hex.Nat.PrimeCert.small 2113)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4882174292,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5127824888,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-M127",
+   "bits": 127,
+   "stratum": "special",
+   "cpu": 156,
+   "host": "dev-desktop",
+   "load": [
+    64.9,
+    84.46,
+    109.9
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 8827430139,
+     "heartbeats": 181269,
+     "tactic_ns": 23209021,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 57740 heartbeats, 6081586 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 170141183460469231731687303715884105727 42472417164291 45973527876 42472417164290\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 127), (3, 0, Hex.Nat.PrimeCert.small 337),\n          (3, 0, Hex.Nat.PrimeCert.small 5419), (3, 0, Hex.Nat.PrimeCert.small 92737)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4846129293,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 4861440724,
+     "heartbeats": 123322,
+     "tactic_ns": 14506243,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 170141183460469231731687303715884105727 42472417164291 45973527876 42472417164290\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 127), (3, 0, Hex.Nat.PrimeCert.small 337),\n          (3, 0, Hex.Nat.PrimeCert.small 5419), (3, 0, Hex.Nat.PrimeCert.small 92737)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4736843330,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4805223786,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-M107",
+   "bits": 107,
+   "stratum": "special",
+   "cpu": 144,
+   "host": "dev-desktop",
+   "load": [
+    64.9,
+    84.46,
+    109.9
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5161014609,
+     "heartbeats": 48327,
+     "tactic_ns": 14370072,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 162259276829213363391578010288127 71362036043 9082269022 71362036042\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 107), (3, 0, Hex.Nat.PrimeCert.small 6361),\n          (3, 0, Hex.Nat.PrimeCert.small 69431)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4967055188,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 8999793558,
+     "heartbeats": 71562,
+     "tactic_ns": 8501654,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 23028 heartbeats, 3302839 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 162259276829213363391578010288127 71362036043 9082269022 71362036042\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 107), (3, 0, Hex.Nat.PrimeCert.small 6361),\n          (3, 0, Hex.Nat.PrimeCert.small 69431)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5056823878,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5283766172,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-Curve25519",
+   "bits": 255,
+   "stratum": "special",
+   "cpu": 151,
+   "host": "dev-desktop",
+   "load": [
+    63.38,
+    83.82,
+    109.56
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 5110971574,
+     "heartbeats": 5877489,
+     "tactic_ns": 748178018,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 57896044618658097711785492504343953926634992332820282019728792003956564819949\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 74058212732561358302231226437062788676166966415465897661863160754340907\n              2028478494862525422475607 22304740449229861598212 2028478494862525422475606\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 353),\n                (2, 0, Hex.Nat.PrimeCert.small 57467),\n                (2, 0,\n                  Hex.Nat.PrimeCert.pock3 31757755568855353 4028945 289 4028944\n                    [(5, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 223),\n                      (2, 0, Hex.Nat.PrimeCert.small 4153)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 5063209037,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 11630925989,
+     "heartbeats": 15472916,
+     "tactic_ns": 2081070163,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 2845338 heartbeats, 334847289 ns, proposed",
+      "elaboration: 6164055 heartbeats, 629318351 ns",
+      "kernel acceptance: 6439858 heartbeats, 1114005646 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[57896044618658097711785492504343953926634992332820282019728792003956564819949,57896043687439219276398994717547385988234457203751115625108335671028084193531,1,0,[52436550852491710180475742026912187270647404487240705092006092174971744873539,46683110542133937585870781846303143576563160895003995765849008233479695206730]],[931218878435386497786796567938400535129069166394620456332928480626419,931218878363893664318266683387260477892827477397893927363147349918007,1,639543207926736436675677312798874289241764027657825737048458780722292,[27265355360933117350061607433222256203977008085106984654975417364398,841873977775778872406403574144862616798975855999104513776560588411002]],[71492833468529884551140057236241688996726528969781130708413,71492831590777428427191650146501936484626322499423331139773,1,1,[20732779351013422989764667155412575886241199841493726207544,25796492599114969051701100729174596403985430385941751816821]],[1877752456123948407089739752512100206470357799568641,1251834970749298938059826518402813869636732207233691,1,0,[626084245913548492694404473207338197260796188455331,1256845656729548122186076120881208286283575524135750]],[625917485374649469029913234109286336833625592334951,625917470578630137712599159492691345010044443528415,1,0,[104928537493403523267409376342735897893969340100460,125661119309929568200825011343523879181964885981049]],[14796019331317314074616594991823581148806537,14796019328611544491290188312665270510498747,1,0,[9367387662714222216893967375472851877704439,11468811802140775158760012219353606453357556]],[2705769583326406679158310638307791,2705769583321572010662237071854429,1,0,[1302622642326765644407809092099123,1013468835803659707399644151880985]]]\" using\n      Hex.Nat.PrimeCert.pock 4834668496073566453363\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock 29843632691812138601\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock3Sieve 44290359637 1777 26392 1716 15\n                    [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 229)])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10878756955,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4961479061,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-R19",
+   "bits": 60,
+   "stratum": "special",
+   "cpu": 156,
+   "host": "dev-desktop",
+   "load": [
+    61.14,
+    81.71,
+    108.18
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 8654684446,
+     "heartbeats": 37248,
+     "tactic_ns": 2202676,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1599 heartbeats, 328661 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 1111111111111111111 5818961 36697 5818960\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 37), (2, 0, Hex.Nat.PrimeCert.small 52579)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4722654927,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 4833876777,
+     "heartbeats": 35442,
+     "tactic_ns": 2252368,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 1111111111111111111 5818961 36697 5818960\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 37), (2, 0, Hex.Nat.PrimeCert.small 52579)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4846360686,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4836525264,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-R23",
+   "bits": 74,
+   "stratum": "special",
+   "cpu": 144,
+   "host": "dev-desktop",
+   "load": [
+    61.14,
+    81.71,
+    108.18
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 4907636370,
+     "heartbeats": 32474,
+     "tactic_ns": 3265222,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 11111111111111111111111\n        [(2, 0, Hex.Nat.PrimeCert.small 4093), (2, 0, Hex.Nat.PrimeCert.small 8779),\n          (2, 0, Hex.Nat.PrimeCert.small 21649)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4904487472,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9163899981,
+     "heartbeats": 46874,
+     "tactic_ns": 4440753,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 14193 heartbeats, 1500794 ns, declined"
+     ],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 11111111111111111111111\n        [(2, 0, Hex.Nat.PrimeCert.small 4093), (2, 0, Hex.Nat.PrimeCert.small 8779),\n          (2, 0, Hex.Nat.PrimeCert.small 21649)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4958578085,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4850076043,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-P-256",
+   "bits": 256,
+   "stratum": "special",
+   "cpu": 150,
+   "host": "dev-desktop",
+   "load": [
+    63.04,
+    82.77,
+    108.8
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10861793946,
+     "heartbeats": 13236616,
+     "tactic_ns": 1601989731,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 3275798 heartbeats, 454210138 ns, proposed",
+      "elaboration: 5082275 heartbeats, 406060667 ns",
+      "kernel acceptance: 4840739 heartbeats, 735556157 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[115792089210356248762697446949407573530086143415290314195533631308867097853951,115791817510829501997271901466082688781323233413058012685333244547508319553423,1,80880479773179545359269751067303035258606353612918394562965634829562985265292,[26138426906588146254271659544191367650338799899063735552094448280157485291594,76550194581736737672858476969840493504414482131896527055331733601205674355325]],[271699526746765425545483324884748762910002232301510200386761358778300529,271697650265145261686806426414357548279609124973542832288203208540807841,1,180208869781017884290371593035802750909695358159164928827953962454995245,[86026447584140785420057348161175618087696477807153185273596314310847255,105931433182066985356788913283606887364945963850858127916257349761604373]],[1876481620163858676898470391214630393107327967368098558150237492689,1876481620074839721166141289175122834130665619474662489635602992483,1,1298314809361739082074765628805401410064704700029212615802677059696,[292171734769028965294480769910514545209870897654045538435988496859,543331098481093828534677172225905638606693661549990464807085732043]],[89018955732329102039507558976662347893436068514634500207,89018955648246957055204952964608740124185277430601810375,1,0,[28080236033569152321549916550149527449992324583031858752,65810059058106780656282429597061992527180593518414741020]]]\" using\n      Hex.Nat.PrimeCert.pock 84082144984302606012053607769250791084032689833\n        [(5, 2, Hex.Nat.PrimeCert.small 2), (5, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 509),\n          (2, 0, Hex.Nat.PrimeCert.small 11069), (2, 0, Hex.Nat.PrimeCert.small 85087),\n          (2, 0, Hex.Nat.PrimeCert.pock 127649 [(2, 0, Hex.Nat.PrimeCert.small 3989)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 622399 [(2, 0, Hex.Nat.PrimeCert.small 29), (2, 0, Hex.Nat.PrimeCert.small 73)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 91984966835285338418959\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 15330827805880889736493\n                    [(2, 0,\n                        Hex.Nat.PrimeCert.pock 1915395777846188123\n                          [(2, 0,\n                              Hex.Nat.PrimeCert.pock3Sieve 23358485095685221 64603 1503379 64509 13\n                                [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3),\n                                  (2, 0, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 13),\n                                  (2, 0, Hex.Nat.PrimeCert.small 113)])])])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10319522335,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 5307770506,
+     "heartbeats": 339115,
+     "tactic_ns": 39251741,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 115792089210356248762697446949407573530086143415290314195533631308867097853951\n        128721914928032094605845043 4905315401961533613775432 128721914928032094605845042\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 257), (2, 0, Hex.Nat.PrimeCert.small 641),\n          (2, 0, Hex.Nat.PrimeCert.small 1531), (2, 0, Hex.Nat.PrimeCert.small 65537),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 490463 [(2, 0, Hex.Nat.PrimeCert.small 53), (2, 0, Hex.Nat.PrimeCert.small 661)]),\n          (2, 0, Hex.Nat.PrimeCert.pock 6700417 [(3, 0, Hex.Nat.PrimeCert.small 17449)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 4958998936,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5061488266,
+    "phases": []
+   }
+  },
+  {
+   "id": "special-secp256k1",
+   "bits": 256,
+   "stratum": "special",
+   "cpu": 149,
+   "host": "dev-desktop",
+   "load": [
+    61.68,
+    82.16,
+    108.46
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 35152930236,
+     "heartbeats": 330820779,
+     "tactic_ns": 26019702182,
+     "phases": [],
+     "error": "(deterministic) timeout at `transform`, maximum number of heartbeats (200000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.",
+     "route": null
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 11267329242,
+     "heartbeats": 18299535,
+     "tactic_ns": 2140738014,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 3685346 heartbeats, 467126599 ns, proposed",
+      "elaboration: 7115092 heartbeats, 569684494 ns",
+      "kernel acceptance: 7478383 heartbeats, 1101226072 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[115792089237316195423570985008687907853269984665640564039457584007908834671663,115792089236303018746270853161787037613663949026902463042209491938652137234633,1,0,[87892710957645299227644325753138969258407275410709617250464938401148070140499,59570701077834925559714424362135136108919253315011615174481682296286982081119]],[1013176677300131846900870239606035638738100997248092069256697437031,949853134968873606469565849630658515665976345512248400306045048759,1,589321899489083219509081586796534937504963147457534451025771531382,[786536501465746538307147257202534852190680537376560044583254150225,648810836949854709921237099390417567610175733271489255347968620940]],[63323542331258240431304389975377123072124651735843668950652388273,42215694887505493620869593316918240652198722936833803879099026605,1,0,[48279311538983362284911473732921712079776288221299532028826892849,33459959794519340749838651142507777571403820975658089134378564605]],[21107847443752746810434796658458882419925928799009865071553361669,21105759005299817875359063523338821158654581433654140922205159359,1,0,[4030132155489687596844636577954930085463882988391978371453387519,4081603873583573545252900433521918600945684762948855764907967265]],[2088438452928935075733135120061261271347365355724149348202311,2088438452879807575440606694363446022544053697258497586283895,1,0,[307535009315288792972588314638474490282872025466432101596239,1596749862872812752336926286975025697975920800761208719063414]],[49127500292528425697815248803311658465651761918417,49127500292528422735552284264941647825347588530635,1,0,[28611448000280658309761002116272166484680884510536,33055307670128958309097429484063736874208253141314]],[2962262964538370010640304173387783,2962262930987868778840612823531155,1,0,[290786338302656939257930274300292,782242258156030911869825776345775]],[33550501231799691349856629,33550501231767318019627717,1,0,[23182558873993004247249461,1877036148107639840721222]]]\" using\n      Hex.Nat.PrimeCert.pock3 32373330228913 2402775 6 2402774\n        [(5, 3, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 96589)])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10817720564,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5005901218,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-50-2",
+   "bits": 166,
+   "stratum": "pminus1-hard",
+   "cpu": 147,
+   "host": "dev-desktop",
+   "load": [
+    72.7,
+    90.4,
+    113.88
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 162189732134,
+     "heartbeats": 2124101898,
+     "tactic_ns": 152512072122,
+     "phases": [],
+     "error": "primality?: certificate construction for 49865747970438721612817516949947387547291715398383 exhausted after 642 attempts (seed 49865747970438721612817516949947387547291715398383; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 49865747970438721612817516949947387547291715398383",
+     "route": null
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9044760154,
+     "heartbeats": 1906957,
+     "tactic_ns": 175202584,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 237497 heartbeats, 36690313 ns, proposed",
+      "elaboration: 919191 heartbeats, 58755026 ns",
+      "kernel acceptance: 730997 heartbeats, 77745479 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[49865747970438721612817516949947387547291715398383,49865747970438670174030014283379611746092155266827,1,31660792362183315309725407587268182569709025649765,[43527579245431236778796444225702599020236466058111,46594050576042620333952661844569712512157312407496]]]\" using\n      Hex.Nat.PrimeCert.pock 51438787502666567775801199560131557\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 11192077350449644859834899817261 19598126719 48967475974 19598126709 3\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 293),\n                (2, 0,\n                  Hex.Nat.PrimeCert.pock 1824269\n                    [(2, 0, Hex.Nat.PrimeCert.small 79), (2, 0, Hex.Nat.PrimeCert.small 251)])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 8852920277,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4985222575,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-60-0",
+   "bits": 200,
+   "stratum": "pminus1-hard",
+   "cpu": 153,
+   "host": "dev-desktop",
+   "load": [
+    75.87,
+    90.49,
+    113.66
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 169043416267,
+     "heartbeats": 2124108536,
+     "tactic_ns": 160024409627,
+     "phases": [],
+     "error": "primality?: certificate construction for 833478883818570235953078736923630226882111204854992381858867 exhausted after 642 attempts (seed 833478883818570235953078736923630226882111204854992381858867; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 833478883818570235953078736923630226882111204854992381858867",
+     "route": null
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9499026967,
+     "heartbeats": 7611405,
+     "tactic_ns": 794941708,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1452370 heartbeats, 174430467 ns, proposed",
+      "elaboration: 3096303 heartbeats, 212228463 ns",
+      "kernel acceptance: 3039727 heartbeats, 405674781 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[833478883818570235953078736923630226882111204854992381858867,833478883818570235850488295913757033128609017713120524578887,1,742888924570152791212486901775557048879556173126737195079389,[713702522678311360346845405820332542877142441900797755108011,266279391289087959190850498843870855826121914403641358657708]],[102590441009873193753502187141871857279981,101631651841556621849267906109209930691005,1,12991891821772160620356851475078816944059,[53462387768953828816084880942585252885819,100569536814219267600935517024894215965127]],[958789168316571904234281032661926588977,956605138320406592379641298266200708981,1,0,[125840871397960731352918824584115123809,543248020382555859178707228793187801551]],[2184029996165311854639734395725879997,2016027688767980173373406556643301175,1,0,[1972413722817896680806939096105481743,2062735073931557496070535703790565971]]]\" using\n      Hex.Nat.PrimeCert.pock 168002307397331681266327839082578823\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 13751),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 2036243514378732228763094066887 3574784575 125962766503 3574784434 28\n              [(3, 0, Hex.Nat.PrimeCert.small 2), (3, 2, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.pock 7521197 [(2, 0, Hex.Nat.PrimeCert.small 2753)])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9166946248,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4704281791,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-60-1",
+   "bits": 197,
+   "stratum": "pminus1-hard",
+   "cpu": 157,
+   "host": "dev-desktop",
+   "load": [
+    75.87,
+    90.49,
+    113.66
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9490943501,
+     "heartbeats": 5796286,
+     "tactic_ns": 656868162,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1137493 heartbeats, 137364574 ns, proposed",
+      "elaboration: 2427259 heartbeats, 173738674 ns",
+      "kernel acceptance: 2204991 heartbeats, 343182226 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[142894980803804368572136726873635186784132037375612430942767,142844236847553017588979007865512598935733613520234369371355,1,48760359885579402005460279236232986633271423023967024657958,[128159943070115728900433999108792159915556879368946185303096,104606389022794802887048068080064030768641756593943007502595]],[50743956251350983157719008122587848398423855378061571413,50736889832154304285255880562622155708740809692863060923,1,45502393572547355780372155186969130658790794980606860301,[47040390947239062911234854789120383584870268445977500992,497557511246305634340960883809713499198354800024324741]]]\" using\n      Hex.Nat.PrimeCert.pock3 7066419196678872463127559965692689683045685198510491 4157590189503236027899359 5\n        4157590189503236027899358\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 29),\n          (2, 0, Hex.Nat.PrimeCert.small 241), (2, 0, Hex.Nat.PrimeCert.small 3271),\n          (2, 0, Hex.Nat.PrimeCert.small 13709),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 298841 [(2, 0, Hex.Nat.PrimeCert.small 31), (2, 0, Hex.Nat.PrimeCert.small 241)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 28161901 103 1046 47 7\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 29)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9080550185,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "error",
+     "wall_ns": 171985926996,
+     "heartbeats": 2123966984,
+     "tactic_ns": 162922283884,
+     "phases": [],
+     "error": "primality?: certificate construction for 142894980803804368572136726873635186784132037375612430942767 exhausted after 642 attempts (seed 142894980803804368572136726873635186784132037375612430942767; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 142894980803804368572136726873635186784132037375612430942767",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4946419116,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-60-3",
+   "bits": 199,
+   "stratum": "pminus1-hard",
+   "cpu": 152,
+   "host": "dev-desktop",
+   "load": [
+    74.59,
+    89.02,
+    112.56
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 9489943421,
+     "heartbeats": 6245901,
+     "tactic_ns": 656104602,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 703227 heartbeats, 82771115 ns, proposed",
+      "elaboration: 2773547 heartbeats, 191222950 ns",
+      "kernel acceptance: 2749465 heartbeats, 379780821 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[460845445465975995178857206006300282903042572402811875582007,460844095849485044519358169922830267789013004565709523807481,1,226765219197543743659437672796750932857052694356939176873684,[205755486954235627290110147051422657306443351836674028083819,267003375200570132102602795260946642972016508919371484338622]],[1349616490950659499036083470015114029567837102351774527,1349616490949669224210355306074741875270423475091610439,1,412496100878075906059464850538621102212121801348553604,[1108700378635307536491740165879579974830408040800594072,166591193099477558073355243914658535192738761311305753]],[990274825728163940372154297413627260164089,891247343155347546335043406183030219441441,1,713804149192934049969508083152940557387887,[535844145281215990820328781258703973549083,304017283469827064876063173059800515092117]]]\" using\n      Hex.Nat.PrimeCert.pock3 99027482572816394037110891230597040722649 21687636567091539 171278840 21687636567091538\n        [(3, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 35381),\n          (2, 0, Hex.Nat.PrimeCert.pock 124673 [(2, 0, Hex.Nat.PrimeCert.small 487)]),\n          (2, 0, Hex.Nat.PrimeCert.pock 481813 [(2, 0, Hex.Nat.PrimeCert.small 40151)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 8802455549,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "error",
+     "wall_ns": 168102251981,
+     "heartbeats": 2123967739,
+     "tactic_ns": 159363046956,
+     "phases": [],
+     "error": "primality?: certificate construction for 460845445465975995178857206006300282903042572402811875582007 exhausted after 642 attempts (seed 460845445465975995178857206006300282903042572402811875582007; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 460845445465975995178857206006300282903042572402811875582007",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4733811098,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-70-1",
+   "bits": 231,
+   "stratum": "pminus1-hard",
+   "cpu": 143,
+   "host": "dev-desktop",
+   "load": [
+    71.91,
+    87.96,
+    111.96
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 11114500268,
+     "heartbeats": 10862363,
+     "tactic_ns": 1438554303,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1731333 heartbeats, 204690958 ns, proposed",
+      "elaboration: 4764122 heartbeats, 492684681 ns",
+      "kernel acceptance: 4327313 heartbeats, 737634025 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[2762219753432015260453197289057842620664213528658830020039756812754207,2762219283093305797842190697314050051485451183264564580843186019555369,1,1937138289269516591395694190634828429644792422284489258239238532875679,[731735213394654683151472775691690565265196260532010189743209317549078,1616144633897470853681919969286170220596826824072093097606132443630126]],[470338709462611006591743792569178762345394265439196570793198839,470338579614708151605529067338245599331426571057255011481585507,1,0,[355284194421219351841201179461278868496042699511280408891370358,186375971219042610457940082330452308095611664519975943486230931]],[129847902854986214725230933163013967694381941559311613333,128871602833520152960379572763373522809862323967468668095,1,0,[65503664317600080466486929470108024754969106677919209004,104325717268383650610089281770932112032130428936685166568]],[976300021466061764851360399640444884519617591842945239,976300021361663930961637441812755930828700623229912253,1,0,[425466887871825517927006037524578892683598098796646971,581780152949036302644262528602058767957468618775506624]]]\" using\n      Hex.Nat.PrimeCert.pock 104397833889722957827688953690916968613032987\n        [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 457),\n          (2, 0, Hex.Nat.PrimeCert.small 2269), (2, 0, Hex.Nat.PrimeCert.small 6899),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 96106193 [(2, 0, Hex.Nat.PrimeCert.small 149), (2, 0, Hex.Nat.PrimeCert.small 443)]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 8435887270975776437548267\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 11942319455617433581\n                    [(2, 1, Hex.Nat.PrimeCert.small 2), (3, 1, Hex.Nat.PrimeCert.small 3),\n                      (2, 0, Hex.Nat.PrimeCert.small 5), (2, 0, Hex.Nat.PrimeCert.small 19),\n                      (2, 0, Hex.Nat.PrimeCert.small 71),\n                      (2, 0,\n                        Hex.Nat.PrimeCert.pock 5797607\n                          [(2, 0,\n                              Hex.Nat.PrimeCert.pock 2898803\n                                [(2, 0, Hex.Nat.PrimeCert.small 43), (2, 0, Hex.Nat.PrimeCert.small 911)])]),\n                      (2, 0,\n                        Hex.Nat.PrimeCert.pock 8483117\n                          [(2, 0, Hex.Nat.PrimeCert.pock 2120779 [(2, 0, Hex.Nat.PrimeCert.small 10711)])])])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10160259764,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "error",
+     "wall_ns": 169059367826,
+     "heartbeats": 2123972229,
+     "tactic_ns": 159368535829,
+     "phases": [],
+     "error": "primality?: certificate construction for 2762219753432015260453197289057842620664213528658830020039756812754207 exhausted after 642 attempts (seed 2762219753432015260453197289057842620664213528658830020039756812754207; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 2762219753432015260453197289057842620664213528658830020039756812754207",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5282255107,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-70-3",
+   "bits": 232,
+   "stratum": "pminus1-hard",
+   "cpu": 148,
+   "host": "dev-desktop",
+   "load": [
+    66.93,
+    85.5,
+    110.5
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 10218138045,
+     "heartbeats": 8209417,
+     "tactic_ns": 1049880538,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 1398074 heartbeats, 154763271 ns, proposed",
+      "elaboration: 3371084 heartbeats, 283835093 ns",
+      "kernel acceptance: 3419979 heartbeats, 608727327 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[5739346870101278529320286379485515017387877211502273732888750340823503,5739346870101278206843744983201612236306477129043321298215456914796671,1,2349440239222745596797778050081789773199715817574030183053874408524238,[3178866964084909784338613711456002252317145204917220778856006019909615,65249350880395362712427191534399919128738496300811892035600084245998]],[322476541396283902781081400082458952434673293426026833,322476541392472310343861012532664925528654978340519885,1,0,[260408522033787246878286962452617582094528115369933157,123426528279024155607929115892042491766896652706468549]],[3811592437220387549794026906018315085506949,3811050478961149616117105188423512648149599,1,0,[855451273692009903536754081777625518916097,1342454263906162100544920653723806405536413]],[541958259237933676921717594802437357351,541720035827279640140632639644432561559,1,0,[317172902100169435857085999028815217510,276100300797193820713295369466343200026]]]\" using\n      Hex.Nat.PrimeCert.pock 238223410654036781084955158004795793\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 199506403213009715135127263 81543719 4889816713 81543479 27\n              [(5, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 569),\n                (2, 0, Hex.Nat.PrimeCert.pock 125509 [(2, 0, Hex.Nat.PrimeCert.small 10459)])])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9573187903,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "error",
+     "wall_ns": 166428969446,
+     "heartbeats": 2124113798,
+     "tactic_ns": 157216963109,
+     "phases": [],
+     "error": "primality?: certificate construction for 5739346870101278529320286379485515017387877211502273732888750340823503 exhausted after 642 attempts (seed 5739346870101278529320286379485515017387877211502273732888750340823503; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 5739346870101278529320286379485515017387877211502273732888750340823503",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5006737349,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-70-2",
+   "bits": 231,
+   "stratum": "pminus1-hard",
+   "cpu": 141,
+   "host": "dev-desktop",
+   "load": [
+    66.93,
+    85.5,
+    110.5
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 170137372475,
+     "heartbeats": 2124112948,
+     "tactic_ns": 160444182067,
+     "phases": [],
+     "error": "primality?: certificate construction for 2667474474171081539641972869893593350641772813301212177656867308880363 exhausted after 642 attempts (seed 2667474474171081539641972869893593350641772813301212177656867308880363; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 2667474474171081539641972869893593350641772813301212177656867308880363",
+     "route": null
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 9494043925,
+     "heartbeats": 2437656,
+     "tactic_ns": 237852214,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 405103 heartbeats, 52462212 ns, proposed",
+      "elaboration: 1101252 heartbeats, 81013799 ns",
+      "kernel acceptance: 907835 heartbeats, 101834716 ns"
+     ],
+     "suggestion": "ecpp using\n    (ecpp_cert%\n      \"[[2667474474171081539641972869893593350641772813301212177656867308880363,2667474474171081539641972560808693031904324045595641961368177992185987,1,2377444430157187253668521786268011707960565306119618477013711959081096,[1999196994392354885006482254501166953067732566170255451502026802758180,1921940433020957634575515574735258035280549230809494888238041498293641]]]\" using\n      Hex.Nat.PrimeCert.pock3 309084900318737448767705570216288689316694377 5147988580007660053 15646177\n        5147988580007660052\n        [(3, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 70289),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 798527\n              [(2, 0, Hex.Nat.PrimeCert.pock 399263 [(2, 0, Hex.Nat.PrimeCert.small 11743)])]),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 6999271\n              [(2, 0, Hex.Nat.PrimeCert.small 181), (2, 0, Hex.Nat.PrimeCert.small 1289)])])",
+     "route": "ecpp",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 9326408074,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5440463372,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-50-0",
+   "bits": 166,
+   "stratum": "pminus1-hard",
+   "cpu": 146,
+   "host": "dev-desktop",
+   "load": [
+    72.7,
+    90.4,
+    113.88
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 162945432963,
+     "heartbeats": 2124101615,
+     "tactic_ns": 153417231460,
+     "phases": [],
+     "error": "primality?: certificate construction for 54428079209172644613483426114449282145093956028083 exhausted after 642 attempts (seed 54428079209172644613483426114449282145093956028083; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 54428079209172644613483426114449282145093956028083",
+     "route": null
+    },
+    "A": {
+     "status": "error",
+     "wall_ns": 160206218577,
+     "heartbeats": 2124213027,
+     "tactic_ns": 151493136410,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 111203 heartbeats, 21456802 ns, exhausted"
+     ],
+     "error": "primality?: certificate construction for 54428079209172644613483426114449282145093956028083 exhausted after 642 attempts (seed 54428079209172644613483426114449282145093956028083; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 54428079209172644613483426114449282145093956028083; Hex.ECPP.Auto.suggest exhausted: ECPP seed 0 stopped at Hex.ECPP.Resource.portfolio with unresolved subject 54428079209172644613483426114449282145093956028083; allocation 1024 candidates, 8192 roots, 4096 nonresidues, 4096 points, 4096 factor work, 1000000 scalar work, 16777216 polynomial work; spent 13 candidates, 9 roots, 1 nonresidues, 0 points, 80 factor work, 0 scalar work, 0 polynomial work",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5111361429,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-60-2",
+   "bits": 198,
+   "stratum": "pminus1-hard",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    75.26,
+    89.39,
+    112.8
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 168240605726,
+     "heartbeats": 2123966414,
+     "tactic_ns": 159457158103,
+     "phases": [],
+     "error": "primality?: certificate construction for 340418788498073660684623677630100217921831995122277722023219 exhausted after 642 attempts (seed 340418788498073660684623677630100217921831995122277722023219; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 340418788498073660684623677630100217921831995122277722023219",
+     "route": null
+    },
+    "A": {
+     "status": "error",
+     "wall_ns": 167917396193,
+     "heartbeats": 2124180702,
+     "tactic_ns": 159276420086,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 214079 heartbeats, 36322582 ns, exhausted"
+     ],
+     "error": "primality?: certificate construction for 340418788498073660684623677630100217921831995122277722023219 exhausted after 642 attempts (seed 340418788498073660684623677630100217921831995122277722023219; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 340418788498073660684623677630100217921831995122277722023219; Hex.ECPP.Auto.suggest exhausted: ECPP seed 0 stopped at Hex.ECPP.Resource.portfolio with unresolved subject 340418788498073660684623677630100217921831995122277722023219; allocation 1024 candidates, 8192 roots, 4096 nonresidues, 4096 points, 4096 factor work, 1000000 scalar work, 16777216 polynomial work; spent 17 candidates, 9 roots, 1 nonresidues, 0 points, 96 factor work, 0 scalar work, 0 polynomial work",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4839667655,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-70-3",
+   "bits": 233,
+   "stratum": "random",
+   "cpu": 155,
+   "host": "dev-desktop",
+   "load": [
+    72.95,
+    88.44,
+    112.24
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "error",
+     "wall_ns": 166590022558,
+     "heartbeats": 2124281229,
+     "tactic_ns": 157623015203,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 307680 heartbeats, 47426804 ns, exhausted"
+     ],
+     "error": "primality?: certificate construction for 7410250026346086944049929236410799067941694843264405586511089409775939 exhausted after 642 attempts (seed 7410250026346086944049929236410799067941694843264405586511089409775939; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 7410250026346086944049929236410799067941694843264405586511089409775939; Hex.ECPP.Auto.suggest exhausted: ECPP seed 0 stopped at Hex.ECPP.Resource.portfolio with unresolved subject 477797390072819858217597918009175021091945360480972407557239687; allocation 1024 candidates, 8192 roots, 4096 nonresidues, 4096 points, 4096 factor work, 1000000 scalar work, 16777216 polynomial work; spent 26 candidates, 21 roots, 5 nonresidues, 3 points, 160 factor work, 884 scalar work, 0 polynomial work",
+     "route": null
+    },
+    "P": {
+     "status": "error",
+     "wall_ns": 166298986579,
+     "heartbeats": 2123973340,
+     "tactic_ns": 157661267037,
+     "phases": [],
+     "error": "primality?: certificate construction for 7410250026346086944049929236410799067941694843264405586511089409775939 exhausted after 642 attempts (seed 7410250026346086944049929236410799067941694843264405586511089409775939; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 7410250026346086944049929236410799067941694843264405586511089409775939",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 4718856758,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-70-0",
+   "bits": 232,
+   "stratum": "pminus1-hard",
+   "cpu": 142,
+   "host": "dev-desktop",
+   "load": [
+    71.91,
+    87.96,
+    111.96
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 174084465446,
+     "heartbeats": 2123972699,
+     "tactic_ns": 164664212548,
+     "phases": [],
+     "error": "primality?: certificate construction for 4757167907608507834677804238394596126905357418908714256979127577802327 exhausted after 642 attempts (seed 4757167907608507834677804238394596126905357418908714256979127577802327; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 4757167907608507834677804238394596126905357418908714256979127577802327",
+     "route": null
+    },
+    "A": {
+     "status": "error",
+     "wall_ns": 167444473795,
+     "heartbeats": 2124194651,
+     "tactic_ns": 157881780958,
+     "phases": [
+      "Hex.ECPP.Auto.suggest (early true): 221743 heartbeats, 37284519 ns, exhausted"
+     ],
+     "error": "primality?: certificate construction for 4757167907608507834677804238394596126905357418908714256979127577802327 exhausted after 642 attempts (seed 4757167907608507834677804238394596126905357418908714256979127577802327; maximum 521 bits, recursive depth 32, total attempts 1024, factor fuel 1024, registered factor provider Hex.Nat.interleavedConstructionFactor (its per-attempt bounds apply), witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 32 factors and 4096 subsets, sieve bound at most 64; construction provider [Hex.Nat.interleavedConstructionFactor allocated 1024 attempts]); unresolved obligation 4757167907608507834677804238394596126905357418908714256979127577802327; Hex.ECPP.Auto.suggest exhausted: ECPP seed 0 stopped at Hex.ECPP.Resource.portfolio with unresolved subject 4757167907608507834677804238394596126905357418908714256979127577802327; allocation 1024 candidates, 8192 roots, 4096 nonresidues, 4096 points, 4096 factor work, 1000000 scalar work, 16777216 polynomial work; spent 17 candidates, 9 roots, 1 nonresidues, 0 points, 96 factor work, 0 scalar work, 0 polynomial work",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 5154673883,
+    "phases": []
+   }
+  }
+ ]
+}

@@ -585,18 +585,37 @@ Source registration does not by itself imply release or phase progress.
 
 ## Reduced automatic-search allocation
 
-`Hex.ECPP.autoBudget (bits : Nat)` is a Mathlib-free allocation definition
-for the optional downstream automatic primality suggestion route. It selects
+`Hex.ECPP.autoBudget (bits : Nat)` in `HexECPP/Search.lean` is a Mathlib-free
+allocation definition for the optional downstream automatic primality
+suggestion route, and `Hex.ECPP.autoSeed` is its fixed seed 0. It selects
 the native policy through 256 bits with the existing public 20-row depth
 clamp, or `public512Budget` above that threshold, then lowers its finite candidate/root/nonresidue/point/factor/scalar
 allocations as specified by
 [hex-ecpp-theory](../../HexECPPTheory/SPEC/hex-ecpp-theory.md#automatic-native-fallback).
 Only the larger policy lowers polynomial and root-work caps to 1048576. The
-compiled feasibility driver and optional Auto module use this single definition.
+compiled driver (`hexecpp_native SUBJECT 0 auto`) and the optional Auto module
+use this single definition.
 The subject ceiling remains at most 512 bits; the caller checks it before work.
 This definition imports no Mathlib, registers no tactic and makes no coverage
 claim. The default `produce`, explicit native256/native512 policies, search
 algorithm and checker remain unchanged.
+
+`scripts/ci/check_ecpp_auto.py` runs the compiled driver over a fixed subset
+of the frozen portfolio corpus `reports/ecpp/auto/portfolio-corpus-v1.tsv` in
+the existing CI job and compares each verdict, stopping resource, unresolved
+subject, row count and frozen-row digest with `reports/ecpp/auto/search-v1.jsonl`;
+`--all` checks the whole corpus. The bench executable's fixed registrations
+`runAuto266` and `runAutoDecline` pin one success and one portfolio decline.
+
+`lean_lib HexECPP` sets `precompileModules := true` so that this search runs as
+native code when the optional Auto module elaborates a goal. Interpreted inside
+Lean's elaborator, the same search took 6.4–7.2 s for a 482-bit success and
+7.9–8.8 s for a 480-bit candidate exhaustion in four adjacent pairs, above the
+automatic route's 5-second operational cap; loaded natively, it took 2.7–2.8 s
+and 3.8–4.3 s. The measurement is recorded in
+[the automatic-fallback report](../../reports/ecpp/auto/README.md#native-search).
+HexIntFactor, which imports HexECPP, was already precompiled, so its users
+already built these native libraries.
 
 ## Mixed integer-factorization integration
 

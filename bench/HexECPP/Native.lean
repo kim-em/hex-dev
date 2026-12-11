@@ -70,12 +70,16 @@ def main (args : List String) : IO UInt32 := do
         pure (n, seed, { maxBits := 512, maxDepth := 20 })
     | [n, seed, "native512"] => pure (n, seed, native512Budget)
     | [n, seed, "native512-public"] => pure (n, seed, public512Budget)
+    -- The automatic `primality?` fallback allocation (`HexECPPTheory.Auto`).
+    | [n, seed, "auto"] =>
+        let some m := n.toNat? | throw <| IO.userError "invalid subject"
+        pure (n, seed, autoBudget (m.log2 + 1))
     | [n, seed, depth, candidates] =>
         let some depth := depth.toNat? | throw <| IO.userError "invalid depth"
         let some candidates := candidates.toNat? | throw <| IO.userError "invalid candidates"
         pure (n, seed, { maxDepth := depth, maxCandidates := candidates })
     | _ => throw <| IO.userError (
-        "usage: hexecpp_native SUBJECT SEED [DEPTH CANDIDATES | diagnose512 | diagnose512-public | native512 | native512-public]")
+        "usage: hexecpp_native SUBJECT SEED [DEPTH CANDIDATES | diagnose512 | diagnose512-public | native512 | native512-public | auto]")
   let some n := n.toNat? | throw <| IO.userError "invalid subject"
   let some seed := seed.toNat? | throw <| IO.userError "invalid seed"
   let start ← IO.monoNanosNow

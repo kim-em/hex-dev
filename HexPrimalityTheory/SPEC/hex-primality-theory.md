@@ -403,7 +403,8 @@ bench/HexPrimalityTheory/ProofProbe/
 ## Optional ECPP suggestion fallback
 
 The shared core `primality?` goal handler may call the optional versioned
-proof-producing fallback after construction exhausts. For `Nat.Prime` it
+proof-producing fallback, before construction for large subjects or after it
+exhausts, as the core SPEC specifies. For `Nat.Prime` it
 requests that exact predicate; it must not retry a failed companion route
 as a separate core route or duplicate the portfolio. The same kernel-checked
 proof and complete frozen suggestion are required as for the core goal.
