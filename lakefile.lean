@@ -342,6 +342,10 @@ lean_lib HexRealFormulaTheory where
 @[default_target]
 lean_lib HexCoveringsTheory where
 
+-- Non-module examples, so kernel replay sees the bodies the module system hides.
+lean_lib HexCoveringsTheoryTests where
+  globs := #[.one `HexCoveringsTheory.TacticTests]
+
 lean_lib HexMvGcd where
 
 @[default_target]
