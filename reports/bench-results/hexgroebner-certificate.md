@@ -44,3 +44,48 @@ Inputs not measured:
 - Timed out at 300 s: KLYZ12, KLYZ22, cyclic9, cyclic10, eco14, eco15, kat14 and kat15.
 - KLYZ13, dense-quadratic10 and eco11: traced F4 stops with `certificateExhausted .allocatedTerms`, because they hit the default forward-derivation cap `termLimit := 1000000` in `Producer.resumeWith`.
 - dense-quadratic8: `certifyWith` is exhausted under the driver's limits.
+
+## Replay redesign: adjacent arms against #11082
+
+Raw samples are in `hexgroebner-certificate-replay.jsonl` (field `label`:
+`base` is the #11082 driver, `new` this branch). Each input ran the arms in
+`AB` then `BA` order on one leased CPU (82 for the first three inputs, 163 for
+the rest), with a 300 s cap on the whole driver run; every completed or timed
+out sample is retained. Host load was 26–136 on 192 cores.
+
+Where the replay cost went (cyclic7, before): of 11.3 s, 3.9 s was preflight
+that evaluated the forward derivation and every S-polynomial once only to
+charge for them; 2.3 s was the Boolean check evaluating the same derivation
+again; 5.3 s was S-pair rows, of which 3.1 s formed the 84858 products
+`q·gₖ` (12.2M terms) as canonical lists and 1.4 s summed them by repeated
+list addition. The work units were dominated by a per-entry summation charge
+that grows quadratically with the row length.
+
+| input | arm | traced F4 work / ms | pair-witness work / ms | replay work / ms | `certifyWith` work / ms |
+|---|---|---|---|---|---|
+| katsura4 | base | 146k / 2 | 1.39M / 2 | 18.8M / 3 | 20.5M / 8 |
+| katsura4 | new | 146k / 2 | 1.39M / 2 | 3.33M / 2 | 5.06M / 6 |
+| kat8 | base | 16.1M / 102–106 | 1.96G / 2218–2236 | 32.8G / 1885–1900 | 34.8G / 4321–4350 |
+| kat8 | new | 16.1M / 102–103 | 1.96G / 2248–2272 | 1.03G / 401 | 3.03G / 2809–2816 |
+| cyclic7 | base | 159M / 682–683 | 5.10G / 6106–6109 | 117G / 11162–11341 | 123G / 17809–17875 |
+| cyclic7 | new | 159M / 681–684 | 5.10G / 6083–6128 | 7.25G / 3586–3588 | 12.7G / 10607–10614 |
+
+After the change, cyclic7 replay is 2.4 s for the single forward-derivation
+replay (68614 additions merging 31M terms and 69145 scalings of 9.7M terms) and
+0.7 s for S-pair rows. A native merge for derivation additions was measured at
+1466 ms against 1707 ms for `addMod` on the same cyclic7 additions and was not
+kept. The S-pair witness generation, not replay, now dominates `certifyWith`.
+
+Previously failing inputs (stage times in seconds, from the driver's stage
+reports before it was stopped):
+
+| input | base | new |
+|---|---|---|
+| KLYZ13 | traced F4 `certificateExhausted .allocatedTerms` (2 samples) | timeout: candidate 88.7 / 102.0, traced F4 140.2 / 155.6 |
+| dense-quadratic10 | traced F4 `certificateExhausted .allocatedTerms` (2 samples) | timeout: candidate 3.5 / 3.1, traced F4 9.6 / 9.0, reverse containment 2.6 / 2.4, pair witnesses unfinished |
+| eco11 | traced F4 `certificateExhausted .allocatedTerms` (2 samples) | timeout: candidate 1.2 / 1.2, traced F4 5.0 / 5.1, reverse containment 0.9 / 0.9, pair witnesses unfinished |
+
+With the term cap derived from `packedBytes`, traced F4 now completes on all
+three. Within the cap, KLYZ13 spends the time in candidate production and
+traced F4. dense-quadratic10 and eco11 spend more than 280 s generating S-pair
+witnesses.
