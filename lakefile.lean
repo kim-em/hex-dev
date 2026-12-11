@@ -2033,7 +2033,7 @@ target hexgroebnerDriverMemory pkg : FilePath := do
 lean_lib HexGroebnerDriverSupport where
   srcDir := "bench"
   globs := #[.one `HexGroebner.Driver.Input, .one `HexGroebner.Driver.Run,
-    .one `HexGroebner.Driver.Sampled]
+    .one `HexGroebner.Driver.Sampled, .one `HexGroebner.Driver.Certify]
 
 lean_exe hexgroebner_compute where
   srcDir := "bench"
@@ -2043,6 +2043,13 @@ lean_exe hexgroebner_compute where
 lean_exe hexgroebner_sample where
   srcDir := "bench"
   root := `HexGroebner.Sample
+  moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
+
+/-- Separate candidate, certificate-generation, native-verification timings and
+certificate sizes; optionally emits the literal certificate for kernel checking. -/
+lean_exe hexgroebner_certify where
+  srcDir := "bench"
+  root := `HexGroebner.Certify
   moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
 
 -- Independent full-initialization entry point for conformance and comparisons.
