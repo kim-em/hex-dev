@@ -158,9 +158,10 @@ def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certifica
 
 /-- Witnesses generated directly from a supplied candidate before any F4 run:
 its reverse containment and S-pair justifications, for the canonical
-generators they were computed against. -/
+generators and candidate basis they were computed against. -/
 structure Prepared where
   generators : Array Certificate.Polynomial
+  basis : Array Certificate.Polynomial
   backward : Certificate.Containment
   pairs : List Certificate.Pair
   deriving Inhabited
@@ -187,8 +188,9 @@ def assemble (context : Context) (budget : Budget) (candidate : Candidate)
   if let some prepared := prepared then
     let mut total := 0
     for f in candidate.generators do total := total+(← Arithmetic.size budget f)
+    for f in candidate.polynomials do total := total+(← Arithmetic.size budget f)
     spend budget ((total+1)*(context.variables+1))
-    if prepared.generators == candidate.generators then
+    if prepared.generators == candidate.generators && prepared.basis == candidate.polynomials then
       count budget prepared
       return ⟨candidate.forward,prepared.backward,prepared.pairs⟩
   let backward ← containment context budget candidate.polynomials candidate.generators

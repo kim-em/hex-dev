@@ -97,7 +97,10 @@ private def canonicalInputs (context : Context) (budget : Certificate.Budget)
     for term in raw do
       Certificate.spend budget (context.variables+1)
       if term.exponents.size != context.variables || term.coefficient.toNat ≥ p then return none
-      if term.coefficient != 0 then terms := (term.exponents.toList,term.coefficient.toNat) :: terms
+      if term.coefficient != 0 then
+        for x in term.exponents do Certificate.exponent budget x
+        Certificate.reserve budget context.variables 1
+        terms := (term.exponents.toList,term.coefficient.toNat) :: terms
     result := result.push (← Certificate.Arithmetic.canonicalize context budget terms.reverse)
   return some result
 
@@ -116,7 +119,13 @@ private def precheck (context : Context) (budget : Certificate.Budget)
   let some inputs ← canonicalInputs context budget generators | return none
   let backward ← containment context budget candidate inputs
   let pairs ← pairWitnesses context budget candidate
-  return some ⟨inputs,backward,pairs⟩
+  return some ⟨inputs,candidate,backward,pairs⟩
+
+/-- Derivation nodes of retained candidate-first witnesses. They are charged
+once at assembly, so the traced run's node allowance excludes them. -/
+private def retained : Option Prepared → Nat
+  | some prepared => prepared.backward.nodes.length
+  | none => 0
 
 /-- Resume the retained original identity and cumulative counters. Candidate
 validation and certificate generation are atomic; retries charge repeated work. -/
@@ -139,7 +148,7 @@ def resumeBasisWith (budget : Budget) (state : BasisState) : BasisResult :=
         let cover := expected.filterMap (Certificate.leading context.order ·) |>.map (·.1)
         let initial := begin context generators { work := usage.work,allocatedBytes := usage.allocatedBytes } scheduling cover
         produced budget (some expected) prepared usage
-          (resumeWith (effective budget).1 ((effective budget).2.nodes-usage.nodes) initial
+          (resumeWith (effective budget).1 ((effective budget).2.nodes-usage.nodes-retained prepared) initial
             ((effective budget).2.allocatedTerms-usage.allocatedTerms) (effective budget).2.exponentBits)
       | .error .rejected => .rejected usage
       | .error (.exhausted resource) => .certificateExhausted resource state
@@ -150,7 +159,7 @@ def resumeBasisWith (budget : Budget) (state : BasisState) : BasisResult :=
     | .error (.exhausted resource) => .certificateExhausted resource state
     | .error _ => .internal parent
     | .ok _ => produced budget state.expected state.prepared parent
-        (resumeWith (effective budget).1 ((effective budget).2.nodes-parent.nodes) computation
+        (resumeWith (effective budget).1 ((effective budget).2.nodes-parent.nodes-retained state.prepared) computation
           ((effective budget).2.allocatedTerms-parent.allocatedTerms) (effective budget).2.exponentBits)
   | .certification certification history =>
     match checkHistory (effective budget).1 history with

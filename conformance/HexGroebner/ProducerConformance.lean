@@ -121,6 +121,48 @@ private def earlyRejections : Bool := Id.run do
 
 #guard earlyRejections
 
+/-- Shape, reverse-containment and S-pair failures reject before any F4 round:
+they are rejected even with no round allowance. A Gröbner basis of a larger
+ideal passes those checks and needs the traced run to be told apart. -/
+private def beforeF4 : Bool := Id.run do
+  let .success expected _ _ := basisWith context {} generators | return false
+  let budget : Budget := { computation.rounds := 0 }
+  let early : List (Array Certificate.Polynomial) := [
+    expected.polynomials.set! 0 [([2,0],1),([1,1],1),([0,1],6),([0,0],6)],
+    #[[([1,0],6),([0,2],1)]],
+    expected.generators]
+  let rejected := early.all fun wrong => match certifyWith context budget generators wrong with
+    | .rejected usage => usage.nodes == 0
+    | _ => false
+  let larger := match certifyWith context budget generators #[[([0,0],1)]] with
+    | .computeExhausted .rounds _ => true
+    | _ => false
+  return rejected && larger
+
+#guard beforeF4
+
+/-- The guided traced run stops at the candidate: one pair round certifies the
+correct candidate, while unguided F4 needs two. Exhaustion at any work cap,
+including inside a coverage test, resumes to the same accepted basis. -/
+private def guided : Bool := Id.run do
+  let .success expected _ _ := basisWith context {} generators | return false
+  let one : Budget := { computation.rounds := 1 }
+  let .computeExhausted .rounds _ := basisWith context one generators | return false
+  let .success accepted total _ := certifyWith context one generators expected.polynomials
+    | return false
+  if accepted.polynomials != expected.polynomials then return false
+  for work in List.range (total.work+1) do
+    let budget : Budget := { one with certificate.work := work }
+    match certifyWith context budget generators expected.polynomials with
+    | .success value _ _ => if value.polynomials != expected.polynomials then return false
+    | .computeExhausted _ state | .certificateExhausted _ state =>
+      let .success value _ _ := resumeBasisWith {} state | return false
+      if value.polynomials != expected.polynomials then return false
+    | _ => return false
+  return true
+
+#guard guided
+
 #guard comparisonBudget
 
 #guard match basisWith context { certificate.nodes := 0 } #[] with

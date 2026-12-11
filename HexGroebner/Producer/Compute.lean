@@ -113,21 +113,12 @@ Gröbner basis of the same ideal, so its remaining pairs all reduce to zero. -/
 private def covered (context : Context) (limits : Limits) (cover : Array (List Nat))
     (checkpoint : Checkpoint) : Work Bool := do
   lift (Computation.spend limits ((cover.size+1)*(checkpoint.basis.size+1)*(context.variables+1)))
+  lift (Computation.allocate limits (64+checkpoint.basis.size*(64+context.variables*16)))
   let table := (← lift get).table
   let heads := checkpoint.basis.filterMap fun g =>
     if g.value.polynomial.size == 0 then none else
       some (table.exponentsAt (g.value.polynomial.monomial 0)).toList
   return cover.all fun e => heads.any fun h => Certificate.divides h e
-
-/-- One traced stage. A guided run skips the remaining pair rounds once the
-working basis covers the candidate's leading monomials; the final comparison and
-independent replay still decide acceptance. -/
-private def guidedStep (state : State) (limits : Limits) (nodeLimit : Nat) : Work Checkpoint := do
-  let checkpoint ← step state.context limits nodeLimit state.generators state.checkpoint
-  if checkpoint.phase == .pairs && !state.cover.isEmpty then
-    if ← covered state.context limits state.cover checkpoint then
-      return { checkpoint with phase := .interreduce }
-  return checkpoint
 
 /-- Traced F4 checkpoints retain all work/allocation, including failed attempts.
 Only successful stages commit new basis roots and derivation nodes. The original
@@ -158,7 +149,22 @@ def resumeWith (limits : Limits) (nodeLimit : Nat) (initial : State)
       match result with
       | .ok candidate => return .candidate candidate execution.workspace.statistics
       | .error error => return traceFailure { state with workspace := execution.workspace, derivation.allocatedTerms := execution.derivation.allocatedTerms, derivation.maxExponentBits := execution.derivation.maxExponentBits } error
-    let (result,execution) := (guidedStep state limits nodeLimit).run
+    -- A guided run tests the committed checkpoint before each pair round and
+    -- skips the remaining rounds once its basis covers the candidate's leading
+    -- monomials. An interrupted test leaves the committed checkpoint intact; the
+    -- final comparison and independent replay still decide acceptance.
+    let mut workspace := workspace
+    if !state.cover.isEmpty && state.checkpoint.phase == .pairs &&
+        !state.checkpoint.queue.heap.isEmpty then
+      let (result,execution) := (covered state.context limits state.cover state.checkpoint).run
+        ⟨workspace,state.derivation⟩
+      match result with
+      | .ok true =>
+        workspace := execution.workspace
+        state := { state with checkpoint := { state.checkpoint with phase := .interreduce } }
+      | .ok false => workspace := execution.workspace
+      | .error error => return traceFailure { state with workspace := execution.workspace } error
+    let (result,execution) := (step state.context limits nodeLimit state.generators state.checkpoint).run
       ⟨workspace,state.derivation⟩
     match result with
     | .ok checkpoint => state := { state with workspace := execution.workspace, checkpoint,derivation := execution.derivation }
