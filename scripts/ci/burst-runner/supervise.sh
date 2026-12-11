@@ -1,26 +1,50 @@
 #!/usr/bin/env bash
-# Keep TARGET single-job burst runners available while the HEX_BURST_RUNNER
-# repository variable is 1, and terminate any instance older than MAX_HOURS.
-# Usage: HEX_BURST_ACCOUNT=<id> supervise.sh TARGET [INSTANCE_TYPE] [MAX_HOURS]
-set -euo pipefail
-target=${1:?target}; itype=${2:-c7i.4xlarge}; max_hours=${3:-6}
+# Admission controller for the burst runners (SPEC/CI.md § Runners).
+# Every minute: cancel any queued run whose jobs request hex-burst but which
+# is not a same-repository pull request by kim-em; launch one single-job host
+# per remaining queued hex-burst job, up to CAP hosts in total; terminate
+# hosts older than MAX_HOURS. Hosts are only created for admitted jobs.
+# Usage: HEX_BURST_ACCOUNT=<id> supervise.sh CAP [INSTANCE_TYPE] [MAX_HOURS]
+set -uo pipefail
+cap=${1:?cap}; itype=${2:-c7i.4xlarge}; max_hours=${3:-6}
 here=$(cd "$(dirname "$0")" && pwd)
-tag=hex-burst-runner
+repo=kim-em/hex-dev; tag=hex-burst-runner
+account=$(aws sts get-caller-identity --query Account --output text) || exit 1
+[[ "$account" == "${HEX_BURST_ACCOUNT:?set HEX_BURST_ACCOUNT}" ]] || { echo "wrong AWS account $account" >&2; exit 1; }
+log() { echo "$(date -u +%FT%TZ) $*"; }
 while true; do
-  enabled=$(gh api repos/kim-em/hex-dev/actions/variables/HEX_BURST_RUNNER -q .value 2>/dev/null || echo 0)
   now=$(date +%s)
-  aws ec2 describe-instances --filters Name=tag:Name,Values=$tag Name=instance-state-name,Values=pending,running \
-    --query 'Reservations[].Instances[].[InstanceId,LaunchTime]' --output text |
+  hosts=$(aws ec2 describe-instances --filters Name=tag:Name,Values=$tag Name=instance-state-name,Values=pending,running \
+    --query 'Reservations[].Instances[].[InstanceId,LaunchTime]' --output text) || { log "describe failed"; sleep 60; continue; }
+  live=0
   while read -r id launched; do
-    [[ -z "$id" ]] && continue
+    [[ -z "${id:-}" ]] && continue
+    live=$((live + 1))
     if (( now - $(date -d "$launched" +%s) > max_hours * 3600 )); then
-      echo "expiring $id"; aws ec2 terminate-instances --instance-ids "$id" >/dev/null
+      log "expiring $id"; aws ec2 terminate-instances --instance-ids "$id" >/dev/null || true
+    fi
+  done <<< "$hosts"
+  # Idle registered runners will take the next queued job without a new host.
+  idle=$(gh api "repos/$repo/actions/runners" --paginate \
+    -q '[.runners[] | select((.name|startswith("hex-burst-")) and .status=="online" and (.busy|not))] | length' 2>/dev/null || echo 0)
+  wanted=0
+  for run in $(gh api "repos/$repo/actions/runs?status=queued&per_page=100" -q '.workflow_runs[].id' 2>/dev/null); do
+    n=$(gh api "repos/$repo/actions/runs/$run/jobs" \
+      -q '[.jobs[] | select(.status=="queued" and (.labels|index("hex-burst")))] | length' 2>/dev/null || echo 0)
+    (( n == 0 )) && continue
+    ok=$(gh api "repos/$repo/actions/runs/$run" -q \
+      '(.event=="pull_request" and .head_repository.full_name=="'"$repo"'" and .actor.login=="kim-em" and .triggering_actor.login=="kim-em")' 2>/dev/null || echo false)
+    if [[ "$ok" == true ]]; then
+      wanted=$((wanted + n))
+    else
+      log "cancelling ineligible run $run"; gh api -X POST "repos/$repo/actions/runs/$run/cancel" >/dev/null || true
     fi
   done
-  live=$(aws ec2 describe-instances --filters Name=tag:Name,Values=$tag Name=instance-state-name,Values=pending,running \
-    --query 'length(Reservations[].Instances[])' --output text)
-  if [[ "$enabled" == 1 ]] && (( live < target )); then
-    "$here/launch.sh" $(( target - live )) "$itype"
+  launch=$(( wanted - idle ))
+  (( launch > cap - live )) && launch=$(( cap - live ))
+  if (( launch > 0 )); then
+    log "launching $launch (queued $wanted, idle $idle, live $live)"
+    "$here/launch.sh" "$launch" "$itype" || log "launch failed"
   fi
   sleep 60
 done
