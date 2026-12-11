@@ -40,3 +40,24 @@ every row under a quarter of a second.
 
 Each downstream user compiles and links HexVirtualSubst's native code once, on
 their first build.
+
+## Route comparison
+
+`python3 scripts/bench/virtual_subst_routes.py --samples 4` was run on 2026-12-11 with
+the precompiled core and the default `maxReplay`. It uses the shared fresh-module harness,
+pinned to one leased CPU with no SMT sibling, and runs each pair adjacently in
+alternating order. The host was shared, with about 20 concurrent Lean processes. Each module
+proves three copies of its goal. The table gives medians of four pairs.
+Reflection takes the nested route where it succeeds.
+
+| goal | reflect module | candidate module | candidate − reflect, per goal |
+|---|---|---|---|
+| `∀ x y, x² + y² ≥ 2xy`, certificate | 6.65 s | 6.62 s | −8 ms |
+| `∀ x y, x² + y² ≥ 2xy`, refute | 6.70 s | 6.63 s | −24 ms |
+| `∀ b, b² < 4 → ∀ x, x² + bx + 1 > 0`, certificate | 7.06 s | 7.11 s | +37 ms |
+| `∀ b, b² < 4 → ∀ x, x² + bx + 1 > 0`, refute | 7.06 s | 6.99 s | −22 ms |
+| `∀ ε > 0, ∃ δ > 0, 2δ < ε`, certificate | 6.89 s | 6.93 s | +11 ms |
+| three lower bounds, certificate | 7.02 s | 7.32 s | +94 ms |
+| four lower bounds, certificate | 7.51 s | 7.38 s | −36 ms |
+
+On these goals the three routes are within about 0.1 s of each other per goal.
