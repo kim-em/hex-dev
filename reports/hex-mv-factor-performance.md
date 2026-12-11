@@ -52,31 +52,70 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 
 **Dense EEZ against FLINT** (`fmpz_mpoly_factor` through the persistent
 python-flint driver; the protocol overhead is 18.7 µs per call). Rungs are
-written as variables, factors and per-factor degree. Ratios come from the
-adjacent `compare` runs.
+written as variables, factors and per-factor degree. The table is measured at
+commit `a7f72a9e1` on the same host, pinned to CPU 1 (load average 35–85
+during the run). Records are in
+`reports/bench-results/hex-mv-factor-sqf-a7f72a9e1/` (`run.sh` is the exact
+schedule). The ratios come from the adjacent `compare` runs.
 
 | rung | Hex | FLINT | ratio |
 |---|---:|---:|---:|
-| 2, 2, 2 | 4.81 ms | 0.222 ms | 22× |
-| 2, 2, 4 | 18.2 ms | 0.431 ms | 42× |
-| 2, 2, 6 | 47.4 ms | 0.802 ms | 59× |
-| 2, 3, 4 | 48.1 ms | 0.806 ms | 60× |
-| 3, 2, 2 | 187 ms | 0.619 ms | 302× |
-| 3, 2, 3 | 2.29 s | 1.51 ms | 1520× |
-| 3, 2, 4 | 13.9 s | 2.49 ms | 5580× |
-| 4, 2, 2 | killed at the 60 s cap, 5 of 5 runs | 1.88 ms | — |
-| 4, 2, 3 | killed at the 60 s cap, 5 of 5 runs | 7.38 ms | — |
+| 2, 2, 2 | 4.27 ms | 0.223 ms | 19× |
+| 2, 2, 4 | 16.6 ms | 0.429 ms | 39× |
+| 2, 2, 6 | 43.6 ms | 0.798 ms | 55× |
+| 2, 3, 4 | 44.3 ms | 0.805 ms | 55× |
+| 3, 2, 2 | 20.6 ms | 0.622 ms | 33× |
+| 3, 2, 3 | 74.8 ms | 1.49 ms | 50× |
+| 3, 2, 4 | 283 ms | 2.47 ms | 115× |
+| 4, 2, 2 | 164 ms | 1.89 ms | 87× |
+| 4, 2, 3 | 1.86 s | 7.26 ms | 256× |
 
-The SPEC's performance target is **not met**. Hex fails two rungs that FLINT
-solves, and the ratio grows with arity and degree. Phase attribution puts the
-cost in hex-mv-gcd's squarefree decomposition, not in the EEZ lift:
+Every rung now finishes and agrees with FLINT by hash. The SPEC's performance
+target is still **not met**: the ratio grows with arity and degree.
 
-| rung | `sqfDecomp` | `splitAt` (point search, lc assignment, lift, recombination) |
-|---|---:|---:|
-| 3, 2, 2 | 173 ms of 184 ms | 4.53 ms |
-| 4, 2, 2 | more than 100 s | 69.6 ms |
+**Squarefree decomposition (#11066).** On a squarefree input, `sqfDecomp`
+does one expensive gcd, `gcd(f, ∂f)`, and the pair is coprime. Route 1
+certifies coprimality with a `split` certificate. Up to `52b4c6525`, that
+certificate's two coefficient-content folds used the PRS certificate one
+arity down. On dense coefficients that subresultant chain was the whole
+cost:
 
-This is tracked in #11066.
+- On 3, 2, 2, the two folds took 105 of the route's 150 ms.
+- At four variables, a single fold step took 83 s.
+
+The content steps now reuse the image test at the same prime, and PRS is a
+last resort (see the hex-mv-gcd SPEC, route 1).
+
+Before and after were measured as adjacent arms, in the order A B B A: A at
+`a4d959939`, B at `a7f72a9e1`, five repeats per arm, with a 60 s cap per call.
+The table lists the four medians in run order. Every run is retained.
+
+| rung | A | B | B | A |
+|---|---:|---:|---:|---:|
+| 2, 2, 2 | 4.77 ms | 4.26 ms | 4.25 ms | 4.72 ms |
+| 2, 2, 4 | 18.1 ms | 16.5 ms | 16.6 ms | 18.3 ms |
+| 2, 2, 6 | 47.6 ms | 43.4 ms | 43.5 ms | 47.8 ms |
+| 2, 3, 4 | 48.3 ms | 44.0 ms | 44.1 ms | 48.5 ms |
+| 3, 2, 2 | 186 ms | 20.7 ms | 20.7 ms | 188 ms |
+| 3, 2, 3 | 2.26 s | 75.4 ms | 75.4 ms | 2.26 s |
+| 3, 2, 4 | 13.9 s | 281 ms | 279 ms | 13.8 s |
+| 4, 2, 2 | killed at cap, 5 of 5 | 164 ms | 163 ms | killed at cap, 5 of 5 |
+| 4, 2, 3 | killed at cap, 5 of 5 | 1.85 s | 1.86 s | killed at cap, 5 of 5 |
+
+Phase attribution after the change (B):
+
+| rung | `sqfDecomp` | `splitAt` (point search, lc assignment, lift, recombination) | `factor?` |
+|---|---:|---:|---:|
+| 3, 2, 2 | 10.3 ms | 4.53 ms | 20.6 ms |
+| 4, 2, 2 | about 76 ms (unregistered probe) | 70.5 ms | 164 ms |
+| 4, 2, 3 | about 0.38 s (unregistered probe) | about 1.78 s (unregistered probe) | 1.86 s |
+
+The squarefree decomposition no longer dominates. At 4, 2, 3, `splitAt`
+accounts for most of the remaining gap. Inside `sqfDecomp`, the largest
+remaining pieces are the one-step-remainder prepass on `(f, ∂f)` (about a
+quarter of the gcd at 4, 2, 3), the certificate replays, and `contentIn`.
+`factorSquarefree` in `HexMvFactor/Eez.lean` still computes `contentIn` twice:
+once directly and once inside `primPartIn`.
 
 **Other families** (orientation only; FLINT arms are listed where registered):
 
