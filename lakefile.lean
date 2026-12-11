@@ -339,6 +339,9 @@ lean_lib HexRealFormula where
 @[default_target]
 lean_lib HexRealFormulaTheory where
 
+@[default_target]
+lean_lib HexCoveringsTheory where
+
 lean_lib HexMvGcd where
 
 @[default_target]
