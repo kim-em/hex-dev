@@ -21,7 +21,7 @@ run_meta withoutExporting do
   let dependencies ← Hex.RCF.ProofEvidence.projectDependencies (laws ++ roots)
   for forbidden in #[``PolynomialBuild.build, ``PolynomialBuild.buildResult, ``PolynomialRadical.build,
       ``PolynomialSigns.build?, ``LiteralSign.Index.build, ``FieldRootSigns.Table.buildWith,
-      ``FieldIsolate.proposeWith?, ``TarskiCertificate.certify, ``TarskiCertificate.fromChains,
+      ``FieldIsolate.proposeWith?, ``FieldIsolate.fromQuery?, ``TarskiCertificate.certify, ``TarskiCertificate.fromChains,
       ``SignedRemainderChain.build, ``Field.value_eq_zero, ``Field.value_inv,
       ``ZPoly.CheckedIrreducible] do
     if dependencies.contains forbidden then

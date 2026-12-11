@@ -312,10 +312,24 @@ private partial def needsRoot (statement witness : Expr) : MetaM Bool := do
     return (← needsRoot statement.getAppArgs[0]! witness) ||
       (← needsRoot statement.getAppArgs[1]! witness)
   if statement.isAppOfArity ``Not 1 then return ← needsRoot statement.appArg! witness
+  -- An implication is a nondependent binder; its body sees the witness at
+  -- de Bruijn index 1, so lower it back to index 0.
+  if let .forallE _ premise conclusion _ := statement then
+    if !conclusion.hasLooseBVar 0 then
+      return (← needsRoot premise witness) ||
+        (← needsRoot (conclusion.lowerLooseBVars 1 1) witness)
   unless statement.isAppOfArity ``Eq 3 && statement.hasLooseBVars do return false
   let arguments := statement.getAppArgs
   return !(← withNewMCtxDepth <| withTransparency .reducible <|
     isDefEq (arguments[1]!.instantiate1 witness) (arguments[2]!.instantiate1 witness))
+
+/-- Maximum degree of the selected coordinate over equation atoms. Negated
+equations are disequations after normalization and still name roots. -/
+private def equationDegree (i : Fin n) : Hex.RealFormula.QF n → Nat
+  | .atom a => if a.cmp == .eq || a.cmp == .ne then a.p.degreeOf i else 0
+  | .tt | .ff => 0
+  | .not p => equationDegree i p
+  | .and p q | .or p q => max (equationDegree i p) (equationDegree i q)
 
 -- The supported source has exactly one quantifier. Universal goals never
 -- need a witness, and explicit equality witnesses need no default enclosure.
@@ -441,7 +455,10 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     | _, _ => pure false
   -- Choose before either proof search starts. Retain quadratic default-witness
   -- bounds, including identities such as x² = c² at x = c.
-  if !explicitWitness && ((quantifier == .existsReal && 1 < degree && rootEquation) || 2 < degree) then
+  -- Only a nonlinear equation names a root the designated witness may miss;
+  -- a linear equation beside a quadratic inequality keeps direct bounds.
+  let equations := equationDegree (Fin.last prepared.source.coefficients.size) formula
+  if !explicitWitness && ((quantifier == .existsReal && 1 < equations && rootEquation) || 2 < degree) then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
   -- alias equivalence. Unrelated caller hypotheses cannot settle the search.

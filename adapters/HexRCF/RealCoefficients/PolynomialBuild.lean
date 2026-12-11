@@ -71,7 +71,7 @@ def buildResult (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
   let some radical := PolynomialRadical.build () product | throw .radical
   let some total := TarskiCertificate.certify sign (EndpointSigns.ofSign sign)
     SignedRemainderChain.normalizeId () radical.core 1 .negInf .posInf | throw .query
-  let some intervals := FieldIsolate.proposeWith? sign point SignedRemainderChain.normalizeId radical.core depth |
+  let some intervals := FieldIsolate.fromQuery? sign point radical.core total depth |
     throw .isolation
   let isolation : IsolationReplay (Poly n) Unit := {
     isolations := intervals
