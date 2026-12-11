@@ -38,6 +38,8 @@ Provide these capabilities:
 - Direct F4 in degree reverse lexicographic, graded lexicographic,
   lexicographic and elimination block orders. Degree reverse lexicographic
   order is the primary performance target.
+- Signature-based F4 candidate production alongside plain F4, with degree
+  reverse lexicographic order over prime fields as its primary target.
 - Deterministic elimination and accelerated probabilistic candidate
   computation, with a checked complete-result interface.
 - Polynomial division, canonical normal forms against a completed basis,
@@ -46,9 +48,11 @@ Provide these capabilities:
   bounded execution and independently bounded certificate construction and
   checking.
 
-Rational reconstruction over `ℚ`, FGLM, Gröbner walks, root enumeration,
-general module and noncommutative bases, and signature-based F5 are separate
-extensions. Keep monomial tables and F4 traces reusable by those consumers.
+Rational reconstruction over `ℚ`, FGLM, Gröbner walks, root enumeration, and
+general module and noncommutative bases are separate extensions. Keep
+monomial tables and F4 traces reusable by those consumers. Signature module
+monomials are internal labels of the signature-based route, not a module
+Gröbner-basis API.
 An implementation over a finite extension field is in scope, not a promise
 to compute over the rationals by pretending a large prime is characteristic
 zero.
@@ -248,6 +252,178 @@ is another permitted route. If homogenization is used, prove the
 order compatibility and dehomogenization result. Do not assume that a basis
 computed in one order remains a basis after reordering the output.
 
+## Signature-based F4
+
+Provide signature-based F4 as a second candidate route beside plain F4. It
+follows the framework of the Eder–Faugère survey: each round is an F4 Macaulay
+matrix whose rows carry signatures, and signature criteria can avoid building
+many rows that would reduce to zero. The route shares the field adapters,
+packed polynomials, monomial arena, reducer lookup, symbolic preprocessing,
+matrix kernels, final interreduction and result types of plain F4. Degree
+reverse lexicographic order over the optimized prime-field route is its
+primary target. Other lawful orders and fields may use it once they have the
+same conformance coverage.
+
+Input normalization brings the generators to reduced row echelon form by
+deterministic elimination, which preserves the ideal, discards zero rows and
+sorts the remaining rows by increasing leading monomial. The results
+`f₁, …, fₘ` are the indexed generators; their indices are fixed for the rest
+of the computation. A labelled polynomial is a pair `(u, g)` of a module
+element `u = Σⱼ aⱼ eⱼ` and its image `g = Σⱼ aⱼ fⱼ`. Its signature `sig(u)` is
+the leading module monomial of `u`; different lifts of the same polynomial can
+have different signatures. The implementation stores only `g` and `sig(u)`.
+The signature order is a fixed well-founded total order on module monomials,
+compatible with multiplication by monomials and restricting to the selected
+monomial order on each component. The reference route uses the Schreyer
+order: compare `t·lm(fᵢ)` with `s·lm(fⱼ)` in the selected monomial order, then
+the indices, with `eᵢ > eⱼ` for `i > j`. Any other signature order is a
+separately named strategy, retained in results and continuations. For
+labelled polynomials `(u, g)` and `(v, h)` with nonzero images, the ratio
+comparison `ratio(g) < ratio(h)` holds when `lm(h)·sig(u) < lm(g)·sig(v)`;
+equal ratios are the singular case.
+
+The labelled basis starts with the indexed generators `(eᵢ, fᵢ)`. Maintain it
+together with one minimal set of syzygy signatures per index and the pending
+signatures. Each element added to the basis, including each generator, is
+paired with every earlier element, including earlier elements added in the
+same round. A pair of distinct ratios is regular: its pending signature is the
+larger of its two multiplied signatures. Pairs of equal ratio are not formed.
+Syzygy signatures consist of:
+
+- for generators `fᵢ` and `fⱼ`, the larger of `lm(fⱼ)·eᵢ` and `lm(fᵢ)·eⱼ`,
+  from their Koszul syzygy; in the Schreyer order this is `lm(fⱼ)·eᵢ` for
+  `j < i`;
+- for each new element `(u, g)` and generator `fⱼ`, the larger of
+  `lm(fⱼ)·sig(u)` and `lm(g)·eⱼ` when they differ, from the principal syzygy
+  `fⱼ·u − g·eⱼ`; nothing is inserted when they are equal;
+- the signatures of regular pairs with coprime leading monomials;
+- the signatures of rows reduced to zero.
+
+Each round proceeds as follows.
+
+1. Select the pending signatures of least selection degree, the degree of
+   the Schreyer monomial `t·lm(fᵢ)` of `t·eᵢ`. When the batch limit caps a
+   degree class, select its increasing-signature prefix. The selection degree
+   must be compatible with the signature order. For monomial orders that are
+   not degree compatible, select by signature alone.
+2. Apply the syzygy criterion: discard a pending signature divisible by a
+   syzygy signature of the same index.
+3. Apply the rewrite criterion: a signature `s` yields at most one row,
+   `a·g` for the basis element `(u, g)` of largest ratio with `sig(u)`
+   dividing `s`. Among equal ratios the reference prefers the larger `sig(u)`,
+   then the earlier element. When no basis element whose leading monomial
+   divides `lm(a·g)` has strictly smaller ratio, `a·g` admits no regular top
+   reduction. The signature `s` is then already represented by that multiple
+   of an existing element, which is what the signature Gröbner-basis
+   criterion requires at `s` when the basis is a signature Gröbner basis
+   below `s`. Consume `s` without a row only under a documented invariant
+   establishing that condition, including for smaller signatures of the same
+   round; otherwise keep the row.
+4. Symbolic preprocessing adds, for each support monomial, at most one reducer
+   row: a multiple of a basis element of least ratio whose leading monomial
+   divides it, with a documented tie-break. A reducer row whose signature is
+   not below the largest signature of the rows selected in step 3, computed
+   before preprocessing, is not added. Every reducer row carries its own
+   signature. Among rows of equal signature, a row selected in step 3 takes
+   precedence over reducer rows, and otherwise the first reducer row in the
+   documented order enters the matrix. Document why a column whose reducer is
+   dropped this way retains the reductions the round requires.
+5. Sort the matrix rows by increasing signature and reduce them in that order.
+   Each row is reduced, in leading and tail terms, only by pivots of rows with
+   strictly smaller signature. A row reducing to zero adds its signature to
+   the syzygy signatures. Every other row becomes a pivot. It also becomes a
+   new labelled basis element, unless it is a reducer row whose leading column
+   was free before reduction.
+6. Install the pairs and syzygy signatures of the new elements before testing
+   for completion. The labelled phase ends when no pending signature remains
+   or a constant appears. Then remove redundant elements, interreduce, make
+   monic and sort as in step 6 of plain F4, and return the result as a
+   candidate. Only certification establishes that a completed result is the
+   reduced basis.
+
+State each criterion with its exact condition beside its implementation.
+Buchberger's chain criterion and Gebauer–Möller retirement are not part of
+this route unless the implementation documents why the remaining signatures
+still cover the omitted pairs. A wrong deletion can make certification reject
+the candidate; it never makes a completed result wrong.
+
+Signature elimination keeps the row-space contract of the elimination
+interface for the rows actually placed in the matrix, and adds an order
+contract: rows are processed in the supplied signature order and each pivot
+application requires a strictly smaller pivot signature than its row.
+Known-pivot, grouped, delayed-reduction and multithreaded kernels may serve
+the route only when they preserve that contract.
+
+A handover policy may stop the signature route and run plain F4 from the
+indexed generators when measured work shows that signatures do not pay off,
+for example a low proportion of zero reductions among new rows, most new
+leading monomials divisible by older ones, or sharp growth of matrix work.
+The route and handover policy are explicit computation options, fixed when
+the computation starts; any default is a documented rule on the order and
+field. The policy is deterministic and its thresholds are documented. A
+signature run that never hands over is available for testing. The chosen
+route, any handover round and its reason, and the counts of signatures,
+syzygies, rewritten and singular signatures and zero reductions are part of
+the result statistics.
+
+The deterministic reference behaviour is a pure function of the validated
+input, field, order, signature order, selection degree, tie-breaks, batch
+limits and handover policy. Native, portable and multithreaded kernels produce
+the same rows, labels, syzygies, handover decisions and counters. Random
+combinations do not carry signatures. A probabilistic route may use them only
+to test whether a run of consecutive rows reduces to zero, against a fixed
+set of pivots admissible for every tested row. A zero random combination does
+not show that each row is zero. Syzygy signatures inferred this way remain
+probabilistic producer state, and the result follows the seeded retry and
+verification contract of
+[probabilistic computation](#probabilistic-computation-and-traces).
+
+A trace learned by a signature run records the supports, leading monomials
+and order of the indexed generators, the signature order, the selected
+signatures, symbolic rows and pivots. Replay recomputes the indexed generators
+over the replay field, compares their order, supports and leading monomials,
+and validates the recorded pivots with the new coefficients under the
+[trace rules](#probabilistic-computation-and-traces); changed coefficients can
+change the echelon generators and their indices. A signature
+run may also supply plain F4 with pair hints that record their originating
+pairs. Hints change only plain F4 scheduling, never its fair pair coverage,
+and a plain trace is learned from the pivots of the actual plain run.
+Equality of final bases on the learning input does not validate the
+intermediate pivots of a replay.
+
+Budgets and resumption follow the plain route. Each round is an atomic
+checkpoint holding the indexed generators, labelled basis, syzygy and pending
+signatures, route, signature order, tie-breaks, batch and handover policy,
+and whether the computation is in its signature or plain phase. Exhaustion
+restores the algebraic state of the last checkpoint, preserving every pending
+signature, while charged work and the advanced random state persist.
+Resumption with a different route, signature order or handover policy is
+invalid. A handover charges the abandoned signature work, and plain F4
+continues within the remaining allowance.
+
+The route produces an unchecked candidate with the same contract as plain F4.
+Signatures are untrusted producer data. `basisWith` may use the signature
+route to produce its candidate, but the acceptance decision of `certifyWith`,
+`basisWith` and `checkBasis` neither reads nor requires signatures. A
+certificate for a signature candidate establishes the same four obligations
+against the original generators, through the derivations of the echelon
+generators from them. Whether a rejected candidate is reported or followed by
+plain F4 is an explicit policy option. A plain continuation is charged after
+the production and certification work already spent, and its candidate is
+certified within the remaining allowance. A rejected candidate is never
+repaired by trusting signatures. Consequently `checkBasis_sound` and
+`basisWith_sound` cover every completed result of this route, and no separate
+signature soundness theorem is required. `f4_spec` remains the termination and
+correctness theorem of plain deterministic F4. Documentation must not claim
+that the signature route terminates, or that its candidates always pass
+certification, without proofs of the signature Gröbner-basis criterion and of
+termination for the chosen rewrite rule.
+
+Conformance includes signature runs with handover disabled that produce new
+basis elements, compared with plain F4 on the whole canonical basis, and a
+forced handover with exhaustion and resumption on both sides of the handover
+round, checking the basis and counters.
+
 ## Specialized linear algebra and arithmetic
 
 The elimination interface consumes rows with a fixed, ordered monomial
@@ -389,7 +565,7 @@ field, order and representation hypotheses explicit:
   basis of the ideal generated by `F` in `MvPolynomial (Fin n) K`.
 - `basisWith_sound`: every successful checked computation satisfies that
   same postcondition, with no producer-provenance hypothesis.
-- `f4_spec`: the reference F4 over `MvPolynomial σ K`, for a Mathlib
+- `f4_spec`: the reference plain F4 over `MvPolynomial σ K`, for a Mathlib
   `MonomialOrder σ` with finite `σ`, terminates and returns the reduced
   Gröbner basis of the ideal generated by its input.
 - `computeWith_refines`: every successful executable F4 result denotes the
@@ -665,11 +841,19 @@ overfitting.
 
 The minimum external comparator set is msolve, Groebner.jl, Giac and Singular
 for their supported routes, supplemented by any faster fully open-source F4
-implementation. GamBa, Magma and FGb are performance targets wherever usable.
+or signature-based implementation. GamBa, Magma and FGb are performance targets wherever usable.
 Verify licensing and source availability for the exact compared version.
 A partially published implementation remains a speed comparator even when
 it cannot qualify as fully open source. Published author timings motivate
 tests but are not substitute measurements on the same host.
+
+Compare msolve with its signature dispatch left at its default for the
+matched basis-output task. Its plain F4 forced by `--signature-f4 0` is a
+secondary comparison, reported separately and never substituted for the
+default. Leadership against msolve means leadership against the default
+configuration, whichever Hex route produced the result. Record the msolve
+version and, where it reports them, whether each run started signature F4,
+handed over or used plain F4 directly.
 
 Use matched coefficient fields, outputs, thread counts, instruction-set
 availability and comparable deterministic or probabilistic guarantees.
@@ -742,6 +926,18 @@ computation to another CAS meets this SPEC.
 
 - Faugère, [A new efficient algorithm for computing Gröbner bases
   (F4)](https://doi.org/10.1016/S0022-4049(99)00005-5), 1999.
+- Faugère, [A new efficient algorithm for computing Gröbner bases without
+  reduction to zero (F5)](https://doi.org/10.1145/780506.780516), 2002.
+- Eder and Faugère, [A survey on signature-based algorithms for computing
+  Gröbner bases](https://doi.org/10.1016/j.jsc.2016.07.031), 2017, for the
+  signature framework, rewrite criteria and termination.
+- Roune and Stillman, [Practical Gröbner basis computation](https://doi.org/10.1145/2442829.2442860),
+  2012, and Arri and Perry, [The F5 criterion
+  revised](https://doi.org/10.1016/j.jsc.2011.05.004), 2011.
+- Eder, [An analysis of inhomogeneous signature-based Gröbner basis
+  computations](https://doi.org/10.1016/j.jsc.2013.08.001), 2013, and Lairez,
+  [Axioms for a theory of signature bases](https://doi.org/10.1016/j.jsc.2023.102275),
+  2024.
 - Faugère and Lachartre, [Parallel Gaussian Elimination for Gröbner bases
   computations in finite fields](https://hpac.imag.fr/gbla/data/bib/FaLa10.pdf),
   2010, and [GBLA](https://github.com/ederc/gbla) for specialized matrix
