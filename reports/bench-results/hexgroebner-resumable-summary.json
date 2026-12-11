@@ -1,0 +1,41 @@
+[
+  {
+    "case": "kat12-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base": [
+        "3118ef31e018fc2e3ca41e17a59dc7b23989fd8d6f20eccb1c3e032209a1a582"
+      ],
+      "new": [
+        "3118ef31e018fc2e3ca41e17a59dc7b23989fd8d6f20eccb1c3e032209a1a582"
+      ]
+    }
+  },
+  {
+    "case": "KLYZ13-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base": [
+        "5dc1c6762dd7b97c9d22a7b3a47ffdcc0d1fd54f76b42b1a9636b484bc2c4e1d"
+      ],
+      "new": [
+        "5dc1c6762dd7b97c9d22a7b3a47ffdcc0d1fd54f76b42b1a9636b484bc2c4e1d"
+      ]
+    }
+  },
+  {
+    "case": "reimer8-31",
+    "equal_bases": true,
+    "equal_statistics": true,
+    "digests": {
+      "base": [
+        "0ddf51ba69275af64bf3978178bb583693f79778697503b140153051783c916e"
+      ],
+      "new": [
+        "0ddf51ba69275af64bf3978178bb583693f79778697503b140153051783c916e"
+      ]
+    }
+  }
+]
