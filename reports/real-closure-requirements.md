@@ -6,7 +6,7 @@ package-preparation source snapshot, input digest and snapshot-time phases. This
 index follows the merged APIs described below. It covers the family
 requirements in [future-work](../SPEC/future-work.md#real-closures-of-ordered-fields),
 the [execution contract](../SPEC/real-closure-execution.md), the eight owning
-SPECs below and the [real-coefficient RCF contract](../HexRCF/SPEC/hex-rcf.md#planned-real-coefficient-extension).
+SPECs below and the [real-coefficient RCF contract](../HexRCF/SPEC/hex-rcf.md#real-coefficients).
 It is an index of delivered contracts and remaining acceptance work, not
 final acceptance or a substitute for owner attestation. Names below refer to
 merged source unless a PR is explicitly identified as pending.
@@ -167,7 +167,7 @@ relative readers without discharging the complete exporter contract.
 | Rational surface and original closed divisor guards | `import HexRCF`; `Certificate.check_sound`, decision/reification tests and [rational performance report](hex-rcf-performance.md) | Preserve ordinary rational import and fast-path agreement when optional packaging changes |
 | Authenticated real coefficients, fixed selected fields and total library production | `HexRCF.RealCoefficients`; `LiteralSign.Table`, `FieldBuildProgress`, `FieldDecisionProgress.forall_decision`/`exists_decision`, `FieldBuildBudget` | Merged [#10618](https://github.com/kim-em/hex-dev/pull/10618)/[#10650](https://github.com/kim-em/hex-dev/pull/10650)/[#10658](https://github.com/kim-em/hex-dev/pull/10658) authenticate fixed-field conversion and interval signs. [#10661](https://github.com/kim-em/hex-dev/pull/10661) adds positional checked sign keys, `FieldLiteral.replay`, rollback and kernel tests. Merged [#10668](https://github.com/kim-em/hex-dev/pull/10668) supplies public `Coefficients.prepare`, `Specialize.prepare` and input-bound finite `Replay.check`, with `check_domains`, `check_spec`, `check_sound`, `check_original` and bounded/total producer acceptance. Reuse `PreparedCoefficients`, `FiniteReplay` and the fresh `ProofProbe.Prepared` kernel guards. Merged [#10866](https://github.com/kim-em/hex-dev/pull/10866) uses a supplied ordinary-kernel irreducibility proof for one degree-eight common field through the ordinary-import frontend. General automatic certification and frozen source assembly remain with #10358 |
 | Independent literal root/cell packet replay | `RootTableCodec.read_roots`, `RootCodec.read_covered`, `CellFootprint.read_packet`; `CompleteReplay.read_covered`, `check_covered`, `check_sound`, `check_domains` from merged [#10942](https://github.com/kim-em/hex-dev/pull/10942); reuse the owner's [complete packet tests](../conformance/HexRCF/CellReplay/Algebraic/CompleteQuote.lean) and [fresh kernel quotation](../conformance/HexRCF/CellReplay/Algebraic/CompleteQuoted.lean) | Arbitrary-packet soundness uses an explicit lawful ordinary-real parent model. Finite coefficient/context coverage proves exact encoder roundtrips, rather than assuming reader success. General source/provider reconstruction remains open |
-| Checked closed arithmetic and original-source proof composition | `TowerCompile.compile`/`prepareWith`, `CellQuote.valuationWith`/`finishPacketWith`, `SourceBuild.build_success`/`buildOn_success` and `build_checks`/`buildOn_checks`; merged [#10981](https://github.com/kim-em/hex-dev/pull/10981), with [source composition evidence](hexrcf-source-composition.md), [compiler controls](../conformance/HexRCF/TowerCompileConformance.lean), [compound source/guard test](../conformance/HexRCF/TowerFinishConformance.lean) and [proof audit](../conformance/HexRCF/TowerFinishProofs.lean) | Delivered under a supplied ordinary-real tower model and checked selected-leaf identities. Producer success uses explicit squarefree/window or valid count-one-domain conditions. Generic source/provider/history discovery, exact nested frame assembly and strict all-depth reached-record coverage remain with #10358/#10378; these APIs do not finish an automatic tactic backend |
+| Checked closed arithmetic and original-source proof composition | `TowerCompile.compile`/`prepareWith`, `CellQuote.valuationWith`/`finishPacketWith`, `SourceBuild.build_success`/`buildOn_success` and `build_checks`/`buildOn_checks`; merged [#10981](https://github.com/kim-em/hex-dev/pull/10981), with source composition evidence, [compiler controls](../conformance/HexRCF/TowerCompileConformance.lean), [compound source/guard test](../conformance/HexRCF/TowerFinishConformance.lean) and [proof audit](../conformance/HexRCF/TowerFinishProofs.lean) | Delivered under a supplied ordinary-real tower model and checked selected-leaf identities. Producer success uses explicit squarefree/window or valid count-one-domain conditions. Generic source/provider/history discovery, exact nested frame assembly and strict all-depth reached-record coverage remain with #10358/#10378; these APIs do not finish an automatic tactic backend |
 | Total packet production in one selected number field | `NumberField.cells`/`cells_zero` from [#10932](https://github.com/kim-em/hex-dev/pull/10932), `cellsWith_complete`/`cells_complete` from [#10942](https://github.com/kim-em/hex-dev/pull/10942); actual presentation factory, native complete packets and both original-coordinate verdicts; [producer conformance and kernel audit](../conformance/HexRCF/NumberFieldCellsConformance.lean) | Delivered for supplied `QAdjoin` coordinates in one selected field and nonzero original guards; no child-success or caller model-agreement premise. General common-field certification and nested/frozen source assembly remain with #10358 |
 | Optional tactic proofs and refusal diagnostics | Reuse `conformance/HexRCF/TotalAlgebraicProofs.lean`, `ProductionProgress.lean` and manual examples; exact axiom guards and original zero-divisor rejection | No duplicate manual/example owner here. [#10358](https://github.com/kim-em/hex-dev/issues/10358) retains certification, joint-realization consumption and integrated scaling/sharing evidence |
 | Rank correctness, performance and proof track | `rankCertWith_check`, `checkRank_sound`, `rankWith_eq`; [rank report](hex-rank-performance.md) and ten axiom-guarded CI probes | [#10352](https://github.com/kim-em/hex-dev/issues/10352) complete through [#10579](https://github.com/kim-em/hex-dev/issues/10579)/[#10584](https://github.com/kim-em/hex-dev/issues/10584); counters 4. Their own Phases 5–7 remain separate distribution work |
@@ -239,7 +239,7 @@ joint ordinary-real realization. The concrete owner request is recorded on
 [#10378](https://github.com/kim-em/hex-dev/issues/10378#issuecomment-6568718256).
 
 Two-formula proof-cost observations in
-[RCF production proofs](hexrcf-production-proofs.md) are retained diagnostics,
+RCF production proofs are retained diagnostics,
 not computational scaling or full extension evidence. Companion theorem
 applications follow current [Phase 4](../PLAN/Phase4.md) with representative
 CI-built proofs and kernel axiom audits. New experiments need a concrete
@@ -256,8 +256,7 @@ The finite quotation fixtures use a fixed positive-√2 parent and one ordinary
 selected point. They retain original divisors for zero and nonzero quotients and
 check supplied inverse equations, without assuming equality to a native
 inverse. The dictionaries remain kernel-assembly interfaces, rather than a
-strict compiled checker for arbitrary packets. See the
-[guarded matrix report](hexrcf-guarded-matrix.md).
+strict compiled checker for arbitrary packets.
 
 Merged [#10912](https://github.com/kim-em/hex-dev/pull/10912) checks complete
 supplied section/sector matrices through `CellReplay.check`.
@@ -272,15 +271,15 @@ decoding, while `CellReplay.check` checks guards before radical identities.
 Quotation checks the source formula, fixed coefficient valuation, divisor count
 and ordered divisor identities afresh.
 
-The [cell replay report](hexrcf-cell-replay.md) retains the rational-coefficient
+The cell replay report retains the rational-coefficient
 fixture: two root sections, three open sectors, repeated and zero atoms,
 strict finite boundaries, an accepted empty-root case and boundary refusal controls. This is
 accepted supplied-cell quotation, not general algebraic production, complete
 source/provider history assembly or strict replay for missing predecessors.
 The implementation and its manual examples remain owned by #10358.
 The owning [RCF SPEC](../HexRCF/SPEC/hex-rcf.md) and the earlier
-[root replay](hexrcf-root-replay.md) and
-[nested replay](hexrcf-nested-root-replay.md) reports still describe supplied
+root replay and
+nested replay reports still describe supplied
 coverage/order exports as missing. Updating those passages to match the merged
 APIs, and documenting the supplied-cell boundary, remains an explicit #10358
 documentation requirement; this audit does not replace the owning contract.
@@ -461,7 +460,7 @@ consumers remain in the [publication plan](real-closure-publication.md).
 ## Additional merged adapter and evidence milestones
 
 Merged [#10922](https://github.com/kim-em/hex-dev/pull/10922) supplies
-[complete frozen cells over a fixed algebraic parent](hexrcf-algebraic-cells.md).
+complete frozen cells over a fixed algebraic parent.
 For `p(X) = X² − √2` over the selected positive embedding of ℚ(√2),
 the matrix `p(x) ≥ 0 ∧ p(x) ≤ 0 ∧ 0 = 0` has two section rows and three
 sector packets. Ordinary-kernel replay consumes the

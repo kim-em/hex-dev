@@ -92,5 +92,3 @@ This is a direct checked API example. It does not install the general
 source-to-certificate tactic, authenticate arbitrary provider histories or
 prove accepted completeness. The missing-scalar control does not establish
 that every omitted arithmetic record prevents native work in a whole reader.
-The exact sources, completed diagnostics and proof inventory are retained in
-[the root-table quotation record](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-packet-quotation.md).
