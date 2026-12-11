@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.CertificatePair
+public import HexGroebner.CertificateCombination
 
 @[expose] public section
 
@@ -28,11 +29,6 @@ def degreeLELeading (order : TermOrder) (head target : Option (List Nat × Nat))
 
 theorem degreeLELeading_eq (order : TermOrder) (f g : Polynomial) :
     degreeLELeading order (leading order f) (leading order g) = degreeLE order f g := rfl
-
-/-- Sum canonical residue polynomials with a tail-recursive accumulator,
-without changing their storage order. -/
-def sum (p : Nat) (rows : List Polynomial) : Polynomial :=
-  rows.foldl (Hex.MvPoly.Kernel.addMod p) []
 
 /-- Actual products for a cofactor representation, in basis order. Missing
 cofactors denote zero internally; the checker rejects a mismatched array size. -/
@@ -61,33 +57,29 @@ def coprime : List Nat → List Nat → Bool
   | a :: as, b :: bs => (a == 0 || b == 0) && coprime as bs
   | _, _ => false
 
-/-- A product row is zero or has leading exponent strictly below `bound`. -/
-def below (order : TermOrder) (bound : List Nat) (row : Polynomial) : Bool :=
-  match leading order row with
-  | none => true
-  | some term => compare order term.1 bound == .lt
+/-- The product `q·basis[k]` of a quotient entry has every monomial strictly
+below `bound`: its leading monomial is at most `lm q · lm basis[k]`, which is
+compared directly. `heads` caches the basis leading terms. -/
+def productBelow (order : TermOrder) (heads : Array (Option (List Nat × Nat)))
+    (bound : List Nat) (entry : Nat × Polynomial) : Bool :=
+  match leading order entry.2, heads[entry.1]? with
+  | none, _ => true
+  | some a, some (some b) => compare order (Hex.MvPoly.Kernel.addExp a.1 b.1) bound == .lt
+  | some _, _ => false
 
-/-- Products of a sparse quotient row with the addressed basis members, or none
-for an out-of-range index. -/
-def sparseProducts (p : Nat) (basis : Array Polynomial) :
-    List (Nat × Polynomial) → Option (List Polynomial)
-  | [] => some []
-  | (k, q) :: rest => do
-    let g ← basis[k]?
-    let rows ← sparseProducts p basis rest
-    return Hex.MvPoly.Kernel.mulMod p q g :: rows
-
-/-- Check a sparse quotient row: canonical quotients, valid basis indices, every
-product strictly below `bound`, and exact sum equal to `target`. Only nonzero
-quotients need to be listed; an index may repeat, but a row has at most one entry
-per basis member, which bounds the recursion depth of compiled replay. -/
+/-- Check a sparse quotient row: canonical quotients, every product strictly
+below `bound` by its leading monomials, valid basis indices and the exact
+identity `∑ q·basis[k] = target`. Only nonzero quotients need to be listed; an
+index may repeat, but a row has at most one entry per basis member, which bounds
+the recursion depth of compiled replay. The identity is decided by
+`combination`, whose specification is the canonical sum of the actual products. -/
 def checkQuotients (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
-    (quotients : List (Nat × Polynomial)) (bound : List Nat) (target : Polynomial) : Bool :=
+    (heads : Array (Option (List Nat × Nat))) (quotients : List (Nat × Polynomial))
+    (bound : List Nat) (target : Polynomial) : Bool :=
   decide (quotients.length ≤ basis.size) &&
-  quotients.all (fun entry => Hex.MvPoly.Kernel.isCanonicalMod p n entry.2) &&
-    match sparseProducts p basis quotients with
-    | none => false
-    | some rows => rows.all (below order bound) && Hex.MvPoly.Kernel.beq (sum p rows) target
+  quotients.all (fun entry => Hex.MvPoly.Kernel.isCanonicalMod p n entry.2 &&
+      productBelow order heads bound entry) &&
+    combination p n basis quotients target
 
 /-- One S-pair justification, addressed by indices into the proposed basis.
 Pairs whose leading monomials are coprime need no entry (Buchberger's product
@@ -123,7 +115,7 @@ def checkPair (p n : Nat) (order : TermOrder) (basis : Array Polynomial)
       match lcm a.1 b.1 with
       | none => none
       | some bound =>
-        if checkQuotients p n order basis quotients bound
+        if checkQuotients p n order basis heads quotients bound
             (sPolynomialHeads p f g (some a) (some b)) then
           some (record basis.size table i j)
         else none

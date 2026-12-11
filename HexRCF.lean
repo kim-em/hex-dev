@@ -8,6 +8,9 @@ module
 
 public import HexRCF.Syntax
 public import HexRCF.Language
+public import HexRCF.SignAtCheck
+public import HexRCF.SignAt
+public import HexRCF.CoeffListCheck
 public import HexRCF.SturmCheck
 public import HexRCF.SturmReplay
 public import HexRCF.SturmBuilder

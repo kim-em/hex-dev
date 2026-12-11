@@ -310,10 +310,23 @@ Candidates specific to multivariate replay:
 - modular prefilters for nonzero leading coefficients;
 - supplied refinement depth instead of search in the kernel.
 
-The same ideas are first tried on the univariate `rcf` replay
-(`HexRCF/SturmCheck.lean`, `HexRCF/Tactic.lean`), whose existing tactic
-examples give a baseline (see
-[hex-rcf Performance](../../HexRCF/SPEC/hex-rcf.md#performance)).
+Measured on the univariate `rcf` replay
+([report](../../reports/hexrcf-kernel-replay.md), harness
+`scripts/bench/rcf_kernel_replay.py`, paired against the previous checker):
+
+- `List.rec`/`Int.rec`/`Nat.rec` folds over raw `Int`/`Nat` operations for
+  endpoint signs (homogenized integer Horner at `n/2^k`) and Sturm sign
+  variations: 0.42–0.93 times kernel time.
+- Polynomial identities computed and compared on raw coefficient lists, with
+  no trimming, instead of `DensePoly` expressions with `beqCoeffs`: a further
+  factor of about two. Together 0.04–0.44 times, the ratio falling with
+  degree.
+- `Lean.reflBoolTrue` against `mkDecideProof`: 0.92–1.07 times.
+- `DensePoly.mk` array literals, raw `Int` constructor literals and
+  `Dyadic.ofOdd` literals for certificate data: within a few percent of the
+  default quotation.
+- After these changes reification and certificate construction take longer
+  than the kernel check.
 
 ## Sample corpus
 

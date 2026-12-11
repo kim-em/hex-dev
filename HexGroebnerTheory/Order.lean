@@ -151,5 +151,33 @@ theorem leading_coefficient {p : Hex.MvPoly n R cmp} {m : Mono n} {c : R}
   rw [MonomialOrder.leadingCoeff, leading_degree cmp h,
     HexMvPolyTheory.coeff_toMvPolynomial, Hex.MvPoly.coeff_eq_of_leadingTerm h]
 
+
+omit [IsMonomialOrder cmp] [DecidableEq R] in
+/-- Elimination property of the transported block order whose leading block is
+the first `k` variables: if the ordered degree of `f` does not involve those
+variables, no monomial of `f` does. -/
+theorem freeOf_support_of_degree {k : Nat} (first : Mono k → Mono k → Ordering)
+    [IsMonomialOrder first] (rest : Mono n → Mono n → Ordering) [IsMonomialOrder rest]
+    {f : MvPolynomial (Fin n) R}
+    (hf : ∀ i : Fin n, i.val < k →
+      (toMonomialOrder (compareLex (Mono.onBlock 0 k first) rest)).degree f i = 0)
+    {d : Fin n →₀ Nat} (hd : d ∈ f.support) : ∀ i : Fin n, i.val < k → d i = 0 := by
+  have key (e : Fin n →₀ Nat) (i : Fin n) : (HexMvPolyTheory.monoEquiv.symm e)[i.val] = e i :=
+    HexMvPolyTheory.monoEquiv_symm_apply e i
+  have hle := (toMonomialOrder (compareLex (Mono.onBlock 0 k first) rest)).le_degree hd
+  have hab := (compare_le (compareLex (Mono.onBlock 0 k first) rest)
+    (HexMvPolyTheory.monoEquiv.symm d)
+    (HexMvPolyTheory.monoEquiv.symm
+      ((toMonomialOrder (compareLex (Mono.onBlock 0 k first) rest)).degree f))).mpr
+    (by simpa using hle)
+  have hfree := Mono.FreeOf.of_block_le
+    (a := HexMvPolyTheory.monoEquiv.symm
+      ((toMonomialOrder (compareLex (Mono.onBlock 0 k first) rest)).degree f))
+    (b := HexMvPolyTheory.monoEquiv.symm d)
+    (fun i hi => (key _ i).trans (hf i hi)) first rest
+    (fun hgt => by rw [hgt] at hab; exact absurd hab (by decide))
+  intro i hi
+  exact (key d i).symm.trans (hfree i hi)
+
 end
 end HexGroebnerTheory

@@ -42,7 +42,10 @@ structure BasisState where
 inductive BasisResult where
   | success (basis : CheckedBasis) (usage : Certificate.Usage) (history : History)
   | invalid (error : ComputeError) (statistics : Statistics)
-  | rejected (usage : Certificate.Usage)
+  /-- `statistics` holds the F4 counters of the traced run that was rejected
+  (empty when the candidate-first checks reject before F4), so nested callers
+  can charge them. -/
+  | rejected (usage : Certificate.Usage) (statistics : Statistics)
   | computeExhausted (resource : F4Resource) (state : BasisState)
   | certificateExhausted (resource : Certificate.Resource) (state : BasisState)
   | representation (error : MonomialError) (state : BasisState)
@@ -61,7 +64,7 @@ private def produced (budget : Budget) (expected : Option (Array Certificate.Pol
     (prepared : Option Prepared) (parent : Certificate.Usage) : Outcome → BasisResult
   | .candidate value statistics =>
     let usage := { parent with maxExponentBits := max parent.maxExponentBits value.maxExponentBits, allocatedTerms := parent.allocatedTerms+value.allocatedTerms, work := statistics.work, allocatedBytes := statistics.allocatedBytes+value.monomialBytes }
-    if expected.any (· != value.polynomials) then .rejected usage else
+    if expected.any (· != value.polynomials) then .rejected usage statistics else
       certified expected value.history (certifyFrom (effective budget).2 value usage prepared)
   | .exhausted resource state => .computeExhausted resource ⟨.computation state parent,expected,prepared⟩
   | .certificateExhausted resource state => .certificateExhausted resource ⟨.computation state parent,expected,prepared⟩
@@ -150,7 +153,7 @@ def resumeBasisWith (budget : Budget) (state : BasisState) : BasisResult :=
         produced budget (some expected) prepared usage
           (resumeWith (effective budget).1 ((effective budget).2.nodes-usage.nodes-retained prepared) initial
             ((effective budget).2.allocatedTerms-usage.allocatedTerms) (effective budget).2.exponentBits)
-      | .error .rejected => .rejected usage
+      | .error .rejected => .rejected usage {}
       | .error (.exhausted resource) => .certificateExhausted resource state
       | .error .address => .address state
       | .error _ => .internal usage

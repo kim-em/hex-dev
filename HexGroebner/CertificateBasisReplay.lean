@@ -19,123 +19,165 @@ private def witness (context : Context) (budget : Budget) (f : Polynomial) : Wor
     | .invalid _ => throw .rejected
     | e => throw e
 
-/-- Bound balanced polynomial multiplication and validate every resulting
-exponent before retaining its value in the replay workspace. -/
-private def multiply (context : Context) (budget : Budget) (a b : Polynomial) : Work Polynomial := do
-  let x ← Arithmetic.size budget a
-  let y ← Arithmetic.size budget b
-  let depth := x.log2 + 4
-  let width := (context.variables + 1) * (budget.exponentBits / 64 + 3)
-  spend budget ((x * y * (depth + 2) + x + y + 1) * width * 8)
-  reserve budget context.variables (x * y * depth)
-  let result := Hex.MvPoly.Kernel.mulMod context.field.modulus.toNat a b
-  witness context budget result
-  return result
+/-- Length of an already reserved replay value, charging one unit per visit. -/
+private def length (budget : Budget) (f : Polynomial) : Work Nat := do
+  let count := f.length
+  spend budget (count+1)
+  return count
 
-private def evaluateContainment (context : Context) (budget : Budget)
-    (generators targets : Array Polynomial) (certificate : Containment) : Work Unit := do
-  let before ← get
-  spend budget 1
-  if certificate.roots.size != targets.size then throw .rejected
-  let mut values : Array Polynomial := #[]
-  for node in certificate.nodes do
+private def width (context : Context) (budget : Budget) : Nat :=
+  (context.variables + 1) * (budget.exponentBits / 64 + 3)
+
+/-- Reserve one derivation node before evaluating it. Factors are validated
+here, so exponent allowances are enforced before any product is formed. -/
+private def chargeNode (context : Context) (budget : Budget) (values : Array Polynomial) :
+    Node → Work Unit
+  | .zero | .generator _ => pure ()
+  | .add i j => do
+    let some a := values[i]? | throw .rejected
+    let some b := values[j]? | throw .rejected
+    let l ← length budget a
+    let r ← length budget b
+    spend budget ((l + r) * (context.variables + 1) * (budget.exponentBits / 64 + 2) * 4)
+    reserve budget context.variables (l + r)
+  | .scale _ i => do
+    let some f := values[i]? | throw .rejected
+    let size ← length budget f
+    spend budget (size * 4 + 1)
+    reserve budget context.variables size
+  | .multiply factor i => do
+    witness context budget factor
+    let some f := values[i]? | throw .rejected
+    let x ← length budget factor
+    let y ← length budget f
+    let depth := x.log2 + 4
+    spend budget ((x * y * (depth + 2) + x + y + 1) * width context budget * 8)
+    reserve budget context.variables (x * y * depth)
+
+/-- Bounded replay of a shared derivation. Every node is reserved before it is
+evaluated by the same `evaluate` as `checkContainment`, and every product is
+validated against the exponent allowance. The returned values carry the proof
+that they are exactly the pure replay, so the final Boolean check reuses them
+instead of evaluating the derivation a second time. -/
+def replayWith (context : Context) (budget : Budget) (generators : Array Polynomial)
+    (all : List Node) : (nodes : List Node) → (values : Array Polynomial) →
+      replay context.field.modulus.toNat context.variables generators nodes values =
+        replay context.field.modulus.toNat context.variables generators all #[] →
+      Work { out // replay context.field.modulus.toNat context.variables generators all #[] = some out }
+  | [], values, hv => pure ⟨values, by rw [← hv]; rfl⟩
+  | node :: nodes, values, hv => do
     spend budget 1
     let used ← get
     if used.nodes ≥ budget.nodes then throw (.exhausted .nodes)
     modify fun s => { s with nodes := s.nodes + 1 }
     reserveBytes budget 64
-    let value ← match node with
-      | .zero => pure []
-      | .generator i => match generators[i]? with
-        | none => throw .rejected
-        | some f => pure f
-      | .add i j => match values[i]?, values[j]? with
-        | some a, some b => Arithmetic.add context budget a b
-        | _, _ => throw .rejected
-      | .scale c i => do
-        if c ≥ context.field.modulus.toNat then throw .rejected
-        let some f := values[i]? | throw .rejected
-        let size ← Arithmetic.size budget f
-        spend budget (size * 4 + 1)
-        reserve budget context.variables size
-        pure (Hex.MvPoly.Kernel.smulMod context.field.modulus.toNat c f)
-      | .multiply factor i => do
-        witness context budget factor
-        let some f := values[i]? | throw .rejected
-        multiply context budget factor f
-    checkAddress (64 + (values.size+1)*16)
-    values := values.push value
+    chargeNode context budget values node
+    match h : evaluate context.field.modulus.toNat context.variables generators values node with
+    | none => throw .rejected
+    | some value => do
+      if let .multiply .. := node then witness context budget value
+      checkAddress (64 + (values.size+1)*16)
+      -- Tail call: the replay equation travels in the accumulator, so long
+      -- derivations use constant native stack.
+      replayWith context budget generators all nodes (values.push value) (by
+        rw [← hv]; simp only [replay, h, Option.bind_eq_bind, Option.bind_some])
+
+/-- Replay one containment and reserve every root comparison. -/
+private def containment (context : Context) (budget : Budget) (generators targets : Array Polynomial)
+    (certificate : Containment) :
+    Work { out // replay context.field.modulus.toNat context.variables generators
+      certificate.nodes #[] = some out } := do
+  spend budget 1
+  if certificate.roots.size != targets.size then throw .rejected
+  let result ← replayWith context budget generators certificate.nodes certificate.nodes #[] rfl
   for i in [:targets.size] do
     spend budget 1
-    let some value := values[certificate.roots[i]!]? | throw .rejected
-    let size ← Arithmetic.size budget value
-    let targetSize ← Arithmetic.size budget targets[i]!
+    let some value := result.1[certificate.roots[i]!]? | throw .rejected
+    let size ← length budget value
+    let targetSize ← length budget targets[i]!
     spend budget ((size + targetSize + 1) * (context.variables + 1) *
       (budget.exponentBits / 64 + 3) * 4)
-    if !Hex.MvPoly.Kernel.beq value targets[i]! then throw .rejected
-  reserveAgain budget before (← get)
+  return result
 
-/-- Reserve one sparse quotient row with previously validated divisor sizes.
-This performs no divisor revalidation or polynomial multiplication. -/
-private def reserveQuotients (context : Context) (budget : Budget) (divisorSizes : Array Nat)
-    (quotients : List (Nat × Polynomial)) (target : Polynomial) : Work Unit := do
+/-- Reserve one sparse quotient row. Quotients are validated here; the
+S-polynomial target is formed by the Boolean check from two monomial
+translations of validated basis members. The identity itself is charged for the
+native sparse accumulator (one hash update per product term) when `native`
+holds, and for the portable canonical list summation otherwise. -/
+private def reserveQuotients (context : Context) (budget : Budget) (native : Bool)
+    (divisorSizes : Array Nat) (quotients : List (Nat × Polynomial)) (targetSize : Nat) :
+    Work Unit := do
   spend budget 1
-  witness context budget target
-  let f ← Arithmetic.size budget target
-  let width := (context.variables + 1) * (budget.exponentBits / 64 + 3)
+  let w := width context budget
+  spend budget ((targetSize + 1) * w * 8)
+  -- Two translated rows, the negated right row and their merge.
+  reserve budget context.variables (3 * targetSize)
+  reserveBytes budget ((targetSize + 1) * context.variables * 96)
   let mut total := 0
   let mut quotientTerms := 0
   for (k, q) in quotients do
     spend budget 1
     let some b := divisorSizes[k]? | throw .rejected
     witness context budget q
-    let a ← Arithmetic.size budget q
+    let a ← length budget q
     quotientTerms := quotientTerms+a
+    -- Leading-term scan and the product-bound comparison.
+    spend budget ((a + 1) * (3 * context.variables + 1) * (budget.exponentBits / 64 + 2))
     let product := a*b
-    let depth := a.log2+4
-    reserve budget context.variables (product*depth)
-    spend budget ((product*(depth+2)+a+b+1)*width*8)
-    reserveBytes budget ((product+1)*context.variables*48)
-    total := total+product
-    reserve budget context.variables (total+product)
-    spend budget ((total+product+1)*width*4)
-  spend budget ((quotientTerms+f+quotients.length+1)*width*4)
-  reserveBytes budget ((f+1)*context.variables*48 + quotients.length*32)
-  spend budget ((total+f+1)*width*4)
+    if native then
+      spend budget ((product + a + b + 1) * w * 2)
+      reserveBytes budget ((product + a + b + 1) * (context.variables * 4 + 32) * 2)
+    else
+      let depth := a.log2+4
+      reserve budget context.variables (product*depth)
+      spend budget ((product*(depth+2)+a+b+1)*w*8)
+      reserveBytes budget ((product+1)*context.variables*96)
+      total := total+product
+      reserve budget context.variables (total+product)
+      spend budget ((total+product+1)*w*4)
+  spend budget ((quotientTerms+targetSize+quotients.length+1)*w*4)
+  reserveBytes budget (quotients.length*32)
+  spend budget ((total+targetSize+1)*w*4)
 
+/-- Validate all literal data, replay both containments once, and reserve the
+remaining pure checks. Returns the replayed containment values. -/
 private def prepare (context : Context) (budget : Budget) (generators basis : Array Polynomial)
-    (certificate : Basis) : Work Unit := do
+    (certificate : Basis) :
+    Work ({ out // replay context.field.modulus.toNat context.variables generators
+        certificate.forward.nodes #[] = some out } ×
+      { out // replay context.field.modulus.toNat context.variables basis
+        certificate.backward.nodes #[] = some out }) := do
   let initial ← get
   for i in [:generators.size] do Arithmetic.validate context budget i generators[i]!
   for f in basis do witness context budget f
   let validated ← get
   spend budget ((validated.work-initial.work)*3)
   let beforeForward ← get
-  evaluateContainment context budget generators basis certificate.forward
+  let forward ← containment context budget generators basis certificate.forward
   spend budget ((← get).nodes-beforeForward.nodes)
   let beforeBackward ← get
-  evaluateContainment context budget basis generators certificate.backward
+  let backward ← containment context budget basis generators certificate.backward
   spend budget ((← get).nodes-beforeBackward.nodes)
   checkAddress (64 + basis.size*16)
   let beforeHeads ← get
   let mut sizes : Array Nat := #[]
-  let mut heads : Array (Option (List Nat × Nat)) := #[]
   let mut total := 0
   for f in basis do
     let size ← Arithmetic.size budget f
     total := total+size
     sizes := sizes.push size
-    heads := heads.push (← Arithmetic.leading context budget f)
+    let _ ← Arithmetic.leading context budget f
   let afterHeads ← get
   reserveAgain budget beforeHeads afterHeads
-  reserveAgain budget beforeHeads afterHeads
-  let width := (context.variables + 1) * (budget.exponentBits / 64 + 3)
+  let width := width context budget
   spend budget ((total + basis.size + 1) * (basis.size + 1) * width * 8)
-  reserveBytes budget ((total + 1) * context.variables * 48 + basis.size * 64)
+  reserveBytes budget ((total + 1) * context.variables * 96 + basis.size * 64)
   -- The justification table (one boxed word per slot) and final coverage scan.
   checkAddress (64 + basis.size*basis.size*8)
   reserveBytes budget (basis.size*basis.size*8 + 64)
   spend budget ((basis.size*basis.size + 1) * width)
+  let p := context.field.modulus.toNat
+  let range := 2 ≤ p && p < 4294967296 && context.variables ≤ 4096
   for pair in certificate.pairs do
     spend budget 1
     let used ← get
@@ -149,17 +191,15 @@ private def prepare (context : Context) (budget : Budget) (generators basis : Ar
       reserveBytes budget (context.variables * 48 + 64)
     | .reduce i j quotients =>
       if i ≥ basis.size || j ≥ basis.size then throw .rejected
-      let beforeTarget ← get
-      let target ← match heads[i]!,heads[j]! with
-        | some a, some b => do
-          spend budget (width * 4)
-          reserve budget context.variables 2
-          let left ← Arithmetic.multiply context budget (difference b.1 a.1,b.2) basis[i]!
-          let right ← Arithmetic.multiply context budget (difference a.1 b.1,a.2) basis[j]!
-          Arithmetic.subtract context budget left right
-        | _,_ => pure []
-      reserveAgain budget beforeTarget (← get)
-      reserveQuotients context budget sizes quotients target
+      -- An S-polynomial term is `(lcm - lm f) + t` with `t` a term of `f`, so
+      -- validated basis exponents below 2^30 keep the target below 2^31, inside
+      -- the native range. Quotients are validated by the reservation itself.
+      let native := range && (← get).maxExponentBits ≤ 30
+      reserveQuotients context budget native sizes quotients (sizes[i]! + sizes[j]!)
+      if native && (← get).maxExponentBits > 31 then
+        -- A quotient left the native range after the native estimate.
+        reserveQuotients context budget false sizes quotients (sizes[i]! + sizes[j]!)
+  return (forward, backward)
 
 /-- Sealed identity and cumulative replay reservations. -/
 structure State where
@@ -187,8 +227,9 @@ private def failure (state : State) : Error → Result
   | .address => .address state
   | .arithmetic => .internal state.usage
 
-/-- Resume independent complete basis replay. All pure replay work is reserved
-before invoking its Boolean predicate. Retrying charges the repeated preflight. -/
+/-- Resume independent complete basis replay. Each shared derivation is replayed
+once under the budget, and every remaining pure check is reserved before the
+Boolean predicate runs on the replayed values. Retrying charges the repeated preflight. -/
 def resumeWith (budget : Budget) (initial : State) : Result := Id.run do
   if initial.context.variables > budget.variables then return .exhausted .variables initial
   match checkUsage budget initial.usage with
@@ -199,9 +240,11 @@ def resumeWith (budget : Budget) (initial : State) : Result := Id.run do
   let state := { initial with usage }
   match result with
   | .error e => return failure state e
-  | .ok _ =>
-    if h : checkBasis state.context state.generators state.basis state.certificate = true then
-      return .checked (.ofCertificate state.context state.generators state.basis state.certificate h) usage
+  | .ok (forward, backward) =>
+    if h : checkBasisFrom initial.context initial.generators initial.basis initial.certificate
+        forward.1 backward.1 = true then
+      return .checked (.ofCertificate initial.context initial.generators initial.basis
+        initial.certificate ((checkBasis_eq_from forward.2 backward.2).trans h)) usage
     else return .rejected usage
 
 /-- Check a literal witness with caller-supplied cumulative parent counters.

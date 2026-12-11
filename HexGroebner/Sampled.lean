@@ -64,11 +64,16 @@ inductive Result where
   | representation (error : MonomialError) (state : State)
   | suspended (state : State)
 
+/-- Terminal failures discard the monomial arena, so its bytes are folded into
+the reported allocation for the parent to charge. -/
 private def failure (state : State) : ComputeError → Result
   | .exhausted resource => .exhausted resource state
   | .representation error => .representation error state
-  | .matrix error => .internal error state.workspace.statistics state.statistics state.random
-  | error => .invalid error state.workspace.statistics state.statistics state.random
+  | .matrix error => .internal error (charged state) state.statistics state.random
+  | error => .invalid error (charged state) state.statistics state.random
+where
+  charged (state : State) : Hex.Groebner.Statistics := { state.workspace.statistics with
+    allocatedBytes := state.workspace.statistics.allocatedBytes+state.workspace.table.bytes }
 
 private def matrixError : MatrixError → ComputeError
   | .exhausted .columns => .exhausted .monomials

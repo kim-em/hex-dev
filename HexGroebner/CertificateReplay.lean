@@ -70,7 +70,7 @@ def reserveReplay (context : Context) (budget : Budget) (divisors : Array Polyno
     let depth := a.log2 + 4
     reserve budget context.variables (product * depth)
     spend budget ((product * (depth + 2) + a + b + f + 1) * width * 8)
-    reserveBytes budget ((product + f + 1) * context.variables * 48)
+    reserveBytes budget ((product + f + 1) * context.variables * 96)
     total := total + product
     reserve budget context.variables (total + product)
     spend budget ((total + product + 1) * width * 4)
@@ -79,9 +79,9 @@ def reserveReplay (context : Context) (budget : Budget) (divisors : Array Polyno
   reserve budget context.variables (total + r)
   spend budget ((total + r + f + 1) * width * 4)
   spend budget ((r + f + 1) * width * 4)
-  reserveBytes budget ((r + f + 1) * context.variables * 48)
+  reserveBytes budget ((r + f + 1) * context.variables * 96)
   spend budget ((divisorTerms + r * (divisors.size + 1) + 1) * width * 4)
-  reserveBytes budget (divisorTerms * context.variables * 48 + divisors.size * 64)
+  reserveBytes budget (divisorTerms * context.variables * 96 + divisors.size * 64)
 
 private def failure {context : Context} {divisors : Array Polynomial} {dividend : Polynomial}
     (state : State context divisors dividend) : Error → Result context divisors dividend

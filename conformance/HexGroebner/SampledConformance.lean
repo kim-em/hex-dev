@@ -162,7 +162,7 @@ private def forcedMiss : Bool := Id.run do
     return false
   match certifyWith context {} (c.generators.map (canonical field))
       (candidate.polynomials.map (canonical field)) with
-  | .rejected _ => return true
+  | .rejected _ _ => return true
   | _ => return false
 
 private def corpus : IO Unit := do
@@ -200,7 +200,7 @@ private def corpus : IO Unit := do
           | .success _ _ =>
             if !equal then throw (IO.userError s!"{c.name}: distinct accepted reduced bases")
             accepted := accepted+1
-          | .rejected _ =>
+          | .rejected _ _ =>
             if equal then throw (IO.userError s!"{c.name}: rejected reference basis")
             rejected := rejected+1
           | _ => throw (IO.userError s!"{c.name}: certification did not finish")

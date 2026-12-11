@@ -122,18 +122,13 @@ theorem degreeOf_constIn (i : Fin (n + 1))
   rw [MvHensel.degreeOf_eq_natDegree i cmp', MvPoly.toUnivariate_constIn,
     DensePoly.natDegree_C]
 
-theorem degreeOf_one (i : Fin (n + 1)) :
-    MvPoly.degreeOf i (1 : MvPoly (n + 1) Int cmp) = 0 := by
-  rw [← MvPoly.constIn_one (R := Int) (cmp := cmp) i (cmp' := Mono.lex)]
-  exact degreeOf_constIn i Mono.lex 1
-
 /-- A unit has degree zero in every variable. -/
 theorem degreeOf_eq_zero_of_unit (i : Fin (n + 1))
     {g u : MvPoly (n + 1) Int cmp} (h : g * u = 1) :
     MvPoly.degreeOf i g = 0 := by
   have hne := ne_zero_of_mul_eq_one h
   have hdeg := MvHensel.degreeOf_mul i hne.1 hne.2
-  rw [h, degreeOf_one] at hdeg
+  rw [h, Hex.MvHensel.Frame.degreeOf_one] at hdeg
   omega
 
 /-- The common-divisor property recorded by a primitive-content certificate. -/
@@ -294,7 +289,7 @@ theorem irred_constIn (i : Fin (n + 1))
   · rintro ⟨u, hu⟩
     have hne' := ne_zero_of_mul_eq_one hu
     have hdeg := MvHensel.degreeOf_mul i hne'.1 hne'.2
-    rw [hu, degreeOf_one, degreeOf_constIn] at hdeg
+    rw [hu, Hex.MvHensel.Frame.degreeOf_one, degreeOf_constIn] at hdeg
     obtain ⟨u', hu'⟩ := MvHensel.eq_constIn_of_degreeOf_eq_zero i cmp'
       (by omega : MvPoly.degreeOf i u = 0)
     apply h.1

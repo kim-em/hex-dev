@@ -64,8 +64,7 @@ theorem source_rejected :
     (Cert.checkOps (S := Int) (E := Cert.NoLeaves)
       (fun _ _ _ _ _ impossible => nomatch impossible) 1).coprime
         Mono.lex left right badSource = false := by
-  change (_ && false) = false
-  exact Bool.and_false _
+  decide +kernel
 
 theorem not_coprime : ¬ CoprimeCofactors left right := by
   intro h

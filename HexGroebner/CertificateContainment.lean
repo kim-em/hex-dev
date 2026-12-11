@@ -33,4 +33,26 @@ def checkContainment (p n : Nat) (generators targets : Array Polynomial)
       | none => false
       | some value => Hex.MvPoly.Kernel.beq value targets[i]
 
+/-- Compare every target with its root in already replayed node values. -/
+def checkRoots (targets : Array Polynomial) (roots : Array Nat) (values : Array Polynomial) : Bool :=
+  (List.finRange targets.size).all fun i =>
+    match values[roots[i.val]?.getD values.size]? with
+    | none => false
+    | some value => Hex.MvPoly.Kernel.beq value targets[i]
+
+/-- `checkContainment` with the shared derivation already replayed. -/
+def checkContainmentFrom (p n : Nat) (generators targets : Array Polynomial) (roots : Array Nat)
+    (values : Array Polynomial) : Bool :=
+  if !generators.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
+      !targets.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
+      roots.size != targets.size then false else checkRoots targets roots values
+
+/-- Replaying once and checking the roots is the containment check. -/
+theorem checkContainment_eq_from {p n : Nat} {generators targets : Array Polynomial}
+    {certificate : Containment} {values : Array Polynomial}
+    (h : replay p n generators certificate.nodes #[] = some values) :
+    checkContainment p n generators targets certificate =
+      checkContainmentFrom p n generators targets certificate.roots values := by
+  simp only [checkContainment, checkContainmentFrom, checkRoots, h]
+
 end Hex.Groebner.Certificate

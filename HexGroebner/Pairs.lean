@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Reducer
+public import HexGroebner.NativeInstall
 public import Std.Data.TreeSet
 
 public section
@@ -150,23 +151,30 @@ private def installBuchberger (context : Context) (limits : Limits) (queue : Pai
       queue ← queue.push limits ⟨i, new, lcm, sugar, priority⟩
   return queue
 
-/-- Position of the first monomial in `divisors[i:stop]` dividing `lcm`, or `stop`. -/
-private def firstDivisor (table : @& MonomialTable) (divisors : @& Array Nat) (lcm stop : Nat) :
-    Nat → Nat
-  | i => if i < stop then
-      if table.divides divisors[i]! lcm then i else firstDivisor table divisors lcm stop (i + 1)
-    else stop
-termination_by i => stop - i
-
-/-- Loop state of one Gebauer–Möller installation, threaded through the scan as
-one record so its arrays are extended in place. Each distinct LCM has a slot
-holding its chosen pair and whether it is a product pair. -/
-private structure Scan where
-  retained : Array Nat := #[]
-  retired : Bool := false
-  slots : Std.HashMap Nat Nat := {}
-  pairs : Array CriticalPair := #[]
-  products : Array Bool := #[]
+/-- Charge the plan's considered pairs in order, as one sequential loop: the
+pair allowance, the per-pair unit, the one retirement charge and the GM count
+of equal-LCM duplicates. Commits all of them at once when they fit; otherwise
+the plan may cover only the prefix up to the first position that cannot fit. -/
+private def chargeScan (limits : Limits) (plan : Native.Install.Plan) (n unit : Nat) :
+    Computation Unit := do
+  let state ← get
+  let retire := if plan.retire < n then plan.retire else 0
+  if state.statistics.pairs + n ≤ limits.pairs && state.statistics.work + n * unit + retire ≤ limits.work then
+    set { state with statistics.pairs := state.statistics.pairs + n
+                     statistics.work := state.statistics.work + n * unit + retire
+                     statistics.gmPairs := state.statistics.gmPairs + plan.duplicates }
+    return
+  for p in [:n] do
+    let state ← get
+    if state.statistics.pairs ≥ limits.pairs then throw (.exhausted .pairs)
+    let work := state.statistics.work + unit
+    if work > limits.work then
+      set { state with statistics.pairs := state.statistics.pairs + 1 }
+      throw (.exhausted .work)
+    set { state with statistics.pairs := state.statistics.pairs + 1, statistics.work := work }
+    if p == plan.retire then spend limits p
+    if plan.flags[p]! &&& 2 != 0 then
+      modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
 
 /-- Install minimal new LCMs using the Gebauer–Möller strategy (Becker and
 Weispfenning, algorithm UPDATE). Product pairs remain available as divisibility
@@ -197,7 +205,16 @@ retains eligibility metadata; the drivers do not need this fallback.
 Proper old-pair pruning is deferred to selection. Retired basis entries remain
 available as reducers and derivations; only future new-pair installation omits
 them. Installation with the retiring polynomial precedes retirement, retaining
-the necessary connecting obligation. -/
+the necessary connecting obligation.
+
+LCMs are compared as transient exponent vectors (`Native.Install.plan`, or the
+portable `Native.Install.planWith` for block orders); only a
+queued pair interns its LCM in the shared monomial table. Charges follow the
+plan in phases: per considered pair `2 * (variables + 1)` units (bookkeeping,
+then the transient LCM and its grouping probe) and the pair allowance, with the
+retirement charge at the first retiring position; then every product pair's
+resolution; the sort reservation; and, per distinct LCM in increasing order,
+its divisor tests followed by any queued pair's LCM interning and insertion. -/
 def install (context : Context) (limits : Limits) (queue : PairQueue)
     (basis : Array BasisElement) (new : Nat) : Computation PairQueue := do
   if !limits.gebauerMoller then return ← installBuchberger context limits queue basis new
@@ -209,73 +226,62 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   for i in [queue.frontier:new] do active := active.push i
   let b := basis[new]!.polynomial.monomial 0
   let sugarB := basis[new]!.sugar
-  let degreeB := (← get).table.degree b
-  let mut scan : Scan := {}
-  for position in [:active.size] do
+  let table := (← get).table
+  let degreeB := table.degree b
+  let leads := active.map fun i => basis[i]!.polynomial.monomial 0
+  let n := active.size
+  let unit := 2 * (context.variables + 1)
+  -- Plan only a prefix the scan charges can reach, so exhaustion is observed
+  -- before planning beyond it. Flags, duplicates and the first retirement are
+  -- prefix-closed, and the sequential charge throws inside a truncated prefix.
+  let statistics := (← get).statistics
+  let fit := min (limits.pairs - statistics.pairs) ((limits.work - statistics.work) / unit)
+  let planned := if fit < n then leads.extract 0 (fit + 1) else leads
+  -- Block orders have no native order code and take the portable plan.
+  let plan := match context.order with
+    | .lex => Native.Install.plan limits.nativeMonomials 0 table.width.bytes table.arity
+        table.count b table.exponents planned
+    | .grlex => Native.Install.plan limits.nativeMonomials 1 table.width.bytes table.arity
+        table.count b table.exponents planned
+    | .grevlex => Native.Install.plan limits.nativeMonomials 2 table.width.bytes table.arity
+        table.count b table.exponents planned
+    | order@(.block ..) =>
+      Native.Install.planWith (fun x y => order.compareExponents x y == .lt)
+        table.width.bytes table.arity table.count b table.exponents planned
+  if plan.status != 1 then throw (.representation .index)
+  chargeScan limits plan n unit
+  for k in [:plan.products.size / 4] do
+    queue ← queue.resolve limits active[(Packed.read .u32 plan.products k).toNat]! new
+    modify fun s => { s with statistics.productPairs := s.statistics.productPairs + 1 }
+  let groups := plan.groups.size / 12
+  spend limits (groups * (groups.log2 + 1) * (context.variables + 1))
+  for g in [:groups] do
+    let position := (Packed.read .u32 plan.groups (3*g)).toNat
+    let tested := (Packed.read .u32 plan.groups (3*g+1)).toNat
+    let flags := (Packed.read .u32 plan.groups (3*g+2)).toNat
+    let product := flags % 2 == 1
+    let dominated := flags / 2 % 2 == 1
+    -- One charge per divisor tested, up to and including the first that divides.
+    spendEach limits (if dominated then tested + 1 else tested) (context.variables + 1)
+    if product then continue
+    if dominated then
+      modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
+      continue
     let i := active[position]!
-    let state ← get
-    if state.statistics.pairs ≥ limits.pairs then throw (.exhausted .pairs)
-    let work := state.statistics.work + (context.variables + 1)
-    if work > limits.work then
-      set { state with statistics.pairs := state.statistics.pairs + 1 }
-      throw (.exhausted .work)
-    set { state with statistics.pairs := state.statistics.pairs + 1, statistics.work := work }
-    let a := basis[i]!.polynomial.monomial 0
+    let a := leads[position]!
     let lcm ← combine limits .lcm a b
-    if lcm == a then
-      if !scan.retired then
-        spend limits position
-        scan := { scan with retained := active.extract 0 position, retired := true }
-    else if scan.retired then scan := { scan with retained := scan.retained.push i }
     let table := (← get).table
-    let product := coprime table a b
     let degree := table.degree lcm
     let sugar := max (basis[i]!.sugar + degree - table.degree a) (sugarB + degree - degreeB)
     let priority := match limits.scheduling with
       | .degree => degree
       | .sugar => sugar
-    if product then
-      queue ← queue.resolve limits i new
-      modify fun s => { s with statistics.productPairs := s.statistics.productPairs + 1 }
-    match scan.slots[lcm]? with
-    | none =>
-      scan := { scan with
-        slots := scan.slots.insert lcm scan.pairs.size
-        pairs := scan.pairs.push ⟨i, new, lcm, sugar, priority⟩
-        products := scan.products.push product }
-    | some slot =>
-      let oldProduct := scan.products[slot]!
-      if !product || !oldProduct then
-        modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
-      if product && !oldProduct then
-        scan := { scan with
-          pairs := scan.pairs.set! slot ⟨i, new, lcm, sugar, priority⟩
-          products := scan.products.set! slot true }
-  let retained := scan.retained
-  let retired := scan.retired
-  let lcms := scan.pairs.map (·.lcm)
-  -- Divisibility implies non-strict mathematical monomial order, so every
-  -- proper divisor occurs first. Stable IDs make equal-LCM groups exact.
-  let ordered ← sort context limits lcms
-  let table := (← get).table
-  let mut minimal : Array Nat := #[]
-  for lcm in ordered.reverse do
-    -- One charge per divisor tested, up to and including the first that divides.
-    -- Only affordable tests run; an unaffordable test exhausts after the prefix.
-    let charge := context.variables + 1
-    let stop := min minimal.size ((limits.work - (← get).statistics.work) / charge)
-    let tested := firstDivisor table minimal lcm stop 0
-    let dominated := tested < stop
-    spendEach limits (if dominated then tested + 1 else minimal.size) charge
-    let slot := scan.slots[lcm]!
-    let pair := scan.pairs[slot]!
-    let product := scan.products[slot]!
-    if dominated then
-      if !product then
-        modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
-    else
-      minimal := minimal.push lcm
-      if !product then queue ← queue.push limits pair
+    queue ← queue.push limits ⟨i, new, lcm, sugar, priority⟩
+  let retired := plan.retire < n
+  let mut retained : Array Nat := #[]
+  if retired then
+    for p in [:n] do
+      if plan.flags[p]! &&& 4 == 0 then retained := retained.push active[p]!
   -- Conservatively charge a complete copy, even if retained is already unique.
   spend limits (active.size + 1)
   return { queue with active := (if retired then retained else active).push new, frontier := new + 1 }
