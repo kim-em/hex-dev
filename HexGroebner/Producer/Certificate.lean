@@ -88,6 +88,79 @@ def containment (context : Context) (budget : Budget) (basis targets : Array Cer
   reserveBytes budget (nodes.size*24)
   return ⟨nodes.toList,roots⟩
 
+/-- Sort key of a monomial for a reduction whose monomials all have total
+degree below `bound`. In a graded order every exponent is then below `bound`,
+so the degree and exponents, in the order's comparison direction, are packed as
+digits of one number; lex keeps the exponent list. -/
+private def key (order : TermOrder) (bound : Nat) (e : List Nat) : Nat × List Nat :=
+  match order with
+  | .lex => (0,e)
+  | .grlex => (e.foldl (fun n x => n*bound+x) e.sum,[])
+  | .grevlex => (e.foldr (fun x n => n*bound+(bound-1-x)) e.sum,[])
+
+private def compareKey (a b : Nat × List Nat) : Ordering :=
+  (Ord.compare a.1 b.1).then (Hex.MvPoly.Kernel.expCmp a.2 b.2)
+
+/-- Ordered dividend for S-pair reduction, keyed by `key`, largest monomial
+last; values are the exponents and coefficient. -/
+private abbrev Terms (context : Context) :=
+  Std.TreeMap (Nat × List Nat) (List Nat × Nat) compareKey
+
+/-- Add `c * x^shift * g` to the dividend, dropping cancelled terms. -/
+private def addScaled (context : Context) (bound : Nat) (acc : Terms context) (c : Nat) (shift : List Nat)
+    (g : Certificate.Polynomial) : Terms context :=
+  let p := context.field.modulus.toNat
+  g.foldl (fun acc (e,a) =>
+    let e := e.zipWith (· + ·) shift
+    acc.alter (key context.order bound e) fun
+      | none => some (e,c*a % p)
+      | some (_,w) => let v := (w+c*a) % p; if v == 0 then none else some (e,v)) acc
+
+/-- Reduce the S-polynomial of basis members `i` and `j`, whose monic heads have
+LCM `l`, to zero by the basis, returning its nonzero quotient rows. The dividend
+is an ordered map, so each step costs one divisor product instead of a merge
+with the whole dividend. Divisor selection is the first dividing head, as in
+`Certificate.Division`. -/
+private def reduceSparse (context : Context) (budget : Budget) (basis : Array Certificate.Polynomial)
+    (exps : Array (List Nat)) (i j : Nat) (l : List Nat) :
+    Certificate.Work (List (Nat × Certificate.Polynomial)) := do
+  let p := context.field.modulus.toNat
+  let s := basis.size
+  let width := (context.variables+1)*(budget.exponentBits/64+3)
+  let charge (n size : Nat) : Certificate.Work Unit := do
+    -- One packed-key comparison per tree level for each inserted term.
+    spend budget ((n+1)*(size.log2+2)*width)
+    reserve budget context.variables n
+  charge (basis[i]!.length+basis[j]!.length) 0
+  let bound := l.sum+1
+  let mut active : Terms context := {}
+  active := addScaled context bound active 1 (difference l exps[i]!) basis[i]!
+  active := addScaled context bound active (p-1) (difference l exps[j]!) basis[j]!
+  checkAddress (64+s*16)
+  reserveBytes budget (64+s*8)
+  let mut quotients : Array Certificate.Polynomial := Array.replicate s []
+  let mut done := false
+  for _ in [:budget.steps] do
+    match active.maxEntry? with
+    | none => done := true; break
+    | some (_,e,c) =>
+      Certificate.step budget
+      spend budget (s*width)
+      let some k := (List.range s).find? fun k => Certificate.divides exps[k]! e
+        | throw .rejected
+      let shift := difference e exps[k]!
+      let g := basis[k]!
+      charge g.length active.size
+      active := addScaled context bound active (p-c) shift g
+      quotients := quotients.modify k ((shift,c) :: ·)
+  if !done then throw (.exhausted .steps)
+  let mut sparse : List (Nat × Certificate.Polynomial) := []
+  for k' in [:s] do
+    let k := s-1-k'
+    if !quotients[k]!.isEmpty then
+      sparse := (k,← Arithmetic.canonicalize context budget quotients[k]!) :: sparse
+  return sparse
+
 /-- S-pair justifications for a proposed reduced basis. Pairs are visited in
 increasing LCM order. Coprime pairs need no entry; a pair is justified by the
 chain criterion when some middle element's leading monomial divides its LCM
@@ -105,6 +178,7 @@ def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certifica
   let mut exps : Array (List Nat) := Array.emptyWithCapacity s
   for head in heads do
     let some head := head | throw .rejected
+    if head.2 != 1 then throw .rejected
     exps := exps.push head.1
   -- Candidate pairs with non-coprime leading monomials, and their LCMs.
   checkAddress (64+s*s*8)
@@ -131,27 +205,19 @@ def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certifica
     let usage ← get
     if usage.pairs ≥ budget.pairs then throw (.exhausted .pairs)
     modify fun st => { st with pairs := st.pairs+1 }
-    let known (a b : Nat) : Bool :=
-      a == b || table[a*s+b]! || Certificate.coprime exps[a]! exps[b]!
     spend budget (s*width)
-    let middle := (List.range s).find? fun k =>
-      k != i && k != j && Certificate.divides exps[k]! l && known i k && known k j
+    -- An explicit scan keeps `table` uniquely referenced for the update below.
+    let mut middle := none
+    for k in [:s] do
+      if k != i && k != j && Certificate.divides exps[k]! l &&
+          (table[i*s+k]! || Certificate.coprime exps[i]! exps[k]!) &&
+          (table[k*s+j]! || Certificate.coprime exps[k]! exps[j]!) then
+        middle := some k
+        break
     match middle with
     | some k => pairs := pairs.push (.chain i j k)
     | none =>
-      let target ← match heads[i]!,heads[j]! with
-        | some a,some b => do
-          spend budget width
-          reserve budget context.variables 2
-          let left ← Arithmetic.multiply context budget (difference b.1 a.1,b.2) basis[i]!
-          let right ← Arithmetic.multiply context budget (difference a.1 b.1,a.2) basis[j]!
-          Arithmetic.subtract context budget left right
-        | _,_ => throw .rejected
-      let quotients ← divide context budget basis target
-      let mut sparse : List (Nat × Certificate.Polynomial) := []
-      for k' in [:quotients.size] do
-        let k := quotients.size-1-k'
-        if !quotients[k]!.isEmpty then sparse := (k,quotients[k]!) :: sparse
+      let sparse ← reduceSparse context budget basis exps i j l
       pairs := pairs.push (.reduce i j sparse)
     table := (table.set! (i*s+j) true).set! (j*s+i) true
   return pairs.toList
