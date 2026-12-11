@@ -122,9 +122,13 @@ private def covered (context : Context) (limits : Limits) (cover : Array (List N
 
 /-- Traced F4 checkpoints retain all work/allocation, including failed attempts.
 Only successful stages commit new basis roots and derivation nodes. The original
-scheduling remains fixed; `limits.scheduling` cannot change it on resumption. -/
+scheduling remains fixed; `limits.scheduling` cannot change it on resumption.
+The certificate term cap defaults to `limits.packedBytes / 128`: every reserved
+term slot also allocates at least 128 packed bytes, so the default scales with
+the caller's allocation allowance instead of a fixed count. An explicit smaller
+cap is reported as resumable `certificateExhausted .allocatedTerms`. -/
 def resumeWith (limits : Limits) (nodeLimit : Nat) (initial : State)
-    (termLimit : Nat := 1000000) (exponentBits : Nat := 64) : Outcome := Id.run do
+    (termLimit : Nat := limits.packedBytes / 128) (exponentBits : Nat := 64) : Outcome := Id.run do
   let limits := { limits with scheduling := initial.scheduling }
   let mut state := { initial with derivation.termLimit := termLimit,derivation.exponentBits := exponentBits }
   if state.derivation.maxExponentBits > exponentBits then return .certificateExhausted .exponentBits state

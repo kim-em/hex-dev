@@ -244,11 +244,11 @@ private meta def proveRational (target : Expr) (reflected : Reify.SentenceResult
   unless result.certificate.check reflected.sentence do
     throwError "rcf: internal error: a true builder verdict failed replay"
   let certificate ← Reify.certificateExpr result.certificate
-  let check ← mkAppM ``Certificate.check #[sentence, certificate]
-  let checkType ← mkAppM ``Eq #[check, mkConst ``Bool.true]
-  let checked ← mkDecideProof checkType
-  let sound ← mkAppM ``check_sound
-    #[sentence, certificate, checked]
+  -- The kernel evaluates `Certificate.check sentence certificate` when it
+  -- checks `Eq.refl true` against `check … = true`. Assigning
+  -- `Lean.reflBoolTrue` directly avoids the `Decidable` wrapper of
+  -- `mkDecideProof` (reports/hexrcf-kernel-replay.md).
+  let sound := mkApp3 (mkConst ``check_sound) sentence certificate reflBoolTrue
   let proof ← mkAppM ``Iff.mp #[reflected.proof, sound]
   unless ← isDefEq (← inferType proof) target do
     throwError "rcf: internal final proof mismatch"

@@ -22,10 +22,13 @@ private def term (term : RawTerm) : String :=
 
 private def polynomial (p : RawPolynomial) : String := array (p.map term)
 
-private def orderName : TermOrder → String
-  | .lex => "lex"
-  | .grlex => "grlex"
-  | .grevlex => "grevlex"
+private def orderName (order : TermOrder) : String := order.name
+
+/-- Global orders, including elimination block orders matching Singular's
+`(dp(1),dp(n-1))`, `(lp(1),Dp(n-1))` and a three-block `(lp(1),Dp(1),dp(n-2))`. -/
+private def orders : List TermOrder :=
+  [.lex, .grlex, .grevlex, .block [(.grevlex, 1)] .grevlex, .block [(.lex, 1)] .grlex,
+    .block [(.lex, 1), (.grlex, 1)] .grevlex]
 
 private def canonical (p : Nat) (raw : RawPolynomial) : Certificate.Polynomial :=
   raw.foldl (fun f term => if term.coefficient == 0 then f else
@@ -37,7 +40,7 @@ private def matrixCounts (s : Statistics) : Array Nat :=
 
 private def emit : IO Unit := do
   for field in Fixtures.fields do
-    for order in [TermOrder.lex, .grlex, .grevlex] do
+    for order in orders do
       for scheduling in [Scheduling.degree,.sugar] do
         let limits : Limits := { scheduling }
         for c in F4Fixtures.cases field do

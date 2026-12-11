@@ -136,9 +136,9 @@ def basisWitness : Certificate.Basis := {
 #guard !checkBasis context generators basis { basisWitness with
   pairs := [.reduce 0 1 [(2, [([0, 0], 6), ([0, 0], 0)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }
 -- `S(g₀, g₁) = y·g₀ - x·g₁` is exact, but both products reach the LCM x²y.
-#guard Certificate.checkQuotients 7 2 .grevlex basis
+#guard Certificate.checkQuotients 7 2 .grevlex basis (basis.map (Certificate.leading .grevlex))
   [(0, [([0, 1], 1)]), (1, [([1, 0], 6)])] [2, 2] (Certificate.sPolynomial 7 .grevlex basis[0]! basis[1]!)
-#guard !Certificate.checkQuotients 7 2 .grevlex basis
+#guard !Certificate.checkQuotients 7 2 .grevlex basis (basis.map (Certificate.leading .grevlex))
   [(0, [([0, 1], 1)]), (1, [([1, 0], 6)])] [2, 1] (Certificate.sPolynomial 7 .grevlex basis[0]! basis[1]!)
 #guard !checkBasis context generators basis { basisWitness with
   pairs := [.reduce 0 1 [(0, [([0, 1], 1)]), (1, [([1, 0], 6)])], .reduce 1 2 [(0, [([0, 0], 1)])]] }

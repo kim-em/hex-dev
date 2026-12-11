@@ -13,6 +13,8 @@ public import HexResultantTheory.Sylvester
 public import HexResultantTheory.Specialize
 public import HexResultantTheory.Roots
 public import HexResultantTheory.Discriminant
+public import HexResultantTheory.Collins
+public import HexResultantTheory.CollinsMv
 
 public section
 

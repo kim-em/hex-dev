@@ -17,12 +17,15 @@ Covered operations:
 - Projection: `Poly.det`, `Poly.psc`, `collinsRaw`, `project`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data.
+- Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
 - Projection contains the leading coefficient, discriminant and resultant factors.
 - Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
 - Rational sample points lie strictly inside their gaps.
 - Every `unsat` covering's top-level cells cover the real line.
+- Exported model certificates check; mutated signs, scales, coordinates,
+  denominators, intervals, formulas and arities reject.
 Covered edge cases:
 - Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
   algebraic samples of degree four, equal pairs and three-variable instances.
@@ -126,3 +129,44 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
   | .unsat cover => cover.length ≥ 1 && Tree.size cover ≥ 3
   | _ => false
+
+/-! # Model certificates -/
+
+private def twoCircles : QF 2 :=
+  .and (.atom ⟨x * x + y * y - c 1, .eq⟩)
+    (.and (.atom ⟨(x - c 1) * (x - c 1) + y * y - c 1, .eq⟩) (.atom ⟨y, .gt⟩))
+
+private def twoCirclesCert : Option ModelCert := match solve twoCircles with
+  | .sat cert => some cert
+  | _ => none
+
+-- The exported model `(1/2, √3/2)` checks: a degree-two sample with a rational
+-- first coordinate and a sign witness per atom.
+#guard match twoCirclesCert with
+  | some cert => checkModel 2 twoCircles.kernelBody cert &&
+      cert.sample.m.natDegree == 2 && cert.signs.map (·.sign) == [0, 0, 1]
+  | none => false
+
+-- Rational models use `m = t` on `(-1, 1)` with constant coordinates.
+#guard match solve (.and (.atom ⟨x - c 3, .gt⟩) (.atom ⟨y + x, .lt⟩) : QF 2) with
+  | .sat cert => cert.sample.m.natDegree == 1 &&
+      cert.sample.coords.all (fun (a, _) => a.natDegree == 0)
+  | _ => false
+
+-- Negative mutations reject.
+#guard match twoCirclesCert with
+  | none => false
+  | some cert =>
+    let φ := twoCircles.kernelBody
+    let flip := { cert with signs := cert.signs.map fun w => { w with sign := -w.sign } }
+    let drop := { cert with signs := cert.signs.drop 1 }
+    let negScale := { cert with signs := cert.signs.map fun w => { w with scale := -w.scale } }
+    let coord := { cert with sample := { cert.sample with
+      coords := cert.sample.coords.map fun (a, d) => (a, d + 1) } }
+    let wide := { cert with sample := { cert.sample with
+      lo := Dyadic.ofIntWithPrec (-4) 0, hi := Dyadic.ofIntWithPrec 4 0 } }
+    let zeroDen := { cert with sample := { cert.sample with
+      coords := cert.sample.coords.map fun (a, _) => (a, 0) } }
+    !checkModel 2 φ flip && !checkModel 2 φ drop && !checkModel 2 φ negScale &&
+      !checkModel 2 φ coord && !checkModel 2 φ wide && !checkModel 2 φ zeroDen &&
+      !checkModel 2 (QF.not twoCircles).kernelBody cert && !checkModel 3 φ cert

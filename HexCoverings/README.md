@@ -60,6 +60,31 @@ directly, and redundant cells are pruned before each projection.
 The search is untrusted producer code. Certificates and their kernel checkers
 are separate, and are specified in the SPEC.
 
+## Model certificates
+
+`solve φ` searches, exports the model and returns a `ModelCert` that
+`checkModel n φ.kernelBody` accepts, or the covering tree, or `unknown`.
+
+- `LiteralSample` is a nonzero squarefree `m ∈ ℤ[t]`, dyadic endpoints
+  `lo < hi` with `TaQ(m, 1; lo, hi) = 1` (an `IntTarskiCertificate`), and
+  coordinates `aᵢ(θ)/dᵢ` with `dᵢ > 0`. `exportSample` uses `m = t` for a
+  rational tuple; otherwise the field of the largest-degree coordinate when
+  it contains the others, falling back to `QAdjoin.common`.
+- `SignWitness` gives the sign of `f` at the sample. With the cleared
+  substitution `F(t) = Σ_e c_e ∏ aᵢ^{eᵢ} dᵢ^{Eᵢ-eᵢ}` (`Eᵢ` the degree in
+  `xᵢ`), it supplies `c > 0`, `q`, `r` with `c · F = m · q + r`, and a Tarski
+  certificate for `TaQ(m, r; lo, hi)`, which is `sign r(θ)` because `θ` is
+  the only root in the interval. A zero remainder has sign zero.
+- `checkModel n φ cert` checks the arity, the sample, one witness per atom
+  in left-to-right order (`Kernel.atomPolys`), and evaluates `φ` from the
+  witness signs. It multiplies and compares and never divides; it consumes
+  the reifier's kernel term lists directly.
+
+The theory companion's target is
+`checkModel n φ.kernelBody cert = true → ∃ ρ : Fin n → ℝ, φ.toProp ρ`, from
+`HexRealRootsTheory`'s Tarski root-sum theorem and the substitution
+identity.
+
 ## Verification
 
 ```sh

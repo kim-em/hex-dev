@@ -41,13 +41,16 @@ def validate (context : Context) (budget : Budget) (index : Nat) (f : Polynomial
     reserve budget context.variables 1
     previous := some term.1
 
-/-- Find the actual leading term after reserving comparison work and temporary
-reverse lists used by grevlex. The reservation is independent of the order. -/
+/-- Find the actual leading term after reserving comparison work, the
+temporary block prefixes of block orders and the reverse lists used by
+grevlex components. Each comparison reads every exponent a bounded number of
+times and allocates at most four list cells per variable, so the reservation
+is independent of the order and its block descriptors. -/
 def leading (context : Context) (budget : Budget) (f : Polynomial) :
     Work (Option (List Nat × Nat)) := do
   let count ← size budget f
-  spend budget (count * (3 * context.variables + 1) * (budget.exponentBits / 64 + 2))
-  reserveBytes budget (count * context.variables * 48)
+  spend budget (count * (5 * context.variables + 1) * (budget.exponentBits / 64 + 2))
+  reserveBytes budget (count * context.variables * 96)
   return Certificate.leading context.order f
 
 /-- Exact inverse using the existing wide modular arithmetic, with every

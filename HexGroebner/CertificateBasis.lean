@@ -54,4 +54,26 @@ def checkBasis (context : Context) (generators basis : Array Certificate.Polynom
     Certificate.checkShape context.order basis &&
     Certificate.checkPairs p n context.order basis certificate.pairs
 
+/-- `checkBasis` with both shared derivations already replayed. -/
+def checkBasisFrom (context : Context) (generators basis : Array Certificate.Polynomial)
+    (certificate : Certificate.Basis) (forward backward : Array Certificate.Polynomial) : Bool :=
+  let p := context.field.modulus.toNat
+  let n := context.variables
+  Certificate.checkContainmentFrom p n generators basis certificate.forward.roots forward &&
+    Certificate.checkContainmentFrom p n basis generators certificate.backward.roots backward &&
+    Certificate.checkShape context.order basis &&
+    Certificate.checkPairs p n context.order basis certificate.pairs
+
+/-- Native replay evaluates each shared derivation once and reuses its values. -/
+theorem checkBasis_eq_from {context : Context} {generators basis : Array Certificate.Polynomial}
+    {certificate : Certificate.Basis} {forward backward : Array Certificate.Polynomial}
+    (hf : Certificate.replay context.field.modulus.toNat context.variables generators
+      certificate.forward.nodes #[] = some forward)
+    (hb : Certificate.replay context.field.modulus.toNat context.variables basis
+      certificate.backward.nodes #[] = some backward) :
+    checkBasis context generators basis certificate =
+      checkBasisFrom context generators basis certificate forward backward := by
+  simp only [checkBasis, checkBasisFrom, Certificate.checkContainment_eq_from hf,
+    Certificate.checkContainment_eq_from hb]
+
 end Hex.Groebner

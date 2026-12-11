@@ -10,6 +10,8 @@ public import HexCoverings.Basic
 public import HexCoverings.Projection
 public import HexCoverings.Lifting
 public import HexCoverings.Search
+public import HexCoverings.Sample
+public import HexCoverings.Model
 
 public section
 
