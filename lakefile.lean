@@ -1573,7 +1573,7 @@ lean_lib HexConformance where
       `HexRealClosureTheory.SignEvidenceConformance].map Glob.one
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
-    ++ #[`HexCoverings.Corpus, `HexCoverings.Conformance].map Glob.one
+    ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.KernelModels].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 

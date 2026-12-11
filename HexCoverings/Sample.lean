@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexRealFormula.Kernel
+public import HexRealRoots.Tarski
+
+@[expose] public section
+
+/-!
+Literal sample tuples and checked signs of integer polynomials at them.
+
+A literal sample of length `k` is a nonzero squarefree `m ∈ ℤ[t]`, a dyadic
+open interval `(lo, hi)` containing exactly one root `θ` of `m`, and
+coordinates `xᵢ = aᵢ(θ) / dᵢ` with `aᵢ ∈ ℤ[t]` and positive integers `dᵢ`.
+Irreducibility is not required. The root count is a Sturm–Tarski query
+`TaQ(m, 1; lo, hi) = 1`.
+
+The sign of `f ∈ ℤ[x₀, …, x_{k-1}]` at the sample is reduced to the sign of
+`r(θ)` for an integer polynomial `r`. With `Eᵢ` the degree of `f` in `xᵢ`,
+the *cleared substitution*
+
+`F(t) = Σ_e c_e ∏ᵢ aᵢ(t)^{eᵢ} dᵢ^{Eᵢ - eᵢ}`
+
+satisfies `F(θ) = (∏ᵢ dᵢ^{Eᵢ}) · f(x)`. A sign witness supplies `c > 0`,
+`q` and `r` with `c · F = m · q + r`, so `sign f(x) = sign r(θ)`, and a
+Tarski certificate for `TaQ(m, r; lo, hi) = sign r(θ)` (the zero remainder
+has sign zero without a certificate). Every check multiplies and compares;
+none divides.
+
+Polynomials are the canonical kernel term lists of `HexRealFormula.Kernel`,
+so the checkers run on the same data as the reified formula.
+-/
+
+namespace Hex.Coverings
+
+open Hex Hex.RealFormula
+
+/-- Kernel term lists with integer coefficients. -/
+abbrev KPoly := MvPoly.Kernel.PolyList Int
+
+/-- A literal sample tuple. -/
+structure LiteralSample where
+  /-- Nonzero squarefree defining polynomial of `θ`. -/
+  m : ZPoly
+  /-- Excluded dyadic endpoints; `θ` is the only root of `m` between them. -/
+  lo : Dyadic
+  hi : Dyadic
+  /-- Coordinates `aᵢ(θ) / dᵢ`. -/
+  coords : List (ZPoly × Nat)
+  /-- Certificate for `TaQ(m, 1; lo, hi) = 1`. -/
+  count : IntTarskiCertificate
+
+/-- Evidence for the sign of one polynomial at a literal sample. -/
+structure SignWitness where
+  /-- Positive scale `c` in `c · F = m · q + r`. -/
+  scale : Int
+  quotient : ZPoly
+  remainder : ZPoly
+  /-- Claimed sign of the polynomial at the sample. -/
+  sign : Int
+  /-- Certificate for `TaQ(m, remainder; lo, hi) = sign`, unused for a zero
+  remainder. -/
+  cert : IntTarskiCertificate
+
+namespace LiteralSample
+
+/-- The interval, when its endpoints are ordered. -/
+def interval? (s : LiteralSample) : Option DyadicInterval :=
+  if h : s.lo < s.hi then some ⟨s.lo, s.hi, h⟩ else none
+
+/-- The constant integer polynomial. -/
+def constZ (c : Int) : ZPoly := DensePoly.C c
+
+/-- Repeated multiplication, by structural recursion. -/
+def powZ (p : ZPoly) : Nat → ZPoly
+  | 0 => constZ 1
+  | k + 1 => powZ p k * p
+
+/-- Degree of a term list in coordinate `i`. -/
+def degAt (i : Nat) (f : KPoly) : Nat :=
+  f.foldl (fun d t => max d (t.1.getD i 0)) 0
+
+/-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`. Exponents beyond
+the coordinates must be zero, otherwise the value is zero. -/
+def termValue : List (ZPoly × Nat) → List Nat → List Nat → ZPoly
+  | (a, d) :: cs, E :: Es, e =>
+    let ei := e.headD 0
+    powZ a ei * constZ ((d : Int) ^ (E - ei)) * termValue cs Es e.tail
+  | _, _, e => if e.all (· == 0) then constZ 1 else 0
+
+/-- The cleared substitution `F` of `f` at the coordinates. -/
+def clearedSubst (coords : List (ZPoly × Nat)) (f : KPoly) : ZPoly :=
+  let degs := (List.range coords.length).map fun i => degAt i f
+  f.foldl (fun acc t => acc + constZ t.2 * termValue coords degs t.1) 0
+
+/-- The sample is well formed and `θ` is the only root of `m` in the
+interval. -/
+def check (s : LiteralSample) : Bool :=
+  !s.m.isZero && s.coords.all (fun c => decide (0 < c.2)) &&
+  match s.interval? with
+  | some I => IntTarskiCertificate.check s.m (constZ 1) I 1 s.count
+  | none => false
+
+/-- The witness establishes `sign f(x) = w.sign` at the (checked) sample. -/
+def checkSign (s : LiteralSample) (f : KPoly) (w : SignWitness) : Bool :=
+  decide (0 < w.scale) &&
+  DensePoly.beqCoeffs (DensePoly.scale w.scale (clearedSubst s.coords f))
+    (s.m * w.quotient + w.remainder) &&
+  if w.remainder.isZero then w.sign == 0 else
+  match s.interval? with
+  | some I => IntTarskiCertificate.check s.m w.remainder I w.sign w.cert
+  | none => false
+
+end LiteralSample
+
+end Hex.Coverings
