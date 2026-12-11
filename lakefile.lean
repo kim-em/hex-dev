@@ -17,7 +17,7 @@ require verso from git
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
   "https://github.com/leanprover/nauty-ffi.git" @
-    "ec8597014d0ae82490a616b855d59a35e6bfa21f"
+    "c3aa3d03b4f35bc220b6e5fc262b9138a807bc06"
 
 require «lean-bench» from git
   "https://github.com/kim-em/lean-bench.git" @ "master"
@@ -487,6 +487,9 @@ lean_lib HexRealRoots where
 
 @[default_target]
 lean_lib HexSturm where
+
+@[default_target]
+lean_lib HexCoverings where
 
 @[default_target]
 lean_lib HexSignDet where
@@ -1586,6 +1589,7 @@ lean_lib HexConformance where
       `HexRealClosureTheory.SignEvidenceConformance].map Glob.one
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
+    ++ #[`HexCoverings.Corpus, `HexCoverings.Conformance].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 
@@ -1977,6 +1981,10 @@ lean_exe hexsigndet_field_checks where
 lean_exe hexrealformula_emit_fixtures where
   srcDir := "conformance"
   root := `HexRealFormula.EmitFixtures
+
+lean_exe hexcoverings_emit_fixtures where
+  srcDir := "conformance"
+  root := `HexCoverings.EmitFixtures
 
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"

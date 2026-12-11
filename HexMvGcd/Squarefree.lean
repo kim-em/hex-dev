@@ -1302,7 +1302,8 @@ def sqfStep [NatNoZero R] {m : Nat} (lower : SqfOpsAt R m) :
       | i :: _ =>
           let coefficientPart := contentIn i Mono.lex q
           let coefficientDecomp := lower.decomp Mono.lex coefficientPart
-          let rawMainPart := primPartIn i Mono.lex q
+          -- `primPartIn i Mono.lex q`, reusing the content computed above.
+          let rawMainPart := quotient q (constIn i Mono.lex coefficientPart)
           let mainSplit := sqfPrimitiveSplit rawMainPart
           let mainScalar := mainSplit.1
           let mainPart := mainSplit.2
