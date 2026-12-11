@@ -351,24 +351,38 @@ three seconds.
 
 ### Build cost
 
-These measurements were taken on a shared development host, not on chungus2:
-an AMD EPYC with 192 logical CPUs, Lean `v4.35.0-rc3`, and
-`LEAN_NUM_THREADS=8` with Lake's default scheduling. GNU time is not installed
-there, so `measure.py` could not run. Instead, a scratch driver removed the
-listed outputs, ran `lake --no-cache build`, and recorded wall time, child
-CPU time and the sampled process-tree RSS. Load averages were about 30–50
-during the runs. Treat these values as observations; they are not
-designated-machine acceptance runs.
+These measurements were taken with `scripts/conway/measure.py` on the shared
+measurement host, recorded as `dev-desktop`: an AMD EPYC 9R14 with 192 logical
+CPUs, Lean `v4.35.0-rc3`, and `LEAN_NUM_THREADS=8` with Lake's default
+scheduling. Load averages were about 25–80 during the runs. No run rebuilt an
+external dependency.
+
+| Record | Run 1 | Run 2 | Run 3 | CPU s | Max child RSS GiB | Peak tree RSS GiB |
+|---|---:|---:|---:|---:|---:|---:|
+| [HexConway](conway/minimality-dev-desktop-uncapped.json) | 301.892 | 316.331 | 288.296 | 1042–1143 | 3.5 | 10.1 |
+| [Companion](conway/minimality-dev-desktop-bridge.json) | 72.339 | 72.759 | 73.049 | 392–397 | 1.9 | 12.8 |
+
+A [first HexConway run with the 300-second ceiling](conway/minimality-dev-desktop.json)
+was terminated at 300.114 seconds. On this host and toolchain the full Conway
+rebuild is therefore at the ceiling, unlike the accepted EPYC 9455 runs above;
+the accepted scope's margin needs re-establishing here.
+
+The HexConway modules `Order`, `Packed` and `Reject` take 2.29–2.60 seconds
+of Lake module time per run (about 0.9 s, 0.5 s and 0.9 s), matching the
+2.3 seconds they add to the Conway rebuild. The companion removes all
+`HexGFq` and `HexGFqTheory` outputs. Its `HexGFqTheory.Minimality` modules
+take 155–158 seconds of module time per run, 129–133 seconds of it in the
+generated `isConway_p_n` proofs.
+
+Earlier hand observations on the same host, before `measure.py` could run
+there, removed only the listed outputs:
 
 | Target (outputs removed) | Run 1 | Run 2 | Run 3 | CPU s | Peak RSS GiB |
 |---|---:|---:|---:|---:|---:|
 | `HexConway.{Order,Packed,Reject}` | 4.235 | 4.033 | 4.039 | 5.0 | 1.4 |
 | `HexGFqTheory.Minimality` (all) | 59.107 | 57.985 | 57.046 | 318–322 | 8.5 |
 
-The HexConway modules add about 2.3 seconds of module time (Order 0.9 s,
-Packed 0.5 s, Reject 0.9 s) to the 300-second Conway rebuild.
-
-Lake module times for the companion runs:
+Lake module times for the hand-observed companion runs:
 
 | Part | Run 1 | Run 2 | Run 3 |
 |---|---:|---:|---:|
@@ -383,8 +397,7 @@ chains, and all entries of one characteristic stay in one chain.
 The minimality theorems need Mathlib, for the norm and the field
 `F_p[x] / (g)`. They are therefore built and measured with the companion
 (`measure.py --companion`, which removes all `HexGFqTheory` outputs), not
-with `lake build HexConway`. The designated-machine companion measurement
-should be repeated with the minimality modules included.
+with `lake build HexConway`.
 
 ## Hosted CI observations
 
