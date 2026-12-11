@@ -107,7 +107,8 @@ theorem combination_eq (C : Coefficients) (n : Nat) (basis : Array (Hex.MvPoly.K
   cases C with
   | ops => rfl
   | prime p =>
-    unfold combination combinationPrime combinationAttempt combinationAttemptPortable
+    show combinationPrime p n basis quotients target = _
+    unfold combinationPrime combinationAttempt combinationAttemptPortable
     split <;> rename_i h <;> split at h <;> simp_all
 
 end Hex.Groebner.Certificate

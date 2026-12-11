@@ -329,7 +329,8 @@ lean_lib HexGroebnerEliminationNative where
 -- Sparse quotient-identity accumulator for independent basis replay.
 lean_lib HexGroebnerCombinationNative where
   roots := #[`HexGroebnerCombinationNative]
-  globs := #[.one `HexGroebnerCombinationNative, .one `HexGroebner.CertificateCombination]
+  globs := #[.one `HexGroebnerCombinationNative, .one `HexGroebner.CertificateCombination,
+    .one `HexGroebner.Coefficients]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerCombinationO]
 
@@ -2136,6 +2137,11 @@ lean_exe hexgroebner_bench where
 lean_exe hexgroebner_emit_f4 where
   srcDir := "conformance"
   root := `HexGroebner.EmitF4
+
+-- Checked generic extension-field route timings and certificate sizes.
+lean_exe hexgroebner_extension where
+  srcDir := "bench"
+  root := `HexGroebner.ExtensionDriver
 
 lean_exe hexgroebner_emit_extension where
   srcDir := "conformance"

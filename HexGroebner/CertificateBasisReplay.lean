@@ -61,9 +61,9 @@ that they are exactly the pure replay, so the final Boolean check reuses them
 instead of evaluating the derivation a second time. -/
 def replayWith (context : Context) (budget : Budget) (generators : Array Polynomial)
     (all : List Node) : (nodes : List Node) → (values : Array Polynomial) →
-      replay context.field.modulus.toNat context.variables generators nodes values =
-        replay context.field.modulus.toNat context.variables generators all #[] →
-      Work { out // replay context.field.modulus.toNat context.variables generators all #[] = some out }
+      replay (.prime context.field.modulus.toNat) context.variables generators nodes values =
+        replay (.prime context.field.modulus.toNat) context.variables generators all #[] →
+      Work { out // replay (.prime context.field.modulus.toNat) context.variables generators all #[] = some out }
   | [], values, hv => pure ⟨values, by rw [← hv]; rfl⟩
   | node :: nodes, values, hv => do
     spend budget 1
@@ -72,7 +72,7 @@ def replayWith (context : Context) (budget : Budget) (generators : Array Polynom
     modify fun s => { s with nodes := s.nodes + 1 }
     reserveBytes budget 64
     chargeNode context budget values node
-    match h : evaluate context.field.modulus.toNat context.variables generators values node with
+    match h : evaluate (.prime context.field.modulus.toNat) context.variables generators values node with
     | none => throw .rejected
     | some value => do
       if let .multiply .. := node then witness context budget value
@@ -85,7 +85,7 @@ def replayWith (context : Context) (budget : Budget) (generators : Array Polynom
 /-- Replay one containment and reserve every root comparison. -/
 private def containment (context : Context) (budget : Budget) (generators targets : Array Polynomial)
     (certificate : Containment) :
-    Work { out // replay context.field.modulus.toNat context.variables generators
+    Work { out // replay (.prime context.field.modulus.toNat) context.variables generators
       certificate.nodes #[] = some out } := do
   spend budget 1
   if certificate.roots.size != targets.size then throw .rejected
@@ -143,9 +143,9 @@ private def reserveQuotients (context : Context) (budget : Budget) (native : Boo
 remaining pure checks. Returns the replayed containment values. -/
 private def prepare (context : Context) (budget : Budget) (generators basis : Array Polynomial)
     (certificate : Basis) :
-    Work ({ out // replay context.field.modulus.toNat context.variables generators
+    Work ({ out // replay (.prime context.field.modulus.toNat) context.variables generators
         certificate.forward.nodes #[] = some out } ×
-      { out // replay context.field.modulus.toNat context.variables basis
+      { out // replay (.prime context.field.modulus.toNat) context.variables basis
         certificate.backward.nodes #[] = some out }) := do
   let initial ← get
   for i in [:generators.size] do Arithmetic.validate context budget i generators[i]!

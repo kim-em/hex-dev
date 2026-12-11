@@ -15,8 +15,10 @@ certification, division, membership and complete certificate replay over
 Covered properties: presentation identity, field arithmetic through codes,
 independent certificate acceptance, normal forms and membership answers.
 Covered edge cases: constant, oversized and reducible packed moduli, codes
-outside the field, wrong candidates, corrupted forward, backward and S-pair
-certificates, cross-field replay, zero, duplicate and empty generators, the
+outside the field, wrong candidates, corrupted forward and backward
+derivations, missing, zeroed, self-citing and out-of-range sparse S-pair
+witnesses, the unbounded representation of the missing-S-pair example,
+cross-field replay, zero, duplicate and empty generators, the
 unit ideal and work exhaustion.
 -/
 
@@ -116,10 +118,42 @@ def certified : Certified :=
 def setting := B.setting 2 .grevlex
 #guard certified.polynomials.size > 0
 #guard setting.checkBasis (twisted B) certified.polynomials certified.certificate
+#guard certified.certificate.pairs.any fun | .reduce _ _ (_ :: _) => true | _ => false
+-- A missing S-pair justification.
 #guard !setting.checkBasis (twisted B) certified.polynomials
-  { certified.certificate with pairs := certified.certificate.pairs.pop }
+  { certified.certificate with pairs := certified.certificate.pairs.dropLast }
+-- Zeroed quotient rows no longer represent their S-polynomials.
 #guard !setting.checkBasis (twisted B) certified.polynomials
-  { certified.certificate with pairs := certified.certificate.pairs.map (·.map (·.map fun _ => [])) }
+  { certified.certificate with pairs := certified.certificate.pairs.map fun
+      | .reduce i j qs => .reduce i j (qs.map fun e => (e.1, []))
+      | pair => pair }
+-- A chain entry cannot cite the pair it justifies.
+#guard !setting.checkBasis (twisted B) certified.polynomials
+  { certified.certificate with pairs := certified.certificate.pairs.map fun
+      | .reduce i j _ => .chain i j i
+      | pair => pair }
+-- Out-of-range quotient and chain indices.
+#guard !setting.checkBasis (twisted B) certified.polynomials
+  { certified.certificate with pairs := certified.certificate.pairs.map fun
+      | .reduce i j qs => .reduce i j (qs.map fun e => (e.1 + certified.polynomials.size, e.2))
+      | pair => pair }
+-- Three monomials with one common LCM `xyz`: the last pair visited is
+-- justified by the chain criterion through the other two.
+def monomials : Array Certificate.Polynomial :=
+  #[[([1, 0, 1], B.coefficients.mul 2 2)], [([0, 1, 1], 1)], [([1, 1, 0], 2)]]
+def chained : Certified :=
+  ((basis? B 3 .grevlex monomials).map fun b => ⟨b.polynomials, b.certificate⟩).get!
+def chainSetting := B.setting 3 .grevlex
+#guard chained.polynomials = #[[([1, 1, 0], 1)], [([1, 0, 1], 1)], [([0, 1, 1], 1)]]
+#guard chained.certificate.pairs.any fun | .chain .. => true | _ => false
+#guard chainSetting.checkBasis monomials chained.polynomials chained.certificate
+#guard !chainSetting.checkBasis monomials chained.polynomials
+  { chained.certificate with pairs := chained.certificate.pairs.map fun
+      | .chain i j _ => .chain i j chained.polynomials.size
+      | pair => pair }
+-- A chain entry needs both of its pairs to be justified earlier.
+#guard !chainSetting.checkBasis monomials chained.polynomials
+  { chained.certificate with pairs := chained.certificate.pairs.reverse }
 #guard !setting.checkBasis (twisted B) certified.polynomials
   { certified.certificate with forward := ⟨certified.certificate.forward.nodes, #[]⟩ }
 #guard !setting.checkBasis (twisted B) certified.polynomials
@@ -131,6 +165,23 @@ def setting := B.setting 2 .grevlex
   certified.certificate
 #guard !((Adapter.prime ⟨2, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩).setting 2
   .grevlex).checkBasis (twisted B) certified.polynomials certified.certificate
+
+-- The SPEC's missing-S-pair example over `GF(5^4)`: `S(x² - y, xy - 1) = x - y²`
+-- is the combination `y·(x² - y) - x·(xy - 1)` of the generators, but those
+-- products reach the pair LCM `x²y`, so the row is not a bounded representation.
+-- After adding `y² - x` the S-polynomial has the bounded row `-(y² - x)`.
+def closed : Array Certificate.Polynomial := pair.push [([1, 0], 4), ([0, 2], 1)]
+def pairCheck (basis : Array Certificate.Polynomial) (entry : Certificate.Pair) : Bool :=
+  (Certificate.checkPair A.coefficients 2 .grevlex basis
+    (basis.map (Certificate.leading .grevlex)) (Array.replicate (basis.size * basis.size) false)
+    entry).isSome
+#guard !pairCheck pair (.reduce 0 1 [(0, [([0, 1], 1)]), (1, [([1, 0], 4)])])
+#guard !pairCheck closed (.reduce 0 1 [(0, [([0, 1], 1)]), (1, [([1, 0], 4)])])
+#guard pairCheck closed (.reduce 0 1 [(2, [([0, 0], 4)])])
+#guard !pairCheck closed (.reduce 0 1 [(2, [([0, 0], 1)])])
+#guard !Certificate.checkPairs A.coefficients 2 .grevlex pair []
+#guard (polynomials A 2 .grevlex pair).all fun b =>
+  b.size == 3 && b.all fun g => closed.contains g
 
 -- Division and membership use the same independent checkers.
 def withBasis (f : A.Basis 2 .grevlex pair → Bool) : Bool :=

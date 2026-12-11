@@ -25,8 +25,10 @@ the result is interreduced and made monic.
 
 Every successful result is certified: production records shared derivations
 of each basis element from the generators, cofactors of each generator in the
-basis and a bounded representation of every final S-polynomial, and the
-independent `Setting.checkBasis` replay must accept them. Candidates, division
+basis and the sparse S-pair witnesses of the prime route (a quotient row
+below the pair LCM or a chain-criterion reference for every pair whose leading
+monomials are not coprime), and the independent `Setting.checkBasis` replay
+must accept them. Candidates, division
 results and membership witnesses use the same checkers as the prime route.
 Work is bounded by an explicit allowance; exhaustion is reported separately
 from invalid input and rejection. -/
@@ -318,6 +320,56 @@ def reducedBasis (n : Nat) (generators : Array Certificate.Polynomial) :
     tracked := tracked.push ⟨inputs[i]!, ← record (.generator i)⟩
   return (inputs, ← groebner A order limits tracked)
 
+/-- Sparse S-pair justifications for a monic reduced basis, given in
+computation order and in certificate storage. Pairs are visited in increasing
+LCM order. Coprime pairs need no entry; a pair is justified by the chain
+criterion when some middle element's leading monomial divides its LCM and both
+of its pairs are already justified; otherwise division of its S-polynomial by
+the basis gives a sparse quotient row, every product of which lies below the
+pair LCM. The entries remain untrusted until `Setting.checkBasis` replays them. -/
+def pairWitnesses (basis : Array Poly) (polynomials : Array Certificate.Polynomial) :
+    M (List Certificate.Pair) := do
+  let s := basis.size
+  let mut exps : Array (List Nat) := Array.emptyWithCapacity s
+  for g in basis do
+    match g with
+    | [] => throw .internal
+    | t :: _ => exps := exps.push t.1
+  spend limits (s * s + 1)
+  let mut candidates : Array (List Nat × Nat × Nat) := #[]
+  for i in [:s] do
+    for j in [i+1:s] do
+      if !Certificate.coprime exps[i]! exps[j]! then
+        candidates := candidates.push (lcm exps[i]! exps[j]!, i, j)
+  spend limits ((candidates.size + 1) * (candidates.size.log2 + 1))
+  let sorted := candidates.toList.mergeSort fun a b => cmp order a.1 b.1 != .gt
+  let mut table := Array.replicate (s * s) false
+  let mut pairs : Array Certificate.Pair := Array.emptyWithCapacity candidates.size
+  for (l, i, j) in sorted do
+    spend limits (s + 1)
+    let mut middle := none
+    for k in [:s] do
+      if k != i && k != j && divides exps[k]! l &&
+          (table[i*s+k]! || Certificate.coprime exps[i]! exps[k]!) &&
+          (table[k*s+j]! || Certificate.coprime exps[k]! exps[j]!) then
+        middle := some k
+        break
+    match middle with
+    | some k => pairs := pairs.push (.chain i j k)
+    | none =>
+      let f := Certificate.sPolynomial A.coefficients order polynomials[i]! polynomials[j]!
+      spend limits (f.length + 1)
+      let (quotients, remainder) ← divide A order limits basis (sortPoly order f)
+      if !remainder.isEmpty then throw .internal
+      let mut sparse : List (Nat × Certificate.Polynomial) := []
+      for k' in [:s] do
+        let k := s - 1 - k'
+        if !quotients[k]!.isEmpty then
+          sparse := (k, toCertificate quotients[k]!) :: sparse
+      pairs := pairs.push (.reduce i j sparse)
+    table := (table.set! (i*s+j) true).set! (j*s+i) true
+  return pairs.toList
+
 /-- Compute a reduced basis and its complete certificate. -/
 def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
   let (inputs, reduced) ← reducedBasis A order limits n generators
@@ -332,18 +384,7 @@ def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced :
     if !remainder.isEmpty then throw .internal
     roots := roots.push (← combination quotients)
   let backward : Certificate.Containment := ⟨(← get).nodes.toList, roots⟩
-  -- Bounded representations of every ordered final S-polynomial.
-  let mut pairs := #[]
-  for i in [:polynomials.size] do
-    let mut row := #[]
-    for j in [:polynomials.size] do
-      let s := Certificate.sPolynomial A.coefficients order polynomials[i]! polynomials[j]!
-      spend limits (s.length + 1)
-      let (quotients, remainder) ← divide A order limits basis (sortPoly order s)
-      if !remainder.isEmpty then throw .internal
-      row := row.push (quotients.map toCertificate)
-    pairs := pairs.push row
-  return ⟨polynomials, ⟨forward, backward, pairs⟩⟩
+  return ⟨polynomials, ⟨forward, backward, ← pairWitnesses A order limits basis polynomials⟩⟩
 
 end Extension
 

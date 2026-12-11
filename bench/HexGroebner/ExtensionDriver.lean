@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexGroebner
+import HexGFqField.Example
+import HexGFq
+import Lean.Data.Json.Parser
+import Lean.Data.Json.FromToJson.Basic
+
+/-! Timing driver for the generic extension-field route.
+
+Input is one JSON object: `field` (a name below), `variables`, `order` and
+`generators`, each a list of `[exponents, code]` terms in descending lex
+storage. The driver reports separately the unchecked candidate (`computeWith`),
+the checked `basisWith` (production of the basis, both containments and the
+sparse S-pair witnesses, then independent `Setting.checkBasis` replay), and
+the replay alone, with the reduced basis and certificate sizes. -/
+
+namespace Hex.Groebner.ExtensionDriver
+
+open Lean Hex
+
+private def gf625 : Adapter :=
+  Adapter.gfq GFqField.Example.modulus GFqField.Example.modulus_pos_degree
+    GFqField.Example.prime_five GFqField.Example.modulus_irreducible
+
+private def conway (p n : Nat) [ZMod64.Bounds p] [h : GFq.CommittedEntry p n] : Adapter :=
+  Adapter.gfq (Conway.conwayPoly p n h.entry) (Conway.conwayPoly_nonconstant p n h.entry)
+    h.entry.prime (Conway.conwayPoly_irreducible p n h.entry)
+
+/-- Named fields: `gfq5^4` is `F_5[a]/(a^4 + 2)`, `gfq3^2` and `gfq7^3` use
+Conway moduli, and `gf2^n` are packed fields `F_2[a]/(a^n + irr)`. -/
+private def field? : String → Option Adapter
+  | "gfq5^4" => some gf625
+  | "gfq3^2" => some (conway 3 2)
+  | "gfq7^3" => some (conway 7 3)
+  | "gf2^4" => Adapter.binary? 4 0b0011
+  | "gf2^8" => Adapter.binary? 8 0x1B
+  | "gf2^16" => Adapter.binary? 16 0x2D
+  | _ => none
+
+private def parseTerm (j : Json) : Except String (List Nat × Nat) := do
+  let values ← j.getArr?
+  if values.size != 2 then throw "term needs [exponents,code]"
+  let powers ← values[0]!.getArr? >>= fun a => a.mapM Json.getNat?
+  return (powers.toList, ← values[1]!.getNat?)
+
+private def polynomial (f : Certificate.Polynomial) : Json :=
+  .arr (f.toArray.map fun t => .arr #[toJson t.1, toJson t.2])
+
+private def terms (polynomials : Array Certificate.Polynomial) : Nat :=
+  polynomials.foldl (fun n f => n + f.length) 0
+
+@[noinline] private def time (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do
+  let start ← IO.monoNanosNow
+  let value := action ()
+  let n := force value
+  let stop ← IO.monoNanosNow
+  if n == 0xFFFFFFFFFFFF then IO.println ""
+  return (value, stop - start)
+
+def run (path : String) : IO UInt32 := do
+  let j ← IO.ofExcept (Json.parse (← IO.FS.readFile path))
+  let name ← IO.ofExcept (j.getObjValAs? String "field")
+  let some A := field? name | throw (IO.userError s!"unknown field {name}")
+  let n ← IO.ofExcept (j.getObjValAs? Nat "variables")
+  let orderName ← IO.ofExcept (j.getObjValAs? String "order")
+  let some order := TermOrder.ofName? orderName | throw (IO.userError "unknown order")
+  let generators ← IO.ofExcept do
+    let a ← j.getObjVal? "generators" >>= Json.getArr?
+    a.mapM fun p => do
+      let ts ← p.getArr?
+      return (← ts.mapM parseTerm).toList
+  let limits : Extension.Limits := { work := 1000000000000 }
+  let (candidate, candidateNanos) ← time (fun _ => A.computeWith n order limits generators)
+    fun | .ok b => terms b + 1 | .error _ => 0
+  let (result, basisNanos) ← time (fun _ => A.basisWith n order limits generators)
+    fun | .success b _ => terms b.polynomials + 1 | _ => 0
+  match result with
+  | .success basis work =>
+    let setting := A.setting n order
+    let (accepted, checkNanos) ← time
+      (fun _ => setting.checkBasis generators basis.polynomials basis.certificate)
+      fun b => if b then 1 else 2
+    let certificate := basis.certificate
+    let reduces := certificate.pairs.foldl (fun k p => match p with | .reduce .. => k + 1 | _ => k) 0
+    let quotientTerms := certificate.pairs.foldl (fun k p => match p with
+      | .reduce _ _ qs => k + qs.foldl (fun m e => m + e.2.length) 0 | _ => k) 0
+    let same := match candidate with | .ok b => b == basis.polynomials | .error _ => false
+    IO.println <| Json.compress <| Json.mkObj [
+      ("field", toJson name), ("candidateNanos", toJson candidateNanos),
+      ("basisNanos", toJson basisNanos), ("checkNanos", toJson checkNanos),
+      ("accepted", toJson accepted), ("candidateMatches", toJson same), ("work", toJson work),
+      ("basisSize", toJson basis.polynomials.size), ("basisTerms", toJson (terms basis.polynomials)),
+      ("forwardNodes", toJson certificate.forward.nodes.length),
+      ("backwardNodes", toJson certificate.backward.nodes.length),
+      ("pairEntries", toJson certificate.pairs.length), ("reduceEntries", toJson reduces),
+      ("quotientTerms", toJson quotientTerms),
+      ("basis", .arr (basis.polynomials.map polynomial))]
+    return 0
+  | .invalid i => IO.eprintln s!"invalid input polynomial {i}"; return 2
+  | .rejected _ => IO.eprintln "certificate rejected"; return 3
+  | .exhausted _ => IO.eprintln "work allowance exhausted"; return 4
+  | .internal _ => IO.eprintln "internal failure"; return 5
+
+end Hex.Groebner.ExtensionDriver
+
+def main : List String → IO UInt32
+  | [path] => Hex.Groebner.ExtensionDriver.run path
+  | _ => do IO.eprintln "usage: hexgroebner_extension input.json"; return 1
