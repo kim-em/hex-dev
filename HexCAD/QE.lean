@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexCAD.Solution
+public import HexRealFormula.Prenex
+
+@[expose] public section
+
+/-!
+Quantifier elimination and decomposition entry points.
+
+`qe φ` eliminates the quantifiers of a prenex formula `φ : Prenex n`, whose
+binders are the coordinates `n, n + 1, …` in prefix order. It projects the
+matrix polynomials with Collins' operator, lifts a (partial) decomposition,
+folds the quantifiers, and describes the true free cells by sign conditions
+on the projection factors of the free levels. If the plain projection is not
+projection-definable it retries with the augmented projection.
+
+`decompose ps` builds the full sign-invariant decomposition of `ℝᴺ` for a
+family, for exploration of semialgebraic sets.
+
+Everything here is untrusted producer code.
+-/
+
+namespace Hex.CAD
+
+open Hex Hex.RealFormula Hex.Coverings
+
+/-- Options of a run. -/
+structure Options where
+  mode : Mode := .partial
+  budget : Budget := {}
+  /-- Retry with the augmented projection when the plain projection is not
+  projection-definable. -/
+  augment : Bool := true
+  deriving Inhabited
+
+/-- A quantifier-free equivalent with the data of the run that produced it. -/
+structure Result (n : Nat) where
+  formula : QF n
+  /-- Projection factors at each level. -/
+  projection : List Nat
+  stats : Stats
+  freeCells : Nat
+  /-- Whether the augmented projection was needed. -/
+  augmented : Bool
+
+/-- Read a polynomial of level at most `n` in the first `n` coordinates. -/
+def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
+  MvPoly.ofTerms (p.termsList.map fun (m, c) =>
+    (Vector.ofFn fun i : Fin n => m.toArray.getD i.val 0, c))
+
+/-- Lift a problem from the empty prefix. -/
+def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Stats) :=
+  match (liftStack P (N + 1) #[]).run {} with
+  | (.ok (ts, b), st) => .ok (ts, b, st)
+  | (.error e, _) => .error e
+
+/-- Quantifier elimination for the matrix `matrix` whose first `n`
+coordinates are free and whose remaining coordinates are bound by `qs`. -/
+def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
+    (opts : Options := {}) : Except String (Result n) := do
+  let attempt (augment : Nat) : Except String (Option (Result n)) := do
+    let some proj := Projection.build matrix.polys augment
+      | throw "projection failed: inexact division"
+    let P : Problem N :=
+      { free := n, quantifiers := qs, matrix := matrix, prepared := prepare matrix
+        projection := proj, mode := opts.mode, budget := opts.budget }
+    let (root, truth, st) ← runLift P
+    let cells := freeCells n root truth
+    let factors := (proj.below n).toArray
+    let rows := cells.map fun c => (factors.map (Sample.sign c.sample), c.truth)
+    match solution (factors.map (lower n)) rows with
+    | none => return none
+    | some ψ =>
+      -- Re-evaluate the answer at every free sample.
+      unless cells.all (fun c => holdsAt c.sample ψ == c.truth) do
+        throw "internal error: solution formula disagrees at a free sample"
+      return some
+        { formula := ψ, projection := proj.sizes, stats := st
+          freeCells := cells.size, augmented := decide (augment > 0) }
+  match ← attempt 0 with
+  | some r => return r
+  | none =>
+    if !opts.augment || n = 0 then throw "not projection-definable"
+    match ← attempt n with
+    | some r => return r
+    | none => throw "not projection-definable after augmentation"
+
+/-- A quantifier-free formula equivalent to a prenex formula over `ℝ`. -/
+def qe {n : Nat} (φ : Prenex n) (opts : Options := {}) : Except String (Result n) :=
+  let v := φ.toView
+  qeCore n v.prefix.toArray v.matrix opts
+
+/-- The truth value of a sentence. -/
+def truthValue (φ : Sentence) (opts : Options := {}) : Except String Bool := do
+  match (← qe φ opts).formula with
+  | .tt => return true
+  | .ff => return false
+  | _ => throw "internal error: sentence without a constant answer"
+
+/-- A full sign-invariant decomposition of `ℝᴺ` for a family. -/
+structure Decomposition (N : Nat) where
+  projection : Projection N
+  cells : Array Tree
+  stats : Stats
+
+/-- Build the full Collins decomposition of `ℝᴺ` sign-invariant for `ps`. -/
+def decompose {N : Nat} (ps : List (Poly N)) (budget : Budget := {}) :
+    Except String (Decomposition N) := do
+  let some proj := Projection.build ps | throw "projection failed: inexact division"
+  let P : Problem N :=
+    { free := N, quantifiers := #[], matrix := .tt, prepared := .tt
+      projection := proj, mode := .full, budget := budget }
+  let (cells, _, stats) ← runLift P
+  return { projection := proj, cells, stats }
+
+/-- Full samples of the top-dimensional and lower-dimensional cells of `ℝᴺ`. -/
+def Decomposition.samples {N : Nat} (D : Decomposition N) : Array (Array RAN) :=
+  (freeCells N D.cells true).map (·.sample)
+
+end Hex.CAD
