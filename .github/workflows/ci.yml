@@ -327,6 +327,24 @@ jobs:
           restore-keys: |
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      # Compiled objects of the downloaded dependencies (Mathlib, Batteries,
+      # Aesop, ...). `lake exe cache get` supplies their oleans and C sources
+      # but not the objects, and every executable that imports Mathlib must
+      # link roughly 3,000 of them, which otherwise compiles serially for
+      # 10-15 minutes per run. They depend only on the toolchain and the
+      # manifest, so one entry per key is saved by main (see the save step
+      # below). Only the objects and their Lake trace files are cached, not
+      # the C sources that `cache get` restores anyway. TauCeti's objects are
+      # already in the project snapshot above.
+      - name: Restore dependency native objects
+        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        id: dep-native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/*/.lake/build/ir/**/*.c.o.*
+            !.lake/packages/TauCeti/**
+          key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       # --- Lake artifact cache (dormant unless the LAKE_CACHE_*_PUBLIC repo
       # variables are set). A rev-precise, cross-runner fallback to the
       # actions/cache restore above: when that misses (eviction, a new branch),
@@ -559,6 +577,19 @@ jobs:
           experiments/RealClosureAlgebraic/.lake/build/bin/refinementCheck > "$probe_dir/refinement.jsonl"
           python3 experiments/RealClosureAlgebraic/verify_policy.py --results "$probe_dir"
           python3 experiments/RealClosureAlgebraic/audit.py --live
+      # By this point every Mathlib-importing executable has been linked, so
+      # the dependency object set is complete. Saved once per toolchain and
+      # manifest, only after the build steps all succeeded, so a partial set
+      # is never frozen under the immutable key. Restore and save list exactly
+      # the same paths (SPEC/CI.md § Hex build cache).
+      - name: Save dependency native objects (main only)
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.dep-native-cache.outcome == 'success' && steps.dep-native-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/*/.lake/build/ir/**/*.c.o.*
+            !.lake/packages/TauCeti/**
+          key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       - name: Build HexManual
         if: steps.classify.outputs.build_manual == 'true'
         run: lake build HexManual
