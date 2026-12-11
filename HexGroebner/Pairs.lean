@@ -150,6 +150,14 @@ private def installBuchberger (context : Context) (limits : Limits) (queue : Pai
       queue ← queue.push limits ⟨i, new, lcm, sugar, priority⟩
   return queue
 
+/-- Position of the first monomial in `divisors[i:stop]` dividing `lcm`, or `stop`. -/
+private def firstDivisor (table : @& MonomialTable) (divisors : @& Array Nat) (lcm stop : Nat) :
+    Nat → Nat
+  | i => if i < stop then
+      if table.divides divisors[i]! lcm then i else firstDivisor table divisors lcm stop (i + 1)
+    else stop
+termination_by i => stop - i
+
 /-- Install minimal new LCMs using the Gebauer–Möller strategy (Becker and
 Weispfenning, algorithm UPDATE). Product pairs remain available as divisibility
 filters. Equal LCMs prefer a product pair, then the earliest basis index.
@@ -233,12 +241,13 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   let table := (← get).table
   let mut minimal : Array Nat := #[]
   for lcm in ordered.reverse do
-    let mut dominated := false
-    for divisor in minimal do
-      spend limits (context.variables + 1)
-      if table.divides divisor lcm then
-        dominated := true
-        break
+    -- One charge per divisor tested, up to and including the first that divides.
+    -- Only affordable tests run; an unaffordable test exhausts after the prefix.
+    let charge := context.variables + 1
+    let stop := min minimal.size ((limits.work - (← get).statistics.work) / charge)
+    let tested := firstDivisor table minimal lcm stop 0
+    let dominated := tested < stop
+    spendEach limits (if dominated then tested + 1 else minimal.size) charge
     let (pair, product) := candidates[lcm]!
     if dominated then
       if !product then
