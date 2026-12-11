@@ -11,7 +11,10 @@ allowed_user() { [[ "$allow_users" == *" $1 "* ]]; }
 
 [[ "${GITHUB_REPOSITORY:-}" == "$allow_repo" ]] || fail "repository ${GITHUB_REPOSITORY:-unset}"
 allowed_user "${GITHUB_ACTOR:-}" || fail "actor ${GITHUB_ACTOR:-unset}"
-allowed_user "${GITHUB_TRIGGERING_ACTOR:-${GITHUB_ACTOR:-}}" || fail "triggering actor ${GITHUB_TRIGGERING_ACTOR:-unset}"
+# A re-run keeps the original actor; the person who started it is the
+# triggering actor, which must be present and allowed.
+[[ -n "${GITHUB_TRIGGERING_ACTOR:-}" ]] || fail "missing triggering actor"
+allowed_user "$GITHUB_TRIGGERING_ACTOR" || fail "triggering actor $GITHUB_TRIGGERING_ACTOR"
 case "${GITHUB_EVENT_NAME:-}" in
   pull_request)
     head=$(jq -r '.pull_request.head.repo.full_name // ""' "$GITHUB_EVENT_PATH")

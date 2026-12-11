@@ -1,27 +1,28 @@
 #!/usr/bin/env bash
-# EC2 user data for one temporary burst runner (SPEC/CI.md § Runners).
-# launch.sh substitutes __REG_TOKEN__ and __GUARD_B64__. The host has no
-# inbound access, no key pair and no instance profile.
-set -euxo pipefail
+# EC2 user data for one single-job burst runner (SPEC/CI.md § Runners).
+# launch.sh substitutes __JIT_CONFIG__ (a single-use, one-job runner
+# configuration) and __GUARD_B64__. The instance has no inbound access, no
+# key pair and no instance profile, and terminates when its one job ends.
+set -euo pipefail
+trap 'shutdown -h now' EXIT
 export DEBIAN_FRONTEND=noninteractive
+runner_version=2.339.0
+runner_sha256=f0838d46be1acab720e7d01fdb60ff7b3b5b6c763c3de9d045aadfcbbb4a1599
 apt-get update
 apt-get install -y jq curl git build-essential python3-pip python3-venv unzip zstd
 useradd -m -s /bin/bash runner
 echo 'runner ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/runner
 install -d -o root -g root -m 755 /opt/hex-burst
 echo '__GUARD_B64__' | base64 -d > /opt/hex-burst/guard.sh
-chown root:root /opt/hex-burst/guard.sh && chmod 755 /opt/hex-burst/guard.sh
-iid=$(TOKEN=$(curl -sX PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60'); \
-  curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
-ver=$(curl -s https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name | sed 's/^v//')
+chmod 755 /opt/hex-burst/guard.sh
 install -d -o runner -g runner /home/runner/actions-runner
 cd /home/runner/actions-runner
-curl -sL "https://github.com/actions/runner/releases/download/v${ver}/actions-runner-linux-x64-${ver}.tar.gz" | sudo -u runner tar xz
-sudo -u runner ./config.sh --unattended --replace --url https://github.com/kim-em/hex-dev \
-  --token '__REG_TOKEN__' --name "hex-burst-${iid}" --labels hex-burst --no-default-labels --work _work
-cat >> .env <<'ENV'
-ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/hex-burst/guard.sh
-PIP_BREAK_SYSTEM_PACKAGES=1
-ENV
-./svc.sh install runner
-./svc.sh start
+curl -fsSL --retry 5 -o runner.tgz \
+  "https://github.com/actions/runner/releases/download/v${runner_version}/actions-runner-linux-x64-${runner_version}.tar.gz"
+echo "${runner_sha256}  runner.tgz" | sha256sum -c -
+sudo -u runner tar xzf runner.tgz && rm runner.tgz
+./bin/installdependencies.sh
+printf '%s\n' 'ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/hex-burst/guard.sh' 'PIP_BREAK_SYSTEM_PACKAGES=1' > .env
+chown runner:runner .env
+# Runs exactly one job, then exits; the EXIT trap then terminates the host.
+sudo -u runner ./run.sh --jitconfig '__JIT_CONFIG__'

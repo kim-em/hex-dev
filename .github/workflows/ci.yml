@@ -27,7 +27,7 @@ jobs:
     # (SPEC/CI.md § Runners). Everything else stays GitHub-hosted. The
     # runner host's job-started guard enforces the same rule, so this
     # expression is routing, not the trust boundary.
-    runs-on: ${{ (vars.HEX_BURST_RUNNER == '1' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'kim-em') && 'hex-burst' || 'ubuntu-latest' }}
+    runs-on: ${{ (vars.HEX_BURST_RUNNER == '1' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'kim-em' && github.actor == 'kim-em' && github.triggering_actor == 'kim-em') && 'hex-burst' || 'ubuntu-latest' }}
     # Force `shell: bash` on every run step so they all run under
     # `bash --noprofile --norc -eo pipefail` (an unspecified Linux run step is
     # only `bash -e`, without `pipefail`). The fail-closed sentinel logic below

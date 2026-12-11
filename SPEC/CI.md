@@ -485,23 +485,30 @@ runner.
 - **Routing.** The `runs-on` expression sends a pull request to the
   `hex-burst` label only while the repository variable
   `HEX_BURST_RUNNER` is `1`, and only when its head branch is in this
-  repository and its author is `kim-em`. Pushes to `main`, Pages and
-  release workflows, and every fork pull request stay on GitHub-hosted
-  runners. Set the variable to `0` before tearing the runners down.
+  repository and its author, actor and triggering actor are all
+  `kim-em`. Pushes to `main`, Pages and release workflows, and every
+  fork pull request stay on GitHub-hosted runners. A job already queued
+  for `hex-burst` stays queued if the runners go away, so set the
+  variable to `0` and let the queue drain before tearing down.
 - **Trust boundary.** The routing expression lives in the workflow file,
   which a pull request can edit, so it is not the boundary. Each runner
   host runs `scripts/ci/burst-runner/guard.sh` as a root-owned
-  job-started hook, which fails any job that is not a `kim-em`
-  push, dispatch or same-repository pull request before a workflow step
-  runs. Fork pull request workflows also require maintainer approval for
-  all outside collaborators (repository Actions setting).
-- **Hosts.** One runner per disposable EC2 instance in an isolated
-  account: Ubuntu 24.04, no inbound security-group rules, no key pair, no
-  instance profile, IMDSv2 only, registered with only the `hex-burst`
-  label. `scripts/ci/burst-runner/launch.sh` starts them and
-  `teardown.sh` terminates them and removes their registrations. The
-  runner user has passwordless `sudo`, matching the hosted image the
-  workflow assumes.
+  job-started hook. It fails any job whose repository, actor and
+  triggering actor are not `kim-em/hex-dev` and `kim-em`, and any pull
+  request whose head repository or author differs, before a workflow
+  step runs. Fork pull request workflows also require maintainer
+  approval for all outside collaborators (repository Actions setting).
+- **Hosts.** Every runner is a single-use just-in-time registration for
+  exactly one job on its own disposable EC2 instance, which terminates
+  when that job ends, so no job can affect a later one. Instances run
+  Ubuntu 24.04 in an isolated account with no inbound security-group
+  rules, no key pair, no instance profile and IMDSv2 only, and carry only
+  the `hex-burst` label. The runner user has passwordless `sudo`,
+  matching the hosted image the workflow assumes.
+  `scripts/ci/burst-runner/supervise.sh` keeps a target number of idle
+  hosts available while routing is enabled and terminates any host
+  older than a maximum age; `teardown.sh` disables routing, terminates
+  every host and removes leftover registrations.
 - **Caches.** Burst runners use the same `actions/cache` keys (Linux,
   x64) and the mandatory Mathlib cache as hosted runners.
 
