@@ -940,8 +940,11 @@ the workloads; they are not completion gates for `hex-ordered-fn` or its
 companion. Their own conformance, proofs, Liouville fixture and library-local
 runtime measurements remain required by their respective contracts.
 
-Phase 4 must report `tower8` isolation and an adjacent clean-versus-eager
-normalization ablation with identical inputs and semantic outcomes. Record
+Phase 4 must report an adjacent clean-versus-eager normalization ablation
+with identical inputs and semantic outcomes. `tower8` is reported as an
+unsupported case: its executed stages use both `π` and `e` as tower
+coefficients, which requires `e` to be transcendental over `ℚ(π)`, an open
+problem, so no provider can supply the total-mode progress laws. Record
 coefficient bit sizes and stored degrees, scalar inversions, gcd/xgcd work,
 splits/transports, bound attempts, bisection nodes, BKR query/matrix work,
 coefficient-sign calls and evidence size. Separate Yun, query production,
