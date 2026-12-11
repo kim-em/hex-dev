@@ -103,6 +103,10 @@ def check_table(record):
     value = record["value"]
     field = Field(value["field"])
     codes = range(field.size)
+    if len(value["neg"]) != field.size or len(value["inv"]) != field.size - 1 or \
+            any(len(value[op]) != field.size or any(len(row) != field.size for row in value[op])
+                for op in ("add", "mul")):
+        raise ValueError(f"{record['case']}: table dimensions differ from the field size")
     for a in codes:
         if value["neg"][a] != field.neg(a):
             raise ValueError(f"{record['case']}: negation of {a}")
@@ -120,7 +124,7 @@ def expression(field, terms):
 
 
 def canonical(basis):
-    return sorted(sorted((tuple(powers), c) for powers, c in f) for f in basis if f)
+    return sorted(sorted((tuple(powers), c) for powers, c in f) for f in basis)
 
 
 def run(records, binary):
@@ -177,9 +181,12 @@ def run(records, binary):
         if i not in observed:
             raise ValueError(f"missing Singular case {record['case']}")
         expected = observed[i]
+        if any(not f for f in value["basis"]):
+            raise ValueError(f"{record['case']}: reduced basis contains the zero polynomial")
         for key, lean, oracle in [
-                ("basis", canonical(value["basis"]), sorted(canonical(expected["basis"]))),
-                ("remainder", canonical([value["remainder"]]), canonical([expected["remainder"]]))]:
+                ("basis", canonical(value["basis"]), canonical(expected["basis"])),
+                ("remainder", sorted((tuple(e), c) for e, c in value["remainder"]),
+                 sorted((tuple(e), c) for e, c in expected["remainder"]))]:
             if lean != oracle:
                 path = write_failure(Path("conformance-failures"), library="HexGroebner",
                                      profile="oracle", seed=0, case_id=record["case"],
@@ -208,7 +215,11 @@ def validate(records):
     characteristics = {r["value"]["field"]["p"] % 2 for r in cases}
     if routes != {"extension", "binary"} or characteristics != {0, 1}:
         raise ValueError("corpus must cover odd and even characteristic and both routes")
-    if not tables or len(cases) != len(fields) * 3 * len({r["case"].rsplit("/", 1)[1] for r in cases}):
+    systems = {r["case"].rsplit("/", 1)[1] for r in cases}
+    combinations = {(r["value"]["field"]["name"], r["value"]["order"], r["case"].rsplit("/", 1)[1])
+                    for r in cases}
+    if not tables or len(cases) != len(combinations) or \
+            combinations != {(f, o, s) for f in fields for o in ORDERS for s in systems}:
         raise ValueError("incomplete extension corpus")
     return tables, cases
 

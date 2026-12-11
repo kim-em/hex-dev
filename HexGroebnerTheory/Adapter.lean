@@ -230,14 +230,16 @@ theorem basisWith_sound (limits : Extension.Limits) {generators : Array Certific
   Setting.checkBasis_sound (A.setting n order) L generators basis.polynomials
     basis.certificate basis.accepted
 
-/-- A certified candidate is the reduced Gröbner basis. -/
+/-- Accepted certification proves the supplied candidate is the reduced
+Gröbner basis of the original ideal. -/
 theorem certifyWith_sound (limits : Extension.Limits)
     {generators candidate : Array Certificate.Polynomial}
     {basis : A.Basis n order generators} {work : Nat}
-    (_h : A.certifyWith n order limits generators candidate = .success basis work)
+    (h : A.certifyWith n order limits generators candidate = .success basis work)
     (L : Presentation A.coefficients K) :
-    Setting.IsReducedBasis (A.setting n order) L generators basis.polynomials :=
-  Setting.checkBasis_sound (A.setting n order) L generators basis.polynomials
+    Setting.IsReducedBasis (A.setting n order) L generators candidate := by
+  rw [← Hex.Groebner.Adapter.certifyWith_candidate A n order limits h]
+  exact Setting.checkBasis_sound (A.setting n order) L generators basis.polynomials
     basis.certificate basis.accepted
 
 /-- An accepted generic division reconstructs the dividend with a standard

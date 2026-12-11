@@ -56,6 +56,9 @@ def B := binary 8 0x1B
 #guard (Adapter.binary? 8 0x1A).isNone
 #guard (Adapter.binary? 2 0b01).isNone
 #guard (Adapter.binary? 4 0b0101).isNone
+-- Bits at or above `x^n` are rejected, not masked away: `0x21B` would
+-- otherwise truncate to the AES modulus `0x1B`.
+#guard (Adapter.binary? 8 0x21B).isNone
 #guard fields.all fun (_, F) => F.route != .prime && F.size == F.characteristic ^ F.degree
 
 def pair : Array Certificate.Polynomial := #[
@@ -77,6 +80,8 @@ def polynomials (F : Adapter) (n : Nat) (order : TermOrder) (g : Array Certifica
 -- `[x² - y, x*y - 1]` is not itself a basis: `y² - x` is added.
 #guard polynomials A 2 .grevlex pair =
   some #[[([2, 0], 1), ([0, 1], 4)], [([1, 1], 1), ([0, 0], 4)], [([1, 0], 4), ([0, 2], 1)]]
+#guard (match A.computeWith 2 .grevlex {} pair with
+  | .ok candidate => some candidate == polynomials A 2 .grevlex pair | .error _ => false)
 #guard (match A.certifyWith 2 .grevlex {} pair pair with | .rejected _ => true | _ => false)
 #guard (match A.certifyWith 2 .grevlex {} pair ((polynomials A 2 .grevlex pair).getD #[]) with
   | .success .. => true | _ => false)

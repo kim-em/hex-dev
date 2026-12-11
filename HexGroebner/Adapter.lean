@@ -70,11 +70,9 @@ def setting (A : Adapter) (variables : Nat) (order : TermOrder) : Setting :=
 
 /-- Code arithmetic read through an encoding of a field type. -/
 def codec {K : Type} [Add K] [Mul K] [Neg K] (size : Nat) (encode : K → Nat)
-    (decode : Nat → K) : Coefficients where
-  size := size
-  add a b := encode (decode a + decode b)
-  mul a b := encode (decode a * decode b)
-  neg a := encode (-decode a)
+    (decode : Nat → K) : Coefficients :=
+  .ops size (fun a b => encode (decode a + decode b)) (fun a b => encode (decode a * decode b))
+    (fun a => encode (-decode a))
 
 /-- Residues modulo a prime with primality evidence. -/
 def prime (field : PrimeField) : Adapter where
@@ -151,16 +149,35 @@ def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     inv := fun a => encode (decode a)⁻¹ }
 
 /-- Build a packed characteristic-two adapter from raw words. The degree must
-be positive and below 64, and the modulus must pass the checked Rabin test;
-constant, oversized and reducible moduli are rejected. -/
+be positive and below 64, `irr` must hold only the coefficients below `x^n`, and
+the modulus `x^n + irr` must pass the checked Rabin test; constant, oversized
+and reducible moduli are rejected rather than truncated. -/
 def binary? (n : Nat) (irr : UInt64) : Option Adapter :=
   if hn : 0 < n then
     if hn64 : n < 64 then
-      if hr : GF2Poly.rabinTest (GF2Poly.ofUInt64Monic irr n) = true then
-        some (gf2n n irr hn hn64 (GF2Poly.rabinTest_imp_irreducible _ hr))
+      if irr.toNat < 2 ^ n then
+        if hr : GF2Poly.rabinTest (GF2Poly.ofUInt64Monic irr n) = true then
+          some (gf2n n irr hn hn64 (GF2Poly.rabinTest_imp_irreducible _ hr))
+        else none
       else none
     else none
   else none
+
+/-- An admitted raw modulus is the packed field adapter for exactly that word,
+so `HexGroebnerTheory.Presentation.gf2n` presents it. -/
+theorem binary?_eq_some {n : Nat} {irr : UInt64} {A : Adapter} (h : binary? n irr = some A) :
+    irr.toNat < 2 ^ n ∧ ∃ hn hn64 hirr, A = gf2n n irr hn hn64 hirr := by
+  unfold binary? at h
+  split at h
+  · split at h
+    · split at h
+      · split at h
+        · cases h
+          exact ⟨by assumption, _, _, _, rfl⟩
+        · cases h
+      · cases h
+    · cases h
+  · cases h
 
 end GF2n
 

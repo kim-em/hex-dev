@@ -169,15 +169,17 @@ run over the adapter's code arithmetic; prime contexts are the special case
 `F_p[a]/(f)` by the base-`p` digits of reduced representatives, retaining the
 `hf` positive-degree and irreducibility evidence. `Adapter.gf2n` presents the
 packed single-word field `HexGF2.GF2n` by its bit pattern, with carry-less
-multiplication; `Adapter.binary?` admits raw words only for `0 < n < 64` and a
-modulus passing the checked Rabin test, rejecting constant, oversized and
+multiplication; `Adapter.binary?` admits raw words only for `0 < n < 64`, a
+word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
+`x^n + irr` passing the checked Rabin test, rejecting constant, oversized and
 reducible moduli. Equal cardinalities do not make presentations
 interchangeable: the defining polynomial is part of the adapter identity.
 
 These fields use the generic route (`Route.extension` or `Route.binary`): a
-certified Buchberger engine with the product and chain criteria, accessed by
-`Adapter.computeWith`, `basisWith`, `certifyWith`, `divideWith` and
-`memberWith`. Every success carries an accepted complete certificate.
+certified Buchberger engine with the product and chain criteria (not F4).
+`Adapter.computeWith` returns an unchecked candidate only; every success of
+`basisWith`, `certifyWith`, `divideWith` and `memberWith` carries an accepted
+certificate, and a `certifyWith` success is exactly the supplied candidate.
 `HexGroebnerTheory.Presentation.gfq` and `Presentation.gf2n` present the Mathlib
 fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
 `memberWith_sound` give the reduced basis, normal form and membership answers

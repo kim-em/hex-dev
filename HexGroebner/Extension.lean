@@ -274,7 +274,8 @@ def divide (divisors : Array Poly) (f : Poly) : M (Array Poly × Poly) := do
           | h :: _ => divides h.1 t.1) with
       | some i =>
         let h := divisors[i]!.head!
-        let c := A.coefficients.mul t.2 (A.inv h.2)
+        -- Basis divisors are monic, so the inverse is needed only otherwise.
+        let c := if h.2 == 1 then t.2 else A.coefficients.mul t.2 (A.inv h.2)
         let e := quotient t.1 h.1
         spend limits (active.length + divisors[i]!.length)
         quotients := quotients.modify i fun q => (e, c) :: q
@@ -307,13 +308,19 @@ structure Produced where
   basis : Array Certificate.Polynomial
   certificate : Certificate.Basis
 
-/-- Compute a reduced basis and its complete certificate. -/
-def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
+/-- Validated generators in computation order and their tracked reduced basis,
+whose derivation nodes are the current state. -/
+def reducedBasis (n : Nat) (generators : Array Certificate.Polynomial) :
+    M (Array Poly × Array Tracked) := do
   let inputs ← validate A order limits n generators
   let mut tracked := #[]
   for i in [:inputs.size] do
     tracked := tracked.push ⟨inputs[i]!, ← record (.generator i)⟩
-  let reduced ← groebner A order limits tracked
+  return (inputs, ← groebner A order limits tracked)
+
+/-- Compute a reduced basis and its complete certificate. -/
+def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
+  let (inputs, reduced) ← reducedBasis A order limits n generators
   let forward : Certificate.Containment := ⟨(← get).nodes.toList, reduced.map (·.node)⟩
   let basis := reduced.map (·.poly)
   let polynomials := basis.map toCertificate
@@ -368,11 +375,12 @@ inductive Result (A : Adapter) (n : Nat) (order : TermOrder)
 
 variable (A : Adapter) (n : Nat) (order : TermOrder) (limits : Extension.Limits)
 
-/-- Unchecked reduced-basis candidate over the adapter's field. -/
+/-- Unchecked reduced-basis candidate over the adapter's field. No certificate
+is built or replayed; use `basisWith` or `certifyWith` for a checked result. -/
 def computeWith (generators : Array Certificate.Polynomial) :
     Except Extension.Error (Array Certificate.Polynomial) :=
-  match (produce A order limits n generators).run.run {} with
-  | (.ok value, _) => .ok value.basis
+  match (reducedBasis A order limits n generators).run.run {} with
+  | (.ok (_, reduced), _) => .ok (reduced.map (toCertificate ·.poly))
   | (.error e, _) => .error e
 
 /-- Classify a production run, accepting only certified results. -/
@@ -396,14 +404,47 @@ def basisWith (generators : Array Certificate.Polynomial) : Result A n order gen
 
 /-- Certify an explicit candidate against the original generators. The
 candidate is validated, compared with the computed reduced basis and accepted
-only through complete certificate replay. -/
+only through complete certificate replay. Validation and production share one
+work allowance. -/
 def certifyWith (generators candidate : Array Certificate.Polynomial) :
     Result A n order generators :=
   match (validate A order limits n candidate).run.run {} with
-  | (.error (.invalid _), _) => .rejected 0
+  | (.error (.invalid _), s) => .rejected s.work
   | (.error .exhausted, s) => .exhausted s.work
   | (.error .internal, s) => .internal s.work
-  | (.ok _, _) => classify A n order (some candidate) ((produce A order limits n generators).run.run {})
+  | (.ok _, s) => classify A n order (some candidate)
+      ((produce A order limits n generators).run.run { work := s.work })
+
+/-- A classified success with an expected basis returns exactly that basis. -/
+theorem classify_candidate {generators candidate : Array Certificate.Polynomial}
+    {run : Except Extension.Error Produced × Extension.State}
+    {basis : Basis A n order generators} {work : Nat}
+    (h : classify A n order (some candidate) run = .success basis work) :
+    basis.polynomials = candidate := by
+  unfold classify at h
+  split at h
+  · rename_i value s
+    split at h
+    · rename_i hall
+      split at h
+      · cases h
+        simp only [Option.all_some, beq_iff_eq] at hall
+        exact hall.symm
+      · cases h
+    · cases h
+  all_goals cases h
+
+/-- Successful certification accepts exactly the supplied candidate. -/
+theorem certifyWith_candidate {generators candidate : Array Certificate.Polynomial}
+    {basis : Basis A n order generators} {work : Nat}
+    (h : certifyWith A n order limits generators candidate = .success basis work) :
+    basis.polynomials = candidate := by
+  unfold certifyWith at h
+  split at h
+  · cases h
+  · cases h
+  · cases h
+  · exact classify_candidate A n order h
 
 /-- Division data accepted by the independent division check. -/
 structure Division (A : Adapter) (n : Nat) (order : TermOrder)

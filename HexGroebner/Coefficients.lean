@@ -24,55 +24,62 @@ namespace Hex.Groebner
 open Hex.MvPoly.Kernel
 
 /-- Code arithmetic for a finite coefficient field. Codes are the naturals
-below `size`; every operation must return a code. -/
-structure Coefficients where
-  /-- Number of field elements, and the exclusive bound on codes. -/
-  size : Nat
-  /-- Code of the sum. -/
-  add : Nat → Nat → Nat
-  /-- Code of the product. -/
-  mul : Nat → Nat → Nat
-  /-- Code of the additive inverse. -/
-  neg : Nat → Nat
+below `size`; every operation must return a code. Prime residues are a
+separate constructor so that compiled replay calls the residue arithmetic
+directly rather than through closures. -/
+inductive Coefficients where
+  /-- Ordinary residues modulo `p`, matching `Hex.MvPoly.Kernel.addMod` and its
+  companions definitionally. -/
+  | prime (p : Nat)
+  /-- Code arithmetic given by its size, sum, product and additive inverse. -/
+  | ops (size : Nat) (add : Nat → Nat → Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat)
 
 namespace Coefficients
 
-/-- Ordinary residues modulo `p`, matching `Hex.MvPoly.Kernel.addMod` and its
-companions definitionally. -/
-def prime (p : Nat) : Coefficients where
-  size := p
-  add := residueAdd p
-  mul := residueMul p
-  neg := residueNeg p
+/-- Number of field elements, and the exclusive bound on codes. -/
+@[inline] def size : Coefficients → Nat
+  | prime p => p
+  | ops size .. => size
+
+/-- Code of the sum. -/
+@[inline] def add : Coefficients → Nat → Nat → Nat
+  | prime p, a, b => residueAdd p a b
+  | ops _ add _ _, a, b => add a b
+
+/-- Code of the product. -/
+@[inline] def mul : Coefficients → Nat → Nat → Nat
+  | prime p, a, b => residueMul p a b
+  | ops _ _ mul _, a, b => mul a b
+
+/-- Code of the additive inverse. -/
+@[inline] def neg : Coefficients → Nat → Nat
+  | prime p, a => residueNeg p a
+  | ops _ _ _ neg, a => neg a
 
 variable (C : Coefficients)
 
 /-- Merge canonical code lists, combining colliding coefficients. -/
 def addPoly (a b : PolyList Nat) : PolyList Nat :=
-  letI : Add Nat := ⟨C.add⟩
+  letI : Add Nat := ⟨fun a b => C.add a b⟩
   Hex.MvPoly.Kernel.add a b
 
 /-- Multiply code lists by translated rows and balanced merges. -/
 def mulPoly (a b : PolyList Nat) : PolyList Nat :=
-  letI : Add Nat := ⟨C.add⟩
-  letI : Mul Nat := ⟨C.mul⟩
+  letI : Add Nat := ⟨fun a b => C.add a b⟩
+  letI : Mul Nat := ⟨fun a b => C.mul a b⟩
   Hex.MvPoly.Kernel.mul a b
 
 /-- Negate every coefficient, dropping zero results. -/
 def negPoly (a : PolyList Nat) : PolyList Nat :=
-  mapCoeffs C.neg a
+  mapCoeffs (fun x => C.neg x) a
 
 /-- Multiply every coefficient by the code `c`, dropping zero results. -/
 def smulPoly (c : Nat) (a : PolyList Nat) : PolyList Nat :=
-  mapCoeffs (C.mul c) a
+  mapCoeffs (fun x => C.mul c x) a
 
 /-- Subtraction through addition of the negation. -/
 def subPoly (a b : PolyList Nat) : PolyList Nat :=
   C.addPoly a (C.negPoly b)
-
-/-- Sum a family of rows from the left. -/
-def sumPolys (rows : List (PolyList Nat)) : PolyList Nat :=
-  rows.foldl C.addPoly []
 
 /-- Canonical exponents, nonzero coefficients and codes below the field size. -/
 def Canonical (n : Nat) (a : PolyList Nat) : Prop :=
