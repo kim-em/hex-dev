@@ -1,0 +1,283 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexVirtualSubstTheory.Correct
+
+@[expose] public section
+
+/-!
+Equivalence theorems for the budgeted eliminators: the list-form kernel
+entry points, their prefix composition, closed decision, and the public `QF`
+and `Prenex` wrappers.
+-/
+
+namespace Hex.VirtualSubst
+
+open Hex.RealFormula
+
+theorem ofFn_append (ρ : Fin n → ℝ) (x : ℝ) :
+    List.ofFn (append ρ x) = List.ofFn ρ ++ [x] := by
+  rw [List.ofFn_succ_last]
+  congr 1
+  · apply List.ofFn_inj.mpr
+    funext i; simp [append]
+  · simp [append]
+
+theorem bounded_of_offending {n : Nat} {φ : Formula} (h : Formula.offending? n 2 φ = none) :
+    Bounded n φ := by
+  intro p hp
+  unfold Formula.offending? at h
+  have h' := Option.map_eq_none_iff.mp h
+  have := List.find?_eq_none.mp h' p hp
+  simpa using this
+
+namespace Kernel
+
+theorem elim_eq {n : Nat} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elim n φ budget = .success ψ) : Bounded n φ ∧ ψ = eliminate n φ := by
+  unfold Kernel.elim at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · rename_i hoff
+      split at h
+      · cases h
+      · dsimp only at h
+        split at h
+        · cases h
+        · split at h
+          · cases h
+          · cases h; exact ⟨bounded_of_offending hoff, rfl⟩
+
+/-- `elim_sound` for the list-form eliminator. -/
+theorem elim_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elim n φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
+  obtain ⟨hb, rfl⟩ := elim_eq h
+  have hl : (List.ofFn ρ).length = n := List.length_ofFn
+  simp only [toProp_iff_holds, ofFn_append]
+  have := eliminate_correct (List.ofFn ρ) φ (by rw [hl]; exact hb)
+  simp only [List.length_ofFn] at this
+  exact this.symm
+
+theorem elimForall_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elimForall n φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ ∀ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
+  unfold Kernel.elimForall at h
+  split at h
+  · rename_i ψ' h'
+    cases h
+    rw [toProp_iff_holds, holds_mkNot, ← toProp_iff_holds, elim_sound h' ρ]
+    simp [RealFormula.Kernel.Body.toProp]
+  · cases h
+
+/-- Interpretation of a list-form prefix over a matrix of arity `n + qs.length`. -/
+def prenexToProp : (n : Nat) → List Quantifier → Formula → (Fin n → ℝ) → Prop
+  | _, [], φ, ρ => RealFormula.Kernel.Body.toProp φ ρ
+  | n, .existsReal :: qs, φ, ρ => ∃ x, prenexToProp (n + 1) qs φ (append ρ x)
+  | n, .forallReal :: qs, φ, ρ => ∀ x, prenexToProp (n + 1) qs φ (append ρ x)
+
+theorem elimQuant_correct {q : Quantifier} {n : Nat} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.elimQuant q n φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n [q] φ ρ := by
+  cases q
+  · exact elim_sound h ρ
+  · exact elimForall_sound h ρ
+
+theorem prenexToProp_cons (q : Quantifier) (n : Nat) (qs : List Quantifier) (φ φ' : Formula)
+    (ρ : Fin n → ℝ)
+    (h : ∀ ρ' : Fin (n + 1) → ℝ, prenexToProp (n + 1) qs φ ρ' ↔ prenexToProp (n + 1) qs' φ' ρ') :
+    prenexToProp n (q :: qs) φ ρ ↔ prenexToProp n (q :: qs') φ' ρ := by
+  cases q
+  · exact exists_congr fun x => h _
+  · exact forall_congr' fun x => h _
+
+/-- `qe_correct` for the list-form prefix eliminator. -/
+theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
+    (h : Kernel.qe n qs φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n qs φ ρ := by
+  induction qs generalizing n ψ with
+  | nil => simp only [Kernel.qe] at h; cases h; rfl
+  | cons q qs ih =>
+    simp only [Kernel.qe] at h
+    cases h' : Kernel.qe (n + 1) qs φ budget with
+    | success ψ' =>
+      simp only [h'] at h
+      cases hχ : Kernel.elimQuant q n ψ' budget with
+      | success χ =>
+        simp only [hχ, Outcome.success.injEq] at h
+        subst h
+        rw [elimQuant_correct hχ ρ]
+        exact prenexToProp_cons q n [] ψ' φ ρ (fun ρ' => ih h' ρ')
+      | declined r => simp [hχ] at h
+    | residual qs' ψ' r => simp [h'] at h
+
+/-- `qe_residual` for the list-form prefix eliminator. -/
+theorem qe_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
+    {r : Reason} (h : Kernel.qe n qs φ budget = .residual qs' ψ r) (ρ : Fin n → ℝ) :
+    prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
+  induction qs generalizing n qs' ψ with
+  | nil => simp [Kernel.qe] at h
+  | cons q qs ih =>
+    simp only [Kernel.qe] at h
+    cases h' : Kernel.qe (n + 1) qs φ budget with
+    | success ψ' =>
+      simp only [h'] at h
+      cases hχ : Kernel.elimQuant q n ψ' budget with
+      | success χ => simp [hχ] at h
+      | declined r' =>
+        simp only [hχ, Outcome.residual.injEq] at h
+        obtain ⟨rfl, rfl, rfl⟩ := h
+        exact prenexToProp_cons q n [] ψ' φ ρ (fun ρ' => qe_correct h' ρ')
+    | residual qs'' ψ'' r' =>
+      simp only [h', Outcome.residual.injEq] at h
+      obtain ⟨rfl, rfl, rfl⟩ := h
+      exact prenexToProp_cons q n qs'' ψ'' φ ρ (fun ρ' => ih h' ρ')
+
+theorem ev_nil_point (p : ListPoly) : ev [] p = (p.foldr (fun t s => t.2 + s) 0 : Int) := by
+  induction p with
+  | nil => simp
+  | cons t ts ih =>
+    simp only [ev_cons, ih, List.foldr_cons]
+    have : MvPoly.Kernel.evalMono ([] : List ℝ) t.1 = 1 := by cases t.1 <;> rfl
+    rw [this]; push_cast; ring
+
+theorem evalClosed_correct (φ : Formula) (ρ : Fin 0 → ℝ) :
+    evalClosed φ = true ↔ RealFormula.Kernel.Body.toProp φ ρ := by
+  rw [toProp_iff_holds, List.ofFn_zero]
+  induction φ with
+  | atom p c => simp [evalClosed, holds, evalCmp_correct, ev_nil_point]
+  | tt | ff => simp [evalClosed, holds]
+  | not p ih => simp [evalClosed, holds, ← ih]
+  | and p q ihp ihq => simp [evalClosed, holds, ← ihp, ← ihq]
+  | or p q ihp ihq => simp [evalClosed, holds, ← ihp, ← ihq]
+
+/-- A closed decision of `true` proves the sentence. -/
+theorem decide_sound {qs : List Quantifier} {φ : Formula} {budget : Budget}
+    (h : Kernel.decide? qs φ budget = some true) (ρ : Fin 0 → ℝ) : prenexToProp 0 qs φ ρ := by
+  unfold Kernel.decide? at h
+  split at h
+  · rename_i ψ hψ
+    cases h' : evalClosed ψ <;> rw [h'] at h <;> cases h
+    exact (qe_correct hψ ρ).mp ((evalClosed_correct ψ ρ).mp h')
+  · cases h
+
+/-- A closed decision of `false` refutes the sentence. -/
+theorem decide_false {qs : List Quantifier} {φ : Formula} {budget : Budget}
+    (h : Kernel.decide? qs φ budget = some false) (ρ : Fin 0 → ℝ) :
+    ¬ prenexToProp 0 qs φ ρ := by
+  unfold Kernel.decide? at h
+  split at h
+  · rename_i ψ hψ
+    cases h' : evalClosed ψ <;> rw [h'] at h <;> cases h
+    rw [← qe_correct hψ ρ, ← evalClosed_correct ψ ρ, h']
+    simp
+  · cases h
+
+end Kernel
+
+/-- The kernel parts of a prenex formula have the same interpretation. -/
+theorem kernelParts_correct (p : Prenex n) (ρ : Fin n → ℝ) :
+    p.toProp ρ ↔ Kernel.prenexToProp n (kernelParts p).1 (kernelParts p).2 ρ := by
+  induction p with
+  | matrix φ => exact (QF.kernel_correct φ ρ).symm
+  | quant q p ih =>
+    cases q
+    · exact exists_congr fun x => ih _
+    · exact forall_congr' fun x => ih _
+
+/-- A closed kernel decision of `true` proves the sentence. -/
+theorem decide_correct {p : Sentence} {budget : Budget}
+    (h : Kernel.decide? (kernelParts p).1 (kernelParts p).2 budget = some true)
+    (ρ : Fin 0 → ℝ) : p.toProp ρ :=
+  (kernelParts_correct p ρ).mpr (Kernel.decide_sound h ρ)
+
+/-- A closed kernel decision of `false` refutes the sentence. -/
+theorem decide_false {p : Sentence} {budget : Budget}
+    (h : Kernel.decide? (kernelParts p).1 (kernelParts p).2 budget = some false)
+    (ρ : Fin 0 → ℝ) : ¬ p.toProp ρ :=
+  fun hp => Kernel.decide_false h ρ ((kernelParts_correct p ρ).mp hp)
+
+/-- `elim_sound`: a successful elimination is an equivalence for every valuation. -/
+theorem elim_sound {φ : QF (n + 1)} {ψ : QF n} {budget : Budget}
+    (h : elim φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    ψ.toProp ρ ↔ ∃ x, φ.toProp (append ρ x) := by
+  unfold elim at h
+  split at h
+  · rename_i ψ' h'
+    split at h
+    · rename_i χ hχ
+      cases h
+      rw [← RealFormula.Kernel.Body.decode_correct ψ' ψ ρ hχ, Kernel.elim_sound h' ρ]
+      exact exists_congr fun x =>
+        RealFormula.Kernel.Body.decode_correct _ φ _ (QF.decode_kernelBody φ)
+    · cases h
+  · cases h
+
+theorem elimQuant_correct {q : Quantifier} {φ : QF (n + 1)} {ψ : QF n} {budget : Budget}
+    (h : elimQuant q φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    ψ.toProp ρ ↔ (Prenex.quant q (.matrix φ)).toProp ρ := by
+  cases q
+  · exact elim_sound h ρ
+  · simp only [elimQuant] at h
+    split at h
+    · rename_i ψ' h'
+      cases h
+      simp only [QF.toProp, elim_sound h' ρ, Prenex.toProp]
+      simp
+    · cases h
+
+theorem quant_congr (q : Quantifier) {p p' : Prenex (n + 1)}
+    (h : ∀ ρ, p.toProp ρ ↔ p'.toProp ρ) (ρ : Fin n → ℝ) :
+    (Prenex.quant q p).toProp ρ ↔ (Prenex.quant q p').toProp ρ := by
+  cases q
+  · exact exists_congr fun x => h _
+  · exact forall_congr' fun x => h _
+
+/-- `qe_correct`: a successful elimination is equivalent to the input. -/
+theorem qe_correct {p : Prenex n} {ψ : QF n} {budget : Budget}
+    (h : qe p budget = .success ψ) (ρ : Fin n → ℝ) : ψ.toProp ρ ↔ p.toProp ρ := by
+  induction p with
+  | matrix φ => simp only [qe] at h; cases h; rfl
+  | quant q p ih =>
+    simp only [qe] at h
+    cases h' : qe p budget with
+    | success ψ' =>
+      simp only [h'] at h
+      cases hχ : elimQuant q ψ' budget with
+      | success χ =>
+        simp only [hχ, QeOutcome.success.injEq] at h
+        subst h
+        rw [elimQuant_correct hχ ρ]
+        exact quant_congr q (p := .matrix ψ') (fun ρ' => ih h' ρ') ρ
+      | declined r => simp [hχ] at h
+    | residual p' r => simp [h'] at h
+
+/-- `qe_residual`: a residual is equivalent to the input. -/
+theorem qe_residual {p p' : Prenex n} {r : Reason} {budget : Budget}
+    (h : qe p budget = .residual p' r) (ρ : Fin n → ℝ) : p'.toProp ρ ↔ p.toProp ρ := by
+  induction p with
+  | matrix φ => simp [qe] at h
+  | quant q p ih =>
+    simp only [qe] at h
+    cases h' : qe p budget with
+    | success ψ' =>
+      simp only [h'] at h
+      cases hχ : elimQuant q ψ' budget with
+      | success χ => simp [hχ] at h
+      | declined r' =>
+        simp only [hχ, QeOutcome.residual.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        exact quant_congr q (p := .matrix ψ') (fun ρ' => qe_correct h' ρ') ρ
+    | residual p'' r' =>
+      simp only [h', QeOutcome.residual.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact quant_congr q (fun ρ' => ih h' ρ') ρ
+
+end Hex.VirtualSubst

@@ -1,0 +1,160 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexVirtualSubst
+
+/-!
+Oracle: none for core. Redlog (REDUCE) and the exported AFP `Virtual_Substitution`
+code are the planned independent oracles of the SPEC; they are not wired yet.
+Mode: core is always enabled.
+
+Covered operations: coefficient extraction in the last coordinate, test-point
+generation, the finite-root, root-plus-ε and negative-infinity substitution
+tables, `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe`, `Kernel.decide?`, and the
+public `elim` and `qe` wrappers.
+
+Covered properties: closed decisions of the four SPEC acceptance examples;
+parameterized exact outputs agree with hand-derived closed forms at rational
+samples (both signs of a symbolic leading coefficient, all three discriminant
+signs, `a = b = c = 0`); every comparison at all three point kinds; the
+syntactic test-point bound `6*m + 1`; residuals retain the unchanged input.
+
+Covered edge cases: identically zero polynomials, absent (vacuous) binders,
+linear and constant degenerations, coincident roots (`D = 0`), irrational roots,
+equality just right of a root, strict versus non-strict boundaries, quantifier
+alternation, degree refusal, malformed arity, and each budget dimension.
+-/
+
+namespace Hex.VirtualSubst.Conformance
+
+open Hex.RealFormula
+
+/-! # Coefficients and test points -/
+
+-- `y*x² + 3*x - y`, with `x` the last of two coordinates.
+private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
+
+/-- info: { a := [([1], 1)], b := [([0], 3)], c := [([1], -1)] } -/
+#guard_msgs in #eval ListPoly.quadratic 1 p
+#guard ListPoly.lastDegree 1 p == 2
+#guard ListPoly.lastDegree 1 [([3, 0], 5)] == 0
+#guard ListPoly.coeff 1 1 [] == []
+-- Repeated exponents are combined, and cancellation removes the term.
+#guard ListPoly.coeff 1 0 [([1, 0], 1), ([1, 0], -1)] == []
+
+-- One quadratic atom with symbolic leading coefficient: −∞, two quadratic roots and
+-- their ε-shifts, and a linear root and its ε-shift.
+#guard (testPoints 1 (.atom p .eq)).length == 7
+-- A constant leading coefficient and a zero discriminant give one repeated root.
+#guard (testPoints 1 (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .eq)).length == 3
+-- Repeated atoms contribute their boundaries once; `m` distinct atoms give at most `6m+1`.
+#guard (testPoints 1 (.and (.atom p .eq) (.not (.atom p .lt)))).length == 7
+#guard let φ : Formula := .and (.atom p .eq) (.atom [([0, 1], 1), ([1, 0], 1)] .lt)
+  (testPoints 1 φ).length ≤ 6 * 2 + 1
+
+/-! # Closed decisions -/
+
+private def ex := Quantifier.existsReal
+private def all := Quantifier.forallReal
+
+-- SPEC example 1: `∀ x y, x² + y² ≥ 2xy`, and the strict version is false.
+private def sq : ListPoly := [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)]
+#guard Kernel.decide? [all, all] (.atom sq .ge) == some true
+#guard Kernel.decide? [all, all] (.atom sq .gt) == some false
+-- SPEC example 3: `∀ ε, ε > 0 → ∃ δ, δ > 0 ∧ 2δ < ε`.
+private def eps : Formula :=
+  .or (.not (.atom [([1, 0], 1)] .gt)) (.and (.atom [([0, 1], 1)] .gt)
+    (.atom [([0, 1], 2), ([1, 0], -1)] .lt))
+#guard Kernel.decide? [all, ex] eps == some true
+-- SPEC example 4: `∃ x, x³ = 2` exceeds the quadratic core.
+#guard Kernel.decide? [ex] (.atom [([3], 1), ([0], -2)] .eq) == none
+
+-- Every comparison at a finite (here irrational) root: `x² - 2`.
+private def two : ListPoly := [([2], 1), ([0], -2)]
+#guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map (fun c => Kernel.decide? [ex] (.atom two c)) ==
+  [some true, some true, some true, some true, some true, some true]
+-- `x² + 1`: only `≠`, `>` and `≥` are satisfiable.
+private def pos : ListPoly := [([2], 1), ([0], 1)]
+#guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map (fun c => Kernel.decide? [ex] (.atom pos c)) ==
+  [some false, some true, some false, some false, some true, some true]
+-- Root plus ε: `x² = 0 ∧ x > 0` is false (equality needs every derivative to vanish),
+-- while `x² > 0 ∧ x > 0` is witnessed only right of the double root.
+#guard Kernel.decide? [ex] (.and (.atom [([2], 1)] .eq) (.atom [([1], 1)] .gt)) == some false
+#guard Kernel.decide? [ex] (.and (.atom [([2], 1)] .gt) (.atom [([1], 1)] .gt)) == some true
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1)] .gt) (.atom [([1], 1), ([0], -1)] .lt)) ==
+  some true
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1)] .gt) (.atom [([1], 1)] .le)) == some false
+-- Negative infinity: `x < -5 ∧ x² - 2 > 0`, and `x ≤ -5 ∧ x ≥ 0` is false.
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1), ([0], 5)] .lt) (.atom two .gt)) == some true
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1), ([0], 5)] .le) (.atom [([1], 1)] .ge)) ==
+  some false
+-- Identically zero polynomials.
+#guard Kernel.decide? [ex] (.atom [] .eq) == some true
+#guard Kernel.decide? [ex] (.atom [] .lt) == some false
+-- Alternation: `∀ x ∃ y, y > x` holds; `∃ y ∀ x, y > x` does not.
+#guard Kernel.decide? [all, ex] (.atom [([0, 1], 1), ([1, 0], -1)] .gt) == some true
+#guard Kernel.decide? [ex, all] (.atom [([1, 0], 1), ([0, 1], -1)] .gt) == some false
+
+/-! # Parameterized exact outputs -/
+
+/-- The output of eliminating the last coordinate, evaluated at a rational sample. -/
+private def elimAt (n : Nat) (φ : Formula) (ρ : List Rat) : Option Bool :=
+  match Kernel.elim n φ with
+  | .success ψ => some (ψ.evalRat ρ)
+  | .declined _ => none
+
+-- SPEC example 2: `∃ x, a*x² + b*x + c = 0` with free `a, b, c`.
+private def quad : Formula := .atom [([1, 0, 0, 2], 1), ([0, 1, 0, 1], 1), ([0, 0, 1, 0], 1)] .eq
+private def quadRoot (a b c : Rat) : Bool :=
+  (a == 0 && (b != 0 || c == 0)) || (a != 0 && b * b - 4 * a * c ≥ 0)
+private def samples : List (List Rat) :=
+  [[1, 0, -1], [1, 2, 1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [-2, 3, -1], [0, 2, 5],
+    [0, 0, 0], [0, 0, 3], [1 / 2, -1, 1 / 2], [3, 1, 7]]
+#guard samples.all fun s => elimAt 3 quad s == some (quadRoot s[0]! s[1]! s[2]!)
+
+-- Example 3's inner existential alone eliminates to `ε > 0`.
+private def delta : Formula := .and (.atom [([0, 1], 1)] .gt) (.atom [([0, 1], 2), ([1, 0], -1)] .lt)
+#guard [(-1 : Rat), 0, 1 / 3, 5].all fun e => elimAt 1 delta [e] == some (decide (0 < e))
+
+-- Symbolic leading coefficient of either sign: `∃ x, a*x > 1` iff `a ≠ 0`.
+private def lin : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .gt
+#guard [(-2 : Rat), 0, 3].all fun a => elimAt 1 lin [a] == some (a != 0)
+
+-- A vacuous binder: `∃ x, y > 0` is `y > 0`.
+#guard [(-1 : Rat), 0, 2].all fun y => elimAt 1 (.atom [([1, 0], 1)] .gt) [y] == some (decide (0 < y))
+
+-- `∀ x, x² + b*x + 1 > 0` iff `b² < 4`.
+#guard [(-3 : Rat), -2, 0, 1, 2, 5 / 2].all fun b =>
+  (match Kernel.elimForall 1 (.atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .gt) with
+    | .success ψ => ψ.evalRat [b]
+    | .declined _ => false) == decide (b * b < 4)
+
+/-! # Refusals and budgets -/
+
+-- SPEC example 4: `∀ y ∃ x, x³ = y` reports the offending coordinate and degree.
+#guard Kernel.elim 1 (.atom [([0, 3], 1), ([1, 0], -1)] .eq) == .declined (.degreeExceeded 1 3 2)
+#guard Kernel.qe 0 [all, ex] (.atom [([0, 3], 1), ([1, 0], -1)] .eq) ==
+  .residual [all, ex] (.atom [([0, 3], 1), ([1, 0], -1)] .eq) (.degreeExceeded 1 3 2)
+-- An exponent list of the wrong length is malformed input.
+#guard Kernel.elim 1 (.atom [([1], 1)] .eq) == .declined .malformed
+#guard Kernel.elim 0 (.atom two .eq) { maxSteps := 2 } == .declined .stepBudget
+#guard Kernel.elim 0 (.atom two .eq) { maxNodes := 0 } == .declined .nodeBudget
+#guard Kernel.elim 3 quad.not { maxTerms := 1 } == .declined .termBudget
+
+/-! # Public wrappers -/
+
+private def xq : QF 1 := .atom ⟨MvPoly.X 0 * MvPoly.X 0 - MvPoly.C 2, .lt⟩
+#guard match elim xq with | .success ψ => ψ.evalRat Fin.elim0 | .declined _ => false
+#guard match qe (.quant .forallReal (.matrix xq)) {} with
+  | .success ψ => !ψ.evalRat Fin.elim0
+  | .residual .. => false
+private def cube : Prenex 0 :=
+  .quant .forallReal (.quant .existsReal (.matrix (.atom ⟨MvPoly.X 1 ^ 3 - MvPoly.X 0, .eq⟩)))
+#guard match qe cube {} with
+  | .residual p (.degreeExceeded 1 3 2) => p == cube
+  | _ => false
+
+end Hex.VirtualSubst.Conformance

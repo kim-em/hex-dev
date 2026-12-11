@@ -52,7 +52,11 @@ For every listed root include both `r` and `r + ε`, with the same guard.
 Also include `−∞`, guarded by `True`, once. Zero polynomials contribute no
 actual boundary. When `D=0` the repeated roots may remain duplicated;
 deduplication is optional and must preserve coverage. `a<0` is allowed:
-never infer that the minus-labelled root is the smaller one.
+never infer that the minus-labelled root is the smaller one. The reference
+generator emits the single root `-b/(2*a)` when `D` is the zero polynomial,
+drops a point whose guard folds to `false`, and records the vanishing leading
+coefficient of a linear root's guard so that substitution drops that
+coefficient from the same atom polynomial (a guard-local exact reduction).
 
 The reference generator emits at most `6*m+1` syntactic test points for `m`
 distinct atom polynomials, counting both quadratic and linear guarded
@@ -150,7 +154,8 @@ Under the root guard substitute every comparison by this table:
 ### A root plus ε
 
 Use the finite-root rules to obtain predicates `Zᵢ,Pᵢ,Nᵢ` for the signs of
-`q(r)`, `q'(r)`, and `q''(r)`, for `i=0,1,2`. Set
+`q(r)`, `q'(r)`, and `q''(r)`, for `i=0,1,2`. Since `q''(r) = 2*α` is
+independent of `r`, `Z₂,P₂,N₂` compare `α` itself. Set
 
 ```text
 Zε := Z₀ ∧ Z₁ ∧ Z₂
@@ -196,11 +201,13 @@ elim φ budget = success ψ →
 
 This public `QF` API is a wrapper: `toKernel` supplies a well-formed list
 input to the private kernel eliminator, and validated decoding reconstructs
-its `QF` output. Prove preservation of arity and canonicality in the private
-algorithm and the conversion round trips, then derive `elim_sound`. A raw
-kernel entry point validates arity, canonicalizes, and rejects malformed
-input before elimination; its soundness theorem refers to the decoded input.
-The wrapper discharges the public theorem's validation obligation.
+its `QF` output. The raw kernel entry point `Kernel.elim n φ` validates the
+declared arity `n+1` of every exponent list and rejects malformed input before
+elimination. Its equivalence is proved for the raw list semantics, which needs
+no canonicality hypothesis: list evaluation is a ring homomorphism on arbitrary
+term lists. The wrapper composes that theorem with the encoder and the
+arity-checking decoder round trips; a decoder failure would be reported as
+`malformed`, so no separate arity-preservation theorem is needed.
 The implementation and degree checks reduce over the list kernel form from
 [HexMvPoly.Kernel](../../HexMvPoly/Kernel.lean), using `decide +kernel`, never
 `native_decide`. The certificate APIs use the same validated boundary.
@@ -295,7 +302,7 @@ remaining budget or decline; it is not a `false` verdict.
 `qe : Prenex n → Budget → QeOutcome n` has constructors
 `success (ψ : QF n)` and `residual (p : Prenex n) (reason : Reason)`.
 It recursively eliminates the innermost quantifier. Existentials use `elim`;
-universals use `¬ elim (nnf (¬φ))`.
+universals use `¬ elim (¬φ)`, since substitution handles negation nodes.
 Each step is an equivalence for **all** remaining parameter valuations.
 Recompute degrees after every step. Equal adjacent quantifiers may be
 permuted with a proof and explicit coordinate maps; never commute an

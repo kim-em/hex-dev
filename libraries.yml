@@ -98,6 +98,16 @@ libraries:
     proof_probes: [bench/HexRealFormulaTheory/ProofProbe]
     done_through: 1
     status: active
+  HexVirtualSubst:
+    deps: [HexRealFormula, HexMvPoly]
+    mathlib: false
+    done_through: 1
+    status: active
+  HexVirtualSubstTheory:
+    deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory]
+    mathlib: true
+    done_through: 1
+    status: active
   HexMvPoly:
     deps: [HexPoly, HexBasic, HexModArith]
     mathlib: false

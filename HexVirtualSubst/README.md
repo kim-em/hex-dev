@@ -1,0 +1,35 @@
+# HexVirtualSubst
+
+Mathlib-free quadratic virtual substitution over the shared
+[`HexRealFormula`](../HexRealFormula/README.md) language. The
+[SPEC](../SPEC/Libraries/hex-virtual-subst.md) defines the contract.
+
+The eliminator runs on the list kernel form of formulas, so the same
+definitions are evaluated by compiled code and by `decide +kernel`. The
+eliminated variable is always the last coordinate.
+
+```lean
+import HexVirtualSubst
+
+open Hex.VirtualSubst Hex.RealFormula
+
+-- ∀ x y, x² + y² ≥ 2*x*y, as a prefix and a list-form matrix of arity 2.
+#guard Kernel.decide? [.forallReal, .forallReal]
+  (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .ge) == some true
+
+-- ∃ x, a*x > 1 with free a: the output holds exactly when a ≠ 0.
+#eval Kernel.elim 1 (.atom [([1, 1], 1), ([0, 0], -1)] .gt)
+```
+
+- `testPoints n φ` is the complete guarded elimination set: `−∞`, and for every
+  distinct atom polynomial its quadratic roots `(-b ± √D)/(2a)` (guarded by
+  `a ≠ 0 ∧ D ≥ 0`), its linear root `-c/b` (guarded by `a = 0 ∧ b ≠ 0`), and the
+  interval immediately right of each root.
+- `substitute n t φ` applies the finite-root, root-plus-ε and negative-infinity
+  sign tables, producing integer-polynomial atoms only.
+- `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe` and `Kernel.decide?` are the
+  budgeted list-form entry points; `elim` and `qe` are the public `QF` and
+  `Prenex` wrappers. Declines carry a stable `Reason` such as
+  `degreeExceeded coordinate degree bound`.
+
+The equivalence theorems are in `HexVirtualSubstTheory`.

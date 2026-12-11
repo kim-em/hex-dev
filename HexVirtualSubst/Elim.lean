@@ -1,0 +1,164 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexVirtualSubst.Substitution
+
+@[expose] public section
+
+/-!
+Budgeted elimination of the last coordinate and innermost-first quantifier
+elimination.
+
+`Kernel.elim` is the list-form eliminator, the entry point reduced by
+`decide +kernel`. `elim` is the public `QF` wrapper: it encodes with
+`QF.toKernel`, eliminates, and decodes with the arity-checking decoder.
+-/
+
+namespace Hex.VirtualSubst
+
+open Hex.RealFormula
+
+/-- Resource limits, separate from Lean's heartbeats. -/
+structure Budget where
+  /-- Total number of test points processed. -/
+  maxSteps : Nat := 100000
+  /-- Nodes of each eliminated formula. -/
+  maxNodes : Nat := 1000000
+  /-- Polynomial terms over all atom occurrences of each eliminated formula. -/
+  maxTerms : Nat := 1000000
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Stable decline reasons. Only the first group is produced by the core
+eliminator; the rest are reported by the tactic frontend. -/
+inductive Reason where
+  | degreeExceeded (coordinate degree bound : Nat)
+  | malformed
+  | stepBudget
+  | nodeBudget
+  | termBudget
+  | nonPolynomial
+  | unsupportedBinder
+  | symbolicDenominator
+  | symbolicResidue
+  | replayBudget
+  | certificateRejected
+  | backendUnavailable
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Outcome of one elimination step. -/
+inductive ElimResult (α : Type) where
+  | success (ψ : α)
+  | declined (reason : Reason)
+  deriving DecidableEq, Repr
+
+namespace Kernel
+
+/-- Eliminate `∃ x` from a list-form formula of arity `n + 1`, `x` being the
+last coordinate. Every atom must have degree at most two in `x`. -/
+def elim (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
+  if ¬ φ.Valid (n + 1) then .declined .malformed else
+  match Formula.offending? n 2 φ with
+  | some (_, d) => .declined (.degreeExceeded n d 2)
+  | none =>
+    if budget.maxSteps < (testPoints n φ).length then .declined .stepBudget else
+    let ψ := eliminate n φ
+    if budget.maxNodes < Formula.nodeCount ψ then .declined .nodeBudget
+    else if budget.maxTerms < Formula.termCount ψ then .declined .termBudget
+    else .success ψ
+
+/-- Eliminate `∀ x` as `¬ ∃ x, ¬ φ`. -/
+def elimForall (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
+  match elim n (.not φ) budget with
+  | .success ψ => .success (mkNot ψ)
+  | .declined r => .declined r
+
+/-- Eliminate one quantifier of the given kind. -/
+def elimQuant (q : Quantifier) (n : Nat) (φ : Formula) (budget : Budget := {}) :
+    ElimResult Formula :=
+  match q with
+  | .existsReal => elim n φ budget
+  | .forallReal => elimForall n φ budget
+
+/-- Outcome of quantifier elimination on a prefix. A residual retains the
+remaining prefix, outermost first, over the partially eliminated matrix. -/
+inductive Outcome where
+  | success (ψ : Formula)
+  | residual («prefix» : List Quantifier) (matrix : Formula) (reason : Reason)
+  deriving DecidableEq, Repr
+
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost first. -/
+def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Outcome :=
+  match qs with
+  | [] => .success φ
+  | q :: qs =>
+    match qe (n + 1) qs φ budget with
+    | .success ψ =>
+      match elimQuant q n ψ budget with
+      | .success χ => .success χ
+      | .declined r => .residual [q] ψ r
+    | .residual qs' ψ r => .residual (q :: qs') ψ r
+
+/-- Closed evaluation of a list-form formula with every atom constant. -/
+def evalClosed : Formula → Bool
+  | .atom p c => evalCmp c (p.foldr (fun t s => t.2 + s) 0)
+  | .tt => true
+  | .ff => false
+  | .not p => !evalClosed p
+  | .and p q => evalClosed p && evalClosed q
+  | .or p q => evalClosed p || evalClosed q
+
+/-- Decide a sentence: eliminate every quantifier and evaluate. -/
+def decide? (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Option Bool :=
+  match qe 0 qs φ budget with
+  | .success ψ => some (evalClosed ψ)
+  | .residual .. => none
+
+end Kernel
+
+/-- Eliminate `∃ x` from `φ : QF (n+1)`, `x` being the last coordinate. -/
+def elim (φ : QF (n + 1)) (budget : Budget := {}) : ElimResult (QF n) :=
+  match Kernel.elim n φ.kernelBody budget with
+  | .success ψ =>
+    match ψ.decode n with
+    | some χ => .success χ
+    | none => .declined .malformed
+  | .declined r => .declined r
+
+/-- Split a prenex formula into its prefix and list-form matrix. -/
+def kernelParts : Prenex n → List Quantifier × Formula
+  | .matrix p => ([], p.kernelBody)
+  | .quant q p => let (qs, φ) := kernelParts p; (q :: qs, φ)
+
+/-- Outcome of public quantifier elimination. -/
+inductive QeOutcome (n : Nat) where
+  | success (ψ : QF n)
+  | residual (p : Prenex n) (reason : Reason)
+
+/-- Eliminate one quantifier from `QF (n+1)`; `∀` is eliminated as `¬ ∃ ¬`. -/
+def elimQuant (q : Quantifier) (φ : QF (n + 1)) (budget : Budget := {}) : ElimResult (QF n) :=
+  match q with
+  | .existsReal => elim φ budget
+  | .forallReal =>
+    match elim (.not φ) budget with
+    | .success ψ => .success (.not ψ)
+    | .declined r => .declined r
+
+/-- Quantifier elimination on a prenex formula, innermost quantifier first.
+A stalled step returns the remaining prefix over the partially eliminated
+matrix; it is the original input when no step succeeded. -/
+def qe : Prenex n → Budget → QeOutcome n
+  | .matrix φ, _ => .success φ
+  | .quant q p, budget =>
+    match qe p budget with
+    | .success ψ =>
+      match elimQuant q ψ budget with
+      | .success χ => .success χ
+      | .declined r => .residual (.quant q (.matrix ψ)) r
+    | .residual p' r => .residual (.quant q p') r
+
+end Hex.VirtualSubst
