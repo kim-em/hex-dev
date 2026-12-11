@@ -15,6 +15,7 @@ Covered properties: canonical zero/unit conventions, completed S-pair work,
 monic sorted reduced output, scalar-preserving remainders and exhaustion.
 Covered edge cases: zero variables, duplicate/zero generators, nonmonic inputs,
 characteristic two, inhomogeneous and positive-dimensional systems, lex order,
+block elimination orders,
 and missing final S-pairs.
 -/
 
@@ -130,6 +131,13 @@ private def result (context : Context) (input : Array RawPolynomial) :
 #guard_msgs (whitespace := lax) in #eval result context input
 
 #guard result context #[] == .ok #[]
+
+-- Elimination: with `t` in the leading block of `(dp(1),dp(2))`, the basis of
+-- `(x - t², y - t³)` meets `𝔽₇[x, y]` in the implicit equation `x³ - y²`.
+#guard match result ⟨field, 3, .block [(.grevlex, 1)] .grevlex⟩ #[
+    #[⟨#[0, 1, 0], 1⟩, ⟨#[2, 0, 0], 6⟩], #[⟨#[0, 0, 1], 1⟩, ⟨#[3, 0, 0], 6⟩]] with
+  | .ok basis => basis.filter (·.all (·.exponents[0]! == 0)) == #[#[⟨#[0, 3, 0], 1⟩, ⟨#[0, 0, 2], 6⟩]]
+  | .error _ => false
 #guard result context #[#[], #[]] == .ok #[]
 #guard result ⟨field, 0, .lex⟩ #[#[⟨#[], 3⟩]] == .ok #[#[⟨#[], 1⟩]]
 #guard result ⟨field, 0, .grevlex⟩ #[#[], #[]] == .ok #[]

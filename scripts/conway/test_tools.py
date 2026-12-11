@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate
+import minimality
 from provenance import dependencies, sources, imports
 from verify_provenance import verify
 
@@ -99,6 +100,40 @@ class ConwayToolsTest(unittest.TestCase):
             path.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "source differs"):
                 verify(path)
+
+    def test_minimality_rejects_later_choice(self):
+        """A table entry that is admissible but not least cannot be certified."""
+        table, _ = minimality.load()
+        p, n = 5, 2
+        R, r0, step, _, lower = minimality.entry_plan(p, n, table)
+        primes = minimality.factor_n(p**n - 1)
+        later = None
+        for k in range(R + step, p**n, step):
+            try:
+                minimality.classify(p, n, k, lower, primes)
+            except SystemExit:
+                later = k
+                break
+        self.assertIsNotNone(later)
+        mutated = dict(table)
+        mutated[(p, n)] = minimality.of_rank(p, n, later)
+        with self.assertRaisesRegex(SystemExit, "admissible"):
+            minimality.certify(p, n, mutated)
+
+    def test_minimality_stale_coefficient(self):
+        """Moving an entry to an earlier candidate changes its committed proof."""
+        table, _ = minimality.load()
+        p, n = 5, 2
+        R, r0, step, _, _ = minimality.entry_plan(p, n, table)
+        mutated = dict(table)
+        mutated[(p, n)] = minimality.of_rank(p, n, R - step)
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            minimality.generate(Path(a), [(p, 1), (p, n)], table)
+            minimality.generate(Path(b), [(p, 1), (p, n)], mutated)
+            rel = Path("HexGFqTheory/Minimality/Entries")
+            old = "".join(q.read_text() for q in sorted((Path(a) / rel).glob("*.lean")))
+            new = "".join(q.read_text() for q in sorted((Path(b) / rel).glob("*.lean")))
+            self.assertNotEqual(old, new)
 
 
 if __name__ == "__main__":

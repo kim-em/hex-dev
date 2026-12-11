@@ -160,10 +160,9 @@ SPEC's replay cases with `decide +kernel` (`lake build HexMvFactorKernelProbe`).
 The Hensel certificates and every corrupted copy replay by kernel reduction
 alone.
 
-The valid factorization replays do not reduce in the kernel as written. They
-stall at `MvPoly.leadingTerm` (the maximum-key query of the term map), which
-`polyNormalize` calls inside `checkDecomp` and `checkIrred`. The probes
-rewrite each `leadingTerm` with a lemma proved from
-`leadingTerm_eq_some_iff`, the device `bench/HexMvGcd/Kernel.lean` already
-uses. Every other step is kernel reduction. A fully reflexive replay needs a
-kernel-reducible leading-term query in hex-mv-poly.
+The valid factorization replays reduce directly: each is a single
+`decide +kernel` on the checker. `polyNormalize`, which `checkDecomp` and
+`checkIrred` call, reads `MvPoly.leadingTerm`, and hex-mv-poly defines that
+query by the increasing term list so the kernel unfolds it; compiled code
+keeps the tree map's maximum-key query through `@[csimp]`. Kernel type
+checking of the whole probe file takes about 0.9 s on the shared host.
