@@ -2,12 +2,12 @@
    Released under Apache 2.0 license as described in the file LICENSE.
    Authors: Kim Morrison */
 
-#include "monomial_hash.h"
 #include <lean/lean.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* Implements Certificate.combinationAttemptPortable (CertificateCombination.lean).
 
@@ -24,10 +24,17 @@
    of the accumulated polynomial, which is what this provider decides.
 
    Accumulation uses one open-addressed table keyed by the exact uint32 exponent
-   vector. Hashes are additive (sum of SplitMix64 coordinate weights), so a product
-   hash is the sum of its factors' hashes; equality is always decided by a full key
-   comparison. Coefficients are reduced below p after every update. All scratch is
-   freed before return; allocation failure aborts through the Lean runtime. */
+   vector. Hashes are multilinear, sum_j w_j * e_j mod 2^64, so a product hash is
+   the sum of its factors' hashes, and a slot is the hash's top bits
+   (multiply-shift). The weights are drawn per call from a seed unknown when the
+   certificate is written, so for any fixed input two distinct keys share a slot
+   with probability O(1/capacity) and the expected probe count per update is
+   constant, which is what the caller's linear work reservation assumes. The seed
+   only affects time: equality is always decided by a full key comparison, so the
+   answer is deterministic. Coefficients are reduced below p after every update.
+   Each quotient entry parses its own copy of the addressed basis member, so the
+   scratch is proportional to the row, never to the basis. All scratch is freed
+   before return; allocation failure aborts through the Lean runtime. */
 
 typedef struct {
     size_t len;
@@ -54,7 +61,22 @@ static void poly_free(poly_t *f) {
 
 /* Parse a canonical residue list with exponents < 2^31. Returns 0 when the list
    lies outside the supported range; then `out` owns nothing. */
-static int parse(b_lean_obj_arg list, uint64_t p, size_t n, poly_t *out) {
+static uint64_t splitmix64(uint64_t z) {
+    z += UINT64_C(0x9e3779b97f4a7c15);
+    z = (z ^ (z >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)) * UINT64_C(0x94d049bb133111eb);
+    return z ^ (z >> 31);
+}
+
+/* Per-call seed from address-space layout and clocks. */
+static uint64_t call_seed(const void *heap) {
+    uint64_t local = 0;
+    uint64_t z = (uint64_t)(uintptr_t)&local ^ ((uint64_t)(uintptr_t)heap << 1);
+    z = splitmix64(z ^ (uint64_t)clock());
+    return splitmix64(z ^ (uint64_t)time(NULL));
+}
+
+static int parse(b_lean_obj_arg list, uint64_t p, size_t n, const uint64_t *weights, poly_t *out) {
     size_t len = 0;
     for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) len++;
     out->len = len;
@@ -80,7 +102,7 @@ static int parse(b_lean_obj_arg list, uint64_t p, size_t n, poly_t *out) {
             size_t value = lean_unbox(v);
             if (value >= UINT64_C(2147483648)) goto fail;
             e[j] = (uint32_t)value;
-            h += (uint64_t)value * monomial_weight(j);
+            h += (uint64_t)value * weights[j];
         }
         if (j != n) goto fail;
         out->hashes[i] = h;
@@ -102,6 +124,7 @@ typedef struct {
     size_t n;
     uint64_t p;
     size_t capacity; /* power of two */
+    unsigned shift;  /* 64 - log2(capacity): a slot is the hash's top bits */
     size_t count;
     uint64_t *hashes;
     size_t *slots;    /* entry index + 1, or 0 when empty */
@@ -115,6 +138,8 @@ static void table_init(table_t *t, size_t n, uint64_t p, size_t expected) {
     size_t capacity = 64;
     while (capacity < 2 * expected && capacity < (SIZE_MAX >> 2)) capacity <<= 1;
     t->capacity = capacity;
+    t->shift = 64;
+    for (size_t c = capacity; c > 1; c >>= 1) t->shift--;
     t->slots = xcalloc(capacity, sizeof(size_t));
     t->entries_capacity = capacity / 2;
     t->hashes = xmalloc(t->entries_capacity * sizeof(uint64_t));
@@ -132,13 +157,14 @@ static void table_grow(table_t *t) {
     size_t capacity = t->capacity * 2;
     size_t *slots = xcalloc(capacity, sizeof(size_t));
     for (size_t i = 0; i < t->count; i++) {
-        size_t s = (size_t)t->hashes[i] & (capacity - 1);
+        size_t s = (size_t)(t->hashes[i] >> (t->shift - 1));
         while (slots[s]) s = (s + 1) & (capacity - 1);
         slots[s] = i + 1;
     }
     free(t->slots);
     t->slots = slots;
     t->capacity = capacity;
+    t->shift--;
     size_t entries = capacity / 2;
     if (t->n != 0 && entries > SIZE_MAX / sizeof(uint32_t) / t->n) lean_internal_panic_out_of_memory();
     uint64_t *hashes = realloc(t->hashes, entries * sizeof(uint64_t));
@@ -155,7 +181,7 @@ static void table_grow(table_t *t) {
 
 /* Add `value` (< p) at `key`. */
 static inline void table_add(table_t *t, const uint32_t *key, uint64_t hash, uint64_t value) {
-    size_t n = t->n, mask = t->capacity - 1, s = (size_t)hash & mask;
+    size_t n = t->n, mask = t->capacity - 1, s = (size_t)(hash >> t->shift);
     for (;;) {
         size_t slot = t->slots[s];
         if (!slot) break;
@@ -183,32 +209,29 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combination(b_lean_obj_arg p_arg, b_l
     if (p < 2 || p >= UINT64_C(4294967296) || n > 4096) return lean_box(0);
     size_t basis_size = lean_array_size(basis);
 
-    poly_t goal;
-    if (!parse(target, p, n, &goal)) return lean_box(0);
+    uint64_t *weights = xmalloc(n * sizeof(uint64_t));
+    uint64_t seed = call_seed(weights);
+    for (size_t j = 0; j < n; j++) weights[j] = splitmix64(seed + j * UINT64_C(0xd1b54a32d192ed03));
 
-    /* Validate every entry and lazily parse each referenced basis member once. */
-    poly_t *members = xcalloc(basis_size, sizeof(poly_t));
-    uint8_t *parsed = xcalloc(basis_size, 1);
+    poly_t goal;
+    if (!parse(target, p, n, weights, &goal)) { free(weights); return lean_box(0); }
+
+    /* Validate every entry and parse its addressed basis member. */
     size_t entries = 0, products = goal.len;
     int ok = 1;
     for (b_lean_obj_arg l = quotients; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) entries++;
     poly_t *qs = xcalloc(entries, sizeof(poly_t));
-    size_t *index = xcalloc(entries, sizeof(size_t));
+    poly_t *members = xcalloc(entries, sizeof(poly_t));
     size_t e = 0;
     for (b_lean_obj_arg l = quotients; !lean_is_scalar(l); l = lean_ctor_get(l, 1), e++) {
         b_lean_obj_arg entry = lean_ctor_get(l, 0);
-        if (!parse(lean_ctor_get(entry, 1), p, n, &qs[e])) { ok = 0; break; }
+        if (!parse(lean_ctor_get(entry, 1), p, n, weights, &qs[e])) { ok = 0; break; }
         b_lean_obj_arg k = lean_ctor_get(entry, 0);
         if (!lean_is_scalar(k) || lean_unbox(k) >= basis_size) { poly_free(&qs[e]); ok = 0; break; }
-        size_t kv = lean_unbox(k);
-        index[e] = kv;
-        if (!parsed[kv]) {
-            if (!parse(lean_array_get_core(basis, kv), p, n, &members[kv])) {
-                poly_free(&qs[e]); ok = 0; break;
-            }
-            parsed[kv] = 1;
+        if (!parse(lean_array_get_core(basis, lean_unbox(k)), p, n, weights, &members[e])) {
+            poly_free(&qs[e]); ok = 0; break;
         }
-        size_t product = qs[e].len * members[kv].len;
+        size_t product = qs[e].len * members[e].len;
         products = products > SIZE_MAX - product ? SIZE_MAX : products + product;
     }
     size_t valid = e;
@@ -221,7 +244,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combination(b_lean_obj_arg p_arg, b_l
             table_add(&t, goal.exps + i * n, goal.hashes[i], p - goal.coeffs[i]);
         uint32_t *key = xmalloc(n * sizeof(uint32_t));
         for (size_t r = 0; r < entries; r++) {
-            const poly_t *q = &qs[r], *g = &members[index[r]];
+            const poly_t *q = &qs[r], *g = &members[r];
             for (size_t a = 0; a < q->len; a++) {
                 const uint32_t *qa = q->exps + a * n;
                 uint64_t qc = q->coeffs[a], qh = q->hashes[a];
@@ -241,9 +264,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combination(b_lean_obj_arg p_arg, b_l
         result = some;
     }
 
-    for (size_t r = 0; r < valid; r++) poly_free(&qs[r]);
-    for (size_t k = 0; k < basis_size; k++) if (parsed[k]) poly_free(&members[k]);
-    free(qs); free(index); free(members); free(parsed);
+    for (size_t r = 0; r < valid; r++) { poly_free(&qs[r]); poly_free(&members[r]); }
+    free(qs); free(members); free(weights);
     poly_free(&goal);
     return result;
 }

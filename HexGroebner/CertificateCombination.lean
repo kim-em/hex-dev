@@ -68,8 +68,10 @@ or mutated. The provider validates exactly `combinationSupported` while
 unpacking exponents into `uint32` vectors, and returns `none` outside it. On
 the supported range it accumulates `-target` and every product term
 `(s·t, a·b mod p)` for `(s,a) ∈ q`, `(t,b) ∈ basis[k]` into one open-addressed
-table keyed by the exact exponent vector (linear hashes, full-key comparison on
-every probe, `uint64` residues reduced below `p`), and answers whether every
+table keyed by the exact exponent vector (multilinear hashes with per-call
+random weights, so expected probes per update are constant on every input;
+full-key comparison on every probe; `uint64` residues reduced below `p`), and
+answers whether every
 accumulated coefficient is zero. On that range the inputs are canonical, so
 the canonical portable sum equals `target` as a list exactly when the
 polynomial identity holds modulo `p`; that agreement is the audited native

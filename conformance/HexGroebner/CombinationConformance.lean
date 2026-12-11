@@ -83,6 +83,12 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
   if combinationAttempt 7 1 #[big] [(0, [([0], 1)])] big != some true then return false
   if combinationAttempt 7 1 #[big] [(0, [([1], 1)])] [([2147483648], 1)] != none then return false
   if combinationAttempt 7 1 #[big] [(0, [([2147483647], 1)])] [] != some false then return false
+  -- Exponents sharing their low 20 bits, through several table growths.
+  let strided : Poly := ((List.range 2000).reverse.map fun i => ([i * 1048576], i % 6 + 1))
+  let pair : Poly := [([1], 1), ([0], 1)]
+  let strideTarget := Hex.MvPoly.Kernel.mulMod 7 strided pair
+  if combinationAttempt 7 1 #[pair] [(0, strided)] strideTarget != some true then return false
+  if !agree 7 1 #[pair] [(0, strided)] strideTarget.tail then return false
   for p in [0, 1, 4294967296, 2^64, 2^70] do
     if !agree p 1 #[[([1], 1)]] [(0, [([0], 1)])] [([1], 1)] then return false
   if !agree 7 4097 #[] [] [] then return false

@@ -591,7 +591,13 @@ is decided by `Certificate.combination`, whose specification
 replay uses the approved native sparse accumulator `combinationAttempt` on its
 supported range (`2 ≤ p < 2^32`, canonical inputs, exponents below `2^31`):
 one hash update per product term into a table keyed by exact exponent vectors,
-with native-versus-portable agreement checked by `CombinationConformance`. A `Pair.chain i j k` entry applies Buchberger's chain
+with native-versus-portable agreement checked by `CombinationConformance`.
+Slots use multilinear hashes with weights drawn per call, so the expected probe
+count per update is constant on every input, crafted or not; the answer never
+depends on the weights. Replay reserves the native estimate for a row only when
+every validated exponent is below `2^30`, which keeps the S-polynomial target
+(whose coordinates are sums of two basis coordinates) inside the native range.
+A `Pair.chain i j k` entry applies Buchberger's chain
 criterion: `lm gₖ` divides the pair LCM and the pairs `(i, k)` and `(k, j)` are
 justified by earlier entries. Pairs with coprime leading monomials need no
 entry (Buchberger's product criterion), and neither do diagonal or reversed

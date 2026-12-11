@@ -119,9 +119,7 @@ target hexgroebnerMonomialO pkg : FilePath := do
 target hexgroebnerCombinationO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "combination.c")
-  let hash ← inputTextFile (directory / "monomial_hash.h")
-  let inputs := source.zipWith (fun source _ => source) hash
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination.o") inputs
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination.o") source
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)

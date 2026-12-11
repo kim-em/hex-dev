@@ -59,11 +59,13 @@ evaluated by the same `evaluate` as `checkContainment`, and every product is
 validated against the exponent allowance. The returned values carry the proof
 that they are exactly the pure replay, so the final Boolean check reuses them
 instead of evaluating the derivation a second time. -/
-def replayWith (context : Context) (budget : Budget) (generators : Array Polynomial) :
-    (nodes : List Node) → (values : Array Polynomial) →
-      Work { out // replay context.field.modulus.toNat context.variables generators nodes values = some out }
-  | [], values => pure ⟨values, rfl⟩
-  | node :: nodes, values => do
+def replayWith (context : Context) (budget : Budget) (generators : Array Polynomial)
+    (all : List Node) : (nodes : List Node) → (values : Array Polynomial) →
+      replay context.field.modulus.toNat context.variables generators nodes values =
+        replay context.field.modulus.toNat context.variables generators all #[] →
+      Work { out // replay context.field.modulus.toNat context.variables generators all #[] = some out }
+  | [], values, hv => pure ⟨values, by rw [← hv]; rfl⟩
+  | node :: nodes, values, hv => do
     spend budget 1
     let used ← get
     if used.nodes ≥ budget.nodes then throw (.exhausted .nodes)
@@ -75,9 +77,10 @@ def replayWith (context : Context) (budget : Budget) (generators : Array Polynom
     | some value => do
       if let .multiply .. := node then witness context budget value
       checkAddress (64 + (values.size+1)*16)
-      let ⟨out, hout⟩ ← replayWith context budget generators nodes (values.push value)
-      pure ⟨out, by
-        simp only [replay, h, Option.bind_eq_bind, Option.bind_some, hout]⟩
+      -- Tail call: the replay equation travels in the accumulator, so long
+      -- derivations use constant native stack.
+      replayWith context budget generators all nodes (values.push value) (by
+        rw [← hv]; simp only [replay, h, Option.bind_eq_bind, Option.bind_some])
 
 /-- Replay one containment and reserve every root comparison. -/
 private def containment (context : Context) (budget : Budget) (generators targets : Array Polynomial)
@@ -86,7 +89,7 @@ private def containment (context : Context) (budget : Budget) (generators target
       certificate.nodes #[] = some out } := do
   spend budget 1
   if certificate.roots.size != targets.size then throw .rejected
-  let result ← replayWith context budget generators certificate.nodes #[]
+  let result ← replayWith context budget generators certificate.nodes certificate.nodes #[] rfl
   for i in [:targets.size] do
     spend budget 1
     let some value := result.1[certificate.roots[i]!]? | throw .rejected
@@ -107,7 +110,8 @@ private def reserveQuotients (context : Context) (budget : Budget) (native : Boo
   spend budget 1
   let w := width context budget
   spend budget ((targetSize + 1) * w * 8)
-  reserve budget context.variables (2 * targetSize)
+  -- Two translated rows, the negated right row and their merge.
+  reserve budget context.variables (3 * targetSize)
   reserveBytes budget ((targetSize + 1) * context.variables * 48)
   let mut total := 0
   let mut quotientTerms := 0
@@ -187,12 +191,13 @@ private def prepare (context : Context) (budget : Budget) (generators basis : Ar
       reserveBytes budget (context.variables * 48 + 64)
     | .reduce i j quotients =>
       if i ≥ basis.size || j ≥ basis.size then throw .rejected
-      -- Validated exponents below 2^31 keep every input of the identity in the
-      -- native range: S-polynomial exponents are bounded by basis exponents.
-      let small := (← get).maxExponentBits ≤ 31
-      reserveQuotients context budget (range && small) sizes quotients (sizes[i]! + sizes[j]!)
-      if (← get).maxExponentBits > 31 && small then
-        -- A quotient widened the exponents after the native estimate.
+      -- An S-polynomial term is `(lcm - lm f) + t` with `t` a term of `f`, so
+      -- validated basis exponents below 2^30 keep the target below 2^31, inside
+      -- the native range. Quotients are validated by the reservation itself.
+      let native := range && (← get).maxExponentBits ≤ 30
+      reserveQuotients context budget native sizes quotients (sizes[i]! + sizes[j]!)
+      if native && (← get).maxExponentBits > 31 then
+        -- A quotient left the native range after the native estimate.
         reserveQuotients context budget false sizes quotients (sizes[i]! + sizes[j]!)
   return (forward, backward)
 
