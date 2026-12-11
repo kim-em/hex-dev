@@ -123,7 +123,12 @@ The glue is bookkeeping, with no new mathematics. In dependency order:
   order, and cells sit in `ℝ^(n + 1)` through `Fin.snoc`. On the Hex side,
   `recursiveMap (toUnivariate i cmp' p) = finSuccEquiv' R i (toMvPolynomial p)`
   for every `i`. The fibre of `p` over `x` evaluates at `t` to `p` at
-  `Fin.snoc x t`.
+  `Fin.snoc x t`. The projection correspondence (P) splits at coordinate `0`
+  (`toUnivariate 0`, `finSuccEquiv`). It composes through
+  `finSuccEquiv' R i = renameEquiv (Fin.cycleRange i) ≫ finSuccEquiv`: a Hex
+  formula polynomial `g` enters the family as
+  `MvPoly.rename Mono.lex (Fin.last n).cycleRange g`
+  (`Cell.signInvariant_eval_rename`).
 - **R. Root index.** `IsIndexedRoot q a t` says that `q ≠ 0`, `t` is a root of
   `q`, and exactly `a` distinct real roots of `q` lie below `t`. Complete
   root counts at a sample certify this predicate. For a member `k` with

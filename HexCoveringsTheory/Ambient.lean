@@ -26,6 +26,11 @@ polynomial in `F` for sign-invariance, and coverage of the fibre over `x₀` for
 
 * `Cell.signInvariant_eval₂` / `Cell.signInvariant_eval`: every polynomial of the level is
   sign-invariant on a valid cell;
+* `Cell.signInvariant_cons` / `Cell.signInvariant_eval_rename`: the same for a family in Tau
+  Ceti's convention, `F = (P.map (finSuccEquiv ℤ n ∘ toMvPolynomial)).toFinset` with each `p`
+  split at coordinate `0` (the form produced by `HexResultantTheory`'s projection
+  correspondence), where a Hex formula polynomial `g` enters as
+  `MvPoly.rename Mono.lex (Fin.last n).cycleRange g`;
 * `Cell.isConnected_toSet`: a valid cell is connected, so it can be the base of the next
   level;
 * `Cell.cover_toSet`: valid cells covering the fibre over `x₀` cover the cylinder over `S`.
@@ -133,5 +138,58 @@ theorem Cell.signInvariant_eval {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
   rw [recursiveMap_toUnivariate] at hp
   have h := c.signInvariant_eval₂ hS hproj hc hp
   simpa only [Hex.RealFormula.Poly.eval, eval₂_toMvPolynomial] using h
+
+/-- Moving the last coordinate to the front is precomposition with the inverse of
+`(Fin.last n).cycleRange`. -/
+theorem cons_last_init (ρ : Fin (n + 1) → ℝ) :
+    (Fin.cons (ρ (Fin.last n)) (Fin.init ρ) : Fin (n + 1) → ℝ) =
+      ρ ∘ (Fin.last n).cycleRange.symm := by
+  funext j
+  refine Fin.cases ?_ (fun k ↦ ?_) j
+  · rw [Fin.cons_zero, Function.comp_apply, Fin.cycleRange_symm_zero]
+  · rw [Fin.cons_succ, Function.comp_apply, Fin.cycleRange_symm_succ, Fin.succAbove_last]
+    rfl
+
+/-- Sign-invariance on a valid cell for a level polynomial in Tau Ceti's convention: `p` has its
+distinguished variable at coordinate `0` (Hex `toUnivariate 0`, Mathlib `finSuccEquiv`), and the
+cell has its new coordinate last, so the point `ρ` is read as `Fin.cons (ρ (Fin.last n))
+(Fin.init ρ)`. This is the form produced by the projection correspondence of
+`HexResultantTheory`. -/
+theorem Cell.signInvariant_cons {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
+    (hS : IsPreconnected S) (hproj : ∀ q ∈ F.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S)
+    {x₀ : S} {c : Cell F} (hc : c.Valid (fibres (Int.castRingHom ℝ) F S) x₀)
+    {cmp : Hex.Mono (n + 1) → Hex.Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] {p : Hex.MvPoly (n + 1) Int cmp}
+    (hp : MvPolynomial.finSuccEquiv ℤ n (toMvPolynomial p) ∈ F) :
+    SignInvariant
+      (fun ρ ↦ Hex.MvPoly.eval₂ (Int.castRingHom ℝ) (Fin.cons (ρ (Fin.last n)) (Fin.init ρ)) p)
+      (c.toSet (φ := Int.castRingHom ℝ) (S := S)) := by
+  have hf : MvPolynomial.finSuccEquiv' ℤ (Fin.last n)
+      (MvPolynomial.rename (Fin.last n).cycleRange.symm (toMvPolynomial p)) ∈ F := by
+    rwa [finSuccEquiv'_eq, AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply,
+      MvPolynomial.rename_rename, Equiv.self_comp_symm, MvPolynomial.rename_id_apply]
+  have h := c.signInvariant_eval₂ hS hproj hc hf
+  simp only [MvPolynomial.eval₂_rename, eval₂_toMvPolynomial] at h
+  simpa only [cons_last_init] using h
+
+/-- Sign-invariance on a valid cell of a Hex formula polynomial `g`, whose new coordinate is
+last, when the level family contains `g` with its last coordinate renamed to `0`. -/
+theorem Cell.signInvariant_eval_rename {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
+    (hS : IsPreconnected S) (hproj : ∀ q ∈ F.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S)
+    {x₀ : S} {c : Cell F} (hc : c.Valid (fibres (Int.castRingHom ℝ) F S) x₀)
+    {g : Hex.RealFormula.Poly (n + 1)}
+    (hg : MvPolynomial.finSuccEquiv ℤ n
+      (toMvPolynomial (Hex.MvPoly.rename Hex.Mono.lex (Fin.last n).cycleRange g)) ∈ F) :
+    SignInvariant (fun ρ ↦ g.eval ρ) (c.toSet (φ := Int.castRingHom ℝ) (S := S)) := by
+  have h := c.signInvariant_cons hS hproj hc hg
+  have key (ρ : Fin (n + 1) → ℝ) : Hex.MvPoly.eval₂ (Int.castRingHom ℝ)
+      (Fin.cons (ρ (Fin.last n)) (Fin.init ρ))
+      (Hex.MvPoly.rename Hex.Mono.lex (Fin.last n).cycleRange g) = g.eval ρ := by
+    change Hex.RealFormula.Poly.eval _ _ = _
+    rw [Hex.RealFormula.Poly.rename_correct, cons_last_init, Function.comp_assoc,
+      Equiv.symm_comp_self, Function.comp_id]
+  simpa only [key] using h
 
 end HexCoveringsTheory
