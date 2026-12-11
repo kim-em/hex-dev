@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRealClosureTheory.NativeRealization
+public import HexRealClosureTheory.LevelRealization
 public import HexRealClosureTheory.TransportInventory
 public import HexRealClosureTheory.TransportSample
 
@@ -116,17 +116,20 @@ theorem descriptor_realized {parent : Context registry}
 
 /-- Finitely many frozen replays submitted in one actual native context,
 together with the caller's provider history, have one ordinary-real
-realization. A single reader fixes every inherited real coefficient, agrees
-with the native signs and zero tests on the requested `values` and on every
-reached replay inventory, and realizes every descriptor's root condition and
-every replay's joint sign condition at once. Values and replays from earlier
-contexts enter through the retained native inclusions into `parent`;
-enlargement keeps `parent` in staged normal form, so this also covers
-infinitesimals added after selected roots. No model, inventory or agreement is
-supplied; they are derived from the context's stored origin. This is the
-final-context step of `Sample.realizeReplay`: it does not by itself bind the
-tower's own generators or parameters, which callers request in `values`. -/
-theorem realizeFrozen (parent : Context registry)
+realization that also binds the tower's own coordinates. A single reader fixes
+every inherited real coefficient, reads every stored infinitesimal parameter as
+a positive real, and at every selected level of the context's stored suffix
+reads the level's generator as a root of that level's own interpreted
+descriptor with its Thom signs, the level's coefficients being read through the
+actual suffix embedding. It agrees with the native signs and zero tests on the
+requested `values` and on every reached replay inventory, and realizes every
+descriptor's root condition and every replay's joint sign condition at once.
+Values and replays from earlier contexts enter through the retained native
+inclusions into `parent`; enlargement keeps `parent` in staged normal form, so
+this also covers infinitesimals added after selected roots. No model,
+inventory or agreement is supplied; they are derived from the context's stored
+origin. Zero packings reached by the replays are not covered here. -/
+theorem realizeReplay (parent : Context registry)
     (following : parent.origin.base.Realization)
     (descriptors : List (Descriptor parent.Value Signature parent.sign parent.signature))
     (replays : List (Frozen parent)) (values : List parent.Value) :
@@ -135,11 +138,13 @@ theorem realizeFrozen (parent : Context registry)
         (fun x : ℝ => (SignType.sign x : Int))
       Transport.Closed read domain ∧ agree values ∧
       (∀ a r, parent.origin.RealValue following a r → domain a ∧ read a = r) ∧
+      (∀ a, parent.origin.Parameter following a → domain a ∧ 0 < read a) ∧
+      parent.origin.Bound read ∧
       (∀ d ∈ descriptors, agree (descriptorInventory d) ∧ DescriptorRealized d read) ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   let inventory := descriptors.flatMap descriptorInventory ++ replays.flatMap Frozen.inventory
-  obtain ⟨read, domain, closed, finite, real⟩ :=
-    parent.realize_values following (inventory ++ values)
+  obtain ⟨read, domain, closed, finite, real, parameters, levels⟩ :=
+    parent.origin.realize_levels following (inventory ++ values)
   have agreement : Transport.Inventory.Agreement read domain parent.sign
       (fun x : ℝ => (SignType.sign x : Int)) (inventory ++ values) := by
     intro a inside
@@ -156,8 +161,28 @@ theorem realizeFrozen (parent : Context registry)
     agreement.mono fun a inside =>
       List.mem_append_left _ (List.mem_append_right _ (List.mem_flatMap.mpr ⟨replay, member, inside⟩))
   exact ⟨read, domain, closed, agreement.mono fun a inside => List.mem_append_right _ inside,
-    real, fun d member => ⟨described d member, descriptor_realized d closed (described d member)⟩,
+    real, parameters, levels,
+    fun d member => ⟨described d member, descriptor_realized d closed (described d member)⟩,
     fun replay member => ⟨frozen replay member, replay.realized closed (frozen replay member)⟩⟩
+
+/-- The final-context part of `realizeReplay`: one ordinary reader fixing every
+inherited real coefficient, agreeing with the native signs and zero tests on
+the requested `values` and on every reached replay inventory, and realizing
+every descriptor's root condition and every replay's joint sign condition. -/
+theorem realizeFrozen (parent : Context registry)
+    (following : parent.origin.base.Realization)
+    (descriptors : List (Descriptor parent.Value Signature parent.sign parent.signature))
+    (replays : List (Frozen parent)) (values : List parent.Value) :
+    ∃ read : parent.Value → ℝ, ∃ domain : parent.Value → Prop,
+      let agree := Transport.Inventory.Agreement read domain parent.sign
+        (fun x : ℝ => (SignType.sign x : Int))
+      Transport.Closed read domain ∧ agree values ∧
+      (∀ a r, parent.origin.RealValue following a r → domain a ∧ read a = r) ∧
+      (∀ d ∈ descriptors, agree (descriptorInventory d) ∧ DescriptorRealized d read) ∧
+      ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
+  obtain ⟨read, domain, closed, finite, real, -, -, described, frozen⟩ :=
+    realizeReplay parent following descriptors replays values
+  exact ⟨read, domain, closed, finite, real, described, frozen⟩
 
 end Sample
 end Hex.RealClosure.Tower
@@ -165,3 +190,7 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Sample.realizeFrozen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Sample.realizeFrozen
+
+/-- info: 'Hex.RealClosure.Tower.Sample.realizeReplay' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Sample.realizeReplay

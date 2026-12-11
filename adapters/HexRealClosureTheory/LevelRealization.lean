@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRealClosureTheory.SuffixEvaluation
+public import HexRealClosureTheory.NativeRealization
 public import HexRealClosureTheory.TransportSample
 public import HexRealClosureTheory.TransportInventory
 
@@ -38,6 +38,7 @@ finite endpoints. -/
 
 variable [Field K] [DecidableEq K]
 
+/-- Interpretation reads only the stored coefficients. -/
 theorem polynomial_congr {read read' : E → K} (p : Hex.DensePoly E)
     (agree : ∀ x ∈ Inventory.coefficients p, read x = read' x) :
     polynomial read p = polynomial read' p := by
@@ -53,6 +54,7 @@ theorem polynomial_congr {read read' : E → K} (p : Hex.DensePoly E)
   rfl
 
 omit [Zero E] [DecidableEq E] [DecidableEq K] [Field K] in
+/-- Interpretation reads only the finite endpoint value. -/
 theorem endpoint_congr [CommRing K] {read read' : E → K} (a : Hex.Endpoint E)
     (agree : ∀ x ∈ endpointValue a, read x = read' x) :
     endpoint read a = endpoint read' a := by
@@ -204,6 +206,247 @@ theorem extend_levels {source : Context registry} (model : Model source K)
 end Model
 end Hex.RealClosure.Tower
 
+namespace Hex.RealClosure.CoefficientMap
+
+/-- `native_parameter`, additionally interpreting the new indeterminate by a
+positive real. -/
+theorem native_parameter_pos {F : Type} [Field F] [DecidableEq F]
+    [LinearOrder F] [IsStrictOrderedRing F]
+    (native : Lean.Grind.Field F) (compatible : Field.toGrindField (K := F) = native)
+    (first : CoefficientMap F ℝ)
+    (values : List (@RationalFn F native inferInstance))
+    (data : ∀ a ∈ @nativeCoefficients F native inferInstance values,
+      a ∈ first.domain ∧ (SignType.sign (first.map a) : Int) = (SignType.sign a : Int)) :
+    letI : Field (@RationalFn F native inferInstance) :=
+      @HexPolyTheory.fieldOfGrind _ (@RationalFn.instField F native inferInstance)
+    ∃ interpretation : CoefficientMap (@RationalFn F native inferInstance) ℝ,
+      (∀ q ∈ values, q ∈ interpretation.domain ∧
+        (SignType.sign (interpretation.map q) : Int) =
+          @OrderedFn.Infinitesimal.sign F native inferInstance OrderedFn.orderSign q) ∧
+      (∀ a : F, a ∈ first.domain →
+        @RationalFn.C F native inferInstance a ∈ interpretation.domain ∧
+          interpretation.map (@RationalFn.C F native inferInstance a) = first.map a) ∧
+      @RationalFn.X F native inferInstance ∈ interpretation.domain ∧
+        0 < interpretation.map (@RationalFn.X F native inferInstance) := by
+  cases compatible
+  obtain ⟨t, positive, -, stable⟩ :=
+    exists_signs_parameter first values data 1 zero_lt_one
+  have variable_ := first.parameterMap_X t
+  refine ⟨first.parameterMap t, stable, first.parameterMap_C t, variable_.1, ?_⟩
+  exact lt_of_lt_of_eq positive variable_.2.symm
+
+end Hex.RealClosure.CoefficientMap
+
+namespace Hex.RealClosure.BaseContext
+
+variable {registry : Registry} {K : Type} [Lean.Grind.Field K] [DecidableEq K]
+variable {sign : K → Int} {chain : Chain registry K sign}
+
+/-- A stored infinitesimal parameter of an actual staged base: each
+infinitesimal stage's indeterminate, included as a constant at every later
+stage. -/
+@[expose] def Chain.Realization.Parameter (following : chain.Realization registry) :
+    K → Prop := by
+  induction following with
+  | real parent model previous => exact fun _ => False
+  | infinitesimal parent previous ih =>
+    exact fun a => a = RationalFn.X ∨ ∃ b, a = RationalFn.C b ∧ ih b
+
+/-- The real prefix stores no infinitesimal parameter. -/
+@[simp] theorem Chain.Realization.parameter_real
+    {A : Type} [Lean.Grind.Field A] [DecidableEq A]
+    {approx : A → Rat → OrderedFn.Oracle.Bounds} {nativeSign : A → Int}
+    (parent : RealChain registry A approx nativeSign)
+    (model : (RealContext.ofChain parent).Interpretation)
+    (previous : parent.Realization registry model) (a : A) :
+    (Chain.Realization.real parent model previous).Parameter a ↔ False := Iff.rfl
+
+/-- An infinitesimal stage adds its indeterminate and retains earlier parameters. -/
+@[simp] theorem Chain.Realization.parameter_infinitesimal
+    (parent : Chain registry K sign) (previous : parent.Realization registry)
+    (a : RationalFn K) :
+    (Chain.Realization.infinitesimal parent previous).Parameter a ↔
+      a = RationalFn.X ∨ ∃ b, a = RationalFn.C b ∧ previous.Parameter b := Iff.rfl
+
+/-- `exists_interpretation`, additionally reading every stored infinitesimal
+parameter as a positive real. -/
+theorem Chain.Realization.exists_parameters (following : chain.Realization registry) :
+    ∀ values : List K,
+      letI : Field K := HexPolyTheory.fieldOfGrind
+      ∃ interpretation : CoefficientMap K ℝ,
+        (∀ a ∈ values, a ∈ interpretation.domain ∧
+          (SignType.sign (interpretation.map a) : Int) = sign a) ∧
+        (∀ a r, following.RealValue a r →
+          a ∈ interpretation.domain ∧ interpretation.map a = r) ∧
+        (∀ a, following.Parameter a → a ∈ interpretation.domain ∧ 0 < interpretation.map a) := by
+  induction following with
+  | @real B field equality approx sign parent model previous =>
+    intro values
+    letI : Field B := HexPolyTheory.fieldOfGrind
+    refine ⟨CoefficientMap.ofHom model.hom, ?_, ?_, fun _ absurd => absurd.elim⟩
+    · intro a member
+      refine ⟨CoefficientMap.ofHom_domain model.hom a, ?_⟩
+      rw [CoefficientMap.ofHom_map]
+      exact (model.sign a).symm
+    · intro a r real
+      change model.hom a = r at real
+      exact ⟨CoefficientMap.ofHom_domain model.hom a,
+        (CoefficientMap.ofHom_map model.hom a).trans real⟩
+  | @infinitesimal B field equality sign parent previous ih =>
+    intro values
+    letI : Field B := HexPolyTheory.fieldOfGrind
+    let original := previous.ordered
+    letI : LinearOrder B := original.order
+    letI : IsStrictOrderedRing B := original.ordered
+    obtain ⟨first, data, real, parameters⟩ := ih (CoefficientMap.nativeCoefficients values)
+    have converted : ∀ a ∈ CoefficientMap.nativeCoefficients values,
+        a ∈ first.domain ∧ (SignType.sign (first.map a) : Int) = (SignType.sign a : Int) := by
+      intro a member
+      exact ⟨(data a member).1, (data a member).2.trans (original.sign a)⟩
+    obtain ⟨second, stable, constants, variable_⟩ := CoefficientMap.native_parameter_pos field
+      (HexPolyTheory.toGrind_fieldOfGrind (s := field)) first values converted
+    refine ⟨second, ?_, ?_, ?_⟩
+    · intro a member
+      refine ⟨(stable a member).1, ?_⟩
+      have signs : Hex.OrderedFn.orderSign = sign := by
+        funext a
+        exact (Hex.OrderedFn.Infinitesimal.orderSign_eq a).trans (original.sign a).symm
+      exact (stable a member).2.trans
+        (congrArg (fun f => @Hex.OrderedFn.Infinitesimal.sign B field equality f a) signs)
+    · intro a r inherited
+      change ∃ b, a = RationalFn.C b ∧ previous.RealValue b r at inherited
+      obtain ⟨b, rfl, inherited⟩ := inherited
+      have old := real b r inherited
+      exact ⟨(constants b old.1).1, (constants b old.1).2.trans old.2⟩
+    · intro a stored
+      change a = RationalFn.X ∨ ∃ b, a = RationalFn.C b ∧ previous.Parameter b at stored
+      rcases stored with rfl | ⟨b, rfl, stored⟩
+      · exact variable_
+      · have old := parameters b stored
+        exact ⟨(constants b old.1).1, (constants b old.1).2 ▸ old.2⟩
+
+end Hex.RealClosure.BaseContext
+
+namespace Hex.RealClosure.Tower
+
+variable {registry : BaseContext.Registry}
+
+namespace Model
+
+variable {B K : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
+variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]
+
+local instance : Field B := HexPolyTheory.fieldOfGrind
+
+/-- `realize_suffix`, additionally reading every stored infinitesimal of the
+base as a positive real and binding every selected level of the suffix. -/
+theorem realize_levels (base : BaseContext.Context registry B sign)
+    (following : base.chain.Realization registry) (model : Model (Context.base base) K)
+    (suffix : Suffix (Context.base base)) (values : List suffix.context.Value) :
+    ∃ interpretation : CoefficientMap (model.extend suffix).field ℝ,
+      (∀ a ∈ values, (model.extend suffix).domain interpretation a ∧
+        (SignType.sign ((model.extend suffix).read interpretation a) : Int) =
+          suffix.context.sign a) ∧
+      (∀ a r, following.RealValue a.stored r →
+        (model.extend suffix).domain interpretation (suffix.embed a) ∧
+          (model.extend suffix).read interpretation (suffix.embed a) = r) ∧
+      (∀ a : (Context.base base).Value, following.Parameter a.stored →
+        (model.extend suffix).domain interpretation (suffix.embed a) ∧
+          0 < (model.extend suffix).read interpretation (suffix.embed a)) ∧
+      suffix.Bound ((model.extend suffix).read interpretation) := by
+  obtain ⟨inventory, extend⟩ := model.extend_levels (G := ℝ) suffix values
+  obtain ⟨native, data, real, parameters⟩ :=
+    following.exists_parameters (inventory.map (fun a => a.stored))
+  let original := model.baseInterpretation base native
+  have member : ∀ a : (Context.base base).Value, a.stored ∈ native.domain →
+      model.domain original a := fun a inside =>
+    (model.baseInterpretation_domain base native a).mpr inside
+  obtain ⟨interpretation, finite, coefficients, levels⟩ := extend original
+    (fun a inside => member a (data a.stored (List.mem_map.mpr ⟨a, inside, rfl⟩)).1)
+    (fun a inside => by
+      rw [model.baseInterpretation_read]
+      exact (data a.stored (List.mem_map.mpr ⟨a, inside, rfl⟩)).2)
+  refine ⟨interpretation, finite, ?_, ?_, levels⟩
+  · intro a r inherited
+    have old := real a.stored r inherited
+    have preserved := coefficients a (member a old.1)
+    refine ⟨preserved.1, preserved.2.trans ?_⟩
+    rw [model.baseInterpretation_read]
+    exact old.2
+  · intro a stored
+    have old := parameters a.stored stored
+    have preserved := coefficients a (member a old.1)
+    refine ⟨preserved.1, preserved.2 ▸ ?_⟩
+    rw [model.baseInterpretation_read]
+    exact old.2
+
+end Model
+
+variable {context : Context registry}
+
+/-- A stored infinitesimal parameter of the origin's base, through the actual
+suffix embedding. -/
+@[expose] def Origin.Parameter (origin : Origin context)
+    (following : origin.base.Realization) : context.Value → Prop := by
+  cases origin with
+  | pack base suffix same =>
+    cases same
+    exact fun a => ∃ b, a = suffix.embed b ∧
+      BaseContext.Chain.Realization.Parameter following b.stored
+
+/-- Every selected level of the origin's suffix is realized by `read`. -/
+@[expose] noncomputable def Origin.Bound (origin : Origin context) :
+    (context.Value → ℝ) → Prop := by
+  cases origin with
+  | pack base suffix same =>
+    cases same
+    exact suffix.Bound
+
+/-- Introduce a stored parameter through the actual suffix embedding. -/
+@[simp] theorem Origin.parameter_pack {B : Type} [Lean.Grind.Field B] [DecidableEq B]
+    {sign : B → Int} (base : BaseContext.Context registry B sign)
+    (suffix : Suffix (Context.base base)) (following : base.chain.Realization registry)
+    (a : suffix.context.Value) :
+    (Origin.pack base suffix rfl).Parameter following a ↔
+      ∃ b, a = suffix.embed b ∧ BaseContext.Chain.Realization.Parameter following b.stored :=
+  Iff.rfl
+
+/-- A packed origin binds exactly its suffix's levels. -/
+@[simp] theorem Origin.bound_pack {B : Type} [Lean.Grind.Field B] [DecidableEq B]
+    {sign : B → Int} (base : BaseContext.Context registry B sign)
+    (suffix : Suffix (Context.base base)) (read : suffix.context.Value → ℝ) :
+    (Origin.pack base suffix rfl).Bound read ↔ suffix.Bound read := Iff.rfl
+
+/-- `Origin.realize_values`, additionally reading every stored infinitesimal
+parameter as a positive real and binding every selected level of the origin's
+suffix: each level's generator realizes that level's own descriptor at the
+real values of its coefficients. -/
+theorem Origin.realize_levels (origin : Origin context)
+    (following : origin.base.Realization) (values : List context.Value) :
+    ∃ read : context.Value → ℝ, ∃ domain : context.Value → Prop,
+      Transport.Closed read domain ∧
+      (∀ a ∈ values, domain a ∧ (SignType.sign (read a) : Int) = context.sign a) ∧
+      (∀ a r, origin.RealValue following a r → domain a ∧ read a = r) ∧
+      (∀ a, origin.Parameter following a → domain a ∧ 0 < read a) ∧
+      origin.Bound read := by
+  cases origin with
+  | pack base suffix same =>
+    cases same
+    let model := following.reference.model
+    obtain ⟨interpretation, finite, real, parameters, levels⟩ :=
+      model.realize_levels base following suffix values
+    refine ⟨(model.extend suffix).read interpretation,
+      (model.extend suffix).domain interpretation,
+      (model.extend suffix).closed interpretation, finite, ?_, ?_, levels⟩
+    · intro a r inherited
+      obtain ⟨b, rfl, inherited⟩ := inherited
+      exact real b r inherited
+    · intro a stored
+      obtain ⟨b, rfl, stored⟩ := stored
+      exact parameters b stored
+
+end Hex.RealClosure.Tower
+
 /-- info: 'Hex.RealClosure.Transport.roots_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.roots_congr
@@ -215,3 +458,15 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Model.extend_levels' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Model.extend_levels
+
+/-- info: 'Hex.RealClosure.BaseContext.Chain.Realization.exists_parameters' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.BaseContext.Chain.Realization.exists_parameters
+
+/-- info: 'Hex.RealClosure.Tower.Model.realize_levels' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Model.realize_levels
+
+/-- info: 'Hex.RealClosure.Tower.Origin.realize_levels' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Origin.realize_levels
