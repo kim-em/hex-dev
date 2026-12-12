@@ -516,6 +516,8 @@ buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
 the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
 bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
 scan, and when the jobs do not fit the frame runs sequentially.
+[Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
+retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
 in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
