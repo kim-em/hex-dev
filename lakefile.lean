@@ -1185,6 +1185,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.ReplayRealization,
     `HexRealClosureTheory.LiveReplay,
     `HexRealClosureTheory.LiveReplayTests,
+    `HexRealClosureTheory.ReconciledReplay,
     `HexRealClosureTheory.LevelRealization,
     `HexRealClosureTheory.SampleTests,
     `HexRealClosureTheory.TowerCoverage, `HexRealClosureTheory.Presentation,

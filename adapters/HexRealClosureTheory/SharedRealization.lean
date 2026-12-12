@@ -281,8 +281,11 @@ structure Realized (values : (index : Fin owners.length) → List (owners[index]
 interpretation. Canonical owner models, arithmetic domains and sign agreement
 come from the actual gather factory. No independent owner realization or
 caller-supplied agreement is used. This is relative semantic specialization,
-not the direct accepted finite-replay exporter contract. -/
-private theorem realizedWith
+not the direct accepted finite-replay exporter contract. The laws hold at any
+supplied interpretation of a canonical target that agrees on the owner
+inventories and fixes the inherited coefficients, given the factory's owner
+provider images. -/
+theorem realized_of
     (canonicalTarget : shared.input.context.model? following reference = some model.target)
     (ownerImages : ∀ index (original : (owners[index]).origin.base.Realization) a r,
       (owners[index]).origin.RealValue original a r →
@@ -341,7 +344,7 @@ private theorem realizeWith
     shared.input.context.realize (shared.base_eq.symm ▸ following) model.target
       (shared.inventory values ++ extra)
   exact ⟨interpretation,
-    model.realizedWith canonicalTarget ownerImages values extra interpretation finite real⟩
+    model.realized_of canonicalTarget ownerImages values extra interpretation finite real⟩
 
 /-- Simultaneously realize the ordered gather's actual finite owner requests. -/
 theorem realize (model : Shared.Model shared following reference)
@@ -369,13 +372,29 @@ theorem realized (model : Shared.Model shared following reference)
     (real : ∀ a r, shared.input.context.origin.RealValue (shared.base_eq.symm ▸ following) a r →
       model.target.domain interpretation a ∧ model.target.read interpretation a = r) :
     model.Realized values extra interpretation := by
-  refine model.realizedWith model.canonical ?_ values extra interpretation finite real
+  refine model.realized_of model.canonical ?_ values extra interpretation finite real
   intro index original a r inherited
   have canonical := model.canonicalOwners index
   change (owners[index]).model? following reference = some (model.owners.get index).1 at canonical
   rw [Context.model?_origin] at canonical
   exact (owners[index]).origin.realValue_model original following reference
     (model.owners.get index).1 canonical a r inherited
+
+/-- Every interpretation of the canonical target that agrees with the native
+signs on the owner inventories and any `extra` values, and fixes the inherited
+real coefficients, satisfies every simultaneous owner law. -/
+@[expose] def Lawful (values : (index : Fin owners.length) → List (owners[index]).Value) : Prop :=
+  ∀ (extra : List shared.input.context.Value) (interpretation : CoefficientMap model.target.field ℝ),
+    (∀ a ∈ shared.inventory values ++ extra, model.target.domain interpretation a ∧
+      (SignType.sign (model.target.read interpretation a) : Int) = shared.input.context.sign a) →
+    (∀ a r, shared.input.context.origin.RealValue (shared.base_eq.symm ▸ following) a r →
+      model.target.domain interpretation a ∧ model.target.read interpretation a = r) →
+    model.Realized values extra interpretation
+
+/-- The ordered gather's canonical model is lawful. -/
+theorem lawful (model : Shared.Model shared following reference)
+    (values : (index : Fin owners.length) → List (owners[index]).Value) : model.Lawful values :=
+  fun extra interpretation finite real => model.realized values extra interpretation finite real
 
 end Shared.Model
 

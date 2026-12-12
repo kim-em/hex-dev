@@ -241,6 +241,23 @@ theorem Shared.Model.realizeReconciled {owners : List (Context registry)}
   exact (owners[index]).origin.realValue_reconciled original following reference
     (model.owners.get index).1 canonical a r inherited
 
+/-- The reconciled gather's canonical model is lawful. -/
+theorem Shared.Model.lawfulReconciled {owners : List (Context registry)}
+    {shared : Shared base owners} {following : base.Realization}
+    {reference : Tower.Model (Context.ofBase base) K}
+    (model : Shared.Model (reader := OwnerReader.reconciled following reference)
+      shared following reference)
+    (values : (index : Fin owners.length) → List (owners[index]).Value) :
+    model.Lawful values := by
+  intro extra interpretation finite real
+  refine model.realized_of model.target_ordered ?_ values extra interpretation finite real
+  intro index original a r inherited
+  have canonical := model.canonicalOwners index
+  change (owners[index]).origin.reconciledModel? following reference =
+    some (model.owners.get index).1 at canonical
+  exact (owners[index]).origin.realValue_reconciled original following reference
+    (model.owners.get index).1 canonical a r inherited
+
 /-- Interpret an accepted native reconciled gather without supplying a
 symbolic model or separate realizations of the original owners. -/
 theorem Shared.realizeReconciledValues {owners : List (Context registry)}
@@ -358,6 +375,10 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Shared.Model.realizeReconciled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Shared.Model.realizeReconciled
+
+/-- info: 'Hex.RealClosure.Tower.Shared.Model.lawfulReconciled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Shared.Model.lawfulReconciled
 
 /-- info: 'Hex.RealClosure.Tower.Shared.realizeReconciledValues' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

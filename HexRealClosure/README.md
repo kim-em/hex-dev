@@ -2416,7 +2416,10 @@ owner's selected-sign replays through that owner's inclusion
 (`Collection.OwnerRealized`), together with the target's own replays and
 packing records. `Live.Enlargement.realizeReplay` and `realizeReplay_model` do
 the same after any number of enlargements, adding the predecessor and
-parameter laws of `Enlargement.Realized`. Packing records at the owners' own
+parameter laws of `Enlargement.Realized`. Reconciled gathers use
+`Collection.realizeReconciledReplay` and
+`Enlargement.realizeReconciledReplay_model`
+(`adapters/HexRealClosureTheory/ReconciledReplay.lean`). Packing records at the owners' own
 levels are not realized, and the submitted family is not shown to cover what
 a consumer reached.
 

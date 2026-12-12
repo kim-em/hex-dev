@@ -29,19 +29,21 @@ variable {registry : BaseContext.Registry} {base : BaseContext.PackedContext reg
 variable {owners : List (Context registry)}
 variable {K : Type} [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]
 
-/-- `Sample.realizeReplay` at the canonical interpretation of a shared gather:
-one coefficient interpretation of the shared target satisfies every
-simultaneous owner law of `Shared.Model.Realized`, reads every stored parameter
-as positive, binds every selected level of the target's suffix and every
-packing record at it, and realizes every submitted descriptor and replay. -/
+/-- `Sample.realizeReplay` at the canonical interpretation of a lawful shared
+model, ordered or reconciled: one coefficient interpretation of the shared
+target satisfies every simultaneous owner law of `Shared.Model.Realized`, reads
+every stored parameter as positive, binds every selected level of the target's
+suffix and every packing record at it, and realizes every submitted descriptor
+and replay. -/
 theorem Shared.Model.realizeReplay {shared : Shared base owners} {following : base.Realization}
-    {reference : Tower.Model (Context.ofBase base) K}
-    (model : Shared.Model shared following reference)
+    {reference : Tower.Model (Context.ofBase base) K} {reader : OwnerReader registry K}
+    (model : Shared.Model (reader := reader) shared following reference)
+    (values : (index : Fin owners.length) → List (owners[index]).Value)
+    (lawful : model.Lawful values)
     (packings : shared.input.context.origin.Packings)
     (descriptors : List (Descriptor shared.input.context.Value Signature
       shared.input.context.sign shared.input.context.signature))
     (replays : List (Sample.Frozen shared.input.context))
-    (values : (index : Fin owners.length) → List (owners[index]).Value)
     (extra : List shared.input.context.Value) :
     ∃ interpretation : CoefficientMap model.target.field ℝ,
       let target := shared.input.context
@@ -59,7 +61,7 @@ theorem Shared.Model.realizeReplay {shared : Shared base owners} {following : ba
   obtain ⟨interpretation, agreed, real, parameters, levels, packed, described, frozen⟩ :=
     Sample.realizeModel shared.input.context (shared.base_eq.symm ▸ following) model.target
       packings descriptors replays (shared.inventory values ++ extra)
-  exact ⟨interpretation, model.realized values extra interpretation
+  exact ⟨interpretation, lawful extra interpretation
       (fun a inside => ⟨(agreed a inside).1, (agreed a inside).2.1⟩) real,
     parameters, levels, packed, described, frozen⟩
 
@@ -289,13 +291,15 @@ theorem Collection.exported (collection : Collection base request)
         (List.mem_append_right _ (List.mem_flatMap.mpr ⟨d, inside, List.mem_append_right _ mem⟩))
     exact Sample.descriptor_realized d (realized.ownerClosed owner) owned
 
-/-- For each pair of adjacent refreshed frames, the `selectionValues` of every
-descriptor of the first at every value of the second: the layout of a
-selected root's predecessor descriptor and carried child generator. -/
+/-- For each pair of adjacent refreshed frames shaped like a selected root's
+request, one descriptor followed by one value, the `selectionValues` of that
+descriptor at that value. -/
 @[expose] def Collection.selections (collection : Collection base request) :
     List collection.shared.input.context.Value :=
   (collection.frames.zip collection.frames.tail).flatMap fun pair =>
-    pair.1.descriptors.flatMap fun d => pair.2.values.flatMap (selectionValues d)
+    match pair.1.descriptors, pair.2.values with
+    | [d], [v] => selectionValues d v
+    | _, _ => []
 
 /-- Every target value whose native sign the exporter's reader agrees with:
 the refreshed frames' operands, coefficients and replays, and the selected-root
@@ -344,8 +348,6 @@ theorem Collection.selected (collection : Collection base request)
     exact ⟨first, by rw [List.getElem?_tail]; exact second⟩
   have freshMember : fresh ∈ predecessor.descriptors := by
     rw [only]; exact List.mem_singleton_self _
-  have valueMember : value ∈ child.values := by
-    rw [values]; exact List.mem_singleton_self _
   have predecessorMember : predecessor ∈ collection.frames := List.mem_of_getElem? first
   have described : Transport.Inventory.Agreement (model.target.read interpretation)
       (model.target.domain interpretation) collection.shared.input.context.sign
@@ -354,9 +356,9 @@ theorem Collection.selected (collection : Collection base request)
       predecessorMember, List.mem_append_right _ (List.mem_flatMap.mpr
         ⟨fresh, freshMember, List.mem_append_right _ inside⟩)⟩)
   exact Model.read_root model.target interpretation fresh value meaning
-    (agree.mono fun a inside => List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, pair,
-      List.mem_flatMap.mpr ⟨fresh, freshMember, List.mem_flatMap.mpr ⟨value, valueMember,
-        inside⟩⟩⟩))
+    (agree.mono fun a inside => List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, pair, by
+      simp only [only, values]
+      exact inside⟩))
     (Sample.descriptor_realized fresh (model.target.closed interpretation) described)
 
 /-- Selected-sign replays recorded in each original owner, at its request
@@ -373,13 +375,19 @@ through each owner's retained inclusion. -/
     ((replays index).flatMap Sample.Frozen.inventory).map
       (collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value
 
-/-- Every owner's replay is realized by the target reader pulled back through
-that owner's retained inclusion. -/
+/-- Pulled back through each owner's retained inclusion, the reader agrees with
+that owner's native signs and zero tests on the reached inventory of each of its
+replays, and realizes the replay. -/
 @[expose] def Collection.OwnerRealized (collection : Collection base request)
-    (replays : request.Replays) (read : collection.shared.input.context.Value → ℝ) : Prop :=
+    (replays : request.Replays) (read : collection.shared.input.context.Value → ℝ)
+    (domain : collection.shared.input.context.Value → Prop) : Prop :=
   ∀ index : Fin request.length, ∀ replay ∈ replays index,
-    replay.Realized fun a =>
-      read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a)
+    let inclusion := collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩
+    Transport.Inventory.Agreement (fun a => read (inclusion.value a))
+      (fun a => domain (inclusion.value a))
+      (request.owners[index.val]'(by simp [Request.owners])).sign
+      (fun x : ℝ => (SignType.sign x : Int)) replay.inventory ∧
+    replay.Realized fun a => read (inclusion.value a)
 
 /-- Agreement with the native target signs on `owned` at an interpretation of
 any canonical shared model realizes every owner's replay. -/
@@ -391,7 +399,8 @@ theorem Collection.ownerRealized (collection : Collection base request)
     (agree : Transport.Inventory.Agreement (model.target.read interpretation)
       (model.target.domain interpretation) collection.shared.input.context.sign
       (fun x : ℝ => (SignType.sign x : Int)) (collection.owned replays)) :
-    collection.OwnerRealized replays (model.target.read interpretation) := by
+    collection.OwnerRealized replays (model.target.read interpretation)
+      (model.target.domain interpretation) := by
   intro index replay member
   let owner : Fin request.owners.length := ⟨index.val, by simp [Request.owners]⟩
   have closed : Transport.Closed
@@ -410,21 +419,57 @@ theorem Collection.ownerRealized (collection : Collection base request)
       obtain ⟨b, found, rfl⟩ := List.mem_map.mp inside
       exact List.mem_flatMap.mpr ⟨index, List.mem_finRange index,
         List.mem_map.mpr ⟨b, List.mem_flatMap.mpr ⟨replay, member, found⟩, rfl⟩⟩)
-  exact replay.realized closed owned
+  exact ⟨owned, replay.realized closed owned⟩
 
-/-- Interleaved export of an actual gathered live collection. One ordinary
-reader on the shared target satisfies every simultaneous owner law of the
-gather (`Shared.Realized`: arithmetic on every owner's pulled-back domain, the
-native owner signs and zero tests on every owner's operands, polynomial
-coefficients and descriptor replays, fixed provider coefficients for the
-target and every owner, and coherence), reads every stored parameter as
-positive, binds every selected level of the target's suffix and every packing
-record at it, realizes every refreshed and every original descriptor, reads the
-carried generator of every selected root in the request as a root of its
-refreshed descriptor, and realizes every submitted target-side replay and every
-owner's replay through its retained inclusion. The replays and the target's
-packing records are submitted by the caller; this theorem realizes whatever
-finite family it receives. -/
+/-- Interleaved export of an actual live collection at a lawful canonical model
+of its shared target, ordered or reconciled. One ordinary reader on the shared
+target satisfies every simultaneous owner law (`Shared.Realized`: arithmetic on
+every owner's pulled-back domain, the native owner signs and zero tests on
+every owner's operands, polynomial coefficients and descriptor replays, fixed
+provider coefficients for the target and every owner, and coherence), reads
+every stored parameter as positive, binds every selected level of the target's
+suffix and every packing record at it, and realizes every refreshed and every
+original descriptor. It reads the carried generator of every selected root in
+the request as a root of its refreshed descriptor, and realizes every submitted
+target-side replay and, through each owner's retained inclusion, every owner's
+replay. The replays and the target's packing records are submitted by the
+caller; this theorem realizes whatever finite family it receives. -/
+theorem Collection.realizeReplayWith (collection : Collection base request)
+    {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
+    {reader : OwnerReader registry K}
+    (model : Shared.Model (reader := reader) collection.shared following reference)
+    (lawful : model.Lawful request.inventory)
+    (packings : collection.shared.input.context.origin.Packings)
+    (replays : List (Sample.Frozen collection.shared.input.context))
+    (ownerReplays : request.Replays) (values : List collection.shared.input.context.Value) :
+    ∃ read : collection.shared.input.context.Value → ℝ,
+      ∃ domain : collection.shared.input.context.Value → Prop,
+      let target := collection.shared.input.context
+      let agree := Transport.Inventory.Agreement read domain target.sign
+        (fun x : ℝ => (SignType.sign x : Int))
+      collection.shared.Realized following request.inventory
+        (values ++ (collection.carried ++ collection.owned ownerReplays)) read domain ∧
+      (∀ a, target.origin.Parameter (collection.shared.base_eq.symm ▸ following) a →
+        domain a ∧ 0 < read a) ∧
+      target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
+      collection.Exported read domain ∧ collection.Selected read ∧
+      collection.OwnerRealized ownerReplays read domain ∧
+      ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
+  obtain ⟨interpretation, data, parameters, levels, packed, -, frozen⟩ :=
+    model.realizeReplay request.inventory lawful packings [] replays
+      (values ++ (collection.carried ++ collection.owned ownerReplays))
+  have realized := data.toShared
+  exact ⟨_, _, realized, parameters, levels, packed,
+    collection.exported realized fun a inside => List.mem_append_right _
+      (List.mem_append_left _ (List.mem_append_left _ inside)),
+    collection.selected model interpretation fun a inside =>
+      realized.additional a (List.mem_append_right _ (List.mem_append_left _ inside)),
+    collection.ownerRealized model interpretation ownerReplays fun a inside =>
+      realized.additional a (List.mem_append_right _ (List.mem_append_right _ inside)),
+    frozen⟩
+
+/-- `Collection.realizeReplayWith` for an actual ordered gather, with its
+canonical model constructed from the gather and the caller's provider history. -/
 theorem Collection.realizeReplay (collection : Collection base request)
     (following : base.Realization) (produced : request.gather? base = some collection)
     (packings : collection.shared.input.context.origin.Packings)
@@ -441,31 +486,69 @@ theorem Collection.realizeReplay (collection : Collection base request)
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       collection.Exported read domain ∧ collection.Selected read ∧
-      collection.OwnerRealized ownerReplays read ∧
+      collection.OwnerRealized ownerReplays read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let model := collection.model following following.reference.model produced
+  exact collection.realizeReplayWith model (model.lawful request.inventory) packings replays
+    ownerReplays values
+
+/-- Interleaved export after an enlargement, at a lawful canonical model
+`returned` of the enlarged target whose parameter is the ambient infinitesimal
+and whose predecessor inclusion interprets the lift of the predecessor model
+`old`; both may be ordered or reconciled. The one reader of
+`Collection.realizeReplayWith` on the enlarged target additionally satisfies
+every law of `Enlargement.ModelRealized`: it pulls back through the returned
+predecessor inclusion to an arithmetic reader agreeing with the previous
+target's native signs and zero tests on `values`, fixes the previous
+representatives of every provider coefficient, and reads the returned
+parameter handle as positive. -/
+theorem Enlargement.realizeReplayWith {original : Collection base request}
+    {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
+    {reader : OwnerReader registry K} (result : Enlargement original)
+    (old : Shared.Model (reader := reader) original.shared following reference)
+    (ambient : Ambient (Hex.RationalFn K))
+    {nextReader : OwnerReader registry ambient.Carrier}
+    (returned : Shared.Model (reader := nextReader) result.collection.shared
+      following.infinitesimal (Tower.Model.next base reference ambient))
+    (parameter : returned.target.value result.parameter = ambient.inclusion Hex.RationalFn.X)
+    (previous : Inclusion.Model result.previous (old.target.liftInfinitesimal ambient))
+    (aligned : previous.target = returned.target) (lawful : returned.Lawful request.inventory)
+    (packings : result.collection.shared.input.context.origin.Packings)
+    (replays : List (Sample.Frozen result.collection.shared.input.context))
+    (ownerReplays : request.Replays) (values : List original.shared.input.context.Value)
+    (fresh : List result.collection.shared.input.context.Value) :
+    ∃ read : result.collection.shared.input.context.Value → ℝ,
+      ∃ domain : result.collection.shared.input.context.Value → Prop,
+      let target := result.collection.shared.input.context
+      let agree := Transport.Inventory.Agreement read domain target.sign
+        (fun x : ℝ => (SignType.sign x : Int))
+      result.ModelRealized old values
+        (fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)) read domain ∧
+      (∀ a, target.origin.Parameter
+          (result.collection.shared.base_eq.symm ▸ following.infinitesimal) a →
+        domain a ∧ 0 < read a) ∧
+      target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
+      result.collection.Exported read domain ∧ result.collection.Selected read ∧
+      result.collection.OwnerRealized ownerReplays read domain ∧
+      ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
+  let extra := fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)
   obtain ⟨interpretation, data, parameters, levels, packed, -, frozen⟩ :=
-    model.realizeReplay packings [] replays request.inventory
-      (values ++ (collection.carried ++ collection.owned ownerReplays))
-  have realized := data.toShared
+    returned.realizeReplay request.inventory lawful packings [] replays
+      (values.map result.previous.value ++ result.parameter :: extra)
+  have realized := result.realized old ambient returned parameter previous aligned values extra
+    interpretation data
   exact ⟨_, _, realized, parameters, levels, packed,
-    collection.exported realized fun a inside => List.mem_append_right _
+    result.collection.exported realized.toShared fun a inside => List.mem_append_right _
       (List.mem_append_left _ (List.mem_append_left _ inside)),
-    collection.selected model interpretation fun a inside =>
-      realized.additional a (List.mem_append_right _ (List.mem_append_left _ inside)),
-    collection.ownerRealized model interpretation ownerReplays fun a inside =>
-      realized.additional a (List.mem_append_right _ (List.mem_append_right _ inside)),
+    result.collection.selected returned interpretation fun a inside =>
+      realized.toShared.additional a (List.mem_append_right _ (List.mem_append_left _ inside)),
+    result.collection.ownerRealized returned interpretation ownerReplays fun a inside =>
+      realized.toShared.additional a (List.mem_append_right _ (List.mem_append_right _ inside)),
     frozen⟩
 
-/-- Interleaved export after an enlargement whose predecessor has the
-canonical model `old`, which may come from a gather or from any earlier
-enlargement. The one reader of `Collection.realizeReplay` on the enlarged
-target additionally satisfies every law of `Enlargement.ModelRealized`: it
-pulls back through the returned predecessor inclusion to an arithmetic reader
-agreeing with the previous target's native signs and zero tests on `values`,
-fixes the previous representatives of every provider coefficient, and reads
-the returned parameter handle as positive. -/
+/-- `Enlargement.realizeReplayWith` from an ordered canonical predecessor model
+`old`, which may come from a gather or from any earlier enlargement. -/
 theorem Enlargement.realizeReplay_model {original : Collection base request}
     {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
     (result : Enlargement original) (old : Shared.Model original.shared following reference)
@@ -486,31 +569,18 @@ theorem Enlargement.realizeReplay_model {original : Collection base request}
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
-      result.collection.OwnerRealized ownerReplays read ∧
+      result.collection.OwnerRealized ownerReplays read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let ambient := Ambient.ofField (Hex.RationalFn K)
   let returned := result.model old ambient produced
   obtain ⟨previous, aligned⟩ := result.model_previous old ambient produced
-  obtain ⟨interpretation, data, parameters, levels, packed, -, frozen⟩ :=
-    returned.realizeReplay packings [] replays request.inventory
-      (values.map result.previous.value ++ result.parameter ::
-        (fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)))
-  have realized := result.realized old ambient returned (result.model_parameter old ambient produced)
-    previous aligned values (fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays))
-    interpretation data
-  exact ⟨_, _, realized, parameters, levels, packed,
-    result.collection.exported realized.toShared fun a inside => List.mem_append_right _
-      (List.mem_append_left _ (List.mem_append_left _ inside)),
-    result.collection.selected returned interpretation fun a inside =>
-      realized.toShared.additional a (List.mem_append_right _ (List.mem_append_left _ inside)),
-    result.collection.ownerRealized returned interpretation ownerReplays fun a inside =>
-      realized.toShared.additional a (List.mem_append_right _ (List.mem_append_right _ inside)),
-    frozen⟩
+  exact result.realizeReplayWith old ambient returned (result.model_parameter old ambient produced)
+    previous aligned (returned.lawful request.inventory) packings replays ownerReplays values fresh
 
 /-- `Enlargement.realizeReplay_model` for a first enlargement of an actual
-gathered collection, with the canonical predecessor model constructed from
-the gather and the caller's provider history. -/
+ordered gather, with the canonical predecessor model constructed from the
+gather and the caller's provider history. -/
 theorem Enlargement.realizeReplay {original : Collection base request}
     (result : Enlargement original) (following : base.Realization)
     (gathered : request.gather? base = some original)
@@ -531,7 +601,7 @@ theorem Enlargement.realizeReplay {original : Collection base request}
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
-      result.collection.OwnerRealized ownerReplays read ∧
+      result.collection.OwnerRealized ownerReplays read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let old := original.model following following.reference.model gathered

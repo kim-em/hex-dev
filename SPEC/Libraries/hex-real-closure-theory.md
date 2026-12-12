@@ -901,7 +901,8 @@ of the gather's canonical target model (`Shared.Model.realizeReplay`, through
 It also binds the target's parameters, levels and packing records and realizes
 every refreshed descriptor (`Collection.Exported`). Pulled back through each
 owner's inclusion, it realizes that owner's original descriptors and submitted
-selected-sign replays (`Collection.OwnerRealized`). For every selected root in
+selected-sign replays, with the owner's native signs and zero tests on their
+reached inventories (`Collection.OwnerRealized`). For every selected root in
 the request it reads the carried child generator as a root of the refreshed
 predecessor descriptor with its Thom signs (`Collection.Selected`, from
 `Model.read_root` on `selectionValues`). `Live.Enlargement.realizeReplay_model`
@@ -910,6 +911,10 @@ model, together with every law of `Enlargement.ModelRealized`: the
 predecessor pullback and its signs, fixed predecessor representatives of the
 provider coefficients, and a positive returned parameter.
 `Live.Enlargement.realizeReplay` is the first-enlargement form from a gather.
+`Collection.realizeReplayWith` and `Enlargement.realizeReplayWith` accept any
+lawful canonical model (`Shared.Model.Lawful`), so reconciled gathers use the
+same exporter through `Collection.realizeReconciledReplay` and
+`Enlargement.realizeReconciledReplay_model`.
 Still required: packing records at the owners' own levels, and proving that
 the submitted family covers every root condition, guard, packing record and
 sign a consumer reached. The latter needs the nested exporter/checker fixture
