@@ -230,6 +230,20 @@ def ownerDomain (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) : (owners[index]).Value → Prop :=
   (model.owners.get index).1.domain (interpretation.comap (model.ownerHom index))
 
+/-- Each owner's reader is its canonical owner model's reader at the restricted
+interpretation. -/
+theorem ownerRead_eq (interpretation : CoefficientMap model.target.field ℝ)
+    (index : Fin owners.length) :
+    model.ownerRead interpretation index =
+      (model.owners.get index).1.read (interpretation.comap (model.ownerHom index)) := by
+  unfold ownerRead; rfl
+
+theorem ownerDomain_eq (interpretation : CoefficientMap model.target.field ℝ)
+    (index : Fin owners.length) :
+    model.ownerDomain interpretation index =
+      (model.owners.get index).1.domain (interpretation.comap (model.ownerHom index)) := by
+  unfold ownerDomain; rfl
+
 theorem ownerRead_apply (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) (a : (owners[index]).Value) :
     model.ownerRead interpretation index a =

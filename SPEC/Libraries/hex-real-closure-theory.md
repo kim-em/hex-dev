@@ -915,9 +915,23 @@ provider coefficients, and a positive returned parameter.
 lawful canonical model (`Shared.Model.Lawful`), so reconciled gathers use the
 same exporter through `Collection.realizeReconciledReplay` and
 `Enlargement.realizeReconciledReplay_model`.
-Owner obligations (`Request.Obligations`, a `Sample.Obligations` of guards and
-selected-sign replays per request position) are realized through each owner's
-inclusion.
+Owner obligations (`Request.Obligations`, a `Live.Reached` per request
+position: a `Sample.Obligations` of guards and selected-sign replays, and
+`Origin.Packings` at the levels of the owner's own stored suffix) are realized
+through each owner's inclusion. At every level of an owner's stored suffix,
+the level's generator, read back through the owner's inclusion and the
+remaining suffix embedding, is a root of the level's descriptor at its
+coefficients read through the actual embedding, and every packing record at
+the level holds there (`Origin.Bound`, `Origin.Packed`). The proof,
+`OwnerReader.levels_packed` over `Model.levels_packed`
+(`adapters/HexRealClosureTheory/OwnerLevels.lean`), holds at any
+interpretation of the reader's canonical owner model: each level generator's
+model value is the descriptor's root at the source model, and
+`Model.read_mapped_root` transfers its defining equation, endpoint
+inequalities and derivative-query signs to the reader. The derivative queries
+stay source polynomials, mapped coefficientwise into the owner (`mapPoly`) and
+evaluated at the generator there; the exporter agrees with native signs on
+those evaluations (`Suffix.levels`).
 
 The nested exporter/checker (`adapters/HexRealClosureTheory/SampleExport.lean`)
 supplies the record of reached obligations. A `Sample.Claim` is the sign of
@@ -950,8 +964,10 @@ checker reaches the record's joint replay and its original and representative
 coefficients, and the claim holds at a closed reader: `d` has exactly one root
 of its interpreted head in its interval with its Thom signs, and at that root
 the original polynomial equals the representative with the recorded sign
-(`Sample.Packing.Equation`). Owner-level records are owner claims,
-realized at the root of the owner's descriptor through the owner's inclusion.
+(`Sample.Packing.Equation`). Records at an owner's descriptor are owner
+claims, realized at its root through the owner's inclusion; records at the
+levels of an owner's stored suffix enter as the `packings` of its
+`Live.Entry`, and `Origin.Packings.build` chooses them per level descriptor.
 `Live.Collection.packed` reads a final-context record at the refreshed
 descriptor of a selected root at that root's carried generator.
 
@@ -963,11 +979,7 @@ collects obligations from the operations that produce the claims, including
 routing the `Algebraic.Packing` records a consumer's native arithmetic
 actually retained (through `Packing.ofAlgebraic`) into the same claims, since
 `Packing.build?` certifies only root equality for the representative it is
-given; and
-`Origin.Packed` for the records at an owner's stored suffix levels through its
-inclusion, which identifies each level's root at the pulled-back reader with
-the owner's generator and needs the mapped descriptor's derivative queries
-transported through that reader. These theorems specialize finite sign
+given. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

@@ -186,14 +186,21 @@ namespace Live
 variable {base : BaseContext.PackedContext registry}
 variable {K : Type} [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]
 
-/-- A nested sample input: each original live context with its requested
-operands and the sign claims made in it. -/
-abbrev Nested (registry : BaseContext.Registry) :=
-  List (Σ owner : Context registry, Frame owner × List (Sample.Claim owner))
+/-- One original live context of a nested sample: its requested operands, the
+claims made in it, and the packing records reached at the levels of its stored
+suffix. -/
+structure Entry (registry : BaseContext.Registry) where
+  owner : Context registry
+  frame : Frame owner
+  claims : List (Sample.Claim owner) := []
+  packings : owner.origin.Packings := Origin.Packings.none owner.origin
+
+/-- A nested sample input. -/
+abbrev Nested (registry : BaseContext.Registry) := List (Entry registry)
 
 /-- The live request of a nested input. -/
 @[expose] def Nested.request (nested : Nested registry) : Request registry :=
-  nested.map fun entry => ⟨entry.1, entry.2.1⟩
+  nested.map fun entry => ⟨entry.owner, entry.frame⟩
 
 /-- Claims recorded in each original owner, at its request position. -/
 abbrev Request.Claims (request : Request registry) : Type :=
@@ -203,23 +210,32 @@ abbrev Request.Claims (request : Request registry) : Type :=
 /-- The claims of a nested input at their request positions. -/
 @[expose] def Nested.claims : (nested : Nested registry) → (Nested.request nested).Claims
   | [], index => nomatch index
-  | entry :: _, ⟨0, _⟩ => entry.2.2
+  | entry :: _, ⟨0, _⟩ => entry.claims
   | _ :: rest, ⟨n + 1, valid⟩ => Nested.claims rest ⟨n, Nat.lt_of_succ_lt_succ valid⟩
 
+/-- The owner-level packing records of a nested input at their request positions. -/
+@[expose] def Nested.packings : (nested : Nested registry) → (index : Fin nested.request.length) →
+    (nested.request.owners[index.val]'(by simp [Request.owners])).origin.Packings
+  | [], index => nomatch index
+  | entry :: _, ⟨0, _⟩ => entry.packings
+  | _ :: rest, ⟨n + 1, valid⟩ => Nested.packings rest ⟨n, Nat.lt_of_succ_lt_succ valid⟩
+
 /-- Check every owner's claims natively in one pass over the nested input,
-keeping the obligations each owner's check reached at its request position. -/
+keeping the obligations each owner's check reached, with its owner-level
+packing records, at its request position. -/
 @[expose] def Nested.check? : (nested : Nested registry) → Option nested.request.Obligations
   | [] => some fun index => nomatch index
   | entry :: rest =>
-    match Sample.check? entry.2.2, Nested.check? rest with
+    match Sample.check? entry.claims, Nested.check? rest with
     | some first, some later => some fun
-      | ⟨0, _⟩ => first
+      | ⟨0, _⟩ => { sample := first, packings := entry.packings }
       | ⟨n + 1, valid⟩ => later ⟨n, Nat.lt_of_succ_lt_succ valid⟩
     | _, _ => none
 
 theorem Nested.check?_eq : ∀ {nested : Nested registry} {owned : nested.request.Obligations},
     nested.check? = some owned →
-      ∀ index, Sample.check? (Nested.claims nested index) = some (owned index)
+      ∀ index, Sample.check? (Nested.claims nested index) = some (owned index).sample ∧
+        (owned index).packings = Nested.packings nested index
   | [], _, _, index => nomatch index
   | entry :: rest, owned, accepted, index => by
     unfold Nested.check? at accepted
@@ -227,7 +243,7 @@ theorem Nested.check?_eq : ∀ {nested : Nested registry} {owned : nested.reques
     · next first later head tail =>
       cases accepted
       match index with
-      | ⟨0, _⟩ => exact head
+      | ⟨0, _⟩ => exact ⟨head, rfl⟩
       | ⟨n + 1, valid⟩ => exact Nested.check?_eq tail ⟨n, Nat.lt_of_succ_lt_succ valid⟩
     · cases accepted
 
@@ -292,7 +308,7 @@ theorem Nested.exportReconciled?_spec {base : BaseContext.PackedContext registry
 its inclusion. -/
 theorem Collection.ownerHolds {request : Request registry} (collection : Collection base request)
     (ownerClaims : request.Claims) {owned : request.Obligations}
-    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index))
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample)
     {read : collection.shared.input.context.Value → ℝ}
     {domain : collection.shared.input.context.Value → Prop}
     (closed : ∀ index : Fin request.length,
@@ -302,7 +318,7 @@ theorem Collection.ownerHolds {request : Request registry} (collection : Collect
     ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
       claim.Holds fun a =>
         read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) :=
-  fun index => Sample.holds (ownerClaims index) (ownerChecked index) (closed index) (owners index)
+  fun index => Sample.holds (ownerClaims index) (ownerChecked index) (closed index) (owners index).1
 
 /-- A packing record reached in the final context at the refreshed descriptor
 of a selected root holds at that root's carried generator: the reader reads
@@ -360,7 +376,7 @@ theorem Collection.realizeClaimsWith {request : Request registry}
     {reached : Sample.Obligations collection.shared.input.context}
     (checked : Sample.check? claims = some reached)
     (ownerClaims : request.Claims) {owned : request.Obligations}
-    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample) :
     ∃ read : collection.shared.input.context.Value → ℝ,
       ∃ domain : collection.shared.input.context.Value → Prop,
       let target := collection.shared.input.context
@@ -395,7 +411,7 @@ theorem Collection.realizeClaims {request : Request registry}
     {reached : Sample.Obligations collection.shared.input.context}
     (checked : Sample.check? claims = some reached)
     (ownerClaims : request.Claims) {owned : request.Obligations}
-    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample) :
     ∃ read : collection.shared.input.context.Value → ℝ,
       ∃ domain : collection.shared.input.context.Value → Prop,
       let target := collection.shared.input.context
@@ -424,7 +440,7 @@ theorem Collection.realizeReconciledClaims {request : Request registry}
     {reached : Sample.Obligations collection.shared.input.context}
     (checked : Sample.check? claims = some reached)
     (ownerClaims : request.Claims) {owned : request.Obligations}
-    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample) :
     ∃ read : collection.shared.input.context.Value → ℝ,
       ∃ domain : collection.shared.input.context.Value → Prop,
       let target := collection.shared.input.context
@@ -459,7 +475,7 @@ theorem Enlargement.realizeClaims_model {request : Request registry}
     {reached : Sample.Obligations result.collection.shared.input.context}
     (checked : Sample.check? claims = some reached)
     (ownerClaims : request.Claims) {owned : request.Obligations}
-    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
       result.ModelRealized old values
@@ -494,7 +510,7 @@ theorem Enlargement.realizeReconciledClaims_model {request : Request registry}
     {reached : Sample.Obligations result.collection.shared.input.context}
     (checked : Sample.check? claims = some reached)
     (ownerClaims : request.Claims) {owned : request.Obligations}
-    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
       result.ModelRealized old values

@@ -2430,9 +2430,11 @@ the arithmetic producing the claimed values is not recorded. Run
 and infinitesimal fixture. Reached packing records are claims too
 (`Sample.Claim.packing`, built by `Sample.Packing.build?`), in the final
 context or an owner; `Live.Collection.packed` reads a final-context record at
-a selected root's carried generator. Routing a consumer's retained
-`Algebraic.Packing` records into these claims, and `Origin.Packed` at an
-owner's stored suffix levels through its inclusion, are not yet done.
+a selected root's carried generator. Every level of an owner's own stored
+suffix is bound through its inclusion, each generator read as its level's
+root, with the owner-level packing records supplied in its `Live.Entry`
+(`adapters/HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
+`Algebraic.Packing` records into these claims is not yet done.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

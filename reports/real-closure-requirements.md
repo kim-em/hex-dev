@@ -176,8 +176,11 @@ accepted final-context and owner claim holds at one reader by construction,
 for ordered and reconciled gathers and their enlargements. Still open:
 consumer-level coverage (the checker records the submitted sign and packing
 checks, not the arithmetic that produced the checked values, nor routes the
-`Algebraic.Packing` records that arithmetic retained into the claims), and
-`Origin.Packed` at an owner's stored suffix levels through its inclusion.
+`Algebraic.Packing` records that arithmetic retained into the claims). The
+levels of each owner's own stored suffix and their packing records are bound
+through its inclusion (`Origin.Bound`, `Origin.Packed`), with each level's
+generator read as its root
+([OwnerLevels](../adapters/HexRealClosureTheory/OwnerLevels.lean)).
 Reached packing records are exported as `Sample.Claim.packing` claims, in the
 final context or at an owner's descriptor through its inclusion, and
 `Live.Collection.packed` reads a final-context record at a selected root's

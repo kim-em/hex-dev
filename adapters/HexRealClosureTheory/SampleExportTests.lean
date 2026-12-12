@@ -54,18 +54,32 @@ def run : IO Unit := do
   let some ownerPacking := Sample.Packing.build? dependent (y*y) (DensePoly.C alpha)
     | throw (IO.userError "owner packing failed")
   require (ownerPacking.sign == 1) "owner packing has the wrong sign"
+  -- At each level of `β`'s own stored suffix, `head + X ≡ X` at the level's root.
+  let levelRecords : ∀ {c : Context registry},
+      (d : SignDet.Descriptor c.Value Signature c.sign c.signature) → List (Sample.Packing d) :=
+    fun d => (Sample.Packing.build? d (d.raw.head + DensePoly.ofCoeffs #[0, 1])
+      (DensePoly.ofCoeffs #[0, 1])).toList
+  let childPackings := Origin.Packings.build levelRecords child.origin
+  require ((child.origin.levels childPackings).length >
+      (child.origin.levels (Origin.Packings.none child.origin)).length)
+    "owner-level packing records were not built at the owner's levels"
   let nested : Nested registry :=
-    [⟨parent, ({ descriptors := [dependent] },
-        [.selected dependent [y - DensePoly.C (1 : parent.Value), y - DensePoly.C alpha] [1, -1],
-          .packing ownerPacking])⟩,
-      ⟨child, ({ values := [beta] }, [.sign (beta - 1) 1, .sign (beta * beta - betaRoot.embed alpha) 0])⟩,
-      ⟨base, ({ descriptors := [descriptor] }, [.selected descriptor [x - DensePoly.C (1 : base.Value)] [1]])⟩,
-      ⟨parent, ({ values := [alpha] }, [.sign (alpha - 1) 1, .sign (alpha * alpha - (1+1)) 0])⟩,
-      ⟨small, ({ values := [epsilon] }, [.sign epsilon 1, .sign (1 - epsilon) 1])⟩]
+    [{ owner := parent, frame := { descriptors := [dependent] },
+        claims := [.selected dependent [y - DensePoly.C (1 : parent.Value), y - DensePoly.C alpha]
+          [1, -1], .packing ownerPacking] },
+      { owner := child, frame := { values := [beta] },
+        claims := [.sign (beta - 1) 1, .sign (beta * beta - betaRoot.embed alpha) 0],
+        packings := childPackings },
+      { owner := base, frame := { descriptors := [descriptor] },
+        claims := [.selected descriptor [x - DensePoly.C (1 : base.Value)] [1]] },
+      { owner := parent, frame := { values := [alpha] },
+        claims := [.sign (alpha - 1) 1, .sign (alpha * alpha - (1+1)) 0] },
+      { owner := small, frame := { values := [epsilon] },
+        claims := [.sign epsilon 1, .sign (1 - epsilon) 1] }]
   let some (collection, owned) := Nested.export? (.pack rational.infinitesimal) nested
     | throw (IO.userError "nested export rejected accepted claims")
   require ((List.finRange nested.request.length).all fun index =>
-      (owned index).replays.length ==
+      (owned index).sample.replays.length ==
         ((Nested.claims nested index).filter fun
           | .sign _ _ => false | _ => true).length)
     "owner obligations do not record one replay per selected or packing claim"
@@ -102,20 +116,24 @@ def run : IO Unit := do
   require (Nested.exportReconciled? (.pack rational.infinitesimal) nested).isSome
     "reconciled nested export rejected accepted claims"
   let refuted : Nested registry :=
-    [⟨child, ({ values := [beta] }, [.sign (beta - 1) (-1)])⟩]
+    [{ owner := child, frame := { values := [beta] }, claims := [.sign (beta - 1) (-1)] }]
   require (Nested.export? (.pack rational) refuted).isNone
     "nested export accepted a false owner sign claim"
   let wrong : Nested registry :=
-    [⟨parent, ({ descriptors := [dependent] },
-        [.selected dependent [y - DensePoly.C (1 : parent.Value)] [-1]])⟩]
+    [{ owner := parent, frame := { descriptors := [dependent] },
+        claims := [.selected dependent [y - DensePoly.C (1 : parent.Value)] [-1]] }]
   require (Nested.export? (.pack rational) wrong).isNone
     "nested export accepted a false selected-sign claim"
 
 #eval run
 
 /-- The fixture's completeness consumer: any successful export of a nested
-input, together with accepted final-context claims, has one ordinary reader
-at which every owner claim and every final-context claim holds. -/
+input, together with accepted final-context claims, has one ordinary reader at
+which every owner claim and every final-context claim holds, and which, pulled
+back through each owner's inclusion, binds every level of that owner's stored
+suffix and every packing record the input supplied there: each level's
+generator is read as a root of its descriptor. In the run above this covers
+the `√2` and `√α` levels of `β`'s owner. -/
 theorem export_holds {reg : BaseContext.Registry} {base : BaseContext.PackedContext reg}
     {nested : Nested reg}
     {collection : Collection base nested.request} {owned : nested.request.Obligations}
@@ -125,14 +143,22 @@ theorem export_holds {reg : BaseContext.Registry} {base : BaseContext.PackedCont
     {reached : Sample.Obligations collection.shared.input.context}
     (checked : Sample.check? claims = some reached) :
     ∃ read : collection.shared.input.context.Value → ℝ,
+      ∃ domain : collection.shared.input.context.Value → Prop,
       (∀ claim ∈ claims, claim.Holds read) ∧
-      ∀ index : Fin nested.request.length, ∀ claim ∈ Nested.claims nested index,
-        claim.Holds fun a =>
-          read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
+      ∀ index : Fin nested.request.length,
+        let inclusion := collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩
+        let origin := (nested.request.owners[index.val]'(by simp [Request.owners])).origin
+        (∀ claim ∈ Nested.claims nested index, claim.Holds fun a => read (inclusion.value a)) ∧
+        origin.Bound (fun a => read (inclusion.value a)) (fun a => domain (inclusion.value a)) ∧
+        origin.Packed (fun a => read (inclusion.value a)) (fun a => domain (inclusion.value a))
+          (Nested.packings nested index) := by
   obtain ⟨gathered, ownerChecked⟩ := Nested.export?_spec exported
-  obtain ⟨read, -, -, -, -, -, -, -, -, -, final, owners⟩ :=
-    collection.realizeClaims following gathered (.none _) claims checked _ (Nested.check?_eq ownerChecked)
-  exact ⟨read, final, owners⟩
+  obtain ⟨read, domain, -, -, -, -, -, -, levels, -, final, owners⟩ :=
+    collection.realizeClaims following gathered (.none _) claims checked _
+      (fun index => (Nested.check?_eq ownerChecked index).1)
+  refine ⟨read, domain, final, fun index => ⟨owners index, (levels index).2.1, ?_⟩⟩
+  rw [← (Nested.check?_eq ownerChecked index).2]
+  exact (levels index).2.2
 
 /-- The fixture's carried-generator consumer: when the nested request contains
 a selected root's request, every packing record checked in the final context at
@@ -165,7 +191,7 @@ theorem packed_holds {reg : BaseContext.Registry} {base : BaseContext.PackedCont
   obtain ⟨gathered, ownerChecked⟩ := Nested.export?_spec exported
   obtain ⟨read, -, -, -, -, -, -, selected, -, -, final, -⟩ :=
     collection.realizeClaims following gathered (.none _) claims checked _
-      (Nested.check?_eq ownerChecked)
+      (fun index => (Nested.check?_eq ownerChecked index).1)
   obtain ⟨predecessor, child, fresh, value, first, second, only, values, packed⟩ :=
     collection.packed selected root descriptor selection split
   exact ⟨read, final, predecessor, child, fresh, value, first, second, only, values,
