@@ -1349,9 +1349,11 @@ default msolve; the
 [native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
 compare this route's native frames with the first slice and msolve, the
 [elimination measurements](../reports/bench-results/hexgroebner-signature-elimination.md)
-the elimination and decoding changes after them, and the
+the elimination and decoding changes after them, the
 [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
-compare `auto` with plain and signature-only F4 over the corpus.
+compare `auto` with plain and signature-only F4 over the corpus, and the
+[restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
+cover the restart, the `divisible` test, the batch limit and F₂ pivots.
 
 ## Standalone candidate computation
 
