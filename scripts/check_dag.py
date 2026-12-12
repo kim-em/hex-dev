@@ -67,6 +67,12 @@ SEALED_IMPORT_ALL_ALLOWLIST: dict[str, frozenset[Path]] = {
         Path("HexGroebnerTheory/Refines/MatrixPhaseScan.lean"),
         Path("HexGroebnerTheory/Refines/MatrixPhases.lean"),
         Path("HexGroebnerTheory/Refines/MatrixStep.lean")}),
+    # `interreduce_spec` and `decode_spec` are about private `F4` phases, so they
+    # are private too; only the driver composition of `computeWith_refines`
+    # reaches them.
+    "HexGroebnerTheory.Refines.Final": frozenset({
+        Path("HexGroebnerTheory/Refines/Driver.lean"),
+        Path("HexGroebnerTheory/Refines/Driver/Candidate.lean")}),
     "HexIntFactor.EcmStage2": frozenset({
         Path("bench/HexPrimality/EcmDiagnostics/EcmPreparation.lean")}),
     # Ordinary-kernel replay of the actual validated native context needs the
