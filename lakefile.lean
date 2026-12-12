@@ -12,7 +12,7 @@ package Hex where
   leanOptions := #[⟨`doc.verso, true⟩, ⟨`doc.verso.suggestions, false⟩]
 
 require verso from git
-  "https://github.com/leanprover/verso.git" @ "v4.37.0-rc1"
+  "https://github.com/leanprover/verso.git" @ "v4.37.0-rc2"
 
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "1ecb9b509a56896eaedec5eaeb327d43ce3bf9b4"
+    "0ad56898acd612932cd1b43df90a95bf37ea0ad9"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+    "0c200c9b54fe785fbaeea52be8f47c60245788bc"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
@@ -1517,8 +1517,11 @@ lean_lib HexRCFCellRequestedStress where
 -- `*_emit_fixtures` exes below, carrying `srcDir := "conformance"`.
 /-- Libraries whose conformance modules are not built while they are parked.
 HexInterval is parked: none of its libraries, executables or conformance
-modules are built in CI. Remove a prefix here to restore its conformance. -/
-def parkedConformancePrefixes : List String := ["HexInterval"]
+modules are built in CI. HexECPPTheory is parked temporarily, until TauCeti
+supports Mathlib v4.37.0-rc2 (TauCetiProject/TauCeti#56588): its Hasse bound
+import does not build against that Mathlib yet. Remove a prefix here to restore
+its conformance. -/
+def parkedConformancePrefixes : List String := ["HexInterval", "HexECPPTheory"]
 
 def isParkedGlob : Glob → Bool
   | .one n | .submodules n | .andSubmodules n =>
@@ -1737,7 +1740,9 @@ lean_exe hex_interval_pnt_fks2_local where
 -- examples and regression tests are compiled through this separate target so
 -- removing them from an umbrella cannot silently remove them from CI.
 lean_lib HexReleaseTests where
-  globs := #[`HexArith.ExtendedGcdTests, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
+  -- `HexECPPTheory.Tests` is temporarily left out until TauCeti supports
+  -- Mathlib v4.37.0-rc2 (TauCetiProject/TauCeti#56588); restore it then.
+  globs := #[`HexArith.ExtendedGcdTests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
     `HexPolyTheory.InterpretTests, `HexPolyTheory.PseudoTests,
     `HexMatrixTheory.Tests,
     `HexPolyTheory.LiteralTests,
@@ -1841,7 +1846,10 @@ lean_lib HexMvFactorizationTests where
 -- Complete development imports for the two factorization packages. Their
 -- ordinary umbrellas deliberately expose only the supported release API.
 lean_lib HexFactorizationModules where
-  globs := #[`HexECPPTheory.Native, `HexECPPTheory.Pari,
+  -- `HexECPPTheory.Native` and `HexECPPTheory.Pari` are temporarily left out
+  -- until TauCeti supports Mathlib v4.37.0-rc2 (TauCetiProject/TauCeti#56588);
+  -- restore them then.
+  globs := #[
     `HexBerlekampZassenhaus.All,
     `HexBerlekampZassenhausTheory.All]
 

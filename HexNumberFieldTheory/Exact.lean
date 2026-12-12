@@ -523,8 +523,8 @@ private theorem adjoinRoot_repr [ZPoly.CheckedIrreducible p]
 
 private noncomputable def adjoinRootAlgEquiv [ZPoly.CheckedIrreducible p] :
     PolyQuot p x ≃ₐ[Rat] AdjoinRoot (definingPolynomial p) :=
-  AlgEquiv.ofRingEquiv
-      (f := adjoinRootEquiv (p := p) (x := x)) fun r => by
+  AlgEquiv.ofCommutes
+      (adjoinRootEquiv (p := p) (x := x)) fun r => by
     rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
     change toAdjoinRoot (r • (1 : PolyQuot p x)) =
       r • (1 : AdjoinRoot (definingPolynomial p))

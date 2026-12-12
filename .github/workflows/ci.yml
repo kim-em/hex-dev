@@ -430,7 +430,15 @@ jobs:
       - name: Define the hex-dev cache + build target sets
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
         run: |
-          echo "HEX_LIB_TARGETS=HexBasic HexTruncatedSeries HexTruncatedSeriesTheory HexArith HexPoly HexPolyFast HexRationalFn HexRationalFnTheory HexOrderedFn HexOrderedFnTheory HexOrderedFnTests HexRationalFnKernelProbe HexMvPoly HexGroebner HexModArith HexGF2 HexPolyZ HexRoots HexResultant HexRealRootsTheoryReplayProbe HexSturm HexSignDet HexSignDetTheory HexSignDetTheoryProofProbe HexSignDetTheoryDiagnostics HexSturmTheory HexSturmTheoryTests HexRealClosure HexRealClosureTheory HexRealClosureTests HexRealClosureTheoryTests HexRCFProofProbe HexRealFormula HexRealFormulaTheory HexCoverings HexCoveringsTheory HexRCFRealFormula HexRCFRealCoefficients HexQuerySemantics RealClosureConsumer HexRealFormulaProofProbe HexPolyFp HexGFqRing HexGFqField HexBerlekamp HexHensel HexConway HexGFq HexPrimality HexECPP HexECPPTheory HexIntFactor HexIntFactorTests HexIntFactorMixedFrozen HexPrimalityKernelProbe HexPrimalityElabProbe HexPrimalityTheoryProofProbe HexECPPTheoryProofProbe HexIntFactorKernelProbe HexMvGcdKernelProbe HexMvFactorKernelProbe HexBerlekampZassenhaus HexRealRoots HexMatrix HexRowReduce HexPosDef HexPosDefTheory HexPosDefTheoryTests HexPosDefTheoryProofProbe HexDeterminant HexBareiss HexModularMatrix HexModularMatrixTheory HexRank HexDet HexHermite HexSmith HexCharPoly HexMinPoly HexPolySmith HexGramSchmidt HexLatticeEnum HexLatticeEnumTheory HexLatticeEnumTests HexPermGroup HexPermGroupTheory HexPermGroupTests HexLLL HexMatrixTheory HexRankTheory HexRankTests HexRankTheoryProofProbe HexGenericRank HexGenericRankTheory HexGenericRankTests HexGenericRankTheoryProofProbe HexBareissTheoryProofProbe HexPolyDet HexPolyDetTheory HexHermiteTheory HexSmithTheory HexSmithTests HexDetTheory HexCharPolyTheory HexMinPolyTheory HexStructuralTacticTests HexStructuralTacticProofProbe HexPolySmithTheory HexDeterminantalIdeal HexDeterminantalIdealTheory HexDeterminantalIdealTests HexDeterminantalIdealTheoryProofProbe HexGramSchmidtTheory HexLLLTheory HexBerlekampZassenhausTheory HexBerlekampZassenhausTheoryProofProbe HexBerlekampTheoryProofProbe HexPrimalityTheory HexIntFactorTheory HexIntFactorTheoryTests HexIntFactorTheoryProofProbe HexPolyFpTheory HexFactorizationModules HexRealRootsTheory HexGF2Theory HexGFqTheory HexMvPolyTheory HexMvPolyTheoryProofProbe HexMvPolyBenchSupport HexReflect HexReflectTheory HexKronecker HexKroneckerTheory HexKroneckerTests HexRCF HexRootsTheory HexResultantTheory HexNumberField HexNumberFieldTheory HexRealAlgebraic HexRealAlgebraicTheory HexRealAlgebraicTheoryTests HexNumberFieldTower HexNumberFieldTowerTheory HexReleaseTests HexReleaseExamples HexAggregateCheck HexGraphIsoProofProbe HexGraphIsoSparseProofProbe HexGraphIsoTheoryProofProbe HexPermGroupTheoryProofProbe HexPolyDetTheoryProofProbe HexCharPolyTheoryProofProbe" >> "$GITHUB_ENV"
+          # HexECPPTheory and the targets that import it (HexECPPTheoryProofProbe,
+          # HexIntFactorTheory via HexIntFactorTheory.Mixed, HexIntFactorTheoryTests,
+          # HexIntFactorTheoryProofProbe, HexAggregateCheck) are temporarily excluded
+          # until TauCeti supports Mathlib v4.37.0-rc2: its Hasse bound module does not
+          # build against that Mathlib yet. See
+          # https://github.com/TauCetiProject/TauCeti/pull/56588. Restore them, the
+          # HexECPPTheoryTests build and ECPP checks below, and the HexECPPTheory
+          # conformance prefix in lakefile.lean, when that lands.
+          echo "HEX_LIB_TARGETS=HexBasic HexTruncatedSeries HexTruncatedSeriesTheory HexArith HexPoly HexPolyFast HexRationalFn HexRationalFnTheory HexOrderedFn HexOrderedFnTheory HexOrderedFnTests HexRationalFnKernelProbe HexMvPoly HexGroebner HexModArith HexGF2 HexPolyZ HexRoots HexResultant HexRealRootsTheoryReplayProbe HexSturm HexSignDet HexSignDetTheory HexSignDetTheoryProofProbe HexSignDetTheoryDiagnostics HexSturmTheory HexSturmTheoryTests HexRealClosure HexRealClosureTheory HexRealClosureTests HexRealClosureTheoryTests HexRCFProofProbe HexRealFormula HexRealFormulaTheory HexCoverings HexCoveringsTheory HexRCFRealFormula HexRCFRealCoefficients HexQuerySemantics RealClosureConsumer HexRealFormulaProofProbe HexPolyFp HexGFqRing HexGFqField HexBerlekamp HexHensel HexConway HexGFq HexPrimality HexECPP HexIntFactor HexIntFactorTests HexIntFactorMixedFrozen HexPrimalityKernelProbe HexPrimalityElabProbe HexPrimalityTheoryProofProbe HexIntFactorKernelProbe HexMvGcdKernelProbe HexMvFactorKernelProbe HexBerlekampZassenhaus HexRealRoots HexMatrix HexRowReduce HexPosDef HexPosDefTheory HexPosDefTheoryTests HexPosDefTheoryProofProbe HexDeterminant HexBareiss HexModularMatrix HexModularMatrixTheory HexRank HexDet HexHermite HexSmith HexCharPoly HexMinPoly HexPolySmith HexGramSchmidt HexLatticeEnum HexLatticeEnumTheory HexLatticeEnumTests HexPermGroup HexPermGroupTheory HexPermGroupTests HexLLL HexMatrixTheory HexRankTheory HexRankTests HexRankTheoryProofProbe HexGenericRank HexGenericRankTheory HexGenericRankTests HexGenericRankTheoryProofProbe HexBareissTheoryProofProbe HexPolyDet HexPolyDetTheory HexHermiteTheory HexSmithTheory HexSmithTests HexDetTheory HexCharPolyTheory HexMinPolyTheory HexStructuralTacticTests HexStructuralTacticProofProbe HexPolySmithTheory HexDeterminantalIdeal HexDeterminantalIdealTheory HexDeterminantalIdealTests HexDeterminantalIdealTheoryProofProbe HexGramSchmidtTheory HexLLLTheory HexBerlekampZassenhausTheory HexBerlekampZassenhausTheoryProofProbe HexBerlekampTheoryProofProbe HexPrimalityTheory HexPolyFpTheory HexFactorizationModules HexRealRootsTheory HexGF2Theory HexGFqTheory HexMvPolyTheory HexMvPolyTheoryProofProbe HexMvPolyBenchSupport HexReflect HexReflectTheory HexKronecker HexKroneckerTheory HexKroneckerTests HexRCF HexRootsTheory HexResultantTheory HexNumberField HexNumberFieldTheory HexRealAlgebraic HexRealAlgebraicTheory HexRealAlgebraicTheoryTests HexNumberFieldTower HexNumberFieldTowerTheory HexReleaseTests HexReleaseExamples HexGraphIsoProofProbe HexGraphIsoSparseProofProbe HexGraphIsoTheoryProofProbe HexPermGroupTheoryProofProbe HexPolyDetTheoryProofProbe HexCharPolyTheoryProofProbe" >> "$GITHUB_ENV"
           echo "HEX_EXE_TARGETS=hexgroebner_compute hexgroebner_compute_full hexgroebner_bench hextruncatedseries_bench hexarith_bench hexpoly_bench hexpolyfast_bench hexrationalfn_bench hexorderedfn_bench hexpolysmith_bench hexmvpoly_bench hexrealformula_bench hexreflect_bench hexmvgcd_bench hexmvhensel_bench hexmvfactor_bench hexsparsepoly_bench hexpolyz_bench hexpolyfp_bench hexmodarith_bench hexmodular_bench hexgf2_bench hexgfqring_bench hexgfqfield_bench hexgfq_bench hexhensel_bench hexprimality_bench hexecpp_bench hexprimality_squfof_measure hexprimality_policy_probe hexprimality_field_probe hexprimality_factor_experiment hexprimality_fuel_probe hexintfactor_bench hexintfactor_field_bench hexberlekamp_bench hexbz_bench hexconway_bench hexconway_replay hexmatrix_bench hexgraphiso_bench hexpermgroup_bench hexstrassen_compare hexrowreduce_bench hexdeterminant_bench hexdeterminantalideal_bench hexbareiss_bench hexposdef_bench hexpolydet_bench hexmodularmatrix_bench hexrank_bench hexgenericrank_bench hexdet_bench hexcharpoly_bench hexminpoly_bench hexgramschmidt_bench hexlatticeenum_bench hexhermite_bench hexsmith_bench hexsigndet_bench hexsigndet_arithmetic_trace hexsigndet_interacting_trace hexsigndet_interacting_bench hexsigndet_nested_trace hexsturm_bench hexrealalgebraic_bench hexrealclosure_bench hexrealclosure_samples_bench hexrealclosure_trivial_bench hexrealclosure_phase4 hexrealclosure_normalization_bench hexrealclosure_nested_normalization hexrealclosure_codec_bytes hexrealroots_bench hexrcf_bench hexroots_bench hexresultant_bench hexnumberfield_bench hexnumberfieldtower_bench tower_factor_diff hexinterval_decision_bench hexroots_demo hex_interval_representation_spike hex_interval_center_spike hex_interval_scale_spike hex_interval_scheduler_spike hex_interval_policy_frontier_spike hex_arith_floor hexlll_bench hexlll_gram_bench hexlll_external_reduction hexbz_factor_service" >> "$GITHUB_ENV"
       - name: Decide whether to collect Conway rebuild evidence
         id: conway-rebuild
@@ -489,7 +497,6 @@ jobs:
           df -h "$GITHUB_WORKSPACE"
           lake build ${HEX_LIB_TARGETS} ${HEX_EXE_TARGETS} HexTruncatedSeriesTests \
             HexPolyDetTheory.Tests \
-            HexECPPTheoryTests \
             HexPrimality.ProofProbe.PMinusOne.Support
           lake exe hexarith_extgcd_tests
           python3 scripts/ci/check_rank_compiler.py
@@ -566,8 +573,10 @@ jobs:
           fi
           .lake/build/bin/hexorderedfn_liouville_test
           .lake/build/bin/hexsigndet_field_checks
-          python3 scripts/ci/check_ecpp_pari.py
-          python3 scripts/ci/check_ecpp_native.py
+          # HexECPPTheory is temporarily excluded until TauCeti supports Mathlib
+          # v4.37.0-rc2 (https://github.com/TauCetiProject/TauCeti/pull/56588).
+          # python3 scripts/ci/check_ecpp_pari.py
+          # python3 scripts/ci/check_ecpp_native.py
           # Build every selected oracle target before the parallel tails,
           # using the runner's tuple registry rather than another target list.
           bash scripts/ci/run_oracles.sh --build-only
@@ -616,8 +625,12 @@ jobs:
             .lake/packages/*/.lake/build/ir/**/*.c.o.*
             !.lake/packages/TauCeti/**
           key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
+      # Temporarily skipped until TauCeti supports Mathlib v4.37.0-rc2
+      # (https://github.com/TauCetiProject/TauCeti/pull/56588): the HexECPP and
+      # HexIntFactor chapters import HexECPPTheory, which does not build yet.
+      # Restore `steps.classify.outputs.build_manual == 'true'` when it lands.
       - name: Build HexManual
-        if: steps.classify.outputs.build_manual == 'true'
+        if: false && steps.classify.outputs.build_manual == 'true'
         run: lake build HexManual
       # Save main's build as soon as the build steps end, before the
       # verification tails and whether or not anything failed. Lake rebuilds
@@ -813,8 +826,11 @@ jobs:
           } > "$CFG"
           export LAKE_CONFIG="$CFG"
           # HexManual is built in its own memory-bounded phase above, so append
-          # it only while collecting the outputs to publish.
-          lake build --no-build -o .lake/outputs.jsonl ${HEX_LIB_TARGETS} HexManual
+          # it only while collecting the outputs to publish. It is temporarily
+          # left out while that phase is skipped until TauCeti supports Mathlib
+          # v4.37.0-rc2 (https://github.com/TauCetiProject/TauCeti/pull/56588);
+          # append HexManual again when the manual build is restored.
+          lake build --no-build -o .lake/outputs.jsonl ${HEX_LIB_TARGETS}
           echo "mapping entries: $(wc -l < .lake/outputs.jsonl)"
           lake cache put .lake/outputs.jsonl --service hex-r2 --repo kim-em/hex-dev
       - name: Upload failure records

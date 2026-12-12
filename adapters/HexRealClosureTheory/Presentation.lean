@@ -120,8 +120,8 @@ noncomputable instance (model : Model parent K) :
 /-- The identification retains the prescribed inclusion of the input field. -/
 @[expose] noncomputable def Presentation.algEquiv (model : Model parent K) :
     Presentation.Quotient model ≃ₐ[model.field] Union.Carrier model.field K :=
-  { Presentation.ringEquiv model with
-    commutes' := fun _ => (Presentation.ringEquiv model).apply_symm_apply _ }
+  AlgEquiv.ofCommutes (Presentation.ringEquiv model) fun _ =>
+    (Presentation.ringEquiv model).apply_symm_apply _
 
 /-- Every identified presentation value is algebraic over the input field,
 using its prescribed base map into the quotient. -/
