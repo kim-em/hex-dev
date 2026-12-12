@@ -24,7 +24,8 @@ from one untimed native run of the same case, so stages are measured directly
 rather than by subtracting inclusive timings. `emit` prints the functional and
 size record of every case. `counts CASE` brackets one complete native root
 computation with the markers read by the counting observer
-(`scripts/bench/real_closure_tables.py`).
+(`scripts/bench/real_closure_tables.py`), then prints the case record and a
+fingerprint of that computation's result.
 -/
 
 namespace Hex.RealClosure.Tables
