@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexMvPoly.KernelResidue
+public import HexGroebner.Digits
 
 @[expose] public section
 
@@ -33,6 +34,10 @@ inductive Coefficients where
   | prime (p : Nat)
   /-- Code arithmetic given by its size, sum, product and additive inverse. -/
   | ops (size : Nat) (add : Nat → Nat → Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat)
+  /-- Codes below `p^k` added digitwise modulo `p` (`digitAdd`), with the given
+  product and additive inverse. The sum is the group `(ℤ/p)^k` whatever the
+  product, so compiled replay may accumulate sums in any order. -/
+  | digits (p k : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat)
 
 namespace Coefficients
 
@@ -40,21 +45,25 @@ namespace Coefficients
 @[inline] def size : Coefficients → Nat
   | prime p => p
   | ops size .. => size
+  | digits p k .. => p ^ k
 
 /-- Code of the sum. -/
 @[inline] def add : Coefficients → Nat → Nat → Nat
   | prime p, a, b => residueAdd p a b
   | ops _ add _ _, a, b => add a b
+  | digits p k _ _, a, b => digitAdd p k a b
 
 /-- Code of the product. -/
 @[inline] def mul : Coefficients → Nat → Nat → Nat
   | prime p, a, b => residueMul p a b
   | ops _ _ mul _, a, b => mul a b
+  | digits _ _ mul _, a, b => mul a b
 
 /-- Code of the additive inverse. -/
 @[inline] def neg : Coefficients → Nat → Nat
   | prime p, a => residueNeg p a
   | ops _ _ _ neg, a => neg a
+  | digits _ _ _ neg, a => neg a
 
 variable (C : Coefficients)
 

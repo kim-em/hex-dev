@@ -19,7 +19,9 @@ outside the field, wrong candidates, corrupted forward and backward
 derivations, missing, zeroed, self-citing and out-of-range sparse S-pair
 witnesses, the unbounded representation of the missing-S-pair example,
 cross-field replay, zero, duplicate and empty generators, the
-unit ideal and work exhaustion.
+unit ideal and work exhaustion; native digitwise sums and digit-code replay
+against their Lean models, including malformed certificates, products outside
+the field and the boundaries of the native range.
 -/
 
 namespace Hex.Groebner.ExtensionConformance
@@ -111,6 +113,38 @@ def fieldCodes : Bool :=
   gf2nAgree 63 0b11 0
 
 #guard fieldCodes
+
+-- Digitwise sums: the native fast range (including `p = 2`), its edges
+-- (`p^k` at `2^32`, `p` at `2^31`) and the portable fallbacks agree with
+-- `digitAddPortable`, also on out-of-range and non-scalar codes.
+def digitAgree (p k all : Nat) : Bool :=
+  let cs := codes (p ^ k) all
+  cs.all fun a => cs.all fun b => digitAdd p k a b == digitAddPortable p k a b
+
+def digitCodes : Bool :=
+  digitAgree 2 1 64 && digitAgree 2 16 0 && digitAgree 2 31 0 && digitAgree 2 32 0 &&
+  digitAgree 2 33 0 && digitAgree 3 2 64 && digitAgree 5 4 0 && digitAgree 7 3 0 &&
+  digitAgree 271 4 0 && digitAgree 65521 2 0 && digitAgree 65537 2 0 &&
+  digitAgree 2147483647 1 0 && digitAgree 2147483659 1 0 && digitAgree 3 0 8 &&
+  digitAgree 0 3 8 && digitAgree 1 3 8 && digitAgree (2 ^ 64 + 13) 1 0
+
+#guard digitCodes
+
+-- On field codes the digitwise sum is the field sum.
+def digitField : Bool :=
+  let f := GFqField.Example.modulus
+  let hf := GFqField.Example.modulus_pos_degree
+  let hp := GFqField.Example.prime_five
+  let hirr := GFqField.Example.modulus_irreducible
+  ((List.range 625).all fun a => (List.range 625).all fun b =>
+    digitAdd 5 4 a b == Adapter.gfqAddPortable f hf hp hirr a b) &&
+  (if hr : GF2Poly.rabinTest (GF2Poly.ofUInt64Monic 0x1B 8) = true then
+    let hirr := GF2Poly.rabinTest_imp_irreducible _ hr
+    (List.range 256).all fun a => (List.range 256).all fun b =>
+      digitAdd 2 8 a b == Adapter.gf2nAddPortable 8 0x1B (by decide) (by decide) hirr a b
+  else false)
+
+#guard digitField
 
 -- Validated tables: built for fields of at most `Table.limit` elements, and
 -- their arithmetic agrees with the code arithmetic they were built from.
@@ -303,5 +337,208 @@ def withBasis (f : A.Basis 2 .grevlex pair → Bool) : Bool :=
   | .error (.invalid 0) => true | _ => false
 #guard withBasis fun b => !Certificate.checkDivision A.coefficients 2 .grevlex b.polynomials
   [([1, 0], 1)] ⟨#[[], [], []], []⟩
+
+
+-- Native digit-code replay (`combinationDigitsAttempt`,
+-- `containmentDigitsAttempt`) agrees with its Lean model on random canonical
+-- inputs with true and false identities, on malformed inputs (unsorted, zero,
+-- out-of-field and wrong-length terms, invalid references, scaling codes at
+-- the field size, wrong root counts) and on the fallback range (products
+-- outside the field or above the scalar range, exponents at `2^32`, fields at
+-- `2^32` elements, `p < 2`). Each corpus reaches all three answers.
+namespace Replay
+
+open Certificate
+
+def next (s : Nat) : Nat := (s * 6364136223846793005 + 1442695040888963407) % 2 ^ 64
+def pick (s m : Nat) : Nat := s / 65536 % m
+
+def lexGt : List Nat → List Nat → Bool
+  | a :: as, b :: bs => a > b || (a == b && lexGt as bs)
+  | _, _ => false
+
+/-- Descending, duplicate-free order of the generated terms. -/
+def canon (ts : List (List Nat × Nat)) : Certificate.Polynomial :=
+  let sorted := ts.mergeSort fun a b => !lexGt b.1 a.1
+  sorted.foldr (fun t acc => match acc with
+    | u :: _ => if t.1 == u.1 then acc else t :: acc
+    | [] => [t]) []
+
+def exps (n : Nat) : Nat → Nat → List Nat × Nat
+  | 0, s => ([], s)
+  | i + 1, s => let (e, s') := exps n i (next s); (pick s 4 :: e, s')
+
+def terms (q n : Nat) : Nat → Nat → List (List Nat × Nat) × Nat
+  | 0, s => ([], s)
+  | i + 1, s =>
+    let (e, s) := exps n n s
+    let c := 1 + pick s (q - 1)
+    let (rest, s) := terms q n i (next s)
+    ((e, c) :: rest, s)
+
+/-- A canonical polynomial, or with probability `1/8` a malformed one. -/
+def poly (q n s : Nat) : Certificate.Polynomial × Nat :=
+  let (ts, s') := terms q n (pick s 6) (next s)
+  let f := canon ts
+  let s'' := next s'
+  match pick s' 32 with
+  | 0 => (f.reverse, s'')
+  | 1 => (f.map fun t => (t.1, 0), s'')
+  | 2 => (f.map fun t => (t.1, q), s'')
+  | 3 => (f.map fun t => (0 :: t.1, t.2), s'')
+  | _ => (f, s'')
+
+def polys (q n : Nat) : Nat → Nat → List Certificate.Polynomial × Nat
+  | 0, s => ([], s)
+  | i + 1, s => let (f, s) := poly q n s; let (fs, s) := polys q n i s; (f :: fs, s)
+
+structure Field where
+  p : Nat
+  k : Nat
+  mul : Nat → Nat → Nat
+
+def C (F : Field) : Coefficients := .digits F.p F.k F.mul id
+
+/-- Table, packed, skew and partial products, boundary sizes and `p < 2`. -/
+def fields : List Field :=
+  [⟨5, 4, A.coefficients.mul⟩, ⟨2, 8, B.coefficients.mul⟩,
+   ⟨3, 2, fun a b => (3 * a + b + a * b) % 9⟩,
+   ⟨5, 2, fun a b => if a == 7 && b == 3 then 25 else a * b % 25⟩,
+   ⟨5, 2, fun a b => if a == 2 then 2 ^ 70 else a * b % 25⟩,
+   ⟨65521, 2, fun a b => a * b % (65521 * 65521)⟩,
+   ⟨65537, 2, fun a b => a * b % (65537 * 65537)⟩,
+   ⟨1, 3, fun _ _ => 0⟩]
+
+def combinationCase (F : Field) (s : Nat) : Option Bool × Option Bool × Nat :=
+  let q := F.p ^ F.k
+  let n := 2
+  let (basis, s) := polys q n 4 s
+  let basis := basis.toArray
+  let (count, s) := (pick s 4, next s)
+  let rec entries : Nat → Nat → List (Nat × Certificate.Polynomial) × Nat
+    | 0, s => ([], s)
+    | i + 1, s =>
+      let (f, s) := poly q n s
+      let (rest, s') := entries i (next s)
+      ((pick s 5, f) :: rest, s')
+  let (quotients, s) := entries count s
+  let truth := match sparseProducts (C F) basis quotients with
+    | some rows => sum (C F) rows
+    | none => []
+  let (other, s) := poly q n s
+  let target := match pick s 3 with
+    | 0 => other
+    | 1 => truth.drop 1
+    | _ => truth
+  let s := next s
+  (combinationDigitsAttempt F.p F.k F.mul id n basis quotients target,
+   combinationDigitsAttemptPortable F.p F.k F.mul id n basis quotients target, s)
+
+def nodes (q n : Nat) : Nat → Nat → Nat → List Node × Nat
+  | 0, _, s => ([], s)
+  | i + 1, j, s =>
+    -- Mostly earlier nodes; sometimes the current or a later one.
+    let bound := if pick s 8 == 0 then j + 2 else max j 1
+    let s := next s
+    let r := pick s bound
+    let s := next s
+    let r' := pick s bound
+    let s := next s
+    let (node, s) := match pick s 9 with
+      | 0 => (Node.zero, next s)
+      | 1 | 2 => (.generator (pick s 4), next s)
+      | 3 | 4 => (.add r r', next s)
+      | 5 => (.scale (pick s (q + 1)) r, next s)
+      | _ => let (f, s) := poly q n (next s); (.multiply f r, s)
+    let (rest, s) := nodes q n i (j + 1) s
+    (node :: rest, s)
+
+def containmentCase (F : Field) (s : Nat) : Option Bool × Option Bool × Nat :=
+  let q := F.p ^ F.k
+  let n := 2
+  let (generators, s) := polys q n 3 s
+  let generators := generators.toArray
+  let (derivation, s) := nodes q n (1 + pick s 8) 0 (next s)
+  let (roots, s) := (List.range (1 + pick s 3)).foldl (fun (rs, s) _ =>
+    (rs.push (pick s (derivation.length + 1)), next s)) ((#[] : Array Nat), next s)
+  let (other, s) := polys q n roots.size s
+  let targets := match replay (C F) n generators derivation #[], pick s 4 with
+    | some values, 0 | some values, 1 | some values, 2 =>
+      roots.map fun r => values[r]?.getD []
+    | _, _ => other.toArray
+  let roots := if pick s 16 == 0 then roots.push 0 else roots
+  let s := next s
+  let certificate : Containment := ⟨derivation, roots⟩
+  (containmentDigitsAttempt F.p F.k F.mul id n generators targets certificate,
+   containmentDigitsAttemptPortable F.p F.k F.mul id n generators targets certificate, s)
+
+/-- Run `cases` cases per field; the counts of `some true`, `some false` and
+`none` answers, or `none` at the first disagreement. -/
+def corpus (run : Field → Nat → Option Bool × Option Bool × Nat) (cases : Nat) :
+    Option (Nat × Nat × Nat) :=
+  fields.foldl (fun acc F => acc.bind fun counts =>
+    ((List.range cases).foldl (fun (acc : Option (Nat × Nat × Nat) × Nat) _ =>
+      match acc with
+      | (none, s) => (none, s)
+      | (some (t, f, u), s) =>
+        let (native, model, s) := run F s
+        if native != model then (none, s) else
+        match native with
+        | some true => (some (t + 1, f, u), s)
+        | some false => (some (t, f + 1, u), s)
+        | none => (some (t, f, u + 1), s)) (some counts, F.p * 7919 + F.k)).1) (some (0, 0, 0))
+
+def covered : Option (Nat × Nat × Nat) → Bool
+  | some (t, f, u) => t > 0 && f > 0 && u > 0
+  | none => false
+
+/-- Static range edges: exponents at `2^32` and fields at `2^32` elements. -/
+def edges : Bool :=
+  let F : Field := ⟨5, 4, A.coefficients.mul⟩
+  let big : Certificate.Polynomial := [([4294967296, 0], 1)]
+  let ok : Certificate.Polynomial := [([4294967295, 0], 1)]
+  containmentDigitsAttempt 5 4 F.mul id 2 #[big] #[big] ⟨[.generator 0], #[0]⟩ == none &&
+  containmentDigitsAttempt 5 4 F.mul id 2 #[ok] #[ok] ⟨[.generator 0], #[0]⟩ == some true &&
+  containmentDigitsAttempt 5 4 F.mul id 2 #[ok] #[ok]
+    ⟨[.generator 0, .multiply big 0], #[0]⟩ == none &&
+  containmentDigitsAttempt 2 32 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == none &&
+  containmentDigitsAttempt 2 31 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == some true &&
+  combinationDigitsAttempt 2 32 (fun a b => a * b) id 2 #[] [] [] == none &&
+  combinationDigitsAttempt 2 31 (fun a b => a * b) id 2 #[] [] [] == some true
+
+/-- Products a used pair maps outside the field, or above the scalar range,
+are unsupported; so are fields with `p ≥ 2^32`, also when `k = 0`. -/
+def products : Bool :=
+  let mulq (bad : Nat) : Nat → Nat → Nat := fun a b => if a == 3 then bad else a * b % 25
+  let one : Certificate.Polynomial := [([0, 0], 1)]
+  let three : Certificate.Polynomial := [([0, 0], 3)]
+  let comb (mul : Nat → Nat → Nat) :=
+    let native := combinationDigitsAttempt 5 2 mul id 2 #[one] [(0, three)] three
+    if native == combinationDigitsAttemptPortable 5 2 mul id 2 #[one] [(0, three)] three
+    then native else some false
+  let cont (mul : Nat → Nat → Nat) (node : Node) :=
+    let c : Containment := ⟨[.generator 0, node], #[1]⟩
+    let native := containmentDigitsAttempt 5 2 mul id 2 #[one] #[three] c
+    if native == containmentDigitsAttemptPortable 5 2 mul id 2 #[one] #[three] c
+    then native else some false
+  comb (mulq 3) == some true && comb (mulq 25) == none && comb (mulq (2 ^ 70)) == none &&
+  cont (mulq 3) (.scale 3 0) == some true && cont (mulq 25) (.scale 3 0) == none &&
+  cont (mulq (2 ^ 70)) (.scale 3 0) == none &&
+  cont (mulq 3) (.multiply three 0) == some true &&
+  cont (mulq 25) (.multiply three 0) == none &&
+  cont (mulq (2 ^ 70)) (.multiply three 0) == none &&
+  combinationDigitsAttempt (2 ^ 64) 0 (fun a b => a * b) id 2 #[] [] [] == none &&
+  combinationDigitsAttemptPortable (2 ^ 64) 0 (fun a b => a * b) id 2 #[] [] [] == none &&
+  containmentDigitsAttempt (2 ^ 64) 0 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == none &&
+  containmentDigitsAttemptPortable (2 ^ 64) 0 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == none &&
+  combinationDigitsAttempt 2 0 (fun a b => a * b) id 2 #[] [] [] == some true &&
+  containmentDigitsAttempt 2 0 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == some true
+
+def native : Bool :=
+  covered (corpus combinationCase 60) && covered (corpus containmentCase 60) && edges && products
+
+#guard native
+
+end Replay
 
 end Hex.Groebner.ExtensionConformance

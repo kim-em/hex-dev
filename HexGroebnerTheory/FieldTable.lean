@@ -199,17 +199,42 @@ encoding. -/
 
 end Table
 
-/-- `Coefficients.tabulate C` presents every field that `C` presents. -/
-@[expose] noncomputable def tabulate : Presentation (Coefficients.tabulate C) K := by
+/-- Tabulating keeps the number of codes. -/
+theorem size_tabulate (C : Coefficients) : (Coefficients.tabulate C).size = C.size := by
   unfold Coefficients.tabulate
   split
   · rename_i T _
-    obtain ⟨T, hT⟩ := T
-    have h := hT.choose_spec
-    generalize hT.choose = g at h
-    obtain ⟨rfl, hv⟩ := h
-    exact table L hv
-  · exact L
+    obtain ⟨T, g, rfl, _⟩ := T
+    rfl
+  · rfl
+
+/-- Tabulated sums, products and negations are the field operations. -/
+theorem tabulate_laws :
+    (∀ x y, L.encode (x + y) = (Coefficients.tabulate C).add (L.encode x) (L.encode y)) ∧
+    (∀ x y, L.encode (x * y) = (Coefficients.tabulate C).mul (L.encode x) (L.encode y)) ∧
+    (∀ x, L.encode (-x) = (Coefficients.tabulate C).neg (L.encode x)) := by
+  unfold Coefficients.tabulate
+  split
+  · rename_i T _
+    obtain ⟨T, g, rfl, hv⟩ := T
+    exact ⟨table_add L hv, table_mul L hv, table_neg L hv⟩
+  · exact ⟨L.encode_add, L.encode_mul, L.encode_neg⟩
+
+/-- `Coefficients.tabulate C` presents every field that `C` presents, with the
+same encoding. -/
+@[expose] noncomputable def tabulate : Presentation (Coefficients.tabulate C) K where
+  encode := L.encode
+  decode := L.decode
+  encode_lt x := by
+    rw [size_tabulate]
+    exact L.encode_lt x
+  decode_encode := L.decode_encode
+  encode_decode a ha := L.encode_decode a (by rwa [size_tabulate] at ha)
+  encode_zero := L.encode_zero
+  encode_one := L.encode_one
+  encode_add := (tabulate_laws L).1
+  encode_mul := (tabulate_laws L).2.1
+  encode_neg := (tabulate_laws L).2.2
 
 end Presentation
 end HexGroebnerTheory

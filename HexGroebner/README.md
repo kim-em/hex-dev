@@ -2,6 +2,14 @@
 
 Mathlib-free finite-field F4 under [the governing contract](../SPEC/Libraries/hex-groebner.md).
 
+![HexGroebner F4 cactus history](../reports/bench-results/hexgroebner-cactus-history.svg)
+
+Inputs solved against per-input time on the fixed 90-system corpus, one thread.
+Hex's curve steps through `main`'s performance merges; default msolve is the
+target. The [per-family ratio table](../reports/bench-results/hexgroebner-cactus.md)
+shows which families still lose. `scripts/bench/groebner_cactus.py` regenerates
+the figures and adds a frame.
+
 `Hex.Groebner.computeWith` performs deterministic prime-field F4 candidate
 production. Its explicit context fixes the prime field, variable count and
 lawful lex, grlex, grevlex or block (elimination) order. Raw terms are validated, repeated monomials
@@ -185,11 +193,23 @@ definition. Fields of at most `Coefficients.Table.limit` elements use
 exponential, logarithm and Zech tables built from that arithmetic and trusted
 only after `Coefficients.Table.valid` checks them;
 `HexGroebnerTheory.Presentation.tabulate` proves the table arithmetic presents
-the same field. The route's certificates are the prime route's: shared forward and backward
+the same field. Producers use the tables directly (`Adapter.fast`).
+Certificates use `Coefficients.digits`: codes are added digit by digit
+modulo `p` (exclusive or for packed fields), which
+`HexGroebnerTheory.Presentation.digits` proves is the field sum, and
+multiplied by the field's own arithmetic. The route's certificates are the prime route's: shared forward and backward
 derivations and the sparse S-pair witnesses, each a quotient row strictly
 below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
-replays them with the same checker as prime fields; prime residues reach
-the native sparse accumulator, other codes its portable specification.
+replays them with the same checker as prime fields. Digitwise addition of
+codes below `p^k` is the group `(ℤ/p)^k` whatever the product, so compiled
+replay of digit codes is native: `Certificate.containment` evaluates shared
+derivations (`ffi/containment_digits.c`, carrier
+`HexGroebnerContainmentNative`) and `Certificate.combination` accumulates the
+sparse quotient rows (`ffi/combination_digits.c`). Both form every product
+with the adapter's multiplication, return `none` when one is not a code or an
+exponent leaves their range, and then the portable check runs;
+`containment_eq` and `combination_eq` state that the dispatch is the
+specification.
 `Adapter.computeWith` returns an unchecked candidate only and records no
 derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
 `memberWith` carries an accepted certificate, a `certifyWith` success is
@@ -202,7 +222,7 @@ for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample
 replays a literal `𝔽₄` certificate by `decide +kernel`.
 
 Coverage is partial. The F4 kernels, packed coefficient widths and native
-elimination and replay paths are prime-field only, and the generic route is a lawful fallback.
+elimination are prime-field only, and the generic route is a lawful fallback.
 `GF2nPoly` (packed fields above 63 bits) has no adapter yet. Singular compares
 in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
 `q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced
@@ -211,12 +231,12 @@ GF(256) = `F_2[t]/(t^8+t^4+t^3+t+1)`, which are the packed Hex fields
 `binary? 4 0b0011` and `binary? 8 0x1B`. `scripts/bench/groebner_extension_compare.py`
 runs adjacent AB/BA comparisons with the `hexgroebner_extension` driver and
 checks every timed result. On randomized-coefficient cyclic-5 (23 basis
-elements) a checked `basisWith` takes 7–11 ms on the shared development host,
-of which the unchecked candidate is 2.3–4.5 ms and replay about 3–4 ms,
+elements) a checked `basisWith` takes 6–10 ms on the shared development host,
+of which the unchecked candidate is 2.3–4.6 ms and replay 1.6–2.7 ms,
 against about 1 ms for Singular's `std` with Zech tables and 7–54 ms with
 `minpoly`. Whole processes, including startup, take 15–20 ms for Hex, about
-17 ms for Singular with tables, 23–71 ms for Singular with `minpoly` and 26 ms
-for msolve. Katsura-4 and dense quadrics in four variables take 1.1–5 ms inside
+20 ms for Singular with tables, 23–75 ms for Singular with `minpoly` and 30 ms
+for msolve. Katsura-4 and dense quadrics in four variables take 1–4.5 ms inside
 `basisWith`.
 
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
@@ -771,10 +791,20 @@ The pure predicates have no operational allowance. The separate
 `Certificate.BasisVerification.verifyWith` wrapper validates and reserves nested
 replay work, coefficient products, degree comparisons, shared derivations,
 term storage and certificate nodes/pairs. Each shared derivation is replayed
-once, node by node after its reservation, by the same `evaluate` as the pure
-checker; the replayed values carry their `replay` equation, so the final
-`checkBasisFrom` reuses them (`checkBasis_eq_from`) instead of evaluating the
-derivations again. Quotient identities are charged for the native accumulator
+once. Compiled replay first calls the approved native evaluator
+`replayAttempt` (`ffi/replay.c`, specification `replayAttemptPortable`) on its
+supported range (`2 ≤ p < 2^32`, canonical inputs and factors, exponents below
+`2^31`): it evaluates the derivation on packed rows of `uint32` exponents with
+the canonical operations of `replay`, within a word-operation cap derived from
+the remaining work, byte and term allowances and checked before each node, and
+returns the root comparison with every value's term count and every product's
+exponent width. Those sizes are then charged exactly as the portable replay
+charges them, so `Usage` is unchanged; native-versus-portable agreement is
+checked by `ReplayNativeConformance`, and equal outcomes and counters by
+`BasisReplayConformance`. On any native refusal or failed charge, the portable
+replay runs node by node after its reservation, by the same `evaluate` as the
+pure checker, from the same counters; `packed := false` selects it directly.
+Quotient identities are charged for the native accumulator
 when every validated exponent is below `2^31`, and for the portable list
 summation otherwise. Repeated
 preflight work is charged on resumption. Each pair entry counts once against

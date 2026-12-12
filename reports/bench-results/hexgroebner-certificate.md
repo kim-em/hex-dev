@@ -239,3 +239,108 @@ speculative preprocessing at half of the remaining allowances. Adjacent
 279–291 / 284–296 ms on cyclic7, 1529–1530 / 1444–1487 ms on noon7 and
 82–83 / 77–84 ms on kat8. Records of an earlier, superseded revision whose
 run was stopped are kept with label `earlier-revision`.
+
+## Packed native replay: adjacent arms against the shared-matrix witnesses
+
+Raw samples are in `hexgroebner-native-replay.jsonl` (field `label`: `base` is
+the shared-matrix witness branch at `c4cdb4bcc`, `new` this branch; field
+`campaign`: `replay` for the main comparison, `producer-only` for the balanced
+chains without packed replay). Each input ran the arms in `base, new, new,
+base` order through `scripts/bench/groebner_certify.py`, pinned to one
+automatically leased CPU, with a 900 s cap on the whole driver run (1500 s for
+dense-quadratic10, 300 s for `producer-only`). Every completed or timed-out
+sample is retained.
+
+Where `verifyWith` time went at the base (cyclic7, `--replay-stages`, ms):
+portable forward replay 1710, backward replay 10, forward root comparison 390
+(mostly releasing the 127132 retained values), shape 40, S-pair identities 740,
+and about 140 for the reservation walks. The forward replay merged 31M terms in
+68614 additions, at about 40 ns per term in the shared list representation.
+
+Two changes:
+
+* The producer emits each matrix row's chain of additions as its scaled
+  summands combined by a balanced tree of additions, so replay no longer
+  materialises every partial sum of the chain (same node count). Alone
+  (`producer-only`), this cut cyclic7's portable forward replay from 1.71 s to
+  1.56 s and replay work by 8%.
+* `Certificate.replayAttempt` (`ffi/replay.c`, Lean body
+  `replayAttemptPortable`) replays a whole shared derivation on packed `uint32`
+  rows, freeing each value after its last use, and returns the root comparison
+  with every value's term count and every product's exponent width. Basis
+  replay charges exactly the portable reservations from those sizes, so
+  `verifyWork` and every other counter are unchanged by it; any refusal or
+  failed charge reruns the portable replay from the same counters. On
+  cyclic7 the native forward replay takes 173–181 ms against 1526–1565 ms
+  for the portable one (two `--replay-stages` runs), and nothing is left to
+  release afterwards.
+
+Campaign `replay` (traced and guided F4 include the producer change; `verifyWith`
+work changes only through it, since packed and portable replay charge
+identically):
+
+| input | arm | samples | traced ms | guided ms | `verifyWith` ms | `verifyWith` work | `certifyWith` ms | `certifyWith` outcome | `basisWith` ms |
+|---|---|---|---|---|---|---|---|---|---|
+| cyclic7 | base | 2 ok | 527–531 | 488–501 | 3293–3359 | 6.67G | 4208–4225 | success | 4069–4238 |
+| cyclic7 | new | 2 ok | 386–390 | 376–383 | 924–929 | 6.11G | 1731–1750 | success | 1720–1729 |
+| kat8 | base | 2 ok | 102–103 | 96–97 | 368–369 | 1.01G | 576–586 | success | 520–529 |
+| kat8 | new | 2 ok | 70–71 | 66–67 | 218–220 | 920M | 393–397 | success | 400–401 |
+| dense-quadratic8 | base | 2 ok | 259–260 | 239–242 | 2513–2514 | 6.59G | 3332–3346 | success | 3186–3187 |
+| dense-quadratic8 | new | 2 ok | 184–187 | 177–178 | 1512–1517 | 6.19G | 2139–2144 | success | 2077–2091 |
+| minrank_d_2_p_2_q_7_r_2 | base | 2 ok | 426–442 | 410–425 | 8684–14210 | 18.9G | 10728–16848 | success | 10954–17538 |
+| minrank_d_2_p_2_q_7_r_2 | new | 2 ok | 346–348 | 339–342 | 5752–6354 | 18.1G | 8436–10708 | success | 7289–8764 |
+| reimer6 | base | 2 ok | 200–216 | 155–183 | 1114–1204 | 2.84G | 1771–1827 | success | 1897–1963 |
+| reimer6 | new | 2 ok | 151–155 | 122–126 | 591–623 | 2.69G | 1307–1343 | success | 1355–1362 |
+| noon7 | base | 2 ok | 641–696 | 617–637 | 1901–1927 | 12.3G | 4833–5069 | success | 4450–4829 |
+| noon7 | new | 2 ok | 575–617 | 560–607 | 1360–1429 | 10.9G | 4031–4040 | success | 4037–4121 |
+| reimer7 | base | 2 ok | 2715–2935 | 2314–2327 | 42382–46244 | 112G | 64092–73826 | success | 63685–69272 |
+| reimer7 | new | 2 ok | 2216–2225 | 1792–1842 | 30481–32729 | 104G | 53095–53214 | success | 53042–54652 |
+| eco11 | base | 2 ok | 5173–5236 | 4115–4149 | 88941–97831 | 203G | 105461–105818 | success | 102500–104746 |
+| eco11 | new | 2 ok | 3220–3249 | 2597–2657 | 55654–67030 | 141G | 68978–81308 | success | 69821–81623 |
+| dense-quadratic10 | base | 2 ok | 5708–6059 | 5500–5801 | 252346–296987 | 405G | 87004–95740 | certificateExhausted allocatedBytes | 86102–90214 |
+| dense-quadratic10 | new | 2 ok | 4244–4426 | 4151–4198 | 190273–201546 | 373G | 209009–211984 | success | 216423–234684 |
+
+dense-quadratic10's base `certifyWith` and `basisWith` stop with
+`certificateExhausted allocatedBytes` because the base driver caps the
+end-to-end certificate allocation at `min packedBytes allocatedBytes = 2^40`
+(1.10e12 B), while its standalone `verifyWith` uses `2^50`. Replay alone
+reserves 9.93e11 B there (`verifyBytes`; 515M term slots), so the remaining F4
+and witness reservations exceed the cap. These are cumulative logical
+reservations, as `Budget` documents, not live memory. The driver now passes
+`packedBytes := 2^50`, so both paths have the same cap and `certifyWith`
+succeeds.
+
+Campaign `producer-only` (`new` is a build with only the balanced-chain
+producer, replay still portable):
+
+| input | arm | samples | traced ms | guided ms | `verifyWith` ms | `verifyWith` work | `certifyWith` ms | `certifyWith` outcome | `basisWith` ms |
+|---|---|---|---|---|---|---|---|---|---|
+| cyclic7 | base | 2 ok | 529–553 | 491–519 | 3223–3379 | 6.67G | 4268–4534 | success | 4296–4298 |
+| cyclic7 | new | 2 ok | 389–401 | 389–391 | 3068–3126 | 6.11G | 3875–3888 | success | 3865–3886 |
+| kat8 | base | 2 ok | 102–105 | 96–97 | 367–379 | 1.01G | 578–596 | success | 524–540 |
+| kat8 | new | 2 ok | 70–71 | 66–67 | 348–350 | 920M | 534–536 | success | 480–497 |
+
+After this change cyclic7's `verifyWith` (about 0.95 s) is native forward
+replay 0.18 s and the S-pair identities, through the existing native
+combination accumulator, 0.61 s; on reimer6 the S-pair identities are 460 of
+581 ms. They are the next replay target.
+
+Alternatives measured on cyclic7 and dropped (single adjacent runs, ms):
+regrouping each source's chain summands into one `multiply` node with a
+polynomial factor (forward replay 2490 vs 1710: products by many-term factors
+cost more than the merges they replace); a specialised list merge without the
+length pass or the `%` (1670 vs 1680–1720); dropping each list value after its
+last use (1560–1860 vs 1570–1590 plus the release afterwards); Barrett instead
+of `%` in the combination accumulator (pair check 667–690 vs 698–758) and
+sizing its table to the target (800–813 vs 650–703).
+
+Kernel check on cyclic5 (one `decide +kernel` sample per file minus a baseline
+file of the same declarations): the full `checkBasis` 122 s; forward
+containment alone 86 s, the S-pair check 25 s, backward containment and shape
+below 1 s each. `(replay … forward.nodes #[]).isSome`, which forces the
+derivation skeleton without any polynomial arithmetic, already costs 28 s for
+876 nodes. An 876-node scale chain costs 28–33 s with the `Array.push`
+accumulator of `replay`, and nothing measurable above the baseline file with
+the values kept newest first in a `List`: kernel indexing through the nested
+pushes is quadratic in the number of nodes.
+
