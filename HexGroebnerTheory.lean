@@ -100,3 +100,6 @@ public import HexGroebnerTheory.Refines.Coverage.Basic
 public import HexGroebnerTheory.Refines.Coverage.Select
 public import HexGroebnerTheory.Refines.Coverage.Run
 public import HexGroebnerTheory.Refines.Coverage.Install
+public import HexGroebnerTheory.Refines.Preprocess.Reducer
+public import HexGroebnerTheory.Refines.Rows
+public import HexGroebnerTheory.Refines.Preprocess
