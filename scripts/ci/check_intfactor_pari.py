@@ -16,6 +16,14 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def assert_certificate_axioms(output: str) -> None:
+    """A kernel-decided certificate uses no axiom beyond `propext`, except the
+    `Classical.choice` that Lean v4.37.0-rc1's core proofs introduce."""
+    assert any(f"depends on axioms: {axioms}" in output
+               for axioms in ("[propext]", "[propext, Classical.choice]")) \
+        or "does not depend on any axioms" in output, output
+
+
 def build(module: str, env: dict[str, str], error: str | None = None) -> str:
     result = subprocess.run(["lake", "build", f"+{module}:olean"], cwd=ROOT,
                             env=env, text=True, capture_output=True, timeout=180)
@@ -53,7 +61,7 @@ def check_mixed(scratch: Path, env: dict[str, str], gp: str | None, large: bool)
             f"example : Hex.Nat.Mixed.{checked} {subject} := certificate_checked\n"
             "#print axioms certificate_checked\n")
         output = build(f"{module}.Use{name}", env)
-        assert "does not depend on any axioms" in output or "depends on axioms: [propext]" in output, output
+        assert_certificate_axioms(output)
         (scratch / f"Wrong{name}.lean").write_text(
             f"import {module}.{name}\n"
             f"def wrong : Hex.Nat.Mixed.{checked} {subject + 1} := certificate_checked\n")
@@ -240,7 +248,7 @@ def main() -> None:
                 f"example : Hex.Nat.{checked} 12 := certificate_checked\n"
                 "#print axioms certificate_checked\n")
             output = build(f"{module}.Use{name}", env)
-            assert "depends on axioms: [propext]" in output or "does not depend on any axioms" in output, output
+            assert_certificate_axioms(output)
         (scratch / "WrongSubject.lean").write_text(
             f"import {module}.Complete\n"
             "def wrong : Hex.Nat.CheckedFactorization 13 := certificate_checked\n")
