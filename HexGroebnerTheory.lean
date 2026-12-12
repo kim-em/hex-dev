@@ -58,3 +58,8 @@ public import HexGroebnerTheory.Refines.Index.Encode
 public import HexGroebnerTheory.Refines.Index.Lookup
 public import HexGroebnerTheory.Refines.Index.Minimal
 public import HexGroebnerTheory.Refines.Index
+public import HexGroebnerTheory.Refines.TableBytes
+public import HexGroebnerTheory.Refines.TableIndex
+public import HexGroebnerTheory.Refines.Table
+public import HexGroebnerTheory.Refines.TableCombine
+public import HexGroebnerTheory.Refines.TableRuntime
