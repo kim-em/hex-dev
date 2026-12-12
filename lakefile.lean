@@ -1643,7 +1643,8 @@ lean_lib HexConformance where
       `HexRealClosureTheory.SignEvidenceConformance].map Glob.one
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
-    ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.KernelModels].map Glob.one
+    ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.KernelModels,
+      `HexCoverings.KernelRefutations].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 
@@ -2039,6 +2040,12 @@ lean_exe hexrealformula_emit_fixtures where
 lean_exe hexcoverings_emit_fixtures where
   srcDir := "conformance"
   root := `HexCoverings.EmitFixtures
+
+-- Manual kernel-cost comparison of the projection determinants.
+lean_exe hexcoverings_det_bench where
+  srcDir := "conformance"
+  root := `HexCoverings.DetBench
+  supportInterpreter := true
 
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"
