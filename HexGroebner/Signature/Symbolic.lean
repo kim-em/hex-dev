@@ -156,12 +156,17 @@ its signatures are consumed by the 1-singular rule. The matrix would leave every
 row's leading monomial in place. A reducer row of `L`, a multiple of the
 element `d` of least ratio dividing `L`, has signature `L·ratio(d)`, at least
 the selected signature `L·ratio(g)` at `L` by (i); it is dropped, or is a
-duplicate skipped behind the selected row, so no reducer row has a selected
-leading monomial. Reducer rows have distinct leading monomials, so each is
-installed unreduced, and no row of smaller signature has a pivot at a selected
-row's leading monomial `L`, so condition (ii) holds. The round would yield no
-element and no syzygy signature; its only effect would be its matrix
-counters. -/
+duplicate skipped behind the selected row, so no reducer row installs a pivot
+at a selected leading monomial. The other reducer rows have distinct leading
+monomials, so each is installed unreduced, and no row of smaller signature has
+a pivot at a selected row's leading monomial `L`, so condition (ii) holds. The
+round would yield no element and no syzygy signature; skipping it changes only
+counters and the reducer cache.
+
+Each reducer row's signature is interned before the bound test, so a dropped
+row's quotient and signature count against the monomial and byte allowances.
+A signature whose exponents or degree the arena cannot represent is compared
+by its exponent values instead (`product?`). -/
 def prepare (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (selected : Array Sig) : Computation Round := do
   let reducers ← Reducers.build context limits state
