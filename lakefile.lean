@@ -692,6 +692,9 @@ lean_lib HexGroebnerTheory where
 lean_lib HexMvPolyTheory where
 
 @[default_target]
+lean_lib HexMvGcdTheory where
+
+@[default_target]
 lean_lib HexMvHenselTheory where
 
 @[default_target]
