@@ -328,10 +328,10 @@ def js : String :=
 
 open Verso.Output in
 /-- The theme's `<head>` contributions for `config.extraHead`: the stylesheet
-plus the kind-tagging script. `escape := false` keeps CSS combinators like `>`
-and `:has(...)` (and the script's `<`-free source) intact. -/
+plus the kind-tagging script. `Html.raw` emits them verbatim, keeping CSS
+combinators like `>` and `:has(...)` (and the script's `<`-free source) intact. -/
 def head : Array Html :=
-  #[.tag "style" #[] (.text false css),
-    .tag "script" #[] (.text false js)]
+  #[.element "style" #[] (.raw css),
+    .element "script" #[] (.raw js)]
 
 end HexManual.Theme
