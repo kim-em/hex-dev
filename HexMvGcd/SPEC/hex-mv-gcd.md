@@ -1434,18 +1434,41 @@ substitutions, each proved equal to the operation it replaces:
   On the pair `(f, ∂f)` the dispatcher's first steps are slow: the one-step
   remainder prepass, then the small primes that divide the derivative's
   leading coefficient or leave content folds inconclusive.
+  If that image is inconclusive, `wordGcdCert?` proposes the gcd before
+  the dispatcher runs; see below.
 - `intQuotient` skips the division loop when the divisor is `1` or the
   dividend itself.
 - `intContentIn` returns `1` without the coefficient fold when some
   coefficient is a unit. The dense subjects have a constant leading
   coefficient.
-- `intYunLoop` is `yunLoop` with `intGcd` and `intQuotient`.
+- `intGcdCof` is `intGcd` together with the quotients of both arguments by
+  it (`intGcdCof_eq`). When a certificate decides the gcd, the quotients are
+  its cofactors. `intYunLoop` is `yunLoop` with `intGcdCof`, and the first
+  step uses it too, so no exact division is repeated after the gcd.
+
+**The non-coprime route.** On inputs with repeated factors the gcds that
+find them are not coprime, and the dispatcher pays for that: its route-2
+and route-3 candidates are certified by `checkedCandidate?`, whose witness
+for the coprime cofactors is the PRS certificate. On `f²g` with `f` and `g`
+dense of degree 2 in three variables, that PRS took 2.5 of the gcd's 3.4 s,
+while a route-1 image certificate for the same cofactors takes 3 ms.
+`wordGcdCert?` therefore proposes a heuristic (GCDHEU) candidate from the
+dispatcher's first evaluation base, with at most three larger bases under
+the same bit budget, and certifies it with `wordCertify?`: the cofactors'
+coprimality witness is a route-1 certificate at `coprimePrime`, and
+`checkGcd` is the acceptance gate. The candidate is computed as route 2's,
+but the Kronecker evaluation is Horner's rule over the terms in decreasing
+position (`kroneckerEval`), and the cofactors are read off the same images,
+`f(ξ) / g(ξ)`, rather than by exact division. Proposed cofactors that fail
+the checker are replaced by exact division before the candidate is given up.
+If every base declines, `intGcd` calls `gcd`, so the route affects only
+speed. Any accepted certificate names the canonical gcd, and that is the
+whole proof of `intGcd_eq`.
 
 `intSqfDecomp_eq` proves the two decompositions equal, so every statement
 here is about `sqfDecomp`. hex-mv-factor's driver calls it through
-`@[csimp]`. A non-coprime pair falls through `intGcd` to the dispatcher
-after one image gcd, so inputs with repeated factors still pay the full
-non-coprime gcd.
+`@[csimp]`. The public `gcd` over `Int` still runs the dispatcher, so it
+keeps the PRS cofactor witness on non-coprime pairs.
 
 ### Future extension: decomposition in positive characteristic
 
@@ -1683,6 +1706,10 @@ gap:
   Yun runs one level at a time.
 - **Cofactor-heavy**, where the gcd is small and the cofactors are large,
   which stresses `divExact?` rather than the interpolation.
+- **Repeated factors**, `gcd(p, ∂₀p)` for `p = ∏ f_j^{m_j}` with dense
+  factors `f_j` in 2 to 4 variables (`f²g`, `f³`, `f·g²·h³`), the first gcd
+  of the squarefree decomposition. It is not coprime. The Hex arm is
+  `intGcd`, the gcd `intSqfDecomp` runs, against FLINT's `fmpz_mpoly.gcd`.
 
 **Comparators.** Every family has two matched endpoints and three arms: Hex,
 FLINT, and Singular. The arms return Hex's ascending canonical term list (or

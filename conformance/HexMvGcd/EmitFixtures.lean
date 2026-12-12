@@ -108,6 +108,10 @@ private def emitGcdCases : IO Unit := do
   emitGcd "gcd/prs-swell"
     (x ^ 5 + C 3 * x ^ 3 * y - C 7 * x * y ^ 3 + y ^ 5 + 1)
     (C 2 * x ^ 4 * y - C 5 * x ^ 2 * y ^ 3 + C 11 * y ^ 4 + x + 3)
+  /- A repeated dense factor: `gcd(p, ∂ₓp)` is `f` and is not coprime. -/
+  let f := x ^ 2 * y ^ 2 - C 3 * x * y ^ 2 + C 2 * x ^ 2 * y + y ^ 2 - x + 5
+  let g := x ^ 2 * y - C 2 * x * y + y ^ 2 + C 3 * x - 4
+  emitGcd "gcd/repeated-dense-derivative" (f ^ 2 * g) (derivative 0 (f ^ 2 * g))
   let x1 : MvPoly 1 Int Mono.lex := X 0
   emitGcd "gcd/arity-one" ((x1 + 1) * (x1 ^ 2 + 1))
     ((x1 + 1) * (x1 ^ 3 + 2))
@@ -124,6 +128,10 @@ private def emitSqfCases : IO Unit := do
   emitSqf "sqf/repeated-content" ((y + 1) ^ 3 * (x + 1))
   emitSqf "sqf/every-variable" ((x + y + 1) ^ 3 * (x * y + 1))
   emitSqf "sqf/squarefree" ((x + 1) * (y + 1) * (x + y + 1))
+  let f := x ^ 2 * y ^ 2 - C 3 * x * y ^ 2 + C 2 * x ^ 2 * y + y ^ 2 - x + 5
+  let k := x ^ 2 * y - C 2 * x * y + y ^ 2 + C 3 * x - 4
+  emitSqf "sqf/repeated-dense" (f ^ 2 * k)
+  emitSqf "sqf/repeated-dense-mixed" (f * k ^ 2 * (x * y + x - y + 2) ^ 3)
   emitSqf "sqf/content-two-x" (C 2 * x)
   emitSqf "sqf/content-twelve-x" (C 12 * x)
   emitSqf "sqf/content-six" (C 6 : MvPoly 2 Int Mono.lex)
