@@ -201,6 +201,10 @@ the thresholds of msolve's `sg_hand_over` (`src/neogb/sigf4.c`, 037477e3):
 - `gap`: at the first class whose gap reaches 4, fewer zero reductions than half
   the new elements, or more than 60% of them divisible;
 - `outgrown`: at least 5 new elements, at least 80% of them divisible;
+- `divisible`: at least 50 new elements, fewer zero reductions than 25% of them
+  and at least 30% of them divisible. msolve has no such test; on cyclic and
+  reimer systems it fires before msolve's `early`, `gap` or work tests, and it
+  stays quiet on the corpus inputs where msolve does not hand over;
 - `pairs`: the pairs the new elements form, `n·old + n(n-1)/2`, at least 1000
   and at least `⌊3w/2⌋` for the class's elimination work `w`.
 A new element is divisible when the leading monomial of an element older than
@@ -218,6 +222,8 @@ def handover (gate : Gate) (size : Nat) : Option Handover × Gate := Id.run do
     gate := { gate with late := true }
     if 2 * gate.zero < n || 10 * gate.divisible > 6 * n then return (some .gap, gate)
   if n ≥ 5 && 10 * gate.divisible ≥ 8 * n then return (some .outgrown, gate)
+  if n ≥ 50 && 100 * gate.zero < 25 * n && 10 * gate.divisible ≥ 3 * n then
+    return (some .divisible, gate)
   let old := size - n
   let pairs := n * old + n * (n - 1) / 2
   if pairs ≥ 1000 && pairs ≥ 3 * gate.work / 2 then return (some .pairs, gate)
