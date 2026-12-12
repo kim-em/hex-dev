@@ -35,7 +35,7 @@ namespace Hex.Perm
 with one entry for each fixed point. -/
 theorem cycleType_eq_mathlib (p : Perm n) :
     (p.cycleType.toList : Multiset Nat) = Equiv.Perm.cycleType p.toEquiv +
-      Multiset.replicate (n - (Equiv.Perm.support p.toEquiv).card) 1 := by
+      Multiset.replicate (n - (Equiv.Perm.supportFinset p.toEquiv).card) 1 := by
   have hsplit := Cycle.split_ones (p.allCycles.toList.map Array.size) (by
     intro k hk
     obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hk
@@ -46,10 +46,10 @@ theorem cycleType_eq_mathlib (p : Perm n) :
     simp only [cycles, Array.toList_filter, List.filter_map]
     rfl
   rw [ht] at hsplit
-  have hs : n = (Equiv.Perm.support p.toEquiv).card +
+  have hs : n = (Equiv.Perm.supportFinset p.toEquiv).card +
       (p.allCycles.toList.map Array.size).count 1 := by
     simpa [Equiv.Perm.sum_cycleType, p.allCycles_length] using congrArg Multiset.sum hsplit
-  have he : (p.allCycles.toList.map Array.size).count 1 = n - (Equiv.Perm.support p.toEquiv).card :=
+  have he : (p.allCycles.toList.map Array.size).count 1 = n - (Equiv.Perm.supportFinset p.toEquiv).card :=
     by omega
   calc
     (p.cycleType.toList : Multiset Nat) = (p.allCycles.toList.map Array.size : Multiset Nat) :=
@@ -61,7 +61,7 @@ theorem cycleType_conj (p q : Perm n) : ((q.comp p).comp q.inv).cycleType = p.cy
   have he : (((q.comp p).comp q.inv).cycleType.toList : Multiset Nat) =
       (p.cycleType.toList : Multiset Nat) := by
     rw [cycleType_eq_mathlib, cycleType_eq_mathlib]
-    simp only [toEquiv_comp, toEquiv_inv, Equiv.Perm.cycleType_conj, Equiv.Perm.card_support_conj]
+    simp only [toEquiv_comp, toEquiv_inv, Equiv.Perm.cycleType_conj, Equiv.Perm.card_supportFinset_conj]
   apply Array.toList_inj.mp
   exact (Multiset.coe_eq_coe.mp he).eq_of_pairwise (fun _ _ _ _ => Nat.le_antisymm)
     ((q.comp p).comp q.inv).cycleType_sorted p.cycleType_sorted

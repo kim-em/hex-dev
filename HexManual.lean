@@ -10,9 +10,7 @@ import VersoManual
 import HexManual.Chapters.HexBasic
 import HexManual.Chapters.HexArith
 import HexManual.Chapters.HexPrimality
--- Temporarily left out until TauCeti supports Mathlib v4.37.0-rc2
--- (TauCetiProject/TauCeti#56588): this chapter imports HexECPPTheory. Restore it then.
--- import HexManual.Chapters.HexECPP
+import HexManual.Chapters.HexECPP
 import HexManual.Chapters.HexPoly
 import HexManual.Chapters.HexMvPoly
 import HexManual.Chapters.HexGroebner
@@ -53,9 +51,7 @@ import HexManual.Chapters.HexSturm
 import HexManual.Chapters.HexSignDet
 import HexManual.Chapters.HexRealClosure
 import HexManual.Chapters.HexLatticeEnum
--- Temporarily left out until TauCeti supports Mathlib v4.37.0-rc2
--- (TauCetiProject/TauCeti#56588): this chapter imports HexECPPTheory. Restore it then.
--- import HexManual.Chapters.HexIntFactor
+import HexManual.Chapters.HexIntFactor
 import HexManual.Chapters.HexModular
 import HexManual.Chapters.HexPolyZGcd
 import HexManual.Chapters.HexMvGcd
@@ -112,6 +108,7 @@ contracts and, for mature libraries, supply their proofs.
 {include 0 HexManual.Chapters.HexModular}
 
 {include 0 HexManual.Chapters.HexPrimality}
+{include 0 HexManual.Chapters.HexECPP}
 
 {include 0 HexManual.Chapters.HexPoly}
 
@@ -228,6 +225,7 @@ here to keep the reference chapters above focused on the released libraries.
 
 {include 2 HexManual.Chapters.HexLatticeEnum}
 
+{include 2 HexManual.Chapters.HexIntFactor}
 
 {include 2 HexManual.Chapters.HexCharPoly}
 

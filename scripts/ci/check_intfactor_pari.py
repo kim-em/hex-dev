@@ -14,8 +14,6 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-# False while HexECPPTheory is excluded from CI (see check_mixed).
-ECPP_THEORY_BUILDS = False
 
 
 def build(module: str, env: dict[str, str], error: str | None = None) -> str:
@@ -60,12 +58,7 @@ def check_mixed(scratch: Path, env: dict[str, str], gp: str | None, large: bool)
             f"import {module}.{name}\n"
             f"def wrong : Hex.Nat.Mixed.{checked} {subject + 1} := certificate_checked\n")
         build(f"{module}.Wrong{name}", env, "Type mismatch")
-    # HexIntFactorTheory.Mixed imports HexECPPTheory, which is temporarily
-    # excluded from CI until TauCeti supports Mathlib v4.37.0-rc2
-    # (https://github.com/TauCetiProject/TauCeti/pull/56588). Restore this proof
-    # check together with it.
-    if ECPP_THEORY_BUILDS:
-      with scratch_modules("HexIntFactorTheory") as proof_scratch:
+    with scratch_modules("HexIntFactorTheory") as proof_scratch:
         # Use the correspondence itself, without evaluating a second factorization algorithm.
         (proof_scratch / "MixedProof.lean").write_text(
             f"module\npublic import {module}.MixedPartial\n"
@@ -139,11 +132,8 @@ def check_mixed(scratch: Path, env: dict[str, str], gp: str | None, large: bool)
                 f"Hex.IntFactorMixedFrozen.{name}", "certificate")
             assert match and match.group(1) == expected, file
         print("large mixed supplied constructor admission and exact suggestions passed")
-    companion = "mathematical companion, " if ECPP_THEORY_BUILDS else ""
     print("mixed integer factor export: exact suggestions, supplied ECPP, ordinary replay, "
-          f"{companion}wrong subjects, syntax bounds and exclusive creation passed")
-    if not ECPP_THEORY_BUILDS:
-        print("mixed integer factor export: mathematical companion SKIPPED (HexECPPTheory excluded)")
+          "mathematical companion, wrong subjects, syntax bounds and exclusive creation passed")
 
 
 

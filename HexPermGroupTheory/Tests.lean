@@ -29,7 +29,7 @@ example (p q : Perm n) : ((q.comp p).comp q.inv).cycleType = p.cycleType := p.cy
 
 example (p : Perm n) : (p.cycleType.toList : Multiset Nat) =
     Equiv.Perm.cycleType p.toEquiv +
-      Multiset.replicate (n - (Equiv.Perm.support p.toEquiv).card) 1 := p.cycleType_eq_mathlib
+      Multiset.replicate (n - (Equiv.Perm.supportFinset p.toEquiv).card) 1 := p.cycleType_eq_mathlib
 
 private def mixedCycles : Perm 6 := ⟨#v[1, 2, 0, 4, 3, 5], by decide, by decide⟩
 
