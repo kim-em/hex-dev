@@ -84,39 +84,37 @@ private def degree (limits : Limits) (p : Polynomial) : Computation Nat := do
 private def bump (f : SignatureStatistics → SignatureStatistics) : Computation Unit :=
   modify fun s => { s with statistics.signature := f s.statistics.signature }
 
-/-- The handover policy's decision before the first round, from the reduced
-row echelon generators alone. Signature criteria pay off by avoiding the
-construction and reduction of rows that reduce to zero; two shapes of input
-leave them nothing to save:
+/-- The handover policy's decision before the first round, from the nonempty
+reduced row echelon generators alone. Two shapes of input go to plain F4:
 - `binomial`: every generator has at most two terms. The ideal is then a
-  binomial ideal: every S-polynomial and every reduction step of a binomial by
-  a binomial is again a binomial, so every row plain F4 reduces has at most two
-  nonzero entries and a zero reduction costs one row operation, while the
-  signature route adds its syzygy, rewrite and ratio bookkeeping to every row.
+  binomial ideal: an S-polynomial of two binomials is a binomial, and so is the
+  result of cancelling a term of a binomial with a multiple of another, so the
+  rows plain F4 reduces stay narrow and its zero reductions are cheap. This is
+  a performance heuristic: signature criteria can still avoid some rows.
 - `coprime`: the leading monomials are pairwise coprime. The generators then
   already form a Gröbner basis (Buchberger's first criterion), and plain F4's
   product criterion discards every pair without a round.
-Both tests read only the leading and term counts of the generators, and both
-leave the signature route's result unchanged: a handover returns plain F4's
-reduced basis, which is unique. -/
+Neither test changes the result: a handover returns plain F4's reduced basis,
+which is unique. -/
 def direct (context : Context) (limits : Limits) (echelon : Array BasisElement) :
     Computation (Option Handover) := do
   spend limits (echelon.size + 1)
   if echelon.all (·.polynomial.size ≤ 2) then return some .binomial
   let table := (← get).table
-  let leads := echelon.map (·.polynomial.monomial 0)
-  for i in [:leads.size] do
-    spend limits (i * (context.variables + 1))
+  for i in [:echelon.size] do
     for j in [:i] do
-      if !coprime table leads[i]! leads[j]! then return none
+      spend limits (context.variables + 1)
+      if !coprime table (echelon[i]!.polynomial.monomial 0) (echelon[j]!.polynomial.monomial 0) then
+        return none
   return some .coprime
 
 /-- Input normalization: deterministic elimination brings the generators to
 reduced row echelon form, discarding zero rows; sorted by increasing leading
 monomial they are the indexed generators `fᵢ` with signatures `eᵢ`. Their
 principal syzygies are the Koszul syzygy signatures, and their pairs are
-installed. Under the handover policy (`policy`), `direct` may hand the reduced
-row echelon generators to plain F4 before any labelled state is built. -/
+installed. Under the handover policy (`policy`), `direct` may hand nonempty
+reduced row echelon generators to plain F4 before any labelled state is built.
+The empty echelon form goes on to the labelled phase, which ends at once. -/
 def input (context : Context) (limits : Limits) (raw : Array RawPolynomial)
     (policy : Bool := false) : Computation Checkpoint := do
   spend limits raw.size
@@ -130,7 +128,7 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial)
   if let some g := unit (← get).table echelon then
     if limits.basis == 0 then throw (.exhausted .basis)
     return { phase := .complete, state := { basis := #[g] } }
-  if policy then
+  if policy && !echelon.isEmpty then
     if let some reason ← direct context limits echelon then
       bump fun s => { s with handover := some reason }
       return { phase := .handover, policy, echelon }

@@ -248,7 +248,9 @@ private def trinomials : Array RawPolynomial :=
 generators with pairwise coprime leading monomials to plain F4 without labelled
 state, and returns plain F4's basis; cyclic-5 and the signature route do not
 hand over before a round. Every work budget either completes or exhausts at an
-atomic checkpoint that resumes to the same basis and reason. -/
+atomic checkpoint that resumes to the same basis and reason; exhaustion while
+plain F4 installs the pairs keeps the reduced input, and resumption does not
+eliminate it again. Empty and cancelling inputs do not hand over. -/
 private def direct : Bool := Id.run do
   let context : Context := ⟨prime32003, 4, .grevlex⟩
   for (input, reason) in [(binomials, Handover.binomial), (trinomials, .coprime)] do
@@ -266,6 +268,31 @@ private def direct : Bool := Id.run do
         let some (actual, t) := basis (resumeWith { route := .auto } state) | return false
         if actual != plain || t.signature.handover != some reason then return false
       | _ => return false
+    -- Exhaustion while plain F4 installs the pairs keeps the handover and the
+    -- reduced input; resuming does not eliminate the input again.
+    let mut stopped := false
+    for pairs in [:a.pairs + 1] do
+      let .exhausted .pairs state := computeWith context { route := .auto, pairs } input | continue
+      if state.signature.phase != .handover || state.checkpoint.phase != .input then continue
+      if state.signature.echelon.isEmpty ||
+          state.workspace.statistics.signature.handover != some reason then return false
+      let calls := state.workspace.statistics.matrixCalls
+      -- With no pair left after installation, plain F4 goes on to interreduce.
+      match resumeWith { route := .auto, rounds := state.workspace.statistics.rounds } state with
+      | .exhausted .rounds started =>
+        if started.checkpoint.phase != .pairs || started.workspace.statistics.matrixCalls != calls then
+          return false
+      | .candidate actual _ => if reason == .binomial || actual.polynomials != plain then return false
+      | _ => return false
+      stopped := true
+    if reason == .binomial && !stopped then return false
+  -- Empty and cancelling inputs complete without a handover, as plain F4 does.
+  let zero : RawPolynomial := #[⟨#[1, 0, 0, 0], 1⟩, ⟨#[1, 0, 0, 0], 32002⟩]
+  for input in [#[], #[zero]] do
+    let some (plain, p) := basis (computeWith context { route := .f4 } input) | return false
+    let some (auto, a) := basis (computeWith context { route := .auto } input) | return false
+    if auto != plain || a.signature.handover != none || a.matrixCalls != p.matrixCalls then
+      return false
   let five : Context := ⟨prime32003, 5, .grevlex⟩
   let some (_, c) := basis (computeWith five { route := .auto } (cyclic 5)) | return false
   return c.signature.handoverRound > 0
