@@ -173,10 +173,14 @@ record of reached obligations. `Sample.check?` checks sign and selected-sign
 claims natively and returns the guards and replays it reached.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
 accepted final-context and owner claim holds at one reader by construction,
-for ordered and reconciled gathers and their enlargements. Still open:
-consumer-level coverage (the checker records the submitted sign and packing
-checks, not the arithmetic that produced the checked values, nor routes the
-`Algebraic.Packing` records that arithmetic retained into the claims). The
+for ordered and reconciled gathers and their enlargements. Consumer-level
+coverage records the arithmetic producing a claimed value: a `Sample.Term`
+claim's native evaluation reaches every leaf and the zero identities of its
+negations, inverses and quotients, and the reader reads the native value as
+the same expression in ℝ (`Term.read_check`). The `Algebraic.Packing` records
+native arithmetic retained enter the claims through `Packing.ofAlgebraic`
+(`Sample.Native`, `Native.claims`, `Origin.Packings.ofNative`), with the
+representative proved to be the native reduction (`Native.reduced`). The
 levels of each owner's own stored suffix and their packing records are bound
 through its inclusion (`Origin.Bound`, `Origin.Packed`), with each level's
 generator read as its root

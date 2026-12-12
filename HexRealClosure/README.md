@@ -2424,8 +2424,12 @@ parameter laws of `Enlargement.Realized`. Reconciled gathers use
 run reached: `Sample.check?` checks sign and selected-sign claims natively.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
 accepted claim holds at one reader by construction; ordered, reconciled and
-enlargement entry points wrap it. Coverage is of the submitted checks only:
-the arithmetic producing the claimed values is not recorded. Run
+enlargement entry points wrap it. A `Sample.Claim.term` claim records the
+arithmetic producing its value: `Sample.Term` is the expression built with the
+context's operations, its native evaluation reaches every leaf and the
+natively zero identities of its negations, inverses and quotients, and the
+reader reads the native value as the same expression in ℝ
+(`Term.read_check`). Run
 `lake build HexRealClosureTheory.SampleExportTests` for the nested `√2`, `√√2`
 and infinitesimal fixture. Reached packing records are claims too
 (`Sample.Claim.packing`, built by `Sample.Packing.build?`), in the final
@@ -2434,7 +2438,12 @@ a selected root's carried generator. Every level of an owner's own stored
 suffix is bound through its inclusion, each generator read as its level's
 root, with the owner-level packing records supplied in its `Live.Entry`
 (`adapters/HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
-`Algebraic.Packing` records into these claims is not yet done.
+`Algebraic.Packing` records into these claims goes through
+`Packing.ofAlgebraic`: `Sample.Native d` is the record retained at the native
+level adjoining `d`, `Native.claims` and `Origin.Packings.ofNative` route
+records into final-context, owner and owner-level claims, and
+`Native.reduced` proves each representative is the native reduction of its
+original polynomial.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

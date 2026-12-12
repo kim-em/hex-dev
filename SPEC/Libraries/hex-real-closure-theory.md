@@ -935,8 +935,9 @@ those evaluations (`Suffix.levels`).
 
 The nested exporter/checker (`adapters/HexRealClosureTheory/SampleExport.lean`)
 supplies the record of reached obligations. A `Sample.Claim` is the sign of
-a value, the signs of further queries at a checked descriptor's selected root,
-or a packing record at a checked descriptor. `Sample.check?` checks claims
+a value, the sign of an arithmetic expression, the signs of further queries at
+a checked descriptor's selected root, or a packing record at a checked
+descriptor. `Sample.check?` checks claims
 natively. It returns the `Sample.Obligations` it reached: every value whose
 native sign it consulted, the `Sample.Frozen` replay built by
 `Descriptor.buildSigns` for every selected claim, and each packing record's
@@ -971,15 +972,29 @@ levels of an owner's stored suffix enter as the `packings` of its
 `Live.Collection.packed` reads a final-context record at the refreshed
 descriptor of a selected root at that root's carried generator.
 
-The coverage is of the sign, selected-sign and packing checks submitted to
-`Sample.check?`. The checker receives values, descriptors and records already
-computed by the consumer and records no evidence for the arithmetic that
-produced them. Still required: consumer-level coverage, where the exporter
-collects obligations from the operations that produce the claims, including
-routing the `Algebraic.Packing` records a consumer's native arithmetic
-actually retained (through `Packing.ofAlgebraic`) into the same claims, since
-`Packing.build?` certifies only root equality for the representative it is
-given. These theorems specialize finite sign
+Consumer-level coverage records the arithmetic that produces a claimed value.
+A `Sample.Term` is the expression a consumer builds with the context's
+operations (leaves, natural numbers, `+`, `-`, `*`, negation, inverse and
+quotient). `Term.check?` evaluates it natively in one pass and returns the
+guards its arithmetic reached: every leaf and, for each negation, inverse and
+quotient, the native result with the natively zero identity `-a + a`,
+`a⁻¹ * a - 1` or `(a / b) * b - a`, and a quotient's nonzero divisor; an
+inverse of zero or a division by zero is rejected. `Term.read_check` proves
+that a closed reader agreeing on those guards reads the native value as the
+same expression in ℝ over the read leaves. A `Sample.Claim.term t s` claim
+holds when the reader reads `t`'s native value as `Term.real` and that real
+has sign `s`.
+
+The `Algebraic.Packing` records a consumer's native arithmetic retains enter
+the same claims. `Sample.Native d` is the kernel-assembly record at the
+native level adjoining `d`, and `Native.build?` retains the record of one
+native packing. `Native.toPacking` routes it through `Packing.ofAlgebraic`,
+`Native.claims` makes the routed records packing claims, and
+`Origin.Packings.ofNative` routes per-level records into an owner's suffix.
+`Native.reduced` proves that a routed record's representative is the native
+reduction of its original polynomial (`Sample.reduce d`), unlike
+`Packing.build?`, which certifies only root equality for the representative it
+is given. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

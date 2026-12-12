@@ -14,9 +14,12 @@ An actual nested exporter/checker fixture: `α = √2` over ℚ, `β = √α` ov
 and selected-sign claims, the request is gathered over the infinitesimal base,
 and the final context checks its own sign and selected-sign claims about the
 carried `β`, `α` and `ε`: `β` is the selected root of `z² - α` on `(0, 2)`, above `ε`.
-Packing records `y² ≡ α` at the owner's descriptor and `z² ≡ α` at the
-refreshed descriptor of `β`'s root are exported through the same claims;
-`Live.Collection.packed` reads the latter at the carried `β`.
+Arithmetic claims record the expressions producing their values, including
+`α⁻¹ · 2 = α`, `2 / α = α` and `1/ε > 1`, and reject inverses of zero.
+The native packing records `y² ≡ α` behind `β · β`, `z² ≡ α` at the refreshed
+descriptor of `β`'s root and the generator squares at each level of `β`'s
+suffix are routed through `Packing.ofAlgebraic` into the same claims;
+`Live.Collection.packed` reads the final-context record at the carried `β`.
 `Live.Collection.realizeClaims` then gives one ordinary reader for exactly the
 obligations this run reached.
 -/
@@ -51,40 +54,50 @@ def run : IO Unit := do
   let beta := betaRoot.value
   let small := Context.base rational.infinitesimal
   let epsilon : small.Value := BaseContext.Element.infinitesimal rational
-  let some ownerPacking := Sample.Packing.build? dependent (y*y) (DensePoly.C alpha)
+  -- The native record retained by packing `β * β`: `y²` reduces to `α` at `β`'s level.
+  require ((parent.adjoin dependent).pack (y*y) == beta * beta)
+    "the squared generator is not the native packing of y²"
+  let some ownerRecord := Sample.Native.build? dependent (y*y)
     | throw (IO.userError "owner packing failed")
-  require (ownerPacking.sign == 1) "owner packing has the wrong sign"
-  -- At each level of `β`'s own stored suffix, `head + X ≡ X` at the level's root.
-  -- The `√α` level carries the derivative query `2y > 0`.
+  let ownerPacking := ownerRecord.toPacking
+  require (ownerPacking.sign == 1 && ownerPacking.original == y*y &&
+      ownerPacking.representative == DensePoly.C alpha)
+    "owner packing is not the native reduction of y²"
+  -- At each level of `β`'s own stored suffix, the native record of squaring the
+  -- level's generator. The `√α` level carries the derivative query `2y > 0`.
   let levelRecords : ∀ {c : Context registry},
-      (d : SignDet.Descriptor c.Value Signature c.sign c.signature) → List (Sample.Packing d) :=
-    fun d => (Sample.Packing.build? d (d.raw.head + DensePoly.ofCoeffs #[0, 1])
-      (DensePoly.ofCoeffs #[0, 1])).toList
+      (d : SignDet.Descriptor c.Value Signature c.sign c.signature) → List (Sample.Native d) :=
+    fun d => (Sample.Native.build? d (DensePoly.ofCoeffs #[0, 0, 1])).toList
   require ((levelRecords descriptor).length == 1 && (levelRecords dependent).length == 1)
     "a level packing record failed to build"
-  let childPackings := Origin.Packings.build levelRecords child.origin
+  let childPackings := Origin.Packings.ofNative levelRecords child.origin
   require ((child.origin.levels childPackings).length >
       (child.origin.levels (Origin.Packings.none child.origin)).length)
     "owner-level packing records were not built at the owner's levels"
   let nested : Nested registry :=
     [{ owner := parent, frame := { descriptors := [dependent] },
         claims := [.selected dependent [y - DensePoly.C (1 : parent.Value), y - DensePoly.C alpha]
-          [1, -1], .packing ownerPacking] },
+          [1, -1]] ++ Sample.Native.claims [ownerRecord] },
       { owner := child, frame := { values := [beta] },
-        claims := [.sign (beta - 1) 1, .sign (beta * beta - betaRoot.embed alpha) 0],
+        claims := [.sign (beta - 1) 1,
+          .term (.value beta * .value beta - .value (betaRoot.embed alpha)) 0],
         packings := childPackings },
       { owner := base, frame := { descriptors := [descriptor] },
         claims := [.selected descriptor [x - DensePoly.C (1 : base.Value)] [1]] },
       { owner := parent, frame := { values := [alpha] },
-        claims := [.sign (alpha - 1) 1, .sign (alpha * alpha - (1+1)) 0] },
+        claims := [.sign (alpha - 1) 1, .term (.value alpha * .value alpha - 2) 0,
+          .term ((Sample.Term.value alpha)⁻¹ * 2 - .value alpha) 0,
+          .term (2 / Sample.Term.value alpha - .value alpha) 0,
+          .term (-Sample.Term.value alpha + 1) (-1)] },
       { owner := small, frame := { values := [epsilon] },
-        claims := [.sign epsilon 1, .sign (1 - epsilon) 1] }]
+        claims := [.sign epsilon 1, .sign (1 - epsilon) 1,
+          .term ((Sample.Term.value epsilon)⁻¹ - 1) 1] }]
   let some (collection, owned) := Nested.export? (.pack rational.infinitesimal) nested
     | throw (IO.userError "nested export rejected accepted claims")
   require ((List.finRange nested.request.length).all fun index =>
       (owned index).sample.replays.length ==
         ((Nested.claims nested index).filter fun
-          | .sign _ _ => false | _ => true).length)
+          | .sign _ _ | .term _ _ => false | _ => true).length)
     "owner obligations do not record one replay per selected or packing claim"
   let target := collection.shared.input.context
   let some betaFrame := collection.frames[1]? | throw (IO.userError "missing beta frame")
@@ -100,22 +113,31 @@ def run : IO Unit := do
     | throw (IO.userError "final-context descriptor failed")
   let some predecessor := collection.frames[0]? | throw (IO.userError "missing alpha-level frame")
   let [fresh] := predecessor.descriptors | throw (IO.userError "missing refreshed descriptor")
-  let some carriedPacking := Sample.Packing.build? fresh (z*z) (DensePoly.C carriedAlpha)
+  let some carriedRecord := Sample.Native.build? fresh (z*z)
     | throw (IO.userError "refreshed packing failed")
-  require (carriedPacking.sign == 1) "refreshed packing has the wrong sign"
+  let carriedPacking := carriedRecord.toPacking
+  require (carriedPacking.sign == 1 && carriedPacking.representative == DensePoly.C carriedAlpha)
+    "refreshed packing is not the native reduction of z²"
   require (Sample.Packing.build? fresh (z*z) (DensePoly.C carried)).isNone
     "a packing with a nonzero difference was accepted"
   let claims : List (Sample.Claim target) :=
-    [.sign (carried * carried - carriedAlpha) 0, .sign (carried - carriedEpsilon) 1,
+    [.term (.value carried * .value carried - .value carriedAlpha) 0,
+      .sign (carried - carriedEpsilon) 1,
       .selected final [z - DensePoly.C carried, z - DensePoly.C carriedEpsilon] [0, 1],
       .packing carriedPacking]
   let some reached := Sample.check? claims
     | throw (IO.userError "final-context claims rejected")
-  require (reached.guards.length == 2 + (z*z).size + (DensePoly.C carriedAlpha).size &&
+  require (reached.guards.length == 5 + (z*z).size + (DensePoly.C carriedAlpha).size &&
       reached.replays.length == 2)
     "final-context obligations do not match the checked claims"
   require (Sample.check? [.selected final [z - DensePoly.C carried] [1]]).isNone
     "final-context check accepted a false selected-sign claim"
+  require (Sample.check? [.term (.value carried * .value carried - .value carriedAlpha) 1]).isNone
+    "final-context check accepted a false arithmetic sign"
+  require (Sample.check? [.term (Sample.Term.inv (0 : Sample.Term target)) 0]).isNone
+    "an inverse of zero was accepted"
+  require (Sample.check? [.term (1 / (0 : Sample.Term target)) 0]).isNone
+    "a division by zero was accepted"
   require (Nested.exportReconciled? (.pack rational.infinitesimal) nested).isSome
     "reconciled nested export rejected accepted claims"
   let refuted : Nested registry :=
