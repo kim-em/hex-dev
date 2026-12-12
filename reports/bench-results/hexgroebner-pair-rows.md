@@ -237,10 +237,10 @@ that checkout, and build `production_compare`; fixed cases use
 - [pair-rows-validation.tar.gz](raw/pair-rows-validation.tar.gz): `d4785dbca2146f6c864e6a0d1eebd9d5eb05aa43a6650c7e9c15e6a8fc4b9b09`
 - [pair-rows-verified-production-bench-c9fcd659ff93.tar.gz](raw/pair-rows-verified-production-bench-c9fcd659ff93.tar.gz): `d34217ef20374835ceaec4f1b865574c02ef22fde75fdbbb186f8adaa9ef22dc`
 - [pair-rows-verified-production-records-c9fcd659ff93.tar.gz](raw/pair-rows-verified-production-records-c9fcd659ff93.tar.gz): `1e0508b51a3c7714764d48429fadf6b9fc8141a8c1f9ee455497f09a3c8722a4`
-- [pair-rows-owned-production-bench-70aacca874da-repeat.tar.gz](raw/pair-rows-owned-production-bench-70aacca874da-repeat.tar.gz): `181a1948b799a15fba47ca2ef4d5c50c1fa3454b3ce5f2408b924b50dafc452c`
-- [pair-rows-owned-production-bench-70aacca874da.tar.gz](raw/pair-rows-owned-production-bench-70aacca874da.tar.gz): `b741e3f589090e041a5ef192c396ed877be97cd89ea6a095870561feb7d0b02a`
-- [pair-rows-owned-production-records-70aacca874da-repeat.tar.gz](raw/pair-rows-owned-production-records-70aacca874da-repeat.tar.gz): `cb94bb2e7d9102f96328705405b5adea479f17df6a3b50812a9c0978e282e7e8`
-- [pair-rows-owned-production-records-70aacca874da.tar.gz](raw/pair-rows-owned-production-records-70aacca874da.tar.gz): `3f9707f0a9e243698495876cf1840f61e97a57f1a4a74cbc3e4ac4873a85b455`
+- [pair-rows-owned-production-bench-70aacca874da-repeat.tar.gz](raw/pair-rows-owned-production-bench-70aacca874da-repeat.tar.gz): `857f09fb995dd6d95193c29cb430df099b983c68a48a1404a852cfe2268bf0d4`
+- [pair-rows-owned-production-bench-70aacca874da.tar.gz](raw/pair-rows-owned-production-bench-70aacca874da.tar.gz): `b55fb319111b12a3e3bc87b051961c10a4a74ed58c2a418c8700e845474b6356`
+- [pair-rows-owned-production-records-70aacca874da-repeat.tar.gz](raw/pair-rows-owned-production-records-70aacca874da-repeat.tar.gz): `9f5ffdfc96cc4bca58fb44a23687f45828837b3aede5993a6c4cb5232039626b`
+- [pair-rows-owned-production-records-70aacca874da.tar.gz](raw/pair-rows-owned-production-records-70aacca874da.tar.gz): `4a2a91c7093422e3ae01dacf34cc8fb0510c482164847c23cefb495ce79987c7`
 - [pair-rows-provenance.tar.gz](raw/pair-rows-provenance.tar.gz): `9f0de6e82f3187259b37358b00e4ad07b6e36a947338d448e5fdb566ac180d6c`
 
 - [pair-rows-owned-validation.tar.gz](raw/pair-rows-owned-validation.tar.gz): `ef5e60612a2fc972334b09036f76814fe23a34f5c44c5ef24e5ac2bff6f01058`

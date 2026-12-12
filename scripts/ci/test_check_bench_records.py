@@ -15,11 +15,13 @@ from scripts.bench import neutral  # noqa: E402
 from scripts.ci import check_bench_records as check  # noqa: E402
 
 
-def tar(members: dict[str, bytes]) -> bytes:
+def tar(members: dict[str, bytes], **owner) -> bytes:
     buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+    with tarfile.open(fileobj=buffer, mode="w:gz", format=tarfile.PAX_FORMAT) as archive:
         for name, data in members.items():
             info = tarfile.TarInfo(name)
+            for key, value in owner.items():
+                setattr(info, key, value)
             info.size = len(data)
             archive.addfile(info, io.BytesIO(data))
     return buffer.getvalue()
@@ -43,6 +45,15 @@ class PatternTest(unittest.TestCase):
         hits = check.scan_archive(Path("capsule.tar.gz"), data)
         self.assertEqual(len(hits), 1)
         self.assertIn("run/metadata.json", hits[0])
+
+    def test_archive_owners(self):
+        for owner in [{}, {"uname": "root", "gname": "root"}, {"uname": "0", "gname": "0"}]:
+            self.assertFalse(check.scan_archive(Path("a.tar.gz"), tar({"x": b""}, **owner)), owner)
+        for owner in [{"uname": "someone"}, {"gname": "staff"}, {"uid": 1000}, {"gid": 100},
+                      {"pax_headers": {"uname": "someone"}}, {"pax_headers": {"gid": "100"}}]:
+            hits = check.scan_archive(Path("a.tar.gz"), tar({"x": b""}, **owner))
+            self.assertEqual(len(hits), 1, owner)
+            self.assertNotIn("someone", hits[0])
 
 
 class NeutralTest(unittest.TestCase):

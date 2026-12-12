@@ -5,7 +5,7 @@ default msolve 0.11.0 (`-v 2 -g 2 -t 1`, binary sha256 `b7805574861c…`). All
 Hex ceilings at `2^50`, degree reverse lexicographic order. Raw samples, the
 measurement scripts, round traces, profiles and the generated inputs are in
 [`raw/hexgroebner-signature-bookkeeping.tar.xz`](raw/hexgroebner-signature-bookkeeping.tar.xz)
-(sha256 `44fb7d7b16fd175779e03941ddb19a299020c6cca887b95dcda58c9d16037c9f`).
+(sha256 `2f3b50893e4410b17ea23979236039417bfa4741d8b38c9c69858d3bb82cef41`).
 kat11, kat12, dense-quadratic10, cyclic7 and eco11 are the inputs of the
 [first-slice measurements](hexgroebner-signature.md). noon7 (prime `2^31 - 1`)
 and minrank `d=2, p=2, q=7, r=2` (prime 32003) come from the comparator corpus;

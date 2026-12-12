@@ -10,7 +10,11 @@ zip archives, for:
 
 * an internal desktop hostname (`dev-dsk-...`);
 * a path under `/local/home/`;
-* a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`.
+* a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`;
+* a tar member whose owner or group is not root: its user and group names
+  must be empty, `root` or `0`, and its numeric uid and gid zero, in the
+  member header and in any PAX extended header. Pack with
+  `tar --owner=0 --group=0 --numeric-owner`.
 
 `PUBLIC_HOMES` lists home directories that are not private: `runner` is the
 GitHub-hosted runner, `conda` the conda-forge build prefix baked into
@@ -40,6 +44,7 @@ _PUBLIC = sorted({h[:n] for h in PUBLIC_HOMES for n in range(1, len(h) + 1)}, ke
 PATTERN = re.compile(
     rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*"
     % b"|".join(re.escape(h.encode()) for h in _PUBLIC))
+NEUTRAL_OWNERS = ("", "root", "0")
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.(gz|xz|bz2)|gz|xz|bz2|zip)$")
 
 
@@ -47,6 +52,16 @@ def findings(name: str, data: bytes) -> list[str]:
     match = PATTERN.search(data)
     # Print only a prefix, so a failing public CI log does not repeat the leak.
     return [f"{name}: {match.group()[:16].decode(errors='replace')}..."] if match else []
+
+
+def owner_findings(label: str, member: tarfile.TarInfo) -> list[str]:
+    # PAX `uname`/`gname`/`uid`/`gid` records override the ustar fields; check both.
+    pax = member.pax_headers
+    names = [member.uname, member.gname, pax.get("uname", ""), pax.get("gname", "")]
+    ids = [member.uid, member.gid, pax.get("uid", "0"), pax.get("gid", "0")]
+    neutral = all(n in NEUTRAL_OWNERS for n in names) and all(str(i) == "0" for i in ids)
+    # Do not print the owner: a failing public CI log would repeat the leak.
+    return [] if neutral else [f"{label}: owner is not root (repack with --owner=0 --group=0 --numeric-owner)"]
 
 
 def scan_archive(path: Path, data: bytes) -> list[str]:
@@ -57,6 +72,7 @@ def scan_archive(path: Path, data: bytes) -> list[str]:
             for member in archive:
                 label = f"{name}!{member.name}"
                 out += findings(label, member.name.encode())
+                out += owner_findings(label, member)
                 if member.isfile():
                     out += findings(label, archive.extractfile(member).read())
         return out

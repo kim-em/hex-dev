@@ -785,7 +785,10 @@ metadata:
   repository or as `~/...`; recorders apply `scripts/bench/neutral.py`, and
   `scripts/ci/check_bench_records.py` rejects internal hostnames and
   home-directory paths anywhere under `reports/`, including
-  inside committed archives.
+  inside committed archives. Committed tar archives record no local
+  account names: pack them with `tar --owner=0 --group=0
+  --numeric-owner`, and the checker rejects any member (or PAX header)
+  whose owner or group is not root.
 - Failures, timeouts, and budget skips are recorded explicitly via
   the `status` field rather than silently dropped.
 
