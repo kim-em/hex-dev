@@ -44,7 +44,7 @@ def run : IO Unit := do
   let y : parent.Poly := DensePoly.ofCoeffs #[0, 1]
   let some dependent := SignDet.Descriptor.validate parent.sign parent.signature
       { context := parent.signature, head := y*y - DensePoly.C alpha,
-        lower := .finite 0, upper := .finite (1+1), indices := [], signs := [] }
+        lower := .finite 0, upper := .finite (1+1), indices := [1], signs := [1] }
     | throw (IO.userError "beta descriptor failed")
   let betaRoot := Root.ofSelection parent (.selected dependent)
   let child := betaRoot.context
@@ -55,10 +55,13 @@ def run : IO Unit := do
     | throw (IO.userError "owner packing failed")
   require (ownerPacking.sign == 1) "owner packing has the wrong sign"
   -- At each level of `β`'s own stored suffix, `head + X ≡ X` at the level's root.
+  -- The `√α` level carries the derivative query `2y > 0`.
   let levelRecords : ∀ {c : Context registry},
       (d : SignDet.Descriptor c.Value Signature c.sign c.signature) → List (Sample.Packing d) :=
     fun d => (Sample.Packing.build? d (d.raw.head + DensePoly.ofCoeffs #[0, 1])
       (DensePoly.ofCoeffs #[0, 1])).toList
+  require ((levelRecords descriptor).length == 1 && (levelRecords dependent).length == 1)
+    "a level packing record failed to build"
   let childPackings := Origin.Packings.build levelRecords child.origin
   require ((child.origin.levels childPackings).length >
       (child.origin.levels (Origin.Packings.none child.origin)).length)

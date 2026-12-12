@@ -104,11 +104,19 @@ query evaluated at `v`, and `v` minus each finite endpoint. -/
   v :: (levelValues d ++ ((d.raw.head :: d.raw.queries).map (·.eval v) ++
     (endpointDifference v d.raw.lower ++ endpointDifference v d.raw.upper)))
 
-open HexPolyTheory.Interpret HexRealRootsTheory in
-/-- A value interpreted as the selected root of a realized descriptor is read
-as that root: agreement with the native signs on `selectionValues` carries the
+theorem mappedSelection_id {target : Context registry}
+    (d : Descriptor target.Value Signature target.sign target.signature) (v : target.Value) :
+    mappedSelection id d v = selectionValues d v := by
+  have polynomial : ∀ q : target.Poly, mapPoly id q = q := fun q => by
+    simp [mapPoly, DensePoly.ofCoeffs_toArray]
+  have difference : ∀ e, mappedDifference id v e = endpointDifference v e := by
+    intro e; cases e <;> rfl
+  simp [mappedSelection, selectionValues, polynomial, difference]
+
+/-- A value interpreted as the selected root of a descriptor is read as that
+root: agreement with the native signs on `selectionValues` carries the
 defining equation, the strict endpoint inequalities and the derivative signs
-from the interpretation to the reader. -/
+from the interpretation to the reader. `Model.read_mapped_root` at the identity. -/
 theorem Model.read_root {target : Context registry} (model : Model target K)
     (interpretation : CoefficientMap model.field ℝ)
     (d : Descriptor target.Value Signature target.sign target.signature) (v : target.Value)
@@ -116,118 +124,11 @@ theorem Model.read_root {target : Context registry} (model : Model target K)
       model.mul model.nat model.sign)
     (agree : Transport.Inventory.Agreement (model.read interpretation)
       (model.domain interpretation) target.sign (fun x : ℝ => (SignType.sign x : Int))
-      (selectionValues d v))
-    (realized : Sample.DescriptorRealized d (model.read interpretation)) :
+      (selectionValues d v)) :
     model.read interpretation v ∈ Transport.roots (model.read interpretation)
-      d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs := by
-  have closed := model.closed interpretation
-  have spec := d.root_spec model.value model.zero_iff model.one model.add model.sub model.mul
-    model.nat model.sign
-  rw [← root] at spec
-  obtain ⟨rootIn, rootSigns⟩ := spec
-  rw [Tarski.mem_rootsIn] at rootIn
-  have level : ∀ a ∈ levelValues d, a ∈ selectionValues d v := fun a inside =>
-    List.mem_cons_of_mem _ (List.mem_append_left _ inside)
-  have hv : model.domain interpretation v := (agree v (List.mem_cons_self ..)).1
-  have evalAt : ∀ q ∈ d.raw.head :: d.raw.queries,
-      (interpret (fun x : ℝ => x) (fun _ => Iff.rfl)
-          (Transport.polynomial (model.read interpretation) q)).eval (model.read interpretation v) =
-        model.read interpretation (q.eval v) ∧
-      (SignType.sign (model.read interpretation (q.eval v)) : Int) =
-        SignType.sign ((interpret model.value model.zero_iff q).eval (model.value v)) ∧
-      (model.read interpretation (q.eval v) = 0 ↔
-        (interpret model.value model.zero_iff q).eval (model.value v) = 0) := by
-    intro q member
-    have coefficients : ∀ i < q.size, model.domain interpretation (q.coeff i) := by
-      intro i hi
-      have stored : q.coeff i ∈ Transport.Inventory.coefficients q :=
-        List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩
-      apply (agree _ (level _ _)).1
-      rcases List.mem_cons.mp member with same | query
-      · subst same
-        exact List.mem_append_left _ stored
-      · exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-          (List.mem_flatMap.mpr ⟨q, query, stored⟩)))
-    have evaluation := Transport.Evaluation.of_closed _ _ closed q v hv coefficients
-    have readEval := Transport.Ring.polynomial_eval (model.read interpretation) closed.read_zero
-      q v evaluation.products evaluation.sums
-    have valueEval := eval_interpret model.value model.zero_iff model.add model.mul q v
-    have entry := agree (q.eval v) (List.mem_cons_of_mem _ (List.mem_append_right _
-      (List.mem_append_left _ (List.mem_map.mpr ⟨q, member, rfl⟩))))
-    have signEntry : (SignType.sign (model.read interpretation (q.eval v)) : Int) =
-        target.sign (q.eval v) := entry.2.1
-    refine ⟨?_, ?_, ?_⟩
-    · exact (eval_interpret (fun x : ℝ => x) (fun _ => Iff.rfl) (fun _ _ => rfl) (fun _ _ => rfl)
-        (Transport.polynomial (model.read interpretation) q) (model.read interpretation v)).trans
-        readEval.symm
-    · rw [signEntry, model.sign, valueEval]
-    · rw [entry.2.2, valueEval, model.zero_iff]
-  have gap : ∀ a, model.domain interpretation a → v - a ∈ selectionValues d v →
-      (SignType.sign (model.read interpretation v - model.read interpretation a) : Int) =
-        SignType.sign (model.value v - model.value a) := by
-    intro a ha inside
-    have entry : (SignType.sign (model.read interpretation (v - a)) : Int) =
-        target.sign (v - a) := (agree (v - a) inside).2.1
-    rw [← closed.read_sub v a hv ha, entry, model.sign, model.sub]
-  rw [Transport.mem_roots]
-  refine ⟨?_, ?_⟩
-  · have nonzero : interpret (fun x : ℝ => x) (fun _ => Iff.rfl)
-        (Transport.polynomial (model.read interpretation) d.raw.head) ≠ 0 := by
-      obtain ⟨x, member, -⟩ := realized
-      exact Polynomial.ne_zero_of_mem_roots
-        ((Tarski.mem_rootsIn _ _ _ _).mp ((Transport.mem_roots _ _ _ _ _ _ _).mp member).1).1
-    rw [Tarski.mem_rootsIn_iff _ nonzero]
-    obtain ⟨evaluated, -, zero⟩ := evalAt d.raw.head (List.mem_cons_self ..)
-    refine ⟨evaluated.trans (zero.mpr (Polynomial.isRoot_of_mem_roots rootIn.1)), ?_⟩
-    obtain ⟨lowerK, upperK⟩ := (Tarski.inInterval_iff _ _ _).mp rootIn.2
-    refine (Tarski.inInterval_iff _ _ _).mpr ⟨?_, ?_⟩
-    · revert lowerK
-      cases lower : d.raw.lower with
-      | negInf => intro; trivial
-      | posInf => intro impossible; exact impossible
-      | finite a =>
-        intro below
-        change model.value a < model.value v at below
-        change model.read interpretation a < model.read interpretation v
-        have ha : model.domain interpretation a := (agree a (level a (by
-          simp [levelValues, Transport.rootValues, Transport.endpointValue, lower]))).1
-        have signed := gap a ha (List.mem_cons_of_mem _ (List.mem_append_right _
-          (List.mem_append_right _ (List.mem_append_left _ (by
-            simp [endpointDifference, lower])))))
-        rw [sign_pos (sub_pos.mpr below)] at signed
-        have positive : SignType.sign
-            (model.read interpretation v - model.read interpretation a) = 1 := by
-          cases value : SignType.sign
-            (model.read interpretation v - model.read interpretation a) <;> simp_all
-        exact sub_pos.mp (sign_eq_one_iff.mp positive)
-    · revert upperK
-      cases upper : d.raw.upper with
-      | posInf => intro; trivial
-      | negInf => intro impossible; exact impossible
-      | finite b =>
-        intro above
-        change model.value v < model.value b at above
-        change model.read interpretation v < model.read interpretation b
-        have hb : model.domain interpretation b := (agree b (level b (by
-          simp [levelValues, Transport.rootValues, Transport.endpointValue, upper]))).1
-        have signed := gap b hb (List.mem_cons_of_mem _ (List.mem_append_right _
-          (List.mem_append_right _ (List.mem_append_right _ (by
-            simp [endpointDifference, upper])))))
-        rw [sign_neg (sub_neg.mpr above)] at signed
-        have negative : SignType.sign
-            (model.read interpretation v - model.read interpretation b) = -1 := by
-          cases value : SignType.sign
-            (model.read interpretation v - model.read interpretation b) <;> simp_all
-        exact sub_neg.mp (sign_eq_neg_one_iff.mp negative)
-  · rw [← rootSigns]
-    unfold signsAt
-    rw [List.map_map]
-    apply List.map_congr_left
-    intro q member
-    obtain ⟨evaluated, signed, -⟩ := evalAt q (List.mem_cons_of_mem _ member)
-    simp only [Function.comp_apply]
-    rw [evaluated]
-    exact signed
+      d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs :=
+  model.read_mapped_root interpretation model id (fun _ => rfl) d v root
+    (by rw [mappedSelection_id]; exact agree)
 
 namespace Live
 
@@ -347,20 +248,10 @@ theorem Collection.selected (collection : Collection base request)
     apply List.mem_of_getElem? (i := pre.length)
     rw [List.getElem?_zip_eq_some]
     exact ⟨first, by rw [List.getElem?_tail]; exact second⟩
-  have freshMember : fresh ∈ predecessor.descriptors := by
-    rw [only]; exact List.mem_singleton_self _
-  have predecessorMember : predecessor ∈ collection.frames := List.mem_of_getElem? first
-  have described : Transport.Inventory.Agreement (model.target.read interpretation)
-      (model.target.domain interpretation) collection.shared.input.context.sign
-      (fun x : ℝ => (SignType.sign x : Int)) (Sample.descriptorInventory fresh) :=
-    agree.mono fun a inside => List.mem_append_left _ (List.mem_flatMap.mpr ⟨predecessor,
-      predecessorMember, List.mem_append_right _ (List.mem_flatMap.mpr
-        ⟨fresh, freshMember, List.mem_append_right _ inside⟩)⟩)
   exact Model.read_root model.target interpretation fresh value meaning
     (agree.mono fun a inside => List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, pair, by
       simp only [only, values]
       exact inside⟩))
-    (Sample.descriptor_realized fresh (model.target.closed interpretation) described)
 
 /-- Obligations reached in one original owner: its sample guards and
 selected-sign replays, and packing records at the levels of its own stored

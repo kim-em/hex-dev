@@ -129,8 +129,7 @@ theorem read_mapped_root (model : Model target K) (interpretation : CoefficientM
       original.sub original.mul original.nat original.sign)
     (agree : Transport.Inventory.Agreement (model.read interpretation)
       (model.domain interpretation) target.sign (fun x : ℝ => (SignType.sign x : Int))
-      (mappedSelection φ d v))
-    (realized : Sample.DescriptorRealized d (fun a => model.read interpretation (φ a))) :
+      (mappedSelection φ d v)) :
     model.read interpretation v ∈ Transport.roots (fun a => model.read interpretation (φ a))
       d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs := by
   have closed := model.closed interpretation
@@ -208,9 +207,21 @@ theorem read_mapped_root (model : Model target K) (interpretation : CoefficientM
   refine ⟨?_, ?_⟩
   · have nonzero : interpret (fun x : ℝ => x) (fun _ => Iff.rfl)
         (Transport.polynomial (fun a => model.read interpretation (φ a)) d.raw.head) ≠ 0 := by
-      obtain ⟨x, member, -⟩ := realized
-      exact Polynomial.ne_zero_of_mem_roots
-        ((Tarski.mem_rootsIn _ _ _ _).mp ((Transport.mem_roots _ _ _ _ _ _ _).mp member).1).1
+      have head : d.raw.head ≠ 0 := fun zero => by
+        have positive := Polynomial.ne_zero_of_mem_roots rootIn.1
+        rw [zero, interpret_zero] at positive
+        exact positive rfl
+      have coefficients := model.agreement_comp original φ compatible
+        (values := Transport.Inventory.coefficients d.raw.head) (agree.mono fun _ inside => by
+          obtain ⟨a, member, rfl⟩ := List.mem_map.mp inside
+          exact level a (List.mem_append_left _ member))
+      have size := Transport.polynomial_size (fun a => model.read interpretation (φ a))
+        (model.closed_comp original φ compatible interpretation).read_zero d.raw.head
+        coefficients.leading
+      intro zero
+      rw [interpret_eq_zero] at zero
+      rw [zero, DensePoly.size_zero] at size
+      exact head ((DensePoly.size_eq_zero_iff _).mp size.symm)
     rw [Tarski.mem_rootsIn_iff _ nonzero]
     obtain ⟨evaluated, -, zero⟩ := evalAt d.raw.head (List.mem_cons_self ..)
     refine ⟨evaluated.trans (zero.mpr (Polynomial.isRoot_of_mem_roots rootIn.1)), ?_⟩
@@ -268,17 +279,15 @@ end Model
 
 /-- Every final-context value whose native sign the level and packing laws of
 a suffix read: at each level, the `mappedSelection` of the level's descriptor at
-its generator read through the remaining embedding, and the level's descriptor
-replay and packing records mapped through the actual embedding of the level's
-source. -/
+its generator read through the remaining embedding, and the level's packing
+records mapped through the actual embedding of the level's source. -/
 @[expose] def Suffix.levels : {source : Context registry} → (suffix : Suffix source) →
     suffix.Packings → List suffix.context.Value
   | _, .nil, _ => []
   | source, .root d rest, (entries, more) =>
     let φ : source.Value → rest.context.Value := fun a => rest.embed ((source.adjoin d).embed a)
     mappedSelection φ d (rest.embed (source.adjoin d).generator) ++
-      ((Sample.descriptorInventory d ++ entries.flatMap Sample.Packing.inventory).map φ ++
-        rest.levels more)
+      ((entries.flatMap Sample.Packing.inventory).map φ ++ rest.levels more)
 
 namespace Model
 
@@ -306,8 +315,7 @@ theorem levels_packed {source : Context registry} (model : Model source K)
     change Transport.Inventory.Agreement (final.read interpretation) (final.domain interpretation)
       rest.context.sign (fun x : ℝ => (SignType.sign x : Int))
       (mappedSelection φ d (rest.embed (parent.adjoin d).generator) ++
-        ((Sample.descriptorInventory d ++ entries.flatMap Sample.Packing.inventory).map φ ++
-          rest.levels more)) at agree
+        ((entries.flatMap Sample.Packing.inventory).map φ ++ rest.levels more)) at agree
     obtain ⟨boundTail, packedTail⟩ := ih (model.adjoin d) more interpretation
       (agree.mono fun _ inside => List.mem_append_right _ (List.mem_append_right _ inside))
     have compatible : ∀ a, final.value (φ a) = model.value a := fun a =>
@@ -319,21 +327,18 @@ theorem levels_packed {source : Context registry} (model : Model source K)
     have mapped : Transport.Inventory.Agreement (fun a => final.read interpretation (φ a))
         (fun a => final.domain interpretation (φ a)) parent.sign
         (fun x : ℝ => (SignType.sign x : Int))
-        (Sample.descriptorInventory d ++ entries.flatMap Sample.Packing.inventory) :=
+        (entries.flatMap Sample.Packing.inventory) :=
       final.agreement_comp model φ compatible (agree.mono fun _ inside =>
         List.mem_append_right _ (List.mem_append_left _ inside))
     have closed := final.closed_comp model φ compatible interpretation
-    have realized := Sample.descriptor_realized d closed
-      (mapped.mono fun _ inside => List.mem_append_left _ inside)
     have root := final.read_mapped_root interpretation model φ compatible d _ rooted
-      (agree.mono fun _ inside => List.mem_append_left _ inside) realized
+      (agree.mono fun _ inside => List.mem_append_left _ inside)
     have selection := agree.mono fun _ inside => List.mem_append_left _ inside
     refine ⟨⟨(selection _ (List.mem_cons_self ..)).1, fun a inside =>
         (selection _ (List.mem_cons_of_mem _ (List.mem_append_left _
           (List.mem_map.mpr ⟨a, inside, rfl⟩)))).1, root, boundTail⟩,
       fun entry member => ?_, packedTail⟩
-    have entryAgree := mapped.mono fun _ inside =>
-      List.mem_append_right _ (List.mem_flatMap.mpr ⟨entry, member, inside⟩)
+    have entryAgree := mapped.mono fun _ inside => List.mem_flatMap.mpr ⟨entry, member, inside⟩
     refine ⟨fun a inside => (entryAgree a (List.mem_append_right _ inside)).1, ?_⟩
     exact entry.realized closed entryAgree root
 
