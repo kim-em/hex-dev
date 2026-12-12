@@ -368,7 +368,8 @@ def resumeWith (budget : Budget) (initial : State) (packed : Bool := true) : Res
         checkPairs C context.variables context.order initial.basis initial.certificate.pairs) = true then
       return .checked (.ofCertificate initial.context initial.generators initial.basis
         initial.certificate (by
-          simp only [checkBasis, Setting.checkBasis, Context.setting, forward.2, backward.2]
+          simp only [checkBasis, Setting.checkBasis, Context.setting, Certificate.containment_eq,
+            forward.2, backward.2]
           exact h)) usage
     else return .rejected usage
 

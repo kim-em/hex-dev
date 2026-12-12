@@ -376,19 +376,19 @@ lean_lib HexGroebnerEliminationNative where
 lean_lib HexGroebnerCombinationNative where
   roots := #[`HexGroebnerCombinationNative]
   globs := #[.one `HexGroebnerCombinationNative, .one `HexGroebner.CertificateCombination,
-    .one `HexGroebner.Coefficients, .one `HexGroebner.Digits,
-    .one `HexGroebner.CertificateReplayNative]
+    .one `HexGroebner.Coefficients, .one `HexGroebner.Digits]
   precompileModules := true
-  moreLinkObjs := #[hexgroebnerCombinationO, hexgroebnerCombinationDigitsO, hexgroebnerDigitsO,
-    hexgroebnerReplayO]
+  moreLinkObjs := #[hexgroebnerCombinationO, hexgroebnerCombinationDigitsO, hexgroebnerDigitsO]
 
--- Digit-code replay of shared derivations; the C calls only the Lean runtime.
+-- Packed and digit-code replay of shared derivations; the C calls only the
+-- Lean runtime.
 lean_lib HexGroebnerContainmentNative where
   roots := #[`HexGroebnerContainmentNative]
   globs := #[.one `HexGroebnerContainmentNative, .one `HexGroebner.CertificateNode,
-    .one `HexGroebner.CertificateContainment, .one `HexGroebner.ContainmentDigits]
+    .one `HexGroebner.CertificateContainment, .one `HexGroebner.ContainmentDigits,
+    .one `HexGroebner.CertificateReplayNative]
   precompileModules := true
-  moreLinkObjs := #[hexgroebnerContainmentDigitsO]
+  moreLinkObjs := #[hexgroebnerContainmentDigitsO, hexgroebnerReplayO]
 
 -- Extension-field code arithmetic; the C calls back into the exported
 -- portable definitions outside its fast range.
