@@ -84,7 +84,7 @@ primes `2 < p < 2^31`.
 - `signature`: signature-based F4 that never hands over, for testing; other
   contexts reject it with `ComputeError.route`.
 - `auto`: signature-based F4 with the handover policy of
-  `Signature.F4.handover`, which restarts plain F4 from the input generators;
+  `Signature.F4.handover`, which restarts plain F4 from the indexed generators;
   other contexts run plain F4 at once. -/
 inductive Route where
   | f4 | signature | auto

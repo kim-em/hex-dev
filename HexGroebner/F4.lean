@@ -86,6 +86,13 @@ private def inputBasis (context : Context) (limits : Limits) (raw : Array RawPol
     Computation Checkpoint := do
   start context limits (← reduceInput context limits raw).2
 
+/-- Start plain F4 from an autoreduced basis that signature-based F4 hands
+over: the input in reduced row echelon form, so the input elimination is not
+repeated. -/
+def restart (context : Context) (limits : Limits) (basis : Array BasisElement) :
+    Computation Checkpoint :=
+  start context limits basis
+
 private structure Batch where
   pairs : Array CriticalPair
   queue : PairQueue
@@ -311,6 +318,15 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.r
         -- The labelled state is released once its basis has moved to plain F4.
         let signature := if checkpoint.phase == .input then signature else { phase := signature.phase }
         state := { state with workspace, signature, checkpoint }
+      | .error error => return fail { state with workspace } error
+      continue
+    if state.checkpoint.phase == .input && state.signature.phase == .handover &&
+        !state.signature.echelon.isEmpty then
+      -- Plain F4 starts from the reduced generators the handover supplies.
+      let (result, workspace) :=
+        (F4.restart state.context limits state.signature.echelon).run workspace
+      match result with
+      | .ok checkpoint => state := { state with workspace, checkpoint, signature := { phase := .handover } }
       | .error error => return fail { state with workspace } error
       continue
     let (result, workspace) := (F4.step state.context limits state.generators state.checkpoint).run workspace
