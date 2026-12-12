@@ -12,7 +12,8 @@ public meta import HexRealClosureTheory.SampleExport
 An actual nested exporter/checker fixture: `α = √2` over ℚ, `β = √α` over
 `ℚ(α)`, and an owner `ℚ(ε)` with one infinitesimal. Original owners make sign
 and selected-sign claims, the request is gathered over the infinitesimal base,
-and the final context checks its own claims about the carried `β`, `α` and `ε`.
+and the final context checks its own sign and selected-sign claims about the
+carried `β`, `α` and `ε`: `β` is the selected root of `z² - α` on `(0, 2)`, above `ε`.
 `Live.Collection.realizeClaims` then gives one ordinary reader for exactly the
 obligations this run reached.
 -/
@@ -67,12 +68,22 @@ def run : IO Unit := do
   let some carriedAlpha := alphaFrame.values[0]? | throw (IO.userError "missing carried alpha")
   let some epsilonFrame := collection.frames[4]? | throw (IO.userError "missing epsilon frame")
   let some carriedEpsilon := epsilonFrame.values[0]? | throw (IO.userError "missing epsilon")
+  let z : target.Poly := DensePoly.ofCoeffs #[0, 1]
+  let some final := SignDet.Descriptor.validate target.sign target.signature
+      { context := target.signature, head := z*z - DensePoly.C carriedAlpha,
+        lower := .finite 0, upper := .finite (1+1), indices := [], signs := [] }
+    | throw (IO.userError "final-context descriptor failed")
   let claims : List (Sample.Claim target) :=
-    [.sign (carried * carried - carriedAlpha) 0, .sign (carried - carriedEpsilon) 1]
+    [.sign (carried * carried - carriedAlpha) 0, .sign (carried - carriedEpsilon) 1,
+      .selected final [z - DensePoly.C carried, z - DensePoly.C carriedEpsilon] [0, 1]]
   let some reached := Sample.check? claims
     | throw (IO.userError "final-context claims rejected")
-  require (reached.guards.length == 2 && reached.replays.isEmpty)
+  require (reached.guards.length == 2 && reached.replays.length == 1)
     "final-context obligations do not match the checked claims"
+  require (Sample.check? [.selected final [z - DensePoly.C carried] [1]]).isNone
+    "final-context check accepted a false selected-sign claim"
+  require (Nested.exportReconciled? (.pack rational.infinitesimal) nested).isSome
+    "reconciled nested export rejected accepted claims"
   let refuted : Nested registry :=
     [⟨child, ({ values := [beta] }, [.sign (beta - 1) (-1)])⟩]
   require (Nested.export? (.pack rational) refuted).isNone
@@ -103,7 +114,7 @@ theorem export_holds {reg : BaseContext.Registry} {base : BaseContext.PackedCont
           read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
   obtain ⟨gathered, ownerChecked⟩ := Nested.export?_spec exported
   obtain ⟨read, -, -, -, -, -, -, -, -, -, final, owners⟩ :=
-    collection.realizeClaims following gathered (.none _) claims checked _ ownerChecked
+    collection.realizeClaims following gathered (.none _) claims checked _ (Nested.check?_eq ownerChecked)
   exact ⟨read, final, owners⟩
 
 end Hex.RealClosure.Tower.Live.SampleExportTests

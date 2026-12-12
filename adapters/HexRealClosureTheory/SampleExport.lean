@@ -5,19 +5,22 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRealClosureTheory.LiveReplay
+public import HexRealClosureTheory.ReconciledReplay
 
 /-!
 A nested sample exporter and checker. A run checks finitely many sign claims
 natively, in the final context and in the original live contexts, and returns
 the obligations it reached as data: every value whose native sign it consulted
 and every selected-sign replay it accepted. The exporter submits exactly those
-obligations to `Live.Collection.realizeReplay`, so the realized family covers
-everything the run reached by construction, and every claim holds at one
-ordinary reader.
+obligations to `Live.Collection.realizeReplayWith`, so the realized family
+covers every check the run reached by construction, and every claim holds at
+one ordinary reader. Coverage is of the submitted checks: the arithmetic that
+produced the checked values is not recorded.
 -/
 
 public section
+
+open scoped Hex.OrderedFn.Infinitesimal
 
 namespace Hex.RealClosure.Tower
 open Hex.SignDet
@@ -145,6 +148,7 @@ end Sample
 namespace Live
 
 variable {base : BaseContext.PackedContext registry}
+variable {K : Type} [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]
 
 /-- A nested sample input: each original live context with its requested
 operands and the sign claims made in it. -/
@@ -166,33 +170,53 @@ abbrev Request.Claims (request : Request registry) : Type :=
   | entry :: _, ⟨0, _⟩ => entry.2.2
   | _ :: rest, ⟨n + 1, valid⟩ => Nested.claims rest ⟨n, Nat.lt_of_succ_lt_succ valid⟩
 
-/-- Check every owner's claims natively. -/
-@[expose] def Request.Claims.check? {request : Request registry} (claims : request.Claims) :
-    Option request.Obligations :=
-  if accepted : ∀ index, (Sample.check? (claims index)).isSome then
-    some fun index => (Sample.check? (claims index)).get (accepted index)
-  else none
+/-- Check every owner's claims natively in one pass over the nested input,
+keeping the obligations each owner's check reached at its request position. -/
+@[expose] def Nested.check? : (nested : Nested registry) → Option nested.request.Obligations
+  | [] => some fun index => nomatch index
+  | entry :: rest =>
+    match Sample.check? entry.2.2, Nested.check? rest with
+    | some first, some later => some fun
+      | ⟨0, _⟩ => first
+      | ⟨n + 1, valid⟩ => later ⟨n, Nat.lt_of_succ_lt_succ valid⟩
+    | _, _ => none
 
-theorem Request.Claims.check?_eq {request : Request registry} {claims : request.Claims}
-    {obligations : request.Obligations} (accepted : claims.check? = some obligations)
-    (index : Fin request.length) : Sample.check? (claims index) = some (obligations index) := by
-  unfold Request.Claims.check? at accepted
-  split at accepted
-  · next checked =>
-    cases accepted
-    exact (Option.some_get (checked index)).symm
-  · cases accepted
+theorem Nested.check?_eq : ∀ {nested : Nested registry} {owned : nested.request.Obligations},
+    nested.check? = some owned →
+      ∀ index, Sample.check? (Nested.claims nested index) = some (owned index)
+  | [], _, _, index => nomatch index
+  | entry :: rest, owned, accepted, index => by
+    unfold Nested.check? at accepted
+    split at accepted
+    · next first later head tail =>
+      cases accepted
+      match index with
+      | ⟨0, _⟩ => exact head
+      | ⟨n + 1, valid⟩ => exact Nested.check?_eq tail ⟨n, Nat.lt_of_succ_lt_succ valid⟩
+    · cases accepted
 
 /-- The nested exporter: check every owner's claims natively, then gather the
-owners into one shared context. Final-context claims are checked there with
-`Sample.check?`. -/
+owners into one shared context with the ordered gather. Final-context claims
+are checked there with `Sample.check?`. -/
 @[expose] def Nested.export? (base : BaseContext.PackedContext registry)
     (nested : Nested registry) :
     Option (Collection base nested.request × nested.request.Obligations) :=
-  match (Nested.claims nested).check? with
+  match nested.check? with
   | none => none
   | some owners =>
     match nested.request.gather? base with
+    | none => none
+    | some collection => some (collection, owners)
+
+/-- `Nested.export?` with the reconciled gather, which also accepts owners
+requiring provider-key permutations. -/
+@[expose] def Nested.exportReconciled? (base : BaseContext.PackedContext registry)
+    (nested : Nested registry) :
+    Option (Collection base nested.request × nested.request.Obligations) :=
+  match nested.check? with
+  | none => none
+  | some owners =>
+    match nested.request.gatherReconciled? base with
     | none => none
     | some collection => some (collection, owners)
 
@@ -200,7 +224,7 @@ owners into one shared context. Final-context claims are checked there with
 theorem Nested.export?_spec {base : BaseContext.PackedContext registry} {nested : Nested registry}
     {collection : Collection base nested.request} {owned : nested.request.Obligations}
     (exported : Nested.export? base nested = some (collection, owned)) :
-    nested.request.gather? base = some collection ∧ (Nested.claims nested).check? = some owned := by
+    nested.request.gather? base = some collection ∧ nested.check? = some owned := by
   unfold Nested.export? at exported
   split at exported
   · cases exported
@@ -211,21 +235,69 @@ theorem Nested.export?_spec {base : BaseContext.PackedContext registry} {nested 
       cases exported
       exact ⟨gathered, checked⟩
 
-/-- Completeness of the nested exporter. For an actual gathered collection,
-final-context claims and owner claims that the native checker accepts, one
-ordinary reader satisfies every law of `Collection.realizeReplay` for exactly
-the obligations the checker reached, and every claim holds: final-context
-claims at the reader, and each owner's claims at the reader pulled back through
-that owner's retained inclusion. -/
-theorem Collection.realizeClaims {request : Request registry}
-    (collection : Collection base request) (following : base.Realization)
-    (produced : request.gather? base = some collection)
+/-- A successful reconciled export is an actual reconciled gather with natively
+accepted owner claims. -/
+theorem Nested.exportReconciled?_spec {base : BaseContext.PackedContext registry}
+    {nested : Nested registry}
+    {collection : Collection base nested.request} {owned : nested.request.Obligations}
+    (exported : Nested.exportReconciled? base nested = some (collection, owned)) :
+    nested.request.gatherReconciled? base = some collection ∧ nested.check? = some owned := by
+  unfold Nested.exportReconciled? at exported
+  split at exported
+  · cases exported
+  · next owners checked =>
+    split at exported
+    · cases exported
+    · next result gathered =>
+      cases exported
+      exact ⟨gathered, checked⟩
+
+/-- Owner claims hold at a reader realizing each owner's obligations through
+its inclusion. -/
+theorem Collection.ownerHolds {request : Request registry} (collection : Collection base request)
+    (ownerClaims : request.Claims) {owned : request.Obligations}
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index))
+    {read : collection.shared.input.context.Value → ℝ}
+    {domain : collection.shared.input.context.Value → Prop}
+    (owners : collection.OwnerRealized owned read domain) :
+    ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
+      claim.Holds fun a =>
+        read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) :=
+  fun index => Sample.holds (ownerClaims index) (ownerChecked index) (owners index)
+
+/-- Reached final-context obligations are satisfied by a reader agreeing on
+their guards and realizing their replays, as every exporter entry point gives. -/
+theorem Sample.Obligations.satisfied_of {parent : Context registry}
+    {reached : Sample.Obligations parent} {read : parent.Value → ℝ} {domain : parent.Value → Prop}
+    (guards : Transport.Inventory.Agreement read domain parent.sign
+      (fun x : ℝ => (SignType.sign x : Int)) reached.guards)
+    (replays : ∀ replay ∈ reached.replays, Transport.Inventory.Agreement read domain parent.sign
+      (fun x : ℝ => (SignType.sign x : Int)) replay.inventory ∧ replay.Realized read) :
+    reached.Satisfied read domain := by
+  refine ⟨fun a inside => ?_, fun replay member => (replays replay member).2⟩
+  rcases List.mem_append.mp inside with guard | reachedReplay
+  · exact guards a guard
+  · obtain ⟨replay, member, found⟩ := List.mem_flatMap.mp reachedReplay
+    exact (replays replay member).1 a found
+
+/-- Completeness of the nested exporter at any lawful canonical model of an
+actual gather, ordered or reconciled. For final-context claims and owner claims
+that the native checker accepts, one ordinary reader satisfies every law of
+`Collection.realizeReplayWith` for exactly the obligations the checker reached,
+and every claim holds: final-context claims at the reader, and each owner's
+claims at the reader pulled back through that owner's retained inclusion. -/
+theorem Collection.realizeClaimsWith {request : Request registry}
+    (collection : Collection base request)
+    {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
+    {reader : OwnerReader registry K}
+    (model : Shared.Model (reader := reader) collection.shared following reference)
+    (lawful : model.Lawful request.inventory)
     (packings : collection.shared.input.context.origin.Packings)
     (claims : List (Sample.Claim collection.shared.input.context))
     {reached : Sample.Obligations collection.shared.input.context}
     (checked : Sample.check? claims = some reached)
     (ownerClaims : request.Claims) {owned : request.Obligations}
-    (ownerChecked : ownerClaims.check? = some owned) :
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
     ∃ read : collection.shared.input.context.Value → ℝ,
       ∃ domain : collection.shared.input.context.Value → Prop,
       let target := collection.shared.input.context
@@ -242,16 +314,140 @@ theorem Collection.realizeClaims {request : Request registry}
           read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
   obtain ⟨read, domain, realized, parameters, levels, packed, exported, selected, owners,
       replays⟩ :=
-    collection.realizeReplay following produced packings reached.replays owned reached.guards
-  have satisfied : reached.Satisfied read domain := by
-    refine ⟨fun a inside => ?_, fun replay member => (replays replay member).2⟩
-    rcases List.mem_append.mp inside with guard | reachedReplay
-    · exact realized.additional a (List.mem_append_left _ guard)
-    · obtain ⟨replay, member, found⟩ := List.mem_flatMap.mp reachedReplay
-      exact (replays replay member).1 a found
-  refine ⟨read, domain, realized, parameters, levels, packed, exported, selected, owners,
-    satisfied, Sample.holds claims checked satisfied, fun index claim member => ?_⟩
-  exact Sample.holds (ownerClaims index) (Request.Claims.check?_eq ownerChecked index) (owners index) claim member
+    collection.realizeReplayWith model lawful packings reached.replays owned reached.guards
+  have satisfied : reached.Satisfied read domain :=
+    Sample.Obligations.satisfied_of
+      (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
+  exact ⟨read, domain, realized, parameters, levels, packed, exported, selected, owners,
+    satisfied, Sample.holds claims checked satisfied,
+    collection.ownerHolds ownerClaims ownerChecked owners⟩
+
+/-- `Collection.realizeClaimsWith` for an actual ordered gather. -/
+theorem Collection.realizeClaims {request : Request registry}
+    (collection : Collection base request) (following : base.Realization)
+    (produced : request.gather? base = some collection)
+    (packings : collection.shared.input.context.origin.Packings)
+    (claims : List (Sample.Claim collection.shared.input.context))
+    {reached : Sample.Obligations collection.shared.input.context}
+    (checked : Sample.check? claims = some reached)
+    (ownerClaims : request.Claims) {owned : request.Obligations}
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    ∃ read : collection.shared.input.context.Value → ℝ,
+      ∃ domain : collection.shared.input.context.Value → Prop,
+      let target := collection.shared.input.context
+      collection.shared.Realized following request.inventory
+        (reached.guards ++ (collection.carried ++ collection.owned owned)) read domain ∧
+      (∀ a, target.origin.Parameter (collection.shared.base_eq.symm ▸ following) a →
+        domain a ∧ 0 < read a) ∧
+      target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
+      collection.Exported read domain ∧ collection.Selected read ∧
+      collection.OwnerRealized owned read domain ∧ reached.Satisfied read domain ∧
+      (∀ claim ∈ claims, claim.Holds read) ∧
+      ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
+        claim.Holds fun a =>
+          read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
+  classical
+  let model := collection.model following following.reference.model produced
+  exact collection.realizeClaimsWith model (model.lawful request.inventory) packings claims
+    checked ownerClaims ownerChecked
+
+/-- `Collection.realizeClaimsWith` for an actual reconciled gather. -/
+theorem Collection.realizeReconciledClaims {request : Request registry}
+    (collection : Collection base request) (following : base.Realization)
+    (produced : request.gatherReconciled? base = some collection)
+    (packings : collection.shared.input.context.origin.Packings)
+    (claims : List (Sample.Claim collection.shared.input.context))
+    {reached : Sample.Obligations collection.shared.input.context}
+    (checked : Sample.check? claims = some reached)
+    (ownerClaims : request.Claims) {owned : request.Obligations}
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    ∃ read : collection.shared.input.context.Value → ℝ,
+      ∃ domain : collection.shared.input.context.Value → Prop,
+      let target := collection.shared.input.context
+      collection.shared.Realized following request.inventory
+        (reached.guards ++ (collection.carried ++ collection.owned owned)) read domain ∧
+      (∀ a, target.origin.Parameter (collection.shared.base_eq.symm ▸ following) a →
+        domain a ∧ 0 < read a) ∧
+      target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
+      collection.Exported read domain ∧ collection.Selected read ∧
+      collection.OwnerRealized owned read domain ∧ reached.Satisfied read domain ∧
+      (∀ claim ∈ claims, claim.Holds read) ∧
+      ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
+        claim.Holds fun a =>
+          read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
+  classical
+  let model := collection.reconciledModel following following.reference.model produced
+  exact collection.realizeClaimsWith model (model.lawfulReconciled request.inventory) packings
+    claims checked ownerClaims ownerChecked
+
+/-- Completeness after an enlargement of an ordered gather, from any canonical
+predecessor model: claims checked in the enlarged target and owner claims hold
+at the one reader of `Enlargement.realizeReplay_model`, which also satisfies
+every law of `Enlargement.ModelRealized`. -/
+theorem Enlargement.realizeClaims_model {request : Request registry}
+    {original : Collection base request}
+    {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
+    (result : Enlargement original) (old : Shared.Model original.shared following reference)
+    (produced : original.enlarge? = some result)
+    (packings : result.collection.shared.input.context.origin.Packings)
+    (values : List original.shared.input.context.Value)
+    (claims : List (Sample.Claim result.collection.shared.input.context))
+    {reached : Sample.Obligations result.collection.shared.input.context}
+    (checked : Sample.check? claims = some reached)
+    (ownerClaims : request.Claims) {owned : request.Obligations}
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    ∃ read : result.collection.shared.input.context.Value → ℝ,
+      ∃ domain : result.collection.shared.input.context.Value → Prop,
+      result.ModelRealized old values
+        (reached.guards ++ (result.collection.carried ++ result.collection.owned owned))
+        read domain ∧
+      result.collection.Exported read domain ∧ result.collection.Selected read ∧
+      reached.Satisfied read domain ∧ (∀ claim ∈ claims, claim.Holds read) ∧
+      ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
+        claim.Holds fun a =>
+          read ((result.collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
+  obtain ⟨read, domain, realized, -, -, -, exported, selected, owners, replays⟩ :=
+    result.realizeReplay_model old produced packings reached.replays owned values reached.guards
+  have satisfied : reached.Satisfied read domain :=
+    Sample.Obligations.satisfied_of
+      (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
+  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked satisfied,
+    result.collection.ownerHolds ownerClaims ownerChecked owners⟩
+
+/-- `Enlargement.realizeClaims_model` from a reconciled canonical predecessor
+model. -/
+theorem Enlargement.realizeReconciledClaims_model {request : Request registry}
+    {original : Collection base request}
+    {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
+    (result : Enlargement original)
+    (old : Shared.Model (reader := OwnerReader.reconciled following reference)
+      original.shared following reference)
+    (produced : original.enlarge? = some result)
+    (packings : result.collection.shared.input.context.origin.Packings)
+    (values : List original.shared.input.context.Value)
+    (claims : List (Sample.Claim result.collection.shared.input.context))
+    {reached : Sample.Obligations result.collection.shared.input.context}
+    (checked : Sample.check? claims = some reached)
+    (ownerClaims : request.Claims) {owned : request.Obligations}
+    (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index)) :
+    ∃ read : result.collection.shared.input.context.Value → ℝ,
+      ∃ domain : result.collection.shared.input.context.Value → Prop,
+      result.ModelRealized old values
+        (reached.guards ++ (result.collection.carried ++ result.collection.owned owned))
+        read domain ∧
+      result.collection.Exported read domain ∧ result.collection.Selected read ∧
+      reached.Satisfied read domain ∧ (∀ claim ∈ claims, claim.Holds read) ∧
+      ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
+        claim.Holds fun a =>
+          read ((result.collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
+  obtain ⟨read, domain, realized, -, -, -, exported, selected, owners, replays⟩ :=
+    result.realizeReconciledReplay_model old produced packings reached.replays owned values
+      reached.guards
+  have satisfied : reached.Satisfied read domain :=
+    Sample.Obligations.satisfied_of
+      (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
+  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked satisfied,
+    result.collection.ownerHolds ownerClaims ownerChecked owners⟩
 
 end Live
 end Hex.RealClosure.Tower
@@ -263,3 +459,15 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Live.Collection.realizeClaims' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Live.Collection.realizeClaims
+
+/-- info: 'Hex.RealClosure.Tower.Live.Collection.realizeReconciledClaims' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Live.Collection.realizeReconciledClaims
+
+/-- info: 'Hex.RealClosure.Tower.Live.Enlargement.realizeClaims_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Live.Enlargement.realizeClaims_model
+
+/-- info: 'Hex.RealClosure.Tower.Live.Enlargement.realizeReconciledClaims_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Live.Enlargement.realizeReconciledClaims_model

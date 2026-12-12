@@ -2422,8 +2422,10 @@ parameter laws of `Enlargement.Realized`. Reconciled gathers use
 (`adapters/HexRealClosureTheory/ReconciledReplay.lean`). The nested exporter/checker
 (`adapters/HexRealClosureTheory/SampleExport.lean`) records the obligations a
 run reached: `Sample.check?` checks sign and selected-sign claims natively.
-`Live.Collection.realizeClaims` submits exactly those obligations, so every
-accepted claim holds at one reader by construction. Run
+`Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
+accepted claim holds at one reader by construction; ordered, reconciled and
+enlargement entry points wrap it. Coverage is of the submitted checks only:
+the arithmetic producing the claimed values is not recorded. Run
 `lake build HexRealClosureTheory.SampleExportTests` for the nested `√2`, `√√2`
 and infinitesimal fixture. Packing records at the owners' own levels are not
 yet realized.

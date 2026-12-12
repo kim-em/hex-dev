@@ -925,17 +925,28 @@ sign of a value or the signs of further queries at a checked descriptor's
 selected root. `Sample.check?` checks claims natively. It returns the
 `Sample.Obligations` it reached: every value whose native sign it consulted,
 and the `Sample.Frozen` replay built by `Descriptor.buildSigns` for every
-selected claim. `Nested.export?` checks every owner's claims and gathers the
-owners. `Live.Collection.realizeClaims` submits exactly the reached
-obligations to the exporter, so coverage holds by construction: one reader
-satisfies every exporter law, every final-context claim, and every owner's
-claims pulled back through its inclusion. `Sample.holds` is the checker's
-soundness: a reader satisfying the reached obligations satisfies every
-accepted claim. `SampleExportTests` runs the checker on nested `√2`, `√√2`
-and infinitesimal owners, rejects false sign and selected-sign claims, and
-derives the joint conclusion from an accepted export. Still required: packing
-records at the owners' own levels, and export of a consumer's reached
-packings through the same record. These theorems specialize finite sign
+selected claim. `Nested.check?` checks every owner's claims in one pass;
+`Nested.export?` and `Nested.exportReconciled?` then gather the owners.
+`Live.Collection.realizeClaimsWith` submits exactly the reached obligations to
+the exporter at any lawful canonical model, so coverage of the submitted
+claims holds by construction: one reader satisfies every exporter law, every
+final-context claim, and every owner's claims pulled back through its
+inclusion. `Collection.realizeClaims`, `Collection.realizeReconciledClaims`,
+`Enlargement.realizeClaims_model` and
+`Enlargement.realizeReconciledClaims_model` are the ordered, reconciled and
+enlargement entry points. `Sample.holds` is the checker's soundness: a reader
+satisfying the reached obligations satisfies every accepted claim.
+`SampleExportTests` runs the checker on nested `√2`, `√√2` and infinitesimal
+owners with final-context sign and selected-sign claims, rejects false
+claims, and derives the joint conclusion from an accepted export.
+
+The coverage is of the sign and selected-sign checks submitted to
+`Sample.check?`. The checker receives values and descriptors already
+computed by the consumer and records no evidence for the arithmetic that
+produced them. Still required: consumer-level coverage, where the exporter
+collects obligations from the operations that produce the claims; packing
+records at the owners' own levels; and export of a consumer's reached packings
+through the same record. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

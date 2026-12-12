@@ -171,10 +171,12 @@ exporter/checker in
 [SampleExport](../adapters/HexRealClosureTheory/SampleExport.lean) supplies the
 record of reached obligations. `Sample.check?` checks sign and selected-sign
 claims natively and returns the guards and replays it reached.
-`Live.Collection.realizeClaims` submits exactly those obligations, so every
-accepted final-context and owner claim holds at one reader by construction.
-Still open: packing records at the owners' own levels, and a consumer's reached
-packing records through the same record.
+`Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
+accepted final-context and owner claim holds at one reader by construction,
+for ordered and reconciled gathers and their enlargements. Still open:
+consumer-level coverage (the checker records the submitted sign checks, not the
+arithmetic that produced the checked values), packing records at the owners'
+own levels, and a consumer's reached packing records through the same record.
 Delivered `Specialize.realizeReplay` and `Specialize.selected_near` are one-step
 ingredients with a supplied ordered real embedding of the predecessor; they are
 not the recursive theorem. Relative realization chooses a new ordinary reader
