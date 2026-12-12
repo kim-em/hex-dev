@@ -16,8 +16,11 @@ ROOT = Path(__file__).resolve().parents[2]
 def pinned() -> str:
     """The reviewed compiler revision, read from `hexgroebnerInitialize`."""
     lakefile = (ROOT / "lakefile.lean").read_text()
-    found = re.findall(r'Lean\.githash == "([0-9a-f]{40})"', lakefile)
-    assert len(found) == 1, "expected exactly one pinned revision in lakefile.lean"
+    target = re.search(r"^target hexgroebnerInitialize\b.*?(?=^\S)", lakefile, re.M | re.S)
+    found = re.findall(r'^\s*if\s+Lean\.githash\s*==\s*"([0-9a-f]{40})"',
+                       target.group(0) if target else "", re.M)
+    if len(found) != 1:
+        raise SystemExit("expected one pinned revision in lakefile.lean's hexgroebnerInitialize")
     return found[0]
 
 
@@ -45,7 +48,7 @@ def main() -> None:
     parser.add_argument(
         "--require-pinned",
         action="store_true",
-        help="fail unless the toolchain is the reviewed revision (CI)",
+        help="fail unless the reviewed revision's minimal initializer is linked (CI)",
     )
     args = parser.parse_args()
     reviewed = pinned()
@@ -54,10 +57,11 @@ def main() -> None:
     ).strip()
     # A toolchain bump otherwise silently selects ordinary initialization,
     # which links all of libLean into the drivers.
-    assert not args.require_pinned or revision == reviewed, (
-        f"compiler revision {revision} is not the reviewed {reviewed}: check the "
-        "initialize_minimal contract and move the pin in lakefile.lean"
-    )
+    if args.require_pinned and revision != reviewed:
+        raise SystemExit(
+            f"compiler revision {revision} is not the reviewed {reviewed}: check the "
+            "initialize_minimal contract and move the pin in lakefile.lean"
+        )
     prefix = Path(
         subprocess.check_output(
             ["lake", "env", "lean", "--print-prefix"], cwd=ROOT, text=True
@@ -65,6 +69,8 @@ def main() -> None:
     )
     archive = prefix / "lib/lean/libinitialize_minimal.a"
     minimal = revision == reviewed and archive.is_file()
+    if args.require_pinned and not minimal:
+        raise SystemExit(f"the reviewed SDK has no {archive.name}")
     marker = "initialize_Lean_Elab_Frontend"
     reference, default = symbols(args.reference), symbols(args.default)
     assert marker in reference, "full-init reference lost the frontend initializer"
