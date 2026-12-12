@@ -254,23 +254,45 @@ cap. Resuming completes with the reference basis, the same handover reason and
 the same handover round, and rejects the signature route. -/
 private def handoverResumes : Bool := Id.run do
   let context : Context := ⟨prime32003, 5, .grevlex⟩
+  -- The autoreduced input plain F4 starts from.
+  let .exhausted .rounds plain := computeWith context { rounds := 0 } (cyclic 5) | return false
+  if plain.checkpoint.phase != .pairs then return false
+  let raw := fun (state : ResumeState) (basis : Array BasisElement) =>
+    basis.map (Polynomial.toRaw context.field state.workspace.table ·.polynomial)
+  let echelon := raw plain plain.checkpoint.basis
   let mut before := false
   let mut after := false
+  let mut restarted := false
   for batchSize in [1024, 1] do
     let limits : Limits := { route := .auto, batchSize }
     let some (expected, total) := basis (computeWith context limits (cyclic 5)) | return false
-    for rounds in [:total.rounds + 1] do
-      match computeWith context { limits with rounds } (cyclic 5) with
+    let mut budgets := (List.range (total.rounds + 1)).map fun rounds => { limits with rounds }
+    -- The least pair budgets that stop plain F4 while it installs the
+    -- restart's pairs.
+    for pairs in [:if batchSize == 1024 then total.pairs + 1 else 0] do
+      let .exhausted _ state := computeWith context { limits with pairs } (cyclic 5) | break
+      if state.signature.phase == .handover then
+        if state.checkpoint.phase != .input then break
+        budgets := { limits with pairs } :: budgets
+    for budget in budgets do
+      match computeWith context budget (cyclic 5) with
       | .candidate actual _ => if actual.polynomials != expected then return false
       | .exhausted _ state =>
-        if state.signature.phase == .handover then after := true
+        if state.signature.phase == .handover then
+          after := true
+          -- Plain F4 restarts from the reduced input, which the handover
+          -- carries until plain F4 has started.
+          if (state.checkpoint.phase == .input) == state.signature.echelon.isEmpty then return false
+          if state.checkpoint.phase == .input then
+            restarted := true
+            if raw state state.signature.echelon != echelon then return false
         if state.signature.phase == .rounds then before := true
         let some (actual, statistics) := basis (resumeWith limits state) | return false
         if actual != expected || statistics.signature.handover != total.signature.handover ||
             statistics.signature.handoverRound != total.signature.handoverRound then return false
         let .invalid .route _ := resumeWith { limits with route := .signature } state | return false
       | _ => return false
-  return before && after
+  return before && after && restarted
 
 #guard handoverResumes
 

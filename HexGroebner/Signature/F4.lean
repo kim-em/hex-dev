@@ -13,7 +13,7 @@ public section
 /-! Deterministic signature-based F4 rounds (SPEC `## Signature-based F4`).
 `computeWith` dispatches here on `Limits.route = .signature`, which never hands
 over, and on `.auto`, which applies the handover policy `F4.handover` and then
-restarts plain F4 from the input generators. The labelled phase ends in plain F4's final
+restarts plain F4 from the indexed generators. The labelled phase ends in plain F4's final
 minimisation and interreduction (`F4.step` in phase `.interreduce`). The result
 is an unchecked candidate like plain F4's. No termination or completeness claim
 is made: certification establishes whether a completed candidate is the reduced
@@ -25,7 +25,7 @@ open Computation
 
 /-- Signature-route phases. `interreduce` hands the labelled basis to plain F4's
 final interreduction; `complete` carries the unit basis; `handover` abandons the
-labelled state for plain F4 from the input generators. -/
+labelled state for plain F4 from the indexed generators. -/
 inductive Phase where
   | input | rounds | interreduce | complete | handover
   deriving BEq, Inhabited
@@ -63,6 +63,10 @@ structure Checkpoint where
   gate : Gate := {}
   /-- Committed labelled rounds, which number a handover's round. -/
   ordinal : Nat := 0
+  /-- The reduced row echelon input generators, in elimination order: the
+  indexed generators before sorting, and the basis plain F4 starts from at a
+  handover. -/
+  echelon : Array BasisElement := #[]
   deriving Inhabited
 
 namespace F4
@@ -108,7 +112,7 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
   for i in [:m] do state ← state.push context limits generators[i]! i one leads[i]!
   for i in [:m] do state ← state.principal context limits i
   for i in [:m] do state ← state.install context limits i
-  return { phase := .rounds, state }
+  return { phase := .rounds, state, echelon }
 
 private def bump (f : SignatureStatistics → SignatureStatistics) : Computation Unit :=
   modify fun s => { s with statistics.signature := f s.statistics.signature }
@@ -226,11 +230,13 @@ private def close (gate : Gate) (size : Nat) : Option Handover × Gate :=
   (reason, { next with fresh := 0, zero := 0, divisible := 0, work := 0, gap := 0,
                        previous := if gate.work > 0 then gate.work else gate.previous })
 
+/-- Hand over to plain F4, which restarts from the reduced row echelon input
+generators, as msolve does. The labelled basis is discarded. -/
 private def handOver (checkpoint : Checkpoint) (reason : Handover) : Computation Checkpoint := do
   bump fun s => { s with handover := some reason }
   modify fun s => { s with statistics.signature.handoverRound := checkpoint.ordinal + 1 }
   return { phase := .handover, batchSize := checkpoint.batchSize, policy := checkpoint.policy,
-           ordinal := checkpoint.ordinal + 1 }
+           ordinal := checkpoint.ordinal + 1, echelon := checkpoint.echelon }
 
 /-- msolve's least stopped round, `SG_WORK_MIN = 2^27` multiply-adds, in Hex
 elimination work units: `2^30`. Elimination work charges several units per
