@@ -31,7 +31,7 @@ lies below the limits and covers validation, the workspace, `rowWork C` work,
 ordering. The proof is a potential argument: the counters plus the charges
 still owed stay below `T` at every loop point (`Outer`, `ScanInv`,
 `GatherInv`). Scan blocks cover disjoint column intervals, every pivot row has
-at most one entry per column and its last column in the map (`Fine`), and the
+at most `C` entries and its last stored column below `C` (`PivotBounds`), and the
 gathered row keeps at most one entry per visited column. -/
 
 noncomputable section
@@ -39,8 +39,9 @@ noncomputable section
 namespace HexGroebnerTheory.Refines.Thresholds.Scalar
 open Hex.Groebner Rows Std.Do
 
-/-- A pivot row with at most one entry per column whose last column lies in the map. -/
-def Fine (C : Nat) (r : SparseRow) : Prop :=
+/-- Size bounds of a pivot row: at most `C` entries, and its last stored column
+index at most `C - 1`. -/
+def PivotBounds (C : Nat) (r : SparseRow) : Prop :=
   r.size ≤ C ∧ (Packed.read .u32 r.columns (r.size - 1)).toNat ≤ C - 1
 
 theorem read_size_zero {w : Width} {d : ByteArray} (h : d.size = 0) (i : Nat) :
@@ -50,8 +51,8 @@ theorem read_size_zero {w : Width} {d : ByteArray} (h : d.size = 0) (i : Nat) :
   have := MatrixErrors.read_lt hne
   omega
 
-theorem fine_get {C : Nat} {P : Array Pivot} (h : ∀ q ∈ P, Fine C q.row) (i : Nat) :
-    Fine C (P[i]!).row := by
+theorem bounds_get {C : Nat} {P : Array Pivot} (h : ∀ q ∈ P, PivotBounds C q.row) (i : Nat) :
+    PivotBounds C (P[i]!).row := by
   by_cases hi : i < P.size
   · rw [getElem!_pos P i hi]; exact h _ (Array.getElem_mem hi)
   · rw [getElem!_neg P i hi]
@@ -59,15 +60,15 @@ theorem fine_get {C : Nat} {P : Array Pivot} (h : ∀ q ∈ P, Fine C q.row) (i 
     refine ⟨by simp [SparseRow.size, h0], ?_⟩
     rw [read_size_zero h0]; simp
 
-theorem fine_push {C : Nat} {P : Array Pivot} (h : ∀ q ∈ P, Fine C q.row) {p : Pivot}
-    (hp : Fine C p.row) : ∀ q ∈ P.push p, Fine C q.row := by
+theorem bounds_push {C : Nat} {P : Array Pivot} (h : ∀ q ∈ P, PivotBounds C q.row) {p : Pivot}
+    (hp : PivotBounds C p.row) : ∀ q ∈ P.push p, PivotBounds C q.row := by
   intro q hq
   rcases Array.mem_push.mp hq with hq | hq
   · exact h q hq
   · exact hq ▸ hp
 
 theorem fine_valid {field : PrimeField} {C : Nat} {r : SparseRow} (hv : RowValid field C r)
-    (hr : r.size ≠ 0) : Fine C r := by
+    (hr : r.size ≠ 0) : PivotBounds C r := by
   have := hv.column_lt (r.size - 1) (by omega)
   simp only [column] at this
   exact ⟨MatrixErrors.size_le hv, by omega⟩
@@ -122,7 +123,7 @@ theorem scale_columns (field : PrimeField) (limits : MatrixLimits) (row : Sparse
   · (fun _ _ => ⌜True⌝, fun _ _ => ⌜True⌝, PUnit.unit)
 
 open Lean Elab Tactic Meta in
-/-- Adds `fine_get` for every pivot lookup and `preparePivot_bound` for every
+/-- Adds `bounds_get` for every pivot lookup and `preparePivot_bound` for every
 dense preparation occurring in the goal or a hypothesis. -/
 elab "lookup_facts" C:term : tactic => withMainContext do
   let mut terms : Array Expr := #[]
@@ -165,7 +166,7 @@ elab "lookup_facts" C:term : tactic => withMainContext do
   for (xs, i) in ← gets.get do
     let xsS ← Term.exprToSyntax xs
     let iS ← Term.exprToSyntax i
-    evalTactic (← `(tactic| try have := fine_get (P := $xsS) ‹_› $iS))
+    evalTactic (← `(tactic| try have := bounds_get (P := $xsS) ‹_› $iS))
   for (x, y) in ← muls.get do
     let xS ← Term.exprToSyntax x
     let yS ← Term.exprToSyntax y
@@ -183,16 +184,16 @@ elab "lookup_facts" C:term : tactic => withMainContext do
 macro "budget" C:term : tactic => `(tactic| (
   (try cases_type* And)
   (try lookup_facts $C)
-  (try simp only [Fine] at *)
+  (try simp only [PivotBounds] at *)
   (try cases_type* And)
   and_intros <;> first | omega | assumption | trivial |
-    (apply fine_push ‹_›; simp only [Fine, SparseRow.size] at *; omega)))
+    (apply bounds_push ‹_›; simp only [PivotBounds, SparseRow.size] at *; omega)))
 
 /-- Counters after the previous rows, with `m` rows left. -/
 def Outer (T : MatrixLimits) (C w m : Nat) (P : Array Pivot) (st : MatrixStats) : Prop :=
   st.work + m * rowWork C + C ≤ T.work ∧ st.inputEntries ≤ T.inputEntries ∧
     st.outputEntries + m * C ≤ T.outputEntries ∧ st.packedBytes + m * rowBytes C w ≤ T.packedBytes ∧
-    ∀ q ∈ P, Fine C q.row
+    ∀ q ∈ P, PivotBounds C q.row
 
 /-- Counters during the scan of a row with `r` rows after it and `m` columns left. -/
 def ScanInv (T : MatrixLimits) (C w r m : Nat) (P : Array Pivot) (sc : Scan) (st : MatrixStats) :
@@ -200,7 +201,7 @@ def ScanInv (T : MatrixLimits) (C w r m : Nat) (P : Array Pivot) (sc : Scan) (st
   sc.last < C ∧ sc.chargedUntil ≤ C ∧
     st.work + (C - sc.chargedUntil) + m * C + (53312 + 2 * C) + r * rowWork C + C ≤ T.work ∧
     st.inputEntries ≤ T.inputEntries ∧ st.outputEntries + C + r * C ≤ T.outputEntries ∧
-    st.packedBytes + rowBytes C w + r * rowBytes C w ≤ T.packedBytes ∧ ∀ q ∈ P, Fine C q.row
+    st.packedBytes + rowBytes C w + r * rowBytes C w ≤ T.packedBytes ∧ ∀ q ∈ P, PivotBounds C q.row
 
 /-- Counters during the gather of a row with `m` columns left and `r` rows after it. -/
 def GatherInv (T : MatrixLimits) (C w r m : Nat) (P : Array Pivot) (out : SparseRow)
@@ -210,7 +211,7 @@ def GatherInv (T : MatrixLimits) (C w r m : Nat) (P : Array Pivot) (out : Sparse
     (Packed.read .u32 out.columns (out.columns.size / 4 - 1)).toNat ≤ C - 1 ∧
     st.work + m + 53250 + r * rowWork C + C ≤ T.work ∧ st.inputEntries ≤ T.inputEntries ∧
     st.outputEntries + m + r * C ≤ T.outputEntries ∧
-    st.packedBytes + m * (4 + w) + 32768 + r * rowBytes C w ≤ T.packedBytes ∧ ∀ q ∈ P, Fine C q.row
+    st.packedBytes + m * (4 + w) + 32768 + r * rowBytes C w ≤ T.packedBytes ∧ ∀ q ∈ P, PivotBounds C q.row
 
 set_option linter.deprecated.syntax false in
 set_option maxHeartbeats 20000000 in
@@ -242,7 +243,7 @@ theorem loop_triple (field : PrimeField) (limits T : MatrixLimits) (columns : Na
         (if cur ≥ reducers.size then targets[cur - reducers.size]! else reducers[cur]!).coefficients.size ≤
         columns * (4 + field.width.bytes) ∧
       ((if cur ≥ reducers.size then targets[cur - reducers.size]! else reducers[cur]!).size = 0 ∨
-        (Fine columns (if cur ≥ reducers.size then targets[cur - reducers.size]! else reducers[cur]!) ∧
+        (PivotBounds columns (if cur ≥ reducers.size then targets[cur - reducers.size]! else reducers[cur]!) ∧
         (Packed.read .u32 (if cur ≥ reducers.size then targets[cur - reducers.size]!
           else reducers[cur]!).columns 0).toNat < columns)) := by
     intro pref suff cur hcur

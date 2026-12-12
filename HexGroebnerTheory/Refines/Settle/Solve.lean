@@ -72,9 +72,11 @@ open Solve in
 /-- The rest of a solve after its kernel call is stable: back-substitution,
 when it runs, is applied to valid monic pivots, and decoding only charges. -/
 theorem finish_stable (context : Context) (f : Flags) (M : SymbolicMatrix) (monic independent : Bool)
-    {reducers targets : Array SparseRow} (rows : Array (SparseRow × UInt64 × Nat))
+    (rows : Array (SparseRow × UInt64 × Nat))
     (hback : (independent || !monic) = false →
-      Pivots context.field M.columns.size reducers targets rows ∧
+      (∀ x ∈ rows, Rows.RowValid context.field M.columns.size x.1) ∧
+      (∀ x ∈ rows, Rows.Monic context.field x.1) ∧
+      rows.toList.Pairwise (fun a b => Rows.lead a.1 < Rows.lead b.1) ∧
       KernelOk context.field M.columns.size #[] (rows.reverse.map (·.1)) (rows.reverse.map (·.2.2)))
     {P : Workspace → Prop}
     (hP : ∀ s s', s'.table = s.table → s'.support = s.support → P s → P s') :
@@ -93,10 +95,10 @@ theorem finish_stable (context : Context) (f : Flags) (M : SymbolicMatrix) (moni
       fun rows' => decodeRows_stable context f M.columns rows' monic hP
   · have hb : (independent || !monic) = false := by
       revert hk; cases independent <;> cases monic <;> simp
-    obtain ⟨hp, hok⟩ := hback hb
+    obtain ⟨hv, hm, hs, hok⟩ := hback hb
     simp only [Bool.not_eq_true] at hk
     simp only [hk, Bool.false_eq_true, ite_false]
-    exact Stable.bind (interreduce_stable context f M.columns.size rows hp hok hP)
+    exact Stable.bind (interreduce_stable context f M.columns.size rows hv hm hs hok hP)
       fun rows' => (decodeRows_stable context f M.columns rows' monic hP).weaken
         (fun s hs => hs.1) (fun _ _ h => h)
 
@@ -124,7 +126,8 @@ theorem eliminate_frame_of (context : Context) (f : Flags) (M : SymbolicMatrix) 
   have hp : Pivots context.field M.columns.size inp.reducers inp.targets rows :=
     hrows ▸ pivots_of_spec hE'
   exact finish_stable context f M monic false rows
-    (fun _ => ⟨hp, hok _ _ _ _ (back_admissible hadm.column_bound hadm.workspace hp)⟩) hP'
+    (fun _ => ⟨hp.valid, hp.monic, hp.sorted,
+      hok _ _ _ _ (back_admissible hadm.column_bound hadm.workspace hp.valid hp.monic hp.sorted)⟩) hP'
 
 open Solve Elimination in
 theorem eliminate_stable_of (context : Context) (f : Flags) (M : SymbolicMatrix)
@@ -167,7 +170,7 @@ theorem reduce_stable_of (context : Context) (f : Flags) (M : SymbolicMatrix)
     refine Stable.bind (remainders_stable context f _ inp (hok _ _ _ _ hadm) hE hB.ge hP')
       fun rows => ?_
     refine Stable.side fun _ => ?_
-    exact finish_stable (reducers := inp.reducers) (targets := inp.targets) context f M false true
+    exact finish_stable context f M false true
       rows (fun h => absurd h (by simp)) hP'
   refine (H.strengthen (Q' := fun out s' => Reduced context s'.table M out)
     fun s L a s' hs _ hr => ?_).weaken (fun s hs => hs) fun a s h => ⟨h.1.1, h.2⟩
@@ -211,7 +214,7 @@ public theorem reduce_stable (context : Context) (f : Flags) (M : SymbolicMatrix
 open Solve in
 /-- Joint elimination with either normalization is stable and keeps `P` and
 validity. -/
-public theorem eliminate_stable_monic (context : Context) (f : Flags) (M : SymbolicMatrix)
+public theorem eliminate_stable_frame (context : Context) (f : Flags) (M : SymbolicMatrix)
     (monic : Bool) {P : Workspace → Prop}
     (hP : ∀ s s', s'.table = s.table → s'.support = s.support → P s → P s') :
     Stable f (fun s => P s ∧ Valid context s.table M)
@@ -232,9 +235,9 @@ info: 'HexGroebnerTheory.Refines.Settle.reduce_stable' depends on axioms: [prope
 #print axioms reduce_stable
 
 /--
-info: 'HexGroebnerTheory.Refines.Settle.eliminate_stable_monic' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'HexGroebnerTheory.Refines.Settle.eliminate_stable_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms eliminate_stable_monic
+#print axioms eliminate_stable_frame
 
 end HexGroebnerTheory.Refines.Settle

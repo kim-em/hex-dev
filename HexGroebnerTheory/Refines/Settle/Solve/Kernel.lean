@@ -378,23 +378,24 @@ open Solve Elimination Independence Rows in
 stable: its rows are the back-substituted rows of an echelon form with one
 row per pivot, whatever the allowances above the requirement. -/
 theorem interreduce_stable (context : Context) (f : Flags) (C : Nat)
-    {reducers targets : Array SparseRow} (rows : Array (SparseRow × UInt64 × Nat))
-    (hp : Pivots context.field C reducers targets rows)
+    (rows : Array (SparseRow × UInt64 × Nat))
+    (hvalid : ∀ x ∈ rows, RowValid context.field C x.1) (hmonic : ∀ x ∈ rows, Monic context.field x.1)
+    (hsorted : rows.toList.Pairwise fun a b => lead a.1 < lead b.1)
     (hok : KernelOk context.field C #[] (rows.reverse.map (·.1)) (rows.reverse.map (·.2.2)))
     {P : Workspace → Prop}
     (hP : ∀ s s', s'.table = s.table → s'.support = s.support → P s → P s') :
     Stable f P (fun L => SymbolicMatrix.interreduce context L C rows)
       (fun out s' => P s' ∧ ∃ E, EchelonSpec context.field C #[] (rows.reverse.map (·.1)) E ∧
         E.rows.size = rows.size ∧ out = backRows rows E) := by
-  have hs := List.pairwise_iff_getElem.mp hp.sorted
+  have hs := List.pairwise_iff_getElem.mp hsorted
   set T := rows.reverse.map (·.1) with hT
   have hrev : ∀ x ∈ rows.reverse, RowValid context.field C x.1 :=
-    fun x hx => hp.valid x (Array.mem_reverse.mp hx)
+    fun x hx => hvalid x (Array.mem_reverse.mp hx)
   have htv : ∀ t ∈ T, RowValid context.field C t ∧ 0 < t.size := by
     intro t ht
     simp only [hT, Array.mem_map, Array.mem_reverse] at ht
     obtain ⟨x, hx, rfl⟩ := ht
-    exact ⟨hp.valid x hx, (hp.monic x hx).1⟩
+    exact ⟨hvalid x hx, (hmonic x hx).1⟩
   have hlead : ∀ i j (hi : i < T.size) (hj : j < T.size),
       lead T[i] = lead T[j] → i = j := by
     intro i j hi hj he
@@ -439,16 +440,17 @@ theorem interreduce_stable (context : Context) (f : Flags) (C : Nat)
 open Solve Rows in
 /-- The back-substitution input of valid monic pivots in increasing leading
 column is admissible. -/
-theorem back_admissible {field : PrimeField} {C : Nat} {reducers targets : Array SparseRow}
+theorem back_admissible {field : PrimeField} {C : Nat}
     {rows : Array (SparseRow × UInt64 × Nat)} (hcols : C ≤ 4294967295)
     (hspace : C * (field.width.bytes + 4) < USize.size)
-    (hp : Pivots field C reducers targets rows) :
+    (hvalid : ∀ x ∈ rows, RowValid field C x.1) (hmonic : ∀ x ∈ rows, Monic field x.1)
+    (hsorted : rows.toList.Pairwise fun a b => lead a.1 < lead b.1) :
     MatrixErrors.Admissible field C #[] (rows.reverse.map (·.1)) (rows.reverse.map (·.2.2)) := by
-  have hsz := SolveErrors.size_le_columns hp.valid hp.monic hp.sorted
+  have hsz := SolveErrors.size_le_columns hvalid hmonic hsorted
   exact ⟨hcols, by simp; omega, hspace, Or.inr (by simp), fun r hr => by simp at hr,
     fun t ht => by
       simp only [Array.mem_map, Array.mem_reverse] at ht
       obtain ⟨x, hx, rfl⟩ := ht
-      exact hp.valid x hx⟩
+      exact hvalid x hx⟩
 
 end HexGroebnerTheory.Refines.Settle
