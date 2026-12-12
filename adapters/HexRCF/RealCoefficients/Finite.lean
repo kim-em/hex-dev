@@ -323,6 +323,20 @@ private partial def needsRoot (statement witness : Expr) : MetaM Bool := do
   return !(← withNewMCtxDepth <| withTransparency .reducible <|
     isDefEq (arguments[1]!.instantiate1 witness) (arguments[2]!.instantiate1 witness))
 
+/-- Recognize a conjunct strict inequality whose sides are definitionally equal
+at the designated witness, such as `x ^ 2 < π ^ 2` at `x = π`. Bounds enclose
+the two sides independently and cannot see the tie; the witness is refuted. -/
+private partial def strictTie (statement witness : Expr) : MetaM Bool := do
+  let statement := statement.consumeMData
+  if statement.isAppOfArity ``And 2 then
+    return (← strictTie statement.getAppArgs[0]! witness) ||
+      (← strictTie statement.getAppArgs[1]! witness)
+  unless (statement.isAppOfArity ``LT.lt 4 || statement.isAppOfArity ``GT.gt 4) &&
+      statement.hasLooseBVars do return false
+  let arguments := statement.getAppArgs
+  withNewMCtxDepth <| withTransparency .reducible <|
+    isDefEq (arguments[2]!.instantiate1 witness) (arguments[3]!.instantiate1 witness)
+
 /-- Maximum degree of the selected coordinate over equation atoms. Negated
 equations are disequations after normalization and still name roots. -/
 private def equationDegree (i : Fin n) : Hex.RealFormula.QF n → Nat
@@ -440,12 +454,10 @@ private def buildPolynomial (prepared : Prepared)
     return ⟨prepared, proof⟩
   else throwError "rcf: prepared coefficient count differs from the source"
 
-/-- Three-valued truth of one atom from a fixed enclosure of its value.
-Equations and disequations the bounds do not decide count as true: whether they
-name a root is the syntactic `needsRoot` test's question, not this one's. -/
+/-- Three-valued truth of one atom from a fixed enclosure of its value. -/
 private def atomTruth (value : Bounds) : Hex.RealFormula.Cmp → Option Bool
-  | .eq => some (value.exactSign?.all (· == 0))
-  | .ne => some (value.exactSign?.all (· != 0))
+  | .eq => value.exactSign?.map (· == 0)
+  | .ne => value.exactSign?.map (· != 0)
   | .lt => if value.upper < 0 then some true else if 0 ≤ value.lower then some false else none
   | .le => if value.upper ≤ 0 then some true else if 0 < value.lower then some false else none
   | .gt => if 0 < value.lower then some true else if value.upper ≤ 0 then some false else none
@@ -484,14 +496,14 @@ private def witnessFails (prepared : Prepared)
   let n := prepared.source.coefficients.size
   let some bounds := coefficientBounds prepared | return false
   let some witness := prepared.witness | return false
+  let index := (List.finRange n).find? fun i =>
+    (prepared.coefficients[i.val]?.map (·.source)) == some witness.source
   let value := fun (atom : Hex.RealFormula.Poly (n + 1)) =>
-    match prepared.coefficients.findIdx? (· == witness) with
+    match index with
     | some i =>
-      if h : i < n then
-        let σ : Fin (n + 1) → Fin (n + 1) := fun j => if j = Fin.last n then ⟨i, by omega⟩ else j
-        PolynomialBounds.enclose bounds
-          ((PolynomialBuild.query (MvPoly.rename Hex.Mono.lex σ atom)).coeff 0)
-      else Bounds.singleton 0
+      let σ : Fin (n + 1) → Fin (n + 1) := fun j => if j = Fin.last n then i.castSucc else j
+      PolynomialBounds.enclose bounds
+        ((PolynomialBuild.query (MvPoly.rename Hex.Mono.lex σ atom)).coeff 0)
     | none =>
       (PolynomialBuild.query atom).coeffs.foldr
         (fun c acc => (PolynomialBounds.enclose bounds c).add (witness.bounds.mul acc))
@@ -511,16 +523,20 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     | some body, some witness => needsRoot body witness.source
     | some _, none => pure (!explicitWitness)
     | _, _ => pure false
+  let tie ← match statement, prepared.witness with
+    | some body, some witness => strictTie body witness.source
+    | _, _ => pure false
   -- Choose before either proof search starts. Retain quadratic default-witness
   -- bounds, including identities such as x² = c² at x = c.
   -- Only a nonlinear equation names a root the designated witness may miss;
   -- a linear equation beside a quadratic inequality keeps direct bounds.
   let equations := equationDegree (Fin.last prepared.source.coefficients.size) formula
   -- Inequalities do not name roots, but the designated witness must still
-  -- satisfy them: if the bounds refute the matrix there, use cells.
+  -- satisfy them: if the bounds or a strict tie refute the matrix there,
+  -- use cells.
   let cells := !explicitWitness && (2 < degree ||
     (quantifier == .existsReal && 1 < equations && rootEquation) ||
-    (quantifier == .existsReal && 1 < degree && witnessFails prepared formula))
+    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)))
   if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked

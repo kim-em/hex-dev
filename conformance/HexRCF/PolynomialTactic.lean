@@ -47,11 +47,14 @@ theorem interval : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by
 theorem implication : ∃ x : ℝ, True → x ^ 2 = Real.pi := by
   rcf
 
-theorem nonnegative : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
-
 -- The designated witness `π` fails this inequality, so cells choose a sample.
 theorem below : ∃ x : ℝ, x ^ 2 < Real.pi - 3 := by rcf
 theorem product : ∃ x : ℝ, x ^ 2 - Real.pi * x < 0 := by rcf
+
+-- `π ^ 2` is one coefficient; the strict tie at `x = π` is syntactic.
+theorem tie : ∃ x : ℝ, x ^ 2 < Real.pi ^ 2 := by rcf
+
+theorem nonnegative : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 
 /-- error: rcf: real-coefficient statement is false -/
 #guard_msgs in
@@ -73,4 +76,5 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms nonnegative
 #print axioms below
 #print axioms product
+#print axioms tie
 end Hex.RCF.PolynomialTactic

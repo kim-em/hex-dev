@@ -402,16 +402,17 @@ example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 
 These need raised `maxHeartbeats` and `maxRecDepth`
 (`conformance/HexRCF/PolynomialTactic.lean`). The method is chosen from the
-syntax and the registered bounds before any search: an explicit equality
-witness, or a quadratic existential whose equations hold definitionally at its
-designated registered witness and whose matrix the bounds do not refute there,
-keeps direct containment. Cells are used for a nontrivial nonlinear equation, an atom
-of degree above two, and a quadratic existential the bounds refute at the
-designated witness (`∃ x, x ^ 2 < π - 3`); a refuted witness cannot be proved
-directly, while an undecided one may be. A witness that is a source
-coefficient is substituted exactly, so `x - π` at `x = π` is zero. Neither
-method retries the other after a false verdict, replay failure or exhausted
-isolation depth.
+syntax and the registered bounds before any search. An explicit equality
+witness always keeps direct containment. Otherwise cells are used for an atom
+of degree above two, a quadratic existential with a nonlinear equation that
+does not hold definitionally at its designated registered witness, and a
+quadratic existential refuted at that witness, either by the bounds
+(`∃ x, x ^ 2 < π - 3`) or by a strict inequality whose sides agree
+definitionally there (`∃ x, x ^ 2 < π ^ 2`); every other goal keeps direct
+containment. A witness that is a source coefficient is substituted exactly, so
+`x - π` at `x = π` is zero. A witness the bounds leave undecided is not
+refuted, since direct bounds may still prove it. Neither method retries the
+other after a false verdict, replay failure or exhausted isolation depth.
 
 With finite enclosures the procedure is incomplete: it cannot decide a
 relation that needs an exact identity between constants. A complete mode would
