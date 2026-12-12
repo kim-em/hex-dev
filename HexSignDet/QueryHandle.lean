@@ -129,12 +129,13 @@ query list; this is domain reuse, not a cache of answers. -/
 def QueryHandle.buildSigns {sign : E → Int} {context : Ctx}
     {d : Descriptor E Ctx sign context} (h : QueryHandle d)
     (qs : List (DensePoly E)) : Except BuildError (SelectedSigns d qs) :=
-  d.buildSignsPrepared h.domain qs
+  d.buildSignsFrom h.domain h.prepared qs
 
 /-- Prepared and ordinary queries use exactly the same actual producer. -/
 theorem QueryHandle.buildSigns_eq {sign : E → Int} {context : Ctx}
     {d : Descriptor E Ctx sign context} (h : QueryHandle d) (qs : List (DensePoly E)) :
     h.buildSigns qs = d.buildSigns qs := by
+  rw [QueryHandle.buildSigns, d.buildSignsFrom_eq]
   exact (d.buildSigns_prepared h.domain h.prepared qs).symm
 
 /-- Replay remains bound to the handle's original descriptor. Supplied
