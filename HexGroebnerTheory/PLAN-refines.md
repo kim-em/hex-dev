@@ -88,7 +88,7 @@ the rewrite lands.
 | `Matrix` | `Elimination.reference` (`EliminationKernel`, `Matrix`, `MatrixValidation`, `MatrixState`) | `EliminationSpec`, see below | reference stable |
 | `Dispatch` | `Elimination.run`, `eliminateWith`, `reduceRowsWith` | equal to `reference`. `run_spec` and `finish_reference` cover only the untraced `native := true` path. The `nativeRows := false` scalar body needs its own agreement theorem. | moving (frames #11122, grouped and threaded) |
 | `Solve` | `SymbolicMatrix.translate`/`solve`/`decode`/`interreduce`/`eliminate`/`reduce`, `Polynomial.remainderWith` | lifts `EliminationSpec` to denotations (below) | moving |
-| `Round` | `F4.reduceInput`/`start`/`select`/`commit`/`round` | preserves the driver invariant | moving (handover touches `F4.lean`) |
+| `Round` | `F4.reduceInput`/`start`/`install`/`select`/`commit`/`round`, `F4.unit` | `input_spec`: input normalization establishes the driver invariant `Round.Inv` or the unit exit `Round.Unit`; `round_spec`: a round preserves `Inv`, or exits to `Round.Ready` (the hypotheses of final interreduction) on an empty heap, or to `Unit` | stable |
 | `Final` | `F4.interreduce`, `decodeBasis`, `decode` | from a Gröbner basis: minimal, fully tail-reduced, monic, sorted strictly decreasing | moving (small) |
 | `Driver` | `resumeWith`, `computeWith` | loop invariant gives `candidate_spec` | moving |
 | `Signature` | `Signature/*` | see §Signature route | moving, deferred |
