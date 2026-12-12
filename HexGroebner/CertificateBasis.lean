@@ -7,7 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.ContainmentDigits
-public import HexGroebner.CertificateReduction
+public import HexGroebner.CertificatePacked
 
 @[expose] public section
 
@@ -43,7 +43,8 @@ end Certificate
 
 /-- Independent complete basis replay. Both containment directions, all final
 S-pair degree bounds, canonical coefficients, reducedness and decreasing leading
-order are checked from literal data. This function does not rerun F4 and gives
+order are checked from literal data. The S-pair identities are decided on packed
+monomials (`Certificate.Packed.checkPairs`, equal to `Certificate.checkPairs`). This function does not rerun F4 and gives
 no special trust to the candidate producer or a native success flag. -/
 def Setting.checkBasis (s : Setting) (generators basis : Array Certificate.Polynomial)
     (certificate : Certificate.Basis) : Bool :=
@@ -52,7 +53,19 @@ def Setting.checkBasis (s : Setting) (generators basis : Array Certificate.Polyn
   Certificate.containment C n generators basis certificate.forward &&
     Certificate.containment C n basis generators certificate.backward &&
     Certificate.checkShape s.order basis &&
-    Certificate.checkPairs C n s.order basis certificate.pairs
+    Certificate.Packed.checkPairs C n s.order basis certificate.pairs
+
+/-- `Setting.checkBasis` from its four conditions, so the kernel can decide them,
+and the parts of the S-pair check (`Certificate.Packed.checkPairs_of_stages`), as
+separate declarations. -/
+theorem Setting.checkBasis_of_stages {s : Setting} {generators basis : Array Certificate.Polynomial}
+    {certificate : Certificate.Basis}
+    (hf : Certificate.containment s.coefficients s.variables generators basis certificate.forward = true)
+    (hb : Certificate.containment s.coefficients s.variables basis generators certificate.backward = true)
+    (hs : Certificate.checkShape s.order basis = true)
+    (hp : Certificate.Packed.checkPairs s.coefficients s.variables s.order basis certificate.pairs = true) :
+    s.checkBasis generators basis certificate = true := by
+  simp only [Setting.checkBasis, hf, hb, hs, hp, Bool.and_self]
 
 /-- Complete basis replay over the context's prime field. -/
 def checkBasis (context : Context) (generators basis : Array Certificate.Polynomial)
@@ -79,6 +92,7 @@ theorem checkBasis_eq_from {context : Context} {generators basis : Array Certifi
     checkBasis context generators basis certificate =
       checkBasisFrom context generators basis certificate forward backward := by
   simp only [checkBasis, Setting.checkBasis, Context.setting, checkBasisFrom, Certificate.containment_eq,
+    Certificate.Packed.checkPairs_eq,
     Certificate.checkContainment_eq_from hf,
     Certificate.checkContainment_eq_from hb]
 

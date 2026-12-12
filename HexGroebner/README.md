@@ -819,6 +819,24 @@ pure checker, from the same counters; `packed := false` selects it directly.
 The kernel specification `checkContainment` keeps replayed values newest first
 in a `List` (`replayList`), since every `Array.push` makes each later kernel
 lookup reduce through it again; `replayList_reverse` relates it to `replay`.
+Under kernel reduction `Setting.checkBasis` decides the S-pair identities by
+`Certificate.Packed.checkPairs`, which stores every exponent vector of the
+check as one natural number, its digits in base `2M + 1` for the largest
+exponent `M` of the basis and the quotients, so that the kernel compares and
+multiplies monomials by at most two `Nat.blt` and one `Nat.add`; `checkPairs_eq`
+proves it equal to `Certificate.checkPairs`. Its merges, insertions and
+comparisons are `List.rec` and `Nat.rec` folds branching by `Bool.rec` on
+`Nat.blt` and `Nat.beq`, which the kernel reduces about twice as fast as the
+structurally recursive forms; compiled code runs `Certificate.checkPairs` itself
+(`@[csimp] checkPairs_csimp`). The
+kernel keeps every term it reduces within one declaration in its caches, so
+one `decide +kernel` over a large certificate holds all of them at once.
+`Setting.checkBasis_of_stages`, `Certificate.Packed.checkPairs_of_stages` and
+`checkPairList_chain` instead assemble the result from separate declarations:
+each containment, the shape, the packing base, consecutive parts of the pair
+list with the justified-pair table between them as a literal, and the final
+coverage. `hexgroebner_certify --emit-parts K` writes a literal certificate in
+this form.
 `Certificate.sum` adds a quotient row's products in balanced pairwise rounds
 rather than a left fold, so each term is merged about `log₂` of the row length
 times.
