@@ -156,6 +156,15 @@ target hexgroebnerDigitsO pkg : FilePath := do
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
+target hexgroebnerExtensionEliminateO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "extension_eliminate.c")
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "extension_eliminate.o") source
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
 target hexgroebnerFieldCodesO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "field_codes.c")
@@ -391,6 +400,15 @@ lean_lib HexGroebnerContainmentNative where
     .one `HexGroebner.CertificateReplayNative]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerContainmentDigitsO, hexgroebnerReplayO]
+
+-- Macaulay-matrix elimination over extension-field codes; the C calls only
+-- the Lean runtime.
+lean_lib HexGroebnerExtensionNative where
+  roots := #[`HexGroebnerExtensionNative]
+  globs := #[.one `HexGroebnerExtensionNative, .one `HexGroebner.ExtensionMatrix,
+    .one `HexGroebner.FieldTable]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerExtensionEliminateO]
 
 -- Extension-field code arithmetic; the C calls back into the exported
 -- portable definitions outside its fast range.
