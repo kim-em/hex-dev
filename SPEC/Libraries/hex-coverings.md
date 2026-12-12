@@ -359,6 +359,18 @@ list):
 
 Of the four, only the shared power-of-two scale is faster in every case.
 
+Applied to the checker's root-count facts, with both bracket endpoints over
+one shared denominator `2 ^ K` read off the dyadic instead of through `Rat`,
+the end-to-end kernel time (`hexcoverings_replay_time`, data in
+`reports/data/hexcoverings-replay-time`, the `KernelRefutations` theorems and
+the succeeding `TacticTests` goals, twelve paired AB/BA trials on one pinned
+CPU) shows no consistent difference: the median per-trial total is 1.00
+times the current checker (0.83–1.26, six trials faster and six slower), 1.00
+on the refutations and 1.00 on the goals. The root-count facts of the
+`KernelRefutations` certificates already have both endpoints over the same
+`2 ^ 8`, so that subtotal does not exercise unequal denominators. The checker
+keeps its per-endpoint fractions.
+
 Measured on coverings projection replay (`hexcoverings_det_bench`, data in
 `reports/data/hexcoverings-det-bench`, paired
 AB/BA runs on one pinned CPU): the Laplace determinant against a

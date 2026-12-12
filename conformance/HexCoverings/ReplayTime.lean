@@ -13,7 +13,10 @@ the succeeding `nra` goals of `HexCoveringsTheory.TacticTests`.
 
 The goals are elaborated once (running `nra`), then every theorem each goal
 adds to the environment is type-checked again by the kernel under a fresh
-name and timed. One invocation measures one build of the checker; a driver
+name and timed; elaboration and its own kernel check are not timed. The 15
+goals are the distinct succeeding statements (`circle_bound` repeats an
+example), each closed by `nra` alone, so `gt-one` runs without the `intro`
+that `TacticTests` applies first. One invocation measures one build of the checker; a driver
 alternates two builds `AB`/`BA`.
 
 Usage: `hexcoverings_replay_time <trial> <order> <arm>`; prints
