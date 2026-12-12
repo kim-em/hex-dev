@@ -79,7 +79,7 @@ the rewrite lands.
 | `Compare` | `MonomialTable.compare`/`divides`/`exponentsAt`, `Pairs.coprime`, `Computation.sort`/`sortSupport` | packed comparison equals `order.cmp` and the transported Mathlib order; `divides ↔ ≤`; `coprime ↔` disjoint supports (product criterion hypothesis); stable sort is a decreasing permutation | stable |
 | `Queue` | `PairHeap`, `PairQueue.resolve`/`push`/`pop`/`chain`/`select`, `installBuchberger` | heap multiset semantics; `chain` soundness for resolved and proper-LCM chains; `select` partitions the popped pairs into selected, resolved-chain and proper-chain pairs; Buchberger installation resolves product pairs and queues the rest | stable |
 | `Index` | `ReducerIndex.build`/`find`/`divisors`, `Native.Trie` bodies, `Computation.minimal` | reducer lookup is sound and complete (a divisor exists exactly when `find` returns one); `divisors` is sound; `minimal` keeps one element per minimal leading monomial | stable |
-| `Install` | `Native.Install.planWith`/`plan`, Gebauer–Möller `PairQueue.install` | plan semantics (product, equal-LCM group, criterion M, retirement by B_k); each omitted pair cites a middle member under the coverage measure of `Coverage` | stable |
+| `Install` | `Native.Install.planWith`/`plan`, Gebauer–Möller `PairQueue.install` | plan semantics (product, equal-LCM group, criterion M, and retirement: UPDATE removes an old member from eligibility when the new leading monomial divides its leading monomial); each omitted pair cites a middle member under the coverage measure of `Coverage` | stable |
 | `Multiply` | `Polynomial.multiply`, `ReducerCache.multiply` | `⟦multiply p u⟧ = X^u · ⟦p⟧`, canonical; cache hits return the exact product | stable |
 | `Normalize` | `Polynomial.normalize` | canonical, and `⟦normalize r⟧ = denoteRaw r` for valid `r` (repeated monomials summed) | stable |
 | `Rows` | `PairRows.prepare` | every row is a monomial multiple of a basis member; one known reducer per LCM; each selected S-polynomial is a difference of two rows with the same LCM | stable |
@@ -146,7 +146,7 @@ for `denotePoly context T`. At a `.pairs` checkpoint the following hold.
    - It is resolved, as in item 3.
    - It cites a middle member `k`, whose leading monomial divides the pair LCM,
      with `μ(i,k) < μ(i,j)` and `μ(k,j) < μ(i,j)`. This covers proper-LCM
-     chains and Gebauer–Möller omissions (M, F, B_k retirement).
+     chains and Gebauer–Möller omissions (M, F and retirement). Pruning old pairs by B_k is the proper-LCM chain test at selection.
 5. **Gebauer–Möller frontier.** `Q.active` is ascending and below
    `Q.frontier`, and every index below the frontier has been installed. This
    is the eligibility metadata described in the `PairQueue.install` docstring.
