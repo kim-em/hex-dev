@@ -117,6 +117,7 @@ public import HexGroebnerTheory.Refines.Settle.Growth
 public import HexGroebnerTheory.Refines.Settle.Progress
 public import HexGroebnerTheory.Refines.Settle.Fuel
 public import HexGroebnerTheory.Refines.Settle.Stable
+public import HexGroebnerTheory.Refines.Settle.Assembly
 public import HexGroebnerTheory.Refines.MatrixErrors.Work
 public import HexGroebnerTheory.Refines.MatrixErrors.Scan
 public import HexGroebnerTheory.Refines.MatrixErrors.Gather
