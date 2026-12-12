@@ -159,3 +159,4 @@ public import HexGroebnerTheory.Refines.Settle.Close
 public import HexGroebnerTheory.Refines.Settle.Queue
 public import HexGroebnerTheory.Refines.Settle.Phase.Input
 public import HexGroebnerTheory.Refines.Settle.Phase.Round
+public import HexGroebnerTheory.Refines.Settle.Phase.Interreduce
