@@ -326,7 +326,7 @@
     {
       "label": "inputs",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
         "inspect-nested-tables"
       ],
       "state": "complete",
@@ -336,11 +336,11 @@
     {
       "label": "runProduce1",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.NestedTables.runProduce1",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runProduce1.json"
+        "~/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runProduce1.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -349,11 +349,11 @@
     {
       "label": "runTree1",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.NestedTables.runTree1",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runTree1.json"
+        "~/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runTree1.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -362,11 +362,11 @@
     {
       "label": "runProduce2",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.NestedTables.runProduce2",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runProduce2.json"
+        "~/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runProduce2.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -375,11 +375,11 @@
     {
       "label": "runTree2",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-nested-tables/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.NestedTables.runTree2",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runTree2.json"
+        "~/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun/runTree2.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -714,16 +714,16 @@
     "committed-source.patch": "91e1a27a232f9c3b48534d36d9e8914495151c654d741cb8d555e5cc85345947",
     "inputs.stdout": "4a53f6b9c4e45fe43e738eb8f64e233dcb08298683cc86eb2475990243139dd5",
     "inputs.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "runProduce1.stdout": "6e78b16855a78521c59cb10bd6907499f0ec9c60e6276233ecc5f0d4bc1476bd",
+    "runProduce1.stdout": "fad8d3e63d434723e8b07bfa157dc2058073ee486c9ff6dc3d2533b9f6042329",
     "runProduce1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "runProduce1.json": "09b469fd9a7c5013e29a88e5e253123432e9356509cece5d3c839faa5a795c58",
-    "runTree1.stdout": "9322c95aa4b8a4ccc3c7a747ccd43a95e11c3235ed9325e737da1eedec138c48",
+    "runTree1.stdout": "34933d9d7e7d2a3f137507a18fb030b5bf4601380d5172350e1abc9336285026",
     "runTree1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "runTree1.json": "1b5db6f2683815e215a69c44c05c05e7a972f72c5bd11da14fb6dfba0e6941a0",
-    "runProduce2.stdout": "6a48f1bfafc775c052f9a1c87c8e9e6a873d0a98c5a12862885c8e759524c580",
+    "runProduce2.stdout": "84d3e5d2b85919f34038f6ff2d5ee15a30df7201686694fc72e6bed90f5954d1",
     "runProduce2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "runProduce2.json": "172fb4761485e2ea2d1b393705726f8ff0eb85083cf96744eed72b2c4ef7de3f",
-    "runTree2.stdout": "f3b92f0fd1ab735fa5782dd82a6b4db704604d4b948a8f2345a25a3c92bd3c2d",
+    "runTree2.stdout": "6413ac5531f9d527037450063901e3f2672b0fbc415a03a8aa15eb3a9cfd653d",
     "runTree2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "runTree2.json": "229f8d162b67394b3ab048127a91a686fa10bc49745ac0e1048804a9fb30f850",
     "summary.json": "bf54757e7d9c9d9146dfcb8f604fa04290ad1d7682d4d25a58f22cc5cc7110b5"

@@ -37,7 +37,13 @@ static inline uint64_t sig_inverse(uint64_t p,uint64_t a) {
 }
 
 /* One pivot: u32 columns and u32 monic values, private copies or aliases. */
-struct sig_pivot {const uint32_t *col,*val;uint32_t n;};
+/* 32-bit words of rows, which may be Lean's byte storage read in place. */
+#if defined(__GNUC__) || defined(__clang__)
+typedef uint32_t __attribute__((may_alias)) sig_u32;
+#else
+typedef uint32_t sig_u32;
+#endif
+struct sig_pivot {const sig_u32 *col,*val;uint32_t n;};
 
 struct sig_frame {
     uint64_t p,big,columns;unsigned w;
@@ -63,7 +69,7 @@ static void sig_release(struct sig_frame *f) {
     for(size_t i=0;i<f->nowned;++i) free(f->owned[i]);
     free(f->owned);free(f->slot);free(f->piv);free(f->dense);free(f->ocol);free(f->oval);
 }
-static int sig_push(struct sig_frame *f,const uint32_t *col,const uint32_t *val,uint32_t n) {
+static int sig_push(struct sig_frame *f,const sig_u32 *col,const sig_u32 *val,uint32_t n) {
     if(f->npiv==f->cap) {
         size_t cap=f->cap?2*f->cap:256;
         struct sig_pivot *q=realloc(f->piv,cap*sizeof *q);
@@ -74,21 +80,40 @@ static int sig_push(struct sig_frame *f,const uint32_t *col,const uint32_t *val,
     return 1;
 }
 
-/* Whether a packed row is canonical; on success copies it to u32 words. */
+/* Whether a packed row is canonical; on success copies it to u32 words when
+   col/val are given. The width is a constant in each instance. */
+static inline int sig_canonical_w(const struct sig_frame *f,const uint8_t *cs,size_t n,
+        const uint8_t *vs,unsigned w,uint32_t *col,uint32_t *val) {
+    uint64_t previous=0;
+    const uint64_t columns=f->columns,p=f->p;
+    for(size_t i=0;i<n;++i) {
+        uint32_t c32;uint64_t v;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+        memcpy(&c32,cs+4*i,4);
+        if(w==4) {uint32_t v32;memcpy(&v32,vs+4*i,4);v=v32;}
+        else if(w==2) {uint16_t v16;memcpy(&v16,vs+2*i,2);v=v16;}
+        else v=vs[i];
+#else
+        c32=(uint32_t)sig_read(cs+4*i,4);v=sig_read(vs+w*i,w);
+#endif
+        uint64_t c=c32;
+        if(c>=columns || (i && c<=previous) || !v || v>=p) return 0;
+        previous=c;
+        if(col) col[i]=c32;
+        if(val) val[i]=(uint32_t)v;
+    }
+    return 1;
+}
 static int sig_canonical(const struct sig_frame *f,const uint8_t *cs,size_t cb,
         const uint8_t *vs,size_t vb,uint32_t *col,uint32_t *val) {
     if(cb%4) return 0;
     size_t n=cb/4;
     if(vb!=n*f->w || n>f->columns) return 0;
-    uint64_t previous=0;
-    for(size_t i=0;i<n;++i) {
-        uint64_t c=sig_read(cs+4*i,4),v=sig_read(vs+f->w*i,f->w);
-        if(c>=f->columns || (i && c<=previous) || !v || v>=f->p) return 0;
-        previous=c;
-        if(col) col[i]=(uint32_t)c;
-        if(val) val[i]=(uint32_t)v;
+    switch(f->w) {
+        case 4: return sig_canonical_w(f,cs,n,vs,4,col,val);
+        case 2: return sig_canonical_w(f,cs,n,vs,2,col,val);
+        default: return sig_canonical_w(f,cs,n,vs,1,col,val);
     }
-    return 1;
 }
 
 #ifdef HEX_GROEBNER_NO_LEAN
@@ -100,10 +125,20 @@ static int sig_canonical(const struct sig_frame *f,const uint8_t *cs,size_t cb,
 
 #define SIG_BAND 8
 
+/* Zeroed band memory of n words, a column of the band to a cache line where
+   C11 aligned_alloc is available; freed by free(). */
+static uint64_t *sig_alloc_band(size_t n) {
+#if !defined(_WIN32) && defined(__STDC_VERSION__) && __STDC_VERSION__>=201112L
+    size_t bytes=(n*8+63)/64*64;
+    uint64_t *bd=aligned_alloc(64,bytes);
+    if(bd) {memset(bd,0,bytes);return bd;}
+#endif
+    return calloc(n,8);
+}
 /* Subtract m[b] times the tail of the pivot from the interleaved band rows. */
 static void sig_band_sub_scalar(uint64_t *restrict bd,const struct sig_pivot *pv,
         const uint32_t *m,uint64_t big) {
-    const uint32_t *c=pv->col,*v=pv->val;
+    const sig_u32 *c=pv->col,*v=pv->val;
     for(uint32_t j=1;j<pv->n;++j) {
         uint64_t *y=bd+(size_t)c[j]*SIG_BAND;uint64_t f=v[j];
         for(unsigned b=0;b<SIG_BAND;++b) {uint64_t t=y[b]+m[b]*f;y[b]=t>=big?t-big:t;}
@@ -114,7 +149,7 @@ static void sig_band_sub_scalar(uint64_t *restrict bd,const struct sig_pivot *pv
 __attribute__((target("avx512f")))
 static void sig_band_sub_avx512(uint64_t *restrict bd,const struct sig_pivot *pv,
         const uint32_t *m,uint64_t big) {
-    const uint32_t *c=pv->col,*v=pv->val;
+    const sig_u32 *c=pv->col,*v=pv->val;
     const __m512i mv=_mm512_cvtepu32_epi64(_mm256_loadu_si256((const __m256i *)m));
     const __m512i bv=_mm512_set1_epi64((long long)big);
     for(uint32_t j=1;j<pv->n;++j) {
@@ -140,7 +175,7 @@ static int sig_has_avx512(void) {return 0;}
 #endif
 static inline void sig_band_sub_one(uint64_t *restrict bd,const struct sig_pivot *pv,
         unsigned b,uint64_t m,uint64_t big) {
-    const uint32_t *c=pv->col,*v=pv->val;
+    const sig_u32 *c=pv->col,*v=pv->val;
     for(uint32_t j=1;j<pv->n;++j) {
         uint64_t *y=bd+(size_t)c[j]*SIG_BAND+b;uint64_t t=*y+m*v[j];*y=t>=big?t-big:t;
     }
@@ -150,8 +185,8 @@ static inline void sig_band_sub_one(uint64_t *restrict bd,const struct sig_pivot
    the pivots and by the band rows before it. A column without pivot taken as
    the leading column of an earlier band row reduces the later rows through
    rel, applied lazily where their entries are read. Outputs go to oc/ov. */
-static void sig_band(struct sig_frame *f,uint64_t *bd,const uint32_t *const *bc,
-        const uint32_t *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
+static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
+        const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
         uint32_t *on,uint64_t *work,uint64_t *reductions,int avx) {
     const uint64_t p=f->p,big=f->big;
     uint64_t from=f->columns,last=0;
@@ -187,9 +222,14 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const uint32_t *const *bc,
         }
         unsigned owner=SIG_BAND;
         for(unsigned b=0;b<nb;++b) {
-            uint64_t v=x[b]%p;x[b]=0;
+            /* x[b] - sum rel[b][a]*e[a], kept below big: each term big - t
+               is below 2^63 and t = rel*e < 2^62, so one division ends it. */
+            uint64_t acc=x[b];x[b]=0;
             for(unsigned a=0;a<b;++a)
-                if(rel[b][a] && e[a]) {v=(v+p-rel[b][a]*e[a]%p)%p;++*work;}
+                if(rel[b][a] && e[a]) {
+                    acc+=big-rel[b][a]*e[a];acc=acc>=big?acc-big:acc;++*work;
+                }
+            uint64_t v=acc%p;
             if(v && owner<b) {rel[b][owner]=v*inv[owner]%p;v=0;++*reductions;}
             else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=sig_inverse(p,v);}
             e[b]=v;
@@ -197,6 +237,36 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const uint32_t *const *bc,
         }
         for(unsigned b=nb;b<SIG_BAND;++b) x[b]=0;
     }
+    *work+=last+1-from;
+}
+
+/* sig_band for one row, on a contiguous dense row dr: the same reductions,
+   outputs and counters, without the band's interleaving. */
+static void sig_single(struct sig_frame *f,uint64_t *restrict dr,const sig_u32 *col,
+        const sig_u32 *val,uint32_t n,uint32_t *oc,uint32_t *ov,uint32_t *on,
+        uint64_t *work,uint64_t *reductions) {
+    const uint64_t p=f->p,big=f->big;
+    uint64_t from=col[0],last=col[n-1];
+    uint32_t o=0;
+    for(uint32_t i=0;i<n;++i) dr[col[i]]=val[i];
+    for(uint64_t k=from;k<=last;++k) {
+        if(!dr[k]) continue;
+        uint64_t v=dr[k]%p;dr[k]=0;
+        if(!v) continue;
+        uint32_t s=f->slot[k];
+        if(s) {
+            const struct sig_pivot *pv=&f->piv[s-1];
+            const sig_u32 *c=pv->col,*w=pv->val;const uint64_t m=p-v;
+            for(uint32_t j=1;j<pv->n;++j) {
+                uint64_t *y=dr+c[j];uint64_t t=*y+m*w[j];*y=t>=big?t-big:t;
+            }
+            *work+=pv->n;++*reductions;
+            if(c[pv->n-1]>last) last=c[pv->n-1];
+            continue;
+        }
+        oc[o]=(uint32_t)k;ov[o++]=(uint32_t)v;
+    }
+    *on=o;
     *work+=last+1-from;
 }
 
@@ -304,7 +374,7 @@ static lean_object *sig_bytes(const void *src,size_t n) {
 }
 
 /* Packs u32 words of width w. */
-static lean_object *sig_pack(const uint32_t *x,size_t n,unsigned w) {
+static lean_object *sig_pack(const sig_u32 *x,size_t n,unsigned w) {
     lean_object *out=lean_alloc_sarray(1,n*w,n*w);
     uint8_t *d=lean_sarray_cptr(out);
     for(size_t i=0;i<n;++i) sig_write(d+i*w,w,x[i]);
@@ -338,15 +408,15 @@ static int sig_load(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
 /* A validated view of a borrowed pivot. Little-endian u32 buffers are read in
    place; other widths and byte orders are copied to owned u32 words. */
 static int sig_view(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
-        const uint32_t **col,const uint32_t **val,size_t *n) {
+        const sig_u32 **col,const sig_u32 **val,size_t *n) {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
     if(f->w==4) {
         lean_object *cs=lean_array_get_core(rows,r),*vs=lean_array_get_core(values,r);
         if(!sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
                lean_sarray_cptr(vs),lean_sarray_size(vs),NULL,NULL)) return 0;
         *n=lean_sarray_size(cs)/4;
-        *col=(const uint32_t *)(const void *)lean_sarray_cptr(cs);
-        *val=(const uint32_t *)(const void *)lean_sarray_cptr(vs);
+        *col=(const sig_u32 *)(const void *)lean_sarray_cptr(cs);
+        *val=(const sig_u32 *)(const void *)lean_sarray_cptr(vs);
         return 1;
     }
 #endif
@@ -355,6 +425,48 @@ static int sig_view(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
     if(!sig_own(f,c) || !sig_own(f,v)) lean_internal_panic_out_of_memory();
     *col=c;*val=v;
     return 1;
+}
+
+/* The first value of a packed row of width w. */
+static uint64_t sig_first(b_lean_obj_arg vs,unsigned w) {
+    return sig_read(lean_sarray_cptr(vs),w);
+}
+/* A validated row of the step: read in place when sig_view would alias it,
+   otherwise a copy in `oc`/`ov`, which the row owns until released. */
+struct sig_row {const sig_u32 *col,*val;size_t n;uint32_t *oc,*ov;};
+static int sig_take(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
+        struct sig_row *x) {
+    x->oc=x->ov=NULL;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    if(f->w==4) {
+        lean_object *cs=lean_array_get_core(rows,r),*vs=lean_array_get_core(values,r);
+        if(!sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
+               lean_sarray_cptr(vs),lean_sarray_size(vs),NULL,NULL)) return 0;
+        x->n=lean_sarray_size(cs)/4;
+        x->col=(const sig_u32 *)(const void *)lean_sarray_cptr(cs);
+        x->val=(const sig_u32 *)(const void *)lean_sarray_cptr(vs);
+        return 1;
+    }
+#endif
+    if(!sig_load(f,rows,values,r,&x->oc,&x->ov,&x->n)) return 0;
+    x->col=x->oc;x->val=x->ov;
+    return 1;
+}
+static void sig_drop(struct sig_row *x) {free(x->oc);free(x->ov);x->oc=x->ov=NULL;}
+/* Keeps a row as a pivot scaled by `inv`: owned copies move to the frame and
+   values are scaled in an owned buffer; aliased columns stay borrowed. */
+static int sig_keep(struct sig_frame *f,struct sig_row *x,uint64_t inv) {
+    if(inv!=1) {
+        uint32_t *v=x->ov?x->ov:malloc(x->n*4);
+        if(!v) return 0;
+        for(size_t i=0;i<x->n;++i) v[i]=(uint32_t)(x->val[i]*inv%f->p);
+        x->ov=v;x->val=v;
+    }
+    if(x->oc && !sig_own(f,x->oc)) {x->oc=NULL;free(x->ov);x->ov=NULL;return 0;}
+    x->oc=NULL;
+    if(x->ov && !sig_own(f,x->ov)) {x->ov=NULL;return 0;}
+    x->ov=NULL;
+    return sig_push(f,x->col,x->val,(uint32_t)x->n);
 }
 
 LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_arg columns_arg,
@@ -378,7 +490,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     for(uint64_t c=0;c<f.columns;++c) f.slot[c]=(uint32_t)sig_read(sb+4*c,4);
     /* Existing pivots: canonical, monic, and the pivot of their slot's column. */
     for(size_t i=0;i<np;++i) {
-        const uint32_t *col,*val;size_t n;
+        const sig_u32 *col,*val;size_t n;
         if(!sig_view(&f,pcols,pvals,i,&col,&val,&n) || !n || val[0]!=1 || f.slot[col[0]]!=i+1)
             {sig_release(&f);return sig_reject();}
         if(!sig_push(&f,col,val,(uint32_t)n)) lean_internal_panic_out_of_memory();
@@ -389,7 +501,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     }
     const uint8_t *md=lean_sarray_cptr(modes);
     uint8_t *kinds=calloc(nr-start+1,1);
-    uint64_t *bd=NULL;
+    uint64_t *bd=NULL,*dr=NULL;
     uint32_t *oc[SIG_BAND],*ov[SIG_BAND];
     memset(oc,0,sizeof oc);memset(ov,0,sizeof ov);
     if(!kinds) lean_internal_panic_out_of_memory();
@@ -403,47 +515,49 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     int rejected=0;
     while(r<nr) {
         if(r>start && work>=budget) {next=r;break;}
-        uint32_t *col,*val;size_t n;
-        if(md[r]>2 || !sig_load(&f,rows,values,r,&col,&val,&n)) {rejected=1;break;}
-        uint8_t mode=md[r];
-        if(!n) {free(col);free(val);work+=1;kinds[r-start]=0;++r;continue;}
-        uint32_t head=col[0];
+        struct sig_row x;
+        if(md[r]>2 || !sig_take(&f,rows,values,r,&x)) {rejected=1;break;}
+        uint8_t mode=md[r];size_t n=x.n;
+        if(!n) {sig_drop(&x);work+=1;kinds[r-start]=0;++r;continue;}
+        uint32_t head=x.col[0];
         if(mode!=1 && !f.slot[head]) {
             work+=n+1;
-            uint64_t inv=sig_inverse(p,val[0]);
-            if(val[0]*inv%p!=1) {free(col);free(val);rejected=1;break;}
-            if(inv!=1) for(size_t i=0;i<n;++i) val[i]=(uint32_t)(val[i]*inv%p);
-            if(!sig_own(&f,col) || !sig_own(&f,val) || !sig_push(&f,col,val,(uint32_t)n))
-                lean_internal_panic_out_of_memory();
+            uint64_t inv=sig_inverse(p,x.val[0]);
+            if(x.val[0]*inv%p!=1) {sig_drop(&x);rejected=1;break;}
+            if(!sig_keep(&f,&x,inv)) lean_internal_panic_out_of_memory();
             f.slot[head]=(uint32_t)f.npiv;
             made[nmade++]=r;kinds[r-start]=1;++r;continue;
         }
-        if(mode==2) {free(col);free(val);work+=n+1;kinds[r-start]=3;++r;continue;}
+        if(mode==2) {sig_drop(&x);work+=n+1;kinds[r-start]=3;++r;continue;}
         /* A band: this row and the next rows to be reduced, up to an empty
            row or a row that would set the pivot of its free leading column. */
-        uint32_t *bc[SIG_BAND],*bv[SIG_BAND],bn[SIG_BAND];uint64_t br[SIG_BAND];
+        struct sig_row bx[SIG_BAND];
+        const sig_u32 *bc[SIG_BAND],*bv[SIG_BAND];uint32_t bn[SIG_BAND];uint64_t br[SIG_BAND];
         unsigned nb=1;
-        bc[0]=col;bv[0]=val;bn[0]=(uint32_t)n;br[0]=r;work+=n+1;
+        bx[0]=x;br[0]=r;work+=n+1;
         uint64_t l=r+1;
         while(nb<SIG_BAND && l<nr && work<budget) {
-            uint32_t *c2,*v2;size_t n2;
-            if(md[l]>2 || !sig_load(&f,rows,values,l,&c2,&v2,&n2)) {rejected=1;break;}
+            struct sig_row y;
+            if(md[l]>2 || !sig_take(&f,rows,values,l,&y)) {rejected=1;break;}
             uint8_t m2=md[l];
-            if(!n2 || (m2!=1 && !f.slot[c2[0]])) {free(c2);free(v2);break;}
-            if(m2==2) {free(c2);free(v2);work+=n2+1;kinds[l-start]=3;++l;continue;}
-            bc[nb]=c2;bv[nb]=v2;bn[nb]=(uint32_t)n2;br[nb]=l;work+=n2+1;++nb;++l;
+            if(!y.n || (m2!=1 && !f.slot[y.col[0]])) {sig_drop(&y);break;}
+            if(m2==2) {sig_drop(&y);work+=y.n+1;kinds[l-start]=3;++l;continue;}
+            bx[nb]=y;br[nb]=l;work+=y.n+1;++nb;++l;
         }
-        if(rejected) {for(unsigned b=0;b<nb;++b) {free(bc[b]);free(bv[b]);} break;}
+        if(rejected) {for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]); break;}
+        for(unsigned b=0;b<nb;++b) {bc[b]=bx[b].col;bv[b]=bx[b].val;bn[b]=(uint32_t)bx[b].n;}
         if(!bd) {
-            bd=calloc(cols*SIG_BAND+8,8);
+            bd=sig_alloc_band(cols*SIG_BAND+8);
             for(unsigned b=0;b<SIG_BAND;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
                 if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
             if(!bd) lean_internal_panic_out_of_memory();
         }
         uint32_t on[SIG_BAND];
-        sig_band(&f,bd,(const uint32_t *const *)bc,(const uint32_t *const *)bv,bn,nb,oc,ov,on,
-            &work,&reductions,avx);
-        for(unsigned b=0;b<nb;++b) {free(bc[b]);free(bv[b]);}
+        if(nb==1) {
+            if(!dr && !(dr=calloc(cols+1,8))) lean_internal_panic_out_of_memory();
+            sig_single(&f,dr,bc[0],bv[0],bn[0],oc[0],ov[0],on,&work,&reductions);
+        } else sig_band(&f,bd,bc,bv,bn,nb,oc,ov,on,&work,&reductions,avx);
+        for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]);
         for(unsigned b=0;b<nb;++b) {
             if(!on[b]) {kinds[br[b]-start]=0;continue;}
             uint64_t inv=sig_inverse(p,ov[b][0]);
@@ -460,13 +574,23 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         r=l;
     }
     for(unsigned b=0;b<SIG_BAND;++b) {free(oc[b]);free(ov[b]);}
-    free(bd);
+    free(bd);free(dr);
     if(rejected) {free(kinds);free(made);sig_release(&f);return sig_reject();}
     /* Outputs in row order: band rows finish in row order, but skipped
        duplicates inside a band do not make pivots, so `made` is increasing. */
+    /* An installed row's packed columns are its input; so are its values
+       when it was monic, the input being canonical at the same width. */
     lean_object *ocols=lean_alloc_array(nmade,nmade),*ovals=lean_alloc_array(nmade,nmade);
     for(size_t i=0;i<nmade;++i) {
         const struct sig_pivot *pv=&f.piv[np+i];
+        uint64_t row=made[i];
+        if(kinds[row-start]==1) {
+            lean_object *cs=lean_array_get_core(rows,row),*vs=lean_array_get_core(values,row);
+            lean_inc(cs);lean_array_set_core(ocols,i,cs);
+            if(sig_first(vs,f.w)==1) {lean_inc(vs);lean_array_set_core(ovals,i,vs);}
+            else lean_array_set_core(ovals,i,sig_pack(pv->val,pv->n,f.w));
+            continue;
+        }
         lean_array_set_core(ocols,i,sig_pack(pv->col,pv->n,4));
         lean_array_set_core(ovals,i,sig_pack(pv->val,pv->n,f.w));
     }

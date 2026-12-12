@@ -53,24 +53,24 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 **Dense EEZ against FLINT** (`fmpz_mpoly_factor` through the persistent
 python-flint driver; the protocol overhead is 18.7 µs per call). Rungs are
 written as variables, factors and per-factor degree. The table is measured at
-commit `3c2306ee2` together with #11126, on the shared host (`dev-desktop`),
-pinned to CPU 13 (load average 31–53 during the run). Records are in
-`reports/bench-results/hex-mv-factor-eez-3c2306ee2/` (`run.sh` is the exact
+commit `2be53b8ff` on the shared host (`dev-desktop`), pinned to CPU 6 (load
+average 49–118 during the run). Records are in
+`reports/bench-results/hex-mv-factor-sqf2-2be53b8ff/` (`run.sh` is the exact
 schedule). The ratios come from the adjacent `compare` runs. The previous
-ratio is the one measured at `a7f72a9e1`
-(`reports/bench-results/hex-mv-factor-sqf-a7f72a9e1/`).
+ratio is the one measured at `3c2306ee2`
+(`reports/bench-results/hex-mv-factor-eez-3c2306ee2/`).
 
 | rung | Hex | FLINT | ratio | previous ratio |
 |---|---:|---:|---:|---:|
-| 2, 2, 2 | 3.73 ms | 0.222 ms | 17× | 19× |
-| 2, 2, 4 | 13.5 ms | 0.429 ms | 32× | 39× |
-| 2, 2, 6 | 30.3 ms | 0.800 ms | 38× | 55× |
-| 2, 3, 4 | 30.6 ms | 0.801 ms | 38× | 55× |
-| 3, 2, 2 | 16.6 ms | 0.621 ms | 27× | 33× |
-| 3, 2, 3 | 49.4 ms | 1.50 ms | 33× | 50× |
-| 3, 2, 4 | 135 ms | 2.49 ms | 54× | 115× |
-| 4, 2, 2 | 106 ms | 1.89 ms | 56× | 87× |
-| 4, 2, 3 | 655 ms | 7.26 ms | 90× | 256× |
+| 2, 2, 2 | 2.47 ms | 0.239 ms | 10× | 17× |
+| 2, 2, 4 | 9.17 ms | 0.449 ms | 20× | 32× |
+| 2, 2, 6 | 18.6 ms | 0.834 ms | 22× | 38× |
+| 2, 3, 4 | 20.8 ms | 0.838 ms | 25× | 38× |
+| 3, 2, 2 | 8.18 ms | 0.640 ms | 13× | 27× |
+| 3, 2, 3 | 27.7 ms | 1.54 ms | 18× | 33× |
+| 3, 2, 4 | 72.4 ms | 2.51 ms | 29× | 54× |
+| 4, 2, 2 | 50.5 ms | 1.89 ms | 27× | 56× |
+| 4, 2, 3 | 345 ms | 7.49 ms | 46× | 90× |
 
 Every rung finishes and agrees with FLINT by hash. The SPEC's performance
 target is still **not met**: the ratio still grows with arity and degree.
@@ -174,9 +174,95 @@ The other registered rungs ran in the same A B B A order
 (`others-*.txt`). None got slower. The rungs that lift got 2–18% faster, and
 the irreducible-input rungs, which do not lift, are unchanged.
 
+
+**Integer squarefree decomposition and stage product.** A phase-timing
+harness, run outside the registered targets on 4, 2, 3, put `sqfDecomp` at
+about 0.41 s. Of that, 0.31 s went to the one coprime gcd `gcd(f, ∂f)`:
+
+- The dispatcher's one-step remainder prepass took 94 ms, almost all of it
+  in `divMod f ∂f`.
+- Route 1 tried the primes 2, 3, 5 and 7 before succeeding at 11 (80 ms).
+  At 2 and 3 the derivative's leading coefficient 6 vanishes, and at 5 and
+  7 the content folds stay inconclusive.
+- The dispatcher replays the accepted certificate twice (24 ms each).
+
+The rest was the main-variable content fold (31 ms), whose value is `1`
+because the leading coefficient is a unit, and divisions by `1`. Route 1 at
+the largest prime below `2^31` certifies the pair in 46 ms, replay included.
+FLINT's `fmpz_mpoly_factor_squarefree` also runs Yun's algorithm per
+variable, but its gcd works at word-sized primes from the start.
+
+`sqfDecomp` is generic in the coefficient ring, so the only facts it has
+about a gcd are the replayed certificates. Over `Int` any certificate that
+`checkGcd` accepts names the canonical gcd, so the new `intSqfDecomp`
+(`HexMvGcd/Squarefree/Int.lean`) can make these substitutions:
+
+- `intGcd` tries the word-sized prime first and returns `1` when it replays.
+- `intContentIn` returns `1` when a coefficient is a unit.
+- `intQuotient` skips divisions by `1` and by the dividend itself.
+
+`intSqfDecomp_eq` proves it equal to `sqfDecomp`. The driver runs it
+through `@[csimp] factorStep_eq_fast`, and `factorSquarefree_eq_fast` does
+the same for the second `contentIn` in `factorSquarefree`. Together the
+harness puts the squarefree phase of 4, 2, 3 at 75 ms. The
+`runDenseSqf3r2e2` rung now times `intSqfDecomp`.
+
+After that, the EEZ lift recomputed the full product of the current
+factors at every step (83 ms of the 4, 2, 3 lift). For two factors,
+`liftStageInc` (through `@[csimp] liftStageFast_eq_inc`) updates the
+product instead, `(f + a)(g + b) = fg + a·g + (f + a)·b`. That cut the lift
+from about 0.23 s to 0.20 s. FLINT's `fmpz_mpoly_hlift` computes only the
+next coefficient of the error. Here the stopping test reads the whole
+error, so the product is kept whole.
+
+Before and after were measured as adjacent arms, in the order A B B A, with
+five repeats per arm and a 60 s cap per call. A is `8f8c89de4` (main) and B
+is `2be53b8ff`. The records are those of the FLINT table above. Every run is
+retained, and every completed run matched its expected hash.
+
+| rung | A | B | B | A |
+|---|---:|---:|---:|---:|
+| 2, 2, 2 | 3.80 ms | 2.28 ms | 2.29 ms | 3.77 ms |
+| 2, 2, 4 | 13.9 ms | 8.34 ms | 8.47 ms | 14.6 ms |
+| 2, 2, 6 | 33.0 ms | 18.6 ms | 18.0 ms | 32.5 ms |
+| 2, 3, 4 | 31.1 ms | 20.7 ms | 20.9 ms | 33.0 ms |
+| 3, 2, 2 | 18.3 ms | 8.63 ms | 8.70 ms | 19.2 ms |
+| 3, 2, 3 | 65.5 ms | 32.2 ms | 32.1 ms | 57.9 ms |
+| 3, 2, 4 | 161 ms | 86.2 ms | 84.6 ms | 152 ms |
+| 4, 2, 2 | 117 ms | 53.1 ms | 53.8 ms | 117 ms |
+| 4, 2, 3 | 691 ms | 357 ms | 364 ms | 701 ms |
+| squarefree phase, 3, 2, 2 | 11.4 ms | 4.74 ms | 4.73 ms | 10.5 ms |
+| `splitAt` 3, 2, 2 | 3.00 ms | 2.96 ms | 3.00 ms | 3.07 ms |
+| `splitAt` 4, 2, 2 | 24.3 ms | 23.8 ms | 23.6 ms | 26.0 ms |
+
+The other registered hex-mv-factor and hex-mv-hensel rungs ran in the same
+A B B A order (`others-*.txt`, `hensel-*.txt`), and none got slower:
+
+- Every factor rung that runs a squarefree decomposition got 13–46% faster
+  (for example, `runPoints` went from 12.7 to 6.90 ms).
+- The irreducible-input and grouped-recombination rungs are unchanged.
+- The hensel rungs with two-factor stages got up to 17% faster.
+
+At 4, 2, 3 the harness now splits `factor?` (about 0.35 s) as follows:
+
+- `splitAt` takes about 0.23 s, and the lift 0.20 s of that. The lift
+  divides into the stage loop, 0.14 s (the diophantine solves 64 ms, the
+  updated product about 50 ms), and the certificate check, 41 ms.
+- The squarefree decomposition takes about 75 ms, of which 20 ms is its
+  certificate check.
+- The final `checkDecomp` takes 39 ms.
+
+Both checks are dominated by one product of the two 180-term factors.
+`MvPoly` multiplication, at about 1 µs per term product, is therefore the
+largest shared cost.
+
+Inputs with repeated factors are a separate gap. There `sqfDecomp` needs a
+non-coprime gcd, and the dispatcher's later routes take seconds: `f²g`, with
+`f` and `g` dense, trivariate and of degree 2, takes 3.6 s.
+
 **Other families** (orientation only; FLINT arms are listed where registered).
-Hex is measured at B above (`others-B-1.txt`); the FLINT column is from
-`52b4c6525`:
+Hex is measured at `3c2306ee2` with #11126 (`others-B-1.txt` of
+`hex-mv-factor-eez-3c2306ee2`); the FLINT column is from `52b4c6525`:
 
 | family | rungs | Hex | FLINT |
 |---|---|---|---|

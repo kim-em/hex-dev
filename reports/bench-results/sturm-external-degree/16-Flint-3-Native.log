@@ -6,4 +6,4 @@ Hex.SturmExternalBench.runNative16    [fixed] repeats=1
   observed hash: 0x4e21366510f8cd61
   expected hash: matches
   peak RSS: 67_840 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Native.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Native.json

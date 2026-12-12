@@ -24,15 +24,24 @@ elab "#algebraic_cell_fold" : command => liftTermElabM do
     KernelCheck.addChecked name type proof #[``Descriptor.ofReplay?] #[``CellReplay.Evidence.run]
 #algebraic_cell_fold
 
-theorem exists_checked : CellReplay.check values formula [] Canonical.cert roots evidence .existsReal = .ok true := by
+/-- Checker acceptance from the separately checked radical identity and fold,
+without re-evaluating either in the kernel. -/
+theorem accept {cert : RadicalCert parent.Value Signature}
+    {roots : RootReplay.Result cert.core .negInf .posInf}
+    {data : CellReplay.Evidence roots values formula} {quantifier : Hex.RealFormula.Quantifier}
+    {verdict : Bool}
+    (radical : cert.check parent.signature (RepresentationCarrier.product
+      (RepresentationSpecialize.prepare values formula)) = true)
+    (run : data.run quantifier = some verdict) :
+    CellReplay.check values formula [] cert roots data quantifier = .ok verdict := by
   unfold CellReplay.check
-  erw [Radical.checked, exists_run]
-  rfl
+  simp only [List.all_nil, ↓reduceIte, radical, run]
 
-theorem forall_false : CellReplay.check values formula [] Canonical.cert roots evidence .forallReal = .ok false := by
-  unfold CellReplay.check
-  erw [Radical.checked, forall_run]
-  rfl
+theorem exists_checked : CellReplay.check values formula [] Canonical.cert roots evidence .existsReal = .ok true :=
+  accept Radical.checked exists_run
+
+theorem forall_false : CellReplay.check values formula [] Canonical.cert roots evidence .forallReal = .ok false :=
+  accept Radical.checked forall_run
 
 theorem source : ∃ x : ℝ, formula.toProp (RealFormula.append (fun i => original.value (values i)) x) :=
   CellReplay.check_sound original values formula [] Canonical.cert roots evidence .existsReal exists_checked

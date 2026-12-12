@@ -54,7 +54,7 @@
       "stdout": "{\"attempts\":29,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  57896044618658097711785492504343953926634992332820282019728792003956564819949\\n  [(2,\\n    0,\\n    Hex.Nat.PrimeCert.pock3\\n      74058212732561358302231226437062788676166966415465897661863160754340907\\n      2028478494862525422475607\\n      22304740449229861598212\\n      2028478494862525422475606\\n      [(2, 0, Hex.Nat.PrimeCert.small 2),\\n       (2, 0, Hex.Nat.PrimeCert.small 353),\\n       (2, 0, Hex.Nat.PrimeCert.small 57467),\\n       (2,\\n        0,\\n        Hex.Nat.PrimeCert.pock3\\n          31757755568855353\\n          4028945\\n          289\\n          4028944\\n          [(5, 2, Hex.Nat.PrimeCert.small 2),\\n           (2, 0, Hex.Nat.PrimeCert.small 223),\\n           (2, 0, Hex.Nat.PrimeCert.small 4153)])])]\",\"check_nanos\":527913,\"nanos\":414955136,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "57896044618658097711785492504343953926634992332820282019728792003956564819949"
       ],
@@ -89,7 +89,7 @@
       "stdout": "{\"attempts\":29,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  57896044618658097711785492504343953926634992332820282019728792003956564819949\\n  [(2,\\n    0,\\n    Hex.Nat.PrimeCert.pock3\\n      74058212732561358302231226437062788676166966415465897661863160754340907\\n      2028478494862525422475607\\n      22304740449229861598212\\n      2028478494862525422475606\\n      [(2, 0, Hex.Nat.PrimeCert.small 2),\\n       (2, 0, Hex.Nat.PrimeCert.small 353),\\n       (2, 0, Hex.Nat.PrimeCert.small 57467),\\n       (2,\\n        0,\\n        Hex.Nat.PrimeCert.pock3\\n          31757755568855353\\n          4028945\\n          289\\n          4028944\\n          [(5, 2, Hex.Nat.PrimeCert.small 2),\\n           (2, 0, Hex.Nat.PrimeCert.small 223),\\n           (2, 0, Hex.Nat.PrimeCert.small 4153)])])]\",\"check_nanos\":543016,\"nanos\":419664029,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "57896044618658097711785492504343953926634992332820282019728792003956564819949"
       ],

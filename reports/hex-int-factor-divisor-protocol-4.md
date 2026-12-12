@@ -84,7 +84,7 @@ and does not alter the raw measurements or verdict. SMT contention can only
 inflate wall time, so it limits interpretation of the normalized-constant band;
 over the 128-fold verdict range it does not explain the observed flat residual
 slope. The accepted record has
-SHA-256 `eca5c70876bce7e5fe1ad9417c3383eef643d6560515a1291e0cba6b698963af`;
+SHA-256 `ec414f175d018320b7c4e82a408c78caf9fa230c0d5fd63b0a1396d6cdc74eea`;
 its raw LeanBench export and telemetry sidecar have SHA-256
 `052e9f9835731af41bd95e928d70ff487e176691d7a37227e81a2b6ca3cbd31f` and
-`7eb077947190a4e5e9ab016366ad6fd5219d1026a075d4ea898f2077a79539d3`.
+`5f234d01337ebedc4c4f69ee93f583931316e490b11c3df24d808ab3d058718d`.

@@ -2584,21 +2584,23 @@ timeout are part of the advertised resource contract.
 
 ### Optional proof-producing fallback
 
-After ordinary `primality?` exhausts its selected factor-construction
-route, it may consult a separately versioned proof-producing extension.
+Ordinary `primality?` may consult a separately versioned proof-producing
+extension, either before construction for subjects above the extension's
+declared size or after its selected factor-construction route exhausts.
 This does not change `PrimeCert`, `checkPrime`, ordinary `primality`,
 `norm_num`, integer factorization, explicit `factor :=`, or supplied `using`
 certificates. HexPrimality imports no downstream certificate library.
 
-`Hex.PrimalityTactic.SuggestionExtension` records ABI version 1 and the
-name of a meta definition at the shared `SuggestionProducer` type. The
-fixed discovery list contains only
-`Hex.ECPP.Auto.suggestionExtension`. Adding or reordering entries requires
-a HexPrimality release. Validate a present registration's type, version,
+`Hex.PrimalityTactic.SuggestionExtension` records ABI version 1
+(`suggestionVersion`), the name of a meta definition at the shared
+`SuggestionProducer` type, and `earlyBits`. The fixed discovery list
+`suggestionExtensionNames` contains only `Hex.ECPP.Auto.suggestionExtension`.
+Adding or reordering entries requires a HexPrimality release.
+`suggestionExtension?` validates a present registration's type, version,
 producer declaration and producer type before invocation; a malformed
 registration fails with its declaration name. Absent registrations add no
-search, proof construction, or replay cost. Discovery is lazy: return the
-first construction success and its existing exact suggestion unchanged.
+search, proof construction, or replay cost, so when no registration is imported
+every outcome and exact suggestion of `primality?` is unchanged.
 
 The public meta ABI is:
 
@@ -2610,6 +2612,7 @@ meta structure SuggestionRequest where
   constructionLimit : Nat
   constructionAttempts : Nat
   unresolved : Nat
+  early : Bool
 
 meta inductive SuggestionResult where
   | declined (diagnostic : String)
@@ -2618,6 +2621,11 @@ meta inductive SuggestionResult where
 
 meta abbrev SuggestionProducer :=
   SuggestionRequest → Lean.MetaM SuggestionResult
+
+meta structure SuggestionExtension where
+  version : Nat
+  producer : Lean.Name
+  earlyBits : Nat
 ```
 
 Require the producer to be a public meta definition of this exact type. Its
@@ -2625,28 +2633,50 @@ meta closure only proposes bounded syntax; this differs from construction's
 ordinary `FactorSearch` definition because the new boundary performs no pure
 factor computation and exports no new checker instruction.
 
-Invoke this boundary at most once per present registration when construction's
-stop is `exhausted`, the original construction limit is nonzero, and the syntax
-is ordinary `primality?`, including its `pMinusOneStage2` option. This condition
-is not `Construction.retryable`: spending the entire Pocklington allowance
-must still permit the separately allocated ECPP route. A composite verdict,
-explicit factor provider or supplied certificate never permits the fallback.
+Only ordinary `primality?`, including its `maxAttempts` and `pMinusOneStage2`
+options, with a nonzero construction limit consults registrations. An explicit
+factor provider or supplied certificate never does. Each present registration
+is invoked at most once per goal:
+
+- **Early.** For a probable prime with more than `earlyBits` bits, the
+  registration is offered the goal before construction, with `early := true`,
+  no spent attempts and the subject as its unresolved obligation. An accepted
+  proposal is the suggestion and construction does not run. A decline or
+  exhaustion is recorded and construction then runs unchanged.
+- **Late.** Otherwise it is offered the goal only when construction's stop is
+  `exhausted`, with `early := false` and construction's attempts and unresolved
+  obligation. This condition is not `Construction.retryable`: spending the
+  entire Pocklington allowance must still permit the separately allocated route.
+  The phase check before the late offer observes heartbeats that construction
+  already spent; after a complete default construction allowance this check
+  times out under default options, so the late route is reached with a reduced
+  `maxAttempts` or a user-raised finite `maxHeartbeats`.
+
+A composite verdict never consults a registration, and a subject that fails the
+probable-prime test is never offered early. A successful construction returns
+its existing exact suggestion unchanged. When the early threshold admits a
+subject, an accepted proposal replaces the Pocklington suggestion that
+construction might have produced. This is the only way importing a registration
+changes an existing success; the registration's contract states its threshold
+and the measurements that justify it.
 
 The caller saves elaborator state before invoking a producer and restores it
 on decline, exhaustion or error, including auxiliary declarations. Resource
-usage is not refunded by restoring state. The caller combines the original
-construction diagnostic with a present producer's decline/exhaustion message;
-neither response establishes compositeness. Lean interruption, malformed
-registration, failed reification/preflight or failed kernel replay abort with
-phase context, without trying another producer or reporting bounded exhaustion.
+usage is not refunded by restoring state. On final exhaustion the caller
+combines the construction diagnostic with every consulted producer's decline or
+exhaustion message; neither response establishes compositeness. Lean
+interruption, malformed registration, producer errors, failed
+reification/preflight or failed kernel replay abort with phase context, without
+trying another producer or reporting bounded exhaustion.
 
-A proposal is accepted by elaborating the exact emitted tactic against a fresh
-goal of the original type. Reject remaining goals, free/metavariables and
-unfinished proofs. Synchronously add one auxiliary theorem using `mkAuxLemma`
-with asynchronous elaboration disabled, retaining caller resource options and
-cancellation, then assign its constant to the original goal. This is the same
-kernel acceptance boundary used by `decide +kernel`. Neither producer nor
-caller may use `Kernel.check`/`checkWithKernel`: those debug interfaces lack
+A proposal is accepted (`acceptProposal`) by elaborating the exact emitted
+tactic against a fresh goal of the original type, without error recovery.
+Reject remaining goals, free/metavariables and unfinished proofs. Synchronously
+add one auxiliary theorem using `mkAuxLemma` with asynchronous elaboration
+disabled, retaining caller resource options and cancellation, then assign its
+constant to the original goal. This is the same kernel acceptance boundary used
+by `decide +kernel`. Neither producer nor caller may use
+`Kernel.check`/`checkWithKernel`: those debug interfaces lack
 resource/cancellation parameters and would duplicate expensive replay.
 The enclosing declaration references the checked constant, so it does not
 repeat the full certificate reduction. Method-specific certificate acceptance
@@ -2664,9 +2694,15 @@ heartbeats. Check Lean's system/cancellation state before search and between
 search, conversion, exact syntax preflight and final kernel acceptance.
 Compiled pure search has no cooperative polling within a call: bounded work
 runs to its next phase boundary, where interruption/heartbeat exhaustion is
-observed. State this limitation and retain phase heartbeat deltas in evidence.
+observed. The trace class `hex.primality.suggestion` reports the heartbeat
+delta of each producer call and acceptance phase for evidence.
 The ECPP replay contract separately bounds internal data elaboration recursion;
 final auxiliary-theorem acceptance uses the caller's recursion limit.
+
+`conformance/HexPrimality/SuggestionRegistration.lean` covers malformed
+registrations and, with a stand-in registration under the fixed name, early and
+late dispatch, composite and zero-allowance refusal, explicit providers,
+combined diagnostics, and rejected proposals.
 
 The optional producer contract, allocation, import and evidence requirements
 are specified in [hex-ecpp-theory](../../HexECPPTheory/SPEC/hex-ecpp-theory.md#automatic-native-fallback).

@@ -335,7 +335,7 @@
     {
       "label": "inputs",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
         "inspect-joint-wide"
       ],
       "state": "complete",
@@ -350,7 +350,7 @@
     {
       "label": "callbacks",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
         "inspect-joint-timings-wide"
       ],
       "state": "complete",
@@ -365,11 +365,11 @@
     {
       "label": "runCompletion",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Joint.runCompletion",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runCompletion.json"
+        "~/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runCompletion.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -383,11 +383,11 @@
     {
       "label": "runComparison",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Joint.runComparison",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runComparison.json"
+        "~/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runComparison.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -401,9 +401,9 @@
     {
       "label": "production",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-wide/.lake/build/bin/hexsigndet_bench",
         "paired-joint-production",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/joint-wide-timing/production.jsonl"
+        "~/.local/state/hex/issue-10377-session-progress/joint-wide-timing/production.jsonl"
       ],
       "state": "running"
     }

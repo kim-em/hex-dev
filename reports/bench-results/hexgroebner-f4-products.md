@@ -43,7 +43,7 @@ profiles each pass 1134 complete corpus outputs/counters and input/resource
 boundaries. ASan is limited by mimalloc; leak checking is disabled.
 
 [Raw capsule](raw/f4-products-1274c81a9f22.tar.gz), SHA256
-`b0bd6af2250ebfb200bfea9eb93c82f8e5b958d4bac01f36da62e018901afeb1`; 158 baseline / 159 candidate family
+`a1be4cd7c8016744569a9aa6ece4b877b964bf17c627f008ff73c7105397b507`; 158 baseline / 159 candidate family
 source blobs, 153 verification source blobs and 1004 verified payload digests.
 No fastest-open-source milestone or external performance leadership is demonstrated.
 

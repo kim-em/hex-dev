@@ -377,9 +377,9 @@
     "lean-runtime": 31.98,
     "other": 4.37
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/quadratic-roots-after-717/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/quadratic-roots-after-717/filtered.json.gz",
   "samples": 1235,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/quadratic-roots-after-717/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/quadratic-roots-after-717/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

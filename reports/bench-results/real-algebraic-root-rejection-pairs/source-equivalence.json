@@ -51,6 +51,6 @@
   "scope": "Preserves source-scoped timings and attribution of unchanged registered computation. No performance admission or claim of a newly measured executable is made.",
   "original_collection_driver": {
     "path": "reports/bench-results/real-algebraic-root-rejection-pairs/collection-driver.py.txt",
-    "sha256": "070ffc027b250000cffad2bdc82f5bfcdd4fe339533bcf9ee066c2efa1a79623"
+    "sha256": "1492fe793b37ca22d17a1fcf86572637e6ca672906e7320ba430a8d8684a6ce4"
   }
 }

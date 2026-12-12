@@ -323,6 +323,20 @@ private partial def needsRoot (statement witness : Expr) : MetaM Bool := do
   return !(← withNewMCtxDepth <| withTransparency .reducible <|
     isDefEq (arguments[1]!.instantiate1 witness) (arguments[2]!.instantiate1 witness))
 
+/-- Recognize a conjunct strict inequality whose sides are definitionally equal
+at the designated witness, such as `x ^ 2 < π ^ 2` at `x = π`. Bounds enclose
+the two sides independently and cannot see the tie; the witness is refuted. -/
+private partial def strictTie (statement witness : Expr) : MetaM Bool := do
+  let statement := statement.consumeMData
+  if statement.isAppOfArity ``And 2 then
+    return (← strictTie statement.getAppArgs[0]! witness) ||
+      (← strictTie statement.getAppArgs[1]! witness)
+  unless (statement.isAppOfArity ``LT.lt 4 || statement.isAppOfArity ``GT.gt 4) &&
+      statement.hasLooseBVars do return false
+  let arguments := statement.getAppArgs
+  withNewMCtxDepth <| withTransparency .reducible <|
+    isDefEq (arguments[2]!.instantiate1 witness) (arguments[3]!.instantiate1 witness)
+
 /-- Maximum degree of the selected coordinate over equation atoms. Negated
 equations are disequations after normalization and still name roots. -/
 private def equationDegree (i : Fin n) : Hex.RealFormula.QF n → Nat
@@ -338,6 +352,10 @@ private def witnessSource? (source : Reify.Source) (entries : Array (Name × Exp
   let some statement := existentialBody? source.original | return none
   if (equalityWitness? statement).isSome then return none
   Reify.firstNamed? (entries.map Prod.snd) source.coefficients
+
+/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
+change it. -/
+private def zeroDivisor : String := "rcf: original closed divisor is zero"
 
 /-- Freeze supplied bounds and discharge every source guard before proof search.
 An exact zero is invalid; a nonseparating bound is unresolved. -/
@@ -357,7 +375,7 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
   for divisor in source.divisors do
     let evidence ← enclose cache entries request divisor
     if evidence.bounds.lower == 0 && evidence.bounds.upper == 0 then
-      throwError "rcf: original closed divisor is zero"
+      throwError zeroDivisor
     unless evidence.bounds.separated do
       throwError "rcf: original closed divisor remains unresolved in supplied bounds"
     let separated ← mkDecideProof (← mkAppM ``Eq
@@ -432,13 +450,71 @@ private def buildPolynomial (prepared : Prepared)
       | .ok data => pure data
       | .error .radical => throwError "rcf: proposed polynomial radical failed replay"
       | .error .query => throwError "rcf: polynomial query production remains unresolved"
-      | .error .isolation => throwError "rcf: polynomial root isolation endpoint or depth search exhausted"
+      -- Proposal search reads an unresolved enclosure sign as zero, so search
+      -- limits and coarse bounds both end here: an unresolved search.
+      | .error .isolation => throwError "rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds"
       | .error .signs => throwError "rcf: polynomial coefficient signs remain unresolved in supplied bounds"
       | .error .replay => throwError "rcf: polynomial cell certificate failed replay"
     let proof ← PolynomialLiteral.check bounds formula quantifier data boundsExpr
       prepared.source.valuation contained formulaExpr
     return ⟨prepared, proof⟩
   else throwError "rcf: prepared coefficient count differs from the source"
+
+/-- Three-valued truth of one atom from a fixed enclosure of its value. -/
+private def atomTruth (value : Bounds) : Hex.RealFormula.Cmp → Option Bool
+  | .eq => value.exactSign?.map (· == 0)
+  | .ne => value.exactSign?.map (· != 0)
+  | .lt => if value.upper < 0 then some true else if 0 ≤ value.lower then some false else none
+  | .le => if value.upper ≤ 0 then some true else if 0 < value.lower then some false else none
+  | .gt => if 0 < value.lower then some true else if value.upper ≤ 0 then some false else none
+  | .ge => if 0 ≤ value.lower then some true else if value.upper < 0 then some false else none
+
+/-- Kleene evaluation of the matrix from atom enclosures. -/
+private def formulaTruth {n : Nat} (atom : Hex.RealFormula.Atom n → Option Bool) :
+    Hex.RealFormula.QF n → Option Bool
+  | .atom a => atom a
+  | .tt => some true
+  | .ff => some false
+  | .not p => (formulaTruth atom p).map (!·)
+  | .and p q => match formulaTruth atom p, formulaTruth atom q with
+    | some false, _ | _, some false => some false
+    | some true, some true => some true
+    | _, _ => none
+  | .or p q => match formulaTruth atom p, formulaTruth atom q with
+    | some true, _ | _, some true => some true
+    | some false, some false => some false
+    | _, _ => none
+
+/-- Registered bounds of the source coefficients, when they align. -/
+private def coefficientBounds (prepared : Prepared) :
+    Option (Fin prepared.source.coefficients.size → Bounds) :=
+  if size : prepared.coefficients.size = prepared.source.coefficients.size then
+    some fun i => prepared.coefficients[i.val]'(by omega) |>.bounds
+  else none
+
+/-- Whether the registered bounds refute the matrix at the designated witness.
+Enclosures are sound, so a refuted witness cannot be proved by direct bounds;
+an undecided one may still be. A witness that is itself a source coefficient
+is substituted exactly, so `x - c` at `x = c` is zero rather than an enclosure
+of width twice `c`'s. -/
+private def witnessFails (prepared : Prepared)
+    (formula : Hex.RealFormula.QF (prepared.source.coefficients.size + 1)) : Bool := Id.run do
+  let n := prepared.source.coefficients.size
+  let some bounds := coefficientBounds prepared | return false
+  let some witness := prepared.witness | return false
+  let index := (List.finRange n).find? fun i =>
+    (prepared.coefficients[i.val]?.map (·.source)) == some witness.source
+  let value := fun (atom : Hex.RealFormula.Poly (n + 1)) =>
+    match index with
+    | some i =>
+      let σ : Fin (n + 1) → Fin (n + 1) := fun j => if j = Fin.last n then i.castSucc else j
+      PolynomialBounds.enclose bounds
+        ((PolynomialBuild.query (MvPoly.rename Hex.Mono.lex σ atom)).coeff 0)
+    | none =>
+      (PolynomialBuild.query atom).coeffs.foldr
+        (fun c acc => (PolynomialBounds.enclose bounds c).add (witness.bounds.mul acc))
+        (Bounds.singleton 0)
+  return formulaTruth (fun a => atomTruth (value a.p) a.cmp) formula == some false
 
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
@@ -453,12 +529,21 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     | some body, some witness => needsRoot body witness.source
     | some _, none => pure (!explicitWitness)
     | _, _ => pure false
+  let tie ← match statement, prepared.witness with
+    | some body, some witness => strictTie body witness.source
+    | _, _ => pure false
   -- Choose before either proof search starts. Retain quadratic default-witness
   -- bounds, including identities such as x² = c² at x = c.
   -- Only a nonlinear equation names a root the designated witness may miss;
   -- a linear equation beside a quadratic inequality keeps direct bounds.
   let equations := equationDegree (Fin.last prepared.source.coefficients.size) formula
-  if !explicitWitness && ((quantifier == .existsReal && 1 < equations && rootEquation) || 2 < degree) then
+  -- Inequalities do not name roots, but the designated witness must still
+  -- satisfy them: if the bounds or a strict tie refute the matrix there,
+  -- use cells.
+  let cells := !explicitWitness && (2 < degree ||
+    (quantifier == .existsReal && 1 < equations && rootEquation) ||
+    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)))
+  if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
   -- alias equivalence. Unrelated caller hypotheses cannot settle the search.
@@ -563,6 +648,15 @@ Approximation search is not repeated. Failure restores all caller state. -/
 def check (source : Reify.Source) (certificate : Certificate)
     (request : Rat := 1 / 16) : MetaM Expr := transaction (checkCore source certificate request)
 
+/-- Provider requests tried in order by the tactic, each the square of the
+previous one. -/
+def requests : Array Rat := #[1 / 2 ^ 4, 1 / 2 ^ 8, 1 / 2 ^ 16, 1 / 2 ^ 32, 1 / 2 ^ 64]
+
+/-- Every bound a preparation froze, in a fixed order. -/
+private def frozenBounds (prepared : Prepared) : Array Bounds :=
+  prepared.coefficients.map (·.bounds) ++ (prepared.witness.map (·.bounds)).toArray ++
+    prepared.guardBounds.map (·.bounds)
+
 def handle : Hex.RCF.Handler := fun target => do
   let entries ← Registration.candidates
   let source ← match ← Reify.prepare target {} (entries.map Prod.snd) with
@@ -585,9 +679,34 @@ def handle : Hex.RCF.Handler := fun target => do
   if let some missing := status.2 then
     return .failed m!"rcf: missing rcf_constant registration for {missing}"
   unless status.1 do return .declined
-  let prepared ← transaction (prepareCore target (1 / 16) (some source))
-  let certificate ← build prepared
-  return .proved (← check prepared.source certificate)
+  -- Refine the provider request until the proof settles. Each certificate
+  -- binds the request it was built at, and is checked at that request. Each
+  -- attempt is one transaction, so a failed attempt leaves no auxiliaries.
+  let terminal := #[PolynomialLiteral.falseVerdict, zeroDivisor]
+  let tried ← IO.mkRef (none : Option (Array Bounds))
+  let mut failure : Option Exception := none
+  for request in requests do
+    let attempt : MetaM (Option Expr) := transaction do
+      let prepared ← prepareCore target request (some source)
+      let bounds := frozenBounds prepared
+      -- A provider may return the same bounds for a finer request; the
+      -- certificate would not change, so skip it but keep refining.
+      if (← tried.get) == some bounds then return none
+      tried.set (some bounds)
+      let certificate ← build prepared
+      return some (← check prepared.source certificate prepared.request)
+    let saved ← saveState
+    try
+      match ← attempt with
+      | some proof => return .proved proof
+      | none => saved.restore
+    catch error =>
+      -- A replayed false verdict or a zero divisor is final.
+      if terminal.contains (← error.toMessageData.toString) then throw error
+      failure := some error
+  match failure with
+  | some error => throw error
+  | none => throwError "rcf: no provider request was attempted"
 
 end Hex.RCF.RealCoefficients.Finite
 

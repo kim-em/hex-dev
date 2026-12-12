@@ -130,7 +130,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -166,7 +166,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -233,7 +233,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -269,7 +269,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -336,7 +336,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -372,7 +372,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -439,7 +439,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -475,7 +475,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -542,7 +542,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -578,7 +578,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -645,7 +645,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -681,7 +681,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -748,7 +748,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -784,7 +784,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -849,7 +849,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -885,7 +885,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -952,7 +952,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -988,7 +988,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1053,7 +1053,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1089,7 +1089,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1154,7 +1154,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1190,7 +1190,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1255,7 +1255,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1291,7 +1291,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1326,7 +1326,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1361,7 +1361,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1429,7 +1429,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1464,7 +1464,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1532,7 +1532,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1567,7 +1567,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1635,7 +1635,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1670,7 +1670,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1738,7 +1738,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1773,7 +1773,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",

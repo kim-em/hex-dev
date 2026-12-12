@@ -215,22 +215,26 @@ exponential, logarithm and Zech tables built from that arithmetic and trusted
 only after `Coefficients.Table.valid` checks them;
 `HexGroebnerTheory.Presentation.tabulate` proves the table arithmetic presents
 the same field. Producers use the tables directly (`Adapter.fast`).
-Certificates use `Coefficients.digits`: codes are added digit by digit
-modulo `p` (exclusive or for packed fields), which
-`HexGroebnerTheory.Presentation.digits` proves is the field sum, and
-multiplied by the field's own arithmetic. The route's certificates are the prime route's: shared forward and backward
+Certificates use digit codes: codes are added digit by digit modulo `p`
+(exclusive or for packed fields), which `HexGroebnerTheory.Presentation.digits`
+proves is the field sum, and multiplied by the field's own arithmetic
+(`Coefficients.digits`) or, when the field has validated tables, by those
+tables carried as data (`Coefficients.logs`, chosen by
+`Coefficients.digitCodes`; `HexGroebnerTheory.Presentation.digitCodes`). The route's certificates are the prime route's: shared forward and backward
 derivations and the sparse S-pair witnesses, each a quotient row strictly
 below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
 replays them with the same checker as prime fields. Digitwise addition of
 codes below `p^k` is the group `(ℤ/p)^k` whatever the product, so compiled
 replay of digit codes is native: `Certificate.containment` evaluates shared
 derivations (`ffi/containment_digits.c`, carrier
-`HexGroebnerContainmentNative`) and `Certificate.combination` accumulates the
-sparse quotient rows (`ffi/combination_digits.c`). Both form every product
-with the adapter's multiplication, return `none` when one is not a code or an
-exponent leaves their range, and then the portable check runs;
-`containment_eq` and `combination_eq` state that the dispatch is the
-specification.
+`HexGroebnerContainmentNative`), `Certificate.combination` accumulates
+sparse quotient rows (`ffi/combination_digits.c`) and `Certificate.pairs`
+replays the whole S-pair list, parsing the basis once
+(`ffi/pairs_digits.c`, carrier `HexGroebnerPairsNative`). Each forms every
+product with the adapter's multiplication, memoized, or for `Coefficients.logs`
+by lookups in copies of the tables, returns `none` when one is not a code or an
+exponent leaves its range, and then the portable check runs; `containment_eq`, `combination_eq` and `pairs_eq` state that the
+dispatch is the specification.
 `Adapter.computeWith` returns an unchecked candidate only and records no
 derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
 `memberWith` carries an accepted certificate, a `certifyWith` success is
@@ -493,6 +497,28 @@ try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
 retain every sample.
 
+Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
+consecutive targets, one bit per target in each column's cell of one to eight
+UInt64 words (the fewest that hold every target of the frame). A known pivot
+whose head cell is nonzero applies to every target of the job with one XOR of
+that cell into each of its tail cells (AVX-512F, AVX2 or scalar), so each pivot
+is read once per job instead of once per target. The calling thread finishes
+every remainder on a bit vector over the frame's free columns, those without a
+known leading column: it applies the earlier target pivots, kept as bit vectors
+over the same columns, in column order, and gathers and installs the result.
+Remainders and target pivots vanish at every known column, so this visits
+exactly the columns where the sparse scan can apply a pivot or find the leading
+column; it applies the same pivots and charges the same scan, update and gather
+totals, so rows and counters equal the sequential frame's and any failure takes
+the sequential restart above. Besides the shared known-pivot copies, each job
+buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
+the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
+bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
+scan, and when the jobs do not fit the frame runs sequentially.
+[Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
+retain every sample.
+
 `Limits.binaryPivots` optionally uses specialized private workspaces
 in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
 driver accepts `--binary-pivots true|false` and records the requested policy.
@@ -716,7 +742,9 @@ show kernel improvements on the measured Zen 5 host without an overall F4 speed 
 Performance on other microarchitectures and unmeasured coefficient widths remains
 unevaluated; the default remains AVX2 or scalar.
 
-`scripts/ci/check_groebner_rows.sh` runs the standalone native tests and the
+`scripts/ci/check_groebner_rows.sh` runs the standalone native tests, including
+`ffi/certificate_native_selftest.c` (certificate replay and quotient
+combinations, single and batched, against a dense reference), and the
 compiled matrix harness. `scripts/ci/check_groebner_matrix.py` compares all six
 opt-in/forced-AVX2/scalar and Barrett/remainder build combinations with the portable model,
 including valid strided vectors and even moduli. Native call counters ensure
@@ -796,7 +824,14 @@ one hash update per product term into a table keyed by exact exponent vectors,
 with native-versus-portable agreement checked by `CombinationConformance`.
 Slots use multilinear hashes with weights drawn per call, so the expected probe
 count per update is constant on every input, crafted or not; the answer never
-depends on the weights. Replay reserves the native estimate for a row only when
+depends on the weights. `verifyWith` decides all quotient rows of a pair check
+in one native call (`combinationsAttempt`, through `checkPairsBatched`, which
+`checkPairsBatched_eq` identifies with `checkPairs`): each addressed basis
+member is converted once per call rather than once per entry, and a row whose
+exponents fit `64 / n`-bit fields accumulates one-word packed exponent keys.
+Every addressed member is converted before any product is formed; a batch
+refused for any row is decided again by the portable path.
+Replay reserves the native estimate for a row only when
 every validated exponent is below `2^30`, which keeps the S-polynomial target
 (whose coordinates are sums of two basis coordinates) inside the native range.
 A `Pair.chain i j k` entry applies Buchberger's chain
@@ -804,7 +839,10 @@ criterion: `lm gₖ` divides the pair LCM and the pairs `(i, k)` and `(k, j)` ar
 justified by earlier entries. Pairs with coprime leading monomials need no
 entry (Buchberger's product criterion), and neither do diagonal or reversed
 pairs. The checker records justified pairs in a table and finally requires
-every pair to be recorded, coprime or diagonal. Unrestricted ideal identities
+every pair to be recorded, coprime or diagonal. In the kernel specification
+the table is a `Nat` bitset, whose bit operations the kernel evaluates on
+GMP numbers; `checkPairsBatched` keeps an `Array Bool` updated in place, and
+`checkPairListArray_related` relates the two. Unrestricted ideal identities
 cannot replace the LCM bound. `HexGroebnerTheory.groebner_of_repBelow`
 proves Buchberger's criterion for representations strictly below the pair LCM,
 `RepBelow.coprime` and `RepBelow.chain` prove both criteria, and `HexGroebnerTheory.checkBasis_sound`
@@ -833,6 +871,30 @@ checked by `ReplayNativeConformance`, and equal outcomes and counters by
 `BasisReplayConformance`. On any native refusal or failed charge, the portable
 replay runs node by node after its reservation, by the same `evaluate` as the
 pure checker, from the same counters; `packed := false` selects it directly.
+The kernel specification `checkContainment` keeps replayed values newest first
+in a `List` (`replayList`), since every `Array.push` makes each later kernel
+lookup reduce through it again; `replayList_reverse` relates it to `replay`.
+Under kernel reduction `Setting.checkBasis` decides the S-pair identities by
+`Certificate.Packed.checkPairs`, which stores every exponent vector of the
+check as one natural number, its digits in base `2M + 1` for the largest
+exponent `M` of the basis and the quotients, so that the kernel compares and
+multiplies monomials by at most two `Nat.blt` and one `Nat.add`; `checkPairs_eq`
+proves it equal to `Certificate.checkPairs`. Its merges, insertions and
+comparisons are `List.rec` and `Nat.rec` folds branching by `Bool.rec` on
+`Nat.blt` and `Nat.beq`, which the kernel reduces about twice as fast as the
+structurally recursive forms; compiled code runs the dispatching check
+`Certificate.pairs`, native for digit codes (`@[csimp] checkPairs_csimp`). The
+kernel keeps every term it reduces within one declaration in its caches, so
+one `decide +kernel` over a large certificate holds all of them at once.
+`Setting.checkBasis_of_stages`, `Certificate.Packed.checkPairs_of_stages` and
+`checkPairList_chain` instead assemble the result from separate declarations:
+each containment, the shape, the packing base, consecutive parts of the pair
+list with the justified-pair table between them as a literal, and the final
+coverage. `hexgroebner_certify --emit-parts K` writes a literal certificate in
+this form.
+`Certificate.sum` adds a quotient row's products in balanced pairwise rounds
+rather than a left fold, so each term is merged about `log₂` of the row length
+times.
 Quotient identities are charged for the native accumulator
 when every validated exponent is below `2^31`, and for the portable list
 summation otherwise. Repeated
@@ -1218,7 +1280,11 @@ an earlier row's signature is only a pivot. Each row carries its mode in a byte
 passed to `Native.Signature.step`, which reduces runs of up to eight rows as a
 band, as msolve does: a band row's entries at the leading columns of earlier
 band rows are cancelled lazily, so the remainders, which are unique modulo
-pivots of distinct leading columns, equal row-by-row reduction. Syzygy tests,
+pivots of distinct leading columns, equal row-by-row reduction. A run of one
+row is reduced in a contiguous dense row instead. Little-endian 32-bit rows are
+read in place; an installed row's output reuses its input columns, and its
+input values when it is monic.
+Each call does at most `2^29` units of work plus one band. Syzygy tests,
 pair installation and reducer lookup are native scans over 64-bit divisibility
 masks, with full divisibility checked on a mask hit
 (`HexGroebner/NativeSignature.lean`, `ffi/signature.h`); each has a portable
@@ -1242,16 +1308,20 @@ F4 and Singular on driver inputs. The
 compare zero reductions, matrix sizes and candidate time with plain F4 and
 default msolve; the
 [native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
-compare this route's native frames with the first slice and msolve.
+compare this route's native frames with the first slice and msolve, and the
+[elimination measurements](../reports/bench-results/hexgroebner-signature-elimination.md)
+the elimination and decoding changes after them.
 
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `470d5ce1400764999581fd26d5d72b00d990b0f4`, when present.
-Other compiler revisions or missing archives use ordinary initialization. CI
-checks the actual linked initializer as well as complete output agreement.
+pinned compiler revision `eb6cafb7290e8bd5f2937522d8d804f58f02bafc`, when present.
+Other compiler revisions or missing archives use ordinary initialization, which
+links all of libLean into the driver and costs tens of milliseconds of startup.
+CI checks the actual linked initializer as well as complete output agreement,
+and fails on any other compiler revision until the pin is reviewed and moved.
 The dedicated driver never elaborates Lean source or invokes its interpreter.
 Its import closure must also initialize every module reachable through
 extern/export calls; ordinary imports alone do not guarantee that condition.
@@ -1293,6 +1363,10 @@ states; the library APIs retain that facility.
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
 cap. Input parsing and filesystem work lie outside those computation counters.
 The deterministic driver returns random state zero without sampling.
+`candidateNanos` times `resumeBasis`, which ends at the internal reduced basis,
+and then `decodeCandidate`, its conversion to interchange polynomials; input
+parsing and output lie outside it. `--basis-nanos` adds `basisNanos`, the first
+part alone.
 `hexgroebner_compute_full` accepts the same inputs and options, providing a
 reference for initialization and full-output comparisons.
 Freeze a staged build with `python3 scripts/bench/groebner_freeze.py output-dir`.

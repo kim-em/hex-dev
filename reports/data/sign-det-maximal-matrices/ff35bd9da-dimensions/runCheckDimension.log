@@ -48,4 +48,4 @@ Hex.SignDetBench.MaximalMatrix.runCheckDimension    expected complexity: r^3    
        81  6/6       3.252 ms    3.224 ms    3.276 ms  1.571%
       243  6/6      51.441 ms   51.058 ms   51.874 ms  1.587%
       729  6/6     991.465 ms  989.571 ms  995.396 ms  0.588%
-exported to /home/kim/.local/state/hex/issue-10377-matrix-dimension/first-collection/runCheckDimension.json
+exported to ~/.local/state/hex/issue-10377-matrix-dimension/first-collection/runCheckDimension.json

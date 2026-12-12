@@ -14,14 +14,14 @@
   "commands": [
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "axes"
       ],
       "exit_code": 0
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runReplay",
         "--param-floor",
@@ -31,13 +31,13 @@
         "--param-schedule",
         "doubling",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/replay-wide.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/replay-wide.json"
       ],
       "exit_code": 0
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runIntegerHigh",
         "Hex.SturmBench.runInitialHigh",
@@ -49,7 +49,7 @@
         "--param-schedule",
         "doubling",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/query-wide.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/query-wide.json"
       ],
       "exit_code": 0
     }

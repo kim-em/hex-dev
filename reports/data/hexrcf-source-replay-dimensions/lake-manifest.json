@@ -6,7 +6,7 @@
    "name": "Hex",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "/home/kim/worktrees/hex-dev/hex-dev-issue-10358",
+   "dir": "~/worktrees/hex-dev/hex-dev-issue-10358",
    "copy": false,
    "configFile": "lakefile.lean"},
   {"url": "https://github.com/leanprover-community/mathlib4.git",

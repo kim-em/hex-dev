@@ -1,7 +1,7 @@
 import SourceReplayDriver
 open Hex Hex.RealClosure Hex.SignDet
 #eval (show IO Unit from do
-  let directory := "/home/kim/.codex/tasks/hex-10358/source-replay-matrix/"
+  let directory := "~/.codex/tasks/hex-10358/source-replay-matrix/"
   let manifest ← IO.FS.readBinFile (directory ++ "manifest.json")
   let .ok records := Codec.readList (Codec.tuple 11) (← IO.ofExcept (Codec.parse {} manifest))
     | throw (IO.userError "invalid dataset metadata")
@@ -15,7 +15,7 @@ open Hex Hex.RealClosure Hex.SignDet
         !(Codec.checkBytes {depth := 1} input).isOk &&
         !(Codec.checkBytes {digits := 0} input).isOk do
       throw (IO.userError "resource limits did not reject")
-  let controls := "/home/kim/.codex/tasks/hex-10358/source-replay-controls/"
+  let controls := "~/.codex/tasks/hex-10358/source-replay-controls/"
   let manifest ← IO.FS.readBinFile (controls ++ "manifest.json")
   let .ok records := Codec.readList (Codec.tuple 2) (← IO.ofExcept (Codec.parse {} manifest))
     | throw (IO.userError "invalid refusal metadata")

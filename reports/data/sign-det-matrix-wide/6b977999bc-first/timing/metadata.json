@@ -300,7 +300,7 @@
     {
       "label": "inputs",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
         "inspect-wide-matrix-checks"
       ],
       "state": "complete",
@@ -315,11 +315,11 @@
     {
       "label": "timings",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.MaximalMatrix.runTensorCheck",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/matrix-wide-timing/timings.json"
+        "~/.local/state/hex/issue-10377-session-progress/matrix-wide-timing/timings.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -627,7 +627,7 @@
     "committed-source.patch": "94fd4bfe26fc588d94f868c3e825ebe5503bdfaf4682a7ac17b047658961bf68",
     "inputs.stdout": "6e16ed3ca4f33e3d5428a735f72cb2c0b3f0a2b8aaee6017dcc4357489114dfd",
     "inputs.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "timings.stdout": "5bab4404c8aad2a2dbcd6ea96c86f86b40ab9b1490214b2354d8e934cfa010fa",
+    "timings.stdout": "467065ab58071afb3cf5f3c80b6f551302a36ff7bb7e5b13644def89104c9be6",
     "timings.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "timings.json": "63935bf1f97a0bc8964143e32ac45832ab93c9b1e7df47af347544c4718199e1",
     "summary.json": "7cab9c2b322639cc2ccb41398f5fba370c4a759d9720f9a08e73f8d36eeeec73"

@@ -35,7 +35,7 @@
       "block": 0,
       "arm": "B",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runReplay",
@@ -52,7 +52,7 @@
       "block": 1,
       "arm": "B",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runReplay",
@@ -103,7 +103,7 @@
       "block": 2,
       "arm": "B",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runReplay",
@@ -120,7 +120,7 @@
       "block": 3,
       "arm": "B",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runReplay",

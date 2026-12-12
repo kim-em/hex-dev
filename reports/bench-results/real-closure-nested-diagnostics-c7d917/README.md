@@ -13,7 +13,7 @@ between that captured source and the integrated driver.
 `build.json` records the ordinary
 and diagnostic executable digests, generated C inputs, seven observed worker
 entries, compiler recipes and link commands. The binaries and copied generated
-C are retained at `/home/kim/.codex/tasks/hex-10378/nested-counts-aggregated/`.
+C are retained at `~/.codex/tasks/hex-10378/nested-counts-aggregated/`.
 
 Each level selects the unique root in `(0,1)` of
 `(2X² − αₗ₋₁)(X − 3)`, with `α₀ = 1`. The original nonmonic cubic, root interval

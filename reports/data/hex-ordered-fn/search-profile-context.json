@@ -25,7 +25,7 @@
     "--",
     "env",
     "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/issue-10376-search-profile/timed-%p.jsonl",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10376/.lake/build/bin/hexorderedfn_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10376/.lake/build/bin/hexorderedfn_bench",
     "profile",
     "Hex.OrderedFnBench.approximation",
     "--param",

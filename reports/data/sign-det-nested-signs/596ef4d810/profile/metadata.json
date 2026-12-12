@@ -22,11 +22,11 @@
     "--call-graph",
     "dwarf",
     "-o",
-    "/home/kim/.local/state/hex/issue-10377-session-progress/nested-signs-profile/perf.data",
+    "~/.local/state/hex/issue-10377-session-progress/nested-signs-profile/perf.data",
     "--",
     "env",
-    "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/home/kim/.local/state/hex/issue-10377-session-progress/nested-signs-profile/timed-%p.jsonl",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-signs/.lake/build/bin/hexsigndet_bench",
+    "LEAN_BENCH_TIMED_REGIONS_SIDECAR=~/.local/state/hex/issue-10377-session-progress/nested-signs-profile/timed-%p.jsonl",
+    "~/worktrees/hex-dev/hex-dev-issue-10377-nested-signs/.lake/build/bin/hexsigndet_bench",
     "profile",
     "Hex.SignDetBench.NestedSigns.runSign",
     "--param",
@@ -44,14 +44,14 @@
   ],
   "file_sha256": {
     "profile.stdout": "1cf109240e05ca561db45eabe6252ca0dfe12d989fdc7fad80b2584ca8d04efa",
-    "profile.stderr": "d599bcdfaff56ae0dfb499f4d61d5461046c7feebbdde601ccc090aa9ab8380f",
+    "profile.stderr": "f615b481e8fbca74192aa523a179439f2171e6af1b2032a54d1c756d76821300",
     "perf.data": "12e43d5d727bf87914d866f5bc78f1a4a7861eaae52de6bab9296a900e767520",
     "timed-329980.jsonl": "4df1e5f135a12c25fe741de6f3dd178f99540b16fd5866ab0aa76dc2dd1f64d0",
-    "perf-script.txt": "4f6ca6dee00abf1f47c353fc3c277238fdd594736e441212ad488e7e45a50080",
+    "perf-script.txt": "dfc077f8e0992ec0feac85767fcd7db5dfde4081235bb69010865fcd3ff9f305",
     "perf-script.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "kernel-summary.json": "0523c5549af4c8a5b0f990a394df3c378453ada8c713aeefa65042e226c70f9b",
-    "perf-script-pids.txt": "cc6479c012f246af9c004d917680ba84f7bdcf08e76c645770780b4efd233683",
-    "perf-leaf.txt": "d75d7689033fd2b9d21b84f7465998057a1d56f8a3506dc570ac3db34233173a",
+    "perf-script-pids.txt": "1a3d6d781fd2972a5dddba84cb16475b5c83a932aaebc06d3e877ffc3884cf0d",
+    "perf-leaf.txt": "a893a54f60279c5e9acfe705dde12f17602db3c4d9820e69f3539f63f85cf47c",
     "kernel-leaf-summary.json": "a7ec04b0e6634f457883cd1402e9f7cb1f76afe770093db38c229c3d0893c27b"
   }
 }

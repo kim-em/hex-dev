@@ -1,4 +1,4 @@
-lean-bench profile: perf record -F 999 -g --call-graph dwarf -o /tmp/issue-10375-integer-20.perf -- /home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench _child --bench Hex.SturmBench.runInteger --param 20 --target-nanos 500000000 --cache-mode warm
+lean-bench profile: perf record -F 999 -g --call-graph dwarf -o /tmp/issue-10375-integer-20.perf -- ~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench _child --bench Hex.SturmBench.runInteger --param 20 --target-nanos 500000000 --cache-mode warm
 WARNING: Kernel address maps (/proc/{kallsyms,modules}) are restricted,
 check /proc/sys/kernel/kptr_restrict and /proc/sys/kernel/perf_event_paranoid.
 

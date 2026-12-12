@@ -6,4 +6,4 @@ Hex.RealAlgebraicBench.runQuadraticRoots4    [fixed] repeats=1
   observed hash: 0x1e7c893af40a771c
   expected hash: matches
   peak RSS: 68_308 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-1-Before.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-1-Before.json

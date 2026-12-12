@@ -93,7 +93,7 @@
         "build",
         "HexPrimality.ProofProbe.Curve25519.EcmLoading"
       ],
-      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (468ms)\nBuild completed successfully (180 jobs).\n",
+      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (468ms)\nBuild completed successfully (180 jobs).\n",
       "stderr": "",
       "load_before": [
         8.0986328125,
@@ -118,7 +118,7 @@
         "build",
         "HexPrimality.ProofProbe.Curve25519.EcmLoading"
       ],
-      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (471ms)\nBuild completed successfully (180 jobs).\n",
+      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (471ms)\nBuild completed successfully (180 jobs).\n",
       "stderr": "",
       "load_before": [
         8.09033203125,
@@ -193,7 +193,7 @@
         "build",
         "HexPrimality.ProofProbe.Curve25519.EcmLoading"
       ],
-      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (472ms)\nBuild completed successfully (180 jobs).\n",
+      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (472ms)\nBuild completed successfully (180 jobs).\n",
       "stderr": "",
       "load_before": [
         8.09033203125,
@@ -218,7 +218,7 @@
         "build",
         "HexPrimality.ProofProbe.Curve25519.EcmLoading"
       ],
-      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (470ms)\nBuild completed successfully (180 jobs).\n",
+      "stdout": "\u2139 [109/180] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10374/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [180/180] Built HexPrimality.ProofProbe.Curve25519.EcmLoading (470ms)\nBuild completed successfully (180 jobs).\n",
       "stderr": "",
       "load_before": [
         8.16357421875,

@@ -1,6 +1,6 @@
 {
   "source": "reports/bench-results/pminusone-construction-restricted-proof.json.gz",
-  "sha256": "45bd6e79c41efb14b0197b96e748a224dcbffdb5995079d0ea4c30c9a78fb374",
+  "sha256": "7656d6eb6ce5012a21744c838368521acb3e37ff34144f729c6d9adf57314aa3",
   "measurement_release_quality": true,
   "families": [
     {

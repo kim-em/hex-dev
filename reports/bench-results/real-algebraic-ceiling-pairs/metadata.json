@@ -17,10 +17,10 @@
       "--max-seconds-per-call",
       "15",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/0-before.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/0-before.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "run",
       "Hex.RealAlgebraicBench.runRounding",
       "--repeats",
@@ -28,10 +28,10 @@
       "--max-seconds-per-call",
       "15",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/0-after.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/0-after.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "run",
       "Hex.RealAlgebraicBench.runRounding",
       "--repeats",
@@ -39,18 +39,7 @@
       "--max-seconds-per-call",
       "15",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/1-after.json"
-    ],
-    [
-      "/tmp/issue-10577-before-ceil",
-      "run",
-      "Hex.RealAlgebraicBench.runRounding",
-      "--repeats",
-      "1",
-      "--max-seconds-per-call",
-      "15",
-      "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/1-before.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/1-after.json"
     ],
     [
       "/tmp/issue-10577-before-ceil",
@@ -61,29 +50,7 @@
       "--max-seconds-per-call",
       "15",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/2-before.json"
-    ],
-    [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
-      "run",
-      "Hex.RealAlgebraicBench.runRounding",
-      "--repeats",
-      "1",
-      "--max-seconds-per-call",
-      "15",
-      "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/2-after.json"
-    ],
-    [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
-      "run",
-      "Hex.RealAlgebraicBench.runRounding",
-      "--repeats",
-      "1",
-      "--max-seconds-per-call",
-      "15",
-      "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/3-after.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/1-before.json"
     ],
     [
       "/tmp/issue-10577-before-ceil",
@@ -94,7 +61,40 @@
       "--max-seconds-per-call",
       "15",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/3-before.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/2-before.json"
+    ],
+    [
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "run",
+      "Hex.RealAlgebraicBench.runRounding",
+      "--repeats",
+      "1",
+      "--max-seconds-per-call",
+      "15",
+      "--export-file",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/2-after.json"
+    ],
+    [
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "run",
+      "Hex.RealAlgebraicBench.runRounding",
+      "--repeats",
+      "1",
+      "--max-seconds-per-call",
+      "15",
+      "--export-file",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/3-after.json"
+    ],
+    [
+      "/tmp/issue-10577-before-ceil",
+      "run",
+      "Hex.RealAlgebraicBench.runRounding",
+      "--repeats",
+      "1",
+      "--max-seconds-per-call",
+      "15",
+      "--export-file",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-ceiling-pairs/3-before.json"
     ]
   ],
   "binaries": {

@@ -171,3 +171,6 @@ example (d : TowerSamples.Selection) :
     TowerSamples.schema .existsReal
 
 end Hex.RCF.RealCoefficients.SamplesTests
+/-- info: 'Hex.RCF.RealCoefficients.Samples.row_formula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.RealCoefficients.Samples.row_formula

@@ -13,7 +13,7 @@ import uuid
 
 LIMIT = 8 * 1024**3
 SLICE = 'hex10378experiments.slice'
-TASK = Path('/home/kim/.codex/tasks/hex-10378')
+TASK = Path('~/.codex/tasks/hex-10378')
 
 
 def main():

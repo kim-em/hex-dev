@@ -390,7 +390,7 @@ Basic ─┬─ Packed ─┬─ Multiply ─┬─ Rows ───────�
        ├─ Compare ┴─ Index ─┬─ Columns ─ Preprocess ─┼─ Solve ─ Round ─ Driver ─ Settle
        ├─ Queue ────────────┤                        │      └─ Final ┘
        ├─ Install ──────────┘          Matrix ─ Dispatch ┘
-       └─ Statement (composition; `candidate_spec`, `eventually_settled` open)
+       └─ Statement (composition: `candidate_spec`, `eventually_settled`)
 ```
 
 The first wave is Packed, Table, Compare, Queue, Index and Install, run in
