@@ -6,6 +6,10 @@ never by its hostname, and name files relative to the repository root or
 as `~/...`, never by an absolute path under the account's home directory.
 `scripts/ci/check_bench_records.py` enforces this on the committed records.
 
+Importing this module sets `LEAN_BENCH_HOST` to `host()` in the process
+environment, so every lean-bench binary a collector launches records the
+neutral label in its `hostname` field and `host=` report header.
+
 `neutral` rewrites every string in a JSON-shaped value; recorders apply it
 where they serialize, so commands, binary paths and environment snapshots
 are all covered without each field being handled separately.
@@ -21,9 +25,15 @@ HOST_ENV = "HEX_BENCH_HOST"
 DEFAULT_HOST = "dev-desktop"
 
 
+LEAN_BENCH_HOST_ENV = "LEAN_BENCH_HOST"
+
+
 def host() -> str:
     """The label recorded for the measuring machine."""
     return os.environ.get(HOST_ENV) or DEFAULT_HOST
+
+
+os.environ[LEAN_BENCH_HOST_ENV] = host()
 
 
 def uname() -> list[str]:
