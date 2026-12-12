@@ -1,0 +1,156 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexCoveringsTheory
+
+/-!
+Where the kernel time of an `nra` refutation goes.
+
+The argument is a file holding a universal Lean proposition over `ℝ`. It is
+reduced as `nra` reduces it (introduce, reify, search and export), then the
+kernel checks, each as its own closed `… = true` theorem: the whole
+`Cert.checkRefutation`, and separately every sample root count, every
+root-count fact, every conflict sign and every projection in the
+certificate. Separate checks share no kernel cache, so their sum can exceed
+the whole.
+
+Usage: `hexcoverings_replay_profile <proposition file>`; prints one line per
+component (`kind,level,detail,ns`) and a total.
+-/
+
+open Lean Meta Elab Qq Hex Hex.RealFormula Hex.Coverings Hex.Coverings.Tactic
+
+namespace Hex.Coverings.ReplayProfile
+
+/-- Kernel nanoseconds to check `check = true` by `rfl`. -/
+def kernelTime (env : Environment) (check : Expr) (index : Nat) : IO Nat := do
+  let type := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) check (mkConst ``Bool.true)
+  let value := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+  let decl := Declaration.thmDecl {
+    name := Name.mkSimple s!"__profile{index}", levelParams := [], type, value }
+  let t0 ← IO.monoNanosNow
+  match env.addDeclCore 0 (100000 : Nat).toUSize decl none (doCheck := true) with
+  | .ok _ => pure ()
+  | .error e => throw <| IO.userError s!"kernel rejected component {index}: {← (e.toMessageData {}).toString}"
+  let t1 ← IO.monoNanosNow
+  return t1 - t0
+
+/-- A component check: its kind, level, a description and its `Bool` term. -/
+structure Item where
+  kind : String
+  level : Nat
+  detail : String
+  check : Expr
+
+/-- `(o).isSome` for a closed option term `o : Option α`. -/
+def isSomeExpr (o : Expr) : MetaM Expr := mkAppM ``Option.isSome #[o]
+
+/-- Components of a point: its sample count and its facts. -/
+def pointItems (level : Nat) (p : Cert.Point) : MetaM (List Item) := do
+  let s ← sampleExpr p.sample
+  let mut out := [Item.mk "sample" level s!"deg m {p.sample.m.size - 1}"
+    (← mkAppM ``LiteralSample.check #[s])]
+  for (j, f, fa) in p.facts do
+    let o ← mkAppM ``Fact.check #[s, toExpr j, toExpr f, ← factExpr fa]
+    out := out ++ [Item.mk "fact" level s!"j {j}, chain {fa.chain.steps.length + 1}"
+      (← isSomeExpr o)]
+    out := out ++ (← factParts level s p.sample j f fa)
+  return out
+where
+  /-- The parts of one fact: the specialization, the chain identities, and
+  every witnessed value with its polynomial precomputed. -/
+  factParts (level : Nat) (s : Expr) (sample : LiteralSample) (j : Nat) (f : KPoly)
+      (fa : Fact) : MetaM (List Item) := do
+    let some (a, d) := sample.coords[j - 1]? | return []
+    let dZ := LiteralSample.constZ d
+    let F := LiteralSample.specialize sample.coords j f
+    let spec ← mkAppM ``BEq.beq #[← mkAppM ``BPoly.beq
+      #[← mkAppM ``LiteralSample.specialize #[← listExpr q(ZPoly × Nat) (fun c => do
+          mkAppM ``Prod.mk #[← zpolyExpr c.1, toExpr c.2]) sample.coords, toExpr j, toExpr f],
+        ← bpolyExpr F], toExpr true]
+    let chain ← isSomeExpr (← mkAppM ``Chain.polys #[s, ← bpolyExpr F, ← rchainExpr fa.chain])
+    let mut out := [Item.mk "fact-specialize" level "" spec, Item.mk "fact-chain" level "" chain]
+    let some ps := fa.chain.polys sample F | return out
+    let (la, ld) := dyadicFrac fa.lo
+    let (ha, hd) := dyadicFrac fa.hi
+    let values := [(a * ld - la * dZ, fa.loSide), (ha * dZ - a * hd, fa.hiSide)] ++
+      (ps.zip fa.loSigns).map (fun (p, w) => (BPoly.evalAt p.1 la ld, w)) ++
+      (ps.zip fa.hiSigns).map (fun (p, w) => (BPoly.evalAt p.1 ha hd, w)) ++
+      [(BPoly.evalAt (ps.headD (0, 0)).1 a dZ, fa.atPoint)]
+    for (F, w) in values do
+      let kind := if w.remainder.isZero then "fact-value-zero" else "fact-value"
+      out := out ++ [Item.mk kind level s!"deg m {sample.m.size - 1}, deg F {F.size - 1}"
+        (← mkAppM ``LiteralSample.checkValue #[s, ← zpolyExpr F, ← witnessExpr w])]
+    return out
+
+mutual
+partial def nodeItems (polys : List KPoly) (k : Nat) : Cert.Node → MetaM (List Item)
+  | .conflict _ _ p atoms => do
+    let mut out ← pointItems (k + 1) p
+    let s ← sampleExpr p.sample
+    for (f, a) in polys.zip atoms do
+      if let some w := a then
+        out := out ++ [Item.mk "conflict-sign" (k + 1) s!"{f.length} terms"
+          (← mkAppM ``LiteralSample.checkSign #[s, toExpr f, ← witnessExpr w.sign])]
+    return out
+  | .split _ _ p c => do
+    return (← pointItems (k + 1) p) ++ (← coverItems polys (k + 1) c)
+
+partial def coverItems (polys : List KPoly) (k : Nat) : Cert.Cover → MetaM (List Item)
+  | .mk fam _ chain children _ => do
+    let qs := Cert.projection k fam
+    let proj ← mkAppM ``BEq.beq #[← mkAppM ``Cert.projection #[toExpr k, toExpr fam], toExpr qs]
+    let mut out := [Item.mk "projection" k s!"{fam.length} members, {qs.length} factors" proj]
+    for b in chain do
+      out := out ++ (← pointItems (k + 1) b.point)
+    for c in children do
+      out := out ++ (← nodeItems polys k c)
+    return out
+end
+
+unsafe def run (args : List String) : IO UInt32 := do
+  let [path] := args | throw <| IO.userError "usage: hexcoverings_replay_profile <proposition file>"
+  let src ← IO.FS.readFile path
+  initSearchPath (← findSysroot)
+  enableInitializersExecution
+  let env ← importModules #[{ module := `HexCoveringsTheory }] {} (loadExts := true)
+  let ctx : Core.Context := { fileName := path, fileMap := default, maxHeartbeats := 0 }
+  let ((whole, items), _) ← (Term.TermElabM.run' (do
+      let stx ← IO.ofExcept (Parser.runParserCategory (← getEnv) `term src.trimAscii.toString)
+      let prop ← Term.elabTerm stx (some (.sort .zero))
+      Term.synthesizeSyntheticMVarsNoPostponing
+      let goal ← mkFreshExprMVar (← instantiateMVars prop)
+      let (fvars, g) ← goal.mvarId!.intros
+      g.withContext do
+        let params ← localReals
+        let mut hyps := #[]
+        for x in fvars do
+          if ← isProp (← inferType (.fvar x)) then hyps := hyps.push (.fvar x)
+        let (qf, _, φ) ← reifyQF (← instantiateMVars (← g.getType)) params hyps
+        let n := params.size
+        match solve (QF.not φ) with
+        | .unsat cert =>
+          let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
+          let whole := mkApp3 (mkConst ``Cert.checkRefutation) (toExpr n) body (← coverExpr cert)
+          let polys := Kernel.atomPolys (QF.not φ).kernelBody
+          return (whole, ← coverItems polys 0 cert)
+        | .sat _ => throwError "the goal is false"
+        | .unknown r => throwError "nra declined: {r}") : MetaM _).toIO ctx { env }
+  let out ← IO.getStdout
+  out.putStrLn "kind,level,detail,ns"
+  let total ← kernelTime env whole 0
+  out.putStrLn s!"whole,0,checkRefutation,{total}"
+  let mut index := 0
+  for it in items do
+    index := index + 1
+    let ns ← kernelTime env it.check index
+    out.putStrLn s!"{it.kind},{it.level},{it.detail},{ns}"
+    out.flush
+  return 0
+
+end Hex.Coverings.ReplayProfile
+
+unsafe def main (args : List String) : IO UInt32 := Hex.Coverings.ReplayProfile.run args
