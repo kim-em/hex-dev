@@ -1,0 +1,6 @@
+{
+  "path": "lake-manifest.json",
+  "baseline_blob": "08952c79b45bbf032399dd3cce679994fc9726c2",
+  "current_blob": "320c4e0f44364e42d0a2d90076c330ef264540f6",
+  "reason": "Temporary cache-restore test: the manifest gains only a trailing newline, so every dependency revision is unchanged and nothing measured can change."
+}
