@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCADTheory.Cert
+public import HexCADTheory.Link
 public import HexCADTheory.Tactic
 public import HexCADTheory.TacticTests
 

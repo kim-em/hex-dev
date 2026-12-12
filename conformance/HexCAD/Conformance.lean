@@ -236,8 +236,8 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 
 /-- Flip the value of the first leaf. -/
 private partial def flipCover : Cert.Cover → Cert.Cover
-  | .mk fam proj chain children assign =>
-    .mk fam proj chain (flipFirst children) assign
+  | .mk fam proj chain cl children nl assign =>
+    .mk fam proj chain cl (flipFirst children) nl assign
 where
   flipFirst : List Cert.Node → List Cert.Node
     | [] => []
@@ -260,13 +260,46 @@ private def certChecks {n : Nat} (φ : Prenex n) : Bool :=
 
 /-- Drop the root cover's assignment of chain cells to children. -/
 private def dropAssign : Cert.Cover → Cert.Cover
-  | .mk fam proj chain children _ => .mk fam proj chain children []
+  | .mk fam proj chain cl children nl _ => .mk fam proj chain cl children nl []
 
 /-- Whether the certificate still checks without the root assignment. -/
 private def checksWithoutCoverage {n : Nat} (φ : Prenex n) : Option Bool :=
   match Cert.certify φ with
   | .ok (_, S, c) => some (Cert.checkQE S (dropAssign c))
   | .error _ => none
+
+/-- Apply `f` to the cover of the first split child of the root. -/
+private def atFirstSplit (f : Cert.Cover → Cert.Cover) : Cert.Cover → Cert.Cover
+  | .mk fam proj chain cl children nl assign =>
+    .mk fam proj chain cl (go children) nl assign
+where
+  go : List Cert.Node → List Cert.Node
+    | [] => []
+    | .split c m p cov ans :: rest => .split c m p (f cov) ans :: rest
+    | n :: rest => n :: go rest
+
+/-- Shift the first child link by one, so that it names another point. -/
+private def shiftLink : Cert.Cover → Cert.Cover
+  | .mk f q ch cl cs (l :: ls) a =>
+    .mk f q ch cl cs ({ l with r := l.r + Coverings.LiteralSample.constZ l.e } :: ls) a
+  | c => c
+
+/-- Drop the first chain link. -/
+private def dropChainLink : Cert.Cover → Cert.Cover
+  | .mk f q ch (_ :: cl) cs ls a => .mk f q ch cl cs ls a
+  | c => c
+
+/-- Whether the certificate still checks after applying `f` below the root. -/
+private def checksBelowRoot {n : Nat} (f : Cert.Cover → Cert.Cover) (φ : Prenex n) :
+    Option Bool :=
+  match Cert.certify φ with
+  | .ok (_, S, c) => some (Cert.checkQE S (atFirstSplit f c))
+  | .error _ => none
+
+-- Links are checked: a shifted point is not the parent's, and every point needs a link.
+#guard checksBelowRoot shiftLink sqrtExists.formula == some false
+#guard checksBelowRoot shiftLink disc.formula == some false
+#guard checksBelowRoot dropChainLink sqrtExists.formula == some false
 
 -- Coverage is needed for a true `∀` and at a free coordinate; a false `∀`
 -- has a witnessing cell.

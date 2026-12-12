@@ -50,6 +50,57 @@ open Hex Hex.RealFormula Hex.Coverings.Cert
 abbrev KPoly := Hex.Coverings.KPoly
 abbrev Cell := Hex.Coverings.Cert.Cell
 
+open Hex.Coverings in
+/-- Evidence that the first coordinates of a child sample `C` are the coordinates of the parent
+sample `P`: `θ_P = r(θ_C) / e`, because `r(θ_C) / e` is a root of `m_P` in `P`'s isolating
+interval, and each parent coordinate `a(θ_P) / d` equals the child's. Each identity is a sign
+witness at `C`. -/
+structure Link where
+  r : ZPoly
+  e : Int
+  /-- `m_P(r / e)`, cleared by `e ^ deg m_P`, vanishes at `θ_C`. -/
+  root : SignWitness
+  /-- `r(θ_C) / e` is above `P.lo` and below `P.hi`. -/
+  loSide : SignWitness
+  hiSide : SignWitness
+  /-- One vanishing identity per parent coordinate. -/
+  coords : List SignWitness
+
+open Hex.Coverings in
+/-- `e ^ deg p · p(r / e)`. -/
+def homEval (p r : ZPoly) (e : Int) : ZPoly :=
+  (List.range p.size).foldl (fun acc j =>
+    acc + LiteralSample.constZ (p.coeff j * e ^ (p.size - 1 - j)) * LiteralSample.powZ r j) 0
+
+open Hex.Coverings in
+/-- Check a link from the parent sample `P` to the child sample `C`. -/
+def Link.check (P C : LiteralSample) (l : Link) : Bool :=
+  decide (0 < l.e) && C.coords.length == P.coords.length + 1 &&
+  C.checkValue (homEval P.m l.r l.e) l.root && l.root.sign == 0 &&
+  (let (la, ld) := dyadicFrac P.lo
+   let (ha, hd) := dyadicFrac P.hi
+   let E := LiteralSample.constZ l.e
+   C.checkValue (ld * l.r - la * E) l.loSide && l.loSide.sign == 1 &&
+   C.checkValue (ha * E - hd * l.r) l.hiSide && l.hiSide.sign == 1) &&
+  l.coords.length == P.coords.length &&
+  ((P.coords.zip C.coords).zip l.coords).all fun (((ap, dp), (ac, dc)), w) =>
+    C.checkValue (LiteralSample.constZ ((dp : Int) * l.e ^ (ap.size - 1)) * ac -
+      LiteralSample.constZ dc * homEval ap l.r l.e) w && w.sign == 0
+
+/-- The links of `n` points of a cover: none at the root, one per point below it. -/
+def linksFor (parent : Option Hex.Coverings.LiteralSample) (n : Nat) (ls : List Link) :
+    Option (List (Option Link)) :=
+  if parent.isNone then (if ls.isEmpty then some (List.replicate n none) else none)
+  else if ls.length == n then some (ls.map some) else none
+
+/-- The point's sample is linked to the parent's; at the root there is no parent. -/
+def linked (parent : Option Hex.Coverings.LiteralSample) (s : Hex.Coverings.LiteralSample) :
+    Option Link → Bool
+  | none => parent.isNone
+  | some l => match parent with
+    | some P => l.check P s
+    | none => false
+
 mutual
 /-- A child cell of a covering. `answer` is sign evidence for the atoms of
 `ψ`, used at nodes of the last free coordinate and empty elsewhere. -/
@@ -59,10 +110,12 @@ inductive Node where
   | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
       (answer : List Known)
 
-/-- A covering of one coordinate. -/
+/-- A covering of one coordinate. Below the root, `chainLinks` and
+`childLinks` link the chain's and the children's points to the parent's. -/
 inductive Cover where
   | mk (family : List KPoly) (proj : List Prod) (chain : List Boundary)
-      (children : List Node) (assign : List Nat)
+      (chainLinks : List Link) (children : List Node) (childLinks : List Link)
+      (assign : List Nat)
 end
 
 /-- The cell, subfamily and point of a child. -/
@@ -124,14 +177,16 @@ mutual
 /-- Check a child of a covering of level `k + 1` with family `fam` and
 checked chain points `pts`, returning its value. -/
 def checkNode (S : Statement) : Nat → Path → Nat → List KPoly →
-    List (Boundary × Counts) → Node → Option Bool
-  | 0, _, _, _, _, _ => none
-  | fuel + 1, path, k, fam, pts, node => do
+    List (Boundary × Counts) → Option Hex.Coverings.LiteralSample → Option Link → Node →
+    Option Bool
+  | 0, _, _, _, _, _, _, _ => none
+  | fuel + 1, path, k, fam, pts, parent, link, node => do
     let (cell, members, point) := node.head
     let cs ← point.counts
     let path' := path ++ [{ cell, family := fam, members }]
     guard (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
-      cell.bounds.all members.contains && memPath cs path && cell.mem cs (k + 1) fam &&
+      cell.bounds.all members.contains && linked parent point.sample link &&
+      cell.mem cs (k + 1) fam &&
       checkSector cs (k + 1) fam pts members cell)
     let value ← match node with
       | .leaf _ _ _ atoms value _ => do
@@ -139,27 +194,34 @@ def checkNode (S : Statement) : Nat → Path → Nat → List KPoly →
         pure value
       | .split _ _ _ cover _ => do
         guard (k + 2 ≤ S.arity)
-        checkCover S fuel path' (k + 1) cover
+        checkCover S fuel path' (k + 1) (some point.sample) cover
     if k + 1 == S.n then
       guard (evalAt S.n S.ψ path' S.n point.sample (node.answer.map some) == some value)
     return value
 
 /-- Check a covering of level `k + 1` over a path of length `k`, returning
-the fold of its children's values (`true` at free coordinates). -/
-def checkCover (S : Statement) : Nat → Path → Nat → Cover → Option Bool
-  | 0, _, _, _ => none
-  | fuel + 1, path, k, .mk fam proj chain children assign => do
+the fold of its children's values (`true` at free coordinates). Points are
+linked to `parent`, not checked against `path`: the result is meaningful only
+when `parent` is `none` at the root and otherwise a sample whose point lies
+in `path` (`HexCADTheory.ParentOK`), as `checkQE` and `checkNode` ensure. -/
+def checkCover (S : Statement) : Nat → Path → Nat → Option Hex.Coverings.LiteralSample →
+    Cover → Option Bool
+  | 0, _, _, _, _ => none
+  | fuel + 1, path, k, parent, .mk fam proj chain chainLinks children childLinks assign => do
+    let cl ← linksFor parent chain.length chainLinks
+    let nl ← linksFor parent children.length childLinks
     guard (path.length == k && detBounded k fam &&
       fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
       (let qs := projection k fam
        qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q))
     let pts ← chain.mapM fun b => b.point.counts.map (b, ·)
-    guard (pts.all (fun (b, cs) => b.point.sample.coords.length == k + 1 && memPath cs path &&
+    guard ((pts.zip cl).all (fun ((b, cs), l) => b.point.sample.coords.length == k + 1 &&
+        linked parent b.point.sample l &&
         !b.aliases.isEmpty && b.aliases.all fun (m, a) => isRootOf cs (k + 1) fam m a) &&
       (pts.zip (pts.drop 1)).all fun ((b, _), (_, cs')) => match b.aliases.head? with
         | some bd => aboveLo cs' (k + 1) fam (some bd)
         | none => false)
-    let vs ← children.mapM (checkNode S fuel path k fam pts)
+    let vs ← (children.zip nl).mapM fun (c, l) => checkNode S fuel path k fam pts parent l c
     let covered := assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) => match children[c]? with
         | some child => contains (k + 1) fam pts i child.head.1
@@ -186,11 +248,47 @@ def checkQE (S : Statement) (cert : QECert) : Bool :=
   decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n) &&
   if S.arity == 0 then
     closedValue S.φ == closedValue S.ψ && (closedValue S.φ).isSome
-  else match checkCover S (2 * S.arity + 2) [] 0 cert with
+  else match checkCover S (2 * S.arity + 2) [] 0 none cert with
     | some v => S.n != 0 || closedValue S.ψ == some v
     | none => false
 
 /-! # Export -/
+
+open Hex.Coverings in
+/-- The primitive generator of an exported sample; `none` for a rational sample, whose
+literal sample is `θ = 0` (`exportSample`). -/
+def generatorOf (s : Array RAN) : Option AlgebraicNumber :=
+  match s.mapM RealAlgebraicNumber.toRat? with
+  | some _ => none
+  | none => some (presentation (s.map RealAlgebraicNumber.toAlgebraic)).generator
+
+open Hex.Coverings in
+/-- A link from the exported sample `P` of `s` to the exported sample `C` of `t`, which
+extends `s`. -/
+def linkOf (s t : Array RAN) (P C : LiteralSample) : Option Link := do
+  let (r, e) ← match generatorOf s, generatorOf t with
+    | none, _ => pure ((0 : ZPoly), (1 : Int))
+    | some γp, some γc => do
+      let q ← QAdjoin.ofAlgebraic? γc γp
+      let (r, d) := clearRat (show PolyQuot γc.p γc.x from q).coeffs
+      pure (r, (d : Int))
+    | some _, none => none
+  let w0 (F : ZPoly) : Option SignWitness := do
+    let w ← valueWitness C F
+    if w.sign == 0 then some w else none
+  let w1 (F : ZPoly) : Option SignWitness := do
+    let w ← valueWitness C F
+    if w.sign == 1 then some w else none
+  let (la, ld) := dyadicFrac P.lo
+  let (ha, hd) := dyadicFrac P.hi
+  let E := LiteralSample.constZ e
+  let root ← w0 (homEval P.m r e)
+  let loSide ← w1 (ld * r - la * E)
+  let hiSide ← w1 (ha * E - hd * r)
+  let coords ← (P.coords.zip C.coords).mapM fun ((ap, dp), (ac, dc)) =>
+    w0 (LiteralSample.constZ ((dp : Int) * e ^ (ap.size - 1)) * ac -
+      LiteralSample.constZ dc * homEval ap r e)
+  return { r, e, root, loSide, hiSide, coords }
 
 open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
@@ -198,9 +296,9 @@ decomposition are `ts`. A partial-mode stack that stopped at a deciding cell
 exports only that cell, with the chain points that bound it and no
 assignment. -/
 def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budget) :
-    Nat → Array RAN → List (LevelInfo N) → Array Tree → Option Cover
-  | 0, _, _, _ => none
-  | fuel + 1, s, path, ts => do
+    Nat → Array RAN → Option LiteralSample → List (LevelInfo N) → Array Tree → Option Cover
+  | 0, _, _, _, _ => none
+  | fuel + 1, s, parent, path, ts => do
     let k := s.size
     let fam := P.projection.level k
     -- Replay recomputes this projection with the Laplace determinant.
@@ -219,16 +317,22 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
       (ts.toList.flatMap fun t => let i := t.index
         if i % 2 = 1 then [i / 2] else (if i = 0 then [] else [i / 2 - 1]) ++
           (if i / 2 < es.size then [i / 2] else []))
-    let reqs : List (Nat × Poly N) :=
-      (path.zipIdx 1).flatMap (fun (l, j) => l.cell.bounds.filterMap fun m => (l.family[m]?).map (j, ·))
-        ++ fam.map (k + 1, ·)
-    let chain ← used.mapM fun i => do
+    -- Points below the root are linked to the parent's, so only this level needs facts.
+    let reqs : List (Nat × Poly N) := fam.map (k + 1, ·)
+    let link (t : Array RAN) (C : LiteralSample) : Option (List Link) :=
+      match parent with
+      | none => some []
+      | some Ps => (linkOf s t Ps C).map ([·])
+    let chainPts ← used.mapM fun i => do
       let b := es[i]!
-      return { aliases := aliasesAt b, point := ← pointOf (s.push b) reqs budget }
+      let point ← pointOf (s.push b) reqs budget
+      return ({ aliases := aliasesAt b, point : Boundary }, ← link (s.push b) point.sample)
+    let chain := chainPts.map (·.1)
+    let chainLinks := chainPts.flatMap (·.2)
     let proj ← (projection k famK).mapM (prodOf path k)
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
       if i < es.size then (aliasesAt es[i]!).head?.map some else some none
-    let nodes ← ts.toList.mapM fun t => do
+    let nodesL ← ts.toList.mapM fun t => do
       let i := t.index
       let cell ← if i % 2 = 1 then do
           let (m, a) ← (aliasesAt es[i / 2]!).head?
@@ -239,6 +343,7 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
           pure (Cell.sector lo hi)
       let t' := s.push t.sample
       let point ← pointOf t' reqs budget
+      let l ← link t' point.sample
       let path' := path ++ [{ cell, family := fam, members : LevelInfo N }]
       let known (l : Nat) (v : Nat) (a : KPoly) : Option (Option Known) :=
         if levelLE l a then do
@@ -252,19 +357,19 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
         else pure []
       if t.children.isEmpty && t'.size ≥ n then
         let atoms ← (Hex.Coverings.Kernel.atomPolys P.matrix.kernelBody).mapM (known (k + 1) N)
-        pure (Node.leaf cell members point atoms t.truth answer)
+        pure (Node.leaf cell members point atoms t.truth answer, l)
       else
-        let sub ← exportCover P ψ budget fuel t' path' t.children
-        pure (Node.split cell members point sub answer)
+        let sub ← exportCover P ψ budget fuel t' (some point.sample) path' t.children
+        pure (Node.split cell members point sub answer, l)
     let assign := if full then List.range ts.size else []
-    return .mk famK proj chain nodes assign
+    return .mk famK proj chain chainLinks (nodesL.map (·.1)) (nodesL.flatMap (·.2)) assign
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`. -/
 def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
-  if N = 0 then some (.mk [] [] [] [] [0])
-  else exportCover P ψ budget (N + 1) #[] [] root
+  if N = 0 then some (.mk [] [] [] [] [] [] [0])
+  else exportCover P ψ budget (N + 1) #[] none [] root
 
 /-- Eliminate the quantifiers of `φ` under Collins' operator and export a
 certificate for the answer. -/
