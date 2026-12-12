@@ -1110,6 +1110,32 @@ monomial dividing its own. Three points differ from msolve:
   `scripts/ci/check_groebner_handover.py` checks that it does not fire on the
   held-out kat16 and kat17, where msolve hands over on `work`.
 
+Before the first round, `Signature.F4.direct` hands the reduced row echelon
+generators to plain F4 without building labelled state, with handover round 0:
+
+| reason | test |
+|---|---|
+| `binomial` | every generator has at most two terms |
+| `coprime` | the generators' leading monomials are pairwise coprime |
+
+A binomial ideal keeps every S-polynomial and every reduction binomial, so
+plain F4's zero reductions cost one row operation each and the signature
+bookkeeping has nothing to save; generators with pairwise coprime leading
+monomials already form a Gröbner basis, and plain F4's product criterion
+discards every pair. Neither test has a threshold. msolve has no test before
+its first round. On the corpus, msolve hands over in its first two rounds on
+triangular8, triangular10 and positive-dimensional 9 to 11; it completes
+triangular6, positive-dimensional 6 to 8 and sparse-structured in signature
+mode, the last without a round.
+
+Carrying the labelled basis into plain F4 at a handover does not pay. On
+cyclic7, reimer6, eco11, triangular8 and positive-dimensional10, plain F4
+started from the reduced input together with the labelled elements, either as
+they are or brought to reduced row echelon form with the input, runs the same
+number of rounds within one round and builds about as many rows or more. The labelled
+elements turn pairs into zero reductions instead of removing them, and add
+pairs of their own (on cyclic7, 91199 or 90313 pairs against 89712).
+
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
 

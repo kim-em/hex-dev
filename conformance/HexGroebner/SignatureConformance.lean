@@ -26,8 +26,9 @@ exhausted checkpoint resumes to the same basis and counters, keeps its route,
 batch cap and pending signatures, rejects a different route, and enforces a
 smaller basis allowance on its labelled basis; `Route.auto` returns plain F4's
 basis on every fixture and on cyclic-5, where it hands over, runs plain F4 on
-unsupported contexts, takes each gate test at its thresholds, and resumes across
-the handover.
+unsupported contexts and, before the first round, on binomial generators and on
+generators with pairwise coprime leading monomials, takes each gate test at its
+thresholds, and resumes across the handover.
 Covered edge cases: empty and zero inputs, unit ideals, duplicate and nonmonic
 generators, inhomogeneous and positive-dimensional systems, characteristic two
 and lexicographic order (rejected), the largest supported prime.
@@ -227,6 +228,49 @@ private def automatic : Bool := Id.run do
     s.signature.handover == none
 
 #guard automatic
+
+/-- Binomials `xᵢ·x₃ − xᵢ₊₁` and `x₃² − 1`, which plain F4 needs rounds for. -/
+private def binomials : Array RawPolynomial :=
+  let e := fun (v : List Nat) => (⟨v.toArray, 1⟩ : RawTerm)
+  let neg := fun (v : List Nat) => (⟨v.toArray, 32002⟩ : RawTerm)
+  #[#[e [1, 0, 0, 1], neg [0, 1, 0, 0]], #[e [0, 1, 0, 1], neg [0, 0, 1, 0]],
+    #[e [0, 0, 1, 1], neg [0, 0, 0, 1]], #[e [0, 0, 0, 2], neg [0, 0, 0, 0]]]
+
+/-- Trinomials `xᵢ³ − xᵢ₊₁ − xᵢ₊₂` (indices mod 4), whose leading monomials are
+pairwise coprime. -/
+private def trinomials : Array RawPolynomial :=
+  (Array.range 4).map fun i =>
+    let unit := fun j => (Array.range 4).map fun v => if v == j % 4 then 1 else 0
+    #[⟨(Array.range 4).map fun v => if v == i then 3 else 0, 1⟩, ⟨unit (i + 1), 32002⟩,
+      ⟨unit (i + 2), 32002⟩]
+
+/-- Before the first round, `Route.auto` hands binomial generators and
+generators with pairwise coprime leading monomials to plain F4 without labelled
+state, and returns plain F4's basis; cyclic-5 and the signature route do not
+hand over before a round. Every work budget either completes or exhausts at an
+atomic checkpoint that resumes to the same basis and reason. -/
+private def direct : Bool := Id.run do
+  let context : Context := ⟨prime32003, 4, .grevlex⟩
+  for (input, reason) in [(binomials, Handover.binomial), (trinomials, .coprime)] do
+    let some (plain, p) := basis (computeWith context { route := .f4 } input) | return false
+    let some (auto, a) := basis (computeWith context { route := .auto } input) | return false
+    let some (signature, s) := basis (computeWith context { route := .signature } input) | return false
+    if auto != plain || signature != plain || a.signature.handover != some reason ||
+        a.signature.handoverRound != 0 || a.signature.elements != 0 ||
+        a.rounds != p.rounds || s.signature.handover != none then return false
+    if reason == .binomial && p.rounds == 0 then return false
+    for work in [:a.work + 1] do
+      match computeWith context { route := .auto, work } input with
+      | .candidate actual _ => if actual.polynomials != plain then return false
+      | .exhausted _ state =>
+        let some (actual, t) := basis (resumeWith { route := .auto } state) | return false
+        if actual != plain || t.signature.handover != some reason then return false
+      | _ => return false
+  let five : Context := ⟨prime32003, 5, .grevlex⟩
+  let some (_, c) := basis (computeWith five { route := .auto } (cyclic 5)) | return false
+  return c.signature.handoverRound > 0
+
+#guard direct
 
 /-- On contexts the signature route rejects, `Route.auto` runs plain F4 at once,
 recording handover `.context` before the first round; every other counter equals

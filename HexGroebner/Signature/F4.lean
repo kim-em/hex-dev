@@ -81,13 +81,44 @@ private def degree (limits : Limits) (p : Polynomial) : Computation Nat := do
   for i in [:p.size] do degree := max degree (table.degree (p.monomial i))
   return degree
 
+private def bump (f : SignatureStatistics → SignatureStatistics) : Computation Unit :=
+  modify fun s => { s with statistics.signature := f s.statistics.signature }
+
+/-- The handover policy's decision before the first round, from the reduced
+row echelon generators alone. Signature criteria pay off by avoiding the
+construction and reduction of rows that reduce to zero; two shapes of input
+leave them nothing to save:
+- `binomial`: every generator has at most two terms. The ideal is then a
+  binomial ideal: every S-polynomial and every reduction step of a binomial by
+  a binomial is again a binomial, so every row plain F4 reduces has at most two
+  nonzero entries and a zero reduction costs one row operation, while the
+  signature route adds its syzygy, rewrite and ratio bookkeeping to every row.
+- `coprime`: the leading monomials are pairwise coprime. The generators then
+  already form a Gröbner basis (Buchberger's first criterion), and plain F4's
+  product criterion discards every pair without a round.
+Both tests read only the leading and term counts of the generators, and both
+leave the signature route's result unchanged: a handover returns plain F4's
+reduced basis, which is unique. -/
+def direct (context : Context) (limits : Limits) (echelon : Array BasisElement) :
+    Computation (Option Handover) := do
+  spend limits (echelon.size + 1)
+  if echelon.all (·.polynomial.size ≤ 2) then return some .binomial
+  let table := (← get).table
+  let leads := echelon.map (·.polynomial.monomial 0)
+  for i in [:leads.size] do
+    spend limits (i * (context.variables + 1))
+    for j in [:i] do
+      if !coprime table leads[i]! leads[j]! then return none
+  return some .coprime
+
 /-- Input normalization: deterministic elimination brings the generators to
 reduced row echelon form, discarding zero rows; sorted by increasing leading
 monomial they are the indexed generators `fᵢ` with signatures `eᵢ`. Their
 principal syzygies are the Koszul syzygy signatures, and their pairs are
-installed. -/
-def input (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
-    Computation Checkpoint := do
+installed. Under the handover policy (`policy`), `direct` may hand the reduced
+row echelon generators to plain F4 before any labelled state is built. -/
+def input (context : Context) (limits : Limits) (raw : Array RawPolynomial)
+    (policy : Bool := false) : Computation Checkpoint := do
   spend limits raw.size
   let mut inputs := #[]
   for i in [:raw.size] do
@@ -99,6 +130,10 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
   if let some g := unit (← get).table echelon then
     if limits.basis == 0 then throw (.exhausted .basis)
     return { phase := .complete, state := { basis := #[g] } }
+  if policy then
+    if let some reason ← direct context limits echelon then
+      bump fun s => { s with handover := some reason }
+      return { phase := .handover, policy, echelon }
   -- `sort` is decreasing; the indexed generators take increasing leading monomials.
   let leads := (← sort context limits (echelon.map (·.polynomial.monomial 0))).reverse
   spend limits echelon.size
@@ -113,9 +148,6 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
   for i in [:m] do state ← state.principal context limits i
   for i in [:m] do state ← state.install context limits i
   return { phase := .rounds, state, echelon }
-
-private def bump (f : SignatureStatistics → SignatureStatistics) : Computation Unit :=
-  modify fun s => { s with statistics.signature := f s.statistics.signature }
 
 /-- Select the pending signatures of least selection degree, as an
 increasing-signature prefix of at most `batchSize` distinct signatures when the
@@ -398,7 +430,7 @@ def step (context : Context) (limits : Limits) (raw : Array RawPolynomial)
     (checkpoint : Checkpoint) : Computation Checkpoint := do
   spend limits 1
   match checkpoint.phase with
-  | .input => return { (← input context limits raw) with
+  | .input => return { (← input context limits raw checkpoint.policy) with
       batchSize := checkpoint.batchSize, policy := checkpoint.policy }
   | .rounds => return { (← round context limits checkpoint) with batchSize := checkpoint.batchSize }
   | .interreduce | .complete | .handover => return checkpoint
