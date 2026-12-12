@@ -266,10 +266,31 @@ This part has five components.
    Native flags do not affect values by the agreement theorems.
 5. **Exits.** The only remaining exits are success and hard caps.
 
+## Scope: routes covered
+
+`computeWith_refines` is scoped to the plain F4 route, with the hypothesis
+`limits.route = .f4` in both parts. The other routes are handled as follows.
+
+- **`.signature` and `.auto` (signature F4, slice 2).** These are a separate
+  obligation, `computeWith_refines` on a signature route, stated with the same
+  conclusions once signature F4 settles. A labelled phase that runs to
+  completion hands its basis to final interreduction with no plain pairs.
+  That needs the signature Gröbner basis criterion below, and the current
+  matrix path breaks its pivot rule. `.auto` on an unsupported context runs
+  plain F4 from the start, and its handover restarts plain F4 from the input
+  generators. Both of those paths reduce to the plain proof plus the fact
+  that the decision to hand over preserves the input. Only a completed
+  labelled phase needs signature theory.
+- **The extension-field route (`HexGroebner/Extension.lean`).** This is a
+  separate algorithm over `GF(p^k)` and `GF(2^n)`, not `computeWith`. Its
+  results reach callers only through certification, so `checkBasis_sound`
+  already proves them correct. A refinement theorem for its uncertified
+  candidate would be a new deliverable; it is not part of (a).
+
 ## Signature route
 
 `computeWith` dispatches to signature F4 when `limits.route = .signature`.
-Both parts quantify over that choice. The labelled phase states "no
+The deferred signature obligation quantifies over that choice. The labelled phase states "no
 termination or completeness claim is made", so the route needs its own
 argument. There are two options.
 
@@ -356,8 +377,8 @@ route comes last, or with its handover.
    `limits.route = .signature` and `!Signature.supports context` (for
    example lex order), regardless of limits. Part 2 as worded in the SPEC
    ("any scheduling and Boolean flags") does not constrain `route`, so it is
-   false as written. The statement adds
-   `limits.route = .f4 ∨ Signature.supports context`.
+   false as written. The statement is scoped to `limits.route = .f4`
+   (§Scope: routes covered).
 2. **The signature route has no correctness argument yet.** See
    §Signature route. The deliverable includes it.
 3. **`.representation .index` is overloaded.** It reports the genuine
