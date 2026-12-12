@@ -282,9 +282,10 @@ setup_benchmark runSparseMultiplicationHigh n => n * n * Nat.log2 (n + 1)
     outerTrials := 3
   }
 
-/- Dense product: two lex polynomials of degree `n` in each of four variables,
+/- Cost model: two lex polynomials of degree `n` in each of four variables,
 `(n + 1)⁴` terms each, the shape of a dense multivariate factorization's
-certificate products. Every one of the `(n + 1)⁸` term products is formed. -/
+certificate products. Every one of the `(n + 1)⁸` term products is formed, and
+that count dominates: the product's exponent box has only `(2n + 1)⁴` cells. -/
 setup_benchmark runDenseMultiplication n => (n + 1) ^ 8
   with prep := prepDenseMultiplication
   where {
