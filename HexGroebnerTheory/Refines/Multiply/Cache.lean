@@ -18,14 +18,15 @@ public section
 
 /-! Soundness of `ReducerCache.multiply`.
 
-`ReducerCache.Valid T n cache` says that every cached entry is the monomial
-multiple (`Multiply.Product`) of its base polynomial by the multiplier stored in
+`Cache.Valid T n cache` says that every cached entry is the monomial
+multiple (`Multiply.Multiple`) of its base polynomial by the multiplier stored in
 the low 32 bits of its key, over `T`. The invariant holds for the empty cache,
 survives every extension of the table (`Valid.extend`), and is preserved by a
 successful `ReducerCache.multiply` (`multiply_ok`). From a valid cache, every
-success returns the monomial multiple of the base, whether it is a hit, a
-miss, or the uncached wide-identifier route; by `Product.unique` a hit is the
-exact packed polynomial `Polynomial.multiply` produces. For canonical bases the
+success, hit or miss, returns the monomial multiple of the base. A hit leaves
+the table unchanged, so by `Multiple.eq_of_extends` it is the exact packed
+polynomial that a successful `Polynomial.multiply` from the same workspace
+returns. For canonical bases the
 result is canonical and denotes `monomial (mono T u) 1 * ⟦p⟧`
 (`multiply_spec`). -/
 
@@ -132,7 +133,7 @@ monomial multiple, over `T`, of its base by the multiplier in the low 32 bits of
 its key. -/
 def Valid (T : MonomialTable) (n : Nat) (cache : ReducerCache) : Prop :=
   ∀ (key : UInt64) entry, cache.rows[key]? = some entry →
-    Product T n entry.base (key.toNat % 2 ^ 32) entry.product
+    Multiple T n entry.base (key.toNat % 2 ^ 32) entry.product
 
 theorem Valid.empty (T : MonomialTable) (n : Nat) : Valid T n .empty := by
   intro key entry h
@@ -179,7 +180,7 @@ private theorem miss_ok {context : Context} {limits : Limits} {cache cache' : Re
         pure (product, ({ context := some context, rows := cache.rows.insert key ⟨p, product⟩ } : ReducerCache))
       else pure (product, cache) : Computation _).run.run s = (.ok (r, cache'), s')) :
     TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
-      Valid s'.table n cache' ∧ Product s'.table n p u r := by
+      Valid s'.table n cache' ∧ Multiple s'.table n p u r := by
   rw [run_bind] at hrun
   revert hrun
   rcases hm : (Polynomial.multiply context limits p u).run.run s with ⟨_ | product, s₁⟩
@@ -223,15 +224,15 @@ private theorem miss_ok {context : Context} {limits : Limits} {cache cache' : Re
 /-- A successful `ReducerCache.multiply cache p u` from a valid cache and table,
 with `u` and the identifiers of `p` in the arena, leaves a valid extension of the
 table and the support scratch and a valid cache, and returns the monomial
-multiple of `p` by `u`, on a hit, a miss, or the uncached wide-identifier
-route. With `Product.unique` this is the exact packed product. -/
+multiple of `p` by `u`, on a hit or a miss. With `Multiple.eq_of_extends` this
+is the exact packed product. -/
 theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : ReducerCache}
     {p r : Hex.Groebner.Polynomial} {u : Nat} {s s' : Workspace} {n : Nat}
     (h : TableValid s.table n) (hc : Valid s.table n cache) (hs : p.support.size = 4 * p.size)
     (hids : ∀ i < p.size, p.monomial i < s.table.count) (hu : u < s.table.count)
     (hrun : (ReducerCache.multiply context limits cache p u).run.run s = (.ok (r, cache'), s')) :
     TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
-      Valid s'.table n cache' ∧ Product s'.table n p u r := by
+      Valid s'.table n cache' ∧ Multiple s'.table n p u r := by
   have hb := hc.bind context
   unfold ReducerCache.multiply at hrun
   generalize cache.bind context = cb at hrun hb
@@ -283,7 +284,7 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
         pure (product, ({ context := some context, rows := cb.rows.insert key ⟨p, product⟩ } : ReducerCache))
       else pure (product, cb) : Computation _).run.run t = (.ok (r, cache'), s') →
       TableValid s'.table n ∧ Extends s₁.table s'.table ∧ s'.support = s₁.support ∧
-        Valid s'.table n cache' ∧ Product s'.table n p u r := by
+        Valid s'.table n cache' ∧ Multiple s'.table n p u r := by
     intro t ht hts hm
     rw [← ht] at h hb hids hu ⊢
     rw [← hts]

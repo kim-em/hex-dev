@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebnerTheory.Refines.Multiply.Product
+public import HexGroebnerTheory.Refines.Multiply.Multiple
 public import HexGroebnerTheory.Refines.TableRuntime
 public import HexGroebnerTheory.Refines.ColumnIndex
 import all HexGroebner.Polynomial
@@ -18,7 +18,7 @@ import all HexGroebner.Runtime
 
 On a workspace whose table is valid, a successful `Polynomial.multiply p u`
 with `u` and the identifiers of `p` in the arena leaves a valid extension of
-the table and returns the monomial multiple `Multiply.Product` of `p` by `u`,
+the table and returns the monomial multiple `Multiply.Multiple` of `p` by `u`,
 through either the per-term `combine` route or the batched `products` route
 (`multiply_ok`). For canonical `p` the result is canonical in the new table and
 denotes `monomial (mono T u) 1 * ⟦p⟧` (`multiply_spec`). -/
@@ -44,7 +44,7 @@ private theorem run_ite' {α : Type} (c : Prop) [Decidable c] (x y : Computation
 
 /-- Invariant rule for a successful `for` loop over `List.range' a t` in
 `Computation` whose steps always continue. -/
-theorem loop_ok {β : Type} (N : Nat) (f : Nat → β → Computation (ForInStep β))
+private theorem loop_ok {β : Type} (N : Nat) (f : Nat → β → Computation (ForInStep β))
     (I : Nat → β → Workspace → Prop)
     (step : ∀ j b s x s', j < N → I j b s → (f j b).run.run s = (.ok x, s') →
       ∃ b', x = .yield b' ∧ I (j + 1) b' s') :
@@ -67,26 +67,26 @@ theorem loop_ok {β : Type} (N : Nat) (f : Nat → β → Computation (ForInStep
 /-- Loop invariant of both routes of `Polynomial.multiply`: the first `k`
 product identifiers are listed in `out`, read against the initial table `T₀`,
 and the workspace table is a valid extension of `T₀`. -/
-def Listed (T₀ : MonomialTable) (support : SupportWorkspace) (n : Nat) (p : Hex.Groebner.Polynomial)
+private def Listed (T₀ : MonomialTable) (support : SupportWorkspace) (n : Nat) (p : Hex.Groebner.Polynomial)
     (u k : Nat) (out : ByteArray) (s : Workspace) : Prop :=
   TableValid s.table n ∧ Extends T₀ s.table ∧ s.support = support ∧ out.size = 4 * k ∧
     ∀ i < k, slot out i < s.table.count ∧
       vec s.table n (slot out i) = combineVec .product (vec T₀ n (p.monomial i)) (vec T₀ n u)
 
-theorem Listed.start {s : Workspace} {n : Nat} (h : TableValid s.table n) (p : Hex.Groebner.Polynomial)
+private theorem Listed.start {s : Workspace} {n : Nat} (h : TableValid s.table n) (p : Hex.Groebner.Polynomial)
     (u : Nat) (c : Nat) :
     Listed s.table s.support n p u 0 (ByteArray.emptyWithCapacity c) s :=
   ⟨h, Extends.refl _, rfl, rfl, fun _ hi => absurd hi (Nat.not_lt_zero _)⟩
 
 /-- A successful `allocate` keeps the table and support scratch. -/
-theorem allocate_frame {limits : Limits} {amount : Nat} {s s' : Workspace} {x : Unit}
+private theorem allocate_frame {limits : Limits} {amount : Nat} {s s' : Workspace} {x : Unit}
     (h : (Computation.allocate limits amount).run.run s = (.ok x, s')) :
     s'.table = s.table ∧ s'.support = s.support := by
   obtain ⟨h1, h2, -⟩ := Columns.allocate_charges h
   exact ⟨h1, h2⟩
 
 /-- One `combine` step of the per-term route. -/
-theorem combine_step {T₀ : MonomialTable} {support : SupportWorkspace} {n : Nat}
+private theorem combine_step {T₀ : MonomialTable} {support : SupportWorkspace} {n : Nat}
     {p : Hex.Groebner.Polynomial} {u k : Nat} {out : ByteArray} {s s₁ : Workspace} {limits : Limits}
     {id : Nat} (hids : ∀ i < p.size, p.monomial i < T₀.count) (hu : u < T₀.count) (hk : k < p.size)
     (hI : Listed T₀ support n p u k out s)
@@ -110,7 +110,7 @@ theorem combine_step {T₀ : MonomialTable} {support : SupportWorkspace} {n : Na
     rw [hvec, Extends.vec h₀ hx (hids k hk), Extends.vec h₀ hx hu]
 
 /-- One `products` batch of the batched route. -/
-theorem products_step {T₀ : MonomialTable} {support : SupportWorkspace} {n : Nat}
+private theorem products_step {T₀ : MonomialTable} {support : SupportWorkspace} {n : Nat}
     {p : Hex.Groebner.Polynomial} {u k count : Nat} {out slice : ByteArray} {s s₁ : Workspace}
     {limits : Limits} (hids : ∀ i < p.size, p.monomial i < T₀.count) (hu : u < T₀.count)
     (hk : k ≤ p.size) (hI : Listed T₀ support n p u k out s)
@@ -146,11 +146,11 @@ theorem products_step {T₀ : MonomialTable} {support : SupportWorkspace} {n : N
     rw [Extends.vec h₀ hx (hids _ (by omega)), Extends.vec h₀ hx hu]
 
 /-- The invariant after all `p.size` terms is a monomial multiple. -/
-theorem Listed.product {T₀ : MonomialTable} {support : SupportWorkspace} {n : Nat}
+private theorem Listed.product {T₀ : MonomialTable} {support : SupportWorkspace} {n : Nat}
     {p : Hex.Groebner.Polynomial} {u : Nat} {out : ByteArray} {s : Workspace}
     (hids : ∀ i < p.size, p.monomial i < T₀.count) (hu : u < T₀.count)
     (hI : Listed T₀ support n p u p.size out s) :
-    Product s.table n p u { support := out, coefficients := p.coefficients } := by
+    Multiple s.table n p u { support := out, coefficients := p.coefficients } := by
   obtain ⟨hv, hx, -, hsize, hlist⟩ := hI
   have h₀ : T₀.arity = n := hx.arity.symm.trans hv.arity
   refine ⟨Nat.lt_of_lt_of_le hu hx.count, fun i hi => Nat.lt_of_lt_of_le (hids i hi) hx.count, rfl,
@@ -162,7 +162,7 @@ theorem Listed.product {T₀ : MonomialTable} {support : SupportWorkspace} {n : 
 theorem product_self {T : MonomialTable} {n : Nat} {p : Hex.Groebner.Polynomial} {u : Nat}
     (h : TableValid T n) (hs : p.support.size = 4 * p.size)
     (hids : ∀ i < p.size, p.monomial i < T.count) (hu : u < T.count) (hdeg : T.degree u = 0) :
-    Product T n p u p := by
+    Multiple T n p u p := by
   refine ⟨hu, hids, rfl, hs, hids, fun i hi => ?_⟩
   have hz : ∀ j : Fin n, (vec T n u)[j] = 0 := by
     have hd := h.degree u hu
@@ -183,7 +183,7 @@ theorem multiply_ok {context : Context} {limits : Limits} {p : Hex.Groebner.Poly
     (hu : u < s.table.count)
     (hrun : (Polynomial.multiply context limits p u).run.run s = (.ok r, s')) :
     TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
-      Product s'.table n p u r := by
+      Multiple s'.table n p u r := by
   unfold Polynomial.multiply at hrun
   simp only [run_bind, run_get, run_ite'] at hrun
   split at hrun
@@ -208,7 +208,7 @@ theorem multiply_ok {context : Context} {limits : Limits} {p : Hex.Groebner.Poly
     have fin : ∀ out s₁, Listed s.table s.support n p u p.size out s₁ →
         r = { support := out, coefficients := p.coefficients } → s' = s₁ →
         TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
-          Product s'.table n p u r := by
+          Multiple s'.table n p u r := by
       rintro out s₁ hI rfl rfl
       exact ⟨hI.1, hI.2.1, hI.2.2.1, hI.product hids hu⟩
     split at hrun

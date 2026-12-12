@@ -6,14 +6,14 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebnerTheory.Refines.Multiply.Product
+public import HexGroebnerTheory.Refines.Multiply.Multiple
 public import HexGroebnerTheory.Refines.Multiply.Run
 public import HexGroebnerTheory.Refines.Multiply.Cache
 public import HexGroebnerTheory.Refines.Multiply.Subtract
 
 /-! Monomial multiples and differences of packed polynomials.
 
-* `Multiply.Product`: the monomial-multiple relation, its canonicity,
+* `Multiply.Multiple`: the monomial-multiple relation, its canonicity,
   denotation and uniqueness.
 * `Multiply.multiply_spec`: `Polynomial.multiply` on canonical input.
 * `Cache.multiply_spec`: `ReducerCache.multiply`, under the cache invariant

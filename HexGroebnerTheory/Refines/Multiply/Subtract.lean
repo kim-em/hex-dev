@@ -28,19 +28,19 @@ namespace HexGroebnerTheory.Refines.Subtract
 open Hex.Groebner
 
 /-- The sum of the first `k` terms of a packed polynomial. -/
-noncomputable def part (context : Context) (T : MonomialTable) (p : Hex.Groebner.Polynomial) (k : Nat) :
+private noncomputable def part (context : Context) (T : MonomialTable) (p : Hex.Groebner.Polynomial) (k : Nat) :
     MvPolynomial (Fin context.variables) (ZMod context.field.modulus.toNat) :=
   ((List.range k).map fun i =>
     MvPolynomial.monomial (mono T context.variables (p.monomial i))
       ((p.coefficient context.field i).toNat : ZMod context.field.modulus.toNat)).sum
 
-theorem part_succ (context : Context) (T : MonomialTable) (p : Hex.Groebner.Polynomial) (k : Nat) :
+private theorem part_succ (context : Context) (T : MonomialTable) (p : Hex.Groebner.Polynomial) (k : Nat) :
     part context T p (k + 1) = part context T p k +
       MvPolynomial.monomial (mono T context.variables (p.monomial k))
         ((p.coefficient context.field k).toNat : ZMod context.field.modulus.toNat) := by
   simp [part, List.range_succ]
 
-theorem part_size (context : Context) {T : MonomialTable} (hT : T.arity = context.variables)
+private theorem part_size (context : Context) {T : MonomialTable} (hT : T.arity = context.variables)
     (p : Hex.Groebner.Polynomial) : part context T p p.size = denotePoly context T p :=
   (denotePoly_eq_list context hT p).symm
 
@@ -91,7 +91,7 @@ theorem sub_residue (field : PrimeField) {a b : UInt64} (ha : a < field.modulus)
 of `p` and `j` of `q`: `result` is canonical, every stored monomial lies above
 every remaining monomial of `p` and `q`, and it denotes the difference of the
 consumed prefixes. -/
-structure Merged (context : Context) (T : MonomialTable) (p q : Hex.Groebner.Polynomial)
+private structure Merged (context : Context) (T : MonomialTable) (p q : Hex.Groebner.Polynomial)
     (k : Nat) (result : Hex.Groebner.Polynomial) (i j : Nat) : Prop where
   left : i ≤ p.size
   right : j ≤ q.size
@@ -111,7 +111,7 @@ variable {context : Context} {T : MonomialTable} {p q result : Hex.Groebner.Poly
 private theorem not_lt_empty (a : Nat) : ¬ a < (({} : Hex.Groebner.Polynomial)).size := by
   rw [size_empty]; omega
 
-theorem Merged.start : Merged context T p q 0 {} 0 0 where
+private theorem Merged.start : Merged context T p q 0 {} 0 0 where
   left := Nat.zero_le _
   right := Nat.zero_le _
   count := Nat.le_refl _
@@ -123,7 +123,7 @@ theorem Merged.start : Merged context T p q 0 {} 0 0 where
 
 /-- Monomials of a canonical polynomial from position `i` on lie at or below
 the one at `i`. -/
-theorem mono_le (h : Canonical context T p) {i i' : Nat} (hi : i ≤ i')
+private theorem mono_le (h : Canonical context T p) {i i' : Nat} (hi : i ≤ i')
     (hi' : i' < p.size) :
     (order context).toSyn (mono T context.variables (p.monomial i')) ≤
       (order context).toSyn (mono T context.variables (p.monomial i)) := by
@@ -133,7 +133,7 @@ theorem mono_le (h : Canonical context T p) {i i' : Nat} (hi : i ≤ i')
 
 /-- Appending a term at monomial `id`, above all remaining terms, keeps the
 merge invariant. -/
-theorem Merged.append (hT : Coherent T context.variables) (h : Merged context T p q k result i j)
+private theorem Merged.append (hT : Coherent T context.variables) (h : Merged context T p q k result i j)
     {i₁ j₁ : Nat} {id : Nat} {c : UInt64} (hid : id < T.count) (h0 : c ≠ 0)
     (hc : c < context.field.modulus)
     (hlt : ∀ a < result.size, (order context).toSyn (mono T context.variables id) <
@@ -172,7 +172,7 @@ theorem Merged.append (hT : Coherent T context.variables) (h : Merged context T 
 
 /-- Advancing both positions past equal monomials whose residues cancel keeps
 the merge invariant. -/
-theorem Merged.skip (h : Merged context T p q k result i j) (hi : i < p.size) (hj : j < q.size)
+private theorem Merged.skip (h : Merged context T p q k result i j) (hi : i < p.size) (hj : j < q.size)
     (hpq : p.monomial i = q.monomial j)
     (hc : p.coefficient context.field i = q.coefficient context.field j) :
     Merged context T p q (k + 1) result (i + 1) (j + 1) where
@@ -185,7 +185,7 @@ theorem Merged.skip (h : Merged context T p q k result i j) (hi : i < p.size) (h
   denote := by rw [h.denote, part_succ, part_succ, hpq, hc]; abel
 
 /-- A term of `p` above the remaining terms of `q` is copied. -/
-theorem Merged.left_step (hT : Coherent T context.variables) (hp : Canonical context T p)
+private theorem Merged.left_step (hT : Coherent T context.variables) (hp : Canonical context T p)
     (hq : Canonical context T q) (h : Merged context T p q k result i j) (hi : i < p.size)
     (hgt : q.size ≤ j ∨ (order context).toSyn (mono T context.variables (q.monomial j)) <
       (order context).toSyn (mono T context.variables (p.monomial i))) :
@@ -202,7 +202,7 @@ theorem Merged.left_step (hT : Coherent T context.variables) (hp : Canonical con
   · rw [part_succ]; abel
 
 /-- A term of `q` above the remaining terms of `p` is copied negated. -/
-theorem Merged.right_step (hT : Coherent T context.variables) (hp : Canonical context T p)
+private theorem Merged.right_step (hT : Coherent T context.variables) (hp : Canonical context T p)
     (hq : Canonical context T q) (h : Merged context T p q k result i j) (hj : j < q.size)
     (hlt : p.size ≤ i ∨ (order context).toSyn (mono T context.variables (p.monomial i)) <
       (order context).toSyn (mono T context.variables (q.monomial j))) :
@@ -220,7 +220,7 @@ theorem Merged.right_step (hT : Coherent T context.variables) (hp : Canonical co
   · rw [part_succ, ncast, map_neg]; abel
 
 /-- Equal monomials are merged with the exact modular difference. -/
-theorem Merged.both_step (hT : Coherent T context.variables) (hp : Canonical context T p)
+private theorem Merged.both_step (hT : Coherent T context.variables) (hp : Canonical context T p)
     (hq : Canonical context T q) (h : Merged context T p q k result i j) (hi : i < p.size)
     (hj : j < q.size) (hpq : p.monomial i = q.monomial j) {c : UInt64}
     (hcdef : c = if p.coefficient context.field i ≥ q.coefficient context.field j then
@@ -252,7 +252,7 @@ private theorem run_pure {α : Type} (a : α) (s : Workspace) :
 
 /-- Postcondition of one loop step: `I` after a continuing step, `D` after an
 early exit. -/
-def After {β : Type} (I : β → Prop) (D : β → Prop) : ForInStep β → Prop
+private def After {β : Type} (I : β → Prop) (D : β → Prop) : ForInStep β → Prop
   | .yield b => I b
   | .done b => D b
 

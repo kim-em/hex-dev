@@ -14,16 +14,17 @@ import all HexGroebner.Runtime
 
 /-! Monomial multiples of packed polynomials.
 
-`Multiply.Product T n p u r` says that `r` is `p` multiplied by the arena
+`Multiply.Multiple T n p u r` says that `r` is `p` multiplied by the arena
 monomial `u`: the same coefficient bytes, one identifier per term, and each
 identifier of `r` is the product of the matching identifier of `p` with `u`.
 Both `Polynomial.multiply` and a reducer-cache hit produce such an `r`.
 
 For a canonical `p`, a product is canonical (the term order is compatible with
 multiplication, so the support stays strictly decreasing) and denotes
-`monomial (mono T n u) 1 * ⟦p⟧` (`Product.canonical`, `Product.denote`). Over a
-coherent table the product is unique as a packed polynomial (`Product.unique`),
-since identifiers are hash-consed. -/
+`monomial (mono T n u) 1 * ⟦p⟧` (`Multiple.canonical`, `Multiple.denote`). Over a
+coherent table the product is unique as a packed polynomial (`Multiple.unique`),
+since identifiers are hash-consed, and it survives table extension
+(`Multiple.extend`, `Multiple.eq_of_extends`). -/
 
 namespace HexGroebnerTheory.Refines.Multiply
 open Hex.Groebner
@@ -32,7 +33,7 @@ open Hex.Groebner
 `u` and the identifiers of `p` belong to `T`, `r` has the coefficient bytes of
 `p` and a support of `p.size` identifiers of `T`, and the `i`th identifier is
 the product of the `i`th identifier of `p` with `u`. -/
-structure Product (T : MonomialTable) (n : Nat) (p : Hex.Groebner.Polynomial) (u : Nat)
+structure Multiple (T : MonomialTable) (n : Nat) (p : Hex.Groebner.Polynomial) (u : Nat)
     (r : Hex.Groebner.Polynomial) : Prop where
   multiplier : u < T.count
   base : ∀ i < p.size, p.monomial i < T.count
@@ -44,10 +45,10 @@ structure Product (T : MonomialTable) (n : Nat) (p : Hex.Groebner.Polynomial) (u
 
 variable {T : MonomialTable} {n : Nat} {p r : Hex.Groebner.Polynomial} {u : Nat}
 
-theorem Product.size (h : Product T n p u r) : r.size = p.size := by
+theorem Multiple.size (h : Multiple T n p u r) : r.size = p.size := by
   simp only [Hex.Groebner.Polynomial.size, h.support]; omega
 
-theorem Product.coefficient (h : Product T n p u r) (field : PrimeField) (i : Nat) :
+theorem Multiple.coefficient (h : Multiple T n p u r) (field : PrimeField) (i : Nat) :
     r.coefficient field i = p.coefficient field i := by
   simp only [Hex.Groebner.Polynomial.coefficient, h.coefficients]
 
@@ -60,13 +61,13 @@ theorem mono_product {a b c : Nat}
   simp only [mono, h, Finsupp.add_apply, HexMvPolyTheory.monoEquiv_apply]
   exact Table.getElem_combineVec _ _ _ _ i.isLt
 
-theorem Product.mono (h : Product T n p u r) {i : Nat} (hi : i < p.size) :
+theorem Multiple.mono (h : Multiple T n p u r) {i : Nat} (hi : i < p.size) :
     Refines.mono T n (r.monomial i) = Refines.mono T n (p.monomial i) + Refines.mono T n u :=
   mono_product (h.vec i hi)
 
 /-- The product of a canonical polynomial by an arena monomial is canonical. -/
-theorem Product.canonical {context : Context} (hp : Canonical context T p)
-    (h : Product T context.variables p u r) : Canonical context T r where
+theorem Multiple.canonical {context : Context} (hp : Canonical context T p)
+    (h : Multiple T context.variables p u r) : Canonical context T r where
   support := by rw [h.support, h.size]
   coefficients := by rw [h.coefficients, hp.coefficients, h.size]
   ids i hi := h.ids i (h.size ▸ hi)
@@ -79,8 +80,8 @@ theorem Product.canonical {context : Context} (hp : Canonical context T p)
 
 /-- The product of a polynomial by an arena monomial denotes the Mathlib
 monomial multiple of its denotation. -/
-theorem Product.denote {context : Context} (hT : T.arity = context.variables)
-    (h : Product T context.variables p u r) :
+theorem Multiple.denote {context : Context} (hT : T.arity = context.variables)
+    (h : Multiple T context.variables p u r) :
     denotePoly context T r =
       MvPolynomial.monomial (Refines.mono T context.variables u) 1 * denotePoly context T p := by
   rw [denotePoly_eq_list context hT, denotePoly_eq_list context hT, ← List.sum_map_mul_left,
@@ -114,8 +115,8 @@ theorem words_ext {d d' : ByteArray} {k : Nat} (hd : d.size = 4 * k) (hd' : d'.s
 
 /-- Over a coherent table the monomial multiple is unique: identifiers are
 hash-consed, so two products of `p` by `u` are the same packed polynomial. -/
-theorem Product.unique {r' : Hex.Groebner.Polynomial} (hT : Coherent T n)
-    (h : Product T n p u r) (h' : Product T n p u r') : r = r' := by
+theorem Multiple.unique {r' : Hex.Groebner.Polynomial} (hT : Coherent T n)
+    (h : Multiple T n p u r) (h' : Multiple T n p u r') : r = r' := by
   obtain ⟨rs, rc⟩ := r
   obtain ⟨rs', rc'⟩ := r'
   have hc : rc = rc' := h.coefficients.trans h'.coefficients.symm
@@ -125,8 +126,8 @@ theorem Product.unique {r' : Hex.Groebner.Polynomial} (hT : Coherent T n)
   exact hT.injective _ (h.ids i hi) _ (h'.ids i hi) ((h.vec i hi).trans (h'.vec i hi).symm)
 
 /-- A product stays a product when the table is extended. -/
-theorem Product.extend {T' : MonomialTable} (hT : T.arity = n) (hx : Extends T T')
-    (h : Product T n p u r) : Product T' n p u r where
+theorem Multiple.extend {T' : MonomialTable} (hT : T.arity = n) (hx : Extends T T')
+    (h : Multiple T n p u r) : Multiple T' n p u r where
   multiplier := Nat.lt_of_lt_of_le h.multiplier hx.count
   base i hi := Nat.lt_of_lt_of_le (h.base i hi) hx.count
   coefficients := h.coefficients
@@ -137,10 +138,17 @@ theorem Product.extend {T' : MonomialTable} (hT : T.arity = n) (hx : Extends T T
       Table.Extends.vec hT hx h.multiplier]
     exact h.vec i hi
 
-/-- info: 'HexGroebnerTheory.Refines.Multiply.Product.denote' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Product.denote
+/-- A multiple over a table equals every multiple over a coherent extension of
+it: arena identifiers keep their exponents and are hash-consed. -/
+theorem Multiple.eq_of_extends {T' : MonomialTable} {r' : Hex.Groebner.Polynomial}
+    (hT : T.arity = n) (hx : Extends T T') (hc : Coherent T' n) (h : Multiple T n p u r)
+    (h' : Multiple T' n p u r') : r = r' :=
+  (h.extend hT hx).unique hc h'
 
-/-- info: 'HexGroebnerTheory.Refines.Multiply.Product.unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Product.unique
+/-- info: 'HexGroebnerTheory.Refines.Multiply.Multiple.denote' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Multiple.denote
+
+/-- info: 'HexGroebnerTheory.Refines.Multiply.Multiple.unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Multiple.unique
 
 end HexGroebnerTheory.Refines.Multiply
