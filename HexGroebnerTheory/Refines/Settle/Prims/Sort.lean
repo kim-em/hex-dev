@@ -26,14 +26,14 @@ theorem compare_work (T : MonomialTable) (W : Nat) :
 
 private theorem mergeRuns_work (T : MonomialTable) (W : Nat) (order : TermOrder) (source : Array Nat)
     (middle stop : Nat) : ∀ k destination left right out, stop - out = k →
-      Computation.mergeRuns { T with work := W } order source middle stop destination left right out =
-        Computation.mergeRuns T order source middle stop destination left right out := by
+      MonomialTable.mergeRuns { T with work := W } order source middle stop destination left right out =
+        MonomialTable.mergeRuns T order source middle stop destination left right out := by
   intro k
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     intro destination left right out hk
-    conv_lhs => rw [Computation.mergeRuns]
-    conv_rhs => rw [Computation.mergeRuns]
+    conv_lhs => rw [MonomialTable.mergeRuns]
+    conv_rhs => rw [MonomialTable.mergeRuns]
     rw [compare_work]
     split
     · split
@@ -42,13 +42,15 @@ private theorem mergeRuns_work (T : MonomialTable) (W : Nat) (order : TermOrder)
     · rfl
 
 private theorem mergeRuns_eq (T : MonomialTable) (W : Nat) :
-    Computation.mergeRuns { T with work := W } = Computation.mergeRuns T := by
+    MonomialTable.mergeRuns { T with work := W } = MonomialTable.mergeRuns T := by
   funext order source middle stop destination left right out
   exact mergeRuns_work T W order source middle stop _ destination left right out rfl
 
 private theorem sortIds_work (T : MonomialTable) (W : Nat) (order : TermOrder) (ids : Array Nat) :
     Computation.sortIds { T with work := W } order ids = Computation.sortIds T order ids := by
-  unfold Computation.sortIds
+  rw [Computation.sortIds, Computation.sortIds, MonomialTable.sortDescending_eq,
+    MonomialTable.sortDescending_eq]
+  unfold MonomialTable.sortPortable
   rw [mergeRuns_eq]
 
 /-- Coherence ignores the arena's cumulative work. -/

@@ -112,15 +112,16 @@ theorem compare_work (t : MonomialTable) (w : Nat) :
 
 theorem mergeRuns_work (t : MonomialTable) (w : Nat) (order : TermOrder) (src : Array Nat)
     (middle stop : Nat) (dst : Array Nat) (left right out : Nat) :
-    Computation.mergeRuns { t with work := w } order src middle stop dst left right out =
-      Computation.mergeRuns t order src middle stop dst left right out := by
-  fun_induction Computation.mergeRuns t order src middle stop dst left right out <;>
-    rw [Computation.mergeRuns] <;> simp_all [compare_work]
+    MonomialTable.mergeRuns { t with work := w } order src middle stop dst left right out =
+      MonomialTable.mergeRuns t order src middle stop dst left right out := by
+  fun_induction MonomialTable.mergeRuns t order src middle stop dst left right out <;>
+    rw [MonomialTable.mergeRuns] <;> simp_all [compare_work]
 
 /-- Sorting identifiers ignores the table's `work` field. -/
 theorem sortIds_work (t : MonomialTable) (w : Nat) (order : TermOrder) (ids : Array Nat) :
     Computation.sortIds { t with work := w } order ids = Computation.sortIds t order ids := by
-  simp only [Computation.sortIds, mergeRuns_work]
+  simp only [Computation.sortIds, MonomialTable.sortDescending_eq, MonomialTable.sortPortable,
+    mergeRuns_work]
 
 /-! The read-only scans (`minimal`, `ReducerIndex.findPortable`) keep their work
 in the second component of the loop state `(exit, work, rest)` and compare it

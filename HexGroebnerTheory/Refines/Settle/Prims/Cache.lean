@@ -45,7 +45,7 @@ private theorem miss (f : Flags) (context : Context) (cache : ReducerCache)
     Stable f (Pre context base u)
       (fun L => Hex.Groebner.Polynomial.multiply context L base u >>= fun product =>
         (MonadState.get : Computation Workspace) >>= fun state =>
-          if ((decide (cache.rows.size < 16384) || cache.rows.contains key) &&
+          if ((decide (cache.rows.size < 131072) || cache.rows.contains key) &&
               decide (state.statistics.allocatedBytes + state.table.bytes + 8 ≤ L.packedBytes)) = true then
             Computation.allocate L 8 >>= fun _ =>
               pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩ })
@@ -53,7 +53,7 @@ private theorem miss (f : Flags) (context : Context) (cache : ReducerCache)
       (fun _ _ => True) := by
   refine Stable.bind (Q := fun _ _ => True) (product f context base u) fun product => ?_
   refine Stable.guard (fun _ => { packedBytes := 8 })
-    (y := fun L => if (decide (cache.rows.size < 16384) || cache.rows.contains key) = true then
+    (y := fun L => if (decide (cache.rows.size < 131072) || cache.rows.contains key) = true then
         Computation.allocate L 8 >>= fun _ =>
           pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩ })
       else pure (product, cache)) ?_ fun s L _ _ hc => ?_
