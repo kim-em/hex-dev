@@ -78,7 +78,7 @@ previous product. Stable leading/multiplier IDs fit in one 64-bit key. The
 complete base polynomial and all product exponents are checked before a hit,
 in bounded native slices. This rejects incompatible cross-arena identifier reuse.
 
-At most 16384 entries are retained. Each insertion charges eight logical key bytes; base/product payloads share already charged immutable buffers. Lookup
+At most 65536 entries are retained. Each insertion charges eight logical key bytes; base/product payloads share already charged immutable buffers. Lookup
 and comparison work consumes the parent allowance. When key storage would not
 fit, the computed product is returned without caching. Object headers and map
 capacity follow the same exclusion as the other computation metadata. -/
@@ -101,7 +101,7 @@ def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
         return (entry.product, cache)
   let product ← base.multiply context limits multiplier
   let state ← get
-  if (cache.rows.size < 16384 || cache.rows.contains key) && state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
+  if (cache.rows.size < 65536 || cache.rows.contains key) && state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
     allocate limits 8
     return (product, ⟨some context, cache.rows.insert key ⟨base, product⟩⟩)
   return (product, cache)

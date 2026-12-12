@@ -174,7 +174,7 @@ private theorem miss_ok {context : Context} {limits : Limits} {cache cache' : Re
     (hrun : (do
       let product ← Polynomial.multiply context limits p u
       let state ← get
-      if ((decide (cache.rows.size < 16384) || cache.rows.contains key) &&
+      if ((decide (cache.rows.size < 65536) || cache.rows.contains key) &&
           decide (state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes)) = true then do
         Computation.allocate limits 8
         pure (product, ({ context := some context, rows := cache.rows.insert key ⟨p, product⟩ } : ReducerCache))
@@ -278,7 +278,7 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
   have miss : ∀ t, t.table = s₁.table → t.support = s₁.support → (do
       let product ← Polynomial.multiply context limits p u
       let state ← get
-      if ((decide (cb.rows.size < 16384) || cb.rows.contains key) &&
+      if ((decide (cb.rows.size < 65536) || cb.rows.contains key) &&
           decide (state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes)) = true then do
         Computation.allocate limits 8
         pure (product, ({ context := some context, rows := cb.rows.insert key ⟨p, product⟩ } : ReducerCache))

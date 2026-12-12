@@ -705,6 +705,76 @@ theorem productsWith_spec (table : MonomialTable) (support : ByteArray)
       have eq : returned = table := by simpa only [h] using contract
       simp only [eq]
 
+/-- Merge the decreasing runs `source[left:middle]` and `source[right:stop]` into
+`destination[out:stop]`, preferring the left run on ties. Explicit arguments
+replace the `for` loop's tuple of mutable state. -/
+@[expose] def mergeRuns (table : @& MonomialTable) (order : TermOrder) (source : @& Array Nat)
+    (middle stop : Nat) (destination : Array Nat) (left right out : Nat) : Array Nat :=
+  if out < stop then
+    if left < middle && (right ≥ stop || table.compare order source[left]! source[right]! != .lt) then
+      mergeRuns table order source middle stop (destination.set! out source[left]!) (left+1) right (out+1)
+    else
+      mergeRuns table order source middle stop (destination.set! out source[right]!) left (right+1) (out+1)
+  else destination
+termination_by stop - out
+
+/-- Bottom-up stable merge sort of identifiers into decreasing order. It never
+allocates exponent vectors. This is the reference for `sortAttempt`. -/
+@[expose] def sortPortable (table : MonomialTable) (order : TermOrder) (ids : Array Nat) :
+    Array Nat := Id.run do
+  let mut source := ids
+  let mut destination := Array.replicate ids.size 0
+  let mut width := 1
+  for _ in [:ids.size.log2 + 1] do
+    if width ≥ ids.size then break
+    for block in [:((ids.size + 2 * width - 1) / (2 * width))] do
+      let start := block * 2 * width
+      let middle := min (start + width) ids.size
+      let stop := min (start + 2 * width) ids.size
+      destination := mergeRuns table order source middle stop destination start middle start
+    let old := source
+    source := destination
+    destination := old
+    width := width * 2
+  return source
+
+/-- Inputs of the native sort: a lex, grlex or grevlex order, at most 4096
+variables and 2^32 - 1 monomials, a well-shaped arena and at most 2^22 valid
+identifiers with `ids.size * (arity + 1) ≤ 2^27`. Then every comparison of
+`compare` is the cached degree followed by one packed comparison of at most
+`arity` coordinates, so one native call reads at most about `2^27 · 23`
+coordinates. -/
+@[expose] def sortAdmits (table : @& MonomialTable) (order : @& TermOrder) (ids : @& Array Nat) :
+    Bool :=
+  (match order with | .block .. => false | _ => true) &&
+    table.arity ≤ 4096 && table.count ≤ 4294967295 && ids.size ≤ 4194304 &&
+    ids.size * (table.arity + 1) ≤ 134217728 &&
+    table.exponents.size == table.count * table.arity * table.width.bytes &&
+    table.metadata.size == table.count * 24 && ids.all (· < table.count)
+
+/-- Bounded native stable sort into decreasing order. Admitted inputs are sorted
+by packed keys of the cached degree and exponents, ties keeping input order;
+every other input returns `none` for the portable merge sort. The table, order
+and identifiers are borrowed; the result is a fresh array. -/
+@[expose, extern "lean_hex_groebner_sort_ids"]
+def sortAttempt (table : @& MonomialTable) (order : @& TermOrder) (ids : @& Array Nat) :
+    Option (Array Nat) :=
+  if sortAdmits table order ids then some (sortPortable table order ids) else none
+
+/-- Stable decreasing sort, natively when admitted. -/
+@[expose] def sortDescending (table : MonomialTable) (order : TermOrder) (ids : Array Nat) :
+    Array Nat :=
+  match sortAttempt table order ids with
+  | some sorted => sorted
+  | none => sortPortable table order ids
+
+/-- The native attempt only selects a provider for the portable merge sort.
+Agreement of the C provider with `sortAttempt` is tested separately. -/
+theorem sortDescending_eq (table : MonomialTable) (order : TermOrder) (ids : Array Nat) :
+    sortDescending table order ids = sortPortable table order ids := by
+  unfold sortDescending sortAttempt
+  split <;> rename_i h <;> split at h <;> simp_all
+
 /-- Convenience projection of the ownership-preserving monomial operation. -/
 def combine (table : MonomialTable) (operation : Operation) (a b : Nat)
     (maxCount maxBytes : Nat) (maxWork : Nat := 100000000) :
