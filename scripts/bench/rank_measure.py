@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
+from scripts.bench import neutral  # noqa: E402
 
 FAMILIES = ('Dense', 'LowRank2At64', 'LowRank8At64', 'LowRank2At1024',
             'LowRank8At1024', 'DeficientMinusOne', 'DeficientHalf', 'DeficientHalfShifted')
@@ -180,7 +181,7 @@ def main():
     metadata = {'revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                 'source_sha256': {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sources},
                 'binary_sha256': hashlib.sha256(bench.read_bytes()).hexdigest(),
-                'platform': platform.platform(), 'hostname': platform.node(),
+                'platform': platform.platform(), 'hostname': neutral.host(),
                 'cpu_description': subprocess.check_output(['lscpu'], text=True),
                 'toolchain': (ROOT / 'lean-toolchain').read_text().strip(),
                 'harness_revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT / '.lake/packages/lean-bench', text=True).strip(),

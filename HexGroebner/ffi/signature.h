@@ -1,0 +1,695 @@
+/* Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+   Released under Apache 2.0 license as described in the file LICENSE.
+   Authors: Kim Morrison */
+#ifndef HEX_GROEBNER_SIGNATURE_H
+#define HEX_GROEBNER_SIGNATURE_H
+
+#if !defined(HEX_GROEBNER_NO_LEAN) || defined(HEX_GROEBNER_SIGNATURE_SELFTEST)
+#include <stdint.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* Ordered elimination of signature-based F4; implements
+   Native.Signature.stepPortable and bandPortable. Rows to be reduced are taken
+   in bands of up to SIG_BAND rows, scattered into one interleaved u64
+   accumulator (SIG_BAND words per column). Every pivot application adds (p-v)
+   times the pivot's tail, subtracting big, the largest multiple of p below
+   2^63, where the sum reaches it: entries stay below 2^63 and are reduced
+   modulo p only when their column is read. Band rows are reduced by the
+   leading terms of earlier band rows through the rel coefficients, applied
+   where a column is read. The accumulator is zero between bands, since a scan
+   clears every column from the band's first leading column to the last column
+   a band row or an applied pivot reaches. */
+
+static inline uint64_t sig_read(const uint8_t *p,unsigned w) {
+    uint64_t out=0;
+    for(unsigned i=0;i<w;++i) out|=(uint64_t)p[i]<<(8*i);
+    return out;
+}
+static inline void sig_write(uint8_t *p,unsigned w,uint64_t x) {
+    for(unsigned i=0;i<w;++i) p[i]=(uint8_t)(x>>(8*i));
+}
+static inline uint64_t sig_inverse(uint64_t p,uint64_t a) {
+    uint64_t result=1,base=a%p,e=p-2;
+    while(e) {if(e&1) result=result*base%p;base=base*base%p;e>>=1;}
+    return result;
+}
+
+/* One pivot: u32 columns and u32 monic values, private copies or aliases. */
+struct sig_pivot {const uint32_t *col,*val;uint32_t n;};
+
+struct sig_frame {
+    uint64_t p,big,columns;unsigned w;
+    uint32_t *slot;           /* pivot index + 1 per column */
+    struct sig_pivot *piv;size_t npiv,cap;
+    uint64_t *dense;
+    uint32_t *ocol,*oval;     /* one row's output */
+    void **owned;size_t nowned,capowned;
+};
+
+static int sig_own(struct sig_frame *f,void *x) {
+    if(!x) return 0;
+    if(f->nowned==f->capowned) {
+        size_t cap=f->capowned?2*f->capowned:64;
+        void **o=realloc(f->owned,cap*sizeof(void*));
+        if(!o) {free(x);return 0;}
+        f->owned=o;f->capowned=cap;
+    }
+    f->owned[f->nowned++]=x;
+    return 1;
+}
+static void sig_release(struct sig_frame *f) {
+    for(size_t i=0;i<f->nowned;++i) free(f->owned[i]);
+    free(f->owned);free(f->slot);free(f->piv);free(f->dense);free(f->ocol);free(f->oval);
+}
+static int sig_push(struct sig_frame *f,const uint32_t *col,const uint32_t *val,uint32_t n) {
+    if(f->npiv==f->cap) {
+        size_t cap=f->cap?2*f->cap:256;
+        struct sig_pivot *q=realloc(f->piv,cap*sizeof *q);
+        if(!q) return 0;
+        f->piv=q;f->cap=cap;
+    }
+    f->piv[f->npiv++]=(struct sig_pivot){col,val,n};
+    return 1;
+}
+
+/* Whether a packed row is canonical; on success copies it to u32 words. */
+static int sig_canonical(const struct sig_frame *f,const uint8_t *cs,size_t cb,
+        const uint8_t *vs,size_t vb,uint32_t *col,uint32_t *val) {
+    if(cb%4) return 0;
+    size_t n=cb/4;
+    if(vb!=n*f->w || n>f->columns) return 0;
+    uint64_t previous=0;
+    for(size_t i=0;i<n;++i) {
+        uint64_t c=sig_read(cs+4*i,4),v=sig_read(vs+f->w*i,f->w);
+        if(c>=f->columns || (i && c<=previous) || !v || v>=f->p) return 0;
+        previous=c;
+        if(col) col[i]=(uint32_t)c;
+        if(val) val[i]=(uint32_t)v;
+    }
+    return 1;
+}
+
+#ifdef HEX_GROEBNER_NO_LEAN
+#define sig_oom() abort()
+#else
+#define sig_oom() lean_internal_panic_out_of_memory()
+#endif
+
+
+#define SIG_BAND 8
+
+/* Subtract m[b] times the tail of the pivot from the interleaved band rows. */
+static void sig_band_sub_scalar(uint64_t *restrict bd,const struct sig_pivot *pv,
+        const uint32_t *m,uint64_t big) {
+    const uint32_t *c=pv->col,*v=pv->val;
+    for(uint32_t j=1;j<pv->n;++j) {
+        uint64_t *y=bd+(size_t)c[j]*SIG_BAND;uint64_t f=v[j];
+        for(unsigned b=0;b<SIG_BAND;++b) {uint64_t t=y[b]+m[b]*f;y[b]=t>=big?t-big:t;}
+    }
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+__attribute__((target("avx512f")))
+static void sig_band_sub_avx512(uint64_t *restrict bd,const struct sig_pivot *pv,
+        const uint32_t *m,uint64_t big) {
+    const uint32_t *c=pv->col,*v=pv->val;
+    const __m512i mv=_mm512_cvtepu32_epi64(_mm256_loadu_si256((const __m256i *)m));
+    const __m512i bv=_mm512_set1_epi64((long long)big);
+    for(uint32_t j=1;j<pv->n;++j) {
+        uint64_t *y=bd+(size_t)c[j]*SIG_BAND;
+        __m512i t=_mm512_add_epi64(_mm512_loadu_si512((const void *)y),
+            _mm512_mul_epu32(mv,_mm512_set1_epi64((long long)v[j])));
+        __mmask8 o=_mm512_cmpge_epu64_mask(t,bv);
+        _mm512_storeu_si512((void *)y,_mm512_mask_sub_epi64(t,o,t,bv));
+    }
+}
+/* __builtin_cpu_supports reads the feature word the runtime initialises
+   before main, so concurrent calls share no mutable state. */
+static int sig_has_avx512(void) {
+#ifdef HEX_GROEBNER_NO_AVX512
+    return 0;
+#else
+    return __builtin_cpu_supports("avx512f")?1:0;
+#endif
+}
+#else
+static int sig_has_avx512(void) {return 0;}
+#define sig_band_sub_avx512 sig_band_sub_scalar
+#endif
+static inline void sig_band_sub_one(uint64_t *restrict bd,const struct sig_pivot *pv,
+        unsigned b,uint64_t m,uint64_t big) {
+    const uint32_t *c=pv->col,*v=pv->val;
+    for(uint32_t j=1;j<pv->n;++j) {
+        uint64_t *y=bd+(size_t)c[j]*SIG_BAND+b;uint64_t t=*y+m*v[j];*y=t>=big?t-big:t;
+    }
+}
+
+/* Reduce the band rows g[0..nb) together, each as if one after the other: by
+   the pivots and by the band rows before it. A column without pivot taken as
+   the leading column of an earlier band row reduces the later rows through
+   rel, applied lazily where their entries are read. Outputs go to oc/ov. */
+static void sig_band(struct sig_frame *f,uint64_t *bd,const uint32_t *const *bc,
+        const uint32_t *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
+        uint32_t *on,uint64_t *work,uint64_t *reductions,int avx) {
+    const uint64_t p=f->p,big=f->big;
+    uint64_t from=f->columns,last=0;
+    uint64_t rel[SIG_BAND][SIG_BAND],e[SIG_BAND],inv[SIG_BAND];
+    uint64_t lead[SIG_BAND];
+    memset(rel,0,sizeof rel);
+    for(unsigned b=0;b<nb;++b) {
+        for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_BAND+b]=bv[b][i];
+        if(bc[b][0]<from) from=bc[b][0];
+        if(bc[b][bn[b]-1]>last) last=bc[b][bn[b]-1];
+        on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
+    }
+    for(uint64_t k=from;k<=last;++k) {
+        uint64_t *x=bd+(size_t)k*SIG_BAND;
+        uint64_t any=x[0]|x[1]|x[2]|x[3]|x[4]|x[5]|x[6]|x[7];
+        if(!any) continue;
+        uint32_t s=f->slot[k];
+        if(s) {
+            uint32_t m[SIG_BAND];unsigned nz=0,one=0;
+            for(unsigned b=0;b<SIG_BAND;++b) {
+                uint64_t v=x[b]%p;x[b]=0;
+                m[b]=v?(uint32_t)(p-v):0;
+                if(v) {++nz;one=b;}
+            }
+            if(!nz) continue;
+            const struct sig_pivot *pv=&f->piv[s-1];
+            if(nz==1) sig_band_sub_one(bd,pv,one,m[one],big);
+            else if(avx) sig_band_sub_avx512(bd,pv,m,big);
+            else sig_band_sub_scalar(bd,pv,m,big);
+            *work+=(uint64_t)pv->n*nz;*reductions+=nz;
+            if(pv->col[pv->n-1]>last) last=pv->col[pv->n-1];
+            continue;
+        }
+        unsigned owner=SIG_BAND;
+        for(unsigned b=0;b<nb;++b) {
+            uint64_t v=x[b]%p;x[b]=0;
+            for(unsigned a=0;a<b;++a)
+                if(rel[b][a] && e[a]) {v=(v+p-rel[b][a]*e[a]%p)%p;++*work;}
+            if(v && owner<b) {rel[b][owner]=v*inv[owner]%p;v=0;++*reductions;}
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=sig_inverse(p,v);}
+            e[b]=v;
+            if(v) {oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=(uint32_t)v;}
+        }
+        for(unsigned b=nb;b<SIG_BAND;++b) x[b]=0;
+    }
+    *work+=last+1-from;
+}
+
+/* Syzygy sets and pair installation; implement the Native.Signature
+   references of the same names. Exponent vectors are arity little-endian u32
+   words, masks u64 words. */
+static inline uint32_t sig_ld32(const uint8_t *p) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    uint32_t x;memcpy(&x,p,4);return x;
+#else
+    return (uint32_t)sig_read(p,4);
+#endif
+}
+static inline uint64_t sig_ld64(const uint8_t *p) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    uint64_t x;memcpy(&x,p,8);return x;
+#else
+    return sig_read(p,8);
+#endif
+}
+/* Exponent word i of a vector of width-w words (w = 4 or 8). */
+static inline uint64_t sig_word(const uint8_t *e,unsigned w,uint64_t i) {
+    return w==4?sig_ld32(e+4*i):sig_ld64(e+8*i);
+}
+static uint64_t sig_divmask(uint64_t arity,const uint8_t *e,unsigned w) {
+    uint64_t mask=0;
+    if(!arity) return 0;
+    if(arity>64) {
+        for(uint64_t i=0;i<arity;++i) if(sig_word(e,w,i)) mask|=(uint64_t)1<<(i%64);
+        return mask;
+    }
+    uint64_t width=64/arity;
+    for(uint64_t i=0;i<arity;++i) {
+        uint64_t x=sig_word(e,w,i),k=x<width?x:width;
+        if(k) mask|=(k>=64?~(uint64_t)0:(((uint64_t)1<<k)-1))<<(i*width);
+    }
+    return mask;
+}
+/* Whether the u32 vector a divides the vector b of width-w words. */
+static inline int sig_divides(uint64_t arity,const uint8_t *a,const uint8_t *b,unsigned w) {
+    for(uint64_t i=0;i<arity;++i) if(sig_ld32(a+4*i)>sig_word(b,w,i)) return 0;
+    return 1;
+}
+
+/* A private copy-on-write syzygy set of u32 members; queries are u64 words. */
+struct sig_set {const uint8_t *e,*m;uint8_t *oe,*om;size_t n,cap;int dirty;};
+
+static int sig_set_find(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t *work) {
+    uint64_t mask=sig_divmask(arity,q,8);
+    for(size_t i=0;i<s->n;++i) {
+        ++*work;
+        uint64_t m=sig_ld64(s->m+8*i);
+        if((m&mask)==m) {
+            *work+=arity;
+            if(sig_divides(arity,s->e+4*arity*i,q,8)) return 1;
+        }
+    }
+    return 0;
+}
+/* Returns 1 if inserted, 0 if a member divides q, -1 if q is to be inserted
+   but has an exponent above 2^32-1. */
+static int sig_set_insert(struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t *work) {
+    if(sig_set_find(s,arity,q,work)) return 0;
+    size_t row=4*arity;
+    uint8_t *packed=malloc(row);
+    if(!packed) sig_oom();
+    for(uint64_t i=0;i<arity;++i) {
+        uint64_t x=sig_ld64(q+8*i);
+        if(x>UINT32_MAX) {free(packed);return -1;}
+        sig_write(packed+4*i,4,x);
+    }
+    *work+=(uint64_t)s->n*(arity+1);
+    uint64_t mask=sig_divmask(arity,packed,4);
+    if(s->n+1>SIZE_MAX/row) sig_oom();
+    uint8_t *ne=malloc((s->n+1)*row),*nm=malloc((s->n+1)*8);
+    if(!ne || !nm) sig_oom();
+    size_t k=0;
+    for(size_t i=0;i<s->n;++i) {
+        uint64_t m=sig_ld64(s->m+8*i);
+        if((m&mask)==mask && sig_divides(arity,packed,s->e+row*i,4)) continue;
+        memcpy(ne+row*k,s->e+row*i,row);memcpy(nm+8*k,s->m+8*i,8);++k;
+    }
+    memcpy(ne+row*k,packed,row);sig_write(nm+8*k,8,mask);
+    ++k;
+    free(packed);free(s->oe);free(s->om);
+    s->oe=ne;s->om=nm;s->e=ne;s->m=nm;s->n=k;s->dirty=1;
+    return 1;
+}
+
+#ifndef HEX_GROEBNER_NO_LEAN
+/* min budget 2^40, read from a scalar or, where scalars are narrower, a big Nat. */
+static uint64_t sig_budget(b_lean_obj_arg x) {
+    const uint64_t cap=UINT64_C(1)<<40;
+    if(lean_is_scalar(x)) {uint64_t b=lean_unbox(x);return b<cap?b:cap;}
+    if(sizeof(void *)>=8) return cap;  /* every Nat below 2^63 is a scalar */
+    lean_object *bound=lean_uint64_to_nat(cap);
+    int below=lean_nat_lt(x,bound);
+    lean_dec(bound);
+    return below?lean_uint64_of_nat(x):cap;
+}
+static lean_object *sig_bytes(const void *src,size_t n) {
+    lean_object *out=lean_alloc_sarray(1,n,n);
+    if(n) memcpy(lean_sarray_cptr(out),src,n);
+    return out;
+}
+
+/* Packs u32 words of width w. */
+static lean_object *sig_pack(const uint32_t *x,size_t n,unsigned w) {
+    lean_object *out=lean_alloc_sarray(1,n*w,n*w);
+    uint8_t *d=lean_sarray_cptr(out);
+    for(size_t i=0;i<n;++i) sig_write(d+i*w,w,x[i]);
+    return out;
+}
+
+static lean_object *sig_result(lean_object *kinds,lean_object *cols,lean_object *vals,
+        uint64_t next,uint64_t work,uint64_t reductions,uint8_t status) {
+    lean_object *out=lean_alloc_ctor(0,6,1);
+    lean_ctor_set(out,0,kinds);lean_ctor_set(out,1,cols);lean_ctor_set(out,2,vals);
+    lean_ctor_set(out,3,lean_uint64_to_nat(next));lean_ctor_set(out,4,lean_uint64_to_nat(work));
+    lean_ctor_set(out,5,lean_uint64_to_nat(reductions));
+    lean_ctor_set_uint8(out,6*sizeof(void*),status);
+    return out;
+}
+static lean_object *sig_reject(void) {
+    return sig_result(lean_alloc_sarray(1,0,0),lean_alloc_array(0,0),lean_alloc_array(0,0),0,0,0,0);
+}
+
+static int sig_load(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
+        uint32_t **col,uint32_t **val,size_t *n) {
+    lean_object *cs=lean_array_get_core(rows,r),*vs=lean_array_get_core(values,r);
+    *n=lean_sarray_size(cs)/4;
+    *col=malloc(*n?*n*4:4);*val=malloc(*n?*n*4:4);
+    if(!*col || !*val) lean_internal_panic_out_of_memory();
+    if(!sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
+           lean_sarray_cptr(vs),lean_sarray_size(vs),*col,*val)) {free(*col);free(*val);return 0;}
+    return 1;
+}
+
+/* A validated view of a borrowed pivot. Little-endian u32 buffers are read in
+   place; other widths and byte orders are copied to owned u32 words. */
+static int sig_view(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
+        const uint32_t **col,const uint32_t **val,size_t *n) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    if(f->w==4) {
+        lean_object *cs=lean_array_get_core(rows,r),*vs=lean_array_get_core(values,r);
+        if(!sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
+               lean_sarray_cptr(vs),lean_sarray_size(vs),NULL,NULL)) return 0;
+        *n=lean_sarray_size(cs)/4;
+        *col=(const uint32_t *)(const void *)lean_sarray_cptr(cs);
+        *val=(const uint32_t *)(const void *)lean_sarray_cptr(vs);
+        return 1;
+    }
+#endif
+    uint32_t *c,*v;
+    if(!sig_load(f,rows,values,r,&c,&v,n)) return 0;
+    if(!sig_own(f,c) || !sig_own(f,v)) lean_internal_panic_out_of_memory();
+    *col=c;*val=v;
+    return 1;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_arg columns_arg,
+        b_lean_obj_arg rows,b_lean_obj_arg values,b_lean_obj_arg modes,b_lean_obj_arg start_arg,
+        b_lean_obj_arg pcols,b_lean_obj_arg pvals,b_lean_obj_arg slots,b_lean_obj_arg budget_arg) {
+    if(p<3 || p>=UINT64_C(2147483648) || !lean_is_scalar(columns_arg) || !lean_is_scalar(start_arg))
+        return sig_reject();
+    struct sig_frame f;memset(&f,0,sizeof f);
+    f.p=p;f.w=p<=256?1:p<=65536?2:4;f.columns=lean_unbox(columns_arg);
+    f.big=(UINT64_C(1)<<63)/p*p;
+    size_t nr=lean_array_size(rows),np=lean_array_size(pcols);
+    uint64_t start=lean_unbox(start_arg);
+    uint64_t budget=sig_budget(budget_arg);
+    if(f.columns>1048576 || nr>16777216 || np>16777216 || lean_array_size(values)!=nr ||
+       lean_sarray_size(modes)!=nr || start>nr || lean_array_size(pvals)!=np ||
+       lean_sarray_size(slots)!=4*f.columns) return sig_reject();
+    size_t cols=f.columns?f.columns:1;
+    f.slot=malloc(cols*4);
+    if(!f.slot) lean_internal_panic_out_of_memory();
+    const uint8_t *sb=lean_sarray_cptr(slots);
+    for(uint64_t c=0;c<f.columns;++c) f.slot[c]=(uint32_t)sig_read(sb+4*c,4);
+    /* Existing pivots: canonical, monic, and the pivot of their slot's column. */
+    for(size_t i=0;i<np;++i) {
+        const uint32_t *col,*val;size_t n;
+        if(!sig_view(&f,pcols,pvals,i,&col,&val,&n) || !n || val[0]!=1 || f.slot[col[0]]!=i+1)
+            {sig_release(&f);return sig_reject();}
+        if(!sig_push(&f,col,val,(uint32_t)n)) lean_internal_panic_out_of_memory();
+    }
+    for(uint64_t c=0;c<f.columns;++c) {
+        uint32_t s=f.slot[c];
+        if(s>np || (s && f.piv[s-1].col[0]!=c)) {sig_release(&f);return sig_reject();}
+    }
+    const uint8_t *md=lean_sarray_cptr(modes);
+    uint8_t *kinds=calloc(nr-start+1,1);
+    uint64_t *bd=NULL;
+    uint32_t *oc[SIG_BAND],*ov[SIG_BAND];
+    memset(oc,0,sizeof oc);memset(ov,0,sizeof ov);
+    if(!kinds) lean_internal_panic_out_of_memory();
+    int avx=sig_has_avx512();
+    /* New pivots in row order, as (row, pivot index) for the outputs. */
+    uint64_t *made=malloc((nr-start+1)*8);
+    if(!made) lean_internal_panic_out_of_memory();
+    size_t nmade=0;
+    uint64_t work=0,reductions=0,next=nr;
+    uint64_t r=start;
+    int rejected=0;
+    while(r<nr) {
+        if(r>start && work>=budget) {next=r;break;}
+        uint32_t *col,*val;size_t n;
+        if(md[r]>2 || !sig_load(&f,rows,values,r,&col,&val,&n)) {rejected=1;break;}
+        uint8_t mode=md[r];
+        if(!n) {free(col);free(val);work+=1;kinds[r-start]=0;++r;continue;}
+        uint32_t head=col[0];
+        if(mode!=1 && !f.slot[head]) {
+            work+=n+1;
+            uint64_t inv=sig_inverse(p,val[0]);
+            if(val[0]*inv%p!=1) {free(col);free(val);rejected=1;break;}
+            if(inv!=1) for(size_t i=0;i<n;++i) val[i]=(uint32_t)(val[i]*inv%p);
+            if(!sig_own(&f,col) || !sig_own(&f,val) || !sig_push(&f,col,val,(uint32_t)n))
+                lean_internal_panic_out_of_memory();
+            f.slot[head]=(uint32_t)f.npiv;
+            made[nmade++]=r;kinds[r-start]=1;++r;continue;
+        }
+        if(mode==2) {free(col);free(val);work+=n+1;kinds[r-start]=3;++r;continue;}
+        /* A band: this row and the next rows to be reduced, up to an empty
+           row or a row that would set the pivot of its free leading column. */
+        uint32_t *bc[SIG_BAND],*bv[SIG_BAND],bn[SIG_BAND];uint64_t br[SIG_BAND];
+        unsigned nb=1;
+        bc[0]=col;bv[0]=val;bn[0]=(uint32_t)n;br[0]=r;work+=n+1;
+        uint64_t l=r+1;
+        while(nb<SIG_BAND && l<nr && work<budget) {
+            uint32_t *c2,*v2;size_t n2;
+            if(md[l]>2 || !sig_load(&f,rows,values,l,&c2,&v2,&n2)) {rejected=1;break;}
+            uint8_t m2=md[l];
+            if(!n2 || (m2!=1 && !f.slot[c2[0]])) {free(c2);free(v2);break;}
+            if(m2==2) {free(c2);free(v2);work+=n2+1;kinds[l-start]=3;++l;continue;}
+            bc[nb]=c2;bv[nb]=v2;bn[nb]=(uint32_t)n2;br[nb]=l;work+=n2+1;++nb;++l;
+        }
+        if(rejected) {for(unsigned b=0;b<nb;++b) {free(bc[b]);free(bv[b]);} break;}
+        if(!bd) {
+            bd=calloc(cols*SIG_BAND+8,8);
+            for(unsigned b=0;b<SIG_BAND;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
+                if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
+            if(!bd) lean_internal_panic_out_of_memory();
+        }
+        uint32_t on[SIG_BAND];
+        sig_band(&f,bd,(const uint32_t *const *)bc,(const uint32_t *const *)bv,bn,nb,oc,ov,on,
+            &work,&reductions,avx);
+        for(unsigned b=0;b<nb;++b) {free(bc[b]);free(bv[b]);}
+        for(unsigned b=0;b<nb;++b) {
+            if(!on[b]) {kinds[br[b]-start]=0;continue;}
+            uint64_t inv=sig_inverse(p,ov[b][0]);
+            if(ov[b][0]*inv%p!=1) {rejected=1;break;}
+            uint32_t *pc=malloc(on[b]*4),*pvv=malloc(on[b]*4);
+            if(!sig_own(&f,pc) || !sig_own(&f,pvv)) lean_internal_panic_out_of_memory();
+            memcpy(pc,oc[b],on[b]*4);
+            for(uint32_t i=0;i<on[b];++i) pvv[i]=(uint32_t)(ov[b][i]*inv%p);
+            if(!sig_push(&f,pc,pvv,on[b])) lean_internal_panic_out_of_memory();
+            f.slot[pc[0]]=(uint32_t)f.npiv;
+            made[nmade++]=br[b];kinds[br[b]-start]=2;
+        }
+        if(rejected) break;
+        r=l;
+    }
+    for(unsigned b=0;b<SIG_BAND;++b) {free(oc[b]);free(ov[b]);}
+    free(bd);
+    if(rejected) {free(kinds);free(made);sig_release(&f);return sig_reject();}
+    /* Outputs in row order: band rows finish in row order, but skipped
+       duplicates inside a band do not make pivots, so `made` is increasing. */
+    lean_object *ocols=lean_alloc_array(nmade,nmade),*ovals=lean_alloc_array(nmade,nmade);
+    for(size_t i=0;i<nmade;++i) {
+        const struct sig_pivot *pv=&f.piv[np+i];
+        lean_array_set_core(ocols,i,sig_pack(pv->col,pv->n,4));
+        lean_array_set_core(ovals,i,sig_pack(pv->val,pv->n,f.w));
+    }
+    lean_object *kb=sig_bytes(kinds,next-start);
+    free(kinds);free(made);sig_release(&f);
+    return sig_result(kb,ocols,ovals,next,work,reductions,1);
+}
+
+static int sig_set_valid(uint64_t arity,b_lean_obj_arg set) {
+    size_t eb=lean_sarray_size(lean_ctor_get(set,0)),mb=lean_sarray_size(lean_ctor_get(set,1));
+    /* A product beyond SIZE_MAX cannot equal a buffer size. */
+    if(mb%8 || (mb/8 && mb/8>SIZE_MAX/(4*arity))) return 0;
+    return eb==mb/8*4*arity;
+}
+static struct sig_set sig_set_view(b_lean_obj_arg set) {
+    struct sig_set s;memset(&s,0,sizeof s);
+    s.e=lean_sarray_cptr(lean_ctor_get(set,0));s.m=lean_sarray_cptr(lean_ctor_get(set,1));
+    s.n=lean_sarray_size(lean_ctor_get(set,1))/8;
+    return s;
+}
+static lean_object *sig_set_object(const struct sig_set *s,uint64_t arity) {
+    lean_object *out=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(out,0,sig_bytes(s->e,s->n*4*arity));
+    lean_ctor_set(out,1,sig_bytes(s->m,s->n*8));
+    return out;
+}
+static lean_object *sig_pair(lean_object *a,lean_object *b) {
+    lean_object *out=lean_alloc_ctor(0,2,0);lean_ctor_set(out,0,a);lean_ctor_set(out,1,b);return out;
+}
+static lean_object *sig_some(lean_object *x) {
+    lean_object *out=lean_alloc_ctor(1,1,0);lean_ctor_set(out,0,x);return out;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_is_syzygy(b_lean_obj_arg arity_arg,
+        b_lean_obj_arg set,b_lean_obj_arg q) {
+    if(!lean_is_scalar(arity_arg)) return lean_box(0);
+    uint64_t arity=lean_unbox(arity_arg);
+    if(!arity || arity>4096 || !sig_set_valid(arity,set) || lean_sarray_size(q)!=8*arity)
+        return lean_box(0);
+    struct sig_set s=sig_set_view(set);
+    uint64_t work=0;
+    int found=sig_set_find(&s,arity,lean_sarray_cptr(q),&work);
+    return sig_some(sig_pair(lean_box(found),lean_uint64_to_nat(work)));
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_add_syzygy(b_lean_obj_arg arity_arg,
+        b_lean_obj_arg set,b_lean_obj_arg q) {
+    if(!lean_is_scalar(arity_arg)) return lean_box(0);
+    uint64_t arity=lean_unbox(arity_arg);
+    if(!arity || arity>4096 || !sig_set_valid(arity,set) || lean_sarray_size(q)!=8*arity)
+        return lean_box(0);
+    struct sig_set s=sig_set_view(set);
+    uint64_t work=0;
+    int inserted=sig_set_insert(&s,arity,lean_sarray_cptr(q),&work);
+    if(inserted<0) return lean_box(0);
+    lean_object *out;
+    if(inserted) {out=sig_set_object(&s,arity);free(s.oe);free(s.om);}
+    else {lean_inc(set);out=set;}
+    return sig_some(sig_pair(out,sig_pair(lean_box(inserted),lean_uint64_to_nat(work))));
+}
+
+/* A rank below 2^63, read from a scalar or, where scalars are narrower, a big Nat. */
+static int sig_rank(b_lean_obj_arg x,uint64_t *out) {
+    if(lean_is_scalar(x)) {*out=lean_unbox(x);return *out<(UINT64_C(1)<<63);}
+    if(sizeof(void *)>=8) return 0;  /* every Nat below 2^63 is a scalar */
+    lean_object *bound=lean_uint64_to_nat(UINT64_C(1)<<63);
+    int ok=lean_nat_lt(x,bound);
+    lean_dec(bound);
+    if(ok) *out=lean_uint64_of_nat(x);
+    return ok;
+}
+static lean_object *sig_install_result(lean_object *sets,lean_object *pi,lean_object *pe,
+        uint64_t singular,uint64_t coprime,uint64_t syzygy,uint64_t inserted,uint64_t work,uint8_t status) {
+    lean_object *out=lean_alloc_ctor(0,8,1);
+    lean_ctor_set(out,0,sets);lean_ctor_set(out,1,pi);lean_ctor_set(out,2,pe);
+    lean_ctor_set(out,3,lean_uint64_to_nat(singular));lean_ctor_set(out,4,lean_uint64_to_nat(coprime));
+    lean_ctor_set(out,5,lean_uint64_to_nat(syzygy));lean_ctor_set(out,6,lean_uint64_to_nat(inserted));
+    lean_ctor_set(out,7,lean_uint64_to_nat(work));
+    lean_ctor_set_uint8(out,8*sizeof(void*),status);
+    return out;
+}
+static lean_object *sig_install_reject(void) {
+    return sig_install_result(lean_alloc_array(0,0),lean_alloc_sarray(1,0,0),lean_alloc_sarray(1,0,0),
+        0,0,0,0,0,0);
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_install(b_lean_obj_arg arity_arg,
+        b_lean_obj_arg n_arg,b_lean_obj_arg leads,b_lean_obj_arg sigs,b_lean_obj_arg index,
+        b_lean_obj_arg rank,b_lean_obj_arg sets) {
+    if(!lean_is_scalar(arity_arg) || !lean_is_scalar(n_arg)) return sig_install_reject();
+    uint64_t arity=lean_unbox(arity_arg),n=lean_unbox(n_arg);
+    size_t ib=lean_sarray_size(index),count=ib/4,ns=lean_array_size(sets);
+    if(!arity || arity>4096 || ib%4 || n>=count || count>16777216 ||
+       lean_sarray_size(leads)!=count*4*arity || lean_sarray_size(sigs)!=count*4*arity ||
+       lean_array_size(rank)<count) return sig_install_reject();
+    /* Every rank is validated; only those of the count elements are kept. */
+    size_t nrank=lean_array_size(rank);
+    uint64_t *rk=malloc(count*8),extra;
+    if(!rk) lean_internal_panic_out_of_memory();
+    for(size_t k=0;k<nrank;++k)
+        if(!sig_rank(lean_array_get_core(rank,k),k<count?&rk[k]:&extra)) {free(rk);return sig_install_reject();}
+    uint64_t members=0;
+    for(size_t k=0;k<ns;++k) {
+        lean_object *set=lean_array_get_core(sets,k);
+        if(!sig_set_valid(arity,set)) {free(rk);return sig_install_reject();}
+        /* Saturate: at 2^61 members the bound already exceeds 2^62. */
+        members+=lean_sarray_size(lean_ctor_get(set,1))/8;
+        if(members>=(UINT64_C(1)<<61)) {free(rk);return sig_install_reject();}
+    }
+    /* installBound arity n members < 2^62, with n < 2^24 and arity <= 4096. */
+    {
+        uint64_t f=2*(n+1)*(arity+1);  /* < 2^39 */
+        uint64_t g=members+n+1;
+        if(g>((UINT64_C(1)<<62)-1)/f) {free(rk);return sig_install_reject();}
+    }
+    const uint8_t *ix=lean_sarray_cptr(index),*la=lean_sarray_cptr(leads),*sa=lean_sarray_cptr(sigs);
+    for(size_t k=0;k<count;++k) if(sig_ld32(ix+4*k)>=ns) {free(rk);return sig_install_reject();}
+    struct sig_set *ss=calloc(ns?ns:1,sizeof *ss);
+    uint8_t *q=malloc(8*arity),*pe=NULL,*pi=NULL;
+    size_t np=0,cap=0;
+    if(!ss || !q) lean_internal_panic_out_of_memory();
+    for(size_t k=0;k<ns;++k) ss[k]=sig_set_view(lean_array_get_core(sets,k));
+    uint64_t singular=0,coprime=0,syzygy=0,inserted=0,work=0;
+    uint64_t rn=rk[n];
+    int bad=0;
+    for(uint64_t i=0;i<n && !bad;++i) {
+        work+=arity+1;
+        uint64_t ri=rk[i];
+        if(ri==rn) {++singular;continue;}
+        uint64_t x=ri>rn?i:n,y=ri>rn?n:i;
+        uint32_t id=sig_ld32(ix+4*x);
+        int cp=1,wide=0;
+        const uint8_t *lx=la+4*arity*x,*ly=la+4*arity*y,*sx=sa+4*arity*x;
+        for(uint64_t v=0;v<arity;++v) {
+            uint64_t a=sig_ld32(lx+4*v),b=sig_ld32(ly+4*v);
+            if(a && b) cp=0;
+            uint64_t e=sig_ld32(sx+4*v)+(a>b?a:b)-a;
+            if(e>UINT32_MAX) wide=1;
+            sig_write(q+8*v,8,e);
+        }
+        if(cp) {
+            int added=sig_set_insert(&ss[id],arity,q,&work);
+            if(added<0) {bad=1;break;}
+            ++coprime;inserted+=(uint64_t)added;continue;
+        }
+        if(sig_set_find(&ss[id],arity,q,&work)) {++syzygy;continue;}
+        if(wide) {bad=1;break;}
+        if(np==cap) {
+            cap=cap?2*cap:64;
+            if(cap>SIZE_MAX/(4*arity)) lean_internal_panic_out_of_memory();
+            pe=realloc(pe,cap*4*arity);pi=realloc(pi,cap*4);
+            if(!pe || !pi) lean_internal_panic_out_of_memory();
+        }
+        for(uint64_t v=0;v<arity;++v) sig_write(pe+np*4*arity+4*v,4,sig_ld64(q+8*v));
+        sig_write(pi+4*np,4,id);++np;
+    }
+    lean_object *out;
+    if(bad) out=sig_install_reject();
+    else {
+        lean_object *arr=lean_alloc_array(ns,ns);
+        for(size_t k=0;k<ns;++k) {
+            lean_object *o;
+            if(ss[k].dirty) o=sig_set_object(&ss[k],arity);
+            else {o=lean_array_get_core(sets,k);lean_inc(o);}
+            lean_array_set_core(arr,k,o);
+        }
+        out=sig_install_result(arr,sig_bytes(pi,np*4),sig_bytes(pe,np*4*arity),
+            singular,coprime,syzygy,inserted,work,1);
+    }
+    for(size_t k=0;k<ns;++k) {free(ss[k].oe);free(ss[k].om);}
+    free(ss);free(q);free(pe);free(pi);free(rk);
+    return out;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers(uint8_t width,b_lean_obj_arg arity_arg,
+        b_lean_obj_arg arena,b_lean_obj_arg leads,b_lean_obj_arg queries) {
+    if(!lean_is_scalar(arity_arg)) return lean_box(0);
+    uint64_t arity=lean_unbox(arity_arg),w=width;
+    size_t ab=lean_sarray_size(arena),lb=lean_sarray_size(leads),qb=lean_sarray_size(queries);
+    if((w!=1 && w!=2 && w!=4) || !arity || arity>4096 || ab%(arity*w) || lb%4 || qb%4 ||
+       lb>4*(size_t)16777216 || qb>4*(size_t)16777216) return lean_box(0);
+    size_t count=ab/(arity*w),nl=lb/4,nq=qb/4;
+    const uint8_t *a=lean_sarray_cptr(arena),*ld=lean_sarray_cptr(leads),*qs=lean_sarray_cptr(queries);
+    /* Identifiers first, so an invalid one rejects before any scratch is sized. */
+    for(size_t k=0;k<nl;++k) if(sig_ld32(ld+4*k)>=count) return lean_box(0);
+    if(nl>=SIZE_MAX/(4*arity)-1) lean_internal_panic_out_of_memory();
+    uint8_t *vec=malloc(nl*4*arity+4),*q=malloc(4*arity);
+    uint64_t *mask=malloc(nl*8+8);
+    if(!vec || !q || !mask) lean_internal_panic_out_of_memory();
+    int bad=0;
+    for(size_t k=0;k<nl && !bad;++k) {
+        uint64_t id=sig_ld32(ld+4*k);
+        if(id>=count) {bad=1;break;}
+        for(uint64_t i=0;i<arity;++i) sig_write(vec+4*(arity*k+i),4,sig_read(a+(id*arity+i)*w,(unsigned)w));
+        mask[k]=sig_divmask(arity,vec+4*arity*k,4);
+    }
+    lean_object *out=NULL;
+    if(!bad) {
+        out=lean_alloc_sarray(1,nq*4,nq*4);
+        uint8_t *o=lean_sarray_cptr(out);
+        uint64_t work=0;
+        for(size_t j=0;j<nq;++j) {
+            uint64_t id=sig_ld32(qs+4*j);
+            if(id>=count) {bad=1;break;}
+            for(uint64_t i=0;i<arity;++i) sig_write(q+4*i,4,sig_read(a+(id*arity+i)*w,(unsigned)w));
+            uint64_t m=sig_divmask(arity,q,4);
+            work+=arity+1;
+            uint32_t found=0;
+            for(size_t k=0;k<nl;++k) {
+                ++work;
+                if((mask[k]&m)==mask[k]) {
+                    work+=arity;
+                    if(sig_divides(arity,vec+4*arity*k,q,4)) {found=(uint32_t)(k+1);break;}
+                }
+            }
+            sig_write(o+4*j,4,found);
+        }
+        if(bad) {lean_dec(out);out=NULL;}
+        else out=sig_some(sig_pair(out,lean_uint64_to_nat(work)));
+    }
+    free(vec);free(q);free(mask);
+    return out?out:lean_box(0);
+}
+#endif
+#endif
+#endif

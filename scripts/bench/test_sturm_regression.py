@@ -114,7 +114,7 @@ class ResolutionProtocolTest(unittest.TestCase):
         self.identity = self.context['comparison_identity']
         self.names = self.context['benchmarks'][:]
         self.reservation = Path(self.temp.name) / 'reserved.json'
-        self.context.update(decision_reservation=str(self.reservation), host=collector.platform.node())
+        self.context.update(decision_reservation=str(self.reservation), host=collector.neutral.host())
         for record in self.context['commands']:
             command = record['command']
             if command[1:2] == ['run']:
@@ -227,7 +227,7 @@ class ResolutionProtocolTest(unittest.TestCase):
         self.bind()
         with self.assertRaisesRegex(RuntimeError, 'reservation or host'):
             self.validate()
-        self.context['host'] = collector.platform.node()
+        self.context['host'] = collector.neutral.host()
         self.bind()
         path = self.directory / '0-0-baseline.json'
         path.write_text(path.read_text() + '\n')
@@ -720,7 +720,7 @@ elif sys.argv[1]=='run':
             self.run_collector('adapted', ['--cap-from', first])
 
     def test_cap_refuses_different_host(self):
-        with patch.object(collector.platform, 'node', return_value='another-host'):
+        with patch.object(collector.neutral, 'host', return_value='another-host'):
             first = self.cap_failure()
         self.bind_cap(first)
         with self.assertRaisesRegex(RuntimeError, 'original host'):

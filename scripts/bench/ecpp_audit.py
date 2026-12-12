@@ -12,6 +12,9 @@ import statistics
 import subprocess
 
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / ".lake/build/bin/hexecpp_bench"
@@ -71,7 +74,7 @@ def main() -> None:
     cpu, lease = cpu_lease()
     sources = ["lean-toolchain", "lake-manifest.json", "bench/HexECPP/Bench.lean",
                "scripts/bench/ecpp_audit.py", *[str(p) for p in sorted(Path("HexECPP").rglob("*.lean"))]]
-    report = dict(cpu=cpu, host=os.uname().nodename, platform=platform.platform(),
+    report = dict(cpu=cpu, host=neutral.host(), platform=platform.platform(),
                   source=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   source_hashes={p: sha(ROOT / p) for p in sources}, executable_sha256=sha(BENCH),
                   lean=subprocess.check_output(["lake", "--version"], text=True).strip(),
