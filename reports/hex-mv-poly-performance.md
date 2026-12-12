@@ -13,6 +13,7 @@ corpus in `bench/HexMvPolyBench/Corpus.lean`; no random seed is involved.
 | `runSparseAdditionGrevlex` | `sparse-addition` | `n * log₂ (n + 1)` |
 | `runSparseMultiplicationLow` | `sparse-multiplication` | `n² * log₂ (n² + 1)` |
 | `runSparseMultiplicationHigh` | `sparse-multiplication` | `n² * log₂ (n + 1)` |
+| `runDenseMultiplication` | `dense-multiplication` | `(n + 1)⁸` |
 | `runCancellationInt` | `cancellation-arithmetic` | `n² * log₂ (n² + 1)` |
 | `runCancellationRat` | `cancellation-arithmetic` | `n² * log₂ (n² + 1)` |
 | `runRenameCollisions` | `structural-collisions` | `n` |

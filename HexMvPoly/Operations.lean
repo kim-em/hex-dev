@@ -9,6 +9,7 @@ module
 import HexBasic.Fold
 import HexBasic.List
 public import HexMvPoly.Basic
+public import HexMvPoly.DenseMul
 
 @[expose] public section
 
@@ -104,6 +105,47 @@ def mul [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
         (fun acc mq cq => acc.addMonomial (Mono.mul mp mq) (cp * cq))
         acc)
     0
+
+omit [BEq R] [LawfulBEq R] in
+/-- The reference multiplication adds the term products in order. -/
+theorem mul_eq_foldl_products [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
+    (p q : MvPoly n R cmp) :
+    mul p q = (DenseMul.products p q).foldl (fun p t => addMonomial p t.1 t.2) 0 := by
+  unfold mul DenseMul.products foldTerms termsList
+  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_flatMap]
+  congr 1
+  funext acc a
+  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map]
+
+/-- Compiled multiplication. When there are at least `32` term products, and
+the exponent box of the product has fewer cells than there are term products (and at most `2^22`), at least
+`s·t - cells` products land on a monomial already present, so the product
+accumulates into a dense coefficient array over the box
+(`DenseMul.mulDense`) instead of updating the term map once per product.
+Otherwise it runs the reference `mul`. -/
+def mulFast [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
+    (p q : MvPoly n R cmp) : MvPoly n R cmp :=
+  let st := p.termCount * q.termCount
+  -- the box has at least `max s t` cells, so small or one-sided products
+  -- never qualify; skip computing it
+  if st < 32 ∨ p.termCount = 1 ∨ q.termCount = 1 then
+    mul p q
+  else
+    let ds := DenseMul.box p q
+    let cells := DenseMul.size ds.toList
+    if cells < st ∧ cells ≤ 2 ^ 22 then
+      DenseMul.mulDense ds p q
+    else
+      mul p q
+
+@[csimp] theorem mul_eq_fast : @mul = @mulFast := by
+  funext n R cmp _ _ _ _ _ _ _ p q
+  simp only [mulFast]
+  split
+  · rfl
+  · split
+    · rw [DenseMul.mulDense_eq, mul_eq_foldl_products]
+    · rfl
 
 instance [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R] :
     Mul (MvPoly n R cmp) where

@@ -15,6 +15,7 @@ registered independently so a timing change is attributable to one algorithm:
 
 * sparse addition under lex, grlex, and grevlex, `O(n log n)`;
 * low- and high-collision sparse products, `O(n² log n)`;
+* dense products of degree `n` in four variables, `O((n + 1)⁸)`;
 * cancellation-heavy `Int` and genuine-fraction `Rat` identities,
   `O(n² log n)`;
 * rename, partial evaluation, and substitution collisions, respectively
@@ -114,6 +115,29 @@ def runSparseMultiplicationLow (input : MultiplicationInput) : UInt64 :=
 
 def runSparseMultiplicationHigh (input : MultiplicationInput) : UInt64 :=
   checksum (input.highLeft * input.highRight)
+
+/-- Exponent vector of cell `code` of the box `[0, e]⁴`, first variable least
+significant. -/
+def boxMono4 (e code : Nat) : Mono 4 :=
+  Hex.Vector.ofFn' fun i => (code / (e + 1) ^ i.val) % (e + 1)
+
+/-- A dense integer polynomial of degree `e` in each of four variables, with
+every one of its `(e + 1)⁴` coefficients nonzero. -/
+def denseInt4 (e salt : Nat) : LexP4 Int :=
+  ofTerms ((List.range ((e + 1) ^ 4)).map fun code =>
+    let c := Int.ofNat ((code * 7919 + salt * 104729) % 100 + 1)
+    (boxMono4 e code, if code % 2 = 0 then c else -c))
+
+structure DenseMultiplicationInput where
+  left : LexP4 Int
+  right : LexP4 Int
+  deriving Hashable
+
+def prepDenseMultiplication (e : Nat) : DenseMultiplicationInput :=
+  { left := denseInt4 e 1, right := denseInt4 e 3 }
+
+def runDenseMultiplication (input : DenseMultiplicationInput) : UInt64 :=
+  checksum (input.left * input.right)
 
 structure CancellationInput where
   intLeft : LexP4 Int
@@ -252,6 +276,19 @@ setup_benchmark runSparseMultiplicationHigh n => n * n * Nat.log2 (n + 1)
   with prep := prepSparseMultiplication
   where {
     paramSchedule := .custom #[8, 16, 32, 64, 128, 192, 256, 384, 512]
+    maxSecondsPerCall := 4.0
+    targetInnerNanos := 200000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+  }
+
+/- Dense product: two lex polynomials of degree `n` in each of four variables,
+`(n + 1)⁴` terms each, the shape of a dense multivariate factorization's
+certificate products. Every one of the `(n + 1)⁸` term products is formed. -/
+setup_benchmark runDenseMultiplication n => (n + 1) ^ 8
+  with prep := prepDenseMultiplication
+  where {
+    paramSchedule := .custom #[1, 2, 3, 4, 5]
     maxSecondsPerCall := 4.0
     targetInnerNanos := 200000000
     signalFloorMultiplier := 1.0

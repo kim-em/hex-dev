@@ -428,9 +428,34 @@ and reporting queries such as `totalDegree`, `vars`, and pretty-printing stay
 outside that closure and expose their behavior through characterizing lemmas.
 
 Operations whose kernel-friendly shape differs from the fast shape carry
-a `@[csimp]` pair, as `Hex.Array.ofFn'` does. Multiplication is the
-likely candidate: the scratch-accumulator version below is the one to
-compile, and a simpler fold may be the one to reduce.
+a `@[csimp]` pair, as `Hex.Array.ofFn'` does.
+
+The named comparators are such pairs. `lex` and `revlex` compare
+`toList` images, which the compiled code would allocate on every
+comparison, so `lex_eq_fast` and `revlex_eq_fast` compile them as in-place
+array scans (`lexFast`, `revlexFast`), and `degree_eq_fast` compiles
+`degree` as one array fold. Each fast form sits directly after its
+reference definition, so `grlex`, `grevlex` and every later tree operation
+compile against it.
+
+Multiplication is such a pair. The reference `mul` is the
+accumulate-into-one-map fold described below, and `mul_eq_fast` compiles it
+as `mulFast`. Its dense branch, `DenseMul.mulDense`
+(`HexMvPoly/DenseMul.lean`), works over the product's exponent box, of side
+`maxᵢ p + maxᵢ q + 1` in variable `i`, with `B` cells. It indexes the box in
+mixed radix, so a monomial product is an addition of indices, accumulates
+every term product into one coefficient array, and then inserts each nonzero
+cell into the term map once. This is the dense and array multiplication of
+FLINT's `fmpz_mpoly_mul`. Each cell receives its products in the reference
+order, starting from `0`, so `mulDense_eq` needs no ring laws.
+
+`mulFast` takes the dense branch when there are at least `32` term products,
+neither factor is a single term, `B < s·t` and `B ≤ 2^22`. Then at least
+`s·t - B` products land on a monomial already present, and each of those
+costs the reference a tree update. Otherwise the reference runs: on small
+sparse products such as `(x + y)(x + z)`, and on scalings `C c * p`, the
+encoding costs more than it saves. The term-count tests come first, because
+`B ≥ max s t` and computing the box costs a pass over both supports.
 
 `leadingTerm` is such a pair. Std's maximum-key query on the term map is
 defined by well-founded recursion on the tree, which the kernel does not
@@ -457,6 +482,7 @@ constant number of comparisons.
 | `add` | fold `alter` of the smaller into the larger | `O(n · t log (s+t))` |
 | `neg` | map over values | `O(s)` |
 | `mul` | Gustavson-style: for each term of `p`, translate every term of `q` and accumulate into one output map | `O(n · s · t · log (s·t))` |
+| `mul` (compiled, box of `B` cells, `k` output terms) | dense accumulation over the exponent box | `O(n · (s + t) + s · t + B + n · k log k)` |
 | `leadingTerm` | max entry in `cmp` order (compiled); last term-list entry (kernel) | `O(log s)` compiled, `O(s)` kernel |
 | `reorder` | rebuild under the new comparator | `O(n · s log s)` |
 | `rename` | rebuild, combining collisions | `O(n · s log s)` |
@@ -954,6 +980,7 @@ The five comparator plots under
 HexMvPoly/
   Mono.lean          -- Mono n, the monomial API, comparators, IsMonomialOrder
   Basic.lean         -- MvPoly, canonical form, BEq/DecidableEq, C/X/monomial
+  DenseMul.lean      -- dense-array multiplication over the exponent box
   Operations.lean    -- ring operations, coeff laws
   Query.lean         -- support, degrees, vars, leading term
   Eval.lean          -- eval, eval₂, Horner, partialEval
