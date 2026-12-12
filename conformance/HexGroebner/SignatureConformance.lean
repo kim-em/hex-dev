@@ -249,25 +249,27 @@ private def gates : Bool :=
 #guard gates
 
 /-- Every round budget either completes cyclic-5 under `Route.auto` or exhausts
-at an atomic checkpoint, before and after the handover. Resuming completes with
-the reference basis and the same handover, and rejects the signature route. -/
+at an atomic checkpoint, before and after the handover, with and without a batch
+cap. Resuming completes with the reference basis, the same handover reason and
+the same handover round, and rejects the signature route. -/
 private def handoverResumes : Bool := Id.run do
   let context : Context := ⟨prime32003, 5, .grevlex⟩
-  let limits : Limits := { route := .auto }
-  let some (expected, total) := basis (computeWith context limits (cyclic 5)) | return false
   let mut before := false
   let mut after := false
-  for rounds in [:total.rounds + 1] do
-    match computeWith context { limits with rounds } (cyclic 5) with
-    | .candidate actual _ => if actual.polynomials != expected then return false
-    | .exhausted _ state =>
-      if state.signature.phase == .handover then after := true
-      if state.signature.phase == .rounds then before := true
-      let some (actual, statistics) := basis (resumeWith limits state) | return false
-      if actual != expected || statistics.signature.handover != total.signature.handover then
-        return false
-      let .invalid .route _ := resumeWith { limits with route := .signature } state | return false
-    | _ => return false
+  for batchSize in [1024, 1] do
+    let limits : Limits := { route := .auto, batchSize }
+    let some (expected, total) := basis (computeWith context limits (cyclic 5)) | return false
+    for rounds in [:total.rounds + 1] do
+      match computeWith context { limits with rounds } (cyclic 5) with
+      | .candidate actual _ => if actual.polynomials != expected then return false
+      | .exhausted _ state =>
+        if state.signature.phase == .handover then after := true
+        if state.signature.phase == .rounds then before := true
+        let some (actual, statistics) := basis (resumeWith limits state) | return false
+        if actual != expected || statistics.signature.handover != total.signature.handover ||
+            statistics.signature.handoverRound != total.signature.handoverRound then return false
+        let .invalid .route _ := resumeWith { limits with route := .signature } state | return false
+      | _ => return false
   return before && after
 
 #guard handoverResumes
