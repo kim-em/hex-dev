@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Fail if committed benchmark records name the measuring machine or account.
+"""Fail if committed reports name the measuring machine or account.
 
-Records under `reports/bench-results` are public. They must carry the
-neutral host label of `scripts/bench/neutral.py` rather than a hostname,
-and repository-relative or `~/...` paths rather than absolute paths under a
-home directory. This scans every tracked file under the directory,
+Everything under `reports/` (benchmark records, logs and notes) is public.
+It must carry the neutral host label of `scripts/bench/neutral.py` rather
+than a hostname, and repository-relative or `~/...` paths rather than
+absolute paths under a home directory. This scans every tracked file under the directory,
 including the members (contents and names) of committed tar, gzip, xz and
 zip archives, for:
 
@@ -17,8 +17,7 @@ GitHub-hosted runner, `kim` the retired personal measurement host (whose
 records predate this check), `conda` the conda-forge build prefix baked into
 comparator binaries, and `demin` a path inside the committed upstream
 Groebner.jl source. Profiles truncate strings, so a prefix of one of these
-names (`/home/ki`) is accepted too. `PENDING` lists files with known leaks
-that are being scrubbed separately; remove an entry once its file is clean.
+names (`/home/ki`) is accepted too.
 """
 from __future__ import annotations
 
@@ -36,16 +35,12 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DIRECTORY = "reports/bench-results"
+DIRECTORY = "reports"
 PUBLIC_HOMES = ("runner", "kim", "conda", "demin")
 _PUBLIC = sorted({h[:n] for h in PUBLIC_HOMES for n in range(1, len(h) + 1)}, key=len, reverse=True)
 PATTERN = re.compile(
     rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*"
     % b"|".join(re.escape(h.encode()) for h in _PUBLIC))
-PENDING = {
-    "reports/bench-results/hex-mv-factor-sqf-a7f72a9e1/run.sh",
-    "reports/bench-results/real-closure-local-signs/capture.tar.gz",
-}
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.(gz|xz|bz2)|gz|xz|bz2|zip)$")
 
 
@@ -95,18 +90,18 @@ def tracked(directory: str) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("paths", nargs="*", help="files to check (default: all tracked records)")
+    parser.add_argument("paths", nargs="*", help="files to check (default: all tracked reports)")
     args = parser.parse_args(argv)
-    names = args.paths or [n for n in tracked(DIRECTORY) if n not in PENDING]
+    names = args.paths or tracked(DIRECTORY)
     with ProcessPoolExecutor() as pool:
         hits = [hit for found in pool.map(scan, names, chunksize=16) for hit in found]
     for hit in hits:
-        print(f"identifying string in benchmark record: {hit}", file=sys.stderr)
+        print(f"identifying string in report: {hit}", file=sys.stderr)
     if hits:
         print("Record the neutral host label and relative paths (scripts/bench/neutral.py).",
               file=sys.stderr)
         return 1
-    print(f"checked {len(names)} benchmark records")
+    print(f"checked {len(names)} report files")
     return 0
 
 

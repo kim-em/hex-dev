@@ -10,7 +10,6 @@ import copy
 import math
 import json
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -20,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import run
 from scripts.bench.primality_kernel_direct import SUFFIX
+from scripts.bench import neutral  # noqa: E402
 
 
 def parse_certificate(literal):
@@ -189,7 +189,7 @@ def main():
     artifact.unlink(missing_ok=True)
     try:
         result = run(['lake','build','+'+module+':olean'], ROOT, 180, cpu)
-        record = dict(schema='primality-replay-attribution/1', host=platform.node(), cpu=cpu,
+        record = dict(schema='primality-replay-attribution/1', host=neutral.host(), cpu=cpu,
             commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
             toolchain=(ROOT/'lean-toolchain').read_text().strip(),
             diff=subprocess.check_output(['git','diff','HEAD'],text=True),

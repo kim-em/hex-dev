@@ -11,7 +11,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -20,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import run
+from scripts.bench import neutral  # noqa: E402
 
 SUFFIX = r'''
 meta partial def inlineLocal (env : Lean.Environment) (e : Lean.Expr) : Lean.Expr :=
@@ -133,7 +133,7 @@ def main() -> None:
                 ROOT/'bench/HexPrimality/ProofProbe/Curve25519/DirectKernel.lean'),
         'primecert': (pc, 'PrimeCert.Comparator.DirectKernel',
                       pc/'PrimeCert/Comparator/DirectKernel.lean')}
-    record = dict(schema='hex-primality-direct-kernel/1', host=platform.node(),
+    record = dict(schema='hex-primality-direct-kernel/1', host=neutral.host(),
                   cpu=cpu, blocks=args.blocks, source_record=str(args.source_record),
                   script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   protocol='trial-major adjacent Hex/PrimeCert; reverse systems in odd blocks; '

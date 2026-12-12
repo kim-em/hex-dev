@@ -13,6 +13,9 @@ import subprocess
 import time
 
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = ["NativeBaseline", "NativeReify", "NativeDirect", "Native256_0"]
@@ -27,7 +30,7 @@ def main() -> None:
     if args.output.exists():
         parser.error("output already exists; preserve completed phase measurements")
     cpu, lease = cpu_lease()
-    report = dict(host=os.uname().nodename, cpu=cpu,
+    report = dict(host=neutral.host(), cpu=cpu,
                   source=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                   lean=subprocess.check_output(["lake", "--version"], cwd=ROOT, text=True).strip(),
                   source_hashes={name: hashlib.sha256((ROOT / "bench/HexECPPTheory/ProofProbe" / (name + ".lean")).read_bytes()).hexdigest() for name in modules},

@@ -16,6 +16,8 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/bench'))
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def digest(path):
@@ -35,7 +37,7 @@ def main():
     destination.mkdir(parents=True, exist_ok=False)
     os.chdir(ROOT)
     manifest = destination / 'manifest.json'
-    record = dict(status='running', host=platform.node(), platform=platform.platform(),
+    record = dict(status='running', host=neutral.host(), platform=platform.platform(),
                   sizes=[2,4,8,16], trials=6, target_inner_nanos=500000000,
                   child_timeout_seconds=600, warmup_first_iter=True, python_version=sys.version,
                   schedule='trial-major; degree order 2,4,8,16; adjacent AB/BA alternating by trial',
