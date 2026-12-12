@@ -343,9 +343,10 @@ def withBasis (f : A.Basis 2 .grevlex pair → Bool) : Bool :=
 -- `containmentDigitsAttempt`) agrees with its Lean model on random canonical
 -- inputs with true and false identities, on malformed inputs (unsorted, zero,
 -- out-of-field and wrong-length terms, invalid references, scaling codes at
--- the field size, wrong root counts) and on the fallback range (products
--- outside the field or above the scalar range, exponents at `2^32`, fields at
--- `2^32` elements, `p < 2`). Each corpus reaches all three answers.
+-- the field size, wrong root counts), on products leaving the packed exponent
+-- range and on the fallback range (products outside the field or above the
+-- scalar range, exponents at `2^32`, fields at `2^32` elements, `p < 2`). Each
+-- corpus reaches all three answers.
 namespace Replay
 
 open Certificate
@@ -501,6 +502,12 @@ def edges : Bool :=
   containmentDigitsAttempt 5 4 F.mul id 2 #[ok] #[ok] ⟨[.generator 0], #[0]⟩ == some true &&
   containmentDigitsAttempt 5 4 F.mul id 2 #[ok] #[ok]
     ⟨[.generator 0, .multiply big 0], #[0]⟩ == none &&
+  -- A product whose exponent reaches `2^31` from inputs below it.
+  let edge : Certificate.Polynomial := [([2147483647, 0], 1)]
+  let past : Certificate.Polynomial := [([2147483648, 0], 1)]
+  let grown : Containment := ⟨[.generator 0, .multiply [([1, 0], 1)] 0], #[1]⟩
+  containmentDigitsAttempt 5 4 F.mul id 2 #[edge] #[past] grown == some true &&
+  containmentDigitsAttempt 5 4 F.mul id 2 #[edge] #[edge] grown == some false &&
   containmentDigitsAttempt 2 32 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == none &&
   containmentDigitsAttempt 2 31 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == some true &&
   combinationDigitsAttempt 2 32 (fun a b => a * b) id 2 #[] [] [] == none &&
@@ -540,6 +547,143 @@ def native : Bool :=
 #guard native
 
 end Replay
+
+-- Native S-pair replay (`pairsDigitsAttempt`) agrees with its Lean model on
+-- the certified pair lists of every fixture system, field and order, on their
+-- corruptions (dropped, reordered and permuted entries, changed and
+-- out-of-field codes, invalid indices, self-citing chains, nonmonic and
+-- noncanonical members, exponents at `2^31`), on block orders and on random
+-- lists over the closures of `Replay.fields`. Each corpus reaches all three
+-- answers.
+namespace Pairs
+
+open Certificate
+open Replay (next pick poly polys)
+
+/-- The native answer, or `none` at a disagreement with the model. -/
+def agree (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Certificate.Polynomial)
+    (pairs : List Pair) : Option (Option Bool) :=
+  match C with
+  | .digits p k mul neg =>
+    let native := pairsDigitsAttempt p k mul neg n order basis pairs
+    if native == pairsDigitsAttemptPortable p k mul neg n order basis pairs then some native
+    else none
+  | _ => some none
+
+def mapQuotients (f : Nat × Certificate.Polynomial → Nat × Certificate.Polynomial) : List Pair → List Pair :=
+  List.map fun
+    | .reduce i j qs => .reduce i j (qs.map f)
+    | pair => pair
+
+/-- A certified pair list and its corruptions. -/
+def variants (q : Nat) (basis : Array Certificate.Polynomial) (pairs : List Pair) :
+    List (Array Certificate.Polynomial × List Pair) :=
+  let scaled := basis.modify 0 fun f => f.map fun t => (t.1, if t.2 == 1 then 2 else t.2)
+  let unsorted := basis.modify 0 List.reverse
+  let wide := basis.modify 0 fun f => f.map fun t => (t.1.map (· + 2147483648), t.2)
+  [(basis, pairs), (basis, pairs.dropLast), (basis, pairs.reverse), (basis, pairs.drop 1),
+   (basis, mapQuotients (fun e => (e.1, e.2.map fun t => (t.1, (t.2 + 1) % q))) pairs),
+   (basis, mapQuotients (fun e => (e.1, e.2.map fun t => (t.1, q))) pairs),
+   (basis, mapQuotients (fun e => (e.1 + basis.size, e.2)) pairs),
+   (basis, mapQuotients (fun e => (e.1, e.2.drop 1)) pairs),
+   (basis, mapQuotients (fun e => (e.1, e.2.map fun t => (t.1.map (· + 2147483648), t.2))) pairs),
+   (basis, pairs.map fun | .reduce i j qs => .reduce i j qs.reverse | pair => pair),
+   (basis, pairs.map fun | .reduce i j _ => .chain i j i | pair => pair),
+   (basis, pairs.map fun | .chain i j _ => .chain i j basis.size | pair => pair),
+   (basis, pairs.map fun | .reduce i j qs => .reduce j i qs | pair => pair),
+   (scaled, pairs), (unsorted, pairs), (wide, pairs), (basis.push [], pairs)]
+
+/-- Every certified fixture basis and its variants, also under a block order. -/
+def certified : Option (Nat × Nat × Nat) :=
+  fields.foldl (fun acc (_, F) => orders.foldl (fun acc (_, order) => systems.foldl
+    (fun acc system => acc.bind fun (t, f, u) =>
+      match basis? F system.variables order (system.generators.map (realize F)).toArray with
+      | none => none
+      | some b =>
+        let block : TermOrder := .block [(.grevlex, 1)] .grevlex
+        let cases := (variants F.size b.polynomials b.certificate.pairs).map fun (g, ps) =>
+            (order, g, ps)
+        let cases := cases ++ [(block, b.polynomials, b.certificate.pairs)]
+        cases.foldl (fun acc (order, g, ps) => acc.bind fun (t, f, u) =>
+          match agree F.coefficients system.variables order g ps with
+          | none => none
+          | some (some true) => some (t + 1, f, u)
+          | some (some false) => some (t, f + 1, u)
+          | some none => some (t, f, u + 1)) (some (t, f, u))) acc) acc)
+    (some (0, 0, 0))
+
+/-- Random pair lists over random members, with the closures of `Replay.fields`
+and a negation that is the identity or maps out of the field. -/
+def randomCase (F : Replay.Field) (s : Nat) : Option Bool × Option Bool × Nat :=
+  let q := F.p ^ F.k
+  let n := 2
+  let (basis, s) := polys q n (pick s 4) s
+  let basis := basis.toArray.map fun f => match f with
+    | t :: ts => if pick s 4 == 0 then f else (t.1, 1) :: ts
+    | [] => f
+  let s := next s
+  let neg : Nat → Nat := if pick s 8 == 0 then fun _ => q else id
+  let s := next s
+  let rec entries : Nat → Nat → List Pair × Nat
+    | 0, s => ([], s)
+    | i + 1, s =>
+      let (l, r) := (pick s 4, pick (next s) 4)
+      let s := next (next s)
+      let (pair, s) := if pick s 3 == 0 then (Pair.chain l r (pick (next s) 4), next (next s)) else
+        let (f, s) := poly q n (next s)
+        (.reduce l r [(pick s 5, f)], next s)
+      let (rest, s) := entries i s
+      (pair :: rest, s)
+  let (pairs, s) := entries (pick s 4) (next s)
+  (pairsDigitsAttempt F.p F.k F.mul neg n .grevlex basis pairs,
+   pairsDigitsAttemptPortable F.p F.k F.mul neg n .grevlex basis pairs, s)
+
+/-- Live rows past the provider's cap on accumulated bytes: `2100 * 2100`
+products in one variable, alone, before an entry outside the closure, and with
+products outside the closure of `bad` (where `mul 2 _ = 3`); and `130 * 130`
+products in 4096 variables, alone and before an entry outside the closure.
+Every row's identity fails. -/
+def capped : Bool :=
+  let big : Certificate.Polynomial := (List.range 2100).reverse.map fun e => ([e], 1)
+  let basis := #[big, [([5000], 1)]]
+  let row (c : Nat) : Pair := .reduce 0 1 [(0, big.map fun t => (t.1, c))]
+  let bad : Nat → Nat → Nat := fun a b => if a == 2 then 3 else a * b % 3
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 1 .lex basis [row 1] == some false &&
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 1 .lex basis
+    [row 1, .reduce 0 1 [(0, [([0], 2)])]] == none &&
+  pairsDigitsAttempt 3 1 bad id 1 .lex basis [row 2] == none &&
+  pairsDigitsAttempt 3 1 bad id 1 .lex basis [row 1, row 2] == none &&
+  pairsDigitsAttempt 3 1 bad id 1 .lex basis [row 1] == some false &&
+  -- At 4096 variables a row of `130 * 130` records passes the cap on bytes.
+  let x (v : Nat) (d : Nat := 1) : List Nat := (List.replicate 4096 0).set v d
+  let linear (vs : List Nat) : Certificate.Polynomial := vs.map fun v => (x v, 1)
+  let basis := #[[(x 0 1000, 1)], [(x 1 1000, 1)], linear (List.range' 3966 130)]
+  let row : Pair := .reduce 0 1 [(2, linear (List.range' 2 130))]
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 4096 .grlex basis [row] == some false &&
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 4096 .grlex basis
+    [row, .reduce 0 1 [(2, [(x 2, 2)])]] == none
+
+/-- Range edges: `p^k = 2^32`, `p < 2`, more than 4096 variables, `2^24`
+exponents in all terms. -/
+def edges : Bool :=
+  capped &&
+  let wide (terms : Nat) : Certificate.Polynomial := List.replicate terms (List.replicate 4096 0, 1)
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 4096 .lex #[wide 4096] [] == none &&
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 4096 .lex #[wide 4095] [] == some false &&
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 4096 .lex #[wide 1]
+    [.reduce 0 0 [(0, wide 4095)]] == none &&
+  pairsDigitsAttempt 2 32 (fun a b => a * b) id 2 .grevlex #[] [] == none &&
+  pairsDigitsAttempt 2 31 (fun a b => a * b) id 2 .grevlex #[] [] == some true &&
+  pairsDigitsAttempt 1 3 (fun a b => a * b) id 2 .grevlex #[] [] == none &&
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 4097 .grevlex #[] [] == none &&
+  pairsDigitsAttempt 2 1 (fun a b => a * b) id 4096 .lex #[] [] == some true
+
+def native : Bool :=
+  Replay.covered certified && Replay.covered (Replay.corpus randomCase 60) && edges
+
+#guard native
+
+end Pairs
 
 namespace Matrix
 

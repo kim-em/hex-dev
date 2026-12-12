@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "mul_cache.h"
+
 /* Implements Certificate.containmentDigitsAttemptPortable
    (HexGroebner/ContainmentDigits.lean): `checkContainment` over
    `Coefficients.digits p k mul neg`, whose q = p^k codes are base-p digit
@@ -34,7 +36,12 @@
 
    Values are stored with uint64 exponents. Inputs are below 2^32 and each of
    fewer than 2^31 nodes adds at most 2^32 to an exponent, so no exponent
-   overflows. Every value is canonical with codes in [0,q), where digitwise
+   overflows. When n >= 2 and every input exponent is below 2^(b-1) for
+   b = 64 / n, a vector is first stored as one word of b-bit fields, which
+   compares and adds as the vector does; a product reaching 2^(b-1) in some
+   field restarts the replay with full vectors. Products are memoized calls
+   of `mul` (`mul_cache.h`), and a value is freed once no later node or root
+   reads it. Every value is canonical with codes in [0,q), where digitwise
    addition is the group (Z/p)^k. A sum merges two descending lists, adding
    codes at equal exponents and dropping zero codes, which is `Kernel.add` on
    canonical lists. A scaling maps the codes through `mul c`, dropping zeros,
@@ -111,13 +118,14 @@ static size_t list_length(b_lean_obj_arg l) {
     return len;
 }
 
-/* `replayFits`: every exponent below 2^32. */
-static int fits(b_lean_obj_arg list) {
+/* `replayFits`: every exponent below 2^32; raises `largest` to the largest. */
+static int fits(b_lean_obj_arg list, uint64_t *largest) {
     for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) {
         b_lean_obj_arg term = lean_ctor_get(l, 0);
         for (b_lean_obj_arg x = lean_ctor_get(term, 0); !lean_is_scalar(x); x = lean_ctor_get(x, 1)) {
             uint64_t v;
             if (!read_nat(lean_ctor_get(x, 0), UINT64_C(4294967296), &v)) return 0;
+            if (v > *largest) *largest = v;
         }
     }
     return 1;
@@ -131,51 +139,67 @@ static inline int exp_cmp(const uint64_t *a, const uint64_t *b, size_t n) {
 }
 
 /* Parse a list that already `fits`, checking `isCanonical n` with codes below
-   q. Returns 0 when it is not canonical; then `out` owns nothing. */
-static int parse(b_lean_obj_arg list, uint64_t q, size_t n, poly_t *out) {
-    poly_alloc(out, list_length(list), n);
+   q. Returns 0 when it is not canonical; then `out` owns nothing. Exponent
+   vectors are stored in `w` words: `w = n` words of one exponent each, or, when
+   `w = 1`, one word with `b` bits per exponent, variable 0 in the top bits.
+   Every exponent the replay meets is then below 2^b, so the packed word of a
+   vector is exact, comparing words is comparing vectors lexicographically and
+   adding words adds vectors. */
+static int parse(b_lean_obj_arg list, uint64_t q, size_t n, size_t w, unsigned b, poly_t *out) {
+    size_t len = list_length(list);
+    poly_alloc(out, len, w);
+    uint64_t scratch[1];
+    uint64_t *full = w == n ? NULL : xmalloc(checked_mul(n ? n : 1, sizeof(uint64_t)));
     size_t i = 0;
     for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1), i++) {
         b_lean_obj_arg term = lean_ctor_get(l, 0);
         uint64_t cv;
         if (!read_nat(lean_ctor_get(term, 1), q, &cv) || cv == 0) goto fail;
         out->coeffs[i] = (uint32_t)cv;
-        uint64_t *e = out->exps + i * n;
+        uint64_t *e = out->exps + i * w;
+        uint64_t *row = full ? full : e;
         size_t j = 0;
         for (b_lean_obj_arg x = lean_ctor_get(term, 0); !lean_is_scalar(x); x = lean_ctor_get(x, 1), j++) {
             if (j >= n) goto fail;
-            if (!read_nat(lean_ctor_get(x, 0), UINT64_C(4294967296), &e[j])) goto fail;
+            if (!read_nat(lean_ctor_get(x, 0), UINT64_C(4294967296), &row[j])) goto fail;
         }
         if (j != n) goto fail;
-        if (i > 0 && exp_cmp(e - n, e, n) <= 0) goto fail;
+        if (full) {
+            scratch[0] = 0;
+            for (size_t t = 0; t < n; t++) scratch[0] = (scratch[0] << b) | full[t];
+            e[0] = scratch[0];
+        }
+        if (i > 0 && exp_cmp(e - w, e, w) <= 0) goto fail;
     }
+    free(full);
     return 1;
 fail:
+    free(full);
     poly_free(out);
     return 0;
 }
 
 /* Merge two canonical lists, adding codes at equal exponents. */
-static void merge(const poly_t *a, const poly_t *b, uint64_t p, size_t k, size_t n, poly_t *out) {
+static void merge(const poly_t *a, const poly_t *b, uint64_t p, size_t k, size_t w, poly_t *out) {
     size_t len = a->len + b->len;
     if (len < a->len) lean_internal_panic_out_of_memory();
-    poly_alloc(out, len, n);
+    poly_alloc(out, len, w);
     size_t i = 0, j = 0, r = 0;
     while (i < a->len || j < b->len) {
         int c;
         if (i == a->len) c = -1;
         else if (j == b->len) c = 1;
-        else c = exp_cmp(a->exps + i * n, b->exps + j * n, n);
+        else c = exp_cmp(a->exps + i * w, b->exps + j * w, w);
         if (c > 0) {
-            if (n) memcpy(out->exps + r * n, a->exps + i * n, n * sizeof(uint64_t));
+            if (w) memcpy(out->exps + r * w, a->exps + i * w, w * sizeof(uint64_t));
             out->coeffs[r++] = a->coeffs[i++];
         } else if (c < 0) {
-            if (n) memcpy(out->exps + r * n, b->exps + j * n, n * sizeof(uint64_t));
+            if (w) memcpy(out->exps + r * w, b->exps + j * w, w * sizeof(uint64_t));
             out->coeffs[r++] = b->coeffs[j++];
         } else {
             uint64_t s = digit_add(p, k, a->coeffs[i], b->coeffs[j]);
             if (s) {
-                if (n) memcpy(out->exps + r * n, a->exps + i * n, n * sizeof(uint64_t));
+                if (w) memcpy(out->exps + r * w, a->exps + i * w, w * sizeof(uint64_t));
                 out->coeffs[r++] = (uint32_t)s;
             }
             i++; j++;
@@ -184,15 +208,6 @@ static void merge(const poly_t *a, const poly_t *b, uint64_t p, size_t k, size_t
     out->len = r;
 }
 
-/* `mul a b`, or -1 when it is not below q. */
-static inline int64_t apply_mul(b_lean_obj_arg mul, uint64_t a, uint64_t b, uint64_t q) {
-    lean_inc(mul);
-    lean_object *c = lean_apply_2(mul, lean_uint64_to_nat(a), lean_uint64_to_nat(b));
-    uint64_t v;
-    int in_field = read_nat(c, q, &v);
-    lean_dec(c);
-    return in_field ? (int64_t)v : -1;
-}
 
 typedef struct {
     poly_t *items;
@@ -206,11 +221,12 @@ static void values_free(values_t *v) {
 
 /* Status of one node: 1 evaluated, 0 rejected, -1 unsupported. */
 static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, values_t *values,
-        b_lean_obj_arg mul, uint64_t p, size_t k, uint64_t q, size_t n, poly_t *out) {
+        mul_cache_t *mul, uint64_t p, size_t k, uint64_t q, size_t n, size_t w, unsigned b,
+        uint64_t guard, poly_t *out) {
     size_t count = values->count;
     switch (lean_obj_tag(node)) {
     case 0: /* zero */
-        poly_alloc(out, 0, n);
+        poly_alloc(out, 0, w);
         return 1;
     case 1: { /* generator */
         b_lean_obj_arg i = lean_ctor_get(node, 0);
@@ -223,7 +239,7 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
         b_lean_obj_arg l = lean_ctor_get(node, 0), r = lean_ctor_get(node, 1);
         if (!lean_is_scalar(l) || lean_unbox(l) >= count) return 0;
         if (!lean_is_scalar(r) || lean_unbox(r) >= count) return 0;
-        merge(&values->items[lean_unbox(l)], &values->items[lean_unbox(r)], p, k, n, out);
+        merge(&values->items[lean_unbox(l)], &values->items[lean_unbox(r)], p, k, w, out);
         return 1;
     }
     case 3: { /* scale */
@@ -232,13 +248,13 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
         if (!read_nat(lean_ctor_get(node, 0), q, &cv)) return 0;
         if (!lean_is_scalar(s) || lean_unbox(s) >= count) return 0;
         const poly_t *a = &values->items[lean_unbox(s)];
-        poly_alloc(out, a->len, n);
+        poly_alloc(out, a->len, w);
         size_t r = 0;
         for (size_t i = 0; i < a->len; i++) {
-            int64_t m = apply_mul(mul, cv, a->coeffs[i], q);
+            int64_t m = mul_cache_get(mul, cv, a->coeffs[i]);
             if (m < 0) { poly_free(out); return -1; }
             if (m == 0) continue;
-            if (n) memcpy(out->exps + r * n, a->exps + i * n, n * sizeof(uint64_t));
+            if (w) memcpy(out->exps + r * w, a->exps + i * w, w * sizeof(uint64_t));
             out->coeffs[r++] = (uint32_t)m;
         }
         out->len = r;
@@ -247,7 +263,7 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
     case 4: { /* multiply */
         b_lean_obj_arg s = lean_ctor_get(node, 1);
         poly_t f;
-        if (!parse(lean_ctor_get(node, 0), q, n, &f)) return 0;
+        if (!parse(lean_ctor_get(node, 0), q, n, w, b, &f)) return 0;
         if (!lean_is_scalar(s) || lean_unbox(s) >= count) { poly_free(&f); return 0; }
         const poly_t *a = &values->items[lean_unbox(s)];
         /* One descending row per factor term. */
@@ -255,11 +271,11 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
         size_t built = 0;
         for (size_t i = 0; i < f.len; i++, built++) {
             poly_t *row = &rows[i];
-            poly_alloc(row, a->len, n);
-            const uint64_t *fe = f.exps + i * n;
+            poly_alloc(row, a->len, w);
+            const uint64_t *fe = f.exps + i * w;
             size_t r = 0;
             for (size_t j = 0; j < a->len; j++) {
-                int64_t m = apply_mul(mul, f.coeffs[i], a->coeffs[j], q);
+                int64_t m = mul_cache_get(mul, f.coeffs[i], a->coeffs[j]);
                 if (m < 0) {
                     poly_free(row);
                     for (size_t t = 0; t < built; t++) poly_free(&rows[t]);
@@ -267,9 +283,17 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
                     return -1;
                 }
                 if (m == 0) continue;
-                const uint64_t *ae = a->exps + j * n;
-                uint64_t *e = row->exps + r * n;
-                for (size_t t = 0; t < n; t++) e[t] = fe[t] + ae[t];
+                const uint64_t *ae = a->exps + j * w;
+                uint64_t *e = row->exps + r * w;
+                for (size_t t = 0; t < w; t++) e[t] = fe[t] + ae[t];
+                if (guard && (e[0] & guard)) {
+                    /* A packed exponent reached 2^(b-1): replay unpacked. */
+                    row->len = r;
+                    poly_free(row);
+                    for (size_t t = 0; t < built; t++) poly_free(&rows[t]);
+                    free(rows); poly_free(&f);
+                    return -2;
+                }
                 row->coeffs[r++] = (uint32_t)m;
             }
             row->len = r;
@@ -277,12 +301,12 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
         poly_free(&f);
         /* Balanced merge rounds. */
         size_t live = built;
-        if (live == 0) { free(rows); poly_alloc(out, 0, n); return 1; }
+        if (live == 0) { free(rows); poly_alloc(out, 0, w); return 1; }
         while (live > 1) {
             size_t next = 0;
             for (size_t i = 0; i + 1 < live; i += 2) {
                 poly_t m;
-                merge(&rows[i], &rows[i + 1], p, k, n, &m);
+                merge(&rows[i], &rows[i + 1], p, k, w, &m);
                 poly_free(&rows[i]); poly_free(&rows[i + 1]);
                 rows[next++] = m;
             }
@@ -298,10 +322,109 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
     }
 }
 
+/* The value operands of a node: up to two node indices, or SIZE_MAX. */
+static void operands(b_lean_obj_arg node, size_t ops[2]) {
+    ops[0] = ops[1] = SIZE_MAX;
+    unsigned tag = lean_obj_tag(node);
+    if (tag == 2) {
+        b_lean_obj_arg l = lean_ctor_get(node, 0), r = lean_ctor_get(node, 1);
+        if (lean_is_scalar(l)) ops[0] = lean_unbox(l);
+        if (lean_is_scalar(r)) ops[1] = lean_unbox(r);
+    } else if (tag == 3 || tag == 4) {
+        b_lean_obj_arg s = lean_ctor_get(node, 1);
+        if (lean_is_scalar(s)) ops[0] = lean_unbox(s);
+    }
+}
+
 static lean_obj_res some_bool(int b) {
     lean_object *r = lean_alloc_ctor(1, 1, 0);
     lean_ctor_set(r, 0, lean_box(b ? 1 : 0));
     return r;
+}
+
+/* Parse the inputs and replay the nodes in the exponent layout `w`, `b`
+   (`parse`): 1 or 0 for the answer, -1 unsupported, -2 a packed exponent
+   reached 2^(b-1). */
+static int replay_all(b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_obj_arg nodes,
+        b_lean_obj_arg roots, size_t node_count, b_lean_obj_arg mul, uint64_t p, size_t k,
+        uint64_t q, size_t n, size_t w, unsigned b, uint64_t guard) {
+    size_t gens_size = lean_array_size(generators), targets_size = lean_array_size(targets);
+    /* 2. Canonical inputs and the root count. */
+    poly_t *gens = xmalloc(checked_mul(gens_size ? gens_size : 1, sizeof(poly_t)));
+    poly_t *goals = xmalloc(checked_mul(targets_size ? targets_size : 1, sizeof(poly_t)));
+    size_t gens_parsed = 0, goals_parsed = 0;
+    int canonical = 1;
+    for (; gens_parsed < gens_size; gens_parsed++)
+        if (!parse(lean_array_get_core(generators, gens_parsed), q, n, w, b, &gens[gens_parsed])) { canonical = 0; break; }
+    if (canonical)
+        for (; goals_parsed < targets_size; goals_parsed++)
+            if (!parse(lean_array_get_core(targets, goals_parsed), q, n, w, b, &goals[goals_parsed])) { canonical = 0; break; }
+    if (lean_array_size(roots) != targets_size) canonical = 0;
+
+    int result;
+    values_t values = { xmalloc(checked_mul(node_count ? node_count : 1, sizeof(poly_t))), 0 };
+    if (!canonical) {
+        result = 0;
+    } else {
+        /* 3. Replay. A value is freed after the last node that reads it, or
+           at once when none does, unless a root reads it; freeing changes no
+           result. */
+        size_t *last = xmalloc(checked_mul(node_count ? node_count : 1, sizeof(size_t)));
+        for (size_t i = 0; i < node_count; i++) last[i] = 0;
+        size_t index = 0;
+        for (b_lean_obj_arg l = nodes; !lean_is_scalar(l); l = lean_ctor_get(l, 1), index++) {
+            size_t ops[2];
+            operands(lean_ctor_get(l, 0), ops);
+            for (int t = 0; t < 2; t++)
+                if (ops[t] < index) last[ops[t]] = index;
+        }
+        for (size_t i = 0; i < targets_size; i++) {
+            b_lean_obj_arg r = lean_array_get_core(roots, i);
+            if (lean_is_scalar(r) && lean_unbox(r) < node_count) last[lean_unbox(r)] = SIZE_MAX;
+        }
+        mul_cache_t cache;
+        mul_cache_init(&cache, mul, q);
+        int status = 1;
+        index = 0;
+        for (b_lean_obj_arg l = nodes; !lean_is_scalar(l); l = lean_ctor_get(l, 1), index++) {
+            poly_t value;
+            b_lean_obj_arg node = lean_ctor_get(l, 0);
+            status = evaluate(node, gens, gens_size, &values, &cache, p, k, q, n, w, b, guard, &value);
+            if (status != 1) break;
+            values.items[values.count++] = value;
+            /* A value no later node or root reads is not kept. */
+            if (last[index] == 0) poly_free(&values.items[index]);
+            size_t ops[2];
+            operands(node, ops);
+            for (int t = 0; t < 2; t++)
+                if (ops[t] < index && last[ops[t]] == index) poly_free(&values.items[ops[t]]);
+        }
+        mul_cache_free(&cache);
+        free(last);
+        if (status < 0) {
+            result = status;
+        } else if (status == 0) {
+            result = 0;
+        } else {
+            /* 4. Roots. */
+            int ok = 1;
+            for (size_t i = 0; i < targets_size && ok; i++) {
+                b_lean_obj_arg r = lean_array_get_core(roots, i);
+                if (!lean_is_scalar(r) || lean_unbox(r) >= values.count) { ok = 0; break; }
+                const poly_t *v = &values.items[lean_unbox(r)], *t = &goals[i];
+                if (v->len != t->len) { ok = 0; break; }
+                if (v->len && (memcmp(v->coeffs, t->coeffs, v->len * sizeof(uint32_t)) != 0 ||
+                        (w && memcmp(v->exps, t->exps, v->len * w * sizeof(uint64_t)) != 0))) ok = 0;
+            }
+            result = ok;
+        }
+    }
+
+    values_free(&values);
+    for (size_t i = 0; i < gens_parsed; i++) poly_free(&gens[i]);
+    for (size_t i = 0; i < goals_parsed; i++) poly_free(&goals[i]);
+    free(gens); free(goals);
+    return result;
 }
 
 LEAN_EXPORT lean_obj_res lean_hex_groebner_containment_digits(b_lean_obj_arg p_arg,
@@ -324,62 +447,27 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_containment_digits(b_lean_obj_arg p_a
     size_t node_count = list_length(nodes);
     if (node_count >= UINT64_C(2147483648)) return lean_box(0);
     size_t gens_size = lean_array_size(generators), targets_size = lean_array_size(targets);
+    uint64_t largest = 0;
     for (size_t i = 0; i < gens_size; i++)
-        if (!fits(lean_array_get_core(generators, i))) return lean_box(0);
+        if (!fits(lean_array_get_core(generators, i), &largest)) return lean_box(0);
     for (size_t i = 0; i < targets_size; i++)
-        if (!fits(lean_array_get_core(targets, i))) return lean_box(0);
+        if (!fits(lean_array_get_core(targets, i), &largest)) return lean_box(0);
     for (b_lean_obj_arg l = nodes; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) {
         b_lean_obj_arg node = lean_ctor_get(l, 0);
-        if (lean_obj_tag(node) == 4 && !fits(lean_ctor_get(node, 0))) return lean_box(0);
+        if (lean_obj_tag(node) == 4 && !fits(lean_ctor_get(node, 0), &largest)) return lean_box(0);
     }
 
-    /* 2. Canonical inputs and the root count. */
-    poly_t *gens = xmalloc(checked_mul(gens_size ? gens_size : 1, sizeof(poly_t)));
-    poly_t *goals = xmalloc(checked_mul(targets_size ? targets_size : 1, sizeof(poly_t)));
-    size_t gens_parsed = 0, goals_parsed = 0;
-    int canonical = 1;
-    for (; gens_parsed < gens_size; gens_parsed++)
-        if (!parse(lean_array_get_core(generators, gens_parsed), q, n, &gens[gens_parsed])) { canonical = 0; break; }
-    if (canonical)
-        for (; goals_parsed < targets_size; goals_parsed++)
-            if (!parse(lean_array_get_core(targets, goals_parsed), q, n, &goals[goals_parsed])) { canonical = 0; break; }
-    if (lean_array_size(roots) != targets_size) canonical = 0;
-
-    lean_obj_res result;
-    values_t values = { xmalloc(checked_mul(node_count ? node_count : 1, sizeof(poly_t))), 0 };
-    if (!canonical) {
-        result = some_bool(0);
-    } else {
-        /* 3. Replay. */
-        int status = 1;
-        for (b_lean_obj_arg l = nodes; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) {
-            poly_t value;
-            status = evaluate(lean_ctor_get(l, 0), gens, gens_size, &values, mul, p, k, q, n, &value);
-            if (status != 1) break;
-            values.items[values.count++] = value;
-        }
-        if (status < 0) {
-            result = lean_box(0);
-        } else if (status == 0) {
-            result = some_bool(0);
-        } else {
-            /* 4. Roots. */
-            int ok = 1;
-            for (size_t i = 0; i < targets_size && ok; i++) {
-                b_lean_obj_arg r = lean_array_get_core(roots, i);
-                if (!lean_is_scalar(r) || lean_unbox(r) >= values.count) { ok = 0; break; }
-                const poly_t *v = &values.items[lean_unbox(r)], *t = &goals[i];
-                if (v->len != t->len) { ok = 0; break; }
-                if (v->len && (memcmp(v->coeffs, t->coeffs, v->len * sizeof(uint32_t)) != 0 ||
-                        (n && memcmp(v->exps, t->exps, v->len * n * sizeof(uint64_t)) != 0))) ok = 0;
-            }
-            result = some_bool(ok);
-        }
+    /* Packed exponents with b = 64 / n bits each when every input exponent is
+       below 2^(b-1); a product reaching 2^(b-1) in some exponent restarts the
+       replay unpacked, which the pure replay answers identically. */
+    unsigned b = n >= 2 ? (unsigned)(64 / n) : 0;
+    int code = -2;
+    if (b >= 2 && largest < ((uint64_t)1 << (b - 1))) {
+        uint64_t guard = 0;
+        for (size_t t = 0; t < n; t++) guard |= (uint64_t)1 << (t * b + b - 1);
+        code = replay_all(generators, targets, nodes, roots, node_count, mul, p, k, q, n, 1, b, guard);
     }
-
-    values_free(&values);
-    for (size_t i = 0; i < gens_parsed; i++) poly_free(&gens[i]);
-    for (size_t i = 0; i < goals_parsed; i++) poly_free(&goals[i]);
-    free(gens); free(goals);
-    return result;
+    if (code == -2)
+        code = replay_all(generators, targets, nodes, roots, node_count, mul, p, k, q, n, n, 0, 0);
+    return code < 0 ? lean_box(0) : some_bool(code);
 }

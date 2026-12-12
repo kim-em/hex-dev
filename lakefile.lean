@@ -141,7 +141,20 @@ target hexgroebnerCombinationDigitsO pkg : FilePath := do
 target hexgroebnerContainmentDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "containment_digits.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "containment_digits.o") source
+  let cache ← inputTextFile (directory / "mul_cache.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "containment_digits.o") inputs
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+target hexgroebnerPairsDigitsO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "pairs_digits.c")
+  let cache ← inputTextFile (directory / "mul_cache.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "pairs_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -400,6 +413,15 @@ lean_lib HexGroebnerContainmentNative where
     .one `HexGroebner.CertificateReplayNative]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerContainmentDigitsO, hexgroebnerReplayO]
+
+-- Batched S-pair replay over digit codes; the C calls only the Lean runtime.
+lean_lib HexGroebnerPairsNative where
+  roots := #[`HexGroebnerPairsNative]
+  globs := #[.one `HexGroebnerPairsNative, .one `HexGroebner.CertificateOrder,
+    .one `HexGroebner.CertificatePair, .one `HexGroebner.CertificateReduction,
+    .one `HexGroebner.PairsDigits]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerPairsDigitsO]
 
 -- Macaulay-matrix elimination over extension-field codes; the C calls only
 -- the Lean runtime.
