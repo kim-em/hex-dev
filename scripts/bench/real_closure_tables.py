@@ -16,6 +16,8 @@ Subcommands, each writing a new directory outside the checkout:
   modules, with profiler totals for elaboration and kernel type checking.
 * `signatures DEST`: the depth-1..3 context-signature literals and how each
   extends its parent's (`RealClosureSignatures.lean`).
+* `paired DEST --before EXE --after EXE ...`: adjacent runs of two frozen
+  executables on each case and stage, alternating AB/BA.
 * `analyze DEST... --output FILE`: medians, ranges and within-round ratios.
 
 Every completed or failed observation is retained; nothing is retried.
@@ -189,6 +191,44 @@ def timings(args):
                     item.update(trial=trial, case=case, arm=arm, position=position)
                     log.save()
                     print(f'{name}: exit {item["exit_code"]}', flush=True)
+        log.record.update(status='completed', ended_utc=now())
+        log.save()
+    finally:
+        os.sched_setaffinity(0, affinity)
+        lease.close()
+
+
+def paired(args):
+    """Adjacent before/after runs of frozen executables, alternating AB/BA."""
+    destination = fresh(args.destination)
+    binaries = {'before': Path(args.before).resolve(), 'after': Path(args.after).resolve()}
+    cases, stages = args.cases.split(','), args.stages.split(',')
+    cpu, lease = cpu_lease()
+    affinity = os.sched_getaffinity(0)
+    try:
+        os.sched_setaffinity(0, {cpu})
+        log = Log(destination, dict(
+            schema=1, kind='paired', rounds=args.rounds, cases=cases, stages=stages, cpu=cpu,
+            min_total_seconds=args.min_total_seconds,
+            binaries={k: dict(path=str(v), sha256=digest(v), source=getattr(args, f'{k}_source'))
+                      for k, v in binaries.items()},
+            schedule='trial-major; before/after order reversed on odd rounds',
+            **provenance(args.dirty_ok)))
+        for trial in range(args.rounds):
+            for case in cases:
+                for stage in stages:
+                    order = ['before', 'after'] if trial % 2 == 0 else ['after', 'before']
+                    for position, arm in enumerate(order):
+                        name = f'{trial:02d}-{case}-{stage}-{arm}'
+                        item = log.run([binaries[arm], 'run', f'{PREFIX}.{case}.{stage}',
+                                        '--repeats', '1',
+                                        '--min-total-seconds', args.min_total_seconds,
+                                        '--export-file', destination / f'{name}.json'], name,
+                                       timeout=args.timeout)
+                        item.update(trial=trial, case=f'{case}.{stage}', arm=arm,
+                                    position=position)
+                        log.save()
+                        print(f'{name}: exit {item["exit_code"]}', flush=True)
         log.record.update(status='completed', ended_utc=now())
         log.save()
     finally:
@@ -445,12 +485,13 @@ def analyze(args):
                 raise RuntimeError(f'duplicate arm {r["arm"]} in {key}')
             rounds[key][r['arm']] = r['ns']
     ratios = {}
+    baseline = args.baseline
     for case, arms in summary.items():
-        for arm in [a for a in arms if a != 'canonical']:
-            pairs = [group[arm] / group['canonical'] for (_, c, _), group in rounds.items()
-                     if c == case and arm in group and 'canonical' in group]
+        for arm in [a for a in arms if a != baseline]:
+            pairs = [group[arm] / group[baseline] for (_, c, _), group in rounds.items()
+                     if c == case and arm in group and baseline in group]
             if pairs:
-                ratios.setdefault(case, {})[f'{arm}/canonical'] = dict(
+                ratios.setdefault(case, {})[f'{arm}/{baseline}'] = dict(
                     median=statistics.median(pairs), min=min(pairs), max=max(pairs), n=len(pairs))
     output = dict(rows=rows, summary=summary, paired_ratios=ratios)
     args.output.write_text(json.dumps(output, indent=1) + '\n')
@@ -475,12 +516,26 @@ def main():
             p.add_argument('--rounds', type=int, default=6)
             p.add_argument('--min-total-seconds', default='0.2')
             p.add_argument('--timeout', type=int, default=3600)
+    p = sub.add_parser('paired')
+    p.add_argument('destination', type=Path)
+    p.add_argument('--dirty-ok', action='store_true',
+                   help='development only: allow an uncommitted tree')
+    p.add_argument('--before', required=True, help='frozen executable')
+    p.add_argument('--after', required=True, help='frozen executable')
+    p.add_argument('--before-source', required=True, help='commit the executable was built at')
+    p.add_argument('--after-source', required=True, help='commit the executable was built at')
+    p.add_argument('--cases', required=True)
+    p.add_argument('--stages', default='child,complete')
+    p.add_argument('--rounds', type=int, default=6)
+    p.add_argument('--min-total-seconds', default='0.2')
+    p.add_argument('--timeout', type=int, default=3600)
     p = sub.add_parser('analyze')
     p.add_argument('directories', type=Path, nargs='+')
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--baseline', default='canonical', help='arm in each ratio denominator')
     args = parser.parse_args()
     {'records': records, 'timings': timings, 'counts': counts, 'kernel': kernel,
-     'signatures': signatures, 'analyze': analyze}[args.command](args)
+     'signatures': signatures, 'paired': paired, 'analyze': analyze}[args.command](args)
 
 
 if __name__ == '__main__':
