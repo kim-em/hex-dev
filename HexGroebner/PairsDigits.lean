@@ -12,13 +12,16 @@ public import HexGroebner.CertificateReduction
 
 /-! Compiled S-pair replay over digit codes.
 
-`pairs` is `checkPairs` with a native provider for `Coefficients.digits`
-(`ffi/pairs_digits.c`) that parses the basis once for the whole pair list.
+`pairs` is `checkPairs` with native providers for `Coefficients.digits` and
+`Coefficients.logs` (`ffi/pairs_digits.c`) that parse the basis once for the
+whole pair list.
 The provider's Lean body, `pairsDigitsAttemptPortable`, is `checkPairs` itself
 on a range (`pairsDigitsFits`, `pairsDigitsClosed`) where every exponent fits a
 machine word and every code the check forms with the field's `mul` and `neg`
 is a code; outside it the body is `none` and `pairs` runs the portable check.
-`pairs_eq` states that the dispatch is the specification. -/
+The table provider's body, `pairsLogsAttemptPortable`, is the same on tables
+that fit 32-bit indices (`Table.fits`). `pairs_eq` states that the dispatch is
+the specification. -/
 
 namespace Hex.Groebner.Certificate
 
@@ -98,6 +101,38 @@ theorem pairsDigitsAttempt_some {p k : Nat} {mul : Nat → Nat → Nat} {neg : N
   · exact (Option.some.inj h).symm
   · cases h
 
+/-- `checkPairs` over table digit codes on the native range, which adds
+`Table.fits` to that of `pairsDigitsAttemptPortable`, and `none` outside it. -/
+def pairsLogsAttemptPortable (p k : Nat) (T : Coefficients.Table) (n : Nat) (order : TermOrder)
+    (basis : Array Polynomial) (pairs : List Pair) : Option Bool :=
+  if T.fits && pairsDigitsFits p k n order basis pairs &&
+      pairsDigitsClosed (p ^ k) T.mul T.neg basis pairs then
+    some (checkPairs (.logs p k T) n order basis pairs)
+  else none
+
+/-- Native S-pair replay over table digit codes (`lean_hex_groebner_pairs_logs`,
+in `ffi/pairs_digits.c`). All arguments are borrowed. It is the provider of
+`pairsDigitsAttempt` with every product and negation evaluated as `T.mul` and
+`T.neg` by lookups in copies of the tables instead of by closure calls
+(`ffi/code_mul.h`), which return `none` exactly where `Table.fits` fails. The
+agreement of those lookups with `Table.mul` and `Table.neg`, including their
+default values outside the arrays, is part of the audited native obligation,
+exercised by `ExtensionConformance`. -/
+@[extern "lean_hex_groebner_pairs_logs"]
+def pairsLogsAttempt (p k : @& Nat) (T : @& Coefficients.Table) (n : @& Nat)
+    (order : @& TermOrder) (basis : @& Array Polynomial) (pairs : @& List Pair) : Option Bool :=
+  pairsLogsAttemptPortable p k T n order basis pairs
+
+/-- A native answer is the portable check. -/
+theorem pairsLogsAttempt_some {p k : Nat} {T : Coefficients.Table} {n : Nat} {order : TermOrder}
+    {basis : Array Polynomial} {pairs : List Pair} {answer : Bool}
+    (h : pairsLogsAttempt p k T n order basis pairs = some answer) :
+    answer = checkPairs (.logs p k T) n order basis pairs := by
+  simp only [pairsLogsAttempt, pairsLogsAttemptPortable] at h
+  split at h
+  · exact (Option.some.inj h).symm
+  · cases h
+
 /-- The S-pair check, natively for digit codes where supported. -/
 def pairs (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (entries : List Pair) : Bool :=
@@ -106,6 +141,10 @@ def pairs (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polyno
     match pairsDigitsAttempt p k mul neg n order basis entries with
     | some answer => answer
     | none => checkPairs (.digits p k mul neg) n order basis entries
+  | .logs p k T =>
+    match pairsLogsAttempt p k T n order basis entries with
+    | some answer => answer
+    | none => checkPairs (.logs p k T) n order basis entries
   | C => checkPairs C n order basis entries
 
 /-- The dispatching check denotes its portable specification. -/
@@ -118,6 +157,13 @@ theorem pairs_eq (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array
       | none => _) = _
     split
     · rename_i h; exact pairsDigitsAttempt_some h
+    · rfl
+  | logs p k T =>
+    show (match pairsLogsAttempt p k T n order basis entries with
+      | some answer => answer
+      | none => _) = _
+    split
+    · rename_i h; exact pairsLogsAttempt_some h
     · rfl
   | prime | ops => rfl
 

@@ -132,7 +132,9 @@ target hexgroebnerCombinationO pkg : FilePath := do
 target hexgroebnerCombinationDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "combination_digits.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination_digits.o") source
+  let cache ← inputTextFile (directory / "code_mul.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -141,7 +143,7 @@ target hexgroebnerCombinationDigitsO pkg : FilePath := do
 target hexgroebnerContainmentDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "containment_digits.c")
-  let cache ← inputTextFile (directory / "mul_cache.h")
+  let cache ← inputTextFile (directory / "code_mul.h")
   let inputs := source.zipWith (fun source _ => source) cache
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "containment_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
@@ -152,7 +154,7 @@ target hexgroebnerContainmentDigitsO pkg : FilePath := do
 target hexgroebnerPairsDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "pairs_digits.c")
-  let cache ← inputTextFile (directory / "mul_cache.h")
+  let cache ← inputTextFile (directory / "code_mul.h")
   let inputs := source.zipWith (fun source _ => source) cache
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "pairs_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]

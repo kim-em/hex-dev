@@ -6,8 +6,8 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebner.Coefficients
-public import HexGroebnerTheory.Presentation
+public import HexGroebner.FieldTable
+public import HexGroebnerTheory.FieldTable
 public import HexGFqTheory.Basic
 
 public section
@@ -17,7 +17,8 @@ public section
 `digitAddPortable p k a b` is the code below `p ^ k` whose `i`-th base-`p` digit
 is the sum modulo `p` of the `i`-th digits of `a` and `b`. A presentation whose
 encoding carries field addition to this sum presents the field through
-`Coefficients.digits` as well, keeping its products and negations. -/
+`Coefficients.digits` as well, keeping its products and negations, and through
+`Coefficients.digitCodes` on its validated tables. -/
 
 namespace HexGroebnerTheory
 
@@ -91,6 +92,40 @@ the field through `Coefficients.digits`, with the same products and negations. -
   encode_add := hadd
   encode_mul := L.encode_mul
   encode_neg := L.encode_neg
+
+/-- A presentation transfers to code arithmetic with the same size, sums,
+products and negations. -/
+@[expose] def congr (L : Presentation C K) {D : Coefficients} (hsize : D.size = C.size)
+    (hadd : ∀ a b, D.add a b = C.add a b) (hmul : ∀ a b, D.mul a b = C.mul a b)
+    (hneg : ∀ a, D.neg a = C.neg a) : Presentation D K where
+  encode := L.encode
+  decode := L.decode
+  encode_lt x := hsize ▸ L.encode_lt x
+  decode_encode := L.decode_encode
+  encode_decode a ha := L.encode_decode a (hsize ▸ ha)
+  encode_zero := L.encode_zero
+  encode_one := L.encode_one
+  encode_add x y := (L.encode_add x y).trans (hadd _ _).symm
+  encode_mul x y := (L.encode_mul x y).trans (hmul _ _).symm
+  encode_neg x := (L.encode_neg x).trans (hneg _).symm
+
+/-- `digitCodes` on the validated tables of `C` has the size, sums, products and
+negations of digit codes with `C`'s tabulated products and negations. -/
+theorem digitCodes_ops (p k : Nat) (C : Coefficients) :
+    let D := Coefficients.digitCodes p k C ((Coefficients.Table.of? C).map (·.1))
+    let E := Coefficients.digits p k (Coefficients.tabulate C).mul (Coefficients.tabulate C).neg
+    D.size = E.size ∧ (∀ a b, D.add a b = E.add a b) ∧ (∀ a b, D.mul a b = E.mul a b) ∧
+      ∀ a, D.neg a = E.neg a := by
+  unfold Coefficients.tabulate
+  cases Coefficients.Table.of? C <;> exact ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
+
+/-- A presentation whose encoding carries addition to the digitwise sum presents
+the field through `Coefficients.digitCodes` on its own validated tables. -/
+@[expose] noncomputable def digitCodes (L : Presentation C K) (p k : Nat) (hsize : C.size = p ^ k)
+    (hadd : ∀ x y, L.encode (x + y) = digitAddPortable p k (L.encode x) (L.encode y)) :
+    Presentation (Coefficients.digitCodes p k C ((Coefficients.Table.of? C).map (·.1))) K :=
+  let h := digitCodes_ops p k C
+  (L.tabulate.digits p k (by rw [size_tabulate]; exact hsize) hadd).congr h.1 h.2.1 h.2.2.1 h.2.2.2
 
 end Presentation
 

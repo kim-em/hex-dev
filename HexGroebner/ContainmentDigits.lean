@@ -12,9 +12,10 @@ public import HexGroebner.CertificateContainment
 
 /-! Compiled replay of shared derivations over digit codes.
 
-`containment` is `checkContainment` with a native provider for
-`Coefficients.digits` (`ffi/containment_digits.c`). The provider's Lean body,
-`containmentDigitsAttemptPortable`, is the portable check on a range where
+`containment` is `checkContainment` with native providers for
+`Coefficients.digits` and `Coefficients.logs` (`ffi/containment_digits.c`).
+Their Lean bodies, `containmentDigitsAttemptPortable` and
+`containmentLogsAttemptPortable`, are the portable check on a range where
 every exponent fits a machine word and every product the derivation forms is a
 code; outside it the body is `none` and `containment` runs the portable check.
 `containment_eq` states that the dispatch is the specification. -/
@@ -133,12 +134,11 @@ theorem replayDigits_some {C : Coefficients} {n : Nat} {generators : Array Polyn
       simp only [replay, ← e, Option.bind_eq_bind, Option.bind_some]
       exact replayDigits_some nodes _ r h
 
-/-- Pure model of the native attempt: `none` outside the static range or at
-an unsupported node, otherwise the portable answer. -/
-def containmentDigitsAttemptPortable (p k : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat)
-    (n : Nat) (generators targets : Array Polynomial) (certificate : Containment) :
-    Option Bool :=
-  let C := Coefficients.digits p k mul neg
+/-- Pure model of the native attempts over a code arithmetic `C` with codes
+below `p^k`: `none` outside the static range or at an unsupported node,
+otherwise the portable answer. -/
+def containmentAttemptPortable (C : Coefficients) (p k n : Nat)
+    (generators targets : Array Polynomial) (certificate : Containment) : Option Bool :=
   if !containmentDigitsFits p k n generators targets certificate then none else
   if !generators.toList.all (C.isCanonical n) ||
       !targets.toList.all (C.isCanonical n) ||
@@ -147,6 +147,36 @@ def containmentDigitsAttemptPortable (p k : Nat) (mul : Nat → Nat → Nat) (ne
     | none => none
     | some none => some false
     | some (some values) => some (checkRoots targets certificate.roots values)
+
+theorem containmentAttemptPortable_some {C : Coefficients} {p k n : Nat}
+    {generators targets : Array Polynomial} {certificate : Containment} {b : Bool}
+    (h : containmentAttemptPortable C p k n generators targets certificate = some b) :
+    b = checkContainment C n generators targets certificate := by
+  unfold containmentAttemptPortable at h
+  split at h
+  · simp at h
+  · unfold checkContainment
+    split at h
+    · rename_i hc
+      simp only [Option.some.injEq] at h
+      simp only [hc, ↓reduceIte, h]
+    · rename_i hc
+      simp only [hc, Bool.false_eq_true, ↓reduceIte]
+      split at h
+      · simp at h
+      · rename_i heq
+        simp only [Option.some.injEq] at h
+        rw [← replayDigits_some _ _ _ heq, ← h]
+      · rename_i values heq
+        simp only [Option.some.injEq] at h
+        rw [← replayDigits_some _ _ _ heq, ← h]
+        rfl
+
+/-- Pure model of the native attempt over digit codes. -/
+def containmentDigitsAttemptPortable (p k : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat)
+    (n : Nat) (generators targets : Array Polynomial) (certificate : Containment) :
+    Option Bool :=
+  containmentAttemptPortable (.digits p k mul neg) p k n generators targets certificate
 
 /-- Native replay over digit codes (`lean_hex_groebner_containment_digits`, in
 `ffi/containment_digits.c`). All arguments are borrowed; no Lean object is
@@ -171,27 +201,36 @@ def containmentDigitsAttempt (p k : @& Nat) (mul : @& (Nat → Nat → Nat)) (ne
 theorem containmentDigitsAttempt_some {p k : Nat} {mul : Nat → Nat → Nat} {neg : Nat → Nat}
     {n : Nat} {generators targets : Array Polynomial} {certificate : Containment} {b : Bool}
     (h : containmentDigitsAttempt p k mul neg n generators targets certificate = some b) :
-    b = checkContainment (.digits p k mul neg) n generators targets certificate := by
-  unfold containmentDigitsAttempt containmentDigitsAttemptPortable at h
-  simp only at h
+    b = checkContainment (.digits p k mul neg) n generators targets certificate :=
+  containmentAttemptPortable_some h
+
+/-- Pure model of the native attempt over table digit codes: `none` unless
+the tables fit 32-bit indices (`Table.fits`), otherwise as over digit codes. -/
+def containmentLogsAttemptPortable (p k : Nat) (T : Coefficients.Table) (n : Nat)
+    (generators targets : Array Polynomial) (certificate : Containment) : Option Bool :=
+  if T.fits then containmentAttemptPortable (.logs p k T) p k n generators targets certificate
+  else none
+
+/-- Native replay over table digit codes (`lean_hex_groebner_containment_logs`,
+in `ffi/containment_digits.c`). All arguments are borrowed. It is the provider
+of `containmentDigitsAttempt` with every product evaluated as `T.mul` by
+lookups in copies of the tables instead of by closure calls (`ffi/code_mul.h`),
+which return `none` exactly where `Table.fits` fails. The agreement of those
+lookups with `Table.mul`, including its default values outside the arrays, is
+part of the audited native obligation, exercised by `ExtensionConformance`. -/
+@[extern "lean_hex_groebner_containment_logs"]
+def containmentLogsAttempt (p k : @& Nat) (T : @& Coefficients.Table) (n : @& Nat)
+    (generators targets : @& Array Polynomial) (certificate : @& Containment) : Option Bool :=
+  containmentLogsAttemptPortable p k T n generators targets certificate
+
+theorem containmentLogsAttempt_some {p k : Nat} {T : Coefficients.Table}
+    {n : Nat} {generators targets : Array Polynomial} {certificate : Containment} {b : Bool}
+    (h : containmentLogsAttempt p k T n generators targets certificate = some b) :
+    b = checkContainment (.logs p k T) n generators targets certificate := by
+  unfold containmentLogsAttempt containmentLogsAttemptPortable at h
   split at h
-  · simp at h
-  · unfold checkContainment
-    split at h
-    · rename_i hc
-      simp only [Option.some.injEq] at h
-      simp only [hc, ↓reduceIte, h]
-    · rename_i hc
-      simp only [hc, Bool.false_eq_true, ↓reduceIte]
-      split at h
-      · simp at h
-      · rename_i heq
-        simp only [Option.some.injEq] at h
-        rw [← replayDigits_some _ _ _ heq, ← h]
-      · rename_i values heq
-        simp only [Option.some.injEq] at h
-        rw [← replayDigits_some _ _ _ heq, ← h]
-        rfl
+  · exact containmentAttemptPortable_some h
+  · cases h
 
 /-- The containment check, natively for digit codes where supported. -/
 def containment (C : Coefficients) (n : Nat) (generators targets : Array Polynomial)
@@ -201,6 +240,10 @@ def containment (C : Coefficients) (n : Nat) (generators targets : Array Polynom
     match containmentDigitsAttempt p k mul neg n generators targets certificate with
     | some answer => answer
     | none => checkContainment (.digits p k mul neg) n generators targets certificate
+  | .logs p k T =>
+    match containmentLogsAttempt p k T n generators targets certificate with
+    | some answer => answer
+    | none => checkContainment (.logs p k T) n generators targets certificate
   | C => checkContainment C n generators targets certificate
 
 /-- The dispatching check denotes its portable specification. -/
@@ -215,6 +258,13 @@ theorem containment_eq (C : Coefficients) (n : Nat) (generators targets : Array 
       | none => _) = _
     split
     · rename_i h; exact containmentDigitsAttempt_some h
+    · rfl
+  | logs p k T =>
+    show (match containmentLogsAttempt p k T n generators targets certificate with
+      | some answer => answer
+      | none => _) = _
+    split
+    · rename_i h; exact containmentLogsAttempt_some h
     · rfl
   | prime | ops => rfl
 

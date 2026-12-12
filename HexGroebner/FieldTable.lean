@@ -29,45 +29,9 @@ recursive, so kernel replay of a certificate evaluates the tables too. -/
 namespace Hex.Groebner
 namespace Coefficients
 
-/-- Exponential, logarithm and Zech tables of a field with `size` elements. -/
-structure Table where
-  size : Nat
-  /-- `exp[i]` is the code of `gⁱ`, for `i < 2 (size - 1)`. -/
-  exp : Array Nat
-  /-- `log[a]` is the discrete logarithm of the nonzero code `a`. -/
-  log : Array Nat
-  /-- `zech[d]` is the logarithm of `1 + gᵈ`, or `size - 1` when it is zero. -/
-  zech : Array Nat
-  /-- The logarithm of `-1`. -/
-  negOne : Nat
-  deriving Inhabited
-
 namespace Table
 
 variable (T : Table)
-
-/-- Code product by logarithms. -/
-@[inline] def mul (a b : Nat) : Nat :=
-  if a == 0 || b == 0 then 0 else T.exp.getD (T.log.getD a 0 + T.log.getD b 0) 0
-
-/-- Code sum by Zech logarithms: `gᵃ + gᵇ = gᵃ (1 + gᵇ⁻ᵃ)`. -/
-@[inline] def add (a b : Nat) : Nat :=
-  if a == 0 then b else if b == 0 then a else
-    let m := T.size - 1
-    let la := T.log.getD a 0
-    let lb := T.log.getD b 0
-    let d := if la ≤ lb then lb - la else lb + m - la
-    let z := T.zech.getD d m
-    if z == m then 0 else T.exp.getD (la + z) 0
-
-/-- Code negation: multiplication by `-1`. -/
-@[inline] def neg (a : Nat) : Nat :=
-  if a == 0 then 0 else T.exp.getD (T.log.getD a 0 + T.negOne) 0
-
-/-- Code inverse of a nonzero code. Untrusted: only producers use it. -/
-@[inline] def inv (a : Nat) : Nat :=
-  let m := T.size - 1
-  T.exp.getD ((m - T.log.getD a 0) % m) 0
 
 /-- The table arithmetic. -/
 def coefficients : Coefficients := .ops T.size T.add T.mul T.neg
@@ -156,6 +120,13 @@ def tabulate (C : Coefficients) : Coefficients :=
   match Table.of? C with
   | some T => T.1.coefficients
   | none => C
+
+/-- Codes below `p^k` added digitwise, with the products and negations of the
+tables `T` when they are supplied (`logs`) and those of `C` otherwise
+(`digits`). Extension adapters pass the validated tables of `C`. -/
+def digitCodes (p k : Nat) (C : Coefficients) : Option Table → Coefficients
+  | some T => .logs p k T
+  | none => .digits p k C.mul C.neg
 
 end Coefficients
 end Hex.Groebner
