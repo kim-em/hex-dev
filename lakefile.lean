@@ -692,6 +692,13 @@ lean_lib HexGroebnerTheory where
 lean_lib HexMvPolyTheory where
 
 @[default_target]
+lean_lib HexMvHenselTheory where
+
+@[default_target]
+lean_lib HexMvFactorTheory where
+  roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests]
+
+@[default_target]
 lean_lib HexSparsePolyTheory where
 
 @[default_target]

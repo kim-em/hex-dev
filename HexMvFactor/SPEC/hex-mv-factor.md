@@ -1652,23 +1652,37 @@ theorem checkIrred_irreducible (h : checkIrred g c = true)
     (ho : ∀ F ∈ obligations g c, Irreducible (eZ F)) :
     Irreducible (e g)
 
+/-- A factorization into nonconstant irreducibles up to an integer
+content, stated in Mathlib's terms. -/
+def IsFactorization (P : MvPolynomial (Fin n) ℤ) (c : ℤ)
+    (fs : List (MvPolynomial (Fin n) ℤ × Nat)) : Prop :=
+  P ≠ 0 ∧
+    P = C c * (fs.map fun x => x.1 ^ x.2).prod ∧
+    (∀ x ∈ fs, Irreducible x.1 ∧ 0 < x.1.totalDegree ∧ 0 < x.2) ∧
+    fs.Pairwise fun x y => ¬ Associated x.1 y.1
+
+/-- `D.factors` mapped through `e`, with multiplicities. -/
+def factorList (D : Decomp n cmp) : List (MvPolynomial (Fin n) ℤ × Nat)
+
 /-- The transported factorization statement. It takes the same
 obligation hypothesis `checkComplete_sound` does, because
 `checkComplete` does not establish it. -/
 theorem factorization_spec (h : checkComplete f K = true)
     (ho : ∀ e ∈ K.decomp.factors.zip K.certs,
-            ∀ F ∈ obligations e.1.factor e.2, Irreducible (eZ F)) : …
-    -- e f = C K.decomp.content * ∏ (e factor) ^ multiplicity,
-    -- with every factor irreducible and pairwise non-associated
+            ∀ F ∈ obligations e.1.factor e.2, Irreducible (eZ F)) :
+    IsFactorization (e f) K.decomp.content (factorList K.decomp)
 
 /-- The form a caller normally wants: provenance discharges the
 obligations through `obligations_irred`, so there is nothing left to
 supply. -/
 theorem factorization_spec_of_complete
-    (h : completeWith cfg f = .ok (K, r)) : …
+    (h : completeWith cfg f = .ok (K, r)) :
+    IsFactorization (e f) K.raw.decomp.content (factorList K.raw.decomp)
 
-theorem factorization_unique : …
-    -- against UniqueFactorizationMonoid (MvPolynomial (Fin n) ℤ)
+/-- Against `UniqueFactorizationMonoid (MvPolynomial (Fin n) ℤ)`. -/
+theorem factorization_unique (h : IsFactorization P c fs)
+    (h' : IsFactorization P c' fs') :
+    Associated c c' ∧ ∀ x ∈ fs, ∃ y ∈ fs', Associated x.1 y.1 ∧ x.2 = y.2
 
 theorem checkSplit_not_irreducible (h : checkSplit g S = true) :
     ¬ Irreducible (e g)
@@ -1938,6 +1952,7 @@ HexMvFactorTheory/
   Correspondence.lean -- transport of checkDecomp and checkIrred
   Irreducible.lean    -- obligation discharge, irreducibility, the Decidable instance
   Unique.lean         -- uniqueness against UniqueFactorizationMonoid
+  Tests.lean          -- decision, producer-discharge, and soundness-boundary tests
   FactoredExpr.lean   -- certified result for an atom-reified ring expression
   FactorTactic.lean   -- MvPoly, MvPolynomial, and expression tactic extension
   FactorTacticTests.lean -- syntax, dispatch, soundness-boundary, and replay tests
@@ -1953,10 +1968,10 @@ HexMvFactorTheory.lean
     done_through: 1
     status: active
   HexMvFactorTheory:
-    deps: [HexMvFactor, HexMvHenselTheory, HexMvGcdTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflectTheory]
+    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory]
     mathlib: true
-    done_through: 0
-    status: planned
+    done_through: 1
+    status: active
 ```
 
 `HexMvHensel` supplies the lift, `Irred`, and the failure vocabulary.
@@ -1973,8 +1988,10 @@ through `DensePoly`.
 
 The computational dependency chain through `HexModular`, `HexPolyZGcd`,
 `HexMvGcd`, and `HexMvHensel` is active and registered in `libraries.yml`.
-The theory companion remains planned: it starts only after the
-Mathlib-facing bridge libraries in its dependency list are available.
+The theory companion is registered as active. Its correspondence,
+obligation discharge, uniqueness and decision files are in place; the
+tactic surface (`FactoredExpr.lean`, `FactorTactic.lean`) adds
+`HexReflectTheory` to the dependency list when it lands.
 
 `HexIntFactor` is deliberately absent; "The two claims" gives the
 reason and "Open questions" records the flag that would add it.
