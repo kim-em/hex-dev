@@ -102,7 +102,7 @@ def boundaryChecks (nonce : Nat) : Bool := Id.run do
         if (Elimination.attempt field limits columns #[r,r] #[r] #[] false).isSome ||
             (Elimination.attemptPortable field limits columns #[r,r] #[r] #[] false).isSome then
           return false
-      for columns in [4097,65536,131071,131072,131073,262144,2^20] do
+      for columns in [4097,65536,131071,131072,131073,262144,524289] do
         let some r := SparseRow.ofEntries field columns #[(0,field.modulus-1),(columns-1,field.modulus-1)] | return false
         let some t := SparseRow.ofEntries field columns #[(0,(nonce%(field.modulus.toNat-1)+1).toUInt64)] | return false
         let limits : MatrixLimits := { delayedReduction := true,work := 2^40,packedBytes := 2^30 }
