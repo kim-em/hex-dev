@@ -369,6 +369,11 @@ libraries:
     done_through: 7
     status: active
     proof_probes: [bench/HexMvPolyTheory/ProofProbe]
+  HexMvGcdTheory:
+    deps: [HexMvGcd, HexMvPolyTheory]
+    mathlib: true
+    done_through: 1
+    status: active
   HexMvHenselTheory:
     deps: [HexMvHensel, HexMvPolyTheory, HexPolyTheory, HexPolyZTheory]
     mathlib: true

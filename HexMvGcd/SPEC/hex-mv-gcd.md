@@ -1688,7 +1688,8 @@ for hex-mv-poly's
 theorem gcd_dvd_left  : e (gcd f h) ∣ e f
 theorem gcd_dvd_right : e (gcd f h) ∣ e h
 theorem dvd_gcd (d) : d ∣ e f → d ∣ e h → d ∣ e (gcd f h)
-theorem gcd_normalized : normalize (e (gcd f h)) = e (gcd f h)
+theorem gcd_associated (g) : g ∣ e f → g ∣ e h →
+    (∀ d, d ∣ e f → d ∣ e h → d ∣ g) → Associated (e (gcd f h)) g
 
 theorem contentIn_dvd_coeff (k) :
     e (contentIn i cmp' p) ∣ e ((toUnivariate i cmp' p).coeff k)
@@ -1697,8 +1698,31 @@ theorem dvd_contentIn (d) :
 
 theorem squarefree_spec :
     Hex.MvPoly.Squarefree p ↔ _root_.Squarefree (e (primPart p))
-theorem sqfDecomp_unique : ...   -- up to units, from unique factorization
+theorem squarefree_iff_field :   -- over a field
+    Hex.MvPoly.Squarefree p ↔ _root_.Squarefree (e p)
+theorem sqfDecomp_unique (hp : p ≠ 0)
+    (hprod : e p = C c * (fs.map fun x => x.1 ^ x.2).prod)
+    (hfs : ∀ x ∈ fs, Squarefree x.1 ∧ 0 < x.1.totalDegree ∧ 0 < x.2 ∧
+      ∀ r : ℤ, C r ∣ x.1 → IsUnit r)
+    (hpair : fs.Pairwise fun x y => x.2 ≠ y.2 ∧ IsRelPrime x.1 y.1) :
+    Associated c (sqfDecomp p).content ∧
+      (∀ x ∈ fs, ∃ y ∈ (sqfDecomp p).factors,
+        x.2 = y.multiplicity ∧ Associated x.1 (e y.factor)) ∧
+      (∀ y ∈ (sqfDecomp p).factors, ∃ x ∈ fs,
+        x.2 = y.multiplicity ∧ Associated x.1 (e y.factor))
 ```
+
+These statements are made at `R = ℤ` (and the squarefree one also over a
+field). The executable coefficient laws for `Int` are stated against Lean
+core's `Lean.Grind.CommRing Int`, which is not definitionally the instance
+derived from Mathlib's `CommRing ℤ`, so a statement generic in a Mathlib
+`CommRing R` could not be instantiated at `ℤ`. Uniqueness needs `p ≠ 0`:
+for `p = 0` any factor list with `c = 0` reconstructs `p`.
+
+`normalize (e (gcd f h)) = e (gcd f h)` is not stated: Mathlib has no
+`NormalizationMonoid` on `MvPolynomial`, so the expression does not
+typecheck. The normalization fact stays the Mathlib-free `gcd_normalized`,
+and `gcd_associated` is its Mathlib-facing content.
 
 Mathlib has `Polynomial.content` for `R[X]` over a `NormalizedGCDMonoid`
 and no multivariate counterpart, so the content correspondence is the two
@@ -1808,7 +1832,7 @@ HexMvGcdTheory/
 HexMvGcdTheory.lean
 ```
 
-`libraries.yml` records the active core library and the planned companion:
+`libraries.yml` records the core library and its companion:
 
 ```yaml
   HexMvGcd:
@@ -1819,8 +1843,8 @@ HexMvGcdTheory.lean
   HexMvGcdTheory:
     deps: [HexMvGcd, HexMvPolyTheory]
     mathlib: true
-    done_through: 0
-    status: planned
+    done_through: 1
+    status: active
 ```
 
 `HexPolyZGcd` is the arity-one case, called rather than reimplemented;
@@ -1836,8 +1860,7 @@ bundled bounded-prime stream.
 
 All dependencies named above are active. `HexMvGcd` is registered as active
 at `done_through: 1`; the prerequisite and coefficient-kernel milestone is
-complete. `HexMvGcdTheory` remains a planned companion and is not yet
-registered in `libraries.yml`.
+complete. `HexMvGcdTheory` is registered as active at `done_through: 1`.
 
 ## Why gcd and squarefree decomposition are one library
 
