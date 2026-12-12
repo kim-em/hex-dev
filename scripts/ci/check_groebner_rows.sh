@@ -85,6 +85,17 @@ for variant in "${parallel_variants[@]}"; do
     -Wl,-rpath,"$lean_prefix/lib/lean" -lpthread
   ASAN_OPTIONS=detect_leaks=0 TSAN_OPTIONS=halt_on_error=1 "$row_probe_dir/parallel-$variant"
 done
+
+# Certificate replay and quotient combination against a dense reference,
+# linked to the Lean runtime.
+certificate_flags=(-O2 -std=c11 -Wall -Wextra -Werror -I"$lean_prefix/include")
+if [ "${HEX_GROEBNER_SANITIZE:-0}" = 1 ]; then
+  certificate_flags+=(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+fi
+"$row_probe_cc" "${certificate_flags[@]}" HexGroebner/ffi/certificate_native_selftest.c \
+  HexGroebner/ffi/replay.c HexGroebner/ffi/combination.c -o "$row_probe_dir/certificate" \
+  -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+"$row_probe_dir/certificate"
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then
   for matrix_profile in forced packed; do

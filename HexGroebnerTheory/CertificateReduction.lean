@@ -59,12 +59,6 @@ private theorem fold_canonical (rows : List Polynomial) (h : ∀ row ∈ rows, C
     exact ih (fun a ha => h a (List.mem_cons_of_mem _ ha)) _
       (L.addPoly_canonical ha (h row (by simp)))
 
-include L in
-/-- Summation of canonical serialized polynomials remains canonical. -/
-theorem sum_canonical (rows : List Polynomial) (h : ∀ row ∈ rows, Canonical row) :
-    Canonical (sum C rows) :=
-  fold_canonical L rows h [] (by simp [Hex.Groebner.Coefficients.Canonical, Hex.MvPoly.Kernel.Canonical])
-
 private theorem fold_denote (rows : List Polynomial) (h : ∀ row ∈ rows, Canonical row)
     (acc : Polynomial) (ha : Canonical acc) :
     denote (rows.foldl C.addPoly acc) = denote acc + (rows.map denote).sum := by
@@ -77,11 +71,59 @@ private theorem fold_denote (rows : List Polynomial) (h : ∀ row ∈ rows, Cano
       L.denote_addPoly ha (h row (by simp))]
     simp only [List.map_cons, List.sum_cons, add_assoc]
 
+include L in
+private theorem pairUp_canonical : ∀ (rows : List Polynomial), (∀ row ∈ rows, Canonical row) →
+    ∀ row ∈ pairUp C rows, Canonical row
+  | a :: b :: rest, h => by
+    intro row hr
+    simp only [pairUp, List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact L.addPoly_canonical (h a (by simp)) (h b (by simp))
+    · exact pairUp_canonical rest (fun r hr => h r (by simp [hr])) row hr
+  | [], h => by simp [pairUp]
+  | [a], h => by simpa [pairUp] using h
+
+private theorem pairUp_denote : ∀ (rows : List Polynomial), (∀ row ∈ rows, Canonical row) →
+    ((pairUp C rows).map denote).sum = (rows.map denote).sum
+  | a :: b :: rest, h => by
+    simp only [pairUp, List.map_cons, List.sum_cons,
+      L.denote_addPoly (h a (by simp)) (h b (by simp)),
+      pairUp_denote rest (fun r hr => h r (by simp [hr])), add_assoc]
+  | [], _ => rfl
+  | [_], _ => rfl
+
+include L in
+private theorem sumRounds_canonical : ∀ (fuel : Nat) (rows : List Polynomial),
+    (∀ row ∈ rows, Canonical row) → Canonical (sumRounds C fuel rows)
+  | _, [], _ => by
+    simp [sumRounds, Hex.Groebner.Coefficients.Canonical, Hex.MvPoly.Kernel.Canonical]
+  | _, [a], h => by simpa [sumRounds] using h a (by simp)
+  | 0, a :: b :: rest, h => fold_canonical L _ h []
+    (by simp [Hex.Groebner.Coefficients.Canonical, Hex.MvPoly.Kernel.Canonical])
+  | fuel + 1, a :: b :: rest, h =>
+    sumRounds_canonical fuel _ (pairUp_canonical L _ h)
+
+private theorem sumRounds_denote : ∀ (fuel : Nat) (rows : List Polynomial),
+    (∀ row ∈ rows, Canonical row) → denote (sumRounds C fuel rows) = (rows.map denote).sum
+  | _, [], _ => by simp [sumRounds, L.denote_nil]
+  | _, [a], _ => by simp [sumRounds]
+  | 0, a :: b :: rest, h => by
+    simpa [sumRounds] using fold_denote L order (a :: b :: rest) h []
+      (by simp [Hex.Groebner.Coefficients.Canonical, Hex.MvPoly.Kernel.Canonical])
+  | fuel + 1, a :: b :: rest, h => by
+    simp only [sumRounds]
+    rw [sumRounds_denote fuel _ (pairUp_canonical L _ h), pairUp_denote L order _ h]
+
+include L in
+/-- Summation of canonical serialized polynomials remains canonical. -/
+theorem sum_canonical (rows : List Polynomial) (h : ∀ row ∈ rows, Canonical row) :
+    Canonical (sum C rows) :=
+  sumRounds_canonical L _ rows h
+
 /-- Serialized summation transports to ordinary polynomial summation. -/
 theorem sum_denote (rows : List Polynomial) (h : ∀ row ∈ rows, Canonical row) :
-    denote (sum C rows) = (rows.map denote).sum := by
-  simpa [sum] using fold_denote L order rows h []
-    (by simp [Hex.Groebner.Coefficients.Canonical, Hex.MvPoly.Kernel.Canonical])
+    denote (sum C rows) = (rows.map denote).sum :=
+  sumRounds_denote L order _ rows h
 
 private theorem lookup_canonical (values : Array Polynomial)
     (h : ∀ value ∈ values, Canonical value) (i : Nat) :

@@ -9,6 +9,7 @@ module
 public import HexGroebner.CheckedBasis
 public import HexGroebner.CertificateReplay
 public import HexGroebner.CertificateReplayNative
+public import HexGroebner.CertificatePairBatch
 
 public section
 
@@ -165,7 +166,8 @@ private theorem containment_native {p n : Nat} {generators targets : Array Polyn
   have ht' : targets.toList.all ((Coefficients.prime p).isCanonical n) = true := by
     rw [List.all_eq_true]; intro f hf
     exact fits f ((Array.all_eq_true_iff_forall_mem.mp ht) f (Array.mem_toList_iff.mp hf))
-  simp only [checkContainment, hg', ht', hv, Bool.not_true, Bool.false_or]
+  simp only [checkContainment, hg', ht', replayList_nil, hv, Option.map_some, fetch_reverse,
+    Bool.not_true, Bool.false_or]
   simp only [hsize, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
   exact hr
 
@@ -365,12 +367,12 @@ def resumeWith (budget : Budget) (initial : State) (packed : Bool := true) : Res
     let context := initial.context
     let C := Coefficients.prime context.field.modulus.toNat
     if h : (forward.1 && backward.1 && checkShape context.order initial.basis &&
-        checkPairs C context.variables context.order initial.basis initial.certificate.pairs) = true then
+        checkPairsBatched C context.variables context.order initial.basis initial.certificate.pairs) = true then
       return .checked (.ofCertificate initial.context initial.generators initial.basis
         initial.certificate (by
           simp only [checkBasis, Setting.checkBasis, Context.setting, Certificate.containment_eq,
             forward.2, backward.2]
-          exact h)) usage
+          simpa only [checkPairsBatched_eq] using h)) usage
     else return .rejected usage
 
 /-- Check a literal witness with caller-supplied cumulative parent counters.

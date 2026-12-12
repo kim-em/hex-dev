@@ -28,7 +28,8 @@ timed on its own, so the stages can be compared but are not a single pipeline:
 
 `--replay-stages` also times the pure pieces of that replay on stderr: the
 portable and native forward replay, the backward replay, the root comparisons,
-the shape check and the pair check.
+the shape check, and the pair check both batched (`pairsCheck`, as replay runs
+it) and row by row (`pairsPerRow`).
 
 Kernel checking is measured separately: `--emit-lean FILE` writes the literal
 certificate with a `decide +kernel` acceptance theorem, and `--emit-baseline FILE`
@@ -196,7 +197,9 @@ def run (args : List String) : IO UInt32 := do
     let _ ← time "rootsBackward" (fun _ => Certificate.checkContainmentFrom C n basis candidate.generators
       certificate.backward.roots bv) fun b => if b then 2 else 1
     let _ ← time "shape" (fun _ => Certificate.checkShape context.order basis) fun b => if b then 2 else 1
-    let _ ← time "pairsCheck" (fun _ => Certificate.checkPairs C n context.order basis certificate.pairs)
+    let _ ← time "pairsCheck" (fun _ => Certificate.checkPairsBatched C n context.order basis certificate.pairs)
+      fun b => if b then 2 else 1
+    let _ ← time "pairsPerRow" (fun _ => Certificate.checkPairs C n context.order basis certificate.pairs)
       fun b => if b then 2 else 1
   let (verified,verifyNanos) ← time "verify"
     (fun _ => Certificate.BasisVerification.verifyWith context budget candidate.generators basis certificate)

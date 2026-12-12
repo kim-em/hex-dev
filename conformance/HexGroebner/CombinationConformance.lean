@@ -5,6 +5,8 @@ Authors: Kim Morrison
 -/
 
 import HexGroebner.CertificateCombination
+import HexGroebner.CertificateCombinations
+import HexGroebner.CertificatePairBatch
 
 /-! Native-versus-portable agreement of the sparse quotient-identity accumulator
 `Certificate.combinationAttempt`: true and false identities, cancellation,
@@ -33,6 +35,10 @@ private def poly (p n count maxExp : Nat) (seed : Nat) : Poly × Nat := Id.run d
 
 private def agree (p n : Nat) (basis : Array Poly) (qs : List (Nat × Poly)) (target : Poly) : Bool :=
   combinationAttempt p n basis qs target == combinationAttemptPortable p n basis qs target
+
+/-- The native batch agrees with its body. -/
+private def agreeRows (p n : Nat) (basis : Array Poly) (rows : List Row) : Bool :=
+  combinationsAttempt p n basis rows == combinationsAttemptPortable p n basis rows
 
 private def negate (p : Nat) (f : Poly) : Poly := f.map fun t => (t.1, p - t.2)
 
@@ -67,6 +73,14 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
         if let some (k, q) := qs.head? then
           if combinationAttempt p n basis [(k, q), (k, negate p q)] [] != some true then return false
           if !agree p n basis [(k, q), (k, q)] [] then return false
+        -- Batches of these rows, all decided, or none with one malformed row.
+        let rows : List Row := [(qs, target), (qs, sum (.prime p) [target, extra]),
+          (qs, target.map fun t => (t.1, t.2 % (p-1) + 1))]
+        if n ≤ 4096 && (combinationsAttempt p n basis rows).isNone then return false
+        if !agreeRows p n basis rows then return false
+        if !agreeRows p n basis (rows ++ [((7, []) :: qs, target)]) then return false
+        if !agreeRows p n basis (((qs, (List.replicate n 0, p) :: target)) :: rows) then return false
+        if !agreeRows p n basis [] then return false
         -- Malformed inputs fall outside the supported range.
         if !agree p n basis ((7, []) :: qs) target then return false
         if !agree p n basis ((2^70, []) :: qs) target then return false
@@ -89,8 +103,36 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
   let strideTarget := Hex.MvPoly.Kernel.mulMod 7 strided pair
   if combinationAttempt 7 1 #[pair] [(0, strided)] strideTarget != some true then return false
   if !agree 7 1 #[pair] [(0, strided)] strideTarget.tail then return false
+  if !agreeRows 7 1 #[pair] [([(0, strided)], strideTarget), ([(0, strided)], strideTarget.tail)] then
+    return false
+  -- Seven variables pack into 9-bit fields: exponents 255 and 256 straddle the
+  -- packed range, and a target exponent of 510 is the largest packed one.
+  let wide (e : Nat) : Poly := [([e, 0, 0, 0, 0, 0, 0], 1)]
+  for e in [254, 255, 256, 1000] do
+    let rows : List Row := [([(0, wide e)], wide (2 * e)), ([(0, wide e)], wide (2 * e + 1)),
+      ([(0, wide e)], [([510, 0, 0, 0, 0, 0, 0], 1)]), ([(0, wide e)], [([511, 0, 0, 0, 0, 0, 0], 1)])]
+    if combinationsAttempt 7 7 #[wide e] rows !=
+        some (rows.map fun r => combinationPortable (.prime 7) #[wide e] r.1 r.2) then return false
   for p in [0, 1, 4294967296, 2^64, 2^70] do
     if !agree p 1 #[[([1], 1)]] [(0, [([0], 1)])] [([1], 1)] then return false
+    -- An empty batch is supported whatever the modulus and arity.
+    if combinationsAttempt p 5000 #[] [] != some [] then return false
+    if !agreeRows p 1 #[[([1], 1)]] [([(0, [([0], 1)])], [([1], 1)])] then return false
+  -- Repeated products (p-1)^2 at one key force the lazy reduction.
+  let q : Nat := 4294967291
+  let unit : Poly := [([0], q - 1)]
+  for count in [5, 40] do
+    let entries := List.replicate count (0, unit)
+    let rows : List Row := [(entries, [([0], count % q)]), (entries, [([0], count + 1)])]
+    if combinationsAttempt q 1 #[unit] rows != some [true, false] then return false
+    if combinationAttempt q 1 #[unit] entries [([0], count % q)] != some true then return false
+  -- 32 variables pack 2-bit fields (operands at most 1, targets at most 2); 33 do not.
+  for n in [32, 33] do
+    for e in [1, 2] do
+      let ex := (List.range n).map fun j => if j % 2 == 1 then e else 0
+      let rows : List Row := [([(0, [(ex, 2)])], [(ex.map (2 * ·), 6)]),
+        ([(0, [(ex, 2)])], [(ex.map (2 * ·), 5)])]
+      if combinationsAttempt 7 n #[[(ex, 3)]] rows != some [true, false] then return false
   if !agree 7 4097 #[] [] [] then return false
   if combinationAttempt 7 4096 #[] [] [] != some true then return false
   if !agree 7 (2^70) #[] [] [] then return false
@@ -98,5 +140,18 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
 
 #guard runtimeChecks 0
 #guard runtimeChecks 12345
+
+/-- `checkPairsBatched` through its normal entry point, against `checkPairs`:
+a long pair list, accepted, and the same list with a final row of more
+quotients than basis members, rejected. -/
+def pairChecks : Bool :=
+  let C := Coefficients.prime 7
+  let basis : Array Poly := #[[([1], 1)]]
+  let long := List.replicate 100000 (Pair.reduce 0 0 [])
+  let over := long ++ [Pair.reduce 0 0 [(0, [([0], 1)]), (0, [([0], 1)])]]
+  checkPairsBatched C 1 .grevlex basis long && checkPairs C 1 .grevlex basis long &&
+    !checkPairsBatched C 1 .grevlex basis over && !checkPairs C 1 .grevlex basis over
+
+#guard pairChecks
 
 end Hex.Groebner.CombinationConformance
