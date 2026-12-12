@@ -37,4 +37,5 @@ public import HexGroebnerTheory.Reference
 public import HexGroebnerTheory.LasVegas
 public import HexGroebnerTheory.Reuse
 public import HexGroebnerTheory.Presentation
+public import HexGroebnerTheory.FieldTable
 public import HexGroebnerTheory.Adapter

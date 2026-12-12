@@ -9,6 +9,7 @@ module
 public import HexGroebner.Extension
 public import HexGroebnerTheory.CertificateNormalForm
 public import HexGroebnerTheory.Member
+public import HexGroebnerTheory.FieldTable
 public import HexGFqTheory.Basic
 public import HexGF2Theory.Algebra
 
@@ -120,7 +121,7 @@ quotient field. -/
 @[expose] noncomputable def gfq (f : FpPoly p) (hf : 0 < FpPoly.degree f) (hp : Hex.Nat.Prime p)
     (hirr : FpPoly.Irreducible f) :
     Presentation (Adapter.gfq f hf hp hirr).coefficients (GFqField.FiniteField f hf hp hirr) :=
-  codec (K := GFqField.FiniteField f hf hp hirr) (p ^ FpPoly.degree f)
+  tabulate <| codec (K := GFqField.FiniteField f hf hp hirr) (p ^ FpPoly.degree f)
     (fun x => Adapter.digits (FpPoly.degree f) (GFqField.repr x))
     (fun c => GFqField.ofPoly f hf hp hirr (Adapter.undigits (FpPoly.degree f) c))
     (fun x => by
@@ -183,7 +184,7 @@ private theorem one_val : (1 : GF2n n irr hn hn64 hirr).val = 1 := by
 @[expose] noncomputable def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     (hirr : GF2Poly.Irreducible (GF2Poly.ofUInt64Monic irr n)) :
     Presentation (Adapter.gf2n n irr hn hn64 hirr).coefficients (GF2n n irr hn hn64 hirr) :=
-  codec (K := GF2n n irr hn hn64 hirr) (2 ^ n) (fun x => x.val.toNat) (fun c => ⟨Adapter.word n hn64 c, Adapter.word_lt n hn64 c⟩)
+  tabulate <| codec (K := GF2n n irr hn hn64 hirr) (2 ^ n) (fun x => x.val.toNat) (fun c => ⟨Adapter.word n hn64 c, Adapter.word_lt n hn64 c⟩)
     (fun x => x.val_lt)
     (fun x => by
       apply gf2n_ext

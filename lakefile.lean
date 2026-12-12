@@ -127,6 +127,15 @@ target hexgroebnerCombinationO pkg : FilePath := do
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
+target hexgroebnerFieldCodesO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "field_codes.c")
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "field_codes.o") source
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
 target hexgroebnerStateO pkg : FilePath := do
   let source ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "matrix_state.c"
   let header ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "matrix_runtime.h"
@@ -333,6 +342,14 @@ lean_lib HexGroebnerCombinationNative where
     .one `HexGroebner.Coefficients]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerCombinationO]
+
+-- Extension-field code arithmetic; the C calls back into the exported
+-- portable definitions outside its fast range.
+lean_lib HexGroebnerFieldNative where
+  roots := #[`HexGroebnerFieldNative]
+  globs := #[.one `HexGroebnerFieldNative, .one `HexGroebner.FieldCodes]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerFieldCodesO]
 
 -- The continuation owns its exported phase callback and native frame.
 lean_lib HexGroebnerStateNative where
@@ -2142,6 +2159,7 @@ lean_exe hexgroebner_emit_f4 where
 lean_exe hexgroebner_extension where
   srcDir := "bench"
   root := `HexGroebner.ExtensionDriver
+  moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
 
 lean_exe hexgroebner_emit_extension where
   srcDir := "conformance"

@@ -63,6 +63,98 @@ def B := binary 8 0x1B
 #guard (Adapter.binary? 8 0x21B).isNone
 #guard fields.all fun (_, F) => F.arithmetic != .prime && F.size == F.characteristic ^ F.degree
 
+-- Native code arithmetic agrees with the portable definitions: every code pair
+-- of small fields, sampled and boundary codes of larger ones, codes outside
+-- the field (below and above `2^63` and `2^64`) and fields outside the native
+-- range (`q ≥ 2^32`). `fieldCodes` is also run compiled by `EmitExtension`.
+
+/-- Codes `0, …, q-1` when `q ≤ all`, otherwise a sample plus the boundary;
+always followed by codes outside the field and above the scalar range. -/
+def codes (q all : Nat) : List Nat :=
+  (if q ≤ all then List.range q
+   else List.range 24 ++ (List.range 40).map (fun i => (i * 7919 + 13) % q) ++ [q - 2, q - 1]) ++
+  [q, q + 1, 2 * q + 3, 2 ^ 62, 2 ^ 63 - 1, 2 ^ 63, 2 ^ 64 - 1, 2 ^ 64, 2 ^ 64 + 5, 2 ^ 100 + 1]
+
+def gfqAgree {p : Nat} [ZMod64.Bounds p] (f : FpPoly p) (hf : 0 < FpPoly.degree f)
+    (hp : Hex.Nat.Prime p) (hirr : FpPoly.Irreducible f) (all : Nat) : Bool :=
+  let cs := codes (p ^ FpPoly.degree f) all
+  cs.all fun a => Adapter.gfqNeg f hf hp hirr a == Adapter.gfqNegPortable f hf hp hirr a &&
+    cs.all fun b =>
+      Adapter.gfqAdd f hf hp hirr a b == Adapter.gfqAddPortable f hf hp hirr a b &&
+      Adapter.gfqMul f hf hp hirr a b == Adapter.gfqMulPortable f hf hp hirr a b
+
+def conwayAgree (p n : Nat) [ZMod64.Bounds p] [h : GFq.CommittedEntry p n] (all : Nat) : Bool :=
+  gfqAgree (Conway.conwayPoly p n h.entry) (Conway.conwayPoly_nonconstant p n h.entry)
+    h.entry.prime (Conway.conwayPoly_irreducible p n h.entry) all
+
+def gf2nAgree (n : Nat) (irr : UInt64) (all : Nat) : Bool :=
+  if hn : 0 < n then
+    if hn64 : n < 64 then
+      if hr : GF2Poly.rabinTest (GF2Poly.ofUInt64Monic irr n) = true then
+        let hirr := GF2Poly.rabinTest_imp_irreducible _ hr
+        let cs := codes (2 ^ n) all
+        cs.all fun a => Adapter.gf2nNeg n irr hn hn64 hirr a ==
+            Adapter.gf2nNegPortable n irr hn hn64 hirr a &&
+          cs.all fun b =>
+            Adapter.gf2nAdd n irr hn hn64 hirr a b == Adapter.gf2nAddPortable n irr hn hn64 hirr a b &&
+            Adapter.gf2nMul n irr hn hn64 hirr a b == Adapter.gf2nMulPortable n irr hn hn64 hirr a b
+      else false
+    else false
+  else false
+
+def fieldCodes : Bool :=
+  gfqAgree GFqField.Example.modulus GFqField.Example.modulus_pos_degree
+    GFqField.Example.prime_five GFqField.Example.modulus_irreducible 0 &&
+  conwayAgree 2 1 64 && conwayAgree 2 4 64 && conwayAgree 3 2 64 && conwayAgree 7 3 0 &&
+  conwayAgree 2 16 0 && conwayAgree 3 8 0 && conwayAgree 271 4 0 &&
+  gf2nAgree 1 1 64 && gf2nAgree 3 0b011 64 && gf2nAgree 8 0x1B 0 && gf2nAgree 16 0x2D 0 &&
+  gf2nAgree 63 0b11 0
+
+#guard fieldCodes
+
+-- Validated tables: built for fields of at most `Table.limit` elements, and
+-- their arithmetic agrees with the code arithmetic they were built from.
+def tableAgree (C : Coefficients) (all : Nat) : Bool :=
+  match Coefficients.Table.of? C with
+  | none => false
+  | some T =>
+    let cs := (codes C.size all).filter (· < C.size)
+    cs.all fun a => T.1.neg a == C.neg a && (a == 0 || C.mul a (T.1.inv a) == 1) &&
+      cs.all fun b => T.1.add a b == C.add a b && T.1.mul a b == C.mul a b
+
+def base (n : Nat) (irr : UInt64) : Coefficients :=
+  if hn : 0 < n then
+    if hn64 : n < 64 then
+      if hr : GF2Poly.rabinTest (GF2Poly.ofUInt64Monic irr n) = true then
+        let hirr := GF2Poly.rabinTest_imp_irreducible _ hr
+        .ops (2 ^ n) (Adapter.gf2nAddPortable n irr hn hn64 hirr)
+          (Adapter.gf2nMulPortable n irr hn hn64 hirr) (Adapter.gf2nNegPortable n irr hn hn64 hirr)
+      else .ops 0 (fun _ _ => 0) (fun _ _ => 0) id
+    else .ops 0 (fun _ _ => 0) (fun _ _ => 0) id
+  else .ops 0 (fun _ _ => 0) (fun _ _ => 0) id
+
+def gf625Base : Coefficients :=
+  let f := GFqField.Example.modulus
+  let hf := GFqField.Example.modulus_pos_degree
+  let hp := GFqField.Example.prime_five
+  let hirr := GFqField.Example.modulus_irreducible
+  .ops 625 (Adapter.gfqAddPortable f hf hp hirr) (Adapter.gfqMulPortable f hf hp hirr)
+    (Adapter.gfqNegPortable f hf hp hirr)
+
+#guard tableAgree gf625Base 0
+#guard tableAgree (base 1 1) 64
+#guard tableAgree (base 3 0b011) 64
+#guard tableAgree (base 8 0x1B) 0
+#guard tableAgree (base 12 0b1001) 0
+#guard (Adapter.binary? 12 0b1001).isSome && (Adapter.binary? 13 0b11011).isSome
+#guard (Coefficients.Table.of? (base 13 0b11011)).isNone
+#guard (Coefficients.Table.of? (base 16 0x2D)).isNone
+-- A table is only trusted after validation: a non-generator fails it.
+#guard !Coefficients.Table.valid (base 8 0x1B) 1 (Coefficients.Table.build (base 8 0x1B) 1)
+#guard !Coefficients.Table.valid gf625Base 625 (Coefficients.Table.build gf625Base 625)
+#guard fields.all fun (_, F) => F.size > Coefficients.Table.limit ||
+  (List.range F.size).all fun c => c == 0 || F.coefficients.mul c (F.inv c) == 1
+
 def pair : Array Certificate.Polynomial := #[
   [([2, 0], 1), ([0, 1], 4)], [([1, 1], 1), ([0, 0], 4)]]
 
@@ -106,6 +198,16 @@ def polynomials (F : Adapter) (n : Nat) (order : TermOrder) (g : Array Certifica
 
 -- Work exhaustion is reported separately.
 #guard (match A.basisWith 2 .grevlex { work := 20 } pair with | .exhausted _ => true | _ => false)
+
+-- Replay of a reduction merges the terms already moved to the remainder as
+-- well, and the work allowance covers it: dividing `x^m + ⋯ + x + y^m` by
+-- `y + 1` in lex order cancels `y^m, …, y` one by one past the `m` terms in
+-- `x`, so the charge grows quadratically in `m`.
+def staircase (m : Nat) : Array Certificate.Polynomial :=
+  #[[([0, 1], 1), ([0, 0], 1)],
+    ((List.range m).reverse.map fun i => ([i + 1, 0], 1)) ++ [([0, m], 1)]]
+#guard (match B.basisWith 2 .lex {} (staircase 64) with
+  | .success _ work => work ≥ 3 * 64 * 64 | _ => false)
 
 -- Independent replay rejects each corrupted obligation.
 structure Certified where

@@ -7,8 +7,8 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Certificate
-public import HexGFqField.Operations
-public import HexGF2.Field
+public import HexGroebner.FieldCodes
+public import HexGroebner.FieldTable
 public import HexGF2.RabinSoundness
 
 @[expose] public section
@@ -95,58 +95,52 @@ section GFq
 
 variable {p : Nat} [ZMod64.Bounds p]
 
-/-- Base-`p` code of the first `degree` coefficients. -/
-def digits (degree : Nat) (g : FpPoly p) : Nat :=
-  (List.range degree).foldl (fun acc i => acc + (g.coeff i).toNat * p ^ i) 0
-
-/-- Polynomial with the base-`p` digits of `index` as its first `degree`
-coefficients. -/
-def undigits (degree index : Nat) : FpPoly p :=
-  FpPoly.ofCoeffs <| ((List.range degree).map fun i => ZMod64.ofNat p (index / p ^ i)).toArray
-
 /-- The quotient field `F_p[x]/(f)` of `HexGFqField`, with the positive-degree
 and irreducibility evidence retained in its element type. Codes are the
-base-`p` digits of reduced representatives. -/
+base-`p` digits of reduced representatives. Arithmetic is `gfqAdd`, `gfqMul`
+and `gfqNeg`, through validated tables (`Coefficients.Table.of?`) for fields of
+at most `Coefficients.Table.limit` elements. -/
 def gfq (f : FpPoly p) (hf : 0 < FpPoly.degree f) (hp : Hex.Nat.Prime p)
     (hirr : FpPoly.Irreducible f) : Adapter :=
   let k := FpPoly.degree f
-  let encode : GFqField.FiniteField f hf hp hirr → Nat := fun x => digits k (GFqField.repr x)
-  let decode : Nat → GFqField.FiniteField f hf hp hirr := fun c =>
-    GFqField.ofPoly f hf hp hirr (undigits k c)
+  let base : Coefficients :=
+    .ops (p ^ k) (gfqAdd f hf hp hirr) (gfqMul f hf hp hirr) (gfqNeg f hf hp hirr)
+  let table := Coefficients.Table.of? base
   { characteristic := p
     degree := k
     modulus := (List.range (k + 1)).map fun i => (f.coeff i).toNat
     arithmetic := .extension
-    coefficients := codec (p ^ k) encode decode
-    inv := fun a => encode (decode a)⁻¹ }
+    coefficients := match table with
+      | some T => T.1.coefficients
+      | none => base
+    inv := match table with
+      | some T => T.1.inv
+      | none => fun a => gfqEncode f hf hp hirr (gfqDecode f hf hp hirr a)⁻¹ }
 
 end GFq
 
 section GF2n
 
-/-- Read a code as a packed word below `2^n`. -/
-def word (n : Nat) (_hn64 : n < 64) (c : Nat) : UInt64 := (c % 2 ^ n).toUInt64
-
-theorem word_lt (n : Nat) (hn64 : n < 64) (c : Nat) : (word n hn64 c).toNat < 2 ^ n := by
-  have h : c % 2 ^ n < 2 ^ n := Nat.mod_lt _ (Nat.two_pow_pos n)
-  have h64 : 2 ^ n < 2 ^ 64 := Nat.pow_lt_pow_right (by decide) hn64
-  unfold word
-  rw [Nat.toUInt64_eq, UInt64.toNat_ofNat_of_lt' (Nat.lt_trans h h64)]
-  exact h
-
 /-- The packed single-word field `GF(2^n) = F_2[x]/(x^n + irr)` of `HexGF2`.
-Codes are bit patterns; multiplication is carry-less followed by reduction. -/
+Codes are bit patterns; multiplication is carry-less followed by reduction,
+through validated tables for fields of at most `Coefficients.Table.limit`
+elements. -/
 def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     (hirr : GF2Poly.Irreducible (GF2Poly.ofUInt64Monic irr n)) : Adapter :=
-  let encode : GF2n n irr hn hn64 hirr → Nat := fun x => x.val.toNat
-  let decode : Nat → GF2n n irr hn hn64 hirr := fun c => ⟨word n hn64 c, word_lt n hn64 c⟩
+  let base : Coefficients := .ops (2 ^ n) (gf2nAdd n irr hn hn64 hirr)
+    (gf2nMul n irr hn hn64 hirr) (gf2nNeg n irr hn hn64 hirr)
+  let table := Coefficients.Table.of? base
   { characteristic := 2
     degree := n
     modulus := (List.range (n + 1)).map fun i =>
       if i = n then 1 else ((irr >>> i.toUInt64) &&& 1).toNat
     arithmetic := .binary
-    coefficients := codec (2 ^ n) encode decode
-    inv := fun a => encode (decode a)⁻¹ }
+    coefficients := match table with
+      | some T => T.1.coefficients
+      | none => base
+    inv := match table with
+      | some T => T.1.inv
+      | none => fun a => (gf2nDecode n irr hn hn64 hirr a)⁻¹.val.toNat }
 
 /-- Build a packed characteristic-two adapter from raw words. The degree must
 be positive and below 64, `irr` must hold only the coefficients below `x^n`, and
