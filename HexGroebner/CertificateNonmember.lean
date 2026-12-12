@@ -25,11 +25,16 @@ end Certificate
 
 /-- Negative membership never trusts an unchecked producer: both ideal
 containments, the full basis and exact division are replayed independently. -/
-def checkNonmember (context : Context) (generators : Array Certificate.Polynomial)
+def Setting.checkNonmember (s : Setting) (generators : Array Certificate.Polynomial)
     (target : Certificate.Polynomial) (witness : Certificate.Nonmember) : Bool :=
-  checkBasis context generators witness.basis witness.certificate &&
-    Certificate.checkDivision context.field.modulus.toNat context.variables context.order
+  s.checkBasis generators witness.basis witness.certificate &&
+    Certificate.checkDivision s.coefficients s.variables s.order
       witness.basis target witness.division &&
     !Hex.MvPoly.Kernel.isZero witness.division.remainder
+
+/-- Negative membership replay over the context's prime field. -/
+def checkNonmember (context : Context) (generators : Array Certificate.Polynomial)
+    (target : Certificate.Polynomial) (witness : Certificate.Nonmember) : Bool :=
+  context.setting.checkNonmember generators target witness
 
 end Hex.Groebner

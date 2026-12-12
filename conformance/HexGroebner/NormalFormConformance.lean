@@ -40,7 +40,7 @@ private def nonGroebner : Bool := Id.run do
   let identity : Certificate.Basis := ⟨⟨[.generator 0,.generator 1],#[0,1]⟩,
     ⟨[.generator 0,.generator 1],#[0,1]⟩,[.reduce 0 1 []]⟩
   let division : Certificate.Division := ⟨#[[],[]],target⟩
-  return Certificate.checkDivision 7 2 .grevlex generators target division &&
+  return Certificate.checkDivision (.prime 7) 2 .grevlex generators target division &&
     !checkNonmember context generators target ⟨generators,identity,division⟩
 
 #guard nonGroebner

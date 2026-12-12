@@ -38,6 +38,15 @@ map. Sorting work is
 charged before the sort. Independent normal forms retain their input order;
 traced production moves each target's derivation root with its polynomial.
 Known reducer pivots retain their contracts with either scheduling strategy.
+`Limits.threads` (default 1) parallelizes untraced delayed prime-field and
+sparse F2 matrix frames: helper threads reduce targets by the known
+reducers alone (prime fields in the sixteen-target jobs described below),
+and the calling thread finishes the targets in input order
+against earlier target pivots. Since a row reduced to zero at every pivot
+column is unique, rows, decline decisions and every counter are identical for
+every thread count; a parallel failure restarts that target sequentially. The
+[thread-scaling measurements](../reports/bench-results/hexgroebner-threads.md)
+retain samples at 1–16 threads and matched msolve `-t N` runs.
 F4 checkpoints retain a `ReducerCache` of multiplied reducers from the same
 append-only monomial arena. Stable IDs survive exponent-width changes.
 Minimal-basis selection keeps the first representative of each minimal leading
@@ -148,6 +157,56 @@ it by ordinary kernel replay of a generated certificate.
 This example needs the additional basis polynomial `y² - x`; checking only
 ideal-membership identities for the two original generators would miss that
 S-pair obligation. Candidate production alone supplies no Lean ideal theorem.
+
+### Extension-field adapters
+
+An `Adapter` fixes an exact field presentation: characteristic, degree,
+defining polynomial, arithmetic and the natural code of every element. Certificates
+store codes, and every checker (`Setting.checkBasis`, `checkDivision`,
+`Setting.checkMember`, `Setting.checkNonmember`) is the prime-field checker
+run over the adapter's code arithmetic; prime contexts are the special case
+`Coefficients.prime p`. `Adapter.gfq` presents a `HexGFqField` quotient field
+`F_p[a]/(f)` by the base-`p` digits of reduced representatives, retaining the
+`hf` positive-degree and irreducibility evidence. `Adapter.gf2n` presents the
+packed single-word field `HexGF2.GF2n` by its bit pattern, with carry-less
+multiplication; `Adapter.binary?` admits raw words only for `0 < n < 64`, a
+word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
+`x^n + irr` passing the checked Rabin test, rejecting constant, oversized and
+reducible moduli. Equal cardinalities do not make presentations
+interchangeable: the defining polynomial is part of the adapter identity.
+
+These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`): a
+certified Buchberger engine with the product and chain criteria (not F4).
+Its certificates are the prime route's: shared forward and backward
+derivations and the sparse S-pair witnesses, each a quotient row strictly
+below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
+replays them with the same checker as prime fields; prime residues reach
+the native sparse accumulator, other codes its portable specification.
+`Adapter.computeWith` returns an unchecked candidate only and records no
+derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
+`memberWith` carries an accepted certificate, a `certifyWith` success is
+exactly the supplied candidate, and the work allowance covers the independent
+replay, which is charged from the recorded node sizes before it runs.
+`HexGroebnerTheory.Presentation.gfq` and `Presentation.gf2n` present the Mathlib
+fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
+`memberWith_sound` give the reduced basis, normal form and membership answers
+for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample`
+replays a literal `𝔽₄` certificate by `decide +kernel`.
+
+Coverage is partial. The F4 kernels, packed coefficient widths and native
+paths are prime-field only, and the generic route is a lawful fallback.
+`GF2nPoly` (packed fields above 63 bits) has no adapter yet. Singular compares
+in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
+`q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced
+bases over exactly two extension fields, GF(16) = `F_2[t]/(t^4+t+1)` and
+GF(256) = `F_2[t]/(t^8+t^4+t^3+t+1)`, which are the packed Hex fields
+`binary? 4 0b0011` and `binary? 8 0x1B`. `scripts/bench/groebner_extension_compare.py`
+runs adjacent AB/BA comparisons with the `hexgroebner_extension` driver and
+checks every timed result. On randomized-coefficient cyclic-5 (23 basis
+elements) a checked `basisWith` takes 1.0–2.4 s on the shared development
+host, of which the unchecked candidate is about a third and replay another
+third, against 1–21 ms for Singular's `std` and about 30 ms for a whole msolve
+process. Katsura-4 and dense quadrics in four variables take 18–260 ms.
 
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
 Its immutable identity retains the generators, field, order and seed. Input
@@ -312,9 +371,19 @@ requested preparation uses its bounded native provider. The polynomial
 certificate producer does not enable that low-level policy.
 This option does not establish a full-system speedup or the performance milestone.
 
-`Limits.delayedReduction` optionally uses exact UInt64 accumulators for untraced
-matrices over primes `3 ≤ p < 2^31`. It defaults to `false`; the deterministic
-driver accepts `--delayed-reduction true|false` and records the requested policy.
+`Limits.delayedReduction` uses exact UInt64 accumulators for untraced
+matrices over primes `3 ≤ p < 2^31` whose known reducers have mean row length
+at least 20 and at least six entries per column (`Elimination.prefersDelayed`).
+Shorter or sparser reducer blocks keep immediate reduction, which is faster
+there, with grouped known-pivot reduction as without it. The policy defaults to
+`true` for candidate production; traced and certificate-producing matrices keep
+immediate reduction. The deterministic driver accepts
+`--delayed-reduction true|false` and records the requested policy. The
+low-level `MatrixLimits.delayedReduction` still defaults to `false`. The
+[default-policy measurements](../reports/bench-results/hexgroebner-delayed-default.md)
+give the per-matrix crossover and compare the dispatch with immediate reduction
+on medium development systems; the [grouped-kernel report](../reports/bench-results/hexgroebner-group.md)
+re-derives it with grouping.
 Each leading column is visited once, so each accumulator cell receives at most
 `columns` products bounded by `(p-1)^2` for primes below `2^16`. Wider primes
 keep each cell below `p^2`; a product and cell sum is below `2*p^2 < 2^63`,
@@ -339,6 +408,30 @@ repeat a bounded prefix of physical work without changing logical counters.
 Cancellation is observed between calls. Other fields retain their existing route.
 Measured kernels, full-system cases, source bindings and raw samples are described
 in [the prime-field elimination report](../reports/bench-results/hexgroebner-prime.md).
+
+Delayed frames with at least 32 nonempty targets first reduce the targets by the
+known reducers in jobs of sixteen consecutive targets, following msolve's
+`reduce_dense_rows_by_known_pivots` (`HexGroebner/ffi/matrix_group.h`). A job
+keeps its targets in one interleaved UInt32 accumulator of canonical residues;
+each known pivot whose column is nonzero in some lane updates all sixteen lanes
+with one AVX-512F (or two AVX2, or scalar) Shoup multiply-subtract per entry,
+without gathers or scatters. The calling thread then moves each remainder into
+the UInt64 accumulator and finishes it against earlier target pivots with the
+delayed scan. Target pivots vanish at every known leading column, so the applied
+pivots, rows and every counter equal the sequential frame's. Jobs lease their
+work from the allowance remaining when grouping starts and reserve every loaded
+entry, visited known head, pivot application and remainder scan before
+performing it; a lease exhaustion or any later failure
+releases the grouped payload and restarts the current target sequentially with
+its earlier counters. Jobs are released in order, including jobs whose targets
+are all empty, before their buffers are reused. The payload,
+`(columns+8)+44*knownReducers+ring*(65*columns+71+job)+threads*worker` bytes
+(`job` and `worker` are the private job and thread records) with `ring = 1`, or
+`min(2*threads,jobs)` with helpers, is reserved against the
+packed-byte allowance while grouping; frames where it does not fit with helpers
+try one job buffer and otherwise run sequentially, so the portable body is
+unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
+retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
 in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
@@ -1017,6 +1110,56 @@ which the grlex and grevlex reduced bases differ, so the fixtures distinguish
 Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 `grevlex(1),grevlex`.
 
+## Signature-based F4
+
+`Limits.route := .signature` selects signature-based F4
+(`HexGroebner/Signature/`) for degree reverse lexicographic order over primes
+`2 < p < 2^31`; other contexts return `.invalid .route`. The default route is
+plain F4. The route and the labelled phase's batch size are fixed when a computation
+starts: resuming with a different route is `ComputeError.route`, and the
+resuming limits' batch size is ignored in the labelled phase. Handover to plain
+F4 is not implemented, so a signature run never hands over.
+
+Input generators are brought to reduced row echelon form and sorted by
+increasing leading monomial; they are the indexed generators `fᵢ` with
+signatures `eᵢ`. A signature `t·eᵢ` is stored as its index and multiplier with a
+cached Schreyer monomial `t·lm(fᵢ)`, in packed `UInt32` buffers. Signatures
+compare in the Schreyer order (Schreyer monomials in grevlex, then indices).
+Each element carries the rank of its sig-lead ratio class, assigned by binary
+search with renumbering charged to the work allowance.
+
+Syzygy signatures are kept as one minimal set per index: principal syzygies
+of every new element against every generator (for generators, their Koszul
+syzygies), coprime regular pairs and rows reduced to zero. Each new element is
+paired with every earlier element; equal-ratio pairs are not formed, and a pair
+signature divisible by a syzygy signature of its index is discarded. Rounds take
+the pending signatures of least Schreyer degree, as an increasing-signature
+prefix of at most `batchSize` distinct signatures, with every pending copy,
+when the batch size caps the degree class. A signature yields one row
+`a·g` for the element of largest ratio whose signature divides it (rewrite
+criterion). Symbolic preprocessing adds for each monomial one reducer row, the
+multiple of the element of least ratio whose leading monomial divides it, unless
+its signature is not below the largest selected signature. Rows are sorted by
+signature, and reduced in that order by `SymbolicMatrix.ordered`: a row whose
+leading column is free is installed as a pivot, unreduced, and any other row is
+reduced by the pivots of earlier rows. A reducer row repeating an earlier row's
+signature is only a pivot. A reducer row whose leading column was free gives no
+new element; a selected row keeping a
+leading monomial that no element of smaller ratio than its rewriter divides is
+consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+basis then goes through plain F4's final minimisation and interreduction.
+
+The result is an unchecked candidate. Signatures are untrusted producer data:
+`certifyWith` checks the candidate without reading them. No termination or
+completeness claim is made for the route. `Statistics.route` and
+`Statistics.signature` record the route and the counts of pairs, signatures,
+syzygies, rewritten and 1-singular signatures, rows and zero reductions.
+`scripts/bench/groebner_signature_check.py` compares complete bases with plain
+F4 and Singular on driver inputs. The
+[first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
+compare zero reductions, matrix sizes and candidate time with plain F4 and
+default msolve.
+
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
@@ -1060,6 +1203,7 @@ states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
+`--route f4` is the default; `--route signature` selects signature-based F4.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work

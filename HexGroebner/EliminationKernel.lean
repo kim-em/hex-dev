@@ -285,6 +285,17 @@ def sparseBinary (field : PrimeField) (limits : MatrixLimits) (columns reducers 
 def delayedEnabled (field : PrimeField) (limits : MatrixLimits) : Bool :=
   limits.delayedReduction && field.modulus > 2
 
+/-- Delayed accumulation saves one modular reduction per pivot product, but
+normalizes each column of every target's span and cannot skip zero runs like
+the immediate scan. F4 candidate matrices therefore use it only when known
+reducer rows are long (mean length at least 20) and the reducer block carries
+at least six entries per column. Both thresholds sit inside the flat region of
+the per-matrix crossover measured on the development systems; shorter or
+sparser frames keep immediate reduction. -/
+def prefersDelayed (columns : Nat) (reducers : Array SparseRow) : Bool :=
+  let entries := reducers.foldl (fun n r => n + r.size) 0
+  20 * reducers.size ≤ entries && 6 * columns ≤ entries
+
 /-- Additional accumulator bytes and flat borrowed-pivot metadata. -/
 def delayedBytes (field : PrimeField) (columns reducers targets : Nat) : Nat :=
   (8-field.width.bytes)*columns+40*min (reducers+targets) columns
@@ -499,6 +510,18 @@ only within its existing 65536-column limit. Their private pivot/accumulator byt
 the packed-byte allowance in addition to the complete reference payload. Known leading
 columns are distinct. Large limits saturate above all
 possible accepted totals; non-machine-size sugars use checked Lean arithmetic.
+
+`limits.threads` above one lets delayed prime-field and sparse F2 frames with at
+least eight targets reduce targets by the known reducers on helper threads, then
+finish them in input order on the calling thread (`HexGroebner/ffi/matrix_parallel.h`).
+The option, rows and every counter equal the sequential frame's; a parallel
+failure restarts that target sequentially. With `T = min(threads, targets)`, the
+parallel payload of `(8*T+4+12*min(4*T,targets))*columns` bytes is additionally
+reserved against the packed-byte allowance, and frames where it does not fit run
+sequentially, so the portable body ignores the thread count. Helper reductions
+lease their work from the allowance remaining when they start, so speculative
+work never exceeds it even when the frame declines. Helpers never allocate or
+reference-count Lean objects.
 
 The matrix owns its dense workspace; all inputs remain immutable, including
 shared reducer/target arrays. Unsupported shapes return `none` without changing

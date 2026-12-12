@@ -9,6 +9,7 @@ module
 public import HexGroebner.Symbolic
 public import HexGroebner.Pairs
 public import HexGroebner.PairRows
+public import HexGroebner.Signature.F4
 
 public section
 
@@ -197,17 +198,24 @@ end F4
 /-- Unchecked reduced-basis candidate. Independent certification is required
 before any normal-form or negative-membership result may claim completeness. -/
 structure Candidate where
+  /-- The field, variable count and order of the computation. -/
   context : Context
+  /-- The candidate reduced basis, sorted by decreasing leading monomial. -/
   polynomials : Array RawPolynomial
+  /-- The random state after the computation. -/
   randomState : UInt64
   /-- Cap supplied at completion; earlier resumed stages may use different caps.
   `Statistics.largestBatch` records the largest batch actually selected. -/
   batchSize : Nat
   /-- Implementation controls at completion; resumed stages may have differed. -/
   nativeRows : Bool
+  /-- The native monomial setting supplied at completion. -/
   nativeMonomials : Bool
+  /-- The Gebauer–Möller setting supplied at completion. -/
   gebauerMoller : Bool
+  /-- The shared tail-reduction setting supplied at completion. -/
   batchInterreduce : Bool
+  /-- The critical-pair scheduling fixed when the computation started. -/
   scheduling : Scheduling
 
 /-- A sealed resumable computation fixes its field, order, generators and random
@@ -222,6 +230,11 @@ structure ResumeState where
   checkpoint : F4.Checkpoint
   randomState : UInt64
   scheduling : Scheduling
+  /-- The candidate route, fixed at the start; resumption retains it. -/
+  route : Route := .f4
+  /-- Labelled-phase checkpoint of the signature route. After the labelled phase
+  its basis moves into `checkpoint` for plain F4's final interreduction. -/
+  signature : Signature.Checkpoint := {}
 
 /-- Candidate production distinguishes invalid input, internal matrix failures,
 representation exhaustion and consumed allowances. Only representation and
@@ -262,9 +275,12 @@ private def decode (state : ResumeState) (limits : Limits) : Computation Candida
 
 /-- Resume under new absolute cumulative allowances. Used work is never reset;
 restarting an exhausted stage charges its work again. Identity is sealed inside
-the state, so resumption cannot change its field, order, generators or scheduling.
-`limits.scheduling` is ignored in favor of the original state choice. -/
+the state, so resumption cannot change its field, order, generators, scheduling or route:
+a `limits.route` different from the state's route is `ComputeError.route`.
+`limits.scheduling` is ignored in favor of the original state choice, and in the
+labelled phase of the signature route so is `limits.batchSize`. -/
 def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.run do
+  if limits.route != initial.route then return .invalid .route initial.workspace.statistics
   let limits := { limits with scheduling := initial.scheduling }
   let mut state := initial
   let statistics := state.workspace.statistics
@@ -275,7 +291,8 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.r
   if statistics.rounds > limits.rounds then return fail state (.exhausted .rounds)
   if statistics.matrixEntries > limits.matrixEntries then return fail state (.exhausted .matrixEntries)
   if statistics.matrixRows > limits.matrixRows then return fail state (.exhausted .matrixRows)
-  if state.checkpoint.basis.size > limits.basis then return fail state (.exhausted .basis)
+  if max state.checkpoint.basis.size state.signature.state.basis.size > limits.basis then
+    return fail state (.exhausted .basis)
   if state.context.variables > limits.variables then return fail state (.exhausted .variables)
   if state.workspace.table.count > limits.monomials then return fail state (.exhausted .monomials)
   for _ in [:limits.rounds + 4] do
@@ -287,6 +304,21 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.r
       match result with
       | .ok candidate => return .candidate candidate workspace.statistics
       | .error error => return fail { state with workspace } error
+    if state.route == .signature && state.checkpoint.phase == .input then
+      let (result, workspace) :=
+        (Signature.F4.step state.context { limits with batchSize := state.signature.batchSize }
+          state.generators state.signature).run workspace
+      match result with
+      | .ok signature =>
+        let checkpoint : F4.Checkpoint := match signature.phase with
+          | .interreduce => { basis := signature.state.basis, phase := .interreduce, cache := signature.cache }
+          | .complete => { basis := signature.state.basis, phase := .complete }
+          | _ => state.checkpoint
+        -- The labelled state is released once its basis has moved to plain F4.
+        let signature := if checkpoint.phase == .input then signature else { phase := signature.phase }
+        state := { state with workspace, signature, checkpoint }
+      | .error error => return fail { state with workspace } error
+      continue
     let (result, workspace) := (F4.step state.context limits state.generators state.checkpoint).run workspace
     match result with
     | .ok checkpoint => state := { state with workspace, checkpoint }
@@ -295,11 +327,17 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.r
 
 /-- Deterministic finite-prime-field F4 with explicit degree/sugar batching, exact symbolic
 closure, joint Macaulay elimination, product/chain criteria and final canonical
-interreduction. Success is explicitly an unchecked candidate. Deterministic
+interreduction. `limits.route = .signature` selects signature-based F4
+(`HexGroebner/Signature/F4.lean`) with the same final interreduction, rejecting
+unsupported contexts with `ComputeError.route`. Success is explicitly an unchecked candidate. Deterministic
 execution consumes no random samples and returns the supplied state unchanged. -/
 def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=
-  resumeWith limits ⟨context, generators, { table := { arity := context.variables }, statistics := {} }, {}, randomState,
-    limits.scheduling⟩
+  if limits.route == .signature && !Signature.supports context then
+    .invalid .route { route := .signature }
+  else
+  resumeWith limits ⟨context, generators,
+    { table := { arity := context.variables }, statistics := { route := limits.route } }, {}, randomState,
+    limits.scheduling, limits.route, { batchSize := limits.batchSize }⟩
 
 end Hex.Groebner

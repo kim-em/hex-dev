@@ -258,8 +258,9 @@ def fullChecks (seed : Nat) : Bool := Id.run do
   let mut generators := #[full,sparse]
   for j in [174:238] do
     generators := generators.push #[⟨(Array.replicate 238 0).set! j 1,1⟩]
-  match computeWith context { work := 1000000000,densePivots := true } generators,
-      computeWith context { work := 1000000000 } generators with
+  -- Dense pivot caches serve the ordinary (not delayed) prime-field route.
+  match computeWith context { work := 1000000000,densePivots := true,delayedReduction := false } generators,
+      computeWith context { work := 1000000000,delayedReduction := false } generators with
   | .candidate cachedAnswer _,.candidate sparseAnswer _ => return cachedAnswer.polynomials == sparseAnswer.polynomials
   | _,_ => return false
 

@@ -22,9 +22,22 @@ cat src/main.ts | .claude/skills/second-opinion/codex-opinion "What could be imp
 ```
 
 The wrapper script automatically:
+- Uses Sol (`-m global.openai.gpt-6.2-sol`), the default for reviews and second opinions
 - Runs Codex with tool access in the workspace-write sandbox (`--sandbox workspace-write`)
 - Points Codex to the current Claude Code conversation log for full context
 - Runs from the current working directory so Codex can explore the codebase
+
+## Choosing the model
+
+Sol is the default for code review, planning, diagnosis and other second
+opinions. Astra is opt-in, reserved for really hard proofs and theorem
+questions; select it with the `CODEX_MODEL` environment variable:
+
+```bash
+CODEX_MODEL=global.openai.gpt-6.2-astra .claude/skills/second-opinion/codex-opinion "Is this proof strategy sound?"
+```
+
+Setting `CODEX_MODEL=` (empty) omits `-m` and uses Codex's configured default.
 
 ## When to Use
 
