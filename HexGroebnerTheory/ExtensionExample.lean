@@ -77,9 +77,11 @@ theorem y_sq_mem : Setting.denote setting presentation basis[2] ∈ Ideal.span
     (Set.range fun i : Fin generators.size => Setting.denote setting presentation generators[i]) :=
   Setting.checkMember_sound setting presentation generators basis[2] member (by decide +kernel)
 
-/-- `x` is its own nonzero normal form, so it is not in the ideal. -/
+/-- The basis certificate with `x` as its own nonzero normal form. -/
 def nonmember : Certificate.Nonmember := ⟨basis, certificate, ⟨#[[], [], []], [([1, 0], 1)]⟩⟩
 
+/-- `x` is not in the ideal over `𝔽₄`: it is its own nonzero normal form with
+respect to the certified reduced basis. -/
 theorem x_not_mem : Setting.denote setting presentation [([1, 0], 1)] ∉ Ideal.span
     (Set.range fun i : Fin generators.size => Setting.denote setting presentation generators[i]) :=
   Setting.checkNonmember_sound setting presentation generators [([1, 0], 1)] nonmember
