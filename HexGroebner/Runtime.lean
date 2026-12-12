@@ -181,8 +181,13 @@ structure SignatureStatistics where
   rewritten : Nat := 0
   /-- Selected signatures discarded by the syzygy criterion. -/
   syzygySignatures : Nat := 0
-  /-- Signature rows consumed by the 1-singular rule after reduction. -/
+  /-- Selected signatures consumed by the 1-singular rule, with or without a row. -/
   singular : Nat := 0
+  /-- Selected signatures set aside by the 1-singular rule and returned to the
+  pending signatures: the least one that a new element of its round regularly
+  top-reduces, and every set-aside signature above it. Like the other counters,
+  it counts attempted rounds, including one that later exhausts. -/
+  deferred : Nat := 0
   /-- Rows of labelled-phase matrices, and the selected signature rows among them. -/
   rows : Nat := 0
   signatureRows : Nat := 0

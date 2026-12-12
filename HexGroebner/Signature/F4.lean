@@ -193,6 +193,42 @@ private def classify (context : Context) (limits : Limits) (state : State) (rows
         bump fun s => { s with singular := s.singular + 1 }
   return (fresh, state)
 
+/-- Settle the selected signatures `prepare` set aside: the 1-singular ones
+above every other selected signature of the round. Such a signature `s`, with
+rewriter `g` and `L = lm(a·g)`, has no element of strictly smaller ratio than
+`g` whose leading monomial divides `L`. It is consumed without a row unless a
+new element `h` of the round regularly top-reduces `L`: `lm(h)` divides `L` and
+`(L / lm(h))·sig(h)` is below `s`. Otherwise it and the set-aside signatures
+above it return to the pending signatures; every new element of the round has
+a smaller signature, so none depends on them.
+
+The test covers the old basis and the round's new elements, as the in-matrix
+1-singular rule of `classify` and msolve's `sg_round` do. A pair installed
+later can bring a smaller signature of the same degree class, and an element
+`h` it yields may regularly top-reduce `L`. That `h` and the rewriter form a
+regular pair whose signature divides `s`, and it is selected in turn. The route
+makes no completeness claim; its result is an unchecked candidate. -/
+private def settle (context : Context) (limits : Limits) (state : State) (round : Round)
+    (fresh : Array (Polynomial × Sig)) (whole : Bool) : Computation (State × Bool) := do
+  spend limits (round.singular.size * (fresh.size + 1) * (context.variables + 1))
+  let table := (← get).table
+  let late := round.singular.findIdx? fun (s, lead) => fresh.any fun (g, t) =>
+    table.divides (g.monomial 0) lead &&
+      compareSigValues table context.order t.index
+        (values table #[lead, t.schreyer] #[g.monomial 0]) s == .lt
+  let cut := late.getD round.singular.size
+  bump fun s => { s with singular := s.singular + cut }
+  if cut == round.singular.size then return (state, whole)
+  let again := (round.singular.extract cut round.singular.size).map (·.1)
+  spend limits (again.size * ((state.pending.size + 2).log2 + 2))
+  let mut pending := state.pending
+  for t in again do
+    pending := pending.alter (table.degree t.schreyer) fun
+      | some batch => some (batch.push t)
+      | none => some #[t]
+  bump fun s => { s with deferred := s.deferred + again.size }
+  return ({ state with pending }, false)
+
 /-- The handover decision after a degree class made `fresh` new elements, with
 the thresholds of msolve's `sg_hand_over` (`src/neogb/sigf4.c`, 037477e3):
 - `early`: at the first class whose gap (Schreyer degree minus leading degree of
@@ -246,10 +282,13 @@ private def handOver (checkpoint : Checkpoint) (reason : Handover) : Computation
            ordinal := checkpoint.ordinal + 1, echelon := checkpoint.echelon }
 
 /-- msolve's least stopped round, `SG_WORK_MIN = 2^27` multiply-adds, in Hex
-elimination work units: `2^30`. Elimination work charges several units per
-multiply-add; the factor 8 makes the stops on kat12 (none) and cyclic9 (at its
-twelfth degree) agree with msolve's. -/
-def workMin : Nat := 2 ^ 30
+elimination work units: `2^29`. Elimination work charges several units per
+multiply-add; the factor 4 makes the stops on kat12 and kat14 (none) and on
+kat16 and kat17 (in degree 5) agree with msolve's. A degree class of only
+1-singular signatures set aside has no elimination and keeps the previous
+class's work as `Gate.previous`, as msolve keeps the multiply-adds of its last
+round with a matrix. -/
+def workMin : Nat := 2 ^ 29
 
 /-- Whether a round's matrix is dense, as msolve's test before its sparse
 elimination: at least 1000 signature rows and at least 10% of all row-column
@@ -316,14 +355,17 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   let bounded := if capped then { limits with work := before + (allowed - gate.work) } else limits
   -- The cap is applied only below the caller's allowance; a charge crossing
   -- both is a handover, after which plain F4 meets the caller's allowance.
-  let attempt ← tryCatch (some <$> matrix.ordered context bounded (kept round.rows)) fun error =>
-    if capped && error matches .exhausted .work then pure none else throw error
+  -- A round whose selected rows were all set aside has no matrix.
+  let attempt ← if round.rows.isEmpty then pure (some #[]) else
+    tryCatch (some <$> matrix.ordered context bounded (kept round.rows)) fun error =>
+      if capped && error matches .exhausted .work then pure none else throw error
   let some pivots := attempt | return ← handOver checkpoint .work
   let work := (← get).statistics.work - before
   let zeros := (← get).statistics.signature.zeroReductions
   let (fresh, state) ← classify context limits state round.rows pivots
   let zero := (← get).statistics.signature.zeroReductions - zeros
   let table := (← get).table
+  let (state, whole) ← settle context limits state round fresh whole
   if let some (g, _) := fresh.find? fun (g, _) => table.degree (g.monomial 0) == 0 then
     if limits.basis == 0 then throw (.exhausted .basis)
     return { phase := .complete, state := { basis := #[⟨g, 0⟩] }, cache := round.cache }

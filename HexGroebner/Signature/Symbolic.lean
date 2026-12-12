@@ -42,6 +42,10 @@ structure Round where
   columns : Array Nat
   rows : Array Row
   cache : ReducerCache
+  /-- The 1-singular selected signatures above every other selected signature,
+  set aside without a row, with the leading monomial of their rewritten
+  multiple; see `F4.settle`. -/
+  singular : Array (Sig × Nat) := #[]
 
 /-- Reducer lookup for one immutable labelled basis: one element per leading
 monomial, the one of least ratio, then fewer terms, then the earlier element,
@@ -121,7 +125,11 @@ private def multiple (context : Context) (limits : Limits) (state : State) (cach
   cache.multiply context limits state.basis[source]!.polynomial multiplier
 
 /-- Build the rows of one round from distinct, increasing selected signatures
-that pass the syzygy criterion. Symbolic preprocessing adds, for each support
+that pass the syzygy criterion. A selected row is `singular` when no element of
+strictly smaller ratio than its rewriter has a leading monomial dividing its
+own. The singular rows above every other selected row are set aside without a
+row, as msolve's `sg_round` drops them before preprocessing; `F4.settle`
+decides them after the round. Symbolic preprocessing adds, for each support
 monomial, at most one reducer row: the multiple of the element of least ratio
 whose leading monomial divides it (ties to fewer terms, then the earlier
 element). A reducer row whose signature is not below the largest selected
@@ -146,7 +154,11 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
     cache := next
     let some d ← reducers.find context limits state (p.monomial 0) | throw (.matrix .dimensions)
     rows := rows.push ⟨s, p, true, state.rank[d]! ≥ state.rank[k]!, k, q, false⟩
-  let some largest := rows.back?.map (·.sig) | return ⟨#[], #[], cache⟩
+  -- The 1-singular rows above the last other selected row are set aside.
+  let cut := rows.size - (rows.reverse.findIdx? (!·.singular)).getD rows.size
+  let singular := (rows.extract cut rows.size).map fun r => (r.sig, r.polynomial.monomial 0)
+  rows := rows.extract 0 cut
+  let some largest := rows.back?.map (·.sig) | return ⟨#[], #[], cache, singular⟩
   resetSupport limits
   for r in rows do
     spend limits r.polynomial.size
@@ -188,7 +200,7 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
         sorted := sorted.push { r with duplicate := true }
         continue
     sorted := sorted.push r
-  return ⟨columns, sorted, cache⟩
+  return ⟨columns, sorted, cache, singular⟩
 
 end Signature
 end Hex.Groebner
