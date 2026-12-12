@@ -7,6 +7,10 @@ Authors: Kim Morrison
 module
 
 public import HexMvHenselTheory.Irred
+public import HexMvHenselTheory.Coordinates
+public import HexMvHenselTheory.Ideal
+public import HexMvHenselTheory.Correspondence
+public import HexMvHenselTheory.Bound
 
 public section
 
