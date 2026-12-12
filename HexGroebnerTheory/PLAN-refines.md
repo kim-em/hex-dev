@@ -268,6 +268,15 @@ This part has five components.
    `Growth.fresh`, `Growth.distinct` and `Growth.extends` from `Eliminated` and
    the closure property, and `Growth.select_size` on a well-formed heap
    (`batchSize = 0` acts as `1`).
+   `Refines/Settle/Progress` composes them along the driver:
+   `Progress.step_next` (a successful `F4.step` from the driver invariant at
+   `.pairs` that stays in `.pairs` keeps the invariant and is a `Round.Next`
+   step of `Progress.state`, the basis leading monomials and the heap size;
+   `Round.Next.prefix`: the old leading monomials are a prefix of the new ones)
+   and `Progress.step_rank` (every other successful step is the identity on
+   `.complete` or strictly raises the phase rank
+   `.input < .pairs < .interreduce < .complete`, so each exit and the input
+   step occur at most once).
 3. **No internal failure.** Every `.matrix`, `.storage`, `.arity`, `.invalid`
    and internal `.representation .index` check is refuted from the driver
    invariant. Examples are `plan.status`, `ColumnMap.encode`, missing LCM
