@@ -13,6 +13,9 @@ import subprocess
 import time
 
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 BLOCKS = 6
@@ -34,7 +37,7 @@ def main():
         os.sched_setaffinity(0, {cpu})
         metadata = {
             "schema": "hex-field-sign-paired-v1", "blocks": BLOCKS, "mode": args.mode,
-            "host": platform.node(), "platform": platform.platform(),
+            "host": neutral.host(), "platform": platform.platform(),
             "cpu": cpu, "originalAffinity": sorted(affinity),
             "loadBefore": os.getloadavg(), "executable": str(executable),
             "executableSha256": hashlib.sha256(executable.read_bytes()).hexdigest(),

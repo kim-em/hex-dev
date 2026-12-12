@@ -20,6 +20,7 @@ import time
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 FAMILIES={'Add':[2,4,8],'Sqrt':[2,4,8],'Compare':[4,16,64,256],
           'Floor':[4,16,64,256],'Ceil':[4,16,64,256],'Rational':[16,64,256,1024]}
 
@@ -42,7 +43,7 @@ def main():
     cpu,lease=cpu_lease();os.sched_setaffinity(0,{cpu})
     meta=dict(source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
               status=subprocess.check_output(['git','status','--short'],cwd=ROOT,text=True),
-              start=datetime.datetime.now(datetime.timezone.utc).isoformat(),host=os.uname().nodename,
+              start=datetime.datetime.now(datetime.timezone.utc).isoformat(),host=neutral.host(),
               cpu=cpu,load_start=os.getloadavg(),binary_sha256=sha(exe),families=families,native_only=args.native_only,
               sources={s:sha(ROOT/s) for s in sources},arms=[],
               boundary='Prepared operands, no expected algebraic root; native arithmetic checks the complete minimal-polynomial/sign identity. '+('Native-only refresh: four fixed trial-major observations per selected rung; no external arms or paired ratio. ' if args.native_only else 'External arithmetic checks exact annihilation/sign; JSON transport and temporary cleanup are included, with separate protocol controls. Four trial-major adjacent AB/BA blocks per comparator/rung. ')+'One fixed batch per arm, minimum batch 50 ms. No fitted model or admission claim.')
