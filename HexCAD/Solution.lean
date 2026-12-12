@@ -1,0 +1,149 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexCAD.Decompose
+public import Std.Data.HashSet
+
+@[expose] public section
+
+/-!
+Solution formulas from the signs of projection factors at free cells.
+
+Each free cell lies in a sign-invariant cell of the projection factors of the
+free levels, so its *signature* (the vector of their signs at its sample) is
+the signature of every point of the cell. The free cells partition the space
+of free coordinates. When no true cell and false cell share a signature
+(the decomposition is *projection-definable*), the disjunction over the true
+signatures of the corresponding sign conditions is equivalent to the
+quantified formula.
+
+The construction follows Brown (2001). A sign condition on one factor is a
+nonempty subset of `{-, 0, +}`, encoded as a three-bit mask. Factors are
+dropped while the true and false signatures stay distinct; each true
+signature becomes a conjunction, which is then widened, one factor at a time,
+for as long as it admits no false signature (signatures that no cell
+realizes are don't-cares); finally conjunctions covered by the others are
+removed. The complementary formula over the false signatures is built the
+same way, and the smaller of the two is returned.
+-/
+
+namespace Hex.CAD
+
+open Hex Hex.RealFormula Hex.Coverings
+
+variable {N : Nat}
+
+/-- The bit of a sign: `1` negative, `2` zero, `4` positive. -/
+def signBit (s : Int) : Nat := if s < 0 then 1 else if s = 0 then 2 else 4
+
+/-- A conjunction of sign conditions, one three-bit mask per factor; `7` is
+no condition. -/
+abbrev Term := Array Nat
+
+/-- Whether a signature satisfies every sign condition. -/
+def Term.admits (t : Term) (sig : Array Int) : Bool :=
+  (List.range t.size).all fun i => t[i]! &&& signBit sig[i]! != 0
+
+/-- Restriction of signatures to the kept factors. -/
+def restrict (keep : Array Bool) (sig : Array Int) : Array Int :=
+  (List.range sig.size).foldl (fun acc i => if keep[i]! then acc.push sig[i]! else acc) #[]
+
+/-- Distinct elements, preserving the first occurrence. -/
+def dedup [BEq α] [Hashable α] (xs : Array α) : Array α :=
+  (xs.foldl (fun (acc : Array α × Std.HashSet α) x =>
+    if acc.2.contains x then acc else (acc.1.push x, acc.2.insert x)) (#[], {})).1
+
+/-- Whether two signature sets are disjoint. -/
+def disjoint (a b : Array (Array Int)) : Bool :=
+  let bs : Std.HashSet (Array Int) := Std.HashSet.ofArray b
+  a.all fun x => !bs.contains x
+
+/-- Drop factors, last first, while the restricted signatures stay distinct. -/
+def selectFactors (width : Nat) (yes no : Array (Array Int)) : Array Bool := Id.run do
+  let mut keep := Array.replicate width true
+  for j in [0:width] do
+    let i := width - 1 - j
+    let trial := keep.set! i false
+    if disjoint (yes.map (restrict trial)) (no.map (restrict trial)) then keep := trial
+  return keep
+
+/-- Widen each position of a term while it admits no signature of `no`. -/
+def widen (no : Array (Array Int)) (t : Term) : Term := Id.run do
+  let mut t := t
+  for i in [0:t.size] do
+    let m := t[i]!
+    if m == 7 then continue
+    let candidates := [7] ++ ([1, 2, 4].filter (· &&& m == 0)).map (· ||| m)
+    for c in candidates do
+      let trial := t.set! i c
+      if no.all fun s => !Term.admits trial s then
+        t := trial
+        break
+  return t
+
+/-- Remove terms whose admitted signatures of `yes` are admitted by the
+remaining terms, keeping a count of the kept terms admitting each signature. -/
+def prune (yes : Array (Array Int)) (ts : Array Term) : Array Term := Id.run do
+  let cover : Array (Array Nat) := ts.map fun t =>
+    ((List.range yes.size).filter fun j => Term.admits t yes[j]!).toArray
+  let mut count : Array Nat := Array.replicate yes.size 0
+  for c in cover do
+    for j in c do count := count.modify j (· + 1)
+  let mut keep := Array.replicate ts.size true
+  -- Try to remove the most specific terms first.
+  let width (t : Term) := t.foldl (fun acc m => acc + (if m == 7 then 0 else 1)) 0
+  let order := (List.range ts.size).mergeSort fun i j => width ts[i]! ≥ width ts[j]!
+  for i in order do
+    if cover[i]!.all fun j => count[j]! > 1 then
+      keep := keep.set! i false
+      for j in cover[i]! do count := count.modify j (· - 1)
+  return ((List.range ts.size).filterMap fun j => if keep[j]! then some ts[j]! else none).toArray
+
+/-- Comparison of a nonempty proper sign mask. -/
+def maskCmp : Nat → Cmp
+  | 1 => .lt | 2 => .eq | 4 => .gt | 3 => .le | 6 => .ge | _ => .ne
+
+/-- Left-nested conjunction and disjunction, with units. -/
+def conj (ps : List (QF n)) : QF n :=
+  match ps with | [] => .tt | p :: ps => ps.foldl .and p
+def disj (ps : List (QF n)) : QF n :=
+  match ps with | [] => .ff | p :: ps => ps.foldl .or p
+
+/-- The formula of a set of terms over the kept factors. -/
+def termsFormula (factors : Array (Poly n)) (ts : Array Term) : QF n :=
+  disj <| ts.toList.map fun t =>
+    conj <| (List.range t.size).filterMap fun i =>
+      let m := t[i]!
+      if m == 7 then none else some (.atom ⟨factors[i]!, maskCmp m⟩)
+
+/-- Terms describing `yes` and excluding `no`, over the kept factors. -/
+def describe (keep : Array Bool) (yes no : Array (Array Int)) : Array Term :=
+  let yes := dedup (yes.map (restrict keep))
+  let no := dedup (no.map (restrict keep))
+  let ts := dedup (yes.map fun s => widen no (s.map signBit))
+  prune yes ts
+
+/-- A solution formula in the free coordinates from the free cells, or
+`none` when some true and false cells share a signature. -/
+def solution (factors : Array (Poly n)) (cells : Array (Array Int × Bool)) : Option (QF n) :=
+  let yes := dedup (cells.filterMap fun (s, b) => if b then some s else none)
+  let no := dedup (cells.filterMap fun (s, b) => if b then none else some s)
+  if yes.isEmpty then some .ff
+  else if no.isEmpty then some .tt
+  else if !disjoint yes no then none
+  else
+    let keep := selectFactors factors.size yes no
+    let kept := restrict' keep factors
+    let pos := termsFormula kept (describe keep yes no)
+    let neg := (QF.not (termsFormula kept (describe keep no yes))).nnf
+    some (if neg.nodeCount < pos.nodeCount then neg else pos)
+where
+  restrict' (keep : Array Bool) (xs : Array (Poly n)) : Array (Poly n) :=
+    (List.range xs.size).foldl (fun acc i => if keep[i]! then acc.push xs[i]! else acc) #[]
+
+end Hex.CAD

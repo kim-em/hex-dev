@@ -8,6 +8,8 @@ module
 
 public import HexCoverings.Basic
 public import HexRealAlgebraic.Roots
+public import HexCoverings.Projection
+public import HexNumberField.Convert
 
 @[expose] public section
 
@@ -19,6 +21,14 @@ Specializing a polynomial at a prefix of length `k` gives a univariate
 polynomial in `x_k` with real algebraic coefficients; its real roots are the
 stack boundaries of the next level. Rational prefixes and rational
 specializations take exact rational and integer fast paths.
+
+Over a prefix with irrational coordinates, the roots are selected from the
+real roots of an integer *eliminant*: the polynomial obtained from `p` by
+taking resultants with the minimal polynomial of each prefix coordinate,
+which vanishes at every root of the specialization. A candidate is discarded
+when interval evaluation of the specialization excludes zero, and kept only
+after an exact zero test. `realRoots`, which computes all complex roots of
+the specialization, remains the fallback when an elimination degenerates.
 -/
 
 namespace Hex.Coverings
@@ -90,10 +100,6 @@ def realRoots (cs : Array RAN) : Array RAN :=
     | none => #[]
     | some rs => rs.map (·.root)
 
-/-- Stack boundaries of polynomial `p` over the prefix `s`. -/
-def rootsOver (s : Array RAN) (p : Poly n) : Array RAN :=
-  realRoots (specialize s p)
-
 /-- Horner evaluation of specialized coefficients at a point. -/
 def evalUni (cs : Array RAN) (x : RAN) : RAN :=
   match x.toRat?, cs.mapM RealAlgebraicNumber.toRat? with
@@ -163,5 +169,140 @@ def ratBetween (lo hi : Option RAN) : RAN :=
       if ok then RealAlgebraicNumber.ofRat (simplestBetween l h)
       else go fuel (2 * prec)
   go 12 4
+
+/-! # Lifting over algebraic prefixes -/
+
+/-- The minimal polynomial of a canonical number, in coordinate `i`. -/
+def minPolyIn (i : Nat) (a : RAN) : Poly n :=
+  let cs := a.toAlgebraic.p.coeffs
+  MvPoly.ofTerms ((List.range cs.size).map fun j =>
+    (Poly.setExp i j (Vector.replicate n 0), cs[j]!))
+
+/-- The integer value of a constant polynomial. -/
+def constValue? (p : Poly n) : Option Int :=
+  match p.termsList with
+  | [] => some 0
+  | [(m, c)] => if m.toArray.all (· == 0) then some c else none
+  | _ => none
+
+/-- Largest bound on the eliminant's degree (the degree of `p` in `x_k`
+times the degrees of the prefix coordinates) for which `rootsOver` isolates
+the eliminant's roots. Its real roots include those of every conjugate
+specialization, so the candidate count grows with the product of the prefix
+degrees; above the cap `rootsOver` isolates the specialization's roots
+directly. -/
+def eliminantCap : Nat := 256
+
+/-- An integer polynomial in `x_k`, `k = s.size`, vanishing at every root of
+`p` over the prefix `s`: the iterated resultant of `p` with the minimal
+polynomials of the prefix coordinates, at actual degrees. A common root of
+two polynomials is a zero of their resultant at those degrees, so every root
+of the specialization is a root of the eliminant. `none` when a resultant
+vanishes identically or the degree bound exceeds `eliminantCap`. -/
+def eliminant (s : Array RAN) (p : Poly n) : Option ZPoly := do
+  let k := s.size
+  let bound := s.foldl (fun b a => b * a.toAlgebraic.p.natDegree) (Poly.degIn k p)
+  if bound > eliminantCap then none
+  let mut q := p
+  for j in [0:k] do
+    let i := k - 1 - j
+    let d := Poly.degIn i q
+    if d = 0 then continue
+    let m : Poly n := minPolyIn i s[i]!
+    let r := Poly.psc (Poly.toDense i m) (Poly.toDense i q) (Poly.degIn i m) d 0
+    if r = 0 then none
+    q := r
+  let cs ← (Poly.coeffsIn k q).mapM constValue?
+  return DensePoly.ofCoeffs cs
+
+/-- Interval Horner evaluation of rational coefficient enclosures. -/
+def evalBounds (cs : Array (Rat × Rat)) (x : Rat × Rat) : Rat × Rat :=
+  cs.foldr (fun (cl, ch) (al, ah) =>
+    let ps := [al * x.1, al * x.2, ah * x.1, ah * x.2]
+    let lo := ps.foldl min (al * x.1)
+    let hi := ps.foldl max (al * x.1)
+    (lo + cl, hi + ch)) (0, 0)
+
+/-- Whether interval evaluation at precision `prec` excludes a zero of the
+specialized coefficients `cs` at `x`. -/
+def excludesZero (cs : Array RAN) (x : RAN) (prec : Int) : Bool :=
+  let (lo, hi) := evalBounds (cs.map (ratBounds · prec)) (ratBounds x prec)
+  decide (0 < lo) || decide (hi < 0)
+
+/-! ## Exact selection over a single irrational coordinate -/
+
+/-- Rational enclosure of an element of `ℚ(γ)` from an enclosure of `γ`. -/
+def fieldBounds {γ : AlgebraicNumber} (g : Rat × Rat) (e : QAdjoin γ) : Rat × Rat :=
+  evalBounds (e.coeffs.coeffs.map fun q => (q, q)) g
+
+/-- Rational enclosure of `f(x)` for `f` over `ℚ(γ)`. -/
+def polyBounds {γ : AlgebraicNumber} (g x : Rat × Rat) (f : DensePoly (QAdjoin γ)) :
+    Rat × Rat :=
+  evalBounds (f.coeffs.map (fieldBounds g)) x
+
+/-- The specialization of `p` over a prefix whose only irrational coordinate
+is `s[i] = γ`, as a polynomial in `x_k` over `ℚ(γ)`. -/
+def specializeField (s : Array RAN) (i : Nat) (p : Poly n) : DensePoly (QAdjoin s[i]!.toAlgebraic) :=
+  let γ := s[i]!.toAlgebraic
+  let gen : QAdjoin γ := γ.toQAdjoin
+  let qs : Array Rat := s.map fun a => (a.toRat?).getD 0
+  let value (c : Poly n) : QAdjoin γ := c.termsList.foldl (fun acc (m, z) =>
+    let r : Rat := (List.range s.size).foldl (fun r j =>
+      if j = i then r else r * qs[j]! ^ m.toArray.getD j 0) (z : Rat)
+    acc + (QAdjoin.ofCoeffs γ (DensePoly.ofCoeffs #[r])) * gen ^ m.toArray.getD i 0) 0
+  DensePoly.ofCoeffs ((Poly.coeffsIn s.size p).map value)
+
+/-- Whether the real root `x` of an irreducible `g` is a root of `f` over
+`ℚ(γ)`, decided exactly: `h = gcd(f, g)` is `1`, `g` or a proper factor, and
+in the last case `x` is a root of exactly one of `h` and `g / h`, which
+interval evaluation separates. `none` if refinement to 4096 bits does not. -/
+def fieldRoot? (sγ x : RAN) (f : DensePoly (QAdjoin sγ.toAlgebraic)) : Option Bool :=
+  let γ := sγ.toAlgebraic
+  let g : DensePoly (QAdjoin γ) :=
+    DensePoly.ofCoeffs (x.toAlgebraic.p.coeffs.map fun (c : Int) =>
+      QAdjoin.ofCoeffs γ (DensePoly.ofCoeffs #[(c : Rat)]))
+  let h := DensePoly.gcd f g
+  if h.natDegree = 0 then some false
+  else if h.natDegree = g.natDegree then some true
+  else
+    let cof := g / h
+    let rec go : Nat → Int → Option Bool
+      | 0, _ => none
+      | fuel + 1, prec =>
+        let gb := ratBounds sγ prec
+        let xb := ratBounds x prec
+        let (hl, hh) := polyBounds gb xb h
+        let (cl, ch) := polyBounds gb xb cof
+        if decide (0 < hl) || decide (hh < 0) then some false
+        else if decide (0 < cl) || decide (ch < 0) then some true
+        else go fuel (2 * prec)
+    go 8 32
+
+/-- Real roots of the specialization `cs` of `p` over `s`, selected from the
+real roots of the eliminant, or `none` if the elimination degenerated. With a
+single irrational prefix coordinate the zero test is a gcd over its field;
+otherwise it is exact canonical evaluation. -/
+def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array RAN) := do
+  let r ← eliminant s p
+  if r.coeffs.all (· == 0) then none
+  let candidates := (ZPoly.realAlgebraicRoots r).filter fun x =>
+    !excludesZero cs x 64 && !excludesZero cs x 512
+  let irrational := (List.range s.size).filter fun i => (s[i]!.toRat?).isNone
+  match irrational with
+  | [i] =>
+    let f := specializeField s i p
+    candidates.filterM fun x => fieldRoot? s[i]! x f
+  | _ => return candidates.filter fun x => evalUni cs x == 0
+
+/-- Stack boundaries of polynomial `p` over the prefix `s`. -/
+def rootsOver (s : Array RAN) (p : Poly n) : Array RAN :=
+  rootsWith s p (specialize s p)
+where
+  /-- Stack boundaries from the already computed specialization `cs`. -/
+  rootsWith (s : Array RAN) (p : Poly n) (cs : Array RAN) : Array RAN :=
+    if cs.all (· == 0) then #[] else
+    match cs.mapM RealAlgebraicNumber.toRat? with
+    | some qs => ZPoly.realAlgebraicRoots (ratToZPoly qs)
+    | none => (eliminantRoots s p cs).getD (realRoots cs)
 
 end Hex.Coverings
