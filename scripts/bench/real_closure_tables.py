@@ -278,8 +278,12 @@ def counts(args):
                        counters=parse_counts((destination / f'counted-{case}.stderr').read_text()))
         log.record['rows'].append(row)
         log.save()
-    log.record.update(status='completed', ended_utc=now())
+    valid = (not log.record['missing_kinds'] and
+             all(row.get('record_identical') for row in log.record['rows']))
+    log.record.update(status='completed' if valid else 'failed', ended_utc=now())
     log.save()
+    if not valid:
+        raise SystemExit('counts: a process failed, a record differed or a kind is missing')
 
 
 KERNEL_DEGREES = [2, 4, 8, 16]
@@ -393,6 +397,14 @@ def per_call(export: Path):
     return point['total_nanos'] / point['inner_repeats'], point['inner_repeats']
 
 
+def export_status(export: Path):
+    """The lean-bench status of a failed run, such as `killed_at_cap`."""
+    if not export.exists():
+        return 'no export'
+    (result,) = json.loads(export.read_text())['results']
+    return [point['status'] for point in result['points']]
+
+
 def analyze(args):
     rows = []
     for directory in args.directories:
@@ -411,6 +423,8 @@ def analyze(args):
                     row['ns'] = (item['elaboration_ms'] + item['type_checking_ms']) * 1e6
             elif item['exit_code'] == 0:
                 row['ns'], row['inner'] = per_call(directory / f'{item["name"]}.json')
+            else:
+                row['status'] = export_status(directory / f'{item["name"]}.json')
             rows.append(row)
     summary = {}
     for (case, arm) in dict.fromkeys((r['case'], r['arm']) for r in rows):
@@ -422,19 +436,19 @@ def analyze(args):
                 max_ms=max(values) / 1e6, n=len(values), failed=len(failed))
         else:
             summary.setdefault(case, {})[arm] = dict(n=0, failed=len(failed))
+    # Ratios pair arms run adjacently: the same capture, case and round.
+    rounds = {}
+    for r in rows:
+        if 'ns' in r:
+            key = (r['capture'], r['case'], r['trial'])
+            if r['arm'] in rounds.setdefault(key, {}):
+                raise RuntimeError(f'duplicate arm {r["arm"]} in {key}')
+            rounds[key][r['arm']] = r['ns']
     ratios = {}
     for case, arms in summary.items():
-        if 'canonical' not in arms:
-            continue
         for arm in [a for a in arms if a != 'canonical']:
-            pairs = []
-            for trial in sorted({r['trial'] for r in rows if r['case'] == case}):
-                a = [r['ns'] for r in rows if (r['case'], r['arm'], r['trial']) == (case, arm, trial)
-                     and 'ns' in r]
-                b = [r['ns'] for r in rows if (r['case'], r['arm'], r['trial']) ==
-                     (case, 'canonical', trial) and 'ns' in r]
-                if a and b:
-                    pairs.append(a[0] / b[0])
+            pairs = [group[arm] / group['canonical'] for (_, c, _), group in rounds.items()
+                     if c == case and arm in group and 'canonical' in group]
             if pairs:
                 ratios.setdefault(case, {})[f'{arm}/canonical'] = dict(
                     median=statistics.median(pairs), min=min(pairs), max=max(pairs), n=len(pairs))

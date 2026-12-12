@@ -446,19 +446,33 @@ private def benchCase? (argument : String) : Option String :=
   | ["Hex", "RealClosure", "Tables", case, _] => some case
   | _ => none
 
+/-- The exact native result: each root's multiplicity, child-context signature
+literal and encoded value, as byte sizes and hashes. -/
+private def fingerprint {c : Context registry} (entries : List (RootEntry c)) : Lean.Json :=
+  Lean.toJson (entries.map fun e =>
+    let literal := e.root.context.signature.literal.toJson.writeBytes
+    let value := (e.root.context.codec.encode e.root.value).writeBytes
+    [e.multiplicity, literal.size, (hash literal).toNat, value.size, (hash value).toNat])
+
 /-- Run one case's complete native root computation between the markers read
-by the counting observer. -/
+by the counting observer, then print its record and the exact result of that
+counted computation. -/
 private def counted (name : String) : IO Unit := do
   let case ← prepareCase name
-  let some (_, complete) := case.stages.find? (·.1 == "complete")
-    | throw (IO.userError "tables: missing complete stage")
-  let error ← IO.getStderr
-  error.putStr "METI BEGIN\n"
-  error.flush
-  let _ ← complete ()
-  error.putStr "METI END\n"
-  error.flush
-  IO.println case.record.compress
+  match case? name with
+  | .error message => throw (IO.userError message)
+  | .ok input =>
+    let poly ← IO.mkRef input.poly
+    let error ← IO.getStderr
+    error.putStr "METI BEGIN\n"
+    error.flush
+    match input.level.context.roots? (← poly.get) with
+    | .ok (.finite entries) =>
+      error.putStr "METI END\n"
+      error.flush
+      IO.println case.record.compress
+      IO.println (fingerprint entries).compress
+    | _ => throw (IO.userError s!"tables: {name}: counted computation failed")
 
 end Hex.RealClosure.Tables
 
