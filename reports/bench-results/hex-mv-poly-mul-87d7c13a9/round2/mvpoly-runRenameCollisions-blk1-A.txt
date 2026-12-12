@@ -1,0 +1,33 @@
+Hex.MvPolyBench.runRenameCollisions    expected complexity: n    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=87d7c13-dirty, 2026-12-12T08:13:14Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   29.096 µs  ×2^12    C=454.636 [trial 1/3] †
+    128   56.479 µs  ×2^11    C=473.481 [trial 1/3]
+    256  121.118 µs  ×2^10    C=470.300 [trial 1/3]
+    512  236.725 µs  ×2^9     C=462.354 [trial 1/3]
+    768  351.765 µs  ×2^9     C=458.029 [trial 1/3]
+  1_024  456.062 µs  ×2^8     C=457.673 [trial 1/3]
+     64   29.044 µs  ×2^12    C=454.636 [trial 2/3] †
+    128   60.605 µs  ×2^11    C=473.481 [trial 2/3]
+    256  117.380 µs  ×2^10    C=470.300 [trial 2/3]
+    512  235.223 µs  ×2^9     C=462.354 [trial 2/3]
+    768  360.166 µs  ×2^9     C=458.029 [trial 2/3]
+  1_024  468.657 µs  ×2^8     C=457.673 [trial 2/3]
+     64   30.023 µs  ×2^12    C=454.636 [trial 3/3] †
+    128   65.042 µs  ×2^11    C=473.481 [trial 3/3]
+    256  120.396 µs  ×2^10    C=470.300 [trial 3/3]
+    512  238.457 µs  ×2^9     C=462.354 [trial 3/3]
+    768  351.216 µs  ×2^9     C=458.029 [trial 3/3]
+  1_024  480.424 µs  ×2^8     C=457.673 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=457.673, cMax=473.481, β=-0.018)
+  per-spawn floor (harness self-measurement): 39.521 ms
+  peak RSS: 66_284 kB..66_996 kB (across 18 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       64  3/3      29.096 µs   29.044 µs   30.023 µs  3.365% 
+      128  3/3      60.605 µs   56.479 µs   65.042 µs  14.130%
+      256  3/3     120.396 µs  117.380 µs  121.118 µs  3.104% 
+      512  3/3     236.725 µs  235.223 µs  238.457 µs  1.366% 
+      768  3/3     351.765 µs  351.216 µs  360.166 µs  2.544% 
+    1_024  3/3     468.657 µs  456.062 µs  480.424 µs  5.198% 
+exported to /tmp/mvpbench/out2/mvpoly-runRenameCollisions-blk1-A.json
