@@ -260,12 +260,12 @@ coefficient absolute values once, then tries
 `2^j` for `1 ≤ j ≤ 2 * (degree p + 1)` and finally the coefficient-height
 candidate `Bounds.height p = 2 + Σ_{i<n} |aᵢ|`, checking the strict Cauchy
 coefficient inequalities without coefficient division. The height candidate
-passes whenever `|aₙ| ≥ 1`. In particular every monic squarefree factor that
-`roots` isolates gets a finite bound, however large its coefficients, and in
-non-Archimedean coefficient fields too; the whole-line route remains for the
-whole-line policy and for direct dispatch of polynomials with `|aₙ| < 1`.
-That acceptance is not itself a companion theorem; `Bound.roots` applies to
-every value the check accepts. `find?_exponent` records that every returned
+passes whenever `|aₙ| ≥ 1`: the companion's `height_check` proves this, and
+`find?_isSome` and `find?_isSome_monic` conclude that the search succeeds. In
+particular every monic squarefree factor that `roots` isolates gets a finite
+bound, however large its coefficients, and in non-Archimedean coefficient
+fields too; the whole-line route remains for the whole-line policy and for
+direct dispatch of polynomials with `|aₙ| < 1`. `find?_exponent` records that every returned
 value is a dyadic candidate in the finite range or the height candidate;
 `find?_eq` proves agreement with separate candidate checks. `find?_none`
 records rejection of all candidates. `find?_dyadic` interprets the dyadic

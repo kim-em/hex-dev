@@ -716,14 +716,17 @@ dyadic bounds. `Bounds.find?` (`HexRealClosure/Bounds.lean`) now tries
 same strict Cauchy test. It is division-free, and `(B - 1)·|aₙ| ≥ 1 + Σ |aᵢ|`
 whenever `|aₙ| ≥ 1`. Yun factors are monic, so every factor that `roots`
 isolates now gets a finite bound, in non-Archimedean coefficient fields too.
-That acceptance is argued here, not stated as a companion theorem; the
-companion's `Bound.roots` covers whatever value the check accepts.
+The companion proves this: `height_check` shows the candidate passes when
+`|aₙ| ≥ 1`, and `find?_isSome` and `find?_isSome_monic` conclude that the
+search succeeds.
 The coefficient fields are generic, with no natural-number height to size a
 power of two, so the candidate is this sum rather than the next power of two
 above it.
 
 - **Theorems.** `find?_eq`, `find?_exponent`, `find?_none` and the companion's
-  `find?_dyadic` now state the extra candidate. No proof elsewhere changed.
+  `find?_dyadic` now state the extra candidate. The companion adds
+  `height_check`, `find?_isSome` and `find?_isSome_monic`. No proof elsewhere
+  changed.
 - **Fixtures.** The bounds, deflation, isolation, policies, basic and Rioboo
   fixtures are regenerated, and their oracles model the new candidate. Every
   other HexRealClosure, HexRCF, HexSignDet and HexRealAlgebraic emitter
@@ -793,7 +796,9 @@ are below 1 (median 0.980); that case keeps identical fingerprints, so its
 descriptors did not change. Only the `distinct` family takes the height
 candidate here, and its roots `1..n` all lie on one side of 0. A tower case
 whose coefficients force the height bound and whose roots stay clustered
-after capped bisection is not measured. The data are in
+after capped bisection is covered by a Lean test
+(`conformance/HexRealClosure/IsolationTests.lean`, `towerHeight`:
+`(X - 1000√2)(X - 1000√2 - 1)` over `ℚ(√2)`), but not timed. The data are in
 [data/real-closure-height-bound/](data/real-closure-height-bound/).
 
 ### Operation counters
