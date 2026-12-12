@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic8.bkr    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:42:32Z, host=cloud-desktop
+  repeat 0  2.029 ms  (×2^7, total 259.663 ms)
+  median: 2.029 ms    min: 2.029 ms    max: 2.029 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 124_132 kB (across 1 ok repeat(s))
+exported to $DEST/stages/03-nondyadic8-bkr.json

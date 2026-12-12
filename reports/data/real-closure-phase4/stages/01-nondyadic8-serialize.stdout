@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic8.serialize    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=f627154, 2026-12-12T04:28:08Z, host=cloud-desktop
+  repeat 0  101.908 ms  (×2^1, total 203.817 ms)
+  median: 101.908 ms    min: 101.908 ms    max: 101.908 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 123_760 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-nondyadic8-serialize.json

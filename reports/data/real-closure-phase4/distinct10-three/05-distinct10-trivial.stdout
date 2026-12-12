@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.trivial    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:51:40Z, host=cloud-desktop
+  repeat 0  43.381 s
+  median: 43.381 s    min: 43.381 s    max: 43.381 s
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 363_124 kB (across 1 ok repeat(s))
+exported to $DEST/distinct10-three/05-distinct10-trivial.json

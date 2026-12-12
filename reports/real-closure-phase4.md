@@ -270,6 +270,339 @@ Thom word and reported multiplicity. The exact negative radical and
 closed-form derivative signs establish multiplicity one. Scientific timing is separate from CI's native
 fixture/replay and independent oracle checks.
 
+## Phase-4 tower tables
+
+The fixed families below fill the counter, certificate, separated-stage,
+trivial-path and isolation rows. They come from the `hexrealclosure_tables`
+executable (`bench/HexRealClosure/Tables.lean`). The collector is
+`scripts/bench/real_closure_tables.py`, and its raw data is in
+[data/real-closure-phase4/](data/real-closure-phase4/).
+
+- **`realcount r`**: degree 8, squarefree, with real roots `1..r` times the
+  irreducible quadratics `X² + j`. The real-root count changes together with
+  the polynomial's coefficients and root placement.
+- **`nondyadic k`**: `∏ (3X - (3i + 4))`, so all `k` roots `i + 4/3` are
+  nondyadic.
+- **`distinct n`**: `∏ (X - i)`.
+- **`algebraic k`**: `∏ (X² - (i + 1 + √2))` over `ℚ(√2)`, with algebraic
+  coefficients and `2k` real roots.
+- **`depth d`**: `X² - α_d` over the native tower `α₁ = √2`, `αⱼ₊₁ = √αⱼ`.
+
+Every case checks the native root count against the count known from its
+construction; these captures add no independent oracle check of root values. The
+canonical arm runs `RealAlgebraicPoly.roots` on the same polynomial. Each
+timed body reads its inputs from an `IO.Ref`, reruns one production
+operation and returns hash 1. Every expected-hash check matched.
+
+The timed captures used lean-bench fixed runs. Each run auto-tuned its batch
+to at least 0.2 s, and per-call values are `total_nanos / inner_repeats`. Runs
+were trial-major over six rounds, each capture on its own automatically leased
+CPU. Arm or stage order was reversed on odd rounds (`ABC`/`CBA`). Every run
+completed: 270 compare runs, 780 stage runs, 18 three-arm `distinct10` runs and
+24 kernel processes. No run was repeated or excluded.
+
+The shared host's 1-minute load average ranged from 25 to 212 during the
+captures. It is recorded per command as context only. The executable SHA-256
+is `b2236855a2fc…`; each manifest records the full hash and its source commit.
+
+The captures ran on development commits based on `7e396f64d`. The branch was
+then rebased onto a `main` with no changes under the libraries this executable
+compiles. Rebuilding the rebased branch reproduced the same executable hash.
+The manifests' source commits are the pre-rebase commits; they differ from the
+merged ones only by that rebase. Hostnames and home paths in the exports were
+replaced with `cloud-desktop`, `$ROOT`, `$DEST` and `$HOME`.
+
+### Native, trivial and canonical complete roots
+
+Values are median ms, with the full range over six rounds in brackets. Ratios
+are medians of within-round ratios.
+
+| Case | Degree | Roots / descriptors | Native ms | Trivial ms | Canonical ms | Native/canonical | Trivial/canonical |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| realcount0 | 8 | 0 / 0 | 0.168 (0.163–0.169) | 0.151 (0.150–0.152) | 205 (202–208) | 0.000814 (0.000803–0.000832) | 0.000735 (0.000723–0.000750) |
+| realcount2 | 8 | 2 / 1 | 4.03 (3.59–4.11) | 84.1 (83.7–84.7) | 211 (207–213) | 0.0190 (0.0170–0.0199) | 0.398 (0.395–0.406) |
+| realcount4 | 8 | 4 / 2 | 8.04 (8.02–9.27) | 94.4 (93.5–96.3) | 292 (287–423) | 0.0278 (0.0190–0.0318) | 0.323 (0.221–0.336) |
+| realcount6 | 8 | 6 / 3 | 13.9 (13.4–17.6) | 92.3 (90.4–115) | 488 (482–911) | 0.0279 (0.0193–0.0289) | 0.187 (0.126–0.192) |
+| realcount8 | 8 | 8 / 4 | 16.2 (15.8–21.9) | 86.3 (85.3–103) | 845 (825–1025) | 0.0191 (0.0187–0.0214) | 0.102 (0.0997–0.104) |
+| nondyadic2 | 2 | 2 / 2 | 0.399 (0.375–0.448) | 4.13 (4.09–4.81) | 3.39 (3.35–3.92) | 0.116 (0.111–0.127) | 1.22 (1.21–1.25) |
+| nondyadic4 | 4 | 4 / 4 | 1.83 (1.63–1.95) | 69.0 (68.8–81.7) | 20.7 (20.4–24.0) | 0.0880 (0.0794–0.0896) | 3.35 (3.29–3.41) |
+| nondyadic6 | 6 | 6 / 6 | 14.1 (13.0–16.5) | 1123 (1104–1256) | 186 (179–202) | 0.0759 (0.0717–0.0815) | 6.12 (5.90–6.21) |
+| nondyadic8 | 8 | 8 / 8 | 69.6 (67.0–78.2) | 10630 (10450–10890) | 1251 (1239–1307) | 0.0555 (0.0534–0.0598) | 8.36 (8.22–8.79) |
+| distinct10 | 10 | 10 / 10 | 2290 (2277–2333) | see below | 3878 (3865–3967) | 0.592 (0.574–0.603) | see below |
+| distinct12 | 12 | 12 / 12 | 7052 (7014–7675) | see below | 12490 (12430–14490) | 0.564 (0.488–0.615) | see below |
+| algebraic1 | 2 | 2 / 2 | 1.44 (1.42–1.56) | — | 16.9 (16.7–17.2) | 0.0855 (0.0837–0.0924) | — |
+| algebraic2 | 4 | 4 / 4 | 36.8 (35.6–39.1) | — | 172 (170–184) | 0.210 (0.201–0.228) | — |
+| algebraic3 | 6 | 6 / 6 | 93.0 (87.7–97.4) | — | 2183 (2165–2298) | 0.0418 (0.0400–0.0433) | — |
+| algebraic4 | 8 | 8 / 8 | 238 (234–256) | — | 15410 (15340–17150) | 0.0152 (0.0149–0.0158) | — |
+| depth1 | 2 | 2 / 2 | 1.24 (1.18–1.34) | — | 14.5 (14.5–16.2) | 0.0830 (0.0774–0.0922) | — |
+| depth2 | 2 | 2 / 2 | 5.14 (5.10–6.00) | — | 200 (199–221) | 0.0257 (0.0254–0.0272) | — |
+| depth3 | 2 | 2 / 2 | 31.3 (31.0–56.2) | — | 8465 (8413–9190) | 0.00370 (0.00366–0.00612) | — |
+
+The trivial route runs only on rational bases, so tower cases have no trivial
+arm. Its `distinct` arms were run as separate captures because of their cost:
+
+- **`distinct10`, three arms adjacent over six rounds.** Native 2293 ms
+  (2256–2854), trivial 43405 ms (43365–46902), canonical 3898 ms
+  (3869–4064). Trivial/canonical was 11.17 (11.12–11.54) and
+  native/canonical 0.585 (0.563–0.733). One earlier single trivial run took
+  43673 ms and is retained.
+- **`distinct12`, trivial only.** The one child process did not finish within
+  lean-bench's 300 s wallclock cap (`maxSecondsPerCall`), which covers case
+  setup, warmup and the timed call, so it produced no timing. Its export
+  status `killed_at_cap` is retained. It shows only that this child did not
+  finish in 300 s; it gives no lower bound for one call.
+
+Native complete roots were faster than the canonical backend in every pair of
+every case. On these families the gap widens with algebraic coefficients and
+depth: at depth 3 native takes 0.37% of canonical time.
+
+The trivial route re-enumerates each selected root through the canonical
+backend; this is documented. On the chosen nondyadic and distinct
+polynomials, trivial/canonical was 1.22, 3.35, 6.12, 8.36 and 11.2 at 2, 4, 6,
+8 and 10 descriptors. Degree and polynomial change along with the descriptor
+count, so this is an observation on these inputs, not a per-descriptor
+conversion cost. Isolating that cost would need conversion timed on a fixed
+head while varying the number of converted descriptors. For realcount,
+trivial stayed below canonical and nearly constant across the real-root
+counts.
+
+### Certificate sizes and sharing
+
+These figures come from one untimed run per case (`records/emit.stdout`).
+
+- Graph bytes use the `Codec.graph` serialization of `Dag.encode` for each
+  descriptor's evidence. The unshared total adds them over descriptors.
+- "Distinct graphs" counts distinct encodings.
+- Systems are BKR sign-condition systems: row count, denominator bits and
+  the largest count entry.
+
+| Case | Descriptors | Distinct graphs | DAG nodes = tree occurrences | Edges | Unshared graph bytes | Max system | Max denominator bits | Max count | Thom lengths |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| realcount8 | 4 | 4 | 4 = 4 | 0 | 7356 | 1 | 1 | 1 | 0 |
+| nondyadic6 | 6 | 5 | 26 = 26 | 20 | 208915 | 4 | 3 | 2 | 0, 6 |
+| nondyadic8 | 8 | 4 | 92 = 92 | 84 | 1600405 | 12 | 5 | 4 | 0, 8 |
+| distinct10 | 10 | 1 | 190 = 190 | 180 | 10965440 | 60 | 23 | 10 | 10 |
+| distinct12 | 12 | 1 | 276 = 276 | 264 | 30294108 | 96 | 31 | 12 | 12 |
+| distinct14 | 14 | 1 | 378 = 378 | 364 | 77296422 | 140 | 37 | 14 | 14 |
+| distinct16 | 16 | 1 | 496 = 496 | 480 | 152688608 | 160 | 40 | 16 | 16 |
+| algebraic2 | 4 | 3 | 16 = 16 | 12 | 91552 | 3 | 2 | 2 | 0, 4 |
+| algebraic4 | 8 | 5 | 64 = 64 | 56 | 1247016 | 12 | 7 | 4 | 0, 8 |
+| depth3 | 2 | 2 | 2 = 2 | 0 | 4215 | 1 | 1 | 1 | 0 |
+
+The records file has every case. In every case, the DAG of one descriptor's
+evidence has exactly as many nodes as its tree has occurrences. No subtree
+repeats within one certificate, so shared and unshared checking of a single
+graph charge the same nodes.
+
+The sharing is across descriptors. Descriptors produced by the same BKR
+enumeration carry identical evidence. For `distinctN`, every descriptor has
+the same single graph: 16 copies of 9,543,038 bytes, against one shared copy.
+`nondyadic8` has eight descriptors but only four distinct graphs.
+
+The stage timings below re-check each descriptor's evidence separately. So
+`queries` and `replay` exceed `complete` on `nondyadic8` and `algebraic4`,
+where `complete` produced that evidence once per enumeration.
+
+The context signature grows by exactly one level per depth. The
+`signatures` capture runs `scripts/bench/RealClosureSignatures.lean`, and its
+manifest is retained. At each depth, the literal's level list is its parent's
+list with one appended level entry, and the check confirms this for depths 2
+and 3.
+
+| Depth | Signature bytes | Appended level bytes |
+| --- | ---: | ---: |
+| 1 | 1238 | 1219 |
+| 2 | 2833 | 1592 |
+| 3 | 4759 | 1923 |
+
+So `Sℓ = Sℓ₋₁ + Sℓ,local + 3`, where `Sℓ,local` is the appended level and
+the 3 bytes are the list separator. This meets the bound
+`Sℓ ≤ Sℓ,local + bℓ*max Sℓ₋₁` with `bℓ = 1` and the separator charged
+locally. The parent prefix is stored once, not as nested copies.
+
+The level entry grows with depth (1219, 1592, 1923 bytes) because its
+coefficients are elements of the deeper field.
+
+The `replay` column at `depth1`–`depth3` (0.202, 0.312 and 0.498 ms) checks
+the two top-level descriptors in an already-built context. It does not replay
+the signature prefix, so it does not measure the replay-time recurrence; that
+still needs timed reconstruction of the context literal across depths.
+
+There are two rejection mutations of `Dag.encode`:
+
+- `dagforward` makes the first split entry reference the last entry, a
+  forward reference.
+- `dagcycle` makes a split root reference itself.
+
+Both were rejected in every graph where they apply. Single-leaf graphs have
+no split entry; the records list how many graphs each mutation applies to.
+
+`Dag.replay?` (`HexSignDet/Dag.lean`) folds over the entries in order
+against a memo of earlier entries and never expands a tree. A bad reference
+therefore fails at the entry that contains it, after the prefix before it has
+been validated.
+
+The timed mutation arms combine work, so they do not isolate that prefix
+cost. Each one encodes every descriptor's graph (including descriptors where
+no mutation applies), builds the mutation and replays it. Compared with
+`dagreplay`, which is encoding plus full replay, the combined forward arm
+took 13%, 3.2% and 12% of the time on `nondyadic8`, `distinct10` and
+`algebraic4`, and the root-cycle arm 82%, 56% and 88%. To isolate the prefix
+cost, time pre-encoded valid and mutated graphs on the same descriptors.
+
+### Separated stage costs
+
+Values are medians over six rounds, in ms. Each stage reruns one operation on
+data retained from an untimed complete run, so it is measured directly rather
+than by subtraction. Stages overlap with `complete` and with each other: do
+not add them.
+
+- **`yun`**: zero-factor removal and `Yun.decomposeRaw`.
+- **`isolate`**: `Isolation.dispatch?` per squarefree factor (bounds,
+  frontier preparation and capped bisection), without descriptor completion.
+- **`prepare`**: `Sturm.prepare` per descriptor domain.
+- **`queries`**: every node's Tarski queries, on the retained prepared
+  domain and node preprocessing. The body checks only a nonnegative total,
+  so it keeps the computation live but does not validate the values; the
+  `replay` stage checks the same evidence.
+- **`bkr`**: every node's BKR system solve (leaf and scaled).
+- **`replay`**: `RawDescriptor.check` on the tree evidence.
+- **`dagreplay`**: `Dag.encode` plus `Dag.replay?`.
+- **`dagforward` / `dagcycle`**: `Dag.encode` and rejection of the mutated
+  graph.
+- **`serialize`**: `Tower.rootData` bytes.
+- **`child`**: `Context.adjoin?` per descriptor, which builds the selected
+  child.
+- **`coeffsigns`**: the context sign of each input coefficient.
+
+| Case | `complete` | `yun` | `isolate` | `prepare` | `queries` | `bkr` | `replay` | `dagreplay` | `dagforward` | `dagcycle` | `serialize` | `child` | `coeffsigns` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| realcount4 | 9.32 | 0.0921 | 2.39 | 0.105 | 0.141 | 0.0047 | 0.286 | 0.325 | n/a | n/a | 0.429 | 0.354 | 0.00021 |
+| realcount8 | 15.9 | 0.0603 | 6.54 | 0.112 | 0.145 | 0.0093 | 0.310 | 0.303 | n/a | n/a | 0.542 | 0.406 | 0.00021 |
+| nondyadic4 | 1.82 | 0.0254 | 0.343 | 0.120 | 0.154 | 0.0093 | 0.337 | 0.331 | n/a | n/a | 0.549 | 0.407 | 0.00014 |
+| nondyadic8 | 67.4 | 0.0683 | 2.30 | 0.694 | 73.3 | 2.03 | 91.6 | 84.5 | 10.8 | 69.3 | 104 | 11.4 | 0.00021 |
+| distinct10 | 2355 | 0.0849 | 0.125 | 1.07 | 581 | 33.8 | 728 | 680 | 21.8 | 384 | 892 | 2133 | 0.00025 |
+| algebraic2 | 36.0 | 0.408 | 6.58 | 1.70 | 19.2 | 0.226 | 19.1 | 16.1 | 6.14 | 12.7 | 7.36 | 7.13 | 0.000082 |
+| algebraic4 | 234 | 0.958 | 28.4 | 7.15 | 316 | 1.21 | 259 | 234 | 28.5 | 205 | 97.4 | 35.8 | 0.00011 |
+| depth1 | 1.32 | 0.118 | 0.214 | 0.128 | 0.134 | 0.0047 | 0.202 | 0.185 | n/a | n/a | 0.217 | 0.403 | 0.000075 |
+| depth2 | 5.19 | 1.19 | 1.09 | 0.734 | 0.737 | 0.0047 | 0.312 | 0.326 | n/a | n/a | 0.273 | 1.60 | 0.000071 |
+| depth3 | 32.7 | 8.77 | 6.55 | 4.99 | 5.00 | 0.0048 | 0.498 | 0.521 | n/a | n/a | 0.369 | 10.5 | 0.000071 |
+
+"n/a" marks cases whose graphs are all single leaves, so no mutation applies.
+Those runs time encoding alone (≤ 0.00055 ms). Full ranges are in
+`stages-analysis.json`.
+
+On rational multi-root cells, Tarski query production and replay are the
+largest separated costs. BKR linear solving stays at or below 3% of
+`complete`. Over the tower, every stage that does coefficient arithmetic
+grows with depth, `yun` most (0.118 to 8.77 ms), while BKR solving stays
+constant.
+
+`child` includes `Tower.rootData` serialization and parsing it back as the
+level literal, so it exceeds `serialize`. On `distinct10` that round trip of
+ten 1.1 MB descriptors (2133 ms) approaches `complete` itself.
+
+Replay through `rational_root%` was measured separately, in fresh
+`lake env lean` processes elaborating it. Each process rebuilds the selected
+root 1 of `∏_{i ≤ n} (X - i)` on `(1/2, 3/2)`. This module is not a bench
+target and imports the Mathlib-based `KernelReplay.RationalRoot` experiment.
+The generated modules are retained as `kernel/Replay*.lean.txt`, so the
+repository's Lean checks do not treat them as sources.
+
+Profiler totals, median ms with ranges over six rounds; order was reversed on
+odd rounds:
+
+| Degree | Profiler "elaboration" | Profiler "type checking" |
+| ---: | ---: | ---: |
+| 2 | 490 (474–564) | 365 (339–615) |
+| 4 | 815 (785–2100) | 630 (618–1015) |
+| 8 | 1948 (1900–2583) | 1608 (1578–2275) |
+| 16 | 6495 (6294–7930) | 6285 (6145–6440) |
+
+Process wall time, mostly imports, is excluded. The "elaboration" total
+covers native production and reduction. It also covers the kernel checks the
+macro makes during elaboration (`kernelCheck` through `checkedRecordProof`,
+which calls `Kernel.Environment.addDecl` directly). "Type checking" is the
+final declaration's kernel check only, so neither column is the whole kernel
+replay cost. That column grows 1.7×, 2.6× and 3.9× per doubling of degree over
+this range. These are finite-family observations, not a fitted model.
+
+### Operation counters
+
+The `counts3` capture recompiles Lake's generated C for the executable with
+entry counters and relinks it. For each case it runs the ordinary and the
+instrumented binary once. Each prints the case record and a fingerprint of
+the counted computation's own result: each root's multiplicity, plus the
+size and hash of its child-context signature literal and encoded value. The
+two outputs were identical in all 18 cases, and every counted kind has a
+compiled entry.
+
+This executable (`8753ce492971…`) differs from the timed one only in that
+fingerprint. The retained `counts2` capture ran on the timed source without
+it and gave identical counts.
+
+The counters bracket one complete native root computation. Categories nest
+(a scaled solve is also a BKR node; an inversion runs its gcd split), so do
+not add them.
+
+| Case | Bound searches | Cell bisections | Whole-line preps | Completed cells | Sturm prepares | Tarski queries | Count queries | BKR enumerations | BKR nodes | Scaled solves | Matrix inverses | Thom comparisons | Descriptor replays | Child adjoins | Poly gcd | Element equality entries | Inversions = gcd splits | Algebraic sign polys |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| realcount0 | 1 | 0 | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
+| realcount2 | 1 | 6 | 0 | 7 | 11 | 4 | 20 | 0 | 2 | 0 | 2 | 0 | 1 | 2 | 2 | 0 | 0 | 2 |
+| realcount4 | 1 | 8 | 0 | 9 | 26 | 14 | 34 | 0 | 6 | 0 | 6 | 0 | 2 | 4 | 2 | 0 | 0 | 4 |
+| realcount6 | 1 | 13 | 0 | 14 | 54 | 27 | 66 | 0 | 11 | 0 | 11 | 0 | 3 | 6 | 2 | 0 | 0 | 6 |
+| realcount8 | 1 | 18 | 0 | 19 | 92 | 43 | 107 | 0 | 17 | 0 | 17 | 0 | 4 | 8 | 2 | 0 | 0 | 8 |
+| nondyadic2 | 1 | 3 | 0 | 4 | 5 | 2 | 11 | 0 | 2 | 0 | 2 | 0 | 2 | 4 | 2 | 0 | 0 | 4 |
+| nondyadic4 | 1 | 8 | 0 | 9 | 9 | 4 | 25 | 0 | 4 | 0 | 4 | 0 | 4 | 8 | 2 | 0 | 0 | 8 |
+| nondyadic6 | 1 | 14 | 0 | 15 | 14 | 37 | 41 | 1 | 15 | 5 | 10 | 2 | 4 | 12 | 2 | 0 | 0 | 12 |
+| nondyadic8 | 1 | 18 | 0 | 19 | 19 | 116 | 53 | 2 | 32 | 14 | 18 | 11 | 2 | 16 | 2 | 0 | 0 | 16 |
+| distinct10 | 1 | 0 | 1 | 0 | 22 | 1844 | 20 | 1 | 229 | 109 | 120 | 38 | 0 | 20 | 2 | 0 | 0 | 20 |
+| distinct12 | 1 | 0 | 1 | 0 | 26 | 3270 | 24 | 1 | 323 | 155 | 168 | 52 | 0 | 24 | 2 | 0 | 0 | 24 |
+| algebraic1 | 1 | 1 | 0 | 2 | 5 | 2 | 7 | 0 | 2 | 0 | 2 | 0 | 2 | 4 | 26 | 361 | 24 | 1199 |
+| algebraic2 | 1 | 10 | 0 | 11 | 10 | 19 | 29 | 1 | 9 | 3 | 6 | 2 | 2 | 8 | 160 | 3257 | 158 | 13751 |
+| algebraic3 | 1 | 14 | 0 | 15 | 14 | 29 | 41 | 1 | 15 | 5 | 10 | 2 | 4 | 12 | 315 | 8281 | 313 | 38950 |
+| algebraic4 | 1 | 18 | 0 | 19 | 18 | 55 | 53 | 1 | 19 | 7 | 12 | 8 | 4 | 16 | 645 | 17607 | 643 | 108972 |
+| depth1 | 1 | 1 | 0 | 2 | 5 | 2 | 7 | 0 | 2 | 0 | 2 | 0 | 2 | 4 | 26 | 361 | 24 | 1199 |
+| depth2 | 1 | 1 | 0 | 2 | 5 | 2 | 7 | 0 | 2 | 0 | 2 | 0 | 2 | 4 | 222 | 3430 | 220 | 4526 |
+| depth3 | 1 | 1 | 0 | 2 | 5 | 2 | 7 | 0 | 2 | 0 | 2 | 0 | 2 | 4 | 1804 | 17447 | 1802 | 19799 |
+
+"Element equality entries" adds entries to the structural `DecidableEq`
+instance and to semantic `Element.equal`, on whatever pairs production
+compares; it is not a count of zero tests alone.
+
+`counts3/manifest.json` has all 32 kinds, including the loop-iteration and
+integer-gcd categories. The earlier `counts` capture is also retained. Its
+worker table also counted `Bound.candidate?`/`Bounds.check`, which
+production never enters, and three declarations with no observable entry, so
+it reads zero for those five.
+
+Bound search is now counted at `Bounds.find?`, which tests its dyadic
+candidates inline, so individual bound attempts are not counted. By
+construction, at most `2*(deg+1)` are tried. The other observability limits:
+
+- Rational coefficient signs (`Sturm.orderSign`) are inlined at every use,
+  so they have no entry to count.
+- Reencoding has no compiled entry in this executable.
+- Root sorting compares Thom words through `Thom.compareSigns`, not
+  `Descriptor.compare`.
+
+Against the SPEC's outer bounds:
+
+- Each case runs one bound search per squarefree factor.
+- Bisected cells never exceed the frontier cap `2*(deg+1)`. The cap is
+  reached by `realcount8`, `nondyadic6`/`8` and `algebraic2`–`4`, which then
+  complete the pending cells.
+- The whole-line fallback (`distinct10`/`12`) runs one BKR enumeration over
+  the whole line: 1844 and 3270 Tarski queries for 10 and 12 roots.
+
+Child adjoins equal twice the descriptor count in every case. Over the
+tower, inversions and their gcd splits grow from 24 to 220 to 1802, about
+eight times per level. These counts bracket the whole complete-roots
+computation, so they do not attribute that growth to individual stages.
+
+These are finite-family counts: they explain the timings above but do not
+fit an asymptotic model.
+
 ## Measurement coverage and remaining work
 
 These deliveries supply specific evidence; the library's Phase 4 readiness
@@ -286,13 +619,13 @@ scientific timing comparison, operation-count study or whole-tower ablation.
 | Exact archived tower workloads | MetiTarski degree-15 input and cubic second stage independently checked; native and Z3 conformance for the two Rioboo scripts and real Strzeboński cases 2/3/4/6; [original CADE-24 source inventory](bench-results/real-closure-cade24-inputs/README.md), including `basic.py`, `nlsat.py` and the executed `tower8` coefficients | Remaining original script actions, source discrepancies, tower isolation and clean/eager semantic outcomes; π/e-dependent cases remain explicitly unsupported while their approximation infrastructure is deferred; zero/sign-test counts and the required counters. Paper-transcribed basic examples are supplied separately by [#10778](https://github.com/kim-em/hex-dev/pull/10778) |
 | Fixed trial-major scaling | Six trials at four odd degrees in one fixed MetiTarski coefficient field | Investigate the inconclusive verdict, declaration/family and unmet floor-exception condition; a qualified protocol/model needs fresh validation; remaining required input/depth families |
 | Matched clean/eager storage | 48 single-level arms and 96 depth-one/two product/division arms | Repeated nested zero-test costs; distinguish storage policy, smaller defining heads after splitting and an irreducibility fast path; other required families and monic-clean production reduction |
-| Coefficient and evidence growth | Stored degrees, bytes and coefficient bits; selected/query graph bytes in those families | Remaining families/stages and certificate operand sizes |
-| Operation/query counters | Nested callback and selected polynomial/integer gcd diagnostics | Scalar inversions, gcd/xgcd, splits/transports, bound attempts, bisection nodes, BKR queries/matrix work and coefficient-sign and zero-test calls across the required families |
-| Outer isolation scaling | Functional isolation/policy checks | Counter evidence consistent with the stated linear bounds; full fallback, joint comparison and transport costs |
+| Coefficient and evidence growth | Stored degrees, bytes and coefficient bits; selected/query graph bytes in those families; [Phase-4 tower tables](#phase-4-tower-tables): per-descriptor bytes, graph nodes/edges, coefficient counts/bytes, BKR system sizes, denominator bits and counts across the five tower-table families | Certificate operand sizes inside arithmetic (beyond stored coefficients and systems) |
+| Operation/query counters | Nested callback and selected polynomial/integer gcd diagnostics; [Phase-4 tower tables](#phase-4-tower-tables): 32 generated-C entry counters over 18 cases with identical ordinary/instrumented records, covering inversions and gcd splits, gcd/xgcd, bound searches, bisections, Sturm preparations, Tarski/count queries, BKR enumerations/nodes/solves, matrix inverses, Thom comparisons, element equality entries, child adjoins and algebraic sign polynomials | Individual bound attempts (inlined in `Bounds.find?`); rational coefficient signs are inlined and have no countable entry; reencoding and transports are not entered by these families |
+| Outer isolation scaling | Functional isolation/policy checks; [Phase-4 tower tables](#phase-4-tower-tables): one bound search per factor, bisected cells never above `2*(deg+1)` (the cap is reached at degrees 4–8), and whole-line fallback counts at degrees 10 and 12 | Joint comparison and transport costs across live contexts |
 | Root/generator reuse | [Reuse report](real-closure-root-reuse.md): two-trial reuse/order diagnostics from recorded modified worktrees | General required tower families and final correspondence to accepted APIs; these observations do not measure certificate DAG sharing |
-| Certificate sharing and depth | Functional DAG reading/checking | Bytes/nodes/edges versus unshared occurrence costs, arithmetic/operand sizes, cycle/forward-reference rejection before expansion, `Sℓ ≤ Sℓ,local + bℓ*max Sℓ₋₁` and the analogous replay-time recurrence |
-| Separated compiled stage costs | [Six-round compiled fixed-stage capture](bench-results/real-closure-stage-costs/README.md) reports inclusive zero/Yun, factor assembly, rational complete roots and native complete roots on the same repeated-factor input | Query production, BKR solving, coefficient signs, exclusive isolation and selected-child construction, serialization and kernel replay; further required families. Inclusive stage timings cannot be subtracted to infer exclusive costs |
-| Trivial-path delegation | Native/canonical agreement, `TrivialTests` and independent FLINT conformance; [six-round adjacent complete-root comparison](bench-results/real-closure-trivial/README.md): 72 arms, zero/constant and four repeated-factor degrees, exact root and multiplicity checks; [growing-root comparison](bench-results/real-closure-distinct/README.md): 96 arms, root count = degree, all roots real, 2–8, exact FLINT checks and RSS baseline observations; [paired full-Thom reuse](bench-results/real-closure-thom-order/README.md): 96 before/after arms and untimed encoding applicability | Canonical conversion re-enumerates the same squarefree head once per selected root. Squarefree degree independent of real-root count, nonreal roots, nondyadic rational roots, selected algebraic-coefficient families, larger degrees and arbitrary tower contexts remain required. The retained canonical MetiTarski arm remains censored |
+| Certificate sharing and depth | Functional DAG reading/checking; [Phase-4 tower tables](#phase-4-tower-tables): nodes = tree occurrences within each certificate, so sharing is across descriptors (one distinct graph for all 10–16 `distinct` descriptors); forward-reference and root-cycle mutations rejected by the in-order memo validation (combined encode/mutate/replay times retained); depth 1–3 signature literals satisfy `Sℓ = Sℓ₋₁ + Sℓ,local + 3` | The replay-time recurrence (timed reconstruction of context literals across depths); isolated prefix-rejection cost on pre-encoded graphs; levels needing `bℓ > 1` child certificates, which these families do not exercise |
+| Separated compiled stage costs | [Six-round compiled fixed-stage capture](bench-results/real-closure-stage-costs/README.md) reports inclusive zero/Yun, factor assembly, rational complete roots and native complete roots on the same repeated-factor input; [Phase-4 tower tables](#phase-4-tower-tables): 780 runs of 13 directly measured stages over 10 cases (Yun, isolation, preparation, queries, BKR solving, tree and DAG replay, mutation rejection, serialization, child construction, coefficient signs) and fresh-process `rational_root%` elaboration/type-checking totals at degrees 2–16 | Isolated time of the macro's explicit kernel checks; kernel replay over algebraic tower contexts |
+| Trivial-path delegation | Native/canonical agreement, `TrivialTests` and independent FLINT conformance; [six-round adjacent complete-root comparison](bench-results/real-closure-trivial/README.md): 72 arms, zero/constant and four repeated-factor degrees, exact root and multiplicity checks; [growing-root comparison](bench-results/real-closure-distinct/README.md): 96 arms, root count = degree, all roots real, 2–8, exact FLINT checks and RSS baseline observations; [paired full-Thom reuse](bench-results/real-closure-thom-order/README.md): 96 before/after arms and untimed encoding applicability; [Phase-4 tower tables](#phase-4-tower-tables): 270 adjacent runs (nine three-arm and nine two-arm cases) over squarefree degree 8 with 0–8 real roots and nonreal roots, nondyadic rational roots, distinct degrees 10/12, algebraic coefficients over `ℚ(√2)` and tower depths 1–3; separate three-arm `distinct10` capture and a censored `distinct12` trivial attempt | Canonical conversion re-enumerates the same squarefree head once per selected root; trivial/canonical grows with the selected-descriptor count. Arbitrary tower contexts beyond depth 3 remain. The retained canonical MetiTarski arm remains censored |
 | Midpoint/dyadic versus infinitesimal samples | [Six-round adjacent comparison](bench-results/real-closure-samples/README.md): 96 arms, four positive quadratic gaps, identical original sign conditions, exact FLINT/Z3 checks, retained context/value sizes and dyadic cuts; [six-round localSigns comparison](bench-results/real-closure-local-signs/README.md): 48 arms, `Region.localSigns` at the lower boundary took about 6% of the infinitesimal arm's time in every pair, with exact Z3 checks at `sqrt(2)+ε` | This bounded rational comparison uses library midpoint/infinitesimal producers and a bench-local dyadic search over generic `Root.compare`, without prepared-domain reuse. Its ratios apply to that implementation only; it provides component evidence for [#10301](https://github.com/kim-em/hex-dev/issues/10301); it does not measure all section/ray types, non-Archimedean dyadic gaps or arbitrary tower depth |
 | Profiling diagnostics | [Filtered first/second-stage profiles](bench-results/real-closure-metitarski-kernels/README.md) explain observed sorting/sign costs; [eight-root route profiles](bench-results/real-closure-distinct/README.md#diagnostic-attribution) locate generic comparison/conversion and canonical complex-isolation costs | First-stage root sorting and descriptor comparison/reencoding remain under investigation in [#10377](https://github.com/kim-em/hex-dev/issues/10377); profile unexpected verdicts, surprising constant factors or unexplained dominant costs outside registered targets |
 

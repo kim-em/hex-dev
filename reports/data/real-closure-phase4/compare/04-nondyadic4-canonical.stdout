@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic4.canonical    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:49:46Z, host=cloud-desktop
+  repeat 0  23.959 ms  (×2^4, total 383.345 ms)
+  median: 23.959 ms    min: 23.959 ms    max: 23.959 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 69_184 kB (across 1 ok repeat(s))
+exported to $DEST/compare/04-nondyadic4-canonical.json

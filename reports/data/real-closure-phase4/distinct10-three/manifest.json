@@ -1,0 +1,582 @@
+{
+  "schema": 1,
+  "kind": "timings",
+  "plan": "compare",
+  "rounds": 6,
+  "cases": [
+    "distinct10"
+  ],
+  "arms": "complete,trivial,canonical",
+  "cpu": 178,
+  "min_total_seconds": "0.2",
+  "schedule": "trial-major; arm order reversed on odd rounds",
+  "source": "e98baa957f3d008aaf7cbcd176c7c63f0d931fc5",
+  "dirty": false,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "binary_sha256": "b2236855a2fc66b06db7c5de8f0649426e361db8bc15269a48309d11b6c74604",
+  "started_utc": "2026-12-12T04:31:31.590650+00:00",
+  "commands": [
+    {
+      "name": "00-distinct10-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/00-distinct10-complete.json"
+      ],
+      "started_utc": "2026-12-12T04:31:31.591355+00:00",
+      "load_before": [
+        44.63,
+        39.62,
+        34.39
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:31:52.025749+00:00",
+      "load_after": [
+        47.32,
+        40.5,
+        34.79
+      ],
+      "trial": 0,
+      "case": "distinct10",
+      "arm": "complete",
+      "position": 0
+    },
+    {
+      "name": "00-distinct10-trivial",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.trivial",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/00-distinct10-trivial.json"
+      ],
+      "started_utc": "2026-12-12T04:31:52.026723+00:00",
+      "load_before": [
+        47.32,
+        40.5,
+        34.79
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:34:57.973021+00:00",
+      "load_after": [
+        52.1,
+        44.49,
+        37.33
+      ],
+      "trial": 0,
+      "case": "distinct10",
+      "arm": "trivial",
+      "position": 1
+    },
+    {
+      "name": "00-distinct10-canonical",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.canonical",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/00-distinct10-canonical.json"
+      ],
+      "started_utc": "2026-12-12T04:34:57.973948+00:00",
+      "load_before": [
+        52.1,
+        44.49,
+        37.33
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:35:24.311142+00:00",
+      "load_after": [
+        49.93,
+        44.61,
+        37.56
+      ],
+      "trial": 0,
+      "case": "distinct10",
+      "arm": "canonical",
+      "position": 2
+    },
+    {
+      "name": "01-distinct10-canonical",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.canonical",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/01-distinct10-canonical.json"
+      ],
+      "started_utc": "2026-12-12T04:35:24.312079+00:00",
+      "load_before": [
+        49.93,
+        44.61,
+        37.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:35:50.977775+00:00",
+      "load_after": [
+        46.84,
+        44.25,
+        37.63
+      ],
+      "trial": 1,
+      "case": "distinct10",
+      "arm": "canonical",
+      "position": 0
+    },
+    {
+      "name": "01-distinct10-trivial",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.trivial",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/01-distinct10-trivial.json"
+      ],
+      "started_utc": "2026-12-12T04:35:50.978856+00:00",
+      "load_before": [
+        46.84,
+        44.25,
+        37.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:38:55.333709+00:00",
+      "load_after": [
+        60.91,
+        50.58,
+        41.16
+      ],
+      "trial": 1,
+      "case": "distinct10",
+      "arm": "trivial",
+      "position": 1
+    },
+    {
+      "name": "01-distinct10-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/01-distinct10-complete.json"
+      ],
+      "started_utc": "2026-12-12T04:38:55.334790+00:00",
+      "load_before": [
+        60.91,
+        50.58,
+        41.16
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:39:15.261745+00:00",
+      "load_after": [
+        56.6,
+        50.25,
+        41.25
+      ],
+      "trial": 1,
+      "case": "distinct10",
+      "arm": "complete",
+      "position": 2
+    },
+    {
+      "name": "02-distinct10-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/02-distinct10-complete.json"
+      ],
+      "started_utc": "2026-12-12T04:39:15.262759+00:00",
+      "load_before": [
+        56.6,
+        50.25,
+        41.25
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:39:35.549520+00:00",
+      "load_after": [
+        66.1,
+        52.93,
+        42.33
+      ],
+      "trial": 2,
+      "case": "distinct10",
+      "arm": "complete",
+      "position": 0
+    },
+    {
+      "name": "02-distinct10-trivial",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.trivial",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/02-distinct10-trivial.json"
+      ],
+      "started_utc": "2026-12-12T04:39:35.550587+00:00",
+      "load_before": [
+        66.1,
+        52.93,
+        42.33
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:42:40.410767+00:00",
+      "load_after": [
+        54.79,
+        53.14,
+        44.33
+      ],
+      "trial": 2,
+      "case": "distinct10",
+      "arm": "trivial",
+      "position": 1
+    },
+    {
+      "name": "02-distinct10-canonical",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.canonical",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/02-distinct10-canonical.json"
+      ],
+      "started_utc": "2026-12-12T04:42:40.411928+00:00",
+      "load_before": [
+        54.79,
+        53.14,
+        44.33
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:43:07.332974+00:00",
+      "load_after": [
+        49.52,
+        52.08,
+        44.26
+      ],
+      "trial": 2,
+      "case": "distinct10",
+      "arm": "canonical",
+      "position": 2
+    },
+    {
+      "name": "03-distinct10-canonical",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.canonical",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/03-distinct10-canonical.json"
+      ],
+      "started_utc": "2026-12-12T04:43:07.334143+00:00",
+      "load_before": [
+        49.52,
+        52.08,
+        44.26
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:43:34.167920+00:00",
+      "load_after": [
+        55.89,
+        53.39,
+        44.9
+      ],
+      "trial": 3,
+      "case": "distinct10",
+      "arm": "canonical",
+      "position": 0
+    },
+    {
+      "name": "03-distinct10-trivial",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.trivial",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/03-distinct10-trivial.json"
+      ],
+      "started_utc": "2026-12-12T04:43:34.169175+00:00",
+      "load_before": [
+        55.89,
+        53.39,
+        44.9
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:46:39.278817+00:00",
+      "load_after": [
+        70.24,
+        62.0,
+        49.85
+      ],
+      "trial": 3,
+      "case": "distinct10",
+      "arm": "trivial",
+      "position": 1
+    },
+    {
+      "name": "03-distinct10-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/03-distinct10-complete.json"
+      ],
+      "started_utc": "2026-12-12T04:46:39.280182+00:00",
+      "load_before": [
+        70.24,
+        62.0,
+        49.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:47:04.539809+00:00",
+      "load_after": [
+        67.37,
+        61.98,
+        50.17
+      ],
+      "trial": 3,
+      "case": "distinct10",
+      "arm": "complete",
+      "position": 2
+    },
+    {
+      "name": "04-distinct10-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/04-distinct10-complete.json"
+      ],
+      "started_utc": "2026-12-12T04:47:04.541170+00:00",
+      "load_before": [
+        67.37,
+        61.98,
+        50.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:47:26.097724+00:00",
+      "load_after": [
+        70.96,
+        63.12,
+        50.8
+      ],
+      "trial": 4,
+      "case": "distinct10",
+      "arm": "complete",
+      "position": 0
+    },
+    {
+      "name": "04-distinct10-trivial",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.trivial",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/04-distinct10-trivial.json"
+      ],
+      "started_utc": "2026-12-12T04:47:26.099116+00:00",
+      "load_before": [
+        70.96,
+        63.12,
+        50.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:50:41.421590+00:00",
+      "load_after": [
+        129.83,
+        86.19,
+        61.35
+      ],
+      "trial": 4,
+      "case": "distinct10",
+      "arm": "trivial",
+      "position": 1
+    },
+    {
+      "name": "04-distinct10-canonical",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.canonical",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/04-distinct10-canonical.json"
+      ],
+      "started_utc": "2026-12-12T04:50:41.424390+00:00",
+      "load_before": [
+        129.83,
+        86.19,
+        61.35
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:51:09.340557+00:00",
+      "load_after": [
+        116.7,
+        87.25,
+        62.5
+      ],
+      "trial": 4,
+      "case": "distinct10",
+      "arm": "canonical",
+      "position": 2
+    },
+    {
+      "name": "05-distinct10-canonical",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.canonical",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/05-distinct10-canonical.json"
+      ],
+      "started_utc": "2026-12-12T04:51:09.342031+00:00",
+      "load_before": [
+        116.7,
+        87.25,
+        62.5
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:51:36.154710+00:00",
+      "load_after": [
+        101.85,
+        86.08,
+        62.77
+      ],
+      "trial": 5,
+      "case": "distinct10",
+      "arm": "canonical",
+      "position": 0
+    },
+    {
+      "name": "05-distinct10-trivial",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.trivial",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/05-distinct10-trivial.json"
+      ],
+      "started_utc": "2026-12-12T04:51:36.156220+00:00",
+      "load_before": [
+        101.85,
+        86.08,
+        62.77
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:54:42.880422+00:00",
+      "load_after": [
+        100.07,
+        90.6,
+        68.63
+      ],
+      "trial": 5,
+      "case": "distinct10",
+      "arm": "trivial",
+      "position": 1
+    },
+    {
+      "name": "05-distinct10-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/distinct10-three/05-distinct10-complete.json"
+      ],
+      "started_utc": "2026-12-12T04:54:42.883124+00:00",
+      "load_before": [
+        100.07,
+        90.6,
+        68.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:55:23.408691+00:00",
+      "load_after": [
+        114.6,
+        95.34,
+        71.14
+      ],
+      "trial": 5,
+      "case": "distinct10",
+      "arm": "complete",
+      "position": 2
+    }
+  ],
+  "status": "completed",
+  "ended_utc": "2026-12-12T04:55:23.410050+00:00"
+}

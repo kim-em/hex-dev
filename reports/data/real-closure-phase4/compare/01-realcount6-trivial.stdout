@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount6.trivial    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e33728a, 2026-12-12T04:27:09Z, host=cloud-desktop
+  repeat 0  92.304 ms  (×2^2, total 369.214 ms)
+  median: 92.304 ms    min: 92.304 ms    max: 92.304 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 68_988 kB (across 1 ok repeat(s))
+exported to $DEST/compare/01-realcount6-trivial.json

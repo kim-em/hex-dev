@@ -34,8 +34,9 @@ WORKERS = {
 KINDS = tuple(name for name, _ in WORKERS.values())
 
 
-def classify(name: str):
+def classify(name: str, workers=None):
     """Recognize the declared worker, never a callee in its suffix."""
+    workers = WORKERS if workers is None else workers
     declaration, *specialization = name.split('___at___', 1)
     if specialization and re.fullmatch(r'.+_spec__\d+(?:___redArg)?', specialization[0]) is None:
         return None
@@ -44,16 +45,21 @@ def classify(name: str):
     declaration = declaration.removeprefix('lp_Hex_')
     if declaration.endswith('___redArg'):
         declaration = declaration.removesuffix('___redArg')
-    return WORKERS.get(declaration)
+    return workers.get(declaration)
 
 
-def instrument(source: str):
-    """Insert observer calls without changing any original C token."""
+def instrument(source: str, workers=None):
+    """Insert observer calls without changing any original C token.
+
+    `workers` maps declarations to `(kind, loop)`; it defaults to the
+    MetiTarski table, and counter numbers follow its kind order."""
+    workers = WORKERS if workers is None else workers
+    kinds = tuple(dict.fromkeys(kind for kind, _ in workers.values()))
     insertions = []
     functions = []
     for match in ENTRY.finditer(source):
         name = match.group(1)
-        selected = classify(name)
+        selected = classify(name, workers)
         if selected is None:
             continue
         depth = 1
@@ -78,7 +84,7 @@ def instrument(source: str):
             if label is None:
                 raise ValueError(f'missing tail-recursion label: {name}')
             position += label.end()
-        number = KINDS.index(kind)
+        number = kinds.index(kind)
         insertions.append((position, f'\nhex_meti_count({number});'))
         functions.append(dict(name=name, kind=kind, loop_tests=loop))
     for position, insertion in reversed(insertions):

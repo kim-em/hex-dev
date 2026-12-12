@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth3.dagreplay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T05:04:20Z, host=cloud-desktop
+  repeat 0  608.604 µs  (×2^9, total 311.606 ms)
+  median: 608.604 µs    min: 608.604 µs    max: 608.604 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 72_276 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-depth3-dagreplay.json

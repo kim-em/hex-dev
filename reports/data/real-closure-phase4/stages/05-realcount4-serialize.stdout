@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount4.serialize    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:56:56Z, host=cloud-desktop
+  repeat 0  426.685 µs  (×2^9, total 218.463 ms)
+  median: 426.685 µs    min: 426.685 µs    max: 426.685 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 69_308 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-realcount4-serialize.json

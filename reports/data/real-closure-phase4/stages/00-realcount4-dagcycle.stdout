@@ -1,0 +1,10 @@
+Hex.RealClosure.Tables.realcount4.dagcycle    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e8cc50c, 2026-12-12T04:19:15Z, host=cloud-desktop
+  repeat 0  292.000 ns  (×2^20, total 306.646 ms)
+  median: 292.000 ns    min: 292.000 ns    max: 292.000 ns
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 65_340 kB (across 1 ok repeat(s))
+  ‼ median wall time below 1µs — possibly a compile-time-folded constant rather than work. If the workload is genuinely tiny this is fine; otherwise thread inputs through runtime state (e.g. `IO.Ref`, disk) so the body isn't closed at compile time. See issue #54.
+exported to $DEST/stages/00-realcount4-dagcycle.json

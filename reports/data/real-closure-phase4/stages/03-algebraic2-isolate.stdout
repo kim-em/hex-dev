@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic2.isolate    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:46:25Z, host=cloud-desktop
+  repeat 0  6.604 ms  (×2^5, total 211.326 ms)
+  median: 6.604 ms    min: 6.604 ms    max: 6.604 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 82_564 kB (across 1 ok repeat(s))
+exported to $DEST/stages/03-algebraic2-isolate.json

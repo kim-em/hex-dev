@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "kind": "records",
+  "source": "a9d523ac801df106d15400550fd86264f73a5506",
+  "dirty": false,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "binary_sha256": "b2236855a2fc66b06db7c5de8f0649426e361db8bc15269a48309d11b6c74604",
+  "started_utc": "2026-12-12T04:16:14.411410+00:00",
+  "commands": [
+    {
+      "name": "emit",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "emit"
+      ],
+      "started_utc": "2026-12-12T04:16:14.411970+00:00",
+      "load_before": [
+        28.73,
+        29.15,
+        29.68
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:20:14.613567+00:00",
+      "load_after": [
+        26.58,
+        27.53,
+        28.89
+      ]
+    }
+  ],
+  "status": "completed"
+}

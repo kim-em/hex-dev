@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.prepare    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:36:34Z, host=cloud-desktop
+  repeat 0  1.064 ms  (×2^8, total 272.419 ms)
+  median: 1.064 ms    min: 1.064 ms    max: 1.064 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 364_664 kB (across 1 ok repeat(s))
+exported to $DEST/stages/02-distinct10-prepare.json

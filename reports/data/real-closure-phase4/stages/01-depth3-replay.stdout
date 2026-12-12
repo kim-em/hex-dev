@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth3.replay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:33:48Z, host=cloud-desktop
+  repeat 0  494.087 µs  (×2^9, total 252.973 ms)
+  median: 494.087 µs    min: 494.087 µs    max: 494.087 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 72_568 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-depth3-replay.json

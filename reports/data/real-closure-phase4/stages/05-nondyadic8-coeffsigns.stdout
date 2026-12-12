@@ -1,0 +1,10 @@
+Hex.RealClosure.Tables.nondyadic8.coeffsigns    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:57:56Z, host=cloud-desktop
+  repeat 0  206.000 ns  (×2^20, total 217.021 ms)
+  median: 206.000 ns    min: 206.000 ns    max: 206.000 ns
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 124_104 kB (across 1 ok repeat(s))
+  ‼ median wall time below 1µs — possibly a compile-time-folded constant rather than work. If the workload is genuinely tiny this is fine; otherwise thread inputs through runtime state (e.g. `IO.Ref`, disk) so the body isn't closed at compile time. See issue #54.
+exported to $DEST/stages/05-nondyadic8-coeffsigns.json

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic2.bkr    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:53:57Z, host=cloud-desktop
+  repeat 0  225.898 µs  (×2^10, total 231.320 ms)
+  median: 225.898 µs    min: 225.898 µs    max: 225.898 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 78_936 kB (across 1 ok repeat(s))
+exported to $DEST/stages/04-algebraic2-bkr.json

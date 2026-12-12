@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount8.dagreplay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:41:37Z, host=cloud-desktop
+  repeat 0  303.380 µs  (×2^10, total 310.661 ms)
+  median: 303.380 µs    min: 303.380 µs    max: 303.380 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_108 kB (across 1 ok repeat(s))
+exported to $DEST/stages/03-realcount8-dagreplay.json
