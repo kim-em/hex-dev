@@ -9,6 +9,7 @@ module
 public import HexGroebner.CheckedBasis
 public import HexGroebner.CertificateReplay
 public import HexGroebner.CertificateReplayNative
+public import HexGroebner.CertificatePairBatch
 
 public section
 
@@ -366,12 +367,12 @@ def resumeWith (budget : Budget) (initial : State) (packed : Bool := true) : Res
     let context := initial.context
     let C := Coefficients.prime context.field.modulus.toNat
     if h : (forward.1 && backward.1 && checkShape context.order initial.basis &&
-        checkPairs C context.variables context.order initial.basis initial.certificate.pairs) = true then
+        checkPairsBatched C context.variables context.order initial.basis initial.certificate.pairs) = true then
       return .checked (.ofCertificate initial.context initial.generators initial.basis
         initial.certificate (by
           simp only [checkBasis, Setting.checkBasis, Context.setting, Certificate.containment_eq,
             forward.2, backward.2]
-          exact h)) usage
+          simpa only [checkPairsBatched_eq] using h)) usage
     else return .rejected usage
 
 /-- Check a literal witness with caller-supplied cumulative parent counters.
