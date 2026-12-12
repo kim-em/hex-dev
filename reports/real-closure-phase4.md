@@ -502,8 +502,8 @@ constant.
 profile (§Single native child preparation) attributes almost all of it to
 constructing the generator `X` as a child element. `Element.ofPoly` keeps
 the canonical-zero invariant by determining the sign of `X` at the new root.
-That uses a fresh BKR sign determination and two replay checks of the
-resulting tree. `Tower.rootData` itself appears in 5 of 284 samples. The
+That uses a fresh BKR sign determination and, before §Single selected-sign
+replay, two replay checks of the resulting tree. `Tower.rootData` itself appears in 5 of 284 samples. The
 `serialize` stage also runs the byte writer, so its 892 ms is mostly
 writing. That is an inference across the two captures; the writer was not
 profiled.
@@ -605,6 +605,98 @@ specialization's suffix is not counted):
 
 These are diagnostic samples, not timings. `profile-summary.json` and the
 compressed raw stacks are retained.
+
+### Single selected-sign replay
+
+`Descriptor.buildSignsPrepared` (`HexSignDet/SelectedSigns.lean`) replayed each
+joint sign-determination tree twice. `buildPrepared` returns the tree only
+after `Replay.check` accepts it on the prepared domain. `Descriptor.checkSigns`
+then ran the same `Replay.check` on the same tree and query list, against the
+descriptor's head and endpoints. Those are the prepared domain's fields
+whenever the domain comes from preparing the descriptor.
+
+- **Fix.** `Descriptor.buildSigns` and `QueryHandle.buildSigns` now call
+  `Descriptor.buildSignsFrom`, which also takes the preparation equation.
+  `Sturm.prepare_eq_some` turns `buildPrepared`'s acceptance proof into the
+  replay conjunct of `checkSigns`. The row filter's singleton result gives
+  the remaining conjunct, so nothing is checked a second time.
+  `buildSignsPrepared` keeps its runtime check for an arbitrary domain, and
+  `buildSignsFrom_eq` proves the two producers return the same result. No
+  theorem statement changes. The generated C for `buildSignsFrom` makes no
+  `checkSigns` call.
+- **Same results.** For all 18 cases, the two executables exit successfully and
+  print identical records and counted-result fingerprints (`fingerprints/`,
+  with the comparison script and its log).
+- **Profile.** On the after executable, the `distinct10` `child` profile has
+  271 snapshots. `Replay.check` appears in 132, all under `buildPrepared`;
+  `checkSigns` appears in none.
+
+The paired run used the protocol of §Single native child preparation on all
+18 cases: six rounds, alternating `AB`/`BA`, on one leased CPU. The before
+executable is that section's after executable. All 432 runs completed, and
+every expected-hash check matched. The host's 1-minute load average ranged
+from 44 to 286. Values are median ms with full ranges; ratios are medians of
+within-round after/before ratios.
+
+| Case and stage | Before ms | After ms | After/before |
+| --- | ---: | ---: | ---: |
+| `realcount0` `child` | 0.0000374 (0.0000368–0.0000430) | 0.0000378 (0.0000372–0.0000434) | 1.012 (0.989–1.024) |
+| `realcount0` `complete` | 0.183 (0.163–0.263) | 0.178 (0.166–0.214) | 0.990 (0.752–1.038) |
+| `realcount2` `child` | 0.126 (0.121–0.135) | 0.126 (0.121–0.140) | 1.021 (0.958–1.051) |
+| `realcount2` `complete` | 3.89 (3.43–4.56) | 3.31 (3.03–3.78) | 0.850 (0.780–1.004) |
+| `realcount4` `child` | 0.198 (0.197–0.232) | 0.220 (0.198–0.247) | 1.033 (1.001–1.251) |
+| `realcount4` `complete` | 9.12 (7.96–10.5) | 7.22 (6.46–7.72) | 0.802 (0.707–0.824) |
+| `realcount6` `child` | 0.235 (0.225–0.273) | 0.237 (0.231–0.278) | 1.000 (0.974–1.069) |
+| `realcount6` `complete` | 14.2 (13.1–16.2) | 11.4 (11.1–12.9) | 0.811 (0.770–0.870) |
+| `realcount8` `child` | 0.229 (0.224–0.281) | 0.233 (0.226–0.291) | 1.010 (0.960–1.122) |
+| `realcount8` `complete` | 16.0 (15.3–19.0) | 14.2 (13.7–18.7) | 0.886 (0.851–0.985) |
+| `nondyadic2` `child` | 0.0597 (0.0590–0.0703) | 0.0604 (0.0593–0.0680) | 1.001 (0.967–1.022) |
+| `nondyadic2` `complete` | 0.352 (0.327–0.419) | 0.346 (0.331–0.441) | 0.987 (0.882–1.061) |
+| `nondyadic4` `child` | 0.236 (0.232–0.281) | 0.242 (0.240–0.290) | 1.027 (0.963–1.043) |
+| `nondyadic4` `complete` | 1.63 (1.43–3.23) | 1.63 (1.45–1.99) | 1.003 (0.615–1.084) |
+| `nondyadic6` `child` | 1.85 (1.81–3.94) | 1.85 (1.82–2.61) | 1.003 (0.662–1.025) |
+| `nondyadic6` `complete` | 13.0 (12.3–17.8) | 14.0 (13.0–16.4) | 1.028 (0.795–1.186) |
+| `nondyadic8` `child` | 10.1 (10.0–13.6) | 10.1 (10.0–12.8) | 0.998 (0.944–1.105) |
+| `nondyadic8` `complete` | 66.8 (64.1–109) | 67.5 (65.5–134) | 1.021 (1.004–1.381) |
+| `distinct10` `child` | 2125 (2099–2452) | 1437 (1429–1696) | 0.680 (0.655–0.700) |
+| `distinct10` `complete` | 2262 (2237–2709) | 1592 (1565–1786) | 0.697 (0.647–0.782) |
+| `distinct12` `child` | 7154 (6550–8649) | 4656 (4424–5554) | 0.659 (0.559–0.690) |
+| `distinct12` `complete` | 7471 (6923–11147) | 4853 (4826–6192) | 0.694 (0.555–0.715) |
+| `algebraic1` `child` | 0.241 (0.238–0.299) | 0.250 (0.239–0.312) | 1.039 (1.006–1.087) |
+| `algebraic1` `complete` | 1.21 (1.20–1.47) | 1.26 (1.22–1.51) | 1.032 (1.008–1.080) |
+| `algebraic2` `child` | 3.86 (3.73–4.40) | 3.88 (3.71–5.12) | 0.994 (0.956–1.163) |
+| `algebraic2` `complete` | 35.2 (32.9–36.7) | 33.7 (32.5–41.8) | 1.005 (0.923–1.137) |
+| `algebraic3` `child` | 9.24 (8.68–10.6) | 9.04 (8.66–11.7) | 1.005 (0.931–1.116) |
+| `algebraic3` `complete` | 85.2 (80.4–90.7) | 88.2 (82.6–96.9) | 1.039 (0.983–1.118) |
+| `algebraic4` `child` | 22.8 (22.2–26.5) | 22.9 (22.6–24.2) | 1.002 (0.915–1.029) |
+| `algebraic4` `complete` | 221 (217–247) | 223 (218–269) | 1.015 (0.994–1.089) |
+| `depth1` `child` | 0.229 (0.194–0.247) | 0.219 (0.196–0.243) | 1.016 (0.842–1.048) |
+| `depth1` `complete` | 1.12 (1.03–1.21) | 1.08 (1.04–1.33) | 0.951 (0.903–1.135) |
+| `depth2` `child` | 0.823 (0.799–0.917) | 0.869 (0.805–0.903) | 0.991 (0.973–1.110) |
+| `depth2` `complete` | 4.64 (4.35–5.05) | 4.58 (4.30–4.86) | 0.986 (0.963–1.004) |
+| `depth3` `child` | 5.20 (4.98–5.56) | 5.46 (5.02–7.47) | 1.052 (1.009–1.344) |
+| `depth3` `complete` | 28.4 (25.8–34.0) | 29.0 (26.1–33.4) | 1.032 (0.945–1.101) |
+
+On `distinct10`/`12`, `child` fell to 0.66–0.68 of its previous time and
+`complete` to 0.69–0.70, with every pair improved. `complete` on `realcount2`
+through `realcount8` fell to 0.80–0.89, with one `realcount2` pair at 1.004.
+The change only removes a replay from selected-sign queries, so those
+completions make such queries; that is an inference, as no counter records
+them. The remaining medians lie between 0.95 and 1.05. In three rows every
+pair is above 1: `algebraic1` `child` and `complete`, and `depth3` `child`, at
+1.03–1.05. Removing work does not explain a slowdown. Code layout in the
+relinked executable is a possible cause, but it was not profiled or rerun.
+The data are in
+[data/real-closure-replay-once/](data/real-closure-replay-once/).
+
+`distinct10` and `distinct12` reach BKR because their roots have whole-line
+descriptors. The `Bounds.find?` policy tries `2^j` for `1 ≤ j ≤ 2(n+1)`, and
+the strict Cauchy test needs a bound above the largest coefficient
+(1.28e7 for `distinct10`, 1.93e9 for `distinct12`). That needs `j = 24` and
+`j = 31`, beyond the caps of 22 and 26. Without finite endpoints,
+`Context.intervalSign?`, which already reads the sign of a linear query such as
+`X` from finite descriptor endpoints, cannot apply. `singleSign?` cannot apply
+either, because each whole-line domain holds all the roots.
 
 ### Operation counters
 
