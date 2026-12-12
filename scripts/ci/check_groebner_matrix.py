@@ -704,7 +704,7 @@ LEAN_EXPORT lean_obj_res hex_test_dense_counts(lean_obj_arg world) {
 
 static uint64_t delayed_frames=0,delayed_updates=0,delayed_overflows=0,delayed_vectors=0;
 static int delayed_offset_enabled=0;
-static uint64_t delayed_quantum=UINT64_C(1)<<34,delayed_refused_work=0;
+static uint64_t delayed_quantum=UINT64_C(1)<<36,delayed_refused_work=0;
 #define HEX_GROEBNER_DELAYED_QUANTUM delayed_quantum
 #define HEX_GROEBNER_DELAYED_DEFERRED(work) (delayed_refused_work+=(work))
 #define HEX_GROEBNER_DELAYED_FRAME() (++delayed_frames)
@@ -731,7 +731,7 @@ static uint64_t delayed_packet_widths[3]={0};
  } \
 } while(0)
 static uint64_t sparse_frames=0,sparse_updates=0,sparse_zero_checks=0,sparse_done_checks=0;
-static uint64_t sparse_quantum=UINT64_C(1)<<34,sparse_refused_work=0;
+static uint64_t sparse_quantum=UINT64_C(1)<<36,sparse_refused_work=0;
 static int sparse_offset_enabled=0;
 #define HEX_GROEBNER_SPARSE_QUANTUM sparse_quantum
 #define HEX_GROEBNER_SPARSE_FRAME() (++sparse_frames)
@@ -1548,7 +1548,7 @@ private def checkBinaryBuffers : IO Unit := do
   sparseQuantum sparseWork.toUInt64
   if (Hex.Groebner.SparseBinaryConformance.capChecks (sparseSeed+14) sparseWork).isNone then
     throw (IO.userError "sparse F2 exact native work boundary differs")
-  sparseQuantum (2^34)
+  sparseQuantum (2^36)
   let sparseAfter ← sparseCounts
   if sparseAfter.1 ≤ sparseBefore.1 || sparseAfter.2.1 ≤ sparseBefore.2.1 ||
       sparseAfter.2.2.1 ≤ sparseBefore.2.2.1 || sparseAfter.2.2.2.1 ≤ sparseBefore.2.2.2.1 then
@@ -1569,7 +1569,7 @@ private def checkBinaryBuffers : IO Unit := do
   if !Hex.Groebner.DelayedConformance.scalarChecks delayedSeed then
     throw (IO.userError "delayed matrix differs from fully scalar Lean")
   for wide in [false,true] do
-    let some work := Hex.Groebner.DelayedConformance.wideChecks delayedSeed (2^34) wide |
+    let some work := Hex.Groebner.DelayedConformance.wideChecks delayedSeed (2^36) wide |
       throw (IO.userError "delayed widened coefficient/reducer counts differ")
     delayedQuantum (work-1).toUInt64
     if (Hex.Groebner.DelayedConformance.wideChecks (delayedSeed+17) (work-1) wide).isNone then
@@ -1577,7 +1577,7 @@ private def checkBinaryBuffers : IO Unit := do
     delayedQuantum work.toUInt64
     if (Hex.Groebner.DelayedConformance.wideChecks (delayedSeed+34) work wide).isNone then
       throw (IO.userError "delayed widened coefficient exact cap declined")
-    delayedQuantum (2^34)
+    delayedQuantum (2^36)
   let some wideWork := Hex.Groebner.DelayedConformance.wideChecks delayedSeed |
     throw (IO.userError "delayed newly admitted reductions differ")
   let refusedBefore ← delayedRefused
@@ -1589,7 +1589,7 @@ private def checkBinaryBuffers : IO Unit := do
   delayedQuantum wideWork.toUInt64
   if (Hex.Groebner.DelayedConformance.wideChecks (delayedSeed+34) wideWork).isNone then
     throw (IO.userError "delayed exact work cap was declined")
-  delayedQuantum (2^34)
+  delayedQuantum (2^36)
   let delayedAfter ← delayedCounts
   let vectorsAfter ← delayedVectors
   if (← delayedAvailable) then
