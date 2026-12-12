@@ -130,3 +130,8 @@ public import HexGroebnerTheory.Refines.Round.Append
 public import HexGroebnerTheory.Refines.Round.Input
 public import HexGroebnerTheory.Refines.Round
 public import HexGroebnerTheory.Refines.Driver
+public import HexGroebnerTheory.Refines.Independence.Basic
+public import HexGroebnerTheory.Refines.Independence.Kernel
+public import HexGroebnerTheory.Refines.Independence.Eliminate
+public import HexGroebnerTheory.Refines.Independence.Computation
+public import HexGroebnerTheory.Refines.Independence.Symbolic
