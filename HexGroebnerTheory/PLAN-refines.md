@@ -86,7 +86,7 @@ the rewrite lands.
 | `Columns` | `ColumnMap`, support queue and bitmap (`queueSupport`, `resetSupport`, `sortSupport`, `Native.Support`/`Columns` bodies) | the support queue holds each queued identifier once; columns are the queued identifiers in strictly decreasing order; `encode` maps a support to increasing column indices | stable apart from `Symbolic` |
 | `Preprocess` | `SymbolicMatrix.prepareWith` | **symbolic preprocessing closure**: the columns contain every support monomial; every column divisible by a basis leading monomial has exactly one reducer, whose leading monomial is that column; reducers are monomial multiples of basis members with pairwise distinct leading monomials | moving (signature slice 3, frames) |
 | `Matrix` | `Elimination.reference` (`EliminationKernel`, `Matrix`, `MatrixValidation`, `MatrixState`) | `EliminationSpec`, see below | reference stable |
-| `Dispatch` | `Elimination.run`, `eliminateWith`, `reduceRowsWith` | equal to `reference` (existing `run_spec`, `finish_reference`, and native-flag agreement) | moving (frames #11122, grouped and threaded) |
+| `Dispatch` | `Elimination.run`, `eliminateWith`, `reduceRowsWith` | equal to `reference`. `run_spec` and `finish_reference` cover only the untraced `native := true` path. The `nativeRows := false` scalar body needs its own agreement theorem. | moving (frames #11122, grouped and threaded) |
 | `Solve` | `SymbolicMatrix.translate`/`solve`/`decode`/`interreduce`/`eliminate`/`reduce`, `Polynomial.remainderWith` | lifts `EliminationSpec` to denotations (below) | moving |
 | `Round` | `F4.reduceInput`/`start`/`select`/`commit`/`round` | preserves the driver invariant | moving (handover touches `F4.lean`) |
 | `Final` | `F4.interreduce`, `decodeBasis`, `decode` | from a Gröbner basis: minimal, fully tail-reduced, monic, sorted strictly decreasing | moving (small) |
@@ -114,6 +114,21 @@ these properties.
   any reducer leading column.
 - **No internal error.** Valid input never yields a `MatrixError` other than
   exhaustion. Part 2 needs this.
+
+Proved as `Elimination.reference_spec` (`Refines/Matrix`). Three findings
+shape how `Solve` uses it.
+
+- **Reducer pivots are copies.** They are rescaled or reduced copies of the
+  reducers, not the reducers themselves.
+- **Duplicate reducer leads are accepted.** A reducer whose lead slot is
+  already taken is reduced and installed at a new lead, or dropped.
+  `Preprocess` must therefore supply pairwise distinct reducer leads. Then
+  every reducer is installed by scaling, and its pivot has the reducer's
+  leading monomial, which `repBelow_of_mem`'s `hN` needs.
+- **Pivot attribution is valid but not exact.** Each target pivot is
+  attributed to a target with a nonzero multiplier, but the attributed target
+  need not be the one the kernel actually used. With one target, the
+  attribution is forced.
 
 Through `Solve`, these become the hypotheses of `Reference.repBelow_of_mem`.
 
