@@ -47,8 +47,8 @@ noncomputable abbrev entry := providerModel.context
 private theorem entry_keys : entry.keys = [key] := by
   exact (RealPrefix.Model.register_keys rationalModel key present
     (liouvilleNumber 2) providerContained providerWidth providerTranscendence).trans (by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys,
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational,
         List.nil_append])
 
 noncomputable def modeledCatalog := ((Catalog.empty registry).insert entry).getD

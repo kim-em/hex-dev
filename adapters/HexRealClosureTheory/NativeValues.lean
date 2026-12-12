@@ -72,14 +72,11 @@ where
       if type.getAppFn.isConstOf ``Element then
         if !term.hasFVar then return .done term
         let owner ← original type.getAppArgs.back!
-        let polynomial ← withTransparency .all
-          (reduce (← mkAppM ``Element.polynomial #[term]) (explicitOnly := true))
-        let claimed ← withTransparency .all
-          (reduce (← mkAppM ``Element.sign #[term]) (explicitOnly := true))
+        let polynomial ← reduceDecided (← mkAppM ``Element.polynomial #[term])
+        let claimed ← reduceDecided (← mkAppM ``Element.sign #[term])
         return .done (← mkAppM ``restoreValue #[owner, ← go remaining polynomial, claimed])
       if type.getAppFn.isConstOf ``DensePoly then
-        let coefficients ← withTransparency .all
-          (reduce (← mkAppM ``DensePoly.toArray #[term]) (explicitOnly := true))
+        let coefficients ← reduceDecided (← mkAppM ``DensePoly.toArray #[term])
         return .done (← mkAppM ``DensePoly.ofCoeffs #[← go remaining coefficients])
       if !term.hasFVar then return .done term
       return .continue)

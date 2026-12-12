@@ -745,6 +745,7 @@ theorem transformValid_smithStage {F : Type u} [Lean.Grind.Field F]
   induction N using Nat.strongRecOn generalizing s with
   | _ N ih =>
     rw [smithStage]
+    dsimp only
     let col := clearColumnScan ik jk s (List.finRange n)
     split
     · rename_i hc
@@ -755,7 +756,6 @@ theorem transformValid_smithStage {F : Type u} [Lean.Grind.Field F]
       · rfl
     · rename_i hc
       let row := clearRowScan ik jk col.state (List.finRange m)
-      dsimp only
       split
       · rename_i hr
         apply ih row.state.work[(ik, jk)].size

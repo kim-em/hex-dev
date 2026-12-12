@@ -36,7 +36,9 @@ theorem Parent.key {G : Colored n k} {ctx : Ctx n} {tcLevel : Nat} {p : Parent n
     (p.loop.prepare_ok h.node) h.partition hn0 h.node.positive h.cell h.len h.range hv
     (fuel := n - p.loop.node.level) (by have := h.node.depth; omega)
 
-  rw [Loop.key, he]
+  rw [Loop.key]
+  dsimp only
+  rw [he]
   unfold Frame.key Parent.child
   simp only [show n + 1 - (p.loop.node.level + 1) = n - p.loop.node.level by omega]
   cases hf : p.loop.first <;> rfl

@@ -1023,6 +1023,7 @@ theorem refine_map (σ : Renaming n) {ctx ctx' : Ctx n}
     refine ctx' level (lab.map σ.toFun) ptn active numcells =
       mapSt σ (refine ctx level lab ptn active numcells) := by
   rw [refine, refine]
+  dsimp only
   rw [refineLoop_map σ hg level (4 * n + 8)
     { lab, ptn, active, numcells, hint := 0, maxpos := 0,
       longcode := numcells }
@@ -1143,6 +1144,7 @@ theorem maketargetcell_map (σ : Renaming n) {ctx ctx' : Ctx n}
         (maketargetcell ctx lab ptn level tcLevel hint).2.1.image σ,
         (maketargetcell ctx lab ptn level tcLevel hint).2.2) := by
   rw [maketargetcell, maketargetcell]
+  dsimp only
   rw [targetcell_map σ hg hlab hsl hsp hend]
   have hce : cellEnd ptn level (targetcell ctx lab ptn level tcLevel hint + 1)
       < n := by
@@ -1165,6 +1167,7 @@ theorem breakout_go_map (σ : Renaming n) {tv : Nat} :
   | 0, lab, i, prev, _, _, _ => rfl
   | fuel + 1, lab, i, prev, hlab, hprev, ⟨k, hik, hks, hkv⟩ => by
     rw [breakout.go, breakout.go]
+    dsimp only
     have hi : i < lab.size := by omega
     rw [getElem!_map_of_lt σ.toFun lab hi, ← map_set!]
     have hbeq : (σ.toFun lab[i]! == σ.toFun tv) = (lab[i]! == tv) := by
@@ -1409,6 +1412,7 @@ theorem breakout_go_ok {tv : Nat} (hn0 : 0 < n) :
   | 0, _, _, _, hlab, _ => ⟨rfl, hlab⟩
   | fuel + 1, lab, i, prev, hlab, hprev => by
     rw [breakout.go]
+    dsimp only
     have hnext : lab[i]! < n := by
       rcases Nat.lt_or_ge i lab.size with h | h
       · exact hlab i h

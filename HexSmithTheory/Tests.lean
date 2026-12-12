@@ -109,7 +109,7 @@ example : Hex.Matrix.checkSmithList 2 2 [[2, 0], [0, 6]]
 /-- info: '_private.HexSmithTheory.Tests.0.smithDiagonalExists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms smithDiagonalExists
-/-- info: '_private.HexSmithTheory.Tests.0.smithCertificateChecked' depends on axioms: [propext] -/
+/-- info: '_private.HexSmithTheory.Tests.0.smithCertificateChecked' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms smithCertificateChecked
 /-- info: '_private.HexSmithTheory.Tests.0.smithTermEquiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/

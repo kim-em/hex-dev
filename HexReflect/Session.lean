@@ -363,7 +363,7 @@ def validateCoefficients (ring : Arith.CommRing) (p : CoeffProvider) : m Unit :=
   for inst in p.auxInstances do
     let some ty ← (observing? (inferType inst) : MetaM (Option Expr))
       | failWith (.invalidProviderEvidence p.id "auxiliary instance is ill-typed")
-    unless (← (isClass? ty : MetaM (Option Name))).isSome do
+    unless (← (Meta.isClass? ty : MetaM (Option Name))).isSome do
       failWith (.invalidProviderEvidence p.id "auxiliary evidence is not a typeclass instance")
     checkField p.id "auxiliary instance" inst ty
 

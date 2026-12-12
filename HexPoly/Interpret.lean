@@ -468,6 +468,6 @@ theorem map_monicize (f : E → F) (hz : ∀ x, f x = 0 ↔ x = 0)
 end Interpret
 end Hex.DensePoly
 
-/-- info: 'Hex.DensePoly.Interpret.map_divModMonic' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.DensePoly.Interpret.map_divModMonic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.DensePoly.Interpret.map_divModMonic

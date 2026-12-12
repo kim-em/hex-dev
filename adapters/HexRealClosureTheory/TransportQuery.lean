@@ -190,7 +190,7 @@ theorem chain_check (read : E → K) (zero : read 0 = 0)
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.chain_entry' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.chain_entry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.chain_entry
 
@@ -198,7 +198,7 @@ end Hex.RealClosure.Transport
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.step_check
 
-/-- info: 'Hex.RealClosure.Transport.chain_step' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.chain_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.chain_step
 

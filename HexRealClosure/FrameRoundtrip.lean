@@ -67,6 +67,7 @@ theorem Catalog.readFrames_suffix (base : BaseContext.Catalog registry)
     · change (Catalog.ofBase base).readFrames source
         ((source.adjoin descriptor).frame :: rest.frames) = _
       rw [Catalog.readFrames]
+      dsimp only
       split
       · rename_i message failed
         split at failed

@@ -290,7 +290,7 @@ end Hex.RealClosure.Transport
 /-- info: 'Hex.RealClosure.Transport.Closed.coeff_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Closed.coeff_mul
-/-- info: 'Hex.RealClosure.Transport.Closed.coeff_scale' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.Closed.coeff_scale' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Closed.coeff_scale
 /-- info: 'Hex.RealClosure.Transport.Closed.coeff_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -324,6 +324,6 @@ end Hex.RealClosure.Transport
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Terminal.of_closed
 
-/-- info: 'Hex.RealClosure.Transport.Closed.coeff_one' depends on axioms: [propext] -/
+/-- info: 'Hex.RealClosure.Transport.Closed.coeff_one' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Closed.coeff_one

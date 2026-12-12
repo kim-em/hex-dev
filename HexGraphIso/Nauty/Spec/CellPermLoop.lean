@@ -1456,6 +1456,7 @@ theorem breakout_go_size {tv : Nat} :
   | 0, _, _, _ => rfl
   | fuel + 1, lab, i, prev => by
     rw [breakout.go]
+    dsimp only
     split
     · rw [Array.size_set!]
     · rw [breakout_go_size fuel _ (i + 1) _, Array.size_set!]
@@ -1466,6 +1467,7 @@ theorem breakout_go_outside {tv : Nat} :
   | 0, _, _, _, _, _ => rfl
   | fuel + 1, lab, i, prev, q, hq => by
     rw [breakout.go]
+    dsimp only
     split
     · rw [Array.getElem!_set!_ne _ _ _ _ (by omega)]
     · rw [breakout_go_outside fuel _ (i + 1) _ q (by omega),
@@ -1479,6 +1481,7 @@ theorem breakout_go_outside_right {tv : Nat} :
   | 0, _, _, _, _, _, _, _ => rfl
   | fuel + 1, len, lab, i, prev, ⟨k, hik, hkl, hks, hkv⟩, q, hq => by
     rw [breakout.go]
+    dsimp only
     split
     · rw [Array.getElem!_set!_ne _ _ _ _ (by omega)]
     · next hne =>
@@ -1507,6 +1510,7 @@ theorem breakout_go_seg {tv : Nat} :
   | fuel + 1, len + 1, lab, i, prev, ⟨k, hik, hkl, hks, hkv⟩, hf,
       hsz => by
     rw [breakout.go]
+    dsimp only
     have his : i < lab.size := by omega
     split
     · next heq =>

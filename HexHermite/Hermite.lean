@@ -175,6 +175,7 @@ theorem gcdStep_other (ops : Accumulator α n) (s : Result α n m)
     (col j : Fin m) (i k row : Fin n) (hri : row ≠ i) (hrk : row ≠ k) :
     (gcdStep ops col i k s).matrix[(row, j)] = s.matrix[(row, j)] := by
   rw [gcdStep]
+  dsimp only
   split
   · rfl
   · dsimp only
@@ -189,6 +190,7 @@ theorem gcdStep_zero (ops : Accumulator α n) (s : Result α n m)
     (hk : s.matrix[(k, j)] = 0) :
     (gcdStep ops col i k s).matrix[(row, j)] = s.matrix[(row, j)] := by
   rw [gcdStep]
+  dsimp only
   split
   · rfl
   · dsimp only
@@ -285,6 +287,7 @@ theorem reduceStep_other (ops : Accumulator α n) (s : Result α n m)
     (col j : Fin m) (pivot target row : Fin n) (hrt : row ≠ target) :
     (reduceStep ops col pivot target s).matrix[(row, j)] = s.matrix[(row, j)] := by
   rw [reduceStep]
+  dsimp only
   split
   · rfl
   · dsimp only
@@ -302,6 +305,7 @@ theorem reduceStep_zero (ops : Accumulator α n) (s : Result α n m)
   by_cases hrt : row = target
   · subst row
     rw [reduceStep]
+    dsimp only
     split
     · rfl
     · dsimp only
@@ -329,6 +333,7 @@ theorem reduceStep_bounds (ops : Accumulator α n) (s : Result α n m)
     (i k : Fin n) (s : Result α n m) :
     (gcdStep ops col i k s).pivots = s.pivots := by
   rw [gcdStep]
+  dsimp only
   split <;> rfl
 
 @[simp] theorem signStep_pivots (ops : Accumulator α n) (col : Fin m)
@@ -341,6 +346,7 @@ theorem reduceStep_bounds (ops : Accumulator α n) (s : Result α n m)
     (pivot row : Fin n) (s : Result α n m) :
     (reduceStep ops col pivot row s).pivots = s.pivots := by
   rw [reduceStep]
+  dsimp only
   split <;> rfl
 
 private theorem foldl_pivots {β : Type} (f : Result α n m → β → Result α n m)
@@ -1114,6 +1120,7 @@ private theorem gcdStep_same (ops : Accumulator α n) (ops' : Accumulator β n)
   simp only [Result.Same] at h
   rcases h with ⟨rfl, rfl⟩
   rw [gcdStep, gcdStep]
+  dsimp only
   split <;> exact ⟨rfl, rfl⟩
 
 private theorem signStep_same (ops : Accumulator α n) (ops' : Accumulator β n)
@@ -1136,6 +1143,7 @@ private theorem reduceStep_same (ops : Accumulator α n) (ops' : Accumulator β 
   simp only [Result.Same] at h
   rcases h with ⟨rfl, rfl⟩
   rw [reduceStep, reduceStep]
+  dsimp only
   split <;> exact ⟨rfl, rfl⟩
 
 private theorem foldl_same {γ : Type}
@@ -1280,7 +1288,9 @@ private theorem checkedRun_same (ops : Accumulator α n)
     simp only [Result.Same, Result.pivotVector] at hp ⊢
     rcases hp with ⟨rfl, rfl⟩
     rfl
-  rw [checkedRun, checkedRun, hc]
+  rw [checkedRun, checkedRun]
+  dsimp only
+  rw [hc]
   split
   · exact hp
   · exact ⟨run_matrix_agree ops ops' A, run_pivots_agree ops ops' A⟩
@@ -1332,6 +1342,7 @@ private theorem gcdStep_mapped (f : α → β) (ops : Accumulator α n)
   simp only [Result.Mapped] at h ⊢
   rcases h with ⟨rfl, rfl, rfl⟩
   rw [gcdStep, gcdStep]
+  dsimp only
   split
   · exact ⟨rfl, rfl, rfl⟩
   · exact ⟨rfl, rfl, hom.combine acc i k _ _ _ _⟩
@@ -1360,6 +1371,7 @@ private theorem reduceStep_mapped (f : α → β) (ops : Accumulator α n)
   simp only [Result.Mapped] at h ⊢
   rcases h with ⟨rfl, rfl, rfl⟩
   rw [reduceStep, reduceStep]
+  dsimp only
   split
   · exact ⟨rfl, rfl, rfl⟩
   · exact ⟨rfl, rfl, hom.add acc i k _⟩
@@ -1467,6 +1479,7 @@ private theorem run_accumulator_map (f : α → β)
     simp only [Result.Mapped] at h ⊢
     rcases h with ⟨rfl, rfl, rfl⟩
     rw [gcdStep, gcdStep]
+    dsimp only
     split
     · exact ⟨rfl, rfl, rfl⟩
     · dsimp only
@@ -1490,6 +1503,7 @@ private theorem run_accumulator_map (f : α → β)
     simp only [Result.Mapped] at h ⊢
     rcases h with ⟨rfl, rfl, rfl⟩
     rw [reduceStep, reduceStep]
+    dsimp only
     split
     · exact ⟨rfl, rfl, rfl⟩
     · exact ⟨rfl, rfl, hadd acc i k _⟩
@@ -1572,7 +1586,9 @@ private theorem checkedRun_accumulator_map (f : α → β)
     simp only [Result.Same, Result.pivotVector] at hs ⊢
     rcases hs with ⟨rfl, rfl⟩
     rfl
-  rw [checkedRun, checkedRun, hc]
+  rw [checkedRun, checkedRun]
+  dsimp only
+  rw [hc]
   split
   · exact principalRun_accumulator_map f ops ops' hom A
   · exact run_accumulator_map f ops ops' hom.init hom.swap hom.combine
@@ -1641,6 +1657,7 @@ private theorem run_transform (A : Matrix Int n m) :
       (h : s.Transforms A) (col : Fin m) (i k : Fin n) :
       (gcdStep ops col i k s).Transforms A := by
     rw [gcdStep]
+    dsimp only
     split
     · exact h
     · change combineRows s.accumulator i k _ _ _ _ * A =
@@ -1659,6 +1676,7 @@ private theorem run_transform (A : Matrix Int n m) :
       (h : s.Transforms A) (col : Fin m) (i k : Fin n) :
       (reduceStep ops col i k s).Transforms A := by
     rw [reduceStep]
+    dsimp only
     split
     · exact h
     · change Matrix.rowAdd s.accumulator i k _ * A =
@@ -1725,6 +1743,7 @@ private theorem transformGcd {s : Result (Matrix Int n n) n m}
     {A : Matrix Int n m} (h : s.Transforms A) (col : Fin m) (i k : Fin n) :
     (gcdStep (transformAccumulator n) col i k s).Transforms A := by
   rw [gcdStep]
+  dsimp only
   split
   · exact h
   · change combineRows s.accumulator i k _ _ _ _ * A =
@@ -1744,6 +1763,7 @@ private theorem transformReduce {s : Result (Matrix Int n n) n m}
     {A : Matrix Int n m} (h : s.Transforms A) (col : Fin m) (i k : Fin n) :
     (reduceStep (transformAccumulator n) col i k s).Transforms A := by
   rw [reduceStep]
+  dsimp only
   split
   · exact h
   · change Matrix.rowAdd s.accumulator i k _ * A = Matrix.rowAdd s.matrix i k _
@@ -1819,6 +1839,7 @@ private theorem checkedRun_transform (A : Matrix Int n m) :
     (checkedRun (transformAccumulator n) A).accumulator * A =
       (checkedRun (transformAccumulator n) A).matrix := by
   rw [checkedRun]
+  dsimp only
   split
   · exact principalRun_transform A
   · exact run_transform A
@@ -1844,6 +1865,7 @@ private theorem run_inverse_mul (A : Matrix Int n m) :
       (h : Valid s) (col : Fin m) (i k : Fin n) (hik : i ≠ k) :
       Valid (gcdStep ops col i k s) := by
     rw [gcdStep]
+    dsimp only
     split
     · exact h
     · rename_i hb
@@ -1854,8 +1876,6 @@ private theorem run_inverse_mul (A : Matrix Int n m) :
       rw [hc] at hdet
       dsimp only at hdet
       dsimp [a, b] at hc
-      dsimp only
-      rw [hc]
       change combineRows s.accumulator.transform i k x y z w *
           combineCols s.accumulator.inverse i k w (-z) (-y) x =
         Matrix.identity n
@@ -1873,6 +1893,7 @@ private theorem run_inverse_mul (A : Matrix Int n m) :
       (h : Valid s) (col : Fin m) (i k : Fin n) (hik : i ≠ k) :
       Valid (reduceStep ops col i k s) := by
     rw [reduceStep]
+    dsimp only
     split
     · exact h
     · change Matrix.rowAdd s.accumulator.transform i k _ *
@@ -1943,6 +1964,7 @@ private theorem inverseGcd {s : Result (TransformPair n) n m}
     (h : s.Invertible) (col : Fin m) (i k : Fin n) (hik : i ≠ k) :
     (gcdStep (inverseAccumulator n) col i k s).Invertible := by
   rw [gcdStep]
+  dsimp only
   split
   · exact h
   · rename_i hb
@@ -1953,8 +1975,6 @@ private theorem inverseGcd {s : Result (TransformPair n) n m}
     rw [hc] at hdet
     dsimp only at hdet
     dsimp [a, b] at hc
-    dsimp only
-    rw [hc]
     change combineRows s.accumulator.transform i k x y z w *
         combineCols s.accumulator.inverse i k w (-z) (-y) x = Matrix.identity n
     rw [combineRows_mul, mul_combineCols, h,
@@ -1974,6 +1994,7 @@ private theorem inverseReduce {s : Result (TransformPair n) n m}
     (h : s.Invertible) (col : Fin m) (i k : Fin n) (hik : i ≠ k) :
     (reduceStep (inverseAccumulator n) col i k s).Invertible := by
   rw [reduceStep]
+  dsimp only
   split
   · exact h
   · change Matrix.rowAdd s.accumulator.transform i k _ *
@@ -2052,6 +2073,7 @@ private theorem checkedRun_inverse_mul (A : Matrix Int n m) :
         (checkedRun (inverseAccumulator n) A).accumulator.inverse =
       Matrix.identity n := by
   rw [checkedRun]
+  dsimp only
   split
   · exact principalRun_inverse_mul A
   · exact run_inverse_mul A

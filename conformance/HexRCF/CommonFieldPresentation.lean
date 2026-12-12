@@ -130,11 +130,11 @@ theorem squareReal : square.meetsRealAxis = true := by decide +kernel
 
 theorem square_re :
     square.re.toRat = (6918708517617 : Rat) / 2199023255552 := by
-  decide_cbv
+  decide +kernel
 
 theorem square_radius :
     square.radiusHi.toRat = (1449 : Rat) / 140737488355328 := by
-  decide_cbv
+  decide +kernel
 
 theorem square_coordinates :
     let r := (Field.literalRep quartic square squareWitness squarePrecision).root.re
@@ -280,7 +280,7 @@ theorem small_re :
 
 theorem small_radius :
     smallSquare.radiusHi.toRat = (1449 : Rat) / 140737488355328 := by
-  decide_cbv
+  decide +kernel
 
 theorem flipped_coordinates :
     let r := (Field.literalRep quartic smallSquare smallWitness smallPrecision).root.re

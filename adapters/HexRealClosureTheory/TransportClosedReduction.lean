@@ -103,6 +103,6 @@ end Hex.RealClosure.Transport
 /-- info: 'Hex.RealClosure.Transport.ReductionData.of_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.ReductionData.of_closed
-/-- info: 'Hex.RealClosure.Transport.factors_closed' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.factors_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.factors_closed

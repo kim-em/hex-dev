@@ -89,7 +89,7 @@ theorem read64_eq_read32 (bytes : ByteArray) (index : Nat) :
   simp only [read64,read,Width.bytes,Nat.add_mul,Nat.one_mul,
     Nat.add_assoc,Nat.reduceAdd]
 
-/-- info: 'Hex.Groebner.Packed.read64_eq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.Packed.read64_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms read64_eq
 

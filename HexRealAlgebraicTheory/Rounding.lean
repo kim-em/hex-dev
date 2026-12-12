@@ -46,7 +46,7 @@ theorem floor_candidates (a : RealAlgebraicNumber) :
   constructor
   · change (⌊lo⌋ : Int) ≤ ⌊hi⌋
     apply Int.floor_mono
-    exact_mod_cast he.1.trans he.2
+    exact (Rat.cast_le (K := ℝ)).mp (he.1.trans he.2)
   · have hltInt : hi.floor < lo.floor + 2 := by exact_mod_cast hlt
     change hi.floor ≤ lo.floor + 1
     omega

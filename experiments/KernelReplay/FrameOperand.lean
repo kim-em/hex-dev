@@ -223,7 +223,7 @@ end Hex.RealClosure.Algebraic.KernelReplay.FrameOperand
 
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 3000000 in
 /-- info: original native generator cached with kernel-checked identity, polynomial, bound and coefficient equations -/
 #guard_msgs in
 #frame_operand

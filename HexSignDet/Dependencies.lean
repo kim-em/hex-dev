@@ -224,7 +224,7 @@ theorem Graph.validate_check
 
 end Hex.SignDet.Dependencies
 
-/-- info: 'Hex.SignDet.Dependencies.Graph.check_children' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Dependencies.Graph.check_children' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.SignDet.Dependencies.Graph.check_children
 /-- info: 'Hex.SignDet.Dependencies.Graph.validate_entries' depends on axioms: [propext, Quot.sound] -/

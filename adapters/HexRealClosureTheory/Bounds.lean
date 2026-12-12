@@ -185,7 +185,7 @@ end Hex.RealClosure.Bounds
 #guard_msgs in
 #print axioms Hex.RealClosure.Bounds.Bound.roots
 
-/-- info: 'Hex.RealClosure.Bounds.find?_dyadic' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Bounds.find?_dyadic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Bounds.find?_dyadic
 

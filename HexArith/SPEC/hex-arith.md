@@ -258,9 +258,7 @@ object directory as `TMPDIR`, so temporary files remain inside
 The release sync copies this recipe from the monorepo Lake file.
 The block bundles the objects into a static library via `buildStaticLib`,
 and Lake links that library
-into anything depending on `lean_lib HexArith`. The same
-`extern_lib` block carries `extended_gcd.c` (see "Extern contract:
-`Nat.extendedGcd`" below). Putting `.c` paths in `moreLinkArgs` (or in
+into anything depending on `lean_lib HexArith`. Putting `.c` paths in `moreLinkArgs` (or in
 `lakefile.toml`) does **not** work — Lake ignores `lakefile.toml`
 when `lakefile.lean` is present, and `moreLinkArgs` is for
 link-time flags, not source compilation. The pure-Lean body is the
@@ -394,7 +392,7 @@ theorem extGcd_bezout (a b : Nat) :
 ```
 Also for `Int` and `UInt64` variants. The `Int` variant retains its
 signed reference and uses a proved compiler rewrite to `Nat.extendedGcd`
-on nonnegative inputs (see the extern contract below). **The `UInt64`
+on nonnegative inputs (see the compiler rewrite below). **The `UInt64`
 variant must delegate through `Int.extGcd`**, not through the pure-Lean
 `Nat` recursion:
 
@@ -404,14 +402,12 @@ def UInt64.extGcd (a b : UInt64) : UInt64 × Int × Int :=
   (.ofNat g, s, t)
 ```
 
-Routing through `Int.extGcd` uses the GMP-backed natural-number primitive.
-As in lean4#15160, zero, equal, and inputs both at most `65535` use the
-compiled Lean reference; other inputs make one GMP `mpz_gcdext` call.
+Routing through `Int.extGcd` uses core's GMP-backed natural-number primitive.
 Routing through the pure-Nat recursion instead (the obvious "stay in Nat" implementation) is ~64 levels
 of boxed-Nat arithmetic per call — the same regression class as
 omitting `@[extern]` on `mulHi`. The pure-`Nat` `HexArith.extGcd`
 is the proof reference, not the runtime path; runtime `UInt64`
-callers use the upstream primitive's small-input and GMP dispatch.
+callers use the core primitive's small-input and GMP dispatch.
 
 **Modular exponentiation:**
 ```lean
@@ -521,25 +517,14 @@ it for extended GCD. The pure Lean definitions are the logical implementations u
 The natural-number primitive carries a GMP attachment, and a proved
 compiler rewrite transports its result to the existing integer API.
 
-## Extern contract: `Nat.extendedGcd`
+## Compiler rewrite to `Nat.extendedGcd`
 
-`HexArith/Nat/ExtendedGcd.lean` and `HexArith/ffi/extended_gcd.c` backport
-[lean4#15160](https://github.com/leanprover/lean4/pull/15160), commit
-`3c93b48cf60f7053b0a5b3f2ce646a5196c4fc2f`. The natural primitive returns
-`Nat.ExtendedGcdResult` with a gcd and signed coefficients; its Lean
-algorithm and correctness proofs follow upstream. Native execution calls
-GMP except for zero, equal, and inputs both at most `65535`, which use the
-exported compiled Lean reference. The attachment must return the exact
-reference result, not merely another valid Bezout certificate.
-
-The local C adapter uses Lean's public allocation/conversion functions and
-GMP's exported ABI because binary Lean toolchains do not ship GMP headers
-or their private C++ runtime classes. It imports scalar inputs as full
-machine words and normalizes all results in Lean's tagged-scalar range.
-HexArith requires a GMP-backed Lean runtime, as provided by its pinned
-standard toolchain; the adapter does not infer runtime configuration from
-an undefined compiler macro. GMP is linked through `moreLinkArgs :=
-#["-lgmp"]`, and the object is attached with `moreLinkObjs`.
+Lean core provides `Nat.extendedGcd`
+([lean4#15160](https://github.com/leanprover/lean4/pull/15160)), returning
+`Nat.ExtendedGcdResult` with a gcd and signed coefficients. Its native
+implementation calls GMP except for zero, equal, and inputs both at most
+`65535`, which use the compiled Lean reference, and returns exactly the
+reference result. HexArith carries no extended-GCD C code or GMP link flag.
 
 `HexArith.Int.extGcd` still denotes `Hex.pureIntExtGcd`. Its proved
 `@[csimp]` equation uses `Nat.extendedGcd b a` on nonnegative inputs and
@@ -549,21 +534,11 @@ use the existing signed Lean implementation. Arbitrary signed GMP
 coefficients cannot replace that definition: for example the reference on
 `(-6,4)` returns `(2,1,2)`, while GMP returns `(2,-1,-1)`.
 
-TODO(lean4#15160): once the PR lands and Hex upgrades to a toolchain providing
-`Nat.extendedGcd`, remove the copied Lean module, C adapter, fallback export,
-local object entry, explicit `-lgmp` link flag on HexArith, and copied
-upstream tests. Remove the local GMP-runtime/ABI requirements above and
-import the core module instead. The copied root-namespace declarations will
-conflict with core, so this removal belongs in the same commit as the toolchain
-upgrade. Retain the proved bridge and Hex-specific compatibility tests; recheck the
-bridge against the landed API and coefficient conventions.
-
 ## External comparators
 
 No external comparator is required. HexArith's bigint
 primitives (multiplication, addition, division and gcd) use Lean's
-GMP-backed runtime. The extended-GCD backport additionally exposes GMP
-through `extended_gcd.c`, with the documented small-input dispatch. The measured surface is GMP itself; there is no
+GMP-backed runtime, including core's `Nat.extendedGcd`. The measured surface is GMP itself; there is no
 algorithmically distinct reference implementation to compare
 against. Within-Lean alternative-implementation comparisons cover
 the surfaces where they exist: Barrett vs Montgomery modular
