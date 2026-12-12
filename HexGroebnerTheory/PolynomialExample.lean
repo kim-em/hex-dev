@@ -13,9 +13,9 @@ public section
 
 namespace HexGroebnerTheory.PolynomialExample
 open MvPolynomial
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
 
-local instance : Hex.ZMod64.Bounds 7 := ⟨by decide, by decide⟩
+local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 
 private theorem exponents (a b : Nat) :
@@ -33,10 +33,9 @@ private theorem term (a b c : Nat) :
     @Eq (MvPolynomial (Fin 2) (ZMod 7))
       (denote GeneratedExample.context [([a, b],c)])
       (C (c : ZMod 7) * X (0 : Fin 2)^a * X 1^b) := by
-  change HexMvPolyTheory.Kernel.denoteMod 7
-    (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2) [([a, b],c)] =
+  change (Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2) [([a, b],c)] =
     (C (c : ZMod 7) * X (0 : Fin 2)^a * X 1^b : MvPolynomial (Fin 2) (ZMod 7))
-  simp only [HexMvPolyTheory.Kernel.denoteMod_cons,HexMvPolyTheory.Kernel.denoteMod_nil,add_zero,exponents]
+  simp only [Presentation.denote_cons,Presentation.denote_nil,add_zero,exponents,Presentation.prime_decode]
   exact expansion a b c
 
 private theorem firstIdentity :
@@ -59,20 +58,18 @@ private theorem input0 :
     @Eq (MvPolynomial (Fin 2) (ZMod 7))
       (denote GeneratedExample.context [([2,0],1),([0,1],6)])
       (X (0 : Fin 2)^2-X 1) := by
-  change HexMvPolyTheory.Kernel.denoteMod 7
-    (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2) [([2,0],1),([0,1],6)] = _
-  simp only [HexMvPolyTheory.Kernel.denoteMod_cons,
-    HexMvPolyTheory.Kernel.denoteMod_nil,add_zero,exponents]
+  change (Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2) [([2,0],1),([0,1],6)] = _
+  simp only [Presentation.denote_cons,
+    Presentation.denote_nil,add_zero,exponents,Presentation.prime_decode]
   exact firstIdentity
 
 private theorem input1 :
     @Eq (MvPolynomial (Fin 2) (ZMod 7))
       (denote GeneratedExample.context [([1,1],1),([0,0],6)])
       (X (0 : Fin 2)*X 1-1) := by
-  change HexMvPolyTheory.Kernel.denoteMod 7
-    (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2) [([1,1],1),([0,0],6)] = _
-  simp only [HexMvPolyTheory.Kernel.denoteMod_cons,
-    HexMvPolyTheory.Kernel.denoteMod_nil,add_zero,exponents]
+  change (Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2) [([1,1],1),([0,0],6)] = _
+  simp only [Presentation.denote_cons,
+    Presentation.denote_nil,add_zero,exponents,Presentation.prime_decode]
   exact secondIdentity
 
 private theorem generators : (Set.range fun i : Fin GeneratedExample.generators.size =>

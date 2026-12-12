@@ -158,6 +158,56 @@ This example needs the additional basis polynomial `y² - x`; checking only
 ideal-membership identities for the two original generators would miss that
 S-pair obligation. Candidate production alone supplies no Lean ideal theorem.
 
+### Extension-field adapters
+
+An `Adapter` fixes an exact field presentation: characteristic, degree,
+defining polynomial, arithmetic and the natural code of every element. Certificates
+store codes, and every checker (`Setting.checkBasis`, `checkDivision`,
+`Setting.checkMember`, `Setting.checkNonmember`) is the prime-field checker
+run over the adapter's code arithmetic; prime contexts are the special case
+`Coefficients.prime p`. `Adapter.gfq` presents a `HexGFqField` quotient field
+`F_p[a]/(f)` by the base-`p` digits of reduced representatives, retaining the
+`hf` positive-degree and irreducibility evidence. `Adapter.gf2n` presents the
+packed single-word field `HexGF2.GF2n` by its bit pattern, with carry-less
+multiplication; `Adapter.binary?` admits raw words only for `0 < n < 64`, a
+word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
+`x^n + irr` passing the checked Rabin test, rejecting constant, oversized and
+reducible moduli. Equal cardinalities do not make presentations
+interchangeable: the defining polynomial is part of the adapter identity.
+
+These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`): a
+certified Buchberger engine with the product and chain criteria (not F4).
+Its certificates are the prime route's: shared forward and backward
+derivations and the sparse S-pair witnesses, each a quotient row strictly
+below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
+replays them with the same checker as prime fields; prime residues reach
+the native sparse accumulator, other codes its portable specification.
+`Adapter.computeWith` returns an unchecked candidate only and records no
+derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
+`memberWith` carries an accepted certificate, a `certifyWith` success is
+exactly the supplied candidate, and the work allowance covers the independent
+replay, which is charged from the recorded node sizes before it runs.
+`HexGroebnerTheory.Presentation.gfq` and `Presentation.gf2n` present the Mathlib
+fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
+`memberWith_sound` give the reduced basis, normal form and membership answers
+for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample`
+replays a literal `𝔽₄` certificate by `decide +kernel`.
+
+Coverage is partial. The F4 kernels, packed coefficient widths and native
+paths are prime-field only, and the generic route is a lawful fallback.
+`GF2nPoly` (packed fields above 63 bits) has no adapter yet. Singular compares
+in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
+`q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced
+bases over exactly two extension fields, GF(16) = `F_2[t]/(t^4+t+1)` and
+GF(256) = `F_2[t]/(t^8+t^4+t^3+t+1)`, which are the packed Hex fields
+`binary? 4 0b0011` and `binary? 8 0x1B`. `scripts/bench/groebner_extension_compare.py`
+runs adjacent AB/BA comparisons with the `hexgroebner_extension` driver and
+checks every timed result. On randomized-coefficient cyclic-5 (23 basis
+elements) a checked `basisWith` takes 1.0–2.4 s on the shared development
+host, of which the unchecked candidate is about a third and replay another
+third, against 1–21 ms for Singular's `std` and about 30 ms for a whole msolve
+process. Katsura-4 and dense quadrics in four variables take 18–260 ms.
+
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
 Its immutable identity retains the generators, field, order and seed. Input
 normalization, each F4 round and final interreduction are atomic basis/pair

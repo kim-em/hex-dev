@@ -13,7 +13,7 @@ public import HexGroebnerTheory.Certificate
 public section
 
 namespace HexGroebnerTheory
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
 
 /-- Explicit quotients reconstruct the dividend, and the remainder is standard
 and irreducible by the supplied divisors. No Gröbner-basis hypothesis is needed. -/
@@ -36,9 +36,8 @@ theorem checkedDivision_sound (context : Hex.Groebner.Context)
     (dividend : Hex.Groebner.Certificate.Polynomial)
     (value : Hex.Groebner.Certificate.CheckedDivision context divisors dividend) :
     DivisionSpec context divisors dividend value.value := by
-  let := fieldBounds context.field
   let : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
-  exact Certificate.checkDivision_sound context.order divisors dividend value.value value.accepted
+  exact Certificate.checkDivision_sound (Presentation.prime context.field.modulus.toNat) context.order divisors dividend value.value value.accepted
 
 /-- Successful bounded division is correct without any producer-provenance
 hypothesis. Generation and replay exhaustion never become successful results. -/

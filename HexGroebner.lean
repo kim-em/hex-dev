@@ -43,3 +43,6 @@ public import HexGroebner.Basis
 public import HexGroebner.LasVegas
 public import HexGroebner.Trace
 public import HexGroebner.TraceBasis
+public import HexGroebner.Coefficients
+public import HexGroebner.Adapter
+public import HexGroebner.Extension

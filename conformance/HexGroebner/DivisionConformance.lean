@@ -24,7 +24,7 @@ def valid (context : Context) (divisors : Array Polynomial) (input : Polynomial)
     result.quotients.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p context.variables) &&
     Hex.MvPoly.Kernel.isCanonicalMod p context.variables result.remainder &&
     Hex.MvPoly.Kernel.beq
-      (Hex.MvPoly.Kernel.addMod p (sum p (products p divisors result.quotients)) result.remainder) input &&
+      (Hex.MvPoly.Kernel.addMod p (sum (.prime p) (products (.prime p) divisors result.quotients)) result.remainder) input &&
     result.remainder.all fun term => divisors.toList.all fun divisor =>
       match leading context.order divisor with
       | none => true

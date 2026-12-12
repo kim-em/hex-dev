@@ -13,7 +13,7 @@ public import HexGroebnerTheory.Member
 public section
 
 namespace HexGroebnerTheory
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
 
 /-- A successful zero normal form proves membership in the original input ideal.
 The result includes an independently checked derivation against the original
