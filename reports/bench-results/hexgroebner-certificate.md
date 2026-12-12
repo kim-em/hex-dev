@@ -461,3 +461,95 @@ The ASan/UBSan harness `scripts/ci/check_groebner_rows.sh` now also builds
 `ffi/combination.c`, linked to the Lean runtime, and checks both against a
 dense reference, including malformed inputs, cap boundaries, both batch key
 paths and table growth.
+
+## Packed monomials and staged kernel checking
+
+Raw samples are in `hexgroebner-kernel-packed.jsonl`. Records with campaign
+`kernel-r1` or `kernel-r2` are wall-clock times and peak resident set sizes
+of `lake env lean` on an emitted literal certificate. In arm `before` the file
+states `checkBasis … = true := by decide +kernel` and runs at the kernel
+replay branch (`861a72430`). Arm `after` is the same file on this branch.
+Arm `staged` is the `--emit-parts 8` file on this branch. Each arm has a
+baseline file with the same literal declarations and no check. All arms run
+adjacently on one pinned CPU, alternating order across repeats. The `staged`
+files of `kernel-r1` came from the first emitter, whose splitter moved each
+part's last pair to the front of that part; they still checked, and they are
+kept and marked. The host was heavily shared (load 40–165).
+
+Two changes:
+
+* `Certificate.Packed.checkPairs` decides the quotient identities with every
+  exponent vector stored as one `Nat`: its digits in base `2M + 1`, where `M`
+  is the largest exponent of the basis and the quotients. Comparison is by
+  `Nat.blt` and the monomial product by `Nat.add`. `cmp_pack` proves that the
+  packed comparison is `expCmp`, and `pack_addExp` proves that packing is
+  additive. `checkPairs_eq` proves the packed check equal to
+  `Certificate.checkPairs`, and `Setting.checkBasis` now uses it.
+* The kernel forms of the term operations (`insertK`, `mergeK`, `mulTermK`,
+  `beqK`, `cmpK`) are `List.rec` and `Nat.rec` folds that branch with
+  `Bool.rec` on `Nat.blt` and `Nat.beq`. Each has a `@[csimp]` equation to
+  its structural form. Compiled code runs `Certificate.checkPairs` itself
+  (`@[csimp] checkPairs_csimp`).
+
+The S-pair check alone, measured as the kernel's `type checking` time under
+`set_option profiler true` (s, one value per run):
+
+| variant | cyclic5 | katsura5 |
+|---|---|---|
+| exponent lists (`Certificate.checkPairs`) | 6.62 | 51.6, 49.8 |
+| packed, structural recursion | — | 45.6, 47.4 |
+| packed, recursor folds | 3.51 | 25.0, 25.8 |
+| packed, recursor folds (this branch) | 3.28 | 29.4 |
+
+Packing alone saves little. Comparing a list of at most 7 small entries costs
+about as much as comparing GMP numbers, once the kernel has unfolded the
+structural-recursion machinery around either. The recursor folds halve the
+cost. On katsura5, the products of quotients with basis members are about
+13 s of the 25 s, and the sum and final comparison about 6 s. A literal base
+and literal modulus, tail-recursive merges, and list-backed arrays gave no
+further gain.
+
+Whole-file kernel time (file minus baseline, s) and peak resident memory:
+
+| input | before | after | staged |
+|---|---|---|---|
+| cyclic5 | 32.3, 17.0, 17.4, 18.1 | 20.9, 13.1, 16.0, 9.9 | 14.8, 15.0 |
+| katsura5 | 138.3, 91.6, 91.2, 68.3 | 47.7, 55.1, 51.9, 51.0 | 40.3, 40.8 |
+| katsura6 | 979 | 458 | 441 |
+| cyclic5 peak RSS | 2.9 GB | 2.4 GB | 1.7 GB |
+| katsura5 peak RSS | 10.6 GB | 7.2 GB | 2.8 GB |
+| katsura6 peak RSS | 86.6 GB | 56.3 GB | 15.6 GB |
+
+The `before` and `after` values are the `kernel-r1` and then the `kernel-r2`
+repeats. The `staged` values for cyclic5 and katsura5 are `kernel-r2` only.
+katsura6 has one sample per arm, against an 80 s baseline.
+
+The katsura6 memory comes from the kernel itself, not from how the checker
+retains values. Checked one conjunct at a time, the exponent-list
+specification peaked at 16 GB for forward containment, 3.6 GB for backward
+containment and 72.7 GB for the S-pair check. Stack samples of the S-pair
+check spend about 30% of their time freeing the type checker's state, and much
+of the rest in its expression-keyed reduction caches. The kernel keeps every
+term reduced within one declaration until that declaration ends, so one
+`decide +kernel` over the whole check holds all intermediate polynomials of
+all 540 pairs at once.
+
+`Setting.checkBasis_of_stages`, `Certificate.Packed.checkPairs_of_stages` and
+`checkPairList_chain` let a literal certificate be checked as separate
+declarations:
+
+* each containment;
+* the shape;
+* the packing base, stated as a literal;
+* consecutive parts of the pair list, each passing the justified-pair bitset
+  to the next as a literal;
+* the final coverage.
+
+`hexgroebner_certify --emit-parts K` writes this form, with at most `K` parts
+of about equal quotient size. With 8 parts, the katsura6 peak is 15.6 GB,
+about the forward containment's alone, and the time is unchanged.
+
+Compiled `Setting.checkBasis` on the extension-field route
+(`hexgroebner_extension`, `checkNanos`; campaigns `compiled-extension-*`) is
+unchanged with `checkPairs_csimp`. Without it, compiled code ran the
+structural packed operations and was 1.1–1.5× slower (`compiled-extension-r1`).
