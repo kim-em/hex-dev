@@ -671,6 +671,11 @@ libraries:
     mathlib: false
     done_through: 1
     status: active
+  HexCADTheory:
+    deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]
+    mathlib: true
+    done_through: 0
+    status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
     mathlib: false

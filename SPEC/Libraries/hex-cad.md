@@ -142,11 +142,18 @@ changes:
   they are.
 
 Every node of the last free coordinate also carries sign evidence for the
-atoms of `ψ`, which must evaluate to the node's value. A closed matrix is
-compared by its constant atoms. The theorem to prove is
-`checkQE S cert = true → ∀ x, (Q y. φ (x, y)) ↔ ψ x`, reusing the per-level
-glue of refutation soundness. `certify` runs `qe` under Collins' operator
+atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
+is compared with the answer by their constant atoms; with no free
+coordinates, the answer's constant value must equal the root covering's
+value. `certify` runs `qe` under Collins' operator
 and exports the certificate from the run's decomposition (`qeRun`).
+
+**Soundness** (`HexCADTheory/Cert.lean`). `checkQE_sound`: if
+`checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
+`Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x`, where `Holds` folds
+the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
+`φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`. The
+proof reuses the per-level glue of refutation soundness.
 
 Encodings are chosen by measurement among the candidates of
 [hex-coverings](hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
@@ -162,14 +169,16 @@ In dependency order:
 - **T2. Projection witnesses.** Product witnesses over the factor table give
   the hypothesis of `nonempty_delineation_of_signInvariant_collinsProjection`
   at each level; reuses glue P (`HexResultantTheory/CollinsMv.lean`).
-- **T3. Cells.** Reuse refutation soundness's per-level lemmas: a checked
-  child is a stack cell over the base, connected, and every path-factored
-  polynomial is sign-invariant on it; assigned children cover the cylinder.
-- **T4. Folds.** A leaf's Kleene value holds on its whole cell. A bound
-  cover's fold is the quantified value on the base cell, from a witnessing
-  child (nonempty over every base point) or from coverage.
+- **T3. Cells.** A checked child extends a good path (`child_good`), meets
+  the fibre over every base point (`child_nonempty`), and the assigned
+  children cover the cylinder (`exists_assigned`).
+- **T4. Folds.** A leaf's Kleene value holds on its whole cell
+  (`evalAt_sound`), and so does the quantified matrix (`holds_of_const`). A
+  bound cover's fold is the quantified value on the base cell, from a
+  witnessing child or from coverage (`cover_sound`).
 - **T5. Answer.** At the last free coordinate, `ψ`'s value at the point is
-  its value on the cell, which equals the node's value.
+  its value on the cell, which equals the node's value (`agrees_of_answer`,
+  `checkQE_sound`).
 - **T6. Main theorem.** A checked certificate gives `ψ.IsQF` and
   `∀ v, φ.Realize v ↔ ψ.Realize v`, a concrete witness of
   `exists_isQF_realize_iff`. `exists_isCAD_signInvariant` is the
@@ -183,7 +192,7 @@ them. Both are on Tau Ceti `main` but not at the current pin `1c497c3`
 Ceti `main`, with its Mathlib, once Tau Ceti is on Lean `v4.37.0-rc2`; that
 bump is done monorepo-wide, separately from this library. T1 and T6, and the
 McCallum and Lazard certificate variants, start on the new pin. T2–T5 use
-only the delineability theorem at the current pin.
+only the delineability theorem and are proved at the current pin.
 
 ## Projection variants
 

@@ -506,6 +506,9 @@ lean_lib HexCoverings where
 lean_lib HexCAD where
 
 @[default_target]
+lean_lib HexCADTheory where
+
+@[default_target]
 lean_lib HexSignDet where
 
 @[default_target]

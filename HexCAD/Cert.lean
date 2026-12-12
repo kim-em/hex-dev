@@ -36,12 +36,8 @@ cells, assigned to the cells of the chain. Two things change.
 
 Every node of level `n` (a cell of the last free coordinate) also carries
 sign evidence for the atoms of `ψ`, factored over the path, which must
-evaluate `ψ` to the node's value. The intended soundness theorem, to be
-proved in the theory companion from the same per-level glue as refutation
-soundness, is
-
-`checkQE n qs φ.kernelBody ψ.kernelBody cert = true →
-  ∀ x, (Q y. φ (x, y)) ↔ ψ x`.
+evaluate `ψ` to the node's value. `HexCADTheory.checkQE_sound` proves that
+an accepted certificate gives `∀ x, (Q y. φ (x, y)) ↔ ψ x`.
 
 `exportCert` produces a certificate from a `qe` run under Collins'
 operator.
