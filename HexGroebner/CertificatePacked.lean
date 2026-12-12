@@ -714,12 +714,14 @@ def addFn : Coefficients → Nat → Nat → Nat
   | .prime p => fun a b => residueAdd p a b
   | .ops _ add _ _ => add
   | .digits p k _ _ => fun a b => digitAdd p k a b
+  | .logs p k _ => fun a b => digitAdd p k a b
 
 /-- `Coefficients.mul` as a function chosen once. -/
 def mulFn : Coefficients → Nat → Nat → Nat
   | .prime p => fun a b => residueMul p a b
   | .ops _ _ mul _ => mul
   | .digits _ _ mul _ => mul
+  | .logs _ _ T => T.mul
 
 theorem addFn_eq (C : Coefficients) : addFn C = fun a b => C.add a b := by
   cases C <;> rfl
