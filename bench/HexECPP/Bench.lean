@@ -235,6 +235,30 @@ accepted point; its resource result is content checked. -/
   | .error e => if e.resource == .portfolio && e.subject == n then 1 else 0
   | .ok _ => 0
 
+initialize autoFirstRef : IO.Ref Nat ←
+  IO.mkRef 75548379336667425548985584369618877860907747186876188565835593386789614339827923
+initialize autoDeclineRef : IO.Ref Nat ← IO.mkRef 2479468638975432884776088658757602939707
+
+/-- Frozen portfolio corpus random-80-2 (266 bits) under the automatic
+`primality?` allocation: a five-row success on which full Pocklington
+construction exhausts. The corpus-wide outcomes are checked by
+`scripts/ci/check_ecpp_auto.py`. -/
+@[noinline] def runAuto266 (_ : Unit) : IO Nat := do
+  let n ← autoFirstRef.get
+  return if (produce n autoSeed (autoBudget (n.log2 + 1))).result.toOption.any (checkAt n)
+    then 1 else 0
+
+/-- Frozen portfolio corpus random-40-2 (131 bits): the automatic allocation
+declines after its class-number portfolio. -/
+@[noinline] def runAutoDecline (_ : Unit) : IO Nat := do
+  let n ← autoDeclineRef.get
+  return match (produce n autoSeed (autoBudget (n.log2 + 1))).result with
+  | .error e => if e.resource == .portfolio && e.subject == n then 1 else 0
+  | .ok _ => 0
+
+setup_fixed_benchmark runAuto266 where { repeats := 5, expectedHash := some (hash (1 : Nat)) }
+setup_fixed_benchmark runAutoDecline where { repeats := 5, expectedHash := some (hash (1 : Nat)) }
+
 setup_fixed_benchmark runCM128 where { repeats := 5, expectedHash := some (hash (1 : Nat)) }
 setup_fixed_benchmark runCM256 where { repeats := 5, expectedHash := some (hash (1 : Nat)) }
 setup_fixed_benchmark runCountedConvert65 where { repeats := 5, expectedHash := some (hash (1 : Nat)) }
