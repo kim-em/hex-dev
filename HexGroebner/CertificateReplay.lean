@@ -17,7 +17,7 @@ Compiled verification and a downstream kernel proof remain separate stages. -/
 structure CheckedDivision (context : Context) (divisors : Array Polynomial) (dividend : Polynomial) where
   private mk ::
   value : Division
-  accepted : checkDivision context.field.modulus.toNat context.variables context.order
+  accepted : checkDivision (.prime context.field.modulus.toNat) context.variables context.order
     divisors dividend value = true
 
 namespace Verification
@@ -104,7 +104,7 @@ def resumeWith {context : Context} {divisors : Array Polynomial} {dividend : Pol
   match result with
   | .error e => return failure state e
   | .ok _ =>
-    if h : checkDivision context.field.modulus.toNat context.variables context.order
+    if h : checkDivision (.prime context.field.modulus.toNat) context.variables context.order
         divisors dividend state.witness = true then
       return .checked ⟨state.witness, h⟩ usage
     else return .rejected usage

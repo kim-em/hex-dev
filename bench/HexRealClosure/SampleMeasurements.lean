@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexRealClosure.Sample
+import HexRealClosure.SampleSigns
 import HexRealClosure.TowerEnlargement
 import LeanBench
 import Lean.Data.Json
@@ -28,15 +29,18 @@ structure Result where
   value : context.Value
   embed : base.Value → context.Value
   cuts : Nat := 0
+  /-- Right-hand local signs at `value`, when the method computes no sample. -/
+  localSigns : Option (List Int) := none
 
 inductive Method where
-  | midpoint | dyadic | infinitesimal
+  | midpoint | dyadic | infinitesimal | localSigns
   deriving Repr
 
 private def Method.label : Method → String
   | .midpoint => "midpoint"
   | .dyadic => "dyadic"
   | .infinitesimal => "infinitesimal"
+  | .localSigns => "localSigns"
 
 private def prepare (gap : Nat) : Except String Input := do
   let x : base.Poly := DensePoly.ofCoeffs #[0, 1]
@@ -55,7 +59,7 @@ private def dyadic (input : Input) : Nat → base.Value → base.Value → Nat �
     let middle := (lo + hi) / (1 + 1)
     let above := input.lower.compare (.point middle) == .lt
     let below := (Tower.Root.point middle).compare input.upper == .lt
-    if above && below then .ok ⟨base, middle, id, cuts + 1⟩
+    if above && below then .ok ⟨base, middle, id, cuts + 1, none⟩
     else if above then dyadic input fuel lo middle (cuts + 1)
     else dyadic input fuel middle hi (cuts + 1)
 
@@ -64,18 +68,22 @@ infinitesimal rebuilding. Boundary production occurs before measurement. -/
 def compute (input : Input) : Method → Except String Result
   | .midpoint =>
     let sample := (Sample.Region.between input.lower input.upper).sample
-    .ok ⟨sample.input.context, sample.value, sample.input.value, 0⟩
+    .ok ⟨sample.input.context, sample.value, sample.input.value, 0, none⟩
   | .dyadic => dyadic input 512 1 (1 + 1) 0
   | .infinitesimal => do
     let some enlarged := input.lower.context.enlargeWithParameter?
       | throw "infinitesimal sample enlargement rejected"
     let value := enlarged.conversion.value input.lower.value + enlarged.parameter
     return ⟨enlarged.conversion.context, value,
-      fun coefficient => enlarged.conversion.value (input.lower.embed coefficient), 0⟩
+      fun coefficient => enlarged.conversion.value (input.lower.embed coefficient), 0, none⟩
+  | .localSigns =>
+    let signs := (Sample.Region.between input.lower input.upper).localSigns input.polynomials
+    .ok { context := input.lower.context, value := input.lower.value, embed := input.lower.embed,
+          localSigns := some signs }
 
 /-- Evaluate the same original polynomial family through the retained inclusion. -/
 def Result.signs (result : Result) (input : Input) : List Int :=
-  input.polynomials.map fun p => result.context.sign
+  result.localSigns.getD <| input.polynomials.map fun p => result.context.sign
     ((DensePoly.ofCoeffs (p.toArray.map result.embed)).eval result.value)
 
 private def json (value : SignDet.Codec.Json) : IO Lean.Json :=
@@ -134,10 +142,12 @@ namespace Gap0
 def midpoint := measure 0 .midpoint
 def dyadic := measure 0 .dyadic
 def infinitesimal := measure 0 .infinitesimal
+def localSigns := measure 0 .localSigns
 
 setup_fixed_benchmark midpoint where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark dyadic where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark infinitesimal where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark localSigns where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 end Gap0
 
 namespace Gap4
@@ -145,10 +155,12 @@ namespace Gap4
 def midpoint := measure 4 .midpoint
 def dyadic := measure 4 .dyadic
 def infinitesimal := measure 4 .infinitesimal
+def localSigns := measure 4 .localSigns
 
 setup_fixed_benchmark midpoint where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark dyadic where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark infinitesimal where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark localSigns where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 end Gap4
 
 namespace Gap8
@@ -156,10 +168,12 @@ namespace Gap8
 def midpoint := measure 8 .midpoint
 def dyadic := measure 8 .dyadic
 def infinitesimal := measure 8 .infinitesimal
+def localSigns := measure 8 .localSigns
 
 setup_fixed_benchmark midpoint where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark dyadic where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark infinitesimal where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark localSigns where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 end Gap8
 
 namespace Gap12
@@ -167,17 +181,19 @@ namespace Gap12
 def midpoint := measure 12 .midpoint
 def dyadic := measure 12 .dyadic
 def infinitesimal := measure 12 .infinitesimal
+def localSigns := measure 12 .localSigns
 
 setup_fixed_benchmark midpoint where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark dyadic where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark infinitesimal where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark localSigns where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 end Gap12
 
 /-- Exact native inputs, outputs and sign vectors; records no timing. -/
 def emit : IO Unit := do
   for gap in [0, 4, 8, 12] do
     let input ← getInput gap
-    for method in [Method.midpoint, .dyadic, .infinitesimal] do
+    for method in [Method.midpoint, .dyadic, .infinitesimal, .localSigns] do
       IO.println (← input.describe method).compress
 
 end Hex.RealClosure.SampleMeasurements

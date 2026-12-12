@@ -344,7 +344,8 @@ theorem denote_deriv (a : List Int) :
   rw [DensePoly.coeff_derivative _ n (Int.mul_zero _), coeff_denote, coeff_denote,
     deriv_eq_impl, getD_derivImpl]
 
-private theorem denote_cons (c : Int) (l : List Int) :
+/-- Consing a coefficient adds a constant to the shifted tail. -/
+theorem denote_cons (c : Int) (l : List Int) :
     denote (c :: l) = DensePoly.C c + DensePoly.shift 1 (denote l) := by
   apply DensePoly.ext_coeff
   intro n
@@ -460,6 +461,55 @@ theorem denote_prod : ∀ l : List ZPoly,
       have ih := denote_prod ps
       rw [prod_eq_impl] at ih ⊢
       rw [List.map_cons, prodImpl, ← mul_eq_impl, denote_mul, ih, denote_coeffs, List.prod_cons]
+
+/-- Some coefficient above degree zero is nonzero. -/
+@[expose]
+noncomputable def posDegree : List Int → Bool :=
+  List.rec false fun _ as _ => Bool.not (allZero as)
+
+/-- Compiled twin of `posDegree`. -/
+@[expose]
+def posDegreeImpl : List Int → Bool
+  | [] => false
+  | _ :: as => !allZeroImpl as
+
+/-- Compiled `posDegree`. -/
+@[csimp] theorem posDegree_eq_impl : @posDegree = @posDegreeImpl := by
+  funext l
+  cases l with
+  | nil => rfl
+  | cons a as =>
+      show Bool.not (allZero as) = _
+      rw [allZero_eq_allZeroImpl]; rfl
+
+private theorem allZeroImpl_of_getD : ∀ l : List Int, (∀ n, l.getD n 0 = 0) →
+    allZeroImpl l = true
+  | [], _ => rfl
+  | a :: as, h => by
+      simp only [allZeroImpl, Bool.and_eq_true, beq_iff_eq]
+      exact ⟨by simpa using h 0, allZeroImpl_of_getD as fun n => by simpa using h (n + 1)⟩
+
+/-- A list accepted by `posDegree` denotes a polynomial of positive degree. -/
+theorem natDegree_pos_of_posDegree {l : List Int} (h : posDegree l = true) :
+    0 < (denote l).natDegree := by
+  rw [posDegree_eq_impl] at h
+  cases l with
+  | nil => exact absurd h Bool.false_ne_true
+  | cons c as =>
+      have h' : allZeroImpl as = false := by simpa [posDegreeImpl] using h
+      have hex : ∃ n, as.getD n 0 ≠ 0 := Classical.byContradiction fun hne => by
+        have hall := allZeroImpl_of_getD as fun n =>
+          Classical.byContradiction fun hn => hne ⟨n, hn⟩
+        rw [hall] at h'
+        exact Bool.noConfusion h'
+      obtain ⟨n, hn⟩ := hex
+      have hcoeff : (denote (c :: as)).coeff (n + 1) ≠ 0 := by
+        rw [coeff_denote]
+        simpa using hn
+      have hsize : n + 1 < (denote (c :: as)).size := Nat.lt_of_not_le fun hle =>
+        hcoeff (DensePoly.coeff_eq_zero_of_size_le _ hle)
+      rw [DensePoly.natDegree_eq_size_sub_one]
+      omega
 
 end CoeffList
 

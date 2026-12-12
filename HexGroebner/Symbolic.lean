@@ -158,7 +158,8 @@ private def decode (context : Context) (limits : Limits) (columns : Array Nat)
     p.scale context limits factor
   return ⟨p,sugar⟩
 
-private def matrixLimits (limits : Limits) (entries inputBytes : Nat) : Computation MatrixLimits := do
+private def matrixLimits (limits : Limits) (columns : Nat) (reducers : Array SparseRow)
+    (entries inputBytes : Nat) : Computation MatrixLimits := do
   let s ← get
   let remainingBytes := limits.packedBytes - s.statistics.allocatedBytes - s.table.bytes
   return {
@@ -167,7 +168,9 @@ private def matrixLimits (limits : Limits) (entries inputBytes : Nat) : Computat
     outputEntries := limits.matrixEntries - s.statistics.matrixEntries - entries
     packedBytes := remainingBytes + inputBytes
     work := limits.work - s.statistics.work
-    densePivots := limits.densePivots, binaryPivots := limits.binaryPivots, delayedReduction := limits.delayedReduction }
+    densePivots := limits.densePivots, binaryPivots := limits.binaryPivots,
+      delayedReduction := limits.delayedReduction && Elimination.prefersDelayed columns reducers
+    threads := (min limits.threads 255).toUInt8 }
 
 private def matrixOutcome {α : Type} : Except MatrixError α → Computation α
   | .ok e => pure e
@@ -203,7 +206,7 @@ private def interreduce (context : Context) (limits : Limits) (columns : Nat)
   if s.statistics.matrixRows + targets.size > limits.matrixRows then throw (.exhausted .matrixRows)
   if s.statistics.matrixEntries + entries > limits.matrixEntries then
     throw (.exhausted .matrixEntries)
-  let outcome := eliminateWith context.field (← matrixLimits limits entries inputBytes) columns
+  let outcome := eliminateWith context.field (← matrixLimits limits columns #[] entries inputBytes) columns
     #[] (targets.map (·.1)) false (targets.map (·.2.2)) limits.nativeRows
   set { s with statistics := (s.statistics.recordMatrix outcome.stats
     (inputBytes := inputBytes) (rows := targets.size) (targets := targets.size)) }
@@ -224,7 +227,7 @@ private def solve (context : Context) (limits : Limits) (matrix : SymbolicMatrix
   let sugars := input.sugars
   let rows := reducers.size+targets.size
   let s ← get
-  let matrixLimits ← matrixLimits limits input.entries input.inputBytes
+  let matrixLimits ← matrixLimits limits matrix.columns.size reducers input.entries input.inputBytes
   let (result, stats) := if independent then
     let outcome := reduceRowsWith context.field matrixLimits matrix.columns.size reducers targets false sugars limits.nativeRows
     (outcome.result.map (fun e => e.rows.map fun r => (r.row, (1 : UInt64), r.sugar)), outcome.stats)
@@ -256,6 +259,40 @@ def eliminate (context : Context) (limits : Limits) (matrix : SymbolicMatrix) (m
 retains its input position, zero rows and original scalar. -/
 def reduce (context : Context) (limits : Limits) (matrix : SymbolicMatrix) :
     Computation (Array BasisElement) := solve context limits matrix false true
+
+/-- Ordered elimination for the signature route (F4-RB). The matrix has no
+targets; its reducer rows are processed in the supplied order. A row whose
+leading column is free is installed unreduced; any other row is reduced in
+leading and tail terms by the pivots of earlier rows. Each row's `sugar` slot
+must hold its position. A pivot carries the largest label of the rows it used,
+which under this order is its own row. Each pivot is returned as its row, its
+leading monomial and, when `keep row leading` holds, the decoded monic pivot;
+rows with no pivot reduced to zero. -/
+def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
+    (keep : Nat → Nat → Bool) : Computation (Array (Nat × Nat × Option Polynomial)) := do
+  if !matrix.targets.isEmpty then throw (.matrix .dimensions)
+  let input ← translate context limits matrix true
+  let s ← get
+  let outcome := eliminateWith context.field (← matrixLimits limits matrix.columns.size input.reducers
+      input.entries input.inputBytes)
+    matrix.columns.size input.reducers #[] false input.sugars limits.nativeRows
+  set { s with statistics := (s.statistics.recordMatrix outcome.stats
+    (inputBytes := input.inputBytes) (rows := input.reducers.size) (targets := 0)) }
+  let echelon ← matrixOutcome outcome.result
+  let mut seen := Array.replicate input.reducers.size false
+  let mut output := #[]
+  spend limits echelon.rows.size
+  for pivot in echelon.rows do
+    if pivot.sugar ≥ seen.size || seen[pivot.sugar]! || pivot.row.size == 0 then
+      throw (.matrix .dimensions)
+    seen := seen.set! pivot.sugar true
+    let some lead := matrix.columns[(Packed.read .u32 pivot.row.columns 0).toNat]? |
+      throw (.matrix .dimensions)
+    let p ← if keep pivot.sugar lead then
+      pure (some (← decode context limits matrix.columns pivot.row 1 pivot.sugar).polynomial)
+      else pure none
+    output := output.push (pivot.sugar, lead, p)
+  return output
 
 end SymbolicMatrix
 

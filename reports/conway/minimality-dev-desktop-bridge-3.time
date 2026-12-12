@@ -1,0 +1,13 @@
+	Command being timed: "lake --no-cache -v build HexGFq HexGFqTheory"
+	User time (seconds): 234.15
+	System time (seconds): 157.70
+	Percent of CPU this job got: 536%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:13.05
+	Maximum resident set size (kbytes): 2019600
+	Major (requiring I/O) page faults: 44
+	Minor (reclaiming a frame) page faults: 3689152
+	Voluntary context switches: 2688115
+	Involuntary context switches: 4729
+	File system inputs: 0
+	File system outputs: 275424
+	Exit status: 0

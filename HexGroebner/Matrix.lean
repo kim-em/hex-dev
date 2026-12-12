@@ -48,7 +48,8 @@ inductive MatrixError where
 /-- Bounds for one matrix call. All sizes use `Nat` arithmetic, so size products
 are checked before narrowing or allocation. There is no unbounded fallback.
 Layout mirrored in `HexGroebner/ffi/matrix_eliminate.c` and `matrix_state.c`:
-seven object fields followed by densePivots, binaryPivots and delayedReduction Bools. -/
+seven object fields followed by densePivots, binaryPivots and delayedReduction Bools
+and the `threads` byte. -/
 structure MatrixLimits where
   columns : Nat := 1000000
   rows : Nat := 100000
@@ -63,6 +64,10 @@ structure MatrixLimits where
   binaryPivots : Bool := false
   /-- Optional exact delayed reduction for untraced prime-field matrices. -/
   delayedReduction : Bool := false
+  /-- Native threads for delayed prime-field and sparse F2 frames. Zero and one
+  are sequential. This is an execution choice only: every result, decline and
+  counter equals the sequential frame's, so the portable model ignores it. -/
+  threads : UInt8 := 1
   deriving Inhabited
 
 /-- Charged work is retained on failure as well as success.

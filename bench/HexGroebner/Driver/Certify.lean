@@ -60,12 +60,20 @@ private def quotientTerms (pairs : List Certificate.Pair) : Nat :=
     | .reduce _ _ qs => n+qs.foldl (fun m e => m+e.2.length) 0
     | .chain .. => n) 0
 
+/-- Lean source for a term order; a block order's validity proof is left to
+its `by decide` auto-parameter. -/
+private def orderLiteral : TermOrder → String
+  | .block blocks rest _ =>
+      let parts := blocks.map fun (o, k) => s!"(.{o.name}, {k})"
+      s!"(.block [{String.intercalate ", " parts}] .{rest.name})"
+  | order => s!".{order.name}"
+
 private def literal (context : Context) (generators basis : Array Certificate.Polynomial)
     (certificate : Certificate.Basis) (theorem? : Bool) : String :=
-  let order := match context.order with | .lex => "lex" | .grlex => "grlex" | .grevlex => "grevlex"
+  let order := orderLiteral context.order
   s!"import HexGroebner.CertificateBasis\n\nset_option maxHeartbeats 0\nset_option maxRecDepth 1000000\n\n" ++
   "open Hex.Groebner\n\n" ++
-  s!"def context : Context := ⟨⟨{context.field.modulus.toNat}, Hex.Nat.isPrimeTrial_isPrime (by decide +kernel), by decide⟩, {context.variables}, .{order}⟩\n\n" ++
+  s!"def context : Context := ⟨⟨{context.field.modulus.toNat}, Hex.Nat.isPrimeTrial_isPrime (by decide +kernel), by decide⟩, {context.variables}, {order}⟩\n\n" ++
   s!"def generators : Array Certificate.Polynomial := {reprStr generators}\n\n" ++
   s!"def basis : Array Certificate.Polynomial := {reprStr basis}\n\n" ++
   s!"def certificate : Certificate.Basis :=\n  ⟨⟨{reprStr certificate.forward.nodes},\n    {reprStr certificate.forward.roots}⟩,\n   ⟨{reprStr certificate.backward.nodes},\n    {reprStr certificate.backward.roots}⟩,\n   {reprStr certificate.pairs}⟩\n" ++
@@ -91,7 +99,7 @@ private def outcome {context : Context} {generators : Array Certificate.Polynomi
     {expected : Option (Array Certificate.Polynomial)} : BasisResult context generators expected → String
   | .success .. => "success"
   | .invalid i _ => s!"invalid {i}"
-  | .rejected _ => "rejected"
+  | .rejected .. => "rejected"
   | .computeExhausted r _ => s!"computeExhausted {repr r}"
   | .certificateExhausted r _ => s!"certificateExhausted {repr r}"
   | .representation .. => "representation"
@@ -165,7 +173,7 @@ def run (args : List String) : IO UInt32 := do
   let verifyOutcome := match verified with
     | .checked .. => "checked"
     | .invalid i _ => s!"invalid {i}"
-    | .rejected _ => "rejected"
+    | .rejected .. => "rejected"
     | .exhausted r _ => s!"exhausted {repr r}"
     | .address _ => "address"
     | .internal _ => "internal"
