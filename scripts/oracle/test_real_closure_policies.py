@@ -68,6 +68,13 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "subdivided one squarefree factor"):
             verify(rows)
 
+    def test_standard_inverse_height_bound(self):
+        # Substituting the whole-line result under the standard policy is rejected.
+        rows = copy.deepcopy(self.rows)
+        rows[8]["result"]["output"] = copy.deepcopy(rows[30]["result"]["output"])
+        with self.assertRaisesRegex(AssertionError, "did not use the coefficient-height bound"):
+            verify(rows)
+
     def test_bounded_inverse_height_bound(self):
         # The monic inverse-infinitesimal factor passes only the coefficient-height
         # candidate 2 + 1/epsilon; the wider symmetric cell of 3 + 1/epsilon is not it.

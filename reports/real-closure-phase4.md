@@ -716,6 +716,8 @@ dyadic bounds. `Bounds.find?` (`HexRealClosure/Bounds.lean`) now tries
 same strict Cauchy test. It is division-free, and `(B - 1)·|aₙ| ≥ 1 + Σ |aᵢ|`
 whenever `|aₙ| ≥ 1`. Yun factors are monic, so every factor that `roots`
 isolates now gets a finite bound, in non-Archimedean coefficient fields too.
+That acceptance is argued here, not stated as a companion theorem; the
+companion's `Bound.roots` covers whatever value the check accepts.
 The coefficient fields are generic, with no natural-number height to size a
 power of two, so the candidate is this sum rather than the next power of two
 above it.
@@ -785,10 +787,13 @@ are medians of within-round after/before ratios.
 
 `distinct10` `child` fell to 0.040 of its previous time and `complete` to
 0.156; `distinct12` fell to 0.041 and 0.133, with every pair improved. The
-other medians lie between 0.963 and 1.057. Every row has pairs on both sides
-of 1 except `nondyadic8` `child`, where all six pairs are below 1 (median
-0.980); that case keeps identical fingerprints, so its descriptors did not
-change. The data are in
+other medians lie between 0.963 and 1.057. Among the other cases, every row
+has pairs on both sides of 1 except `nondyadic8` `child`, where all six pairs
+are below 1 (median 0.980); that case keeps identical fingerprints, so its
+descriptors did not change. Only the `distinct` family takes the height
+candidate here, and its roots `1..n` all lie on one side of 0. A tower case
+whose coefficients force the height bound and whose roots stay clustered
+after capped bisection is not measured. The data are in
 [data/real-closure-height-bound/](data/real-closure-height-bound/).
 
 ### Operation counters
