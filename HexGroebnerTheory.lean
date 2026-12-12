@@ -114,6 +114,7 @@ public import HexGroebnerTheory.Refines.Final
 public import HexGroebnerTheory.Refines.Driver.Trace
 public import HexGroebnerTheory.Refines.Settle.Measure
 public import HexGroebnerTheory.Refines.Settle.Growth
+public import HexGroebnerTheory.Refines.Settle.Progress
 public import HexGroebnerTheory.Refines.MatrixErrors.Work
 public import HexGroebnerTheory.Refines.MatrixErrors.Scan
 public import HexGroebnerTheory.Refines.MatrixErrors.Gather
