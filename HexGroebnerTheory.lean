@@ -40,3 +40,5 @@ public import HexGroebnerTheory.Presentation
 public import HexGroebnerTheory.FieldTable
 public import HexGroebnerTheory.Adapter
 public import HexGroebnerTheory.Refines.Basic
+public import HexGroebnerTheory.Refines.Packed
+public import HexGroebnerTheory.Refines.Scale
