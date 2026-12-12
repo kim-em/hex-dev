@@ -19,4 +19,4 @@ relative median (baseline = Hex.RowReduceBench.Field.leanInverse16, the first CL
   Hex.RowReduceBench.Field.leanInverse16: 1.000× (7.549 ms)
   Hex.RowReduceBench.Field.flintInverse16: 0.123× (924.878 µs)
 agreement: all functions agree on output
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-bounded-comparison-inverse-16-0.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-bounded-comparison-inverse-16-0.json

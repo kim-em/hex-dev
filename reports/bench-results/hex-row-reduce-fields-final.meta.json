@@ -15,7 +15,7 @@
   "commands": [
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "run",
         "Hex.RowReduceBench.Field.rat8FullSolve",
         "Hex.RowReduceBench.Field.rat8FullOption",
@@ -137,7 +137,7 @@
         "Hex.RowReduceBench.Field.height16WideSolve",
         "Hex.RowReduceBench.Field.height16WideOption",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-final.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-final.json"
       ],
       "exit_code": 0,
       "seconds": 1344.759763559996

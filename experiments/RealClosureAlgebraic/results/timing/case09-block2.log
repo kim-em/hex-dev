@@ -17,4 +17,4 @@ relative median (baseline = each9, the first CLI argument):
   each9: 1.000× (509.499 µs)
   batch9: 0.429× (218.543 µs)
 agreement: all functions agree on output
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10143/experiments/RealClosureAlgebraic/results/timing/case09-block2.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10143/experiments/RealClosureAlgebraic/results/timing/case09-block2.json

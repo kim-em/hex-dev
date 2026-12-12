@@ -36,4 +36,4 @@ Validation passes the library/theory and conformance build, independent matrix/b
 
 Candidate production includes packing, F4 and final interreduction. Process time also includes initialization, parsing and output. Certificate production, independent certification and kernel replay are excluded. This experiment does not establish the fastest-open-source milestone or a language/runtime impossibility.
 
-- [matrix-quanta-95eb43813565.tar.gz](raw/matrix-quanta-95eb43813565.tar.gz): `2fec699963cfade49e4af958999be4624dc7ed4c0a71db985eda5e711f0d07c1`.
+- [matrix-quanta-95eb43813565.tar.gz](raw/matrix-quanta-95eb43813565.tar.gz): `0ef66c3b790b0a02295df700853ba9bb64c30bb94e16eea65b61a15ed696a89e`.

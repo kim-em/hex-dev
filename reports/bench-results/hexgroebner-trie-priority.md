@@ -89,17 +89,17 @@ These independent complexity runs are not a matched native/portable speedup expe
 
 The fastest-open-source milestone remains unestablished. These changes use available compiler/runtime facilities and establish no language impossibility. Issue #10987 remains open.
 
-Campaigns: [f4-trie-priority-49de4cd1c280.tar.xz](raw/f4-trie-priority-49de4cd1c280.tar.xz), SHA-256 `4cd6bcdd8bd0c94413a0f3329f9c8efca7985b58ef5bee0253a2b7c4e8cda38b`, 3265 payloads plus manifest.
+Campaigns: [f4-trie-priority-49de4cd1c280.tar.xz](raw/f4-trie-priority-49de4cd1c280.tar.xz), SHA-256 `f56e8c5ed8b81a90c6bc98219f4b982ec3ffb2c1080b48e15ada71bfcdf35bba`, 3265 payloads plus manifest.
 
-Intermediate baseline: [f4-sampling-58952f05cd8c.tar.xz](raw/f4-sampling-58952f05cd8c.tar.xz), SHA-256 `ded8064872e6191962b8c973d5b2d0299dd294297d00ff77a021e359de5f0148`, 601 payloads plus manifest.
+Intermediate baseline: [f4-sampling-58952f05cd8c.tar.xz](raw/f4-sampling-58952f05cd8c.tar.xz), SHA-256 `d1d1ddcf6d328f8e518626a5b4d51ab2d9c7cb1f54e7ac1180bb47445022336c`, 601 payloads plus manifest.
 
-Final baseline: [f4-sampling-a1eb7697c27d.tar.xz](raw/f4-sampling-a1eb7697c27d.tar.xz), SHA-256 `99a522cf1785f60cf2541b438c1d0f2758b8a70dab0b30de81163488236784b1`, 601 payloads plus manifest.
+Final baseline: [f4-sampling-a1eb7697c27d.tar.xz](raw/f4-sampling-a1eb7697c27d.tar.xz), SHA-256 `f5688c8b66ed8d43fe0cfe88fd2f8c1d1d5e26c31720b64c27bd0256014b64f1`, 601 payloads plus manifest.
 
-Final format measurements: [f4-trie-format-20c0f7e7df0d.tar.xz](raw/f4-trie-format-20c0f7e7df0d.tar.xz), SHA-256 `8c32eeb18a5546dcceabe4f0c5e96ee041696f85c738663c3d1848fd669e05de`, 604 payloads plus manifest.
+Final format measurements: [f4-trie-format-20c0f7e7df0d.tar.xz](raw/f4-trie-format-20c0f7e7df0d.tar.xz), SHA-256 `6e824d2e4ceac070d2acbacc225e6b0a05ce0e7153bd8352def49719ce5faa99`, 604 payloads plus manifest.
 
-Fixture baseline: [f4-sampling-checks-0b5c579aa3eb.tar.xz](raw/f4-sampling-checks-0b5c579aa3eb.tar.xz), SHA-256 `1792e2117dcf389ac3feffc21bb52beec4dbfe31a334b7717345b62f143044f5`, 145 payloads plus manifest.
+Fixture baseline: [f4-sampling-checks-0b5c579aa3eb.tar.xz](raw/f4-sampling-checks-0b5c579aa3eb.tar.xz), SHA-256 `f3bad65edadcdb3470a1a8eb942a372137110c39f4eb50b15b06f516f361e9a6`, 145 payloads plus manifest.
 
-Final verification: [f4-trie-priority-checks-f8dd37117d11.tar.xz](raw/f4-trie-priority-checks-f8dd37117d11.tar.xz), SHA-256 `ff82bcdb89cb59ecd86626e2d4c1f3ef71a25fddec6dc0f2f5779c29e43cc0f4`, 333 payloads plus manifest.
+Final verification: [f4-trie-priority-checks-f8dd37117d11.tar.xz](raw/f4-trie-priority-checks-f8dd37117d11.tar.xz), SHA-256 `5f379cbd712f2b3dcedb226cc040120cdbccc5d8166632215c71de1750d0dd9a`, 333 payloads plus manifest.
 
 Regenerate with `python3 scripts/bench/groebner_trie_report.py --archive reports/bench-results/raw/f4-trie-priority-49de4cd1c280.tar.xz --format reports/bench-results/raw/f4-trie-format-20c0f7e7df0d.tar.xz --fixture-baseline reports/bench-results/raw/f4-sampling-checks-0b5c579aa3eb.tar.xz --intermediate-baseline reports/bench-results/raw/f4-sampling-58952f05cd8c.tar.xz --final-baseline reports/bench-results/raw/f4-sampling-a1eb7697c27d.tar.xz --guards reports/bench-results/raw/f4-trie-priority-checks-f8dd37117d11.tar.xz --report reports/bench-results/hexgroebner-trie-priority.md --check`. Historical checks use archived blobs; add `--current` to require current runtime/test identity.
 

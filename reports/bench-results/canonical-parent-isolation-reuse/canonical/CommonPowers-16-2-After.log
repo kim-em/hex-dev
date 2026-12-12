@@ -6,4 +6,4 @@ Hex.NumberFieldBench.runCommonPowers    [fixed] repeats=1
   observed hash: 0x3187ce8732d0a00b
   expected hash: matches
   peak RSS: 68_916 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-2-After.json
+exported to ~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-2-After.json

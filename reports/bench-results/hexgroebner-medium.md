@@ -122,9 +122,9 @@ additional field widths and extension fields, hard/held-out suites, solved
 coverage and family-balanced acceptance, plus separate certificate/native
 verification/kernel-checking measurements. The issue remains open.
 
-- [medium-msolve-l2-6ede9cb261a4.tar.gz](raw/medium-msolve-l2-6ede9cb261a4.tar.gz): `9ba11c64067d0b36ede2fc0b6a1ff16942c1345451ea6f93942197178b404756`.
-- [medium-msolve-l42-6ede9cb261a4.tar.gz](raw/medium-msolve-l42-6ede9cb261a4.tar.gz): `fb0ad820894376fbd3fc48bcd72c7122dbfab5d7c92eec2c8af7399c0dd40841`.
-- [medium-gamba-v03-avx512-first.tar.gz](raw/medium-gamba-v03-avx512-first.tar.gz): `29681a004fc6381cd0c0f710a7dd41d0b731af9cee69dba9c8588b70a6c1c0cd`.
-- [medium-groebner-jl-v01012-deterministic-first.tar.gz](raw/medium-groebner-jl-v01012-deterministic-first.tar.gz): `ca13b8d03e7fa7f73eee2ce957599a7e53d31e1f4021f5d1f6f1a664afefce34`.
-- [medium-giac-v20019-first.tar.gz](raw/medium-giac-v20019-first.tar.gz): `6e52e571490b7f5949db9d8006a86b9369e960fd5eab7f65d73f32860df61e91`.
-- [medium-profile-cyclic7-degree.tar.gz](raw/medium-profile-cyclic7-degree.tar.gz): `ca04092e2464a40d3161516213ecafa836e832dbc3a12ac56103920c1124ddb0`.
+- [medium-msolve-l2-6ede9cb261a4.tar.gz](raw/medium-msolve-l2-6ede9cb261a4.tar.gz): `6d5e7fde06bea0fd6694d1fa542f18abdbf22d8a7fcd5aa06c6c0c9a56a40113`.
+- [medium-msolve-l42-6ede9cb261a4.tar.gz](raw/medium-msolve-l42-6ede9cb261a4.tar.gz): `1dbffc1c276e9d869be8139e1ff1ed25bf4fa1c0b57dc3cb7c8286b09bd32137`.
+- [medium-gamba-v03-avx512-first.tar.gz](raw/medium-gamba-v03-avx512-first.tar.gz): `388497c8aedc705b011b24df8bc12333c7fcddcd1fd8420f7a4aa0c59cc5f41c`.
+- [medium-groebner-jl-v01012-deterministic-first.tar.gz](raw/medium-groebner-jl-v01012-deterministic-first.tar.gz): `6c62f7d5eecc73137e7b3ec29e42c84b7f4979b1f34a4160c78bc79e5ac082b5`.
+- [medium-giac-v20019-first.tar.gz](raw/medium-giac-v20019-first.tar.gz): `5b6c511b3a90e3b27bca81eff579dae079d1ca1b3850c326bf706b68394cfa03`.
+- [medium-profile-cyclic7-degree.tar.gz](raw/medium-profile-cyclic7-degree.tar.gz): `e47492c091ec3971fd83de0df6c9a89f14062b58e6613bd157ff62e20170aec6`.

@@ -61,4 +61,4 @@ Hex.SturmFrontendBench.runEmbedSparse    expected complexity: n    [warm cache]
     16_384  4/4       1.249 ms    1.236 ms    1.269 ms  2.601%
     32_768  4/4       2.525 ms    2.499 ms    2.581 ms  3.254%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/retarget-and-embedding.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/retarget-and-embedding.json

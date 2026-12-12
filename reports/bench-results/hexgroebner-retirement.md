@@ -55,10 +55,10 @@ Final runtime `701fdd34b8f2` makes the UPDATE depth convention explicit, with ac
 
 The reversed-divisibility mutation preserves the tested fresh bases: losing retirement can merely lose pruning. The targeted queue-obligation guard separately checks the retirement direction. A second mutation retiring unrelated entries produces a wrong basis, independently rejected by SymPy. Its minimized ordinary-F2 system `yz, xy+xz, y²` misses `xz²`; direct regressions cover both schedules. Mutation attempts and failures are retained.
 
-`f4-active-pairs-1385ee01d770.tar.xz`: SHA-256 `34a3670c842187e046babd246a2559f476802a12acc3ca24c4df8554b6e7a9c4`.
-`f4-active-list-4976b3eed62c.tar.xz`: SHA-256 `85a22519ea587b34624d92d094bbf52b9bf94866aa267baafebff297190b4695`.
-`f4-active-list-checks-0a4bc08b663d.tar.xz`: SHA-256 `56c833c4258dc42d4492294117bc703ae0c93ab86d1fbaa83c5a915c140cb3b0`.
-`f4-retirement-rebased-0ee4d62001af.tar.xz`: SHA-256 `59fc24aeb47db5f3c0be69a2fdd67a3239609ab32ef544192f08356d68bb23b1`.
-`f4-retirement-review-8d2ff7062fe1.tar.xz`: SHA-256 `b34b0b2f1ea1370017580491bde16ca1442fd4320f705944c6729b351e95c89b`.
+`f4-active-pairs-1385ee01d770.tar.xz`: SHA-256 `4f2cf12bac400c0cff4cfabc3b64a83d915146517f6056b9b328ce121c188193`.
+`f4-active-list-4976b3eed62c.tar.xz`: SHA-256 `fe97b6a378ff42d676e659bf069d5db7ff33e4a6679876775f0e88ed8c3f0660`.
+`f4-active-list-checks-0a4bc08b663d.tar.xz`: SHA-256 `c8bcb152176857728bfc0a107177be47b5410123038ff02b2e13f0cc5b177e00`.
+`f4-retirement-rebased-0ee4d62001af.tar.xz`: SHA-256 `ac5a644d9a4a6d77be842a552d10d9309d57d12ce70ecbc318f377453e7a8220`.
+`f4-retirement-review-8d2ff7062fe1.tar.xz`: SHA-256 `99eda3b571462ea48dc3393b0ee18ca1d2dadcce9066dd0eb67b583d1cf0a13a`.
 
 Regenerate historical evidence with `python3 scripts/bench/groebner_retirement_report.py --tree reports/bench-results/raw/f4-active-pairs-1385ee01d770.tar.xz --array reports/bench-results/raw/f4-active-list-4976b3eed62c.tar.xz --guards reports/bench-results/raw/f4-active-list-checks-0a4bc08b663d.tar.xz --rebased reports/bench-results/raw/f4-retirement-rebased-0ee4d62001af.tar.xz --review reports/bench-results/raw/f4-retirement-review-8d2ff7062fe1.tar.xz --report reports/bench-results/hexgroebner-retirement.md --check`. Add `--current` to require the present checkout to match the final verification sources.

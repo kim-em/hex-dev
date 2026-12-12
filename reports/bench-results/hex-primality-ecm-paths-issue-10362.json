@@ -28,7 +28,7 @@
   "samples": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "verify-ecm2"
       ],
       "load_before": [
@@ -48,7 +48,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "validate",
         "33957291228054575644562761185877073266390894853717235429717263",
         "132896956044521568488119",
@@ -75,7 +75,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "validate",
         "15476043282165938418020047172090971643786229092877237497230280205909552934602070042830819359096205028225297318583",
         "807145746439",
@@ -102,7 +102,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "validate",
         "8913326561311260411185427017705935207065736969962576881302563771106887371009673983",
         "1357291859799823621",
@@ -130,7 +130,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "validate",
         "5499843854549273892319703537820711808983983221387696175495353456336512485964978717225063928271651228087",
         "1469495262398780123809",
@@ -159,7 +159,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663",
         "521",
@@ -193,7 +193,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663",
         "32768",
@@ -256,7 +256,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
         "521",
@@ -290,7 +290,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
         "32768",
@@ -353,7 +353,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439",
         "521",
@@ -387,7 +387,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439",
         "32768",
@@ -450,7 +450,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
         "521",
@@ -486,7 +486,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
         "32768",
@@ -576,7 +576,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663",
         "32768",
@@ -612,7 +612,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663",
         "521",
@@ -673,7 +673,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
         "32768",
@@ -709,7 +709,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
         "521",
@@ -770,7 +770,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439",
         "32768",
@@ -806,7 +806,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439",
         "521",
@@ -867,7 +867,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction2",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
         "32768",
@@ -903,7 +903,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "construction",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
         "521",
@@ -993,7 +993,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663",
         "521",
@@ -1026,7 +1026,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663",
         "32768",
@@ -1061,7 +1061,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
         "521",
@@ -1094,7 +1094,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
         "32768",
@@ -1129,7 +1129,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439",
         "521",
@@ -1162,7 +1162,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439",
         "32768",
@@ -1197,7 +1197,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
         "521",
@@ -1232,7 +1232,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151",
         "32768",
@@ -1267,7 +1267,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "205115282021455665897114700593932402728804164701536103180137503955397371",
         "32768",
@@ -1302,7 +1302,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "19173790298027098165721053155794528970226934547887232785722672956982046098136719667167519737147526097",
         "32768",
@@ -1337,7 +1337,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "132896956044521568488119",
         "32768",
@@ -1372,7 +1372,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "255515944373312847190720520512484175977",
         "32768",
@@ -1407,7 +1407,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "1357291859799823621",
         "32768",
@@ -1442,7 +1442,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "529709925838459440593",
         "32768",
@@ -1477,7 +1477,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "12397338596863679689524759770405177749801411",
         "32768",
@@ -1512,7 +1512,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "1469495262398780123809",
         "32768",
@@ -1547,7 +1547,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "167773885276849215533569",
         "32768",
@@ -1582,7 +1582,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "596242599987116128415063",
         "32768",
@@ -1617,7 +1617,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10362/.lake/build/bin/hexprimality_field_probe",
         "trace2",
         "37414057161322375957408148834323969",
         "32768",

@@ -7,7 +7,7 @@
       "Cli": {
         "dirty": false,
         "head": "ab3a82db9fea14cf0fd7f5a2de650f4b534640af",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/Cli",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/Cli",
         "state_sha256": "65df434312cafbe625f7c255f523575c7ac14dd658fe7d755edcf376634406e2",
         "status": "",
         "tree": "9f7b5faae284be737c556b3b205043b293061fd2"
@@ -15,7 +15,7 @@
       "LeanSearchClient": {
         "dirty": false,
         "head": "ba67e212be1197b84c1f1f6299488a10a3002713",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/LeanSearchClient",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/LeanSearchClient",
         "state_sha256": "4554659b2b9ebedb58446b1c8d0c3b4439940cd9b4d92c081036ca51b3c4d1dc",
         "status": "",
         "tree": "89abb77cd7d9344beed0f5e041b444c5458674f7"
@@ -23,7 +23,7 @@
       "MD4Lean": {
         "dirty": false,
         "head": "31907cc18f48a95384f99cee5582c00fb39e0f67",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/MD4Lean",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/MD4Lean",
         "state_sha256": "371e7dd0e12c88d3bf727066e87ba96e0b3630c1b381e30f80bb86d2d3d98b01",
         "status": "",
         "tree": "968ae7de50111d78c47ecf0682e9de2dfd257f67"
@@ -31,7 +31,7 @@
       "NautyFFI": {
         "dirty": false,
         "head": "ec8597014d0ae82490a616b855d59a35e6bfa21f",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/NautyFFI",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/NautyFFI",
         "state_sha256": "bca51e477dfef5b153a0aaf22ac2678f00e7014efec406dcfb0d4764fc1ab146",
         "status": "",
         "tree": "e53fc2638b2e834a84d2520dd471541d5384b73c"
@@ -39,7 +39,7 @@
       "Qq": {
         "dirty": false,
         "head": "507746ab8f4b643ccdacb2ec4cdb5853fa9f8ab3",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/Qq",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/Qq",
         "state_sha256": "a98d09e28230aad983f781592db94732afd1c3f6ee89665f5381a4a523c24cd7",
         "status": "",
         "tree": "22ba3c95e36bbc7d0aa9d55677ffebf0be90cccd"
@@ -47,7 +47,7 @@
       "aesop": {
         "dirty": false,
         "head": "18889deb9e83ea7420ef51c160d6f88552e744e3",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/aesop",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/aesop",
         "state_sha256": "6f95bf2c6fe0e9d21f222f7894115224789824d945de6e03ebb05077c5c6035e",
         "status": "",
         "tree": "ef71b806106b107d2b259d9b50077d4786aefb66"
@@ -55,7 +55,7 @@
       "batteries": {
         "dirty": false,
         "head": "d54dddc581e08be364c278052863524bff7a99a9",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/batteries",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/batteries",
         "state_sha256": "d147fd1a7a237e14711c7d53bbac46f83e1df7f386e6368dde5dfcd3274aa6b9",
         "status": "",
         "tree": "f7460b599b386df89d85bfdf1a7465cd44ff0861"
@@ -63,7 +63,7 @@
       "illuminate": {
         "dirty": false,
         "head": "6e558472c981dbee8cb9fcde92fa9593daf04228",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/illuminate",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/illuminate",
         "state_sha256": "a98eb6e62a445ff4d98e457669bdcf6fbd215cfb275333232cef9833329a925a",
         "status": "",
         "tree": "6fe64d8f2c0a64d7b7a3647f555f465fb636a55b"
@@ -71,7 +71,7 @@
       "importGraph": {
         "dirty": false,
         "head": "d8823026ac7ef130c253089d95685f9877b95323",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/importGraph",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/importGraph",
         "state_sha256": "24ea70ed738b9b9a3e6f6e4fb49174b541e5fe5f285b730163cd3cba093193b4",
         "status": "",
         "tree": "d5d88b13966b0a4d89a5d04e5cf9f8f5bf25dfeb"
@@ -79,7 +79,7 @@
       "lean-bench": {
         "dirty": false,
         "head": "8a37daf1074c3bdbd0da479b55538bad4a0022db",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/lean-bench",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/lean-bench",
         "state_sha256": "4c44f3c8372259d84ef2174b7aef15ad74fe909203189836813a3696142e4aa3",
         "status": "",
         "tree": "3b7df283ef106f78f4d002262976e7e954275b6f"
@@ -87,7 +87,7 @@
       "mathlib": {
         "dirty": false,
         "head": "85e3a25e006c35636f0e53b0e9296caca2685bc0",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/mathlib",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/mathlib",
         "state_sha256": "40b120f09ff47e9ca7d54b6aca919463d61cb27f1ad58ee07362fe7b54bf3c23",
         "status": "",
         "tree": "955cb3928b885a10e8deb4e1f293f8f50d82664e"
@@ -95,7 +95,7 @@
       "plausible": {
         "dirty": false,
         "head": "d9598f07b1bc701f1e3aae163d2681c1fd978793",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/plausible",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/plausible",
         "state_sha256": "9bd4c1e4cd877b3bdc974e50fc27789ab6a80107ae139a051d3f467037d4e16e",
         "status": "",
         "tree": "81f195d87b0f1efa7b9430b6d21034ed51bd2006"
@@ -103,7 +103,7 @@
       "proofwidgets": {
         "dirty": false,
         "head": "a8acbfd87375ff4abe14ce09db5b7664d383bc7f",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/proofwidgets",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/proofwidgets",
         "state_sha256": "cb5d130298c96a2f42742dc55b5ca802ee6703fb70147c39d23a10ffaecc8687",
         "status": "",
         "tree": "7c0d97efaaf9c6b9faeed6c863b8c4085cc989a2"
@@ -111,7 +111,7 @@
       "subverso": {
         "dirty": false,
         "head": "847084e80500726e4331dded5f17007ddaf89c31",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/subverso",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/subverso",
         "state_sha256": "1ce57a39bc7eb6e755cb1a46f70ea6022bfdf80c5436ff2108efa77c6e9918e6",
         "status": "",
         "tree": "653a5d4a775e9b68056f0f8b9b253da8c65c286f"
@@ -119,7 +119,7 @@
       "verso": {
         "dirty": false,
         "head": "90c688db9db7280364c8bd7f8264c82a01582fd4",
-        "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/verso",
+        "path": "~/worktrees/hex-dev/hex-dev-issue-10264/.lake/packages/verso",
         "state_sha256": "a5dfe8c36b946d57874bafe6ebdd4477bf0415624f31e324f4f733587b76810d",
         "status": "",
         "tree": "a8e1171167bee808e429a0bf3492a96bd54c5c1a"
@@ -378,7 +378,7 @@
     "repository": {
       "dirty": false,
       "head": "f3626cc1352e58e149ee79fa4e4224278d0b2e00",
-      "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10264",
+      "path": "~/worktrees/hex-dev/hex-dev-issue-10264",
       "state_sha256": "94e3e028a6a93f2a27893d479a3cdd75ce6ddf71a887c7a6968d377ec99527a6",
       "status": "",
       "tree": "a0fb06471af34758aa7f2343f4210a109232a110"

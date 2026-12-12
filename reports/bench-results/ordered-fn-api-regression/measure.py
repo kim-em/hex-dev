@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-ROOT = Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10575')
+ROOT = Path('~/worktrees/hex-dev/hex-dev-issue-10575')
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 

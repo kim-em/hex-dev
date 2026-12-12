@@ -19,11 +19,11 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
           "sha256": "9beaa01bfe01cbc075557e325826a6e820777f1439dddfa2798056d6ca483f5c"
         },
         "hexnumberfield_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
           "sha256": "b0045791b5bbd73eb4ffbbccf4c330e9beaff5d14212cc36efe7fb0ac072a7bd"
         }
       }
@@ -47,11 +47,11 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
           "sha256": "0dd1a65bd47f38b6b8fa30da54a7138bc1bcc757f0efc583552bda36f04c1181"
         },
         "hexnumberfield_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexnumberfield_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/after/hexnumberfield_bench",
           "sha256": "6d7486991f72934e58d89ee8d950af4ea991bf56bdc6ea63a6ff5f60f1a3cb2b"
         }
       }
@@ -90,7 +90,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -98,7 +98,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5918535290002183,
@@ -114,7 +114,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -122,7 +122,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5973699070000293,
@@ -138,7 +138,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -146,7 +146,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.611003797000194,
@@ -162,7 +162,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -170,7 +170,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6179996430000756,
@@ -186,7 +186,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -194,7 +194,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.141055631999734,
@@ -210,7 +210,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -218,7 +218,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7766104980000819,
@@ -234,7 +234,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -242,7 +242,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.424674442000196,
@@ -258,7 +258,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -266,7 +266,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5687682789998689,
@@ -282,7 +282,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -290,7 +290,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0210965659998692,
@@ -306,7 +306,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -314,7 +314,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8943731639997168,
@@ -330,7 +330,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -338,7 +338,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-8-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-8-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 38.77949956700013,
@@ -354,7 +354,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -362,7 +362,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-8-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-8-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 34.01024039499998,
@@ -378,7 +378,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -386,7 +386,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.518307131000256,
@@ -402,7 +402,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -410,7 +410,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-2-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4742604439998104,
@@ -426,7 +426,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -434,7 +434,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5694684720001533,
@@ -450,7 +450,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -458,7 +458,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5046577080001953,
@@ -474,7 +474,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -482,7 +482,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7951667040001666,
@@ -498,7 +498,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -506,7 +506,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Add-8-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.474369266999929,
@@ -522,7 +522,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -530,7 +530,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5689795579996826,
@@ -546,7 +546,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -554,7 +554,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-2-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.42650632000004407,
@@ -570,7 +570,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -578,7 +578,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.9496991050000361,
@@ -594,7 +594,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -602,7 +602,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1776388759999463,
@@ -618,7 +618,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -626,7 +626,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-8-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/scalar-pairs/Sqrt-8-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 31.883557785999983,
@@ -665,51 +665,51 @@
     "After-lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
     "After-lake-manifest.json.txt": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
     "collector.py": "050d9da43ae900c4939c41f66358f6570c1064ffeaadedb89b0bf9fcf35881d6",
-    "Add-2-0-Before.log": "49dc4631f0a730b1ce7fc007606db7153e8f5d48960936ecf07aa1ef43a4aeef",
+    "Add-2-0-Before.log": "07d15bee48ef924c529dc597a5fa939182f9baa27e01bace10cfdeb8f153d55a",
     "Add-2-0-Before.json": "2143430157d6176ae42b8e7943ef247479229f543b204b0285d95142bdd4c459",
-    "Add-2-0-After.log": "da5f579196b261976cae3381a90db0a09cbc4752936399afd8eade48f6e26c54",
+    "Add-2-0-After.log": "2bbb9f9543326ddc5b4a952c62e431e28573a95db649401f0cca0cb5065092f7",
     "Add-2-0-After.json": "5d5e75aae9a147b4e0c4ba48bdda3a2fa63d4a1113f48f6c4e63d72f89486261",
-    "Add-4-0-Before.log": "7d74f14d15a4a99ecf418e13e09e226103e6c7ba143830b9e73d6465cf21f945",
+    "Add-4-0-Before.log": "dc368bd447fb62b2dbd35ec92a2f821f3776c6015b6cd9a14547b6e231ad7ddc",
     "Add-4-0-Before.json": "f6e7993668c65c50a2c5e30fef6e5c2888971a2d1f1bc6ef7eb4294a24b5e222",
-    "Add-4-0-After.log": "6ff5230458e090d818c605637b982409c8b4bae568055016a0532c7409b0c98b",
+    "Add-4-0-After.log": "48c1d0ceef8487c7ae2e231c87accf523c93088f76414fefaf77878fa914d518",
     "Add-4-0-After.json": "f091a67dedf0b09b085e9b29d00757e1c07dbd44f02b4a7b26cee3ab87b31e6c",
-    "Add-8-0-Before.log": "aa871d6e963af76df23d023f54230b91fb692a7e25accd29d655026fb1e3289a",
+    "Add-8-0-Before.log": "230f431c4ce926d966af3514995200250912429a1668a70da7b680480dfa020e",
     "Add-8-0-Before.json": "0e633ae22a04e03b7c8edb07620e758b5199bb76ab7cf988ba7ee3b234321cb1",
-    "Add-8-0-After.log": "2813f10fc9be6d5bd870f5da7d61246b2dfcfeb07802b02e2704faba68144fbc",
+    "Add-8-0-After.log": "48113f73e7823f400d980fb1a5d1388eff80b48d6879b40a054aea5593a7d2c8",
     "Add-8-0-After.json": "bdc8fe332e76f8d5699774f22c0ba1a0dc61ad0037d39afb70001eeb72675ed9",
-    "Sqrt-2-0-Before.log": "770a1206cca7048cedbff45fbdad94ef9d8d77de17395443f023937febdc25c8",
+    "Sqrt-2-0-Before.log": "17ccbe1129307461adfce380c530ba606544c0f06aa8bf9f755ff74c48f7700f",
     "Sqrt-2-0-Before.json": "9c8c1990037f3b5336996fe49878ef68fb3264378a6fd8e75591a96a732c884d",
-    "Sqrt-2-0-After.log": "97fee4b27a0c7fbdb9e3cad44d8ca305f06a94430ff85c70f6c5e6adee7928d4",
+    "Sqrt-2-0-After.log": "8ef1d98161a4203af79f3146e8b91e4413e7b77a01c8a18c8817cda1e7d3b0a6",
     "Sqrt-2-0-After.json": "e68f5f921498eaaae9b0a1b3e810bb5399bb6ca4048e908dd810f546aa48b9f3",
-    "Sqrt-4-0-Before.log": "64af5fd783f112576d2beb982a3b11248f52e7d63bf342369607e9bb59d458a7",
+    "Sqrt-4-0-Before.log": "a071254d88b3b801a5379e71d34121929c40c6c44bed38dca00d2fd1a1230fe8",
     "Sqrt-4-0-Before.json": "985b3826eae89cf227ea3f2f881857f4ba072924b392ac80a48ecc73ae6a514b",
-    "Sqrt-4-0-After.log": "86195527a88eefa0859316bfb7cc5933cbc79210ea16eed2aa212f3a57f5bcc5",
+    "Sqrt-4-0-After.log": "67b2774718d6bd5f21b5e49f08fa3029e1c85ddd7fc21beab41cc89a50452cc0",
     "Sqrt-4-0-After.json": "5c8c83968434fa2f444e1f9c3cadbc0b38ee9f26a35b71c656d987bfbcd4f674",
-    "Sqrt-8-0-Before.log": "18519e72334433da1ea91826fbb2bdb21b430d014e24a2e65335516549e65398",
+    "Sqrt-8-0-Before.log": "d4a552ad2e5aa6e87570b3a933bcbf68ef2c96f9b5bbf973e280d44ca10d61a9",
     "Sqrt-8-0-Before.json": "62bf8c3395029794f4e196c3335e133890913172bf342777ca0d48f8491a24ec",
-    "Sqrt-8-0-After.log": "2def2bcd84b51bf6a98f223e53b22d30773545c9597c28c2733eaa9c55b6df72",
+    "Sqrt-8-0-After.log": "bd22fcf36e06d12e78d0d01fa760f6638aee19b13264ade42e1314a1d86890c7",
     "Sqrt-8-0-After.json": "b66f332a4b3b6ad4dc40d4f20bca6d5a568e93dc5428f06e93ac2bf810bef272",
-    "Add-2-1-After.log": "ddd3c7845a43f583e990dfa5d08c02cf718dabdf04fbadf4b92b5bff02777deb",
+    "Add-2-1-After.log": "45aa736aa3304a667e0383c9f4255fe6cfd65a991aa8e6dceec24f062f171987",
     "Add-2-1-After.json": "a70099354517576b89d40ed429fea29a269ce1e47a0513f175868ff10513c07b",
-    "Add-2-1-Before.log": "b20b3bd2921f117e0e8dd26fd9165617fc4a7cbc95a2d7060755530f0d9c8802",
+    "Add-2-1-Before.log": "c118b2baea10bde58246cf25fc223b2386dea85c9e7c7981d1cae93c9bf17f8f",
     "Add-2-1-Before.json": "1ee2cc41b1264dd39068426703807b811898b4f65d44fdaae123d9c9e778d910",
-    "Add-4-1-After.log": "a9a45ff5f0826f9274f210ad2b55fa9458ee54b56cf13422271f2d60f05f6558",
+    "Add-4-1-After.log": "be1941b19496b5e2f87aebdd71fad7807d0f296693553c3a32653d4b4cede315",
     "Add-4-1-After.json": "b23b5a27a7e9b96329ff2b310f4f6a1f43ee547a44b429ce56f4228597c2dc62",
-    "Add-4-1-Before.log": "a59d61e27e700ec029a8cd5f60400d02e9a32055de72a480c458dcfb78b4e54b",
+    "Add-4-1-Before.log": "cb1304d67f19bc26c2359cdcb1954c6452b74b706fa12e70b32438a95274655c",
     "Add-4-1-Before.json": "9dbb0596074111c3b242b7926f15f31a3704f065360f639b51f15eccd9e04b49",
-    "Add-8-1-After.log": "465d9c1734ea70d51f3c7234a5a9f101144791b255b50b87c21479d4169ad91e",
+    "Add-8-1-After.log": "d647e152dca738b5bb28ea4cf73efc22fdc43dac2226e4c72d0a70b75a61d962",
     "Add-8-1-After.json": "4a0186eb800ca14e8ad7ffdc3013a351cbac44243274ef7e96bb9c3b76724c25",
-    "Add-8-1-Before.log": "2b8689b46afc2edbf8734c4c9910d9b637867886ce42edec3470ebcfa7f9af45",
+    "Add-8-1-Before.log": "17fa9bef959dc41adaaf75e0937009003afc8f3733cc0fa558dd17bd483bd7eb",
     "Add-8-1-Before.json": "00af0824079a50f4616aadb3c2d5ee46ee6b21ee831f5fc276f59d743ecfcb94",
-    "Sqrt-2-1-After.log": "b4a64f8468df3701ecc351aa75ff82324b43c837aee54b9009c16cbaf854a04b",
+    "Sqrt-2-1-After.log": "1f436ee0ba2717f4bee6e295048a8c358fbd86b1b8b5e6da6e2c771cab21af6d",
     "Sqrt-2-1-After.json": "20851bf97da5abf7ad5964d80715c05cf5bcd9d2afcc791f3bf37bbab592f859",
-    "Sqrt-2-1-Before.log": "2260fec885b1289504d54c47eb77ee170fe9ecafe462cc4273f7b261b54fb669",
+    "Sqrt-2-1-Before.log": "4d851e78a504d31c2a2a2a703087813f501e643b93a0f0b06469f780e6dfcf7a",
     "Sqrt-2-1-Before.json": "6042e4efec4f392a8e9cf9fcad8815ed5b32e0b4e02adb1377b86eb7758164ff",
-    "Sqrt-4-1-After.log": "74cb0eaa75267fe94fcf5ef7d3993fd5d3999d4fb356826d963c72349d43fd3e",
+    "Sqrt-4-1-After.log": "6749ea33d7ecc88ad2e175c836fe8f8c8a8f3d064cfa00b6246996e5223fbd74",
     "Sqrt-4-1-After.json": "76ce0d204393fd3938213137f33414cafb26cb975ea3e2c3fbbdd9bc87d73973",
-    "Sqrt-4-1-Before.log": "34462a46d551f4287bc1ae0e3a0755e27d969572c76f267566123b72bb8dadfd",
+    "Sqrt-4-1-Before.log": "35a93c9e145bb3a49b89075e1d358803abe45784d177bde052d9a1441a3d5ffe",
     "Sqrt-4-1-Before.json": "03ef66809b23cd08d1c555cd6ec337e9f17a8418ae43948b41104ad5c541baa6",
-    "Sqrt-8-1-After.log": "3e4c87d42744003506d044e1e3d163ae2593fdea651bdd9af721531d43dee35e",
+    "Sqrt-8-1-After.log": "1bd6e3af4c54dbbac082332b5a9548786b8ffe84a2f64e4cd5c6323f635ada7a",
     "Sqrt-8-1-After.json": "e36896cecaecf0605f793928360a3b45a90ba5738f58ec308556680d75e90bd5",
     "Sqrt-8-1-Before.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }

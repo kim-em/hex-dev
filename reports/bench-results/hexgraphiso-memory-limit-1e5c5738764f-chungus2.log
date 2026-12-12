@@ -1,6 +1,6 @@
 Running as unit: hex-sparse-memory-diagnostic.service
 import took 505ms
-/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/sparse-validation/MemoryLimitProbe.lean:5:0: error: (kernel) excessive memory consumption detected
+~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/sparse-validation/MemoryLimitProbe.lean:5:0: error: (kernel) excessive memory consumption detected
 type checking took 7.65s
 cumulative profiling times:
 	attribute application 0.0153ms

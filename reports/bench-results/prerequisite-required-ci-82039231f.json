@@ -664,17 +664,17 @@
   ],
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/required-ci-82039231f/issue-10577-final-ci-jobs.json",
+      "path": "~/.local/state/hex/issue-10577-verification/required-ci-82039231f/issue-10577-final-ci-jobs.json",
       "bytes": 9935,
       "sha256": "28e29f16f7d75a0279a78ec80a89dbc7a868093b30d47c1eb5b511ee3dbc50ca"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/required-ci-82039231f/issue-10577-final-ci-job.log",
+      "path": "~/.local/state/hex/issue-10577-verification/required-ci-82039231f/issue-10577-final-ci-job.log",
       "bytes": 4677931,
       "sha256": "9a966a171371d8af120ad2dace8d67aae8d602e6c561c2556b16fa027ec5b0b3"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/required-ci-82039231f/issue-10577-final-ci-watch.log",
+      "path": "~/.local/state/hex/issue-10577-verification/required-ci-82039231f/issue-10577-final-ci-watch.log",
       "bytes": 174639,
       "sha256": "bab6bf225dde98c7928f4af3f0cb0ce0bb41ba0573038d1b71a4164e9227ebc8"
     }

@@ -1,1 +1,1 @@
-{"command": ["taskset", "-c", "19", "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-experiment/experiments/NestedReplay/.lake/build/bin/nestedReplay", "--ordinary-first"], "exit": 0}
+{"command": ["taskset", "-c", "19", "~/worktrees/hex-dev/hex-dev-issue-10377-replay-experiment/experiments/NestedReplay/.lake/build/bin/nestedReplay", "--ordinary-first"], "exit": 0}

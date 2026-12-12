@@ -277,9 +277,9 @@
     "lean-runtime": 18.74,
     "other": 6.28
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/real-hard-add-isolation-reuse-08c8a9f13/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/real-hard-add-isolation-reuse-08c8a9f13/filtered.json.gz",
   "samples": 4344,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/real-hard-add-isolation-reuse-08c8a9f13/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/real-hard-add-isolation-reuse-08c8a9f13/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

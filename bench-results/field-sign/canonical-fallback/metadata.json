@@ -107,7 +107,7 @@
     19.11328125,
     19.93017578125
   ],
-  "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-field-sign/.lake/build/bin/hexsigndet_emit_common_fields",
+  "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-field-sign/.lake/build/bin/hexsigndet_emit_common_fields",
   "executableSha256": "5fc51a76132328725545ff90bb6e41c3e9546533b13bcb3e153a60b4f46a77ec",
   "revision": "b696cf86df2175d64e26ecf6039b50aa7732a58f",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",

@@ -9,4 +9,4 @@ Hex.Groebner.Bench.cyclic4    [fixed] repeats=5
   hash: all repeats agree
   observed hash: 0x12a8682b6bd4535b
   peak RSS: 67_768 kB..67_772 kB (across 5 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10987/reports/bench-results/hexgroebner-cyclic4-68b53125ffac.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10987/reports/bench-results/hexgroebner-cyclic4-68b53125ffac.json

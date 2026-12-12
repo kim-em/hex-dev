@@ -168,9 +168,9 @@ Both source versions pass all twelve Clang 23.1.3/GCC 16.2.0 ASan+UBSan variants
 
 These are untimed per-process counters from the sanitized Native probe, with AVX-512 enabled for odd fields. Complete bases and all logical counters agree with the frozen production observations. Degenerate systems with no batch calls are retained. The diagnostic does not classify individual refusal reasons; malformed, growth, width and allowance boundaries are covered by conformance tests.
 
-Runtime `5943f8f79f43`; checks `7cc6296af1b8`. `f4-monomial-batches-initial-5943f8f79f43.tar.xz`: SHA-256 `eb418bb63572d823b98d1fe276557bc59bb2b1a94e164d05c1ee73cc161ab3e8`.
-Runtime `ddde8c89c095`; checks `ffc4836b7d74`. `f4-monomial-batches-ddde8c89c095.tar.xz`: SHA-256 `576afda14cf8582687805439fe9346593fa9dc331459c7343f4620ebec974d85`.
+Runtime `5943f8f79f43`; checks `7cc6296af1b8`. `f4-monomial-batches-initial-5943f8f79f43.tar.xz`: SHA-256 `5d436a520c18aa22d1a7935b16de7051296e02410872bd0efa9b178d64410cfc`.
+Runtime `ddde8c89c095`; checks `ffc4836b7d74`. `f4-monomial-batches-ddde8c89c095.tar.xz`: SHA-256 `fbabb34a2e3ab89cb787c3b4dd7804e99cc2a2d2ed092bb330b3f94188a3e899`.
 
-Expanded ownership checks `c0731baaec38`: `f4-monomial-batch-checks-c0731baaec38.tar.xz`, SHA-256 `8af1e04f147dd37f01eedd81e8e860fb1e3f08bbf542fdd165a5f2602ea95d7e`. The production runtime is unchanged.
+Expanded ownership checks `c0731baaec38`: `f4-monomial-batch-checks-c0731baaec38.tar.xz`, SHA-256 `4106b3e8963cbe16e6ec2a750663174afd69d8c10c13da5e9eceb778b2e2f083`. The production runtime is unchanged.
 
 Regenerate with `python3 scripts/bench/groebner_batch_report.py --initial reports/bench-results/raw/f4-monomial-batches-initial-5943f8f79f43.tar.xz --capsule reports/bench-results/raw/f4-monomial-batches-ddde8c89c095.tar.xz --guards reports/bench-results/raw/f4-monomial-batch-checks-c0731baaec38.tar.xz --report reports/bench-results/hexgroebner-monomial-batches.md --check`. Add `--current` to bind the checkout.

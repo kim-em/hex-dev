@@ -1,7 +1,7 @@
 {
   "metadata": {
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench",
+      "~/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench",
       "run",
       "--filter",
       "runSieve",
@@ -10,7 +10,7 @@
       "--warmup-fraction",
       "0",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-enumeration-scaling.native.json"
+      "~/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-enumeration-scaling.native.json"
     ],
     "cpu": 3,
     "affinity": [

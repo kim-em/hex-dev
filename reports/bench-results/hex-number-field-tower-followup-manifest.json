@@ -168,12 +168,12 @@
     {
       "artifact": "hex-number-field-tower-followup-horner-interruption.txt",
       "source": "/tmp/issue-10074-horner-comparison.log",
-      "sha256": "561e71904190720dd9e40d692be56502a9164e371e5d7399704111fab67fb971"
+      "sha256": "6eaaaca96236823b801bef1683841e516d6880707a7832e11a1b98fd574a2a8d"
     },
     {
       "artifact": "hex-number-field-tower-followup-recovery-interruption.txt",
       "source": "/tmp/issue-10074-recovery-comparison.log",
-      "sha256": "1e29a6fb4181ba2e2fe5f68c4723ec07c283edd3ad185aaa58173c90add4b2db"
+      "sha256": "9612dcf944c68a6ce1d12e0ab523d13dbe3cd83d943d0b665d67c7c3fde095b7"
     },
     {
       "artifact": "hex-number-field-tower-followup-combined2-1-host.json",

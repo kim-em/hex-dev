@@ -159,7 +159,7 @@
   },
   "artifacts": {
     "hexgraphiso-comparison-optimized2-chungus2.jsonl": "de50b045343527a7308021d14381c93fb9f49a9e40076342d8e3bfa8bb08ef95",
-    "hexgraphiso-optimized2-chungus2.meta.json": "7dba94aabdf26f49395efe3bfb1e1134bea7091bda92cb45a0e61fff4d6738ef",
+    "hexgraphiso-optimized2-chungus2.meta.json": "9209d3ea2ee1fc80b5026ade2c178049b67288b0852c424e299694a8e1e7af28",
     "hexgraphiso-comparison-cutover-chungus2.jsonl": "6102c7134c026248703afbb70963a76db3925401d9889450d83b131ca80ebbaf",
     "hexgraphiso-cutover-chungus2.runs.jsonl": "9fc9cb56b7ce5d99f0ff81ee99fe371c22cc885c6ed8acfd797ad986aa757652",
     "sparse-cutover/affected-inputs.json": "c8b10af7be7510c9a619b99431c42da3f2dd318c3ddba58b064d5d3600c5832b",

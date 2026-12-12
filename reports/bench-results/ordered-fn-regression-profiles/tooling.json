@@ -6,5 +6,5 @@
     "scripts/profile/elf_symbols.py": "5b1293b476d7e3df82ad8f93212000a5efc11603d49d50d43821c5013d111207",
     "scripts/profile/summarize_profile.py": "bc5cbef8b8c9fccc71ef584b4144b3eef3dcd5c6a0e3b25e8af30e9449ca41b3"
   },
-  "capture_script_sha256": "7a14284e07eccbb6ee34ef632dffa9528e5eb4ec6b056f36ddd02889a4ac082d"
+  "capture_script_sha256": "2e94e7718b704f0b4481861c437677e53a9900e8d017408ea1f46fc9616551d5"
 }

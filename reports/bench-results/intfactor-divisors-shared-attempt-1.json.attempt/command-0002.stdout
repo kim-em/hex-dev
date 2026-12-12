@@ -13,7 +13,7 @@
 ✔ [157/195] Built HexPrimality.Table (9.3s)
 ℹ [158/195] Replayed HexPrimality.Table:c.o
 info: stderr:
-/home/kim/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/ir/HexPrimality/Table.c:30:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
+~/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/ir/HexPrimality/Table.c:30:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
 1 warning generated.
 ✔ [159/195] Built HexPrimality.PMinusOne (371ms)
 ✔ [161/195] Built HexIntFactor.PMinusOne (269ms)

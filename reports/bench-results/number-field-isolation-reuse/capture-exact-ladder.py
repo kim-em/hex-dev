@@ -1,7 +1,7 @@
 from pathlib import Path
 import hashlib,json,os,platform,shutil,socket,subprocess,sys,time
-ROOT=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10577')
-AFTER_ROOT=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10577-isolation-proposal')
+ROOT=Path('~/worktrees/hex-dev/hex-dev-issue-10577')
+AFTER_ROOT=Path('~/worktrees/hex-dev/hex-dev-issue-10577-isolation-proposal')
 HERE=Path(__file__).parent/'exact-ladder-pairs'
 sys.path.insert(0,str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease

@@ -451,7 +451,7 @@
         "-S",
         "-n",
         "--defined-only",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/bin/hexintfactor_bench"
+        "~/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/bin/hexintfactor_bench"
       ],
       "stderr": "",
       "binary_sha256": "64991c51f642fd47bc6ab40f611ddad4a67ea409fb7bd2af219d7c3ecb7b2150"
@@ -463,13 +463,13 @@
         "-S",
         "-n",
         "--defined-only",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/bin/hexintfactor_bench"
+        "~/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/bin/hexintfactor_bench"
       ],
       "stderr": "",
       "binary_sha256": "64991c51f642fd47bc6ab40f611ddad4a67ea409fb7bd2af219d7c3ecb7b2150"
     },
     {
-      "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/bin/hexintfactor_bench",
+      "path": "~/worktrees/hex-dev/hex-dev-issue-9619/.lake/build/bin/hexintfactor_bench",
       "status": "symbolized",
       "resolved_addresses": 461,
       "unresolved_addresses": 0

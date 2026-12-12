@@ -1,25 +1,25 @@
 {
   "artifact_sha256": {
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stdout": "679d2ee04da4eacc5b162823d6c09649e47cd08f697dd0cf3ded5e5c7ee56d6d",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stderr": "cfd5dcba37dce358dd779f75de08580147502265b784ffe23e087eedbd2b468c",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stdout": "c62b886dd504de2a72dc852ac256dcae654c083c38db2f27775ba0267202cd36",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stdout": "3db2cdb1676ce8b8a814dc31ed09ab26cc65de7fded4ab41b8a1ec12d0227814",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stderr": "923a2d58ceb4dba2dd1447238ed891b752bc6239a482ab106a9e467e57de22ff",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stdout": "9d051a70fb605dffceb7d6b8f2d5f6115fc6602e26d647af66e837196eba5032",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stdout": "446b7a1421decba55d30ae72e2cb590cf25908c5c8fdcfb8b31f2544e4a8be5b",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stdout": "d8be866434d1c2c417673eeb46ec42ce978f9c52258e9b9faae508d17afa7cd4",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stdout": "52501c38232299a453c631c19655a0324935c4e81135dc5eeb4fa99bfe8a03a1",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stderr": "940fd0ea041b77733c7454a2df54dd8e448eb946a6eb57a81eb14b5648289b17",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stdout": "a3283c122de67cb0efcd2e4c5fd803f4a7f4f48ea2e0361ec4599b012256be41",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stderr": "4049a5ce5bcb78e6890ca1295347756f6b5ed9bf5761d0f5798dcec95abc5263",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stdout": "c62b886dd504de2a72dc852ac256dcae654c083c38db2f27775ba0267202cd36",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stdout": "3db2cdb1676ce8b8a814dc31ed09ab26cc65de7fded4ab41b8a1ec12d0227814",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stderr": "923a2d58ceb4dba2dd1447238ed891b752bc6239a482ab106a9e467e57de22ff",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stdout": "9d051a70fb605dffceb7d6b8f2d5f6115fc6602e26d647af66e837196eba5032",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stdout": "446b7a1421decba55d30ae72e2cb590cf25908c5c8fdcfb8b31f2544e4a8be5b",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stdout": "d8be866434d1c2c417673eeb46ec42ce978f9c52258e9b9faae508d17afa7cd4",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stdout": "52501c38232299a453c631c19655a0324935c4e81135dc5eeb4fa99bfe8a03a1",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stderr": "940fd0ea041b77733c7454a2df54dd8e448eb946a6eb57a81eb14b5648289b17",
+    "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "command": [
     "-"
@@ -42,9 +42,9 @@
       "returncode": 0,
       "started_ns": 1788769045661678594,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0000.stdout",
       "timeout_seconds": 900
     },
     {
@@ -61,9 +61,9 @@
       "returncode": 0,
       "started_ns": 1788769050298668209,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0001.stdout",
       "timeout_seconds": 900
     },
     {
@@ -77,9 +77,9 @@
       "returncode": 0,
       "started_ns": 1788769056341944303,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0002.stdout",
       "timeout_seconds": 900
     },
     {
@@ -98,9 +98,9 @@
       "returncode": 0,
       "started_ns": 1788769056521159907,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0003.stdout",
       "timeout_seconds": 900
     },
     {
@@ -115,9 +115,9 @@
       "returncode": 0,
       "started_ns": 1788769058789872873,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0004.stdout",
       "timeout_seconds": 900
     },
     {
@@ -132,9 +132,9 @@
       "returncode": 0,
       "started_ns": 1788769058910994984,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0005.stdout",
       "timeout_seconds": 900
     },
     {
@@ -149,9 +149,9 @@
       "returncode": 0,
       "started_ns": 1788769063285768517,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0006.stdout",
       "timeout_seconds": 900
     },
     {
@@ -166,9 +166,9 @@
       "returncode": 0,
       "started_ns": 1788769063351144791,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0007.stdout",
       "timeout_seconds": 900
     },
     {
@@ -183,9 +183,9 @@
       "returncode": 0,
       "started_ns": 1788769063517453826,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0008.stdout",
       "timeout_seconds": 900
     },
     {
@@ -207,14 +207,14 @@
       "returncode": 0,
       "started_ns": 1788769063583187960,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-integration.json.attempt/command-0009.stdout",
       "timeout_seconds": 900
     }
   ],
   "commit": "28ff005c4bbf905c58bbe95de23e71b1c43b0afa",
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-9619",
   "fixture_emission_matches": true,
   "hostname": "chungus2",
   "platform": "Linux-6.12.100-x86_64-with-glibc2.42",

@@ -48,6 +48,6 @@ A separate current comparison with msolve `3672113ee2c696a2ac9c637636e0f7214f500
 All twelve Clang 23.1.3/GCC 16.2.0 ASan+UBSan variants and all nine project checks pass. Existing conformance covers native/portable sparse updates, malformed prefixes, aliases, budgets, resumptions and complete F4 outputs. Independent oracles compare 567 unique reduced bases with both SymPy and Singular. The `compute-reference` executable is the full-initialization build of the same native driver; its name does not imply portable arithmetic.
 
 Baseline runtime `701fdd34b8f2`; XOR runtime `6e1a5fc2e06a`; checks `8d2ff7062fe1`. The capsule includes both full runtime source trees, the check source tree, compiler identities, raw process output, complete bases, memory, variability and collector scripts.
-`f4-scalar-xor-6e1a5fc2e06a.tar.xz`: SHA-256 `a6178d1003119b70624b5431d868cf4dee12226e123e4be2ed865ad4fa157ef9`.
+`f4-scalar-xor-6e1a5fc2e06a.tar.xz`: SHA-256 `791074e07c922ff5f4cb3d7f1381f0ec4df1bdce32a9698f1c19729b3f227275`.
 
 Regenerate with `python3 scripts/bench/groebner_xor_report.py --capsule reports/bench-results/raw/f4-scalar-xor-6e1a5fc2e06a.tar.xz --report reports/bench-results/hexgroebner-xor.md --check`. Add `--current` to bind the checkout.

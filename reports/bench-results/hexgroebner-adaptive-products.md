@@ -116,7 +116,7 @@ Each compiler row agrees across its four build variants. These conformance
 windows establish coverage and bounded waste, not normal-workload hit rates.
 
 [Raw capsule](raw/f4-product-admission-5166fcd8b3df.tar.gz), SHA256
-`ad3c8f3c48d4a06b7319af1b71fa881ca12755dcd6db4bfb4f8418bc8f8ebdf8`; 158 baseline / 159 adaptive /
+`09232e0d474c4fd7285f9e8e707aec196627661921deab424cc1d25db27eb0f4`; 158 baseline / 159 adaptive /
 159 final family source blobs, 153 final verification source blobs
 and 1872 verified payload digests. No fastest-open-source milestone or
 external performance leadership is demonstrated.

@@ -43,15 +43,15 @@
   "checks": {
     "final-library-build.log": {
       "path": "reports/bench-results/prerequisite-phase4-verification/final-library-build.log.gz",
-      "raw_sha256": "d5b15ff1a847422d32d8e69d633b494e4a59bc4356ffccc9aaecc60e0b835278",
-      "compressed_sha256": "4840f9abbf78d34afc0bf342bb6053767badc453a7bc3106d7f12fb0c15301ce",
+      "raw_sha256": "f5b8fbc881ca49bb9120350cdcac45097c41449be55865c7f5336153713a3a3a",
+      "compressed_sha256": "fc5df88bd5b003720e3d119c50605297431c03b506d9cad9dc427014f7fd6d95",
       "command": "lake build HexSturm HexSturmMathlib HexRealAlgebraic HexRealAlgebraicMathlib HexSturmMathlibTests HexRealAlgebraicMathlibTests HexRealRoots.TarskiTests HexRealAlgebraic.Conformance HexSturm.Conformance hexrealalgebraic_emit_fixtures hexrealalgebraic_conformance hexrealalgebraic_bench hexsturm_bench",
       "observed_exit_code": 0
     },
     "final-bench-build.log": {
       "path": "reports/bench-results/prerequisite-phase4-verification/final-bench-build.log.gz",
-      "raw_sha256": "24a1441e3b18f2411d2bece4ce4d687d6f59aa8f8b69b30c31185a72389f7869",
-      "compressed_sha256": "8b91cf6453d9e3e824f5dff935f0ddf0d66597c931831330fa5d5340b5e970b1",
+      "raw_sha256": "3e9ac0dbfcbc176925216c9ae346a52afafb6f972a43affc0dfc9e0bb2dd13f9",
+      "compressed_sha256": "7d41d4ec71cf723fe4c008027b4c69e8d89509a39db313bcac6252a464b224d9",
       "command": "lake build hexsturm_bench hexrealalgebraic_bench",
       "observed_exit_code": 0
     },
@@ -143,15 +143,15 @@
     },
     "root-refinement-final-build.log": {
       "path": "reports/bench-results/prerequisite-phase4-verification/root-refinement-final-build.log.gz",
-      "raw_sha256": "049028d8b16575a6e99355347d41338b992442f3e9dd8dbed9ea8699ecae840b",
-      "compressed_sha256": "c55a57a4c59da6a90936fad76bc24de8fe59f638c962321dd2bde95d63d380bc",
+      "raw_sha256": "740d3c68ef877f288decec7b9b4336381b14d78642949e9bf1e1b758b9c77249",
+      "compressed_sha256": "94030c24d5a2b2a2f273fa6af937af0d5311249189a680245df85c13a441ec11",
       "observed_exit_code": 0,
       "command": "lake build HexSturm HexSturmMathlib HexRealAlgebraic HexRealAlgebraicMathlib HexSturmMathlibTests HexRealAlgebraicMathlibTests HexRealRoots.TarskiTests HexRealAlgebraic.Conformance HexSturm.Conformance hexrealalgebraic_emit_fixtures hexrealalgebraic_conformance hexrealalgebraic_bench hexsturm_bench"
     },
     "reducible-control-build-2.log": {
       "path": "reports/bench-results/prerequisite-phase4-verification/reducible-control-build-2.log.gz",
-      "raw_sha256": "b7e53897be2280da2171d113b2dad3ffac7d929d9ac720b328e910c02ef2463d",
-      "compressed_sha256": "0acf573585a0a018b16abbe4aca21e98e189329e4d3ba2e7eacb68936943a8c6",
+      "raw_sha256": "b5eba8cead8e5a1079fbe472c32f52404c4fb70fe54496376573fc71d2d61808",
+      "compressed_sha256": "8f5fec090b2954c5f9c0d8892ec84bfa8b7ed61e242e245726435373bbd5d776",
       "command": "lake build hexrealalgebraic_bench HexRealAlgebraicMathlibTests HexRealAlgebraic.Conformance",
       "observed_exit_code": 0
     },
@@ -164,7 +164,7 @@
     }
   },
   "oracle": {
-    "command": "LD_LIBRARY_PATH=/nix/store/chqq8mpmpyfi9kgsngya71akv5xicn03-gcc-15.2.0-lib/lib /home/kim/.local/state/hex/issue-10577-oracles/bin/python scripts/oracle/real_algebraic_flint.py /home/kim/.local/state/hex/issue-10577-readiness/real-algebraic-local.jsonl --profile local --require-oracles",
+    "command": "LD_LIBRARY_PATH=/nix/store/chqq8mpmpyfi9kgsngya71akv5xicn03-gcc-15.2.0-lib/lib ~/.local/state/hex/issue-10577-oracles/bin/python scripts/oracle/real_algebraic_flint.py ~/.local/state/hex/issue-10577-readiness/real-algebraic-local.jsonl --profile local --require-oracles",
     "observed_output": "PASS HexRealAlgebraic: 92 exact oracle cases; 0 unavailable-component skips",
     "fixture": "reports/bench-results/prerequisite-phase4-verification/real-algebraic-local.jsonl.gz",
     "fixture_raw_sha256": "c6f67f9a7fa3d93cd1b359826c599981a7e8a3aa0a6ace2bf4a687e16ab99968",

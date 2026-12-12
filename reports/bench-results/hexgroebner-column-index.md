@@ -187,6 +187,6 @@ Exact tests cover multi-element sparse maps against an independent hash map, rep
 Windows/macOS execution, broader fields/extensions, parallel scaling, larger native matrix coverage, probabilistic/trace features, complete theory and held-out/comparator acceptance remain required. The issue stays open. No fastest-open-source or language/runtime-impossibility claim is made.
 
 
-- [column-revised-67e9835420ef.tar.gz](raw/column-revised-67e9835420ef.tar.gz): `913a8786886fc1484ab83a67ad64fec2703bb5ee10f613d683c1c22e87aae5c1`; exact revised, initial and baseline sources, validation, all timing rows and separate profiles.
+- [column-revised-67e9835420ef.tar.gz](raw/column-revised-67e9835420ef.tar.gz): `7d6e595991b52cf9f5747aab4a04367583bd0ac34f52f99edad8c066a7db022e`; exact revised, initial and baseline sources, validation, all timing rows and separate profiles.
 
-- [column-followup-11012.tar.gz](raw/column-followup-11012.tar.gz): `bdc74329811f73753a3b805d5431485d1939fd87fc53eeae6a7f670d5f3a5441`; benchmark route/cap changes, strengthened ownership tests, eight sanitizer variants, benchmark verification checks and direct-route profiles. All 56 payload digests were checked after packing.
+- [column-followup-11012.tar.gz](raw/column-followup-11012.tar.gz): `de55abdc8334dc7358d4544882966f31c502603910808484b8ad7ab56c333c79`; benchmark route/cap changes, strengthened ownership tests, eight sanitizer variants, benchmark verification checks and direct-route profiles. All 56 payload digests were checked after packing.

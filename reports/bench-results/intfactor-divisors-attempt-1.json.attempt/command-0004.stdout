@@ -54,4 +54,4 @@ Hex.IntFactorBench.runDivisors    expected complexity: n * n.log2    [warm cache
      4_096  7/7     549.303 µs  531.593 µs  553.113 µs  3.918%
     16_384  7/7       2.534 ms    2.489 ms    2.557 ms  2.683%
     32_768  7/7       5.540 ms    5.420 ms    5.602 ms  3.299%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-attempt-1.json.attempt/bench.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-attempt-1.json.attempt/bench.json

@@ -209,7 +209,7 @@
   "runs": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "run",
         "Hex.BareissBench.runCarrierOverhead",
         "--export-file",
@@ -333,7 +333,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissRatN4",
         "Hex.BareissBench.runOracleRatN4",
@@ -548,7 +548,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleRatN8",
         "Hex.BareissBench.runBareissRatN8",
@@ -763,7 +763,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissRatN16",
         "Hex.BareissBench.runOracleRatN16",
@@ -978,7 +978,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleModN4",
         "Hex.BareissBench.runBareissModN4",
@@ -1193,7 +1193,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissModN8",
         "Hex.BareissBench.runOracleModN8",
@@ -1408,7 +1408,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleModN16",
         "Hex.BareissBench.runBareissModN16",
@@ -1623,7 +1623,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseRatN3D1",
         "Hex.BareissBench.runOracleDenseRatN3D1",
@@ -1838,7 +1838,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseRatN3D2",
         "Hex.BareissBench.runBareissDenseRatN3D2",
@@ -2053,7 +2053,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseRatN3D3",
         "Hex.BareissBench.runOracleDenseRatN3D3",
@@ -2268,7 +2268,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseRatN4D1",
         "Hex.BareissBench.runBareissDenseRatN4D1",
@@ -2483,7 +2483,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseRatN4D2",
         "Hex.BareissBench.runOracleDenseRatN4D2",
@@ -2698,7 +2698,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseRatN4D3",
         "Hex.BareissBench.runBareissDenseRatN4D3",
@@ -2913,7 +2913,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseRatN5D1",
         "Hex.BareissBench.runOracleDenseRatN5D1",
@@ -3128,7 +3128,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseRatN5D2",
         "Hex.BareissBench.runBareissDenseRatN5D2",
@@ -3343,7 +3343,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseRatN5D3",
         "Hex.BareissBench.runOracleDenseRatN5D3",
@@ -3558,7 +3558,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseModN3D1",
         "Hex.BareissBench.runBareissDenseModN3D1",
@@ -3773,7 +3773,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseModN3D2",
         "Hex.BareissBench.runOracleDenseModN3D2",
@@ -3988,7 +3988,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseModN3D3",
         "Hex.BareissBench.runBareissDenseModN3D3",
@@ -4203,7 +4203,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseModN4D1",
         "Hex.BareissBench.runOracleDenseModN4D1",
@@ -4418,7 +4418,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseModN4D2",
         "Hex.BareissBench.runBareissDenseModN4D2",
@@ -4633,7 +4633,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseModN4D3",
         "Hex.BareissBench.runOracleDenseModN4D3",
@@ -4848,7 +4848,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseModN5D1",
         "Hex.BareissBench.runBareissDenseModN5D1",
@@ -5063,7 +5063,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissDenseModN5D2",
         "Hex.BareissBench.runOracleDenseModN5D2",
@@ -5278,7 +5278,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleDenseModN5D3",
         "Hex.BareissBench.runBareissDenseModN5D3",
@@ -5493,7 +5493,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissZPolyN3D1",
         "Hex.BareissBench.runOracleZPolyN3D1",
@@ -5708,7 +5708,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleZPolyN3D2",
         "Hex.BareissBench.runBareissZPolyN3D2",
@@ -5923,7 +5923,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissZPolyN3D3",
         "Hex.BareissBench.runOracleZPolyN3D3",
@@ -6138,7 +6138,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleZPolyN4D1",
         "Hex.BareissBench.runBareissZPolyN4D1",
@@ -6353,7 +6353,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissZPolyN4D2",
         "Hex.BareissBench.runOracleZPolyN4D2",
@@ -6568,7 +6568,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleZPolyN4D3",
         "Hex.BareissBench.runBareissZPolyN4D3",
@@ -6783,7 +6783,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissZPolyN5D1",
         "Hex.BareissBench.runOracleZPolyN5D1",
@@ -6998,7 +6998,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleZPolyN5D2",
         "Hex.BareissBench.runBareissZPolyN5D2",
@@ -7213,7 +7213,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissZPolyN5D3",
         "Hex.BareissBench.runOracleZPolyN5D3",
@@ -7428,7 +7428,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvIntN3T2",
         "Hex.BareissBench.runBareissMvIntN3T2",
@@ -7643,7 +7643,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvIntN3T3",
         "Hex.BareissBench.runOracleMvIntN3T3",
@@ -7858,7 +7858,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvIntN3T4",
         "Hex.BareissBench.runBareissMvIntN3T4",
@@ -8073,7 +8073,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvIntN4T2",
         "Hex.BareissBench.runOracleMvIntN4T2",
@@ -8288,7 +8288,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvIntN4T3",
         "Hex.BareissBench.runBareissMvIntN4T3",
@@ -8503,7 +8503,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvIntN4T4",
         "Hex.BareissBench.runOracleMvIntN4T4",
@@ -8718,7 +8718,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvIntN5T2",
         "Hex.BareissBench.runBareissMvIntN5T2",
@@ -8933,7 +8933,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvIntN5T3",
         "Hex.BareissBench.runOracleMvIntN5T3",
@@ -9148,7 +9148,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvIntN5T4",
         "Hex.BareissBench.runBareissMvIntN5T4",
@@ -9363,7 +9363,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvRatN3T2",
         "Hex.BareissBench.runOracleMvRatN3T2",
@@ -9578,7 +9578,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvRatN3T3",
         "Hex.BareissBench.runBareissMvRatN3T3",
@@ -9793,7 +9793,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvRatN3T4",
         "Hex.BareissBench.runOracleMvRatN3T4",
@@ -10008,7 +10008,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvRatN4T2",
         "Hex.BareissBench.runBareissMvRatN4T2",
@@ -10223,7 +10223,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvRatN4T3",
         "Hex.BareissBench.runOracleMvRatN4T3",
@@ -10438,7 +10438,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvRatN4T4",
         "Hex.BareissBench.runBareissMvRatN4T4",
@@ -10653,7 +10653,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvRatN5T2",
         "Hex.BareissBench.runOracleMvRatN5T2",
@@ -10868,7 +10868,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runOracleMvRatN5T3",
         "Hex.BareissBench.runBareissMvRatN5T3",
@@ -11083,7 +11083,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10170/.lake/build/bin/hexbareiss_bench",
         "compare",
         "Hex.BareissBench.runBareissMvRatN5T4",
         "Hex.BareissBench.runOracleMvRatN5T4",

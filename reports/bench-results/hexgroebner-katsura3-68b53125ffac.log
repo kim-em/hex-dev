@@ -9,4 +9,4 @@ Hex.Groebner.Bench.katsura3    [fixed] repeats=5
   hash: all repeats agree
   observed hash: 0x97aae8dcaec9e6c0
   peak RSS: 67_764 kB (across 5 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10987/reports/bench-results/hexgroebner-katsura3-68b53125ffac.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10987/reports/bench-results/hexgroebner-katsura3-68b53125ffac.json

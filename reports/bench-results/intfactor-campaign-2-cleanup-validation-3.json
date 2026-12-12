@@ -20,9 +20,9 @@
       "returncode": 0,
       "started_ns": 1788786634531627919,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0000.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0000.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0000.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0000.stdout",
       "timeout_seconds": 120
     },
     {
@@ -37,9 +37,9 @@
       "returncode": 0,
       "started_ns": 1788786637951931103,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0001.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0001.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0001.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0001.stdout",
       "timeout_seconds": 120
     },
     {
@@ -54,9 +54,9 @@
       "returncode": 0,
       "started_ns": 1788786638066645634,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0002.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0002.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0002.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0002.stdout",
       "timeout_seconds": 120
     },
     {
@@ -71,14 +71,14 @@
       "returncode": 0,
       "started_ns": 1788786642437208561,
       "status": "completed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0003.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0003.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0003.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation-3.json.attempt/command-0003.stdout",
       "timeout_seconds": 120
     }
   ],
   "commit": "e5d6096cd49900a0ec2fd998161b0e06a957da51",
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-9619",
   "hostname": "chungus2",
   "platform": "Linux-6.12.100-x86_64-with-glibc2.42",
   "python": "3.14.6",

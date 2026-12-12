@@ -8,7 +8,7 @@
     "-Werror",
     "-shared",
     "-fPIC",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10320/experiments/Determinant/word_loop.c",
+    "~/worktrees/hex-dev/hex-dev-issue-10320/experiments/Determinant/word_loop.c",
     "-o",
     "reports/bench-results/determinant-redesign/value-c128/word_loop.so"
   ],

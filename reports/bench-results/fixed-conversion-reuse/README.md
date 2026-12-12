@@ -112,7 +112,7 @@ these data; the unchanged controls reinforce the inconclusive interpretation.
 
 Raw perf data, original/normalized/filtered samply profiles, sidecar,
 symbols, diagnostics, commands and source snapshots remain under
-`/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw`.
+`~/.local/state/hex/issue-10577-fixed-conversion/profile-raw`.
 Frozen binaries remain in the sibling `before` and `after` directories.
 [retention.json](retention.json) verifies every recorded raw artifact and
 frozen executable hash. These paths persist outside `/tmp`.

@@ -58,7 +58,7 @@
     ]
   ],
   "roots": {
-    "before": "/home/kim/worktrees/hex-dev/hex-dev-issue-10352",
+    "before": "~/worktrees/hex-dev/hex-dev-issue-10352",
     "after": "/tmp/hexrank-route-10352"
   },
   "binaries": {

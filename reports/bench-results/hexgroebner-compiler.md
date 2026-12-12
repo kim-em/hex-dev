@@ -43,10 +43,10 @@ Fresh final-source builds reproduce all measured executable hashes. The default 
 
 Measured override runtime `4abe7f39fd7a`; verified runtime `aaeef06c28e8`, checks `7abfc10437ea`. The capsules retain exact source blobs, source manifests, compiler/wrapper inputs, raw samples, outputs, memory, host activity and verification logs. Collection scripts retain their recorded host paths; rerunning them elsewhere requires adapting those paths.
 
-`f4-native-cc-option-4abe7f39fd7a.tar.xz`: SHA-256 `e56c814a9f9a3e1affb837ccf32b57d7229bf00681de256fd7a1b3a6ce697af6`.
-`f4-native-cc-guards-a5a3a3acc086.tar.xz`: SHA-256 `bf3dc9d67f00b7e5b6e5bfb68ae3a3f4b4731b780af57a99611e2c037c2eb7af`.
-`f4-native-compiler23-13a33eb6a851.tar.xz`: SHA-256 `401428e3583f5635af25e0996477bf3a383400c951395d7666c82c4a07be4fe8`.
-`f4-native-cc-linked-audit-aaeef06c28e8.tar.xz`: SHA-256 `447712b73a22f40dfc1c5d665ff3ff686ff281154c63ae563b78d326f1df7820`.
+`f4-native-cc-option-4abe7f39fd7a.tar.xz`: SHA-256 `9fab14c652242d054efd00e90d4e990eba0f8428c6f2dacabf709e498ace71f3`.
+`f4-native-cc-guards-a5a3a3acc086.tar.xz`: SHA-256 `44643d207ac6e7fa97c2c0dba68ad0866eb0bb211c0d27acb586738b75ce3dee`.
+`f4-native-compiler23-13a33eb6a851.tar.xz`: SHA-256 `546f3e344a5c082fb8cfb3bd2d7ece793286d05523924350740b82a28590abdf`.
+`f4-native-cc-linked-audit-aaeef06c28e8.tar.xz`: SHA-256 `03988ad5b11af5d10a915c4b1585dba9a21740cbac29e0d57189ba9abf7a1fb3`.
 
 Regenerate with `python3 scripts/bench/groebner_compiler_report.py --science reports/bench-results/raw/f4-native-cc-option-4abe7f39fd7a.tar.xz --guards reports/bench-results/raw/f4-native-cc-guards-a5a3a3acc086.tar.xz --global-compiler reports/bench-results/raw/f4-native-compiler23-13a33eb6a851.tar.xz --audit reports/bench-results/raw/f4-native-cc-linked-audit-aaeef06c28e8.tar.xz --report reports/bench-results/hexgroebner-compiler.md --check`.
 

@@ -184,9 +184,9 @@
     "lean-runtime": 88.82,
     "other": 0.58
   },
-  "profile": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-profile-reprocessed.json.attempt/filtered.json.gz",
+  "profile": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-profile-reprocessed.json.attempt/filtered.json.gz",
   "samples": 2908,
-  "symbols": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-profile-reprocessed.json.attempt/symbols.json",
+  "symbols": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-profile-reprocessed.json.attempt/symbols.json",
   "top_inclusive": [
     {
       "function": "lean-bench.LeanBench.wrapLoopForSidecar",

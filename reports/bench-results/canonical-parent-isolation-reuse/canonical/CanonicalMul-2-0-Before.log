@@ -6,4 +6,4 @@ Hex.NumberFieldBench.runAlgebraicMul    [fixed] repeats=1
   observed hash: 0xab6b27ac2b367388
   expected hash: matches
   peak RSS: 68_480 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-0-Before.json
+exported to ~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-0-Before.json

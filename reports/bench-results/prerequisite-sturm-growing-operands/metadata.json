@@ -9,32 +9,32 @@
   ],
   "commands": [
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmBench.runInitialWide",
       "Hex.SturmBench.runClearingWide",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/head-and-sparse.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/head-and-sparse.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmFrontendBench.runRetargetWide",
       "Hex.SturmFrontendBench.runEmbedSparse",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/retarget-and-embedding.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/retarget-and-embedding.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmFrontendBench.runCoefficientBits",
       "Hex.SturmFrontendBench.runEndpointBits",
       "Hex.SturmFrontendBench.runFractionalBits",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/odd-operands.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/odd-operands.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmFrontendBench.runPreparedBits",
       "Hex.SturmFrontendBench.runCountBits",
@@ -47,7 +47,7 @@
       "Hex.SturmFrontendBench.runClearBits",
       "Hex.SturmFrontendBench.runInfiniteBits",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/translated.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/translated.json"
     ]
   ],
   "hashes": {
@@ -56,7 +56,7 @@
     "reports/sturm-bit-cost-models.md": "190d4616bb2e01bb35784c3b76abd397d5cf01fa3dcd0c07864f19306ef189a8",
     "lake-manifest.json": "a2440490b8954368bd3de4d4e7142d0a75ef6b4e1cbe664c152a87e0715a0e56",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench": "2582ee10a5f694f04001b0aff3919a35ce90c970d8f2219e98a96c003b233f6a"
+    "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench": "2582ee10a5f694f04001b0aff3919a35ce90c970d8f2219e98a96c003b233f6a"
   },
   "load_end": [
     9.68212890625,

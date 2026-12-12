@@ -10,21 +10,21 @@
   ],
   "commands": [
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "--filter",
       "Hex.SturmFrontendBench",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-readiness-models/sturm.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-readiness-models/sturm.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "run",
       "Hex.RealAlgebraicBench.runPolyConstructors",
       "Hex.RealAlgebraicBench.runMembership",
       "Hex.RealAlgebraicBench.runRootSet",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-readiness-models/arrays.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-readiness-models/arrays.json"
     ]
   ],
   "hashes": {

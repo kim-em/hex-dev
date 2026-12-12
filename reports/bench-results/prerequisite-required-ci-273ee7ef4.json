@@ -672,17 +672,17 @@
   },
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/required-ci-273ee7ef4/issue-10577-followup-ci-job.log",
+      "path": "~/.local/state/hex/issue-10577-verification/required-ci-273ee7ef4/issue-10577-followup-ci-job.log",
       "bytes": 3841317,
       "sha256": "fdbeedbb20b17a324c52bd5a48f7687efbf0eceeec9148abd891935aa1047951"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/required-ci-273ee7ef4/issue-10577-followup-ci-jobs.json",
+      "path": "~/.local/state/hex/issue-10577-verification/required-ci-273ee7ef4/issue-10577-followup-ci-jobs.json",
       "bytes": 9935,
       "sha256": "8df00cee8af2b3d53baecd409115e658c404810c2268bc49c404a72222ee4c3b"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/required-ci-273ee7ef4/issue-10577-followup-ci-watch.log",
+      "path": "~/.local/state/hex/issue-10577-verification/required-ci-273ee7ef4/issue-10577-followup-ci-watch.log",
       "bytes": 172204,
       "sha256": "f9fcef0db2c447440e0fd8fffbbe5adcb7c898417a135c597aab175023f7ea24"
     }

@@ -13,7 +13,7 @@
   "commands": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
         "list"
       ],
       "exit_code": 0,
@@ -22,7 +22,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
         "verify"
       ],
       "exit_code": 0,

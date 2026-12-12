@@ -64,7 +64,7 @@ for each stride. Guard pages, malformed prefixes and native/portable complete
 F4 comparisons remain covered. ASan is limited by mimalloc; leaks are disabled.
 
 [Raw capsule](raw/matrix-m31-strided-bd103dc595b5.tar.gz), SHA256
-`b6a6a4277a28f60a58d9c8432d34dc168677d20109616e1ea71caf7fa98e3c5b`; 158 baseline and 158 candidate source
+`274a056778668a6915dd83cf608821c4f623ddce91e5faec3bc4f59fcd20eba5`; 158 baseline and 158 candidate source
 blobs, 1238 verified payload digests. No fastest-open-source milestone
 or external performance leadership is demonstrated.
 
@@ -75,7 +75,7 @@ sanitizer variants pass on commit `640dd15054bd31e1c4dee4ffa945754585f92193`. Th
 timing observations to a different binary.
 
 [Validation capsule](raw/matrix-m31-strided-final-validation.tar.gz), SHA256
-`dfdd89bc0da015c115fef8916d09b9860073dab93f82903bf7823fc6be5451ff`; 150 source blobs and 182 verified payload digests.
+`04875cf1c3d270caa05fb7d85eaf2fc1e9c642fe6815afe0ce273a348a77913a`; 150 source blobs and 182 verified payload digests.
 
 
 Measured Git tree IDs: `HexGroebner` = `c263e11a7bcd68253eed969ab43cdc588ae01626`;

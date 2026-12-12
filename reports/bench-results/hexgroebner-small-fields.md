@@ -423,21 +423,21 @@ balanced multi-comparator acceptance sweeps remain open.
 
 Archive SHA-256 values:
 
-- `small-fields-small-barrett-records-6bb2e9080284.tar.gz`: `5a0b2cf041aac65ab8bf1c2d7d2a68118503c08803f04574e65cb7dd43738904`
-- `small-fields-small-kernel-records-6bb2e9080284.tar.gz`: `91b7b10ba002fbb4468379428ac723f1750045dacba8f4faa7ce2144d5622989`
-- `small-fields-small-production-kernels-04e1c0a5f392.tar.gz`: `b8162a8f59679fb2f6a5f572b692b6fef9158dcbcd6602c4d03d3fa6d9adb46d`
-- `small-fields-small-production-records-04e1c0a5f392.tar.gz`: `265d088e6be8b1c83ae330bfbb5608964842229b98d1a70747bdff404e971c9a`
-- `small-fields-small-simd-records-022db869dd08.tar.gz`: `a5a056fb711cddb5c4851893d109a6ac43655a1f37796d0cbf0d27cb3d22a977`
-- `small-fields-validation.tar.gz`: `88e4dc4e4d821b673b6c2664ff88066481f3eceb1e46cbc5fade501b3709c364`
-- `small-fields-wide-barrett-records-022db869dd08.tar.gz`: `86306784392c636b1ccd4cd595b2b2923876e6db4b0c7f73dbcfc78fd5f439b3`
-- `small-fields-wide-scalar-records-b3c928b09605.tar.gz`: `c2da6eb853ab3bb0e8bd3b9fbc0028f3997ec0a647c15311efe301c2e06316ca`
-- `small-fields-wide-simd-records-b3c928b09605.tar.gz`: `59014f800b1860b792815cd6073229dfc9acbd41521e8d4c4a81fad928625975`
-- `small-fields-production-profile.tar.gz`: `40fd77f7d711087865eff1402ffa5455827bce820ced4db734b939c018893356`
-- `small-fields-msolve-l2-records-8142939751e3.tar.gz`: `c0a62a1f8a78969c684509c1b12f72e38f5becd07162a92013b481e9bb9adc61`
-- `small-fields-msolve-l42-records-8142939751e3.tar.gz`: `81feb001c467fbd692ae21d8a6d5fe8690ab76ca688f3662ae62abb22bff2b1c`
-- `small-fields-calibrated-records-c8fa3b5641aa.tar.gz`: `7bb42c69296bf9c867c0ac5129f0aff42f8d42a84c1c3d40490953e06d87ad88`
-- `small-fields-pure-calibrated-records-c8fa3b5641aa.tar.gz`: `89caa73a24637fba53e910cc087e665f1b56c12689dc575234cae45c10995d01`
-- `small-fields-final-calibrated-records-97a2e5357071.tar.gz`: `5079315c580f09dda66d9329a96b23b1ddd239051c9b33a6f62e1447ab3a3141`
+- `small-fields-small-barrett-records-6bb2e9080284.tar.gz`: `965ff2ceac4afb435258d3cd5d675c5efde3cc39204b3546b8a07ab264b7435a`
+- `small-fields-small-kernel-records-6bb2e9080284.tar.gz`: `7ae3f749f6e4060bf30b712569841ecf2e2ad8220b6b0babe3b25c00086538c3`
+- `small-fields-small-production-kernels-04e1c0a5f392.tar.gz`: `8f715c581eec808deb7fe28e4c0c84820657c493e15af1e90a9cb828fa49714a`
+- `small-fields-small-production-records-04e1c0a5f392.tar.gz`: `67d62379ec5da9dc78f7478695d5381403c5a2bd387e1b3d8d088f62adf8400d`
+- `small-fields-small-simd-records-022db869dd08.tar.gz`: `772eed758ab8aeb127aa41ceaca50f54cf4d78b365d7e31e3180104463ec9aec`
+- `small-fields-validation.tar.gz`: `feb2b3df680c99fea44dcb7e4cdc5fa865589d3218b707acd80ad756b9a96e8a`
+- `small-fields-wide-barrett-records-022db869dd08.tar.gz`: `56766ae3b185e118a197aee599707ce79cef253b080d7580f1c09a5c0e57c450`
+- `small-fields-wide-scalar-records-b3c928b09605.tar.gz`: `cb09a4151c785f6dbee5d54b45d975776bf01a50f29524c6051e6dc93cf4e730`
+- `small-fields-wide-simd-records-b3c928b09605.tar.gz`: `364a79ad15c88982c298f7d75ac20764327b2d2ae9c5b551f7b113abd0e1b96f`
+- `small-fields-production-profile.tar.gz`: `c06ab797f2c6876dcb8d550524c722605f8c6ec4e3ed98fe586661a68fb5151f`
+- `small-fields-msolve-l2-records-8142939751e3.tar.gz`: `9579da36137998bb6d5b3dd5f7997706f00e4d518160cf3195ca73a970bbea1e`
+- `small-fields-msolve-l42-records-8142939751e3.tar.gz`: `4a5ba064e38b9e03edc31d71fcd41e4c16c21b1b97e83d0606ab968eae435940`
+- `small-fields-calibrated-records-c8fa3b5641aa.tar.gz`: `551f151194a1f9cfaf9f3ee7ffa27c7b49a2db31d6241d26407f46d7946fb2cb`
+- `small-fields-pure-calibrated-records-c8fa3b5641aa.tar.gz`: `1337e4be3f25260c588bcecd065788c70dd9d9b794d90ed769e07d48fea3c38a`
+- `small-fields-final-calibrated-records-97a2e5357071.tar.gz`: `39d7b22b415d81ba5d3464198c1f5ffbef2d67471ed1056244f22ee3470d816b`
 - `small-fields-expanded-validation.tar.gz`: `58c00381756d5d733fe62c7682a3fd83c9def37a9c48d52cc41c1c76354a98d6`
 - `small-fields-coarse-timers.tar.gz`: `145019d205c747346f0051d4b025523cec11fd2cb656f121b7bf0da32d9bd25d`
-- `small-fields-followup-validation.tar.gz`: `38da6fc2df2c62a8d549bde17d83237b12bdf70fc7882d15cce102fb191a8eb2`
+- `small-fields-followup-validation.tar.gz`: `bc405425df117000370bc6e027fce7a09bfe19387c08901c92f4fac62362ca0d`

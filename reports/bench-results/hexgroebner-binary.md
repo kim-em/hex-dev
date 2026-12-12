@@ -80,13 +80,13 @@ The final validation adds measured buffer-size totals, target-built word-pivot r
 
 A separate non-timed replay of the exact Clang sanitizer test executable exercises all diagnostic classifier branches: accepted=83, logical=2, other_possible_byte_refusal=34, other_without_byte_refusal=75, physical=2, shape=3. It includes a forced byte refusal with an allowance smaller than the required private buffer. The two other categories distinguish whether the conservative byte upper bound excludes a byte refusal; they do not identify every internal failure cause.
 
-`f4-binary-pivots-initial-86ad4e3f842f.tar.xz`: SHA-256 `c637818a14b1754bc9ae6a4fb036482fc931a1f39c4c9800846bb044c0706029`.
-`f4-binary-words-f3525392a594.tar.xz`: SHA-256 `922f2311a836e0eaea33995e5f56922a8693e7a71dbcc4e0660648e197beba7b`.
-`f4-binary-blocks-a45acb9da3a9.tar.xz`: SHA-256 `dccdafe6932284afc917b41b7dfe1f8fa8925c36aecbb1e9ae8ccec1b5b1b74c`.
-`f4-binary-selected-586b40821cab.tar.xz`: SHA-256 `4414107aa1ac7152c4a05fb9892d22c7a9d0bd73459fd01a3c097236147f47d4`.
-`f4-binary-combined-545c62af5b66.tar.xz`: SHA-256 `7abae21344382843e9addfddf24702f298cdf33965ca78d86eaa6ffce3ccb928`.
-`f4-binary-final-e5f7b7d0de7e.tar.xz`: SHA-256 `f7b8f3c9b406ac81a188dc9cd3b5c4dddfe2a04a509415424ae13e05925e51f4`.
-`f4-binary-admission-f2899eb5dd80.tar.xz`: SHA-256 `164efe7210a899ac0a7086246a531c7d9974a16a7ad95c0fa5dcb8d916b0e152`.
-`f4-binary-refusals-f2899eb5dd80.tar.xz`: SHA-256 `cb669baa92a5df4b58df0f5f86bf142e2a4f2b10841086ce43085d2b769c9f92`.
+`f4-binary-pivots-initial-86ad4e3f842f.tar.xz`: SHA-256 `163944fa4fc104d74e99e701113117183af127917c88b8deb79a313b03cd2dd0`.
+`f4-binary-words-f3525392a594.tar.xz`: SHA-256 `8045ab09b63f007f9811de2f256d96df98804405911c76927d26b5ad5e98d1c3`.
+`f4-binary-blocks-a45acb9da3a9.tar.xz`: SHA-256 `48db65974cae7b45c912eb947ce5d95d2c7097258848087cd6752c2bf8e6b682`.
+`f4-binary-selected-586b40821cab.tar.xz`: SHA-256 `9c2d523c7e82d555422263b8e1179459abfba5838aadb21022e3312e46df8acd`.
+`f4-binary-combined-545c62af5b66.tar.xz`: SHA-256 `36d9e24020225ccead771fe7662a0b9bcad56142c9e434b966dc5db11e549a1f`.
+`f4-binary-final-e5f7b7d0de7e.tar.xz`: SHA-256 `1ab1331529278647dec92ed827e6409ba7bdf512c5680162df3e492a1ae0e854`.
+`f4-binary-admission-f2899eb5dd80.tar.xz`: SHA-256 `1d71dcc58e1231b3d788aa9fc65880d220907f5885986639207374d15e4b8a8b`.
+`f4-binary-refusals-f2899eb5dd80.tar.xz`: SHA-256 `6b7c029ce33ed54c63cb790f4a04ad76fd504e6f6e510477f96d03cd24d81aef`.
 
 Regenerate with `python3 scripts/bench/groebner_binary_report.py --initial reports/bench-results/raw/f4-binary-pivots-initial-86ad4e3f842f.tar.xz --word reports/bench-results/raw/f4-binary-words-f3525392a594.tar.xz --blocked reports/bench-results/raw/f4-binary-blocks-a45acb9da3a9.tar.xz --selected reports/bench-results/raw/f4-binary-selected-586b40821cab.tar.xz --rebased reports/bench-results/raw/f4-binary-combined-545c62af5b66.tar.xz --guards reports/bench-results/raw/f4-binary-final-e5f7b7d0de7e.tar.xz --admission reports/bench-results/raw/f4-binary-admission-f2899eb5dd80.tar.xz --refusals reports/bench-results/raw/f4-binary-refusals-f2899eb5dd80.tar.xz --report reports/bench-results/hexgroebner-binary.md --check`. Add `--current` to bind the checkout.

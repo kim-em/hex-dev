@@ -192,9 +192,9 @@
     "lean-runtime": 89.03,
     "other": 2.94
   },
-  "profile": "/home/kim/.codex/tasks/hex-10575/orderedfn-perf-profiles/third-1024-candidate/filtered.json.gz",
+  "profile": "~/.codex/tasks/hex-10575/orderedfn-perf-profiles/third-1024-candidate/filtered.json.gz",
   "samples": 1021,
-  "symbols": "/home/kim/.codex/tasks/hex-10575/orderedfn-perf-profiles/third-1024-candidate/symbols.json",
+  "symbols": "~/.codex/tasks/hex-10575/orderedfn-perf-profiles/third-1024-candidate/symbols.json",
   "top_inclusive": [
     {
       "function": "_ZN4lean7lthread3imp5_mainEPv",

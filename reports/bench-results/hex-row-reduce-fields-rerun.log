@@ -701,4 +701,4 @@ Hex.RowReduceBench.Field.functionsWideOption    expected complexity: n ^ 3    [w
         4  3/3       4.713 ms    4.667 ms    4.754 ms  1.857%
         8  3/3      40.197 ms   39.971 ms   40.435 ms  1.154%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-rerun.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-rerun.json

@@ -66,4 +66,4 @@ Hex.SturmFrontendBench.runEndpointBits    expected complexity: bits ^ 2    [warm
     16_384  4/4     211.463 µs  210.010 µs  211.822 µs  0.857%
     32_768  4/4     403.976 µs  402.722 µs  404.895 µs  0.538%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/bits.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/bits.json

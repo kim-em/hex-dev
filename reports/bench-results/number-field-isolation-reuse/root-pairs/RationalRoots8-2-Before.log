@@ -6,4 +6,4 @@ Hex.RealAlgebraicBench.runRationalRoots8    [fixed] repeats=1
   observed hash: 0x1e7c893af40a771c
   expected hash: matches
   peak RSS: 69_060 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/root-pairs/RationalRoots8-2-Before.json
+exported to ~/.local/state/hex/issue-10577-proposals/isolation-reuse/root-pairs/RationalRoots8-2-Before.json

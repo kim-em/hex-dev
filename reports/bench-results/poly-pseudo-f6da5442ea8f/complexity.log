@@ -81,4 +81,4 @@ Hex.PolyBench.runPseudoGcd    expected complexity: n * n    [warm cache]
        64  4/4      81.931 µs   81.316 µs   82.285 µs  1.183%
        96  4/4     171.916 µs  171.310 µs  173.181 µs  1.088%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/poly-pseudo-f6da5442ea8f/complexity.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/poly-pseudo-f6da5442ea8f/complexity.json
