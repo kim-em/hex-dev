@@ -20,6 +20,7 @@ import argparse, os, sys, json, hashlib, subprocess, time, resource, select, sig
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench.neutral import host, neutral
 from scripts.oracle.groebner_singular import polynomial, canonical, expression
 from scripts.bench.groebner_measure import FAMILY
 from scripts.bench.groebner_freeze import msolve_build
@@ -41,7 +42,7 @@ def atomic_json(path, value):
     pending = path.with_name(path.name + ".pending")
     try:
         with pending.open("w") as stream:
-            json.dump(value, stream, indent=2)
+            json.dump(neutral(value), stream, indent=2)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
@@ -54,7 +55,7 @@ def checkpoint_sample(directory, metadata, record):
     """Journal exact completed timings before publishing their updated context."""
     metadata["samples"].append(record)
     with (directory / "samples.jsonl").open("a") as stream:
-        stream.write(json.dumps(record) + "\n")
+        stream.write(json.dumps(neutral(record)) + "\n")
         stream.flush()
         os.fsync(stream.fileno())
     atomic_json(directory / "metadata.json", metadata)
@@ -370,7 +371,7 @@ def main():
         "requested_dense_pivots": dense_pivots,
         "requested_binary_pivots": binary_pivots,
         "requested_delayed_reduction": delayed_reduction,
-        "host": os.uname().nodename,
+        "host": host(),
         "load_start": os.getloadavg(),
         "suite_sha256": sha(args.suite),
         "timeout_seconds": timeout_seconds,

@@ -42,6 +42,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench.neutral import neutral
 from scripts.oracle.groebner_extension import Field, canonical
 
 FIELDS = {
@@ -277,7 +278,7 @@ def main():
     out = args.out.open("a")
 
     def emit(record):
-        out.write(json.dumps(record) + "\n")
+        out.write(json.dumps(neutral(record)) + "\n")
         out.flush()
         os.fsync(out.fileno())
 

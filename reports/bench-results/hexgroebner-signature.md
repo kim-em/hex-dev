@@ -4,7 +4,7 @@ Source `882b95e93cca` (`hexgroebner_compute`, binary sha256 `621afc5cec5e…`),
 all ceilings at `2^50`, prime `2^31 - 1`, degree reverse lexicographic order.
 Raw samples, input files, the measurement scripts and the corpus check are in
 [`raw/hexgroebner-signature-882b95e93cca.tar.xz`](raw/hexgroebner-signature-882b95e93cca.tar.xz)
-(sha256 `13380320b90e5496045c4755fcbcce9742eb5f1ea50dc40db5d0830fb6d75bf3`).
+(sha256 `bf4832aa4a79f94248dde79cf1b0eca20be75c4005936e6dcd08518b1d3fce32`).
 
 ## Method
 

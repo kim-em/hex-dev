@@ -60,6 +60,6 @@ over p = 32003 has one 1.0734 pair; Eco is dominated by elimination. These are
 development-suite observations on one shared host, not acceptance evidence.
 
 Capsule [raw/orchestration-install-52202f81f.tar.gz](raw/orchestration-install-52202f81f.tar.gz)
-(SHA-256 `6e37737e73a24d1dc45bb48e36409192bf6c68193561c870ae77467634f6d60d`) retains every sample and the campaign metadata. Recompute the
+(SHA-256 `a5ad8dc226b083bcb618cbb75072c0845d7c6dce51d8f6cef9a3fef0ad204549`) retains every sample and the campaign metadata. Recompute the
 table with `python3 scripts/bench/groebner_ab.py summary <extracted>/campaign`.
 This change is part of [#10987](https://github.com/kim-em/hex-dev/issues/10987).
