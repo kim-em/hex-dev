@@ -157,3 +157,4 @@ public import HexGroebnerTheory.Refines.Settle.Solve.Kernel
 public import HexGroebnerTheory.Refines.Settle.Solve
 public import HexGroebnerTheory.Refines.Settle.Close
 public import HexGroebnerTheory.Refines.Settle.Queue
+public import HexGroebnerTheory.Refines.Settle.Phase.Input
