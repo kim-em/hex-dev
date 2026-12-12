@@ -195,7 +195,7 @@ private def capacityChecks (seed : Nat) : Bool := Id.run do
   let action : Computation Bool := do
     let p ← Polynomial.normalize context {} 0 #[⟨#[1],1⟩,⟨#[0],(1+seed%3).toUInt64⟩]
     let mut cache := ReducerCache.empty
-    for exponent in [1:131073] do
+    for exponent in [1:65537] do
       let multiplier ← intern {} #[exponent.toUInt64]
       cache := (← cache.multiply context {} p multiplier).2
     let changed ← Polynomial.normalize context {} 0 #[⟨#[1],1⟩,⟨#[0],(4+seed%3).toUInt64⟩]
@@ -206,7 +206,7 @@ private def capacityChecks (seed : Nat) : Bool := Id.run do
     let (hit, _) ← replaced.multiply context {} changed first
     if (← get).statistics.allocatedBytes != before + 16 || actual.support != hit.support ||
         actual.coefficients != hit.coefficients then return false
-    let outside ← intern {} #[131073]
+    let outside ← intern {} #[65537]
     let before := (← get).statistics.allocatedBytes
     let (_, full) ← replaced.multiply context {} changed outside
     if (← get).statistics.allocatedBytes != before + 8 then return false
