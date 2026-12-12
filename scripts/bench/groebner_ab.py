@@ -19,7 +19,6 @@ import hashlib
 import json
 import math
 import os
-import platform
 import statistics
 import subprocess
 import sys
@@ -29,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease  # noqa: E402
+from scripts.bench.neutral import host, neutral  # noqa: E402
 
 LIMITS = ["--work", "1000000000000", "--packed-bytes", "68719476736", "--monomials",
           "100000000", "--pairs", "100000000", "--matrix-entries", "10000000000",
@@ -90,10 +90,10 @@ def command_run(args: argparse.Namespace) -> None:
     meta = {"a": str(args.a), "b": str(args.b), "a_sha256": sha(args.a), "b_sha256": sha(args.b),
             "a_options": args.a_options.split(), "b_options": args.b_options.split(),
             "limits": LIMITS, "corpus": str(args.corpus), "cases": args.cases, "pairs": args.pairs,
-            "cpu": cpu, "host": platform.node(), "cpu_count": os.cpu_count(),
+            "cpu": cpu, "host": host(), "cpu_count": os.cpu_count(),
             "inputs": {c: sha(args.corpus / f"{c}.json") for c in args.cases},
             "started": time.time(), "load_start": os.getloadavg(), "note": args.note}
-    (out / "metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
+    (out / "metadata.json").write_text(json.dumps(neutral(meta), indent=2) + "\n")
     with (out / "samples.jsonl").open("a") as stream:
         for case in args.cases:
             path = args.corpus / f"{case}.json"
@@ -104,12 +104,12 @@ def command_run(args: argparse.Namespace) -> None:
                     record = {"case": case, "pair": pair, "order": order, "arm": arm,
                               "load": os.getloadavg(), "time": time.time()}
                     record.update(run_arm(spawn, exe, options, path, out))
-                    stream.write(json.dumps(record) + "\n")
+                    stream.write(json.dumps(neutral(record)) + "\n")
                     stream.flush()
                     print(f"{case} {pair} {arm} {record['candidate_nanos']}", flush=True)
     meta["finished"] = time.time()
     meta["load_end"] = os.getloadavg()
-    (out / "metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
+    (out / "metadata.json").write_text(json.dumps(neutral(meta), indent=2) + "\n")
 
 
 def gm(values) -> float:

@@ -114,7 +114,7 @@ per-install leading-monomial array.
 ## Raw records
 
 Capsule [raw/install-lcm-0ec60c01b.tar.gz](raw/install-lcm-0ec60c01b.tar.gz)
-(SHA-256 `3e421319d9edb8e9d299a2d220b3583c37b5c8e240988f5d15fb7382faffbf44`)
+(SHA-256 `3bd7efaeae1e4ab15971caa690473f76e6832f4c02dd23d1900189fb2d88ec8a`)
 retains `campaign/samples.jsonl` (every process: arm, order, load, candidate
 and wall time, peak RSS, basis digest, counters), campaign metadata with binary
 and input digests, all sampler stacks with the sampler and symbolizer sources,

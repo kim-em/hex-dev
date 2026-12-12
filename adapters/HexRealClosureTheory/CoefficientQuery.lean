@@ -305,7 +305,8 @@ theorem check_map (interpretation : RealClosure.CoefficientMap F G)
       simp only [Option.getD_some]
       exact fun j hj => (row_data r (by simpa using Array.mem_of_getElem? h) j hj).2.1
   have source := accepted
-  simp only [check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at source
+  simp only [check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq,
+    and_assoc] at source
   obtain ⟨hp, hn, hb, hh, hd, hnonzero, hdesc, hl, hr, hi, ht⟩ := source
   have psize := RealClosure.CoefficientMap.polynomial_size interpretation p (fun i hi => (p_data i hi).2.1)
   have rowsize i := RealClosure.CoefficientMap.polynomial_size interpretation (cert.chain.getD i 0) (entry_reflects i)
@@ -322,7 +323,8 @@ theorem check_map (interpretation : RealClosure.CoefficientMap F G)
     apply polynomial_degree
     intro j hj
     exact (row_data cert.chain[i] member j hj).2.1
-  simp only [check, chain_size, psize, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  simp only [check, Array.all_toList, ← Array.toList_range, chain_size, psize, Bool.and_eq_true,
+    decide_eq_true_eq, and_assoc]
   refine ⟨?_, hn, hb, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa only [RealClosure.CoefficientMap.polynomial_isZero interpretation p (fun i hi => (p_data i hi).2.1)] using hp
   · simp only [substitute, Array.getElem?_map, hh, Option.map_some]

@@ -1,0 +1,177 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexCoveringsTheory.Counts
+public import HexCoveringsTheory.Fibre
+public import HexCoveringsTheory.Stack
+
+/-!
+# The meaning of certificate cells and paths
+
+A level of a refutation certificate stores a family `fam` of term lists in `j + 1` variables;
+over a base point `y ∈ ℝʲ` its member `i` is the polynomial `famFibre fam i y` in the new
+coordinate (zero beyond the list). A certificate cell `Cert.Cell` is read as a root-index cell of
+this family (`Cert.Cell.toCell`, `HexCoveringsTheory.Cell.set`), and a path of cells as the set
+of points whose prefixes lie in its cells (`InPath`).
+
+A point of a certificate is a literal sample with root counts; `Sees cs y` states that its
+counts `cs` are correct at the real point `y`. Under this hypothesis the Boolean cell checks
+of `Hex.Coverings.Cert` are sound: `Cert.Cell.mem` places the point in the cell and `memPath`
+places it in the path.
+-/
+
+@[expose] public section
+
+open Polynomial Hex Hex.Coverings
+
+namespace HexCoveringsTheory
+
+/-- Member `i` of a level family over the base point `y`; zero beyond the family. -/
+noncomputable def famFibre (fam : List KPoly) (i : ℕ) (y : List ℝ) : ℝ[X] :=
+  fibre (fam.getD i []) y
+
+/-- A certificate cell as a root-index cell over list positions. -/
+def _root_.Hex.Coverings.Cert.Cell.toCell : Cert.Cell → Cell ℕ
+  | .root k a => .root k a
+  | .sector lo hi => .sector lo hi
+
+/-- The cells of a path contain the prefixes of `y`. -/
+def InPath (path : Cert.Path) (y : List ℝ) : Prop :=
+  ∀ j (h : j < path.length),
+    (y.take j, y.getD j 0) ∈ path[j].cell.toCell.set (famFibre path[j].family)
+
+/-- The counts `cs` of a certificate point are correct at the real point `y`. -/
+def Sees (cs : Cert.Counts) (y : List ℝ) : Prop :=
+  ∀ j f c, Cert.lookup cs j f = some c → 1 ≤ j ∧ j ≤ y.length ∧ (∀ u ∈ f, u.1.length = j) ∧
+    CountOK c (fibre f (y.take (j - 1))) (y.getD (j - 1) 0)
+
+section Sound
+
+variable {cs : Cert.Counts} {y : List ℝ} {j : ℕ} {fam : List KPoly}
+
+theorem Sees.countOf (hs : Sees cs y) {k : ℕ} {c : Count} (h : Cert.countOf cs j fam k = some c) :
+    CountOK c (famFibre fam k (y.take (j - 1))) (y.getD (j - 1) 0) := by
+  cases hf : fam[k]? with
+  | none => simp [Cert.countOf, hf] at h
+  | some f =>
+    have hc : Cert.lookup cs j f = some c := by simpa [Cert.countOf, hf] using h
+    have : fam.getD k [] = f := by simp [List.getD_eq_getElem?_getD, hf]
+    rw [famFibre, this]
+    exact (hs j f c hc).2.2.2
+
+theorem Sees.aboveLo (hs : Sees cs y) {lo : Option (ℕ × ℕ)} (h : Cert.aboveLo cs j fam lo = true) :
+    Below (famFibre fam) lo (y.take (j - 1)) (y.getD (j - 1) 0) := by
+  match lo with
+  | none => trivial
+  | some (k, a) =>
+    simp only [Cert.aboveLo] at h
+    split at h
+    · exact aboveLo_count (hs.countOf ‹_›) h
+    · contradiction
+
+theorem Sees.belowHi (hs : Sees cs y) {hi : Option (ℕ × ℕ)} (h : Cert.belowHi cs j fam hi = true) :
+    Above (famFibre fam) hi (y.take (j - 1)) (y.getD (j - 1) 0) := by
+  match hi with
+  | none => trivial
+  | some (k, a) =>
+    simp only [Cert.belowHi] at h
+    split at h
+    · exact belowHi_count (hs.countOf ‹_›) h
+    · contradiction
+
+theorem Sees.atLeastLo (hs : Sees cs y) {k a : ℕ}
+    (h : Cert.atLeastLo cs j fam (some (k, a)) = true) :
+    ∃ s, IsIndexedRoot (famFibre fam k (y.take (j - 1))) a s ∧ s ≤ y.getD (j - 1) 0 := by
+  simp only [Cert.atLeastLo] at h
+  split at h
+  · exact atLeastLo_count (hs.countOf ‹_›) h
+  · contradiction
+
+theorem Sees.atMostHi (hs : Sees cs y) {k a : ℕ}
+    (h : Cert.atMostHi cs j fam (some (k, a)) = true) :
+    ∃ s, IsIndexedRoot (famFibre fam k (y.take (j - 1))) a s ∧ y.getD (j - 1) 0 ≤ s := by
+  simp only [Cert.atMostHi] at h
+  split at h
+  · exact atMostHi_count (hs.countOf ‹_›) h
+  · contradiction
+
+theorem Sees.isRootOf (hs : Sees cs y) {k a : ℕ} (h : Cert.isRootOf cs j fam k a = true) :
+    IsIndexedRoot (famFibre fam k (y.take (j - 1))) a (y.getD (j - 1) 0) := by
+  simp only [Cert.isRootOf] at h
+  split at h
+  · exact isIndexedRoot_of_count (hs.countOf ‹_›) h
+  · contradiction
+
+theorem Sees.mem (hs : Sees cs y) {cell : Cert.Cell} (h : cell.mem cs j fam = true) :
+    (y.take (j - 1), y.getD (j - 1) 0) ∈ cell.toCell.set (famFibre fam) := by
+  cases cell with
+  | root k a => exact hs.isRootOf h
+  | sector lo hi =>
+    simp only [Cert.Cell.mem, Bool.and_eq_true] at h
+    exact ⟨hs.aboveLo h.1, hs.belowHi h.2⟩
+
+theorem Sees.memPath (hs : Sees cs y) {path : Cert.Path} (h : Cert.memPath cs path = true) :
+    InPath path y := by
+  intro j hj
+  simp only [Cert.memPath, List.all_eq_true] at h
+  have hmem : (path[j], j + 1) ∈ path.zipIdx 1 := by
+    rw [List.mem_iff_getElem?]
+    exact ⟨j, by simp [List.getElem?_eq_getElem hj, Nat.add_comm]⟩
+  simpa using hs.mem (h _ hmem)
+
+end Sound
+
+section Path
+
+theorem InPath.take {path : Cert.Path} {y : List ℝ} {m : ℕ} (hm : path.length ≤ m) :
+    InPath path (y.take m) ↔ InPath path y := by
+  unfold InPath
+  refine forall_congr' fun j ↦ forall_congr' fun hj ↦ ?_
+  rw [List.take_take, min_eq_left (by omega), List.getD_eq_getElem?_getD,
+    List.getD_eq_getElem?_getD, List.getElem?_take_of_lt (by omega)]
+
+theorem inPath_append {path : Cert.Path} {l : Cert.Level} {y : List ℝ} :
+    InPath (path ++ [l]) y ↔ InPath path y ∧
+      (y.take path.length, y.getD path.length 0) ∈ l.cell.toCell.set (famFibre l.family) := by
+  constructor
+  · intro h
+    refine ⟨fun j hj ↦ ?_, ?_⟩
+    · have := h j (by simp; omega)
+      simpa [List.getElem_append_left hj] using this
+    · simpa using h path.length (by simp)
+  · rintro ⟨h, hl⟩ j hj
+    simp only [List.length_append, List.length_singleton] at hj
+    rcases Nat.lt_or_ge j path.length with hj' | hj'
+    · simpa [List.getElem_append_left hj'] using h j hj'
+    · obtain rfl : j = path.length := by omega
+      simpa using hl
+
+/-- The points of `ℝᵏ` in the cells of a path. -/
+def pathSet (path : Cert.Path) (k : ℕ) : Set (Fin k → ℝ) :=
+  {x | InPath path (List.ofFn x)}
+
+theorem ofFn_getD {y : List ℝ} {k : ℕ} (hk : k ≤ y.length) :
+    List.ofFn (fun i : Fin k ↦ y.getD i 0) = y.take k := by
+  apply List.ext_getElem (by simp; omega)
+  intro i h₁ h₂
+  simp only [List.length_ofFn] at h₁
+  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show i < y.length by omega)]
+
+theorem ofFn_snoc {k : ℕ} (x : Fin k → ℝ) (t : ℝ) :
+    List.ofFn (Fin.snoc x t : Fin (k + 1) → ℝ) = List.ofFn x ++ [t] := by
+  rw [List.ofFn_succ', List.concat_eq_append]
+  simp [Fin.snoc_castSucc, Fin.snoc_last]
+
+theorem ofFn_take {n : ℕ} (ρ : Fin n → ℝ) {k : ℕ} (hk : k ≤ n) :
+    (List.ofFn ρ).take k = List.ofFn fun i : Fin k ↦ ρ (Fin.castLE hk i) := by
+  apply List.ext_getElem (by simp; omega)
+  intro i h₁ h₂
+  simp
+
+end Path
+
+end HexCoveringsTheory

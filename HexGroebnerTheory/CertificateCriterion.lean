@@ -47,7 +47,7 @@ end HexGroebnerTheory
 
 namespace HexGroebnerTheory.Certificate
 open Hex.Groebner.Certificate
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
 
 private theorem lcm_some {a b l : List Nat} (h : lcm a b = some l) :
     a.length = b.length ∧ l = List.zipWith max a b := by
@@ -106,9 +106,10 @@ theorem coprime_eq {n : Nat} {a b : List Nat} (ha : a.length = n) (hb : b.length
   rcases hz i.val hia hib with h | h <;>
     simp [List.getD_eq_getElem?_getD, hia, hib, h]
 
-variable {p n : Nat} [Hex.ZMod64.Bounds p] (order : Hex.Groebner.TermOrder)
-local notation "denote" => HexMvPolyTheory.Kernel.denoteMod p (cmp := order.cmp n)
-local notation "Canonical" => Hex.MvPoly.Kernel.CanonicalMod p n
+variable {C : Hex.Groebner.Coefficients} {K : Type*} [Field K] [DecidableEq K]
+  (L : Presentation C K) {n : Nat} (order : Hex.Groebner.TermOrder)
+local notation "denote" => L.denote (n := n) (cmp := order.cmp n)
+local notation "Canonical" => C.Canonical n
 local notation "m" => toMonomialOrder (order.cmp n)
 /-- `S(f, g)` is a combination of `G` with every product strictly below the pair LCM. -/
 local notation "PairRep " G:max f:max g:max =>
@@ -125,7 +126,7 @@ theorem productBelow_sound {basis : Array Polynomial} (hb : ∀ g ∈ basis, Can
   cases ha : leading order q with
   | none =>
     left
-    rw [leading_eq_none.mp ha, HexMvPolyTheory.Kernel.denoteMod_nil, zero_mul]
+    rw [leading_eq_none.mp ha, L.denote_nil, zero_mul]
   | some a =>
     cases hc : leading order basis[k] with
     | none =>
@@ -139,14 +140,14 @@ theorem productBelow_sound {basis : Array Polynomial} (hb : ∀ g ∈ basis, Can
       rw [compare_mono order (Hex.MvPoly.Kernel.length_addExp la lb) hl] at hc'
       have hlt := (compare_lt (order.cmp n) _ _).mp hc'
       rw [Hex.MvPoly.Kernel.mono_addExp la lb, HexMvPolyTheory.monoEquiv_mul,
-        ← leading_degree order hq ha, ← leading_degree order hg hc] at hlt
+        ← leading_degree L order hq ha, ← leading_degree L order hg hc] at hlt
       exact lt_of_le_of_lt (MonomialOrder.degree_mul_le) hlt
 
-omit [Hex.ZMod64.Bounds p] in
+include L in
 private theorem sparseProducts_canonical {basis : Array Polynomial}
     (hb : ∀ g ∈ basis, Canonical g) :
     ∀ {quotients : List (Nat × Polynomial)} {rows : List Polynomial},
-      (∀ e ∈ quotients, Canonical e.2) → sparseProducts p basis quotients = some rows →
+      (∀ e ∈ quotients, Canonical e.2) → sparseProducts C basis quotients = some rows →
         ∀ row ∈ rows, Canonical row
   | [], rows, _, h => by
     simp only [sparseProducts, Option.some.injEq] at h
@@ -158,15 +159,15 @@ private theorem sparseProducts_canonical {basis : Array Polynomial}
     obtain ⟨g, hg, tail, ht, rfl⟩ := h
     intro row hrow
     rcases List.mem_cons.mp hrow with rfl | hrow
-    · exact Hex.MvPoly.Kernel.mulMod_canonical p (hq (k, q) (by simp))
+    · exact L.mulPoly_canonical (hq (k, q) (by simp))
         (hb g (Array.mem_of_getElem? hg))
     · exact sparseProducts_canonical hb (fun e he => hq e (by simp [he])) ht row hrow
 
-private theorem sparseProducts_denote [Fact p.Prime] {basis : Array Polynomial}
+private theorem sparseProducts_denote {basis : Array Polynomial}
     (hb : ∀ g ∈ basis, Canonical g) :
     ∀ {quotients : List (Nat × Polynomial)} {rows : List Polynomial},
-      (∀ e ∈ quotients, Canonical e.2) → sparseProducts p basis quotients = some rows →
-        ∃ l : List (MvPolynomial (Fin n) (ZMod p) × MvPolynomial (Fin n) (ZMod p)),
+      (∀ e ∈ quotients, Canonical e.2) → sparseProducts C basis quotients = some rows →
+        ∃ l : List (MvPolynomial (Fin n) K × MvPolynomial (Fin n) K),
           (∀ e ∈ l, ∃ k q, (k, q) ∈ quotients ∧ ∃ hk : k < basis.size,
             e = (denote q, denote basis[k])) ∧
           rows.map (fun row => denote row) = l.map fun e => e.1 * e.2
@@ -186,17 +187,16 @@ private theorem sparseProducts_denote [Fact p.Prime] {basis : Array Polynomial}
       · exact ⟨k, q, by simp, hk, rfl⟩
       · obtain ⟨k', q', hm, hk', rfl⟩ := hl e he'
         exact ⟨k', q', List.mem_cons_of_mem _ hm, hk', rfl⟩
-    · rw [List.map_cons, he, HexMvPolyTheory.Kernel.denoteMod_mulMod p (cmp := order.cmp n)
-        (hq (k, q) (by simp)) (hb _ (Array.getElem_mem hk))]
+    · rw [List.map_cons, he, L.denote_mulPoly (hq (k, q) (by simp)) (hb _ (Array.getElem_mem hk))]
       rfl
 
 /-- An accepted sparse quotient row gives an LCM representation. -/
-theorem checkQuotients_sound [Fact p.Prime] {basis : Array Polynomial}
+theorem checkQuotients_sound {basis : Array Polynomial}
     (hb : ∀ g ∈ basis, Canonical g) {quotients : List (Nat × Polynomial)}
     {bound : List Nat} {target : Polynomial} (ht : Canonical target) (hl : bound.length = n)
-    {f g : MvPolynomial (Fin n) (ZMod p)} (hs : denote target = (m).sPolynomial f g)
+    {f g : MvPolynomial (Fin n) K} (hs : denote target = (m).sPolynomial f g)
     (hd : HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n bound) = (m).degree f ⊔ (m).degree g)
-    (h : checkQuotients p n order basis (basis.map (leading order)) quotients bound target = true) :
+    (h : checkQuotients C n order basis (basis.map (leading order)) quotients bound target = true) :
     PairRep (Set.range fun k : Fin basis.size => denote basis[k]) f g := by
   simp only [checkQuotients, Bool.and_eq_true, combination_eq, combinationPortable] at h
   obtain ⟨⟨-, hq⟩, h⟩ := h
@@ -204,16 +204,15 @@ theorem checkQuotients_sound [Fact p.Prime] {basis : Array Polynomial}
       productBelow order (basis.map (leading order)) bound e = true := fun e he => by
     have := List.all_eq_true.mp hq e he
     simp only [Bool.and_eq_true] at this
-    exact ⟨Hex.MvPoly.Kernel.isCanonicalMod_iff.mp this.1, this.2⟩
-  cases hr : sparseProducts p basis quotients with
+    exact ⟨C.isCanonical_iff.mp this.1, this.2⟩
+  cases hr : sparseProducts C basis quotients with
   | none => simp [hr] at h
   | some rows =>
     simp only [hr] at h
-    have hc := sparseProducts_canonical hb (fun e he => (hq' e he).1) hr
-    obtain ⟨l, hlG, he⟩ := sparseProducts_denote order hb (fun e he => (hq' e he).1) hr
-    have identity := (HexMvPolyTheory.Kernel.beq_mod_iff p (cmp := order.cmp n)
-      (sum_canonical _ hc) ht).mp h
-    rw [sum_denote order _ hc, hs] at identity
+    have hc := sparseProducts_canonical L hb (fun e he => (hq' e he).1) hr
+    obtain ⟨l, hlG, he⟩ := sparseProducts_denote L order hb (fun e he => (hq' e he).1) hr
+    have identity := (L.beq_iff (cmp := order.cmp n) (sum_canonical L _ hc) ht).mp h
+    rw [sum_denote L order _ hc, hs] at identity
     refine RepBelow.of_list l (fun e hel => ?_) (by rw [← identity, he]) ?_
     · obtain ⟨k, q, -, hk, rfl⟩ := hlG e hel
       exact ⟨⟨k, hk⟩, rfl⟩
@@ -221,7 +220,7 @@ theorem checkQuotients_sound [Fact p.Prime] {basis : Array Polynomial}
       obtain ⟨k, q, hm, hk, rfl⟩ := hlG e hel
       rw [lcmSyn, ← hd]
       obtain ⟨cq, hbq⟩ := hq' (k, q) hm
-      exact productBelow_sound order hb hl hk cq hbq
+      exact productBelow_sound L order hb hl hk cq hbq
 
 private theorem slot_inj {s i j a b : Nat} (hj : j < s) (hb : b < s)
     (h : a * s + b = i * s + j) : a = i ∧ b = j := by
@@ -234,37 +233,36 @@ private theorem slot_inj {s i j a b : Nat} (hj : j < s) (hb : b < s)
     Nat.add_comm (i * s), Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj] at r
   omega
 
-variable [Fact p.Prime] (basis : Array Polynomial)
+variable (basis : Array Polynomial)
 
-variable (p n) in
+variable (n) in
 /-- Every recorded pair has an LCM representation. -/
 def Justified (table : Array Bool) : Prop :=
   ∀ i j (hi : i < basis.size) (hj : j < basis.size), table[i * basis.size + j]? = some true →
     PairRep (Set.range fun k : Fin basis.size => denote basis[k])
       (denote basis[i]) (denote basis[j])
 
-variable (p n) in
+variable (C n) in
 /-- The heads of a canonical, nonzero, monic basis. -/
 structure Heads : Prop where
   canonical : ∀ g ∈ basis, Canonical g
   monic : ∀ (i : Nat) (hi : i < basis.size),
     ∃ a, leading order basis[i] = some a ∧ a.2 = 1
 
-variable {order basis}
+variable {L order basis}
 
-omit [Fact p.Prime] in
-private theorem head_degree (hh : Heads p n order basis) {i : Nat} (hi : i < basis.size)
+private theorem head_degree (hh : Heads C n order basis) {i : Nat} (hi : i < basis.size)
     {a : List Nat × Nat} (ha : leading order basis[i] = some a) :
     a.1.length = n ∧ (m).degree (denote basis[i]) =
       HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n a.1) :=
   ⟨(hh.canonical _ (Array.getElem_mem hi)).1.1 _ (leading_mem ha),
-    leading_degree order (hh.canonical _ (Array.getElem_mem hi)) ha⟩
+    leading_degree L order (hh.canonical _ (Array.getElem_mem hi)) ha⟩
 
-private theorem head_monic (hh : Heads p n order basis) {i : Nat} (hi : i < basis.size) :
+private theorem head_monic (hh : Heads C n order basis) {i : Nat} (hi : i < basis.size) :
     (m).Monic (denote basis[i]) := by
   obtain ⟨a, ha, h1⟩ := hh.monic i hi
-  rw [MonomialOrder.Monic, leading_coefficient order (hh.canonical _ (Array.getElem_mem hi)) ha,
-    h1, Nat.cast_one]
+  rw [MonomialOrder.Monic, leading_coefficient L order (hh.canonical _ (Array.getElem_mem hi)) ha,
+    h1, L.decode_one]
 
 private theorem heads_get {i : Nat} {a : Option (List Nat × Nat)}
     (h : (basis.map (leading order))[i]? = some a) :
@@ -274,12 +272,11 @@ private theorem heads_get {i : Nat} {a : Option (List Nat × Nat)}
   obtain ⟨hi, rfl⟩ := Array.getElem?_eq_some_iff.mp hg
   exact ⟨hi, rfl⟩
 
-omit [Fact p.Prime] in
 private theorem mem_range {i : Nat} (hi : i < basis.size) :
     denote basis[i] ∈ Set.range fun k : Fin basis.size => denote basis[k] := ⟨⟨i, hi⟩, rfl⟩
 
 /-- Diagonal, recorded and coprime pairs all have LCM representations. -/
-theorem known_sound (hh : Heads p n order basis) {table : Array Bool} (ht : Justified p n order basis table)
+theorem known_sound (hh : Heads C n order basis) {table : Array Bool} (ht : Justified L n order basis table)
     {i j : Nat} (hi : i < basis.size) (hj : j < basis.size)
     (h : known (basis.map (leading order)) table i j = true) :
     PairRep (Set.range fun k : Fin basis.size => denote basis[k])
@@ -293,15 +290,15 @@ theorem known_sound (hh : Heads p n order basis) {table : Array Bool} (ht : Just
     obtain ⟨b, hb, -⟩ := hh.monic j hj
     simp only [Array.getElem?_map, Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hj,
       Option.map_some, ha, hb] at h
-    obtain ⟨la, da⟩ := head_degree hh hi ha
-    obtain ⟨lb, db⟩ := head_degree hh hj hb
-    exact RepBelow.coprime _ (mem_range hi) (mem_range hj) (by rw [da, db]; exact coprime_eq la lb h)
+    obtain ⟨la, da⟩ := head_degree (L := L) hh hi ha
+    obtain ⟨lb, db⟩ := head_degree (L := L) hh hj hb
+    exact RepBelow.coprime _ (mem_range (L := L) hi) (mem_range (L := L) hj) (by rw [da, db]; exact coprime_eq la lb h)
 
 private theorem record_sound {table : Array Bool}
-    (ht : Justified p n order basis table) {i j : Nat} (hi : i < basis.size) (hj : j < basis.size)
+    (ht : Justified L n order basis table) {i j : Nat} (hi : i < basis.size) (hj : j < basis.size)
     (hr : PairRep (Set.range fun k : Fin basis.size => denote basis[k])
       (denote basis[i]) (denote basis[j])) :
-    Justified p n order basis (record basis.size table i j) := by
+    Justified L n order basis (record basis.size table i j) := by
   intro a b ha hb h
   simp only [record, Array.set!_eq_setIfInBounds, Array.getElem?_setIfInBounds,
     Array.size_setIfInBounds] at h
@@ -314,10 +311,10 @@ private theorem record_sound {table : Array Bool}
     · exact ht a b ha hb h
 
 /-- Each accepted entry preserves the justification invariant. -/
-theorem checkPair_sound (hh : Heads p n order basis) {table table' : Array Bool}
-    (ht : Justified p n order basis table) {pair : Pair}
-    (h : checkPair p n order basis (basis.map (leading order)) table pair = some table') :
-    Justified p n order basis table' := by
+theorem checkPair_sound (hh : Heads C n order basis) {table table' : Array Bool}
+    (ht : Justified L n order basis table) {pair : Pair}
+    (h : checkPair C n order basis (basis.map (leading order)) table pair = some table') :
+    Justified L n order basis table' := by
   cases pair with
   | reduce i j quotients =>
     simp only [checkPair] at h
@@ -335,14 +332,14 @@ theorem checkPair_sound (hh : Heads p n order basis) {table table' : Array Bool}
           simp only [Option.some.injEq] at h
           subst h
           rw [← ha, ← hb, sPolynomialHeads_eq] at hq
-          obtain ⟨la, da⟩ := head_degree hh hi ha
-          obtain ⟨lb, db⟩ := head_degree hh hj hb
+          obtain ⟨la, da⟩ := head_degree (L := L) hh hi ha
+          obtain ⟨lb, db⟩ := head_degree (L := L) hh hj hb
           obtain ⟨len, hd⟩ := lcm_eq la lb hl
           have cf := hh.canonical _ (Array.getElem_mem hi)
           have cg := hh.canonical _ (Array.getElem_mem hj)
           apply record_sound ht hi hj
-          refine checkQuotients_sound order hh.canonical (sPolynomial_canonical order cf cg) len
-            (sPolynomial_eq order cf cg) (by rw [hd, da, db]) hq
+          refine checkQuotients_sound L order hh.canonical (sPolynomial_canonical L order cf cg) len
+            (sPolynomial_eq L order cf cg) (by rw [hd, da, db]) hq
         · simp at h
     · simp at h
   | chain i j k =>
@@ -360,48 +357,49 @@ theorem checkPair_sound (hh : Heads p n order basis) {table table' : Array Bool}
           simp only [Bool.and_eq_true] at hq
           simp only [Option.some.injEq] at h
           subst h
-          obtain ⟨la, da⟩ := head_degree hh hi ha
-          obtain ⟨lb, db⟩ := head_degree hh hj hb
-          obtain ⟨lc, dc⟩ := head_degree hh hk hc
+          obtain ⟨la, da⟩ := head_degree (L := L) hh hi ha
+          obtain ⟨lb, db⟩ := head_degree (L := L) hh hj hb
+          obtain ⟨lc, dc⟩ := head_degree (L := L) hh hk hc
           obtain ⟨len, hd⟩ := lcm_eq la lb hl
           apply record_sound ht hi hj
-          apply RepBelow.chain _ (head_monic hh hk).ne_zero
+          apply RepBelow.chain _ (head_monic (L := L) hh hk).ne_zero
             (by rw [da, db, dc, ← hd]; exact (divides_mono lc len).mp hq.1.1)
             (known_sound hh ht hi hk hq.1.2) (known_sound hh ht hk hj hq.2)
         · simp at h
     · simp at h
 
-theorem checkPairList_sound (hh : Heads p n order basis) :
-    ∀ {table table' : Array Bool} {pairs : List Pair}, Justified p n order basis table →
-      checkPairList p n order basis (basis.map (leading order)) table pairs = some table' →
-        Justified p n order basis table'
+theorem checkPairList_sound (hh : Heads C n order basis) :
+    ∀ {table table' : Array Bool} {pairs : List Pair}, Justified L n order basis table →
+      checkPairList C n order basis (basis.map (leading order)) table pairs = some table' →
+        Justified L n order basis table'
   | _, _, [], ht, h => by simp only [checkPairList, Option.some.injEq] at h; exact h ▸ ht
   | _, _, _ :: _, ht, h => by
     simp only [checkPairList, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     obtain ⟨t, h₁, h₂⟩ := h
     exact checkPairList_sound hh (checkPair_sound hh ht h₁) h₂
 
+variable (L) in
 /-- Accepted pair justifications give an LCM representation of every S-pair. -/
-theorem checkPairs_sound {pairs : List Pair} (h : checkPairs p n order basis pairs = true)
+theorem checkPairs_sound {pairs : List Pair} (h : checkPairs C n order basis pairs = true)
     (i j : Fin basis.size) :
     PairRep (Set.range fun k : Fin basis.size => denote basis[k])
       (denote basis[i]) (denote basis[j]) := by
   simp only [checkPairs, Bool.and_eq_true] at h
   obtain ⟨⟨hc, hm⟩, h⟩ := h
-  have hh : Heads p n order basis := by
-    refine ⟨fun g hg => Hex.MvPoly.Kernel.isCanonicalMod_iff.mp
+  have hh : Heads C n order basis := by
+    refine ⟨fun g hg => C.isCanonical_iff.mp
       (List.all_eq_true.mp hc g (Array.mem_def.mp hg)), fun i hi => ?_⟩
     have := List.all_eq_true.mp hm (leading order basis[i])
       (Array.mem_toList_iff.mpr (Array.mem_map.mpr ⟨basis[i], Array.getElem_mem hi, rfl⟩))
     cases ha : leading order basis[i] with
     | none => simp [ha] at this
     | some a => exact ⟨a, rfl, by simpa [ha] using this⟩
-  cases hl : checkPairList p n order basis (basis.map (leading order))
+  cases hl : checkPairList C n order basis (basis.map (leading order))
       (Array.replicate (basis.size * basis.size) false) pairs with
   | none => simp [hl] at h
   | some table =>
     simp only [hl] at h
-    have ht := checkPairList_sound hh (table := Array.replicate _ false)
+    have ht := checkPairList_sound (L := L) hh (table := Array.replicate _ false)
       (fun a b _ _ h => by simp [Array.getElem?_replicate] at h) hl
     have hi := List.all_eq_true.mp h i (by simp)
     exact known_sound hh ht i.isLt j.isLt (List.all_eq_true.mp hi j (by simp))

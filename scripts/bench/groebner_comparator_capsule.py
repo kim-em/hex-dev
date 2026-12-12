@@ -8,8 +8,9 @@ Process outputs (`.stdout`, `.stderr`, `.basis`) over `--max-output` bytes
 are replaced by their SHA-256 in `omitted-outputs.sha256`, computed before
 any rewriting. Every retained text file has the measurement host's
 identifying strings rewritten: the Hex checkout root becomes `<repo>`, the
-home directory (and its resolved form) `~`, the host name `<host>` and the
-login name `<user>`, plus any `--replace` pairs, applied first. The tar is
+home directory (and its resolved form) `~`, the short and fully qualified
+host names the neutral label of `scripts/bench/neutral.py` (`dev-desktop`)
+and the login name `<user>`, plus any `--replace` pairs, applied first. The tar is
 written with sorted entries, zero mtimes and numeric owner 0, so it carries
 no local account names. Run it on a copy if the sweep must stay untouched;
 it rewrites SWEEP in place.
@@ -21,9 +22,13 @@ import getpass
 import hashlib
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.bench.neutral import host, host_names  # noqa: E402
+
 OUTPUTS = (".stdout", ".stderr", ".basis")
 
 
@@ -31,7 +36,7 @@ def replacements(extra):
     pairs = [tuple(item.split("=", 1)) for item in extra]
     home = Path.home()
     pairs += [(str(ROOT), "<repo>"), (str(home.resolve()), "~"), (str(home), "~"),
-              (os.uname().nodename, "<host>"), (getpass.getuser(), "<user>")]
+              *((name, host()) for name in host_names() if name != host()), (getpass.getuser(), "<user>")]
     seen, ordered = set(), []
     for old, new in pairs:
         if old and old not in seen:
@@ -49,6 +54,7 @@ def main():
     args = parser.parse_args()
     sweep = args.sweep.resolve()
     pairs = replacements(args.replace)
+    leaks = [old for old, new in pairs if new == host() or new == "<user>"]
     omitted = sweep / "omitted-outputs.sha256"
     lines = omitted.read_text().splitlines() if omitted.exists() else []
     for path in sorted(p for p in sweep.rglob("*") if p.is_file()):
@@ -68,7 +74,6 @@ def main():
         rewritten = text.encode("utf-8", errors="surrogateescape")
         if rewritten != data:
             path.write_bytes(rewritten)
-    leaks = [old for old, _ in pairs[-2:]]
     for path in sweep.rglob("*"):
         if path.is_file() and any(s.encode() in path.read_bytes() for s in leaks):
             raise SystemExit(f"identifying string remains in {path}")

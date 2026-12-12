@@ -234,9 +234,9 @@ theorem chain_checks (p g : DensePoly Rat) (g' : ZPoly) (d : Nat) (hd : 0 < d)
   have hsize : (SignedRemainderChain.clearDenominators p d cert).chain.size = cert.chain.size := by
     simp only [SignedRemainderChain.clearDenominators, Hex.Array.size_map']
   have hsrc := h
-  simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hsrc
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hsrc
   obtain ⟨hp, hn, hb, hh, _, hnz, hd, _, _, _, ht⟩ := hsrc
-  simp only [SignedRemainderChain.check, hsize, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, hsize, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
   refine ⟨?_, hn, ?_, ?_, rfl, ?_, ?_, hi.1, hi.2.1, hi.2.2, ?_⟩
   · simpa only [Bool.not_eq_true', DensePoly.isZero_eq_false_iff, clear_size] using hp
   · simpa only [clear_size] using hb

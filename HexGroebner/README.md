@@ -2,6 +2,14 @@
 
 Mathlib-free finite-field F4 under [the governing contract](../SPEC/Libraries/hex-groebner.md).
 
+![HexGroebner F4 cactus history](../reports/bench-results/hexgroebner-cactus-history.svg)
+
+Inputs solved against per-input time on the fixed 90-system corpus, one thread.
+Hex's curve steps through `main`'s performance merges; default msolve is the
+target. The [per-family ratio table](../reports/bench-results/hexgroebner-cactus.md)
+shows which families still lose. `scripts/bench/groebner_cactus.py` regenerates
+the figures and adds a frame.
+
 `Hex.Groebner.computeWith` performs deterministic prime-field F4 candidate
 production. Its explicit context fixes the prime field, variable count and
 lawful lex, grlex, grevlex or block (elimination) order. Raw terms are validated, repeated monomials
@@ -157,6 +165,79 @@ it by ordinary kernel replay of a generated certificate.
 This example needs the additional basis polynomial `y² - x`; checking only
 ideal-membership identities for the two original generators would miss that
 S-pair obligation. Candidate production alone supplies no Lean ideal theorem.
+
+### Extension-field adapters
+
+An `Adapter` fixes an exact field presentation: characteristic, degree,
+defining polynomial, arithmetic and the natural code of every element. Certificates
+store codes, and every checker (`Setting.checkBasis`, `checkDivision`,
+`Setting.checkMember`, `Setting.checkNonmember`) is the prime-field checker
+run over the adapter's code arithmetic; prime contexts are the special case
+`Coefficients.prime p`. `Adapter.gfq` presents a `HexGFqField` quotient field
+`F_p[a]/(f)` by the base-`p` digits of reduced representatives, retaining the
+`hf` positive-degree and irreducibility evidence. `Adapter.gf2n` presents the
+packed single-word field `HexGF2.GF2n` by its bit pattern, with carry-less
+multiplication; `Adapter.binary?` admits raw words only for `0 < n < 64`, a
+word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
+`x^n + irr` passing the checked Rabin test, rejecting constant, oversized and
+reducible moduli. Equal cardinalities do not make presentations
+interchangeable: the defining polynomial is part of the adapter identity.
+
+These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`): a
+certified Buchberger engine (not F4) over packed monomials, one natural number
+per term, with the Gebauer–Möller pair update and interreduction. Code
+arithmetic is native on a bounded range (`HexGroebner.FieldCodes`, carrier
+`HexGroebnerFieldNative`): quotient fields with `p < 2^31` and `p^k < 2^32`,
+packed fields with `n < 64`, each falling back to the exported portable
+definition. Fields of at most `Coefficients.Table.limit` elements use
+exponential, logarithm and Zech tables built from that arithmetic and trusted
+only after `Coefficients.Table.valid` checks them;
+`HexGroebnerTheory.Presentation.tabulate` proves the table arithmetic presents
+the same field. Producers use the tables directly (`Adapter.fast`).
+Certificates use `Coefficients.digits`: codes are added digit by digit
+modulo `p` (exclusive or for packed fields), which
+`HexGroebnerTheory.Presentation.digits` proves is the field sum, and
+multiplied by the field's own arithmetic. The route's certificates are the prime route's: shared forward and backward
+derivations and the sparse S-pair witnesses, each a quotient row strictly
+below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
+replays them with the same checker as prime fields. Digitwise addition of
+codes below `p^k` is the group `(ℤ/p)^k` whatever the product, so compiled
+replay of digit codes is native: `Certificate.containment` evaluates shared
+derivations (`ffi/containment_digits.c`, carrier
+`HexGroebnerContainmentNative`) and `Certificate.combination` accumulates the
+sparse quotient rows (`ffi/combination_digits.c`). Both form every product
+with the adapter's multiplication, return `none` when one is not a code or an
+exponent leaves their range, and then the portable check runs;
+`containment_eq` and `combination_eq` state that the dispatch is the
+specification.
+`Adapter.computeWith` returns an unchecked candidate only and records no
+derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
+`memberWith` carries an accepted certificate, a `certifyWith` success is
+exactly the supplied candidate, and the work allowance covers the independent
+replay, which is charged from the recorded node sizes before it runs.
+`HexGroebnerTheory.Presentation.gfq` and `Presentation.gf2n` present the Mathlib
+fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
+`memberWith_sound` give the reduced basis, normal form and membership answers
+for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample`
+replays a literal `𝔽₄` certificate by `decide +kernel`.
+
+Coverage is partial. The F4 kernels, packed coefficient widths and native
+elimination are prime-field only, and the generic route is a lawful fallback.
+`GF2nPoly` (packed fields above 63 bits) has no adapter yet. Singular compares
+in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
+`q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced
+bases over exactly two extension fields, GF(16) = `F_2[t]/(t^4+t+1)` and
+GF(256) = `F_2[t]/(t^8+t^4+t^3+t+1)`, which are the packed Hex fields
+`binary? 4 0b0011` and `binary? 8 0x1B`. `scripts/bench/groebner_extension_compare.py`
+runs adjacent AB/BA comparisons with the `hexgroebner_extension` driver and
+checks every timed result. On randomized-coefficient cyclic-5 (23 basis
+elements) a checked `basisWith` takes 6–10 ms on the shared development host,
+of which the unchecked candidate is 2.3–4.6 ms and replay 1.6–2.7 ms,
+against about 1 ms for Singular's `std` with Zech tables and 7–54 ms with
+`minpoly`. Whole processes, including startup, take 15–20 ms for Hex, about
+20 ms for Singular with tables, 23–75 ms for Singular with `minpoly` and 30 ms
+for msolve. Katsura-4 and dense quadrics in four variables take 1–4.5 ms inside
+`basisWith`.
 
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
 Its immutable identity retains the generators, field, order and seed. Input
@@ -710,10 +791,20 @@ The pure predicates have no operational allowance. The separate
 `Certificate.BasisVerification.verifyWith` wrapper validates and reserves nested
 replay work, coefficient products, degree comparisons, shared derivations,
 term storage and certificate nodes/pairs. Each shared derivation is replayed
-once, node by node after its reservation, by the same `evaluate` as the pure
-checker; the replayed values carry their `replay` equation, so the final
-`checkBasisFrom` reuses them (`checkBasis_eq_from`) instead of evaluating the
-derivations again. Quotient identities are charged for the native accumulator
+once. Compiled replay first calls the approved native evaluator
+`replayAttempt` (`ffi/replay.c`, specification `replayAttemptPortable`) on its
+supported range (`2 ≤ p < 2^32`, canonical inputs and factors, exponents below
+`2^31`): it evaluates the derivation on packed rows of `uint32` exponents with
+the canonical operations of `replay`, within a word-operation cap derived from
+the remaining work, byte and term allowances and checked before each node, and
+returns the root comparison with every value's term count and every product's
+exponent width. Those sizes are then charged exactly as the portable replay
+charges them, so `Usage` is unchanged; native-versus-portable agreement is
+checked by `ReplayNativeConformance`, and equal outcomes and counters by
+`BasisReplayConformance`. On any native refusal or failed charge, the portable
+replay runs node by node after its reservation, by the same `evaluate` as the
+pure checker, from the same counters; `packed := false` selects it directly.
+Quotient identities are charged for the native accumulator
 when every validated exponent is below `2^31`, and for the portable list
 summation otherwise. Repeated
 preflight work is charged on resumption. Each pair entry counts once against
@@ -1060,6 +1151,56 @@ which the grlex and grevlex reduced bases differ, so the fixtures distinguish
 Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 `grevlex(1),grevlex`.
 
+## Signature-based F4
+
+`Limits.route := .signature` selects signature-based F4
+(`HexGroebner/Signature/`) for degree reverse lexicographic order over primes
+`2 < p < 2^31`; other contexts return `.invalid .route`. The default route is
+plain F4. The route and the labelled phase's batch size are fixed when a computation
+starts: resuming with a different route is `ComputeError.route`, and the
+resuming limits' batch size is ignored in the labelled phase. Handover to plain
+F4 is not implemented, so a signature run never hands over.
+
+Input generators are brought to reduced row echelon form and sorted by
+increasing leading monomial; they are the indexed generators `fᵢ` with
+signatures `eᵢ`. A signature `t·eᵢ` is stored as its index and multiplier with a
+cached Schreyer monomial `t·lm(fᵢ)`, in packed `UInt32` buffers. Signatures
+compare in the Schreyer order (Schreyer monomials in grevlex, then indices).
+Each element carries the rank of its sig-lead ratio class, assigned by binary
+search with renumbering charged to the work allowance.
+
+Syzygy signatures are kept as one minimal set per index: principal syzygies
+of every new element against every generator (for generators, their Koszul
+syzygies), coprime regular pairs and rows reduced to zero. Each new element is
+paired with every earlier element; equal-ratio pairs are not formed, and a pair
+signature divisible by a syzygy signature of its index is discarded. Rounds take
+the pending signatures of least Schreyer degree, as an increasing-signature
+prefix of at most `batchSize` distinct signatures, with every pending copy,
+when the batch size caps the degree class. A signature yields one row
+`a·g` for the element of largest ratio whose signature divides it (rewrite
+criterion). Symbolic preprocessing adds for each monomial one reducer row, the
+multiple of the element of least ratio whose leading monomial divides it, unless
+its signature is not below the largest selected signature. Rows are sorted by
+signature, and reduced in that order by `SymbolicMatrix.ordered`: a row whose
+leading column is free is installed as a pivot, unreduced, and any other row is
+reduced by the pivots of earlier rows. A reducer row repeating an earlier row's
+signature is only a pivot. A reducer row whose leading column was free gives no
+new element; a selected row keeping a
+leading monomial that no element of smaller ratio than its rewriter divides is
+consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+basis then goes through plain F4's final minimisation and interreduction.
+
+The result is an unchecked candidate. Signatures are untrusted producer data:
+`certifyWith` checks the candidate without reading them. No termination or
+completeness claim is made for the route. `Statistics.route` and
+`Statistics.signature` record the route and the counts of pairs, signatures,
+syzygies, rewritten and 1-singular signatures, rows and zero reductions.
+`scripts/bench/groebner_signature_check.py` compares complete bases with plain
+F4 and Singular on driver inputs. The
+[first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
+compare zero reductions, matrix sizes and candidate time with plain F4 and
+default msolve.
+
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
@@ -1103,6 +1244,7 @@ states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
+`--route f4` is the default; `--route signature` selects signature-based F4.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
