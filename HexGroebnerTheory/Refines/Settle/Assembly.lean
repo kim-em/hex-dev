@@ -35,10 +35,10 @@ projected state has an iteration count `N` and a requirement `C`, independent
 of the allowances, such that every fitting run of the driver loop from it with
 at least `N` iterations left returns a settled result. Each step adds one round
 to `C`, so `N ≤ C.rounds + 1` and `limits.rounds + 4` iterations suffice. The
-loop's `.complete` exit decodes the basis (`decodeBasis_stable`); the
-candidate it builds copies `limits.batchSize`, so only its error exits are
-tracked. The entry
-checks of `resumeWith` hold for the initial workspace, and the maximum over the
+loop's `.complete` exit returns the state, whose basis `resumeWith` then
+decodes (`decodeBasis_stable`); the candidate it builds copies
+`limits.batchSize`, so only its error exits are tracked. The entry
+checks of `resumeBasis` hold for the initial workspace, and the maximum over the
 finitely many flag classes gives `L₀`.
 
 `Dominates` and `Settled` restate the predicates of `Refines.Statement`. -/
@@ -143,27 +143,33 @@ theorem next_wf : WellFounded (Next context generators) := by
     dsimp only at hr ⊢
     omega
 
-/-- The state of the driver loop of `resumeWith`: an early result and the
-resumable state. -/
-private abbrev LoopState := Option ComputeResult × ResumeState
+/-- The state of the driver loop of `resumeBasis`: an early exit (a completed
+state or a result) and the resumable state. -/
+private abbrev LoopState := Option (Except ComputeResult ResumeState) × ResumeState
+
+/-- An exit of the driver loop settles: a completed state once `resumeWith`
+decodes it, or a result directly. -/
+private def Exit (L : Limits) : Except ComputeResult ResumeState → Prop
+  | .ok st => Settled (decodeComplete L st)
+  | .error r => Settled r
 
 /-- The identity of a resumable state on the plain F4 route. -/
 private def Ident (context : Context) (generators : Array RawPolynomial) (st : ResumeState) : Prop :=
   st.context = context ∧ st.generators = generators ∧ st.route = .f4
 
-/-- The loop body of `resumeWith` under allowances `L`: decoding at
-`.complete`, and one `F4.step` otherwise. -/
+/-- The loop body of `resumeBasis` under allowances `L`: an exit with the
+state at `.complete`, and one `F4.step` otherwise. -/
 private structure Body (L : Limits) (body : ℕ → LoopState → Id (ForInStep LoopState)) : Prop where
   decode : ∀ y (st : ResumeState), st.route = .f4 → st.checkpoint.phase = .complete →
     (∀ e w, (decode { st with workspace := { table := { arity := st.context.variables } } } L).run
       st.workspace = (.error e, w) → Cap e) →
-    ∃ b, body y (none, st) = .done b ∧ ∃ res, b.1 = some res ∧ Settled res
+    ∃ b, body y (none, st) = .done b ∧ ∃ res, b.1 = some res ∧ Exit L res
   ok : ∀ y (st : ResumeState), st.route = .f4 → st.checkpoint.phase ≠ .complete →
     ∀ cp w, (F4.step st.context L st.generators st.checkpoint).run st.workspace = (.ok cp, w) →
       body y (none, st) = .yield (none, { st with workspace := w, checkpoint := cp })
   error : ∀ y (st : ResumeState), st.route = .f4 → st.checkpoint.phase ≠ .complete →
     ∀ e w, (F4.step st.context L st.generators st.checkpoint).run st.workspace = (.error e, w) →
-      Cap e → ∃ b, body y (none, st) = .done b ∧ ∃ res, b.1 = some res ∧ Settled res
+      Cap e → ∃ b, body y (none, st) = .done b ∧ ∃ res, b.1 = some res ∧ Exit L res
 
 private theorem decode_error {st : ResumeState} {L : Limits} {s w : Workspace} {e : ComputeError}
     (h : (decode st L).run s = (.error e, w)) :
@@ -190,7 +196,7 @@ private theorem run (hS : StepStable context generators f) (x : Values × F4.Che
       ∀ L, flags L = f → Fits L s C → ∀ st : ResumeState, Ident context generators st →
       st.workspace = s → st.checkpoint = x.2 → ∀ xs : List ℕ, N ≤ xs.length →
       ∀ body r, (ForIn.forIn xs (none, st) body : Id LoopState) = r →
-        Body L body → ∃ res, r.1 = some res ∧ Settled res := by
+        Body L body → ∃ res, r.1 = some res ∧ Exit L res := by
   induction x using (next_wf (context := context) (generators := generators)).induction with
   | h x ih =>
   obtain ⟨v, cp⟩ := x
@@ -314,7 +320,7 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
     have := hpb; simp only [packedUsage, Driver.start] at this; omega
   have hvar' : ¬ (context.variables > L.variables) := by omega
   have hne : (L.route != L.route) = false := by rw [hroute]; rfl
-  unfold resumeWith
+  unfold resumeWith resumeBasis
   dsimp only
   simp only [hne, Bool.false_eq_true, ↓reduceIte, gt_iff_lt, Nat.not_lt_zero, hpb', hvar',
     Array.size_empty, max_self]
@@ -329,11 +335,13 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
         have hph : (st.checkpoint.phase == F4.Phase.complete) = true := by rw [hc]; rfl
         dsimp only
         simp only [hph, ↓reduceIte]
+        refine ⟨_, rfl, _, rfl, ?_⟩
+        show Settled (decodeComplete _ _)
+        unfold decodeComplete
         split
-        split
-        · exact ⟨_, rfl, _, rfl, trivial⟩
+        · trivial
         · rename_i heq
-          exact ⟨_, rfl, _, rfl, settled_fail (hcap _ _ heq)⟩
+          exact settled_fail (hcap _ _ heq)
       · intro y st hr hc cp w hrun
         have hph : (st.checkpoint.phase == F4.Phase.complete) = false := by
           cases h : st.checkpoint.phase <;> first | exact absurd h hc | rfl
@@ -355,7 +363,7 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
   obtain ⟨r₁, r₂⟩ := r
   dsimp only at hres
   subst hres
-  exact hset
+  cases res <;> exact hset
 
 instance : Finite Scheduling :=
   Finite.of_injective (fun s : Scheduling => s == .degree) fun a b h => by
