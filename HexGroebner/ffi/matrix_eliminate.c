@@ -742,8 +742,32 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
            vb!=n*c.width) goto defer;
         entries+=n;
     }
+    /* A reducer whose head repeats an earlier reducer's head is reduced by the
+       pivots before it, as a target is, and installed as a reducer pivot if it
+       does not vanish. Its pivot can occupy a later reducer's head, so every
+       nonempty reducer from the first repetition on counts as reducible.
+       Packed and sparse F2 frames keep distinct heads. */
+    uint8_t seen[16384];
+    uint64_t reducible=0;
+    int repeated=0;
+    if(!c.sparse_binary) {
+        memset(seen,0,(size_t)((c.columns+7)/8));
+        for(size_t i=0;i<nr;++i) {
+            lean_object *cs=lean_ctor_get(lean_array_cptr(reducers)[i],0);
+            if(!lean_sarray_size(cs)) continue;
+            uint64_t col=matrix_read(lean_sarray_cptr(cs),4);
+            if(col>=c.columns) goto defer;
+            if(seen[col/8]&(1u<<(col%8))) {
+                if(c.binary) goto defer;
+                repeated=1;
+            }
+            reducible+=(uint64_t)repeated;
+            seen[col/8]|=(uint8_t)(1u<<(col%8));
+        }
+    }
+    uint64_t reduced=nt+reducible;
     uint64_t bound=rows*65+2*entries+workspace+
-        nt*(entries+(nt+3)*c.columns+64)+c.columns;
+        reduced*(entries+(reduced+3)*c.columns+64)+c.columns;
     if(bound>((c.delayed || c.sparse_binary)?DELAYED_LOGICAL_QUANTUM:c.quantum)) goto defer;
     if(c.binary) {
         c.physical=rows*(c.words+8)+3*entries+4*nt*c.columns+5*c.columns+
@@ -753,17 +777,6 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
            installation costs. Bound that prefix before doing charged work. */
         uint64_t floor=c.physical-(c.project?nt*nr*c.words:0);
         if(floor>BINARY_WORD_QUANTUM) goto defer;
-    }
-    uint8_t seen[16384];
-    if(!c.sparse_binary) {
-        memset(seen,0,(size_t)((c.columns+7)/8));
-        for(size_t i=0;i<nr;++i) {
-            lean_object *cs=lean_ctor_get(lean_array_cptr(reducers)[i],0);
-            if(!lean_sarray_size(cs)) continue;
-            uint64_t col=matrix_read(lean_sarray_cptr(cs),4);
-            if(col>=c.columns || (seen[col/8]&(1u<<(col%8)))) goto defer;
-            seen[col/8]|=(uint8_t)(1u<<(col%8));
-        }
     }
     /* Validate all borrowed rows before allocating elimination state. */
     for(size_t i=0;i<rows;++i) {
@@ -854,7 +867,9 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
             ++c.stats[7];++c.stats[5];continue;
         }
         uint64_t first=matrix_read(lean_sarray_cptr(cs),4);
-        if(!target) {
+        uint8_t occupied=!target && !c.sparse_binary &&
+            matrix_read(lean_sarray_cptr(c.slots)+(size_t)first*4,4)!=0;
+        if(!target && !occupied) {
             /* Sparse frames avoid a larger head bitmap. All rows are already
                canonical; an installed head detects a duplicate before mutation. */
             if(c.sparse_binary && matrix_read(lean_sarray_cptr(c.slots)+(size_t)first*4,4)) goto defer;
@@ -929,16 +944,16 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
             if(leading) {
                 uint64_t col=leading-1,inverse=1;
                 if(col>=c.columns || last>=c.columns || col>last) TARGET_FAIL();
-                if(!independent && !c.binary && !c.sparse_binary && !matrix_inverse(&c,
+                if(!(independent && target) && !c.binary && !c.sparse_binary && !matrix_inverse(&c,
                     (c.delayed?delayed_read(&c,col)%c.p:
                         matrix_read(lean_sarray_cptr(c.dense)+(size_t)col*c.width,c.width)),&inverse))
                     TARGET_FAIL();
                 lean_object *output=matrix_gather(&c,col,last,inverse);
                 if(!output) TARGET_FAIL();
-                if(independent) matrix_remainder(&c,output,sugar);
-                else if(!matrix_install(&c,output,col,inverse,sugar,1)) TARGET_FAIL();
+                if(independent && target) matrix_remainder(&c,output,sugar);
+                else if(!matrix_install(&c,output,col,inverse,sugar,target)) TARGET_FAIL();
             } else {
-                if(independent)
+                if(independent && target)
                     matrix_remainder(&c,matrix_row(matrix_zeros(0),matrix_zeros(0)),sugar);
                 ++c.stats[7];
             }

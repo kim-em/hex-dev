@@ -326,6 +326,21 @@ lean_lib HexGroebnerEliminationNative where
   precompileModules := true
   moreLinkObjs := #[hexgroebnerEliminationO]
 
+-- Bounded native decoding of packed polynomials into interchange terms.
+target hexgroebnerRawO pkg : FilePath := do
+  let source ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "raw_decode.c"
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "raw_decode.o") source
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+lean_lib HexGroebnerRawNative where
+  roots := #[`HexGroebnerRawNative]
+  globs := #[.one `HexGroebnerRawNative, .one `HexGroebner.NativeRaw]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerRawO]
+
 -- Sparse quotient-identity accumulator for independent basis replay.
 lean_lib HexGroebnerCombinationNative where
   roots := #[`HexGroebnerCombinationNative]
