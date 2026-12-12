@@ -257,7 +257,7 @@ theorem coeff_toPolynomial [Semiring R] [DecidableEq R] (p : Hex.DensePoly R) (n
   unfold toPolynomial
   rw [Polynomial.finsetSum_coeff]
   by_cases hn : n < p.size
-  · simp [Polynomial.coeff_monomial, hn]
+  · simp [Polynomial.coeff_monomial, Finsupp.single_apply, hn]
   · have hcoeff := Hex.DensePoly.coeff_eq_zero_of_size_le p (Nat.le_of_not_gt hn)
     rw [Finset.sum_eq_zero]
     · rw [hcoeff]
@@ -421,7 +421,7 @@ theorem toPolynomial_ofCoeffs [Semiring R] [DecidableEq R] (cs : Array R) :
   simp only [Polynomial.C_mul_X_pow_eq_monomial]
   rw [coeff_toPolynomial, Hex.DensePoly.coeff_ofCoeffs, Polynomial.finsetSum_coeff]
   by_cases hn : n < cs.size
-  · simp [Polynomial.coeff_monomial, hn]
+  · simp [Polynomial.coeff_monomial, Finsupp.single_apply, hn]
   · rw [Finset.sum_eq_zero]
     · simp [Array.getD, hn]
       rfl

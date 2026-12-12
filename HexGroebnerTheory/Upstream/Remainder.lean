@@ -201,10 +201,10 @@ theorem isRemainder_def'' (p : MvPolynomial σ R) (B : Set (MvPolynomial σ R))
       congr 1
       simp? [Finset.filter_and, Finset.filter_mem_eq_inter, Finset.inter_self, Finset.inter_filter,
           Finset.filter_inter] says
-        simp only [ne_eq, ite_eq_right_iff, Classical.not_imp, Finset.filter_and,
-          Finset.filter_mem_eq_inter, Finset.inter_self, Finset.inter_filter,
+        simp only [ne_eq, ite_eq_right_iff, not_imp, Finset.filter_and, Std.le_refl,
+          Finset.filter_mem_eq_of_subset, Finset.filter_subset, inf_of_le_right,
           Finsupp.onFinset_apply, id_eq, smul_eq_mul, ite_mul, zero_mul, Finset.sum_ite_mem,
-          Finset.filter_inter]
+          inf_of_le_left]
       rw [Finset.sum_filter]
       apply Finset.sum_congr rfl
       intro b' _
@@ -487,7 +487,7 @@ lemma _root_.monomial_notMem_span_leadingTerm {r : MvPolynomial σ R}
   rw [span_leadingTerm_eq_span_monomial hB,
       ← Set.image_image (monomial · 1) _ _, mem_ideal_span_monomial_image]
   simp? says
-    simp only [mem_support_iff, coeff_monomial, ne_eq, ite_eq_right_iff, Classical.not_imp,
+    simp only [mem_support_iff, coeff_monomial, ne_eq, ite_eq_right_iff, not_imp,
       Set.mem_image, exists_exists_and_eq_and, and_imp, forall_eq', not_exists, not_and]
   split_ands
   · by_contra h1eq0

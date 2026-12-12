@@ -62,11 +62,12 @@ open Hex.FactorTactic (ExtensionResult)
 open HexBerlekampZassenhaus.FactorTactic (evalZPoly checkTransparent
   searchWitness reifyWitness dedupZPolys)
 
-/-- Match a (whnfR-normalized) type against `Polynomial ℤ`. -/
+/-- Match a (whnfR-normalized) type against `Polynomial ℤ`, which is reducible
+to `AddMonoidAlgebra ℤ ℕ`. -/
 meta def intPolyInput? (ty : Expr) : MetaM Bool := do
   let ty ← whnfR ty
-  let_expr Polynomial R _sem := ty | return false
-  return (← whnfR R).isConstOf ``Int
+  let_expr AddMonoidAlgebra R M _sem := ty | return false
+  return (← whnfR R).isConstOf ``Int && (← whnfR M).isConstOf ``Nat
 
 /-- The type `Hex.ZPoly` as an expression. -/
 meta def zpolyTy : Expr := mkConst ``Hex.ZPoly

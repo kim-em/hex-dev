@@ -54,13 +54,17 @@ theorem toPolynomial_reductum (p : DensePoly R) (k : Nat) :
 reducta. -/
 theorem mem_reducta_toPolynomial {p : DensePoly R} {r : Polynomial R} :
     r ∈ (toPolynomial p).reducta ↔ ∃ s ∈ p.reducta, toPolynomial s = r := by
-  rw [Polynomial.mem_reducta, HexPolyTheory.natDegree_toPolynomial]
+  rw [Polynomial.mem_reducta]
   simp only [reducta, List.mem_map, List.mem_range]
   constructor
-  · rintro ⟨k, hk, rfl⟩
-    exact ⟨p.reductum k, ⟨k, hk, rfl⟩, toPolynomial_reductum p k⟩
-  · rintro ⟨_, ⟨k, hk, rfl⟩, rfl⟩
-    exact ⟨k, hk, (toPolynomial_reductum p k).symm⟩
+  · -- Tau Ceti's reducta range over every cutoff; those past the degree
+    -- repeat the reductum at `natDegree + 1`.
+    rintro ⟨k, rfl⟩
+    refine ⟨p.reductum (min k (p.natDegree + 1)), ⟨_, by omega, rfl⟩, ?_⟩
+    rw [toPolynomial_reductum, ← HexPolyTheory.natDegree_toPolynomial,
+      ← Polynomial.reductum_reductum, Polynomial.reductum_natDegree_add_one]
+  · rintro ⟨_, ⟨k, -, rfl⟩, rfl⟩
+    exact ⟨k, (toPolynomial_reductum p k).symm⟩
 
 namespace Subresultant
 
