@@ -102,6 +102,12 @@ def dividesValues (table : MonomialTable) (a : Nat) (b : Array UInt64) : Bool :=
     if table.exponent a i > b[i]! then return false
   return true
 
+/-- Bits `i·width + j` for `j < min e width`: variable `i`'s share of a divisor mask. -/
+@[inline] def maskBits (width i : Nat) (e : UInt64) : UInt64 :=
+  let m := min e.toNat width
+  let run : UInt64 := if m ≥ 64 then 0xffffffffffffffff else ((1 : UInt64) <<< m.toUInt64) - 1
+  if m == 0 then 0 else run <<< (i * width).toUInt64
+
 /-- Divisor mask: with `n ≤ 64` variables each variable owns `64/n` bits, bit `j`
 set when its exponent exceeds `j`; beyond 64 variables bit `i mod 64` marks a
 nonzero exponent. If `a` divides `b`, the mask of `a` is a subset of that of `b`. -/
@@ -115,9 +121,7 @@ def divmask (values : Array UInt64) : UInt64 := Id.run do
     return mask
   let width := 64 / n
   for i in [:n] do
-    let e := values[i]!.toNat
-    for j in [:min e width] do
-      mask := mask ||| ((1 : UInt64) <<< (i * width + j).toUInt64)
+    mask := mask ||| maskBits width i values[i]!
   return mask
 
 /-- Whether two arena monomials share no variable. -/
