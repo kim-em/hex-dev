@@ -343,13 +343,11 @@ jobs:
             .lake/packages/TauCeti/.lake/build/ir
           key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           # Newest snapshot of this commit, then of this manifest, then of
-          # this toolchain under any manifest; the last line restores the
-          # snapshots saved before the toolchain and manifest hashes were split.
+          # this toolchain under any manifest.
           restore-keys: |
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
-            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       # Compiled objects of the downloaded dependencies (Mathlib, Batteries,
       # Aesop, ...). `lake exe cache get` supplies their oleans and C sources
       # but not the objects, and every executable that imports Mathlib must
@@ -372,7 +370,6 @@ jobs:
           key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
           restore-keys: |
             dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
-            dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       # --- Lake artifact cache (dormant unless the LAKE_CACHE_*_PUBLIC repo
       # variables are set). A rev-precise, cross-runner fallback to the
       # actions/cache restore above: when that misses (eviction, a new branch),
