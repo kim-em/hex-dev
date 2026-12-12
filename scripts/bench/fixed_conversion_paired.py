@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 FAMILIES = {"Add": [2, 4, 8], "Sqrt": [2, 4, 8]}
 
@@ -178,7 +179,7 @@ def main() -> None:
         "floor_seconds": float(floor),
         "collector_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "cpu": cpu,
-        "host": os.uname().nodename,
+        "host": neutral.host(),
         "load_start": os.getloadavg(),
         "start": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "schedule": f"{trials} trial-major blocks, adjacent Before/After arms, alternating AB/BA",

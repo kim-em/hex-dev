@@ -19,6 +19,7 @@ from scripts.bench.cpu_lease import cpu_lease
 from scripts.bench.sign_det_compare import archive_sources
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.sign_det_joint_timing import harness_binding
+from scripts.bench import neutral  # noqa: E402
 
 ARITIES = [5, 6, 7, 8]
 PARAMS = [3**s for s in ARITIES]
@@ -173,7 +174,7 @@ def main():
         sources[name] = digest(ROOT / name)
     m = {"kind": "wide-full-support-checker-timing", "revision": revision,
          "source_sha256": sources, "binary_sha256": digest(executable), "harness_binding": harness_binding(ROOT),
-         "host": platform.node(), "platform": platform.platform(), "cpu": cpu,
+         "host": neutral.host(), "platform": platform.platform(), "cpu": cpu,
          "affinity": sorted(os.sched_getaffinity(0)), "executable": str(executable),
          "load_before": os.getloadavg(),
          "runs": [], "state": "running"}

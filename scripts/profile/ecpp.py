@@ -15,6 +15,8 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/bench'))
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 CASES = [('transcript-length', 'Hex.ECPPBench.runReplay', 4096),
          ('row-vectors', 'Hex.ECPPBench.runParse', 4096),
@@ -42,7 +44,7 @@ def main():
     cpu, lease = cpu_lease()
     exe = ROOT / '.lake/build/bin/hexecpp_bench'
     report = dict(source=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-                  cpu=cpu, host=os.uname().nodename, platform=platform.platform(),
+                  cpu=cpu, host=neutral.host(), platform=platform.platform(),
                   executable_sha256=digest(exe),
                   sources={str(p.relative_to(ROOT)): digest(p) for p in
                            [ROOT / 'scripts/profile/ecpp.py', ROOT / 'bench/HexECPP/Bench.lean',

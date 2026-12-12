@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 
 def main() -> int:
@@ -36,7 +37,7 @@ def main() -> int:
                  Path("scripts/bench/real_formula_sweep.py"), Path("lean-toolchain"),
                  Path("lake-manifest.json")]
         context = {
-            "command": command, "cpu": cpu, "host": platform.node(),
+            "command": command, "cpu": cpu, "host": neutral.host(),
             "platform": platform.platform(), "load": os.getloadavg(),
             "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"])),

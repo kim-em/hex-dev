@@ -14,6 +14,8 @@ import tempfile
 import time
 
 from check_ecpp_pari import build, scratch_modules
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main() -> None:
@@ -48,12 +50,12 @@ def main() -> None:
         except Exception as error:
             measurements.append(dict(module=name,wall_ns=time.monotonic_ns()-start,error=str(error)))
             if args.output:
-                args.output.write_text(json.dumps(dict(**provenance,cpu=cpu,host=os.uname().nodename,
+                args.output.write_text(json.dumps(dict(**provenance,cpu=cpu,host=neutral.host(),
                     subject=n,bits=args.bits,seed=seed,measurements=measurements),indent=2)+"\n")
             raise
         measurements.append(dict(module=name,wall_ns=time.monotonic_ns()-start,output=output))
         if args.output:
-            args.output.write_text(json.dumps(dict(**provenance,cpu=cpu,host=os.uname().nodename,
+            args.output.write_text(json.dumps(dict(**provenance,cpu=cpu,host=neutral.host(),
                 subject=n,bits=args.bits,seed=seed,measurements=measurements),indent=2)+"\n")
         return output
     try:
@@ -157,7 +159,7 @@ def main() -> None:
                 report = {**provenance, "subject": n, "bits": args.bits, "seed": seed,
                     "frozen_source_bytes": len(frozen), "sha256": hashlib.sha256(frozen).hexdigest(),
                     "kernel_replay_without_search_or_gp": True, "cpu": cpu,
-                    "host": os.uname().nodename, "loadavg": list(os.getloadavg()),
+                    "host": neutral.host(), "loadavg": list(os.getloadavg()),
                     "measurements": measurements, "frozen_source": frozen.decode(), "suggestions": suggestions}
                 if args.output:
                     args.output.write_text(json.dumps(report,indent=2)+"\n")

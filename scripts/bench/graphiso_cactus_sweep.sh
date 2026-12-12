@@ -23,7 +23,7 @@ cd "$root"
 freshness=scripts/bench/sweep_freshness.py
 python3 "$freshness" --stage hexgraphiso-cactus
 fp=$(python3 "$freshness" --record hexgraphiso-cactus)
-host=$(hostname -s)
+host=${HEX_BENCH_HOST:-dev-desktop}  # neutral label; see scripts/bench/neutral.py
 
 lake build hexgraphiso_cactus
 sweep="reports/bench-results/hexgraphiso-cactus-$fp-$host.jsonl"

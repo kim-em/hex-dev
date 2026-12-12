@@ -541,4 +541,180 @@ def native : Bool :=
 
 end Replay
 
+namespace Matrix
+
+open Extension
+open Replay (next pick)
+
+/-- `GF(2^32) = F₂[x]/(x^32 + x^7 + x^3 + x^2 + 1)`. -/
+def wide := binary 32 0x8D
+
+#guard (Adapter.binary? 32 0x8D).isSome
+
+/-- The kernel arithmetic of an adapter is its producer arithmetic, on all
+codes of small fields and on `64` spread codes otherwise. -/
+def kernelAgree (F : Adapter) : Bool :=
+  match F.kernel with
+  | none => true
+  | some K =>
+    let q := F.fast.size
+    let codes := if q ≤ 64 then List.range q else 0 :: (List.range 63).map fun i => (i * 2654435761 + 1) % q
+    K.valid && K.size == q &&
+      codes.all (fun a => codes.all fun b => K.mul a b == F.fast.mul a b && K.add a b == F.fast.add a b) &&
+      codes.all (fun a => K.neg a == F.fast.neg a && (a == 0 || F.fast.mul a (K.inv a) == 1))
+
+/-- Every test field with a kernel agrees, and the kernels are the expected
+kinds: tables up to `Coefficients.Table.limit` codes, carry-less products
+for `GF(2^16)` and `GF(2^32)`, none for `GF(2^63)`. -/
+def kernels : Bool :=
+  (fields.all fun (_, F) => kernelAgree F) && kernelAgree wide &&
+  (match (binary 16 0x2D).kernel with | some (.binary 16 0x2D) => true | _ => false) &&
+  (match wide.kernel with | some (Extension.Field.binary 32 0x8D) => true | _ => false) &&
+  (match (binary 8 0x1B).kernel with | some (.table _ true) => true | _ => false) &&
+  (match gf625.kernel with | some (.table _ false) => true | _ => false) &&
+  (binary 63 0b11).kernel.isNone
+
+#guard kernels
+
+/-- Entries of a random row over the columns from `start` on, each kept with
+probability `1/3`, with nonzero codes below `q`. -/
+def entries (q : Nat) : Nat → Nat → Nat → Extension.Row → Extension.Row × Nat
+  | 0, _, s, row => (row, s)
+  | fuel + 1, col, s, row =>
+    let row := if pick s 3 == 0 then
+      ⟨row.columns.push col, row.coefficients.push (1 + pick (next s) (q - 1))⟩ else row
+    entries q fuel (col + 1) (next (next s)) row
+
+/-- A random matrix: up to `columns / 2` monic reducers with distinct leading
+columns, and up to six targets. -/
+def matrix (q columns s : Nat) : Array Extension.Row × Array Extension.Row × Nat := Id.run do
+  let mut s := s
+  let mut reducers : Array Extension.Row := #[]
+  let mut used : List Nat := []
+  for _ in [:pick s (columns / 2 + 1)] do
+    s := next s
+    let lead := pick s columns
+    if used.contains lead then continue
+    used := lead :: used
+    let (tail, s') := entries q (columns - lead - 1) (lead + 1) (next s) {}
+    s := s'
+    reducers := reducers.push ⟨#[lead] ++ tail.columns, #[1] ++ tail.coefficients⟩
+  let mut targets : Array Extension.Row := #[]
+  for _ in [:pick (next s) 7] do
+    s := next (next s)
+    let start := pick s columns
+    let (row, s') := entries q (columns - start) start (next s) {}
+    s := s'
+    targets := targets.push row
+  return (reducers, targets, next s)
+
+/-- With probability `1/4`, one malformation outside the native range. -/
+def malform (q columns : Nat) (reducers targets : Array Extension.Row) (s : Nat) :
+    Array Extension.Row × Array Extension.Row :=
+  let fix (rows : Array Extension.Row) (f : Extension.Row → Extension.Row) := if rows.size == 0 then rows else rows.modify 0 f
+  match pick s 32 with
+  | 0 => (fix reducers fun r => { r with coefficients := r.coefficients.set! 0 (q - 1) }, targets)
+  | 1 => (reducers ++ reducers.extract 0 1, targets)
+  | 2 => (reducers, fix targets fun r => { r with columns := r.columns.push columns })
+  | 3 => (reducers, fix targets fun r => { r with columns := r.columns.reverse })
+  | 4 => (reducers, fix targets fun r => { r with coefficients := r.coefficients.map fun _ => 0 })
+  | 5 => (reducers, fix targets fun r => { r with coefficients := r.coefficients.map fun _ => q })
+  | 6 => (reducers.push {}, targets)
+  | 7 => (reducers, targets.push ⟨#[0], #[]⟩)
+  | _ => (reducers, targets)
+
+/-- One case: the native and portable results, with a large allowance or one
+of at most `40` units. -/
+def eliminationCase (F : Extension.Field) (s : Nat) : Option Extension.Echelon × Option Extension.Echelon × Nat :=
+  let columns := 1 + pick s 24
+  let (reducers, targets, s) := matrix F.size columns (next s)
+  let (reducers, targets) := malform F.size columns reducers targets s
+  let s := next s
+  let provenance := pick s 2 == 0
+  let budget := if pick (next s) 4 == 0 then pick (next (next s)) 40 else 10 ^ 9
+  (Extension.Elimination.attempt F columns reducers targets provenance budget,
+   Extension.Elimination.attemptPortable F columns reducers targets provenance budget, next (next (next s)))
+
+/-- Native kernels under test: tables in odd and even characteristic,
+binary tables and carry-less `GF(2^n)` at both ends of its range. -/
+def kernelFields : List Extension.Field :=
+  [gf625.kernel, (conway 7 3).kernel, (conway 2 4).kernel, (binary 3 0b011).kernel,
+    (binary 8 0x1B).kernel, (binary 16 0x2D).kernel, wide.kernel].filterMap id ++
+  [Extension.Field.binary 1 1, Extension.Field.binary 3 0b011]
+
+/-- Agreement over `cases` cases per field: the counts of complete and
+exhausted eliminations, of eliminations with a scaling and of declined
+inputs, or `none` at the first disagreement. -/
+def corpus (cases : Nat) : Option (Nat × Nat × Nat × Nat) :=
+  kernelFields.foldl (fun acc F => acc.bind fun counts =>
+    ((List.range cases).foldl (fun (acc : Option (Nat × Nat × Nat × Nat) × Nat) _ =>
+      match acc with
+      | (none, s) => (none, s)
+      | (some (c, x, k, d), s) =>
+        let (native, model, s) := eliminationCase F s
+        if native != model then (none, s) else
+        match native with
+        | some e =>
+          let scaled := e.trace.any fun | .scale .. => true | _ => false
+          if e.complete then (some (c + 1, x, k + (if scaled then 1 else 0), d), s)
+          else (some (c, x + 1, k, d), s)
+        | none => (some (c, x, k, d + 1), s)) (some counts, F.size * 7919 + 1)).1)
+    (some (0, 0, 0, 0))
+
+/-- Fields outside the native range are declined: degrees outside `[1, 32]`,
+`irr ≥ 2^n`, tables with out-of-range or zero entries, and exclusive-or tables
+whose size is not a power of two. So are `2^31` columns, and targets whose
+work bound reaches `2^63`; `2^31 - 1` columns are in range.
+Empty matrices and allowances above `2^64` agree with the model. -/
+def range : Bool :=
+  let row : Extension.Row := ⟨#[0], #[1]⟩
+  let T := match gf625.kernel with | some (.table T _) => T | _ => default
+  let T3 := match (conway 3 2).kernel with | some (.table T _) => T | _ => default
+  let none? (F : Extension.Field) := Extension.Elimination.attempt F 1 #[] #[row] false 100 == none &&
+    Extension.Elimination.attemptPortable F 1 #[] #[row] false 100 == none
+  let agree (F : Extension.Field) (columns : Nat) (targets : Array Extension.Row) (budget : Nat) :=
+    let e := Extension.Elimination.attempt F columns #[] targets true budget
+    e.isSome && e == Extension.Elimination.attemptPortable F columns #[] targets true budget
+  none? (Extension.Field.binary 33 1) && none? (Extension.Field.binary 4 16) &&
+  none? (Extension.Field.binary 0 0) &&
+  none? (Extension.Field.table { T with negOne := 624 } false) &&
+  none? (Extension.Field.table { T with zech := T.zech.set! 0 625 } false) &&
+  none? (Extension.Field.table { T with exp := T.exp.set! 3 0 } false) &&
+  none? (Extension.Field.table T3 true) &&
+  (Extension.Elimination.attempt (.table T3 false) 1 #[] #[row] false 100).isSome &&
+  Extension.Elimination.attempt (Extension.Field.binary 32 0x8D) (2 ^ 31) #[] #[] false 100 == none &&
+  Extension.Elimination.fits (Extension.Field.binary 32 0x8D) (2 ^ 31 - 1) #[] #[] &&
+  !Extension.Elimination.fits (Extension.Field.binary 32 0x8D) (2 ^ 31) #[] #[] &&
+  agree (Extension.Field.binary 32 0x8D) 0 #[] 100 && agree (Extension.Field.binary 32 0x8D) 0 #[{}] 0 &&
+  agree (Extension.Field.binary 32 0x8D) 1 #[row] (2 ^ 70) &&
+  agree (Extension.Field.binary 32 0x8D) 2 #[⟨#[0, 1], #[2 ^ 31, 2 ^ 32 - 1]⟩] (2 ^ 70) &&
+  agree (Extension.Field.binary 32 0x8D) 2 #[⟨#[0, 1], #[1, 2 ^ 31]⟩] (2 ^ 70) &&
+  Extension.Elimination.fits (Extension.Field.binary 32 0x8D) 2 #[] (Array.replicate 9 {}) &&
+  !Extension.Elimination.fits (Extension.Field.binary 32 0x8D) (2 ^ 31 - 1) #[]
+    (Array.replicate 2 {}) &&
+  Extension.Elimination.attempt (Extension.Field.binary 32 0x8D) (2 ^ 31 - 1) #[]
+    (Array.replicate 2 {}) false 100 == none
+
+def native : Bool :=
+  (match corpus 80 with
+   | some (c, x, k, d) => c > 0 && x > 0 && k > 0 && d > 0
+   | none => false) && range
+
+#guard native
+
+/-- Both producers certify every fixture case, over every field and order,
+with the same reduced basis, and report the producer that ran. -/
+def routes : Bool :=
+  fields.all fun (_, F) => orders.all fun (_, order) => systems.all fun s =>
+    let g := (s.generators.map (realize F)).toArray
+    match F.basisWith s.variables order { route := some .f4 } g,
+        F.basisWith s.variables order { route := some .buchberger } g with
+    | .success a _, .success b _ =>
+      a.polynomials == b.polynomials && a.route == .f4 && b.route == .buchberger
+    | _, _ => false
+
+#guard routes
+
+end Matrix
+
 end Hex.Groebner.ExtensionConformance

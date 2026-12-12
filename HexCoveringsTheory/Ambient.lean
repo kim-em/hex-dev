@@ -64,7 +64,7 @@ theorem continuous_snocCylinder : Continuous (snocCylinder S) := by
 variable {φ F S}
 
 /-- The points of `ℝ^(n + 1)` described by a cell over `S`, with the new coordinate last. -/
-def Cell.toSet (c : Cell F) : Set (Fin (n + 1) → ℝ) :=
+noncomputable def Cell.toSet (c : Cell F) : Set (Fin (n + 1) → ℝ) :=
   snocCylinder S '' c.set (fibres φ F S)
 
 theorem Cell.mem_toSet {c : Cell F} {ρ : Fin (n + 1) → ℝ} :

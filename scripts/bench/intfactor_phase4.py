@@ -17,13 +17,14 @@ import platform
 from pathlib import Path
 import shlex
 import signal
-import socket
 import statistics
 import subprocess
 import sys
 import shutil
 import traceback
 import time
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 try:
     import idle_core
@@ -96,7 +97,7 @@ class Attempt:
         self.record: dict[str, object] = {
             "schema": "hex-int-factor-attempt/1", "status": "running",
             "command": sys.argv, "cwd": str(ROOT), "started_ns": time.time_ns(),
-            "hostname": socket.gethostname(), "platform": platform.platform(),
+            "hostname": neutral.host(), "platform": platform.platform(),
             "python": platform.python_version(), "commands": [],
         }
         self.save()
@@ -767,7 +768,7 @@ def collect(args: argparse.Namespace, attempt: Attempt) -> int:
     record = {
         "schema": "hex-int-factor-phase4/3",
         "environment": {
-            "hostname": socket.gethostname(), "platform": platform.platform(),
+            "hostname": neutral.host(), "platform": platform.platform(),
             "python": platform.python_version(), "commit": git("rev-parse", "HEAD"),
             "dirty": bool(dirty), "dirty_status": dirty,
             "lean": run(["lake", "env", "lean", "--version"]).stdout.strip(),
