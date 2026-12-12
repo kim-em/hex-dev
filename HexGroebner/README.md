@@ -183,9 +183,30 @@ word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
 reducible moduli. Equal cardinalities do not make presentations
 interchangeable: the defining polynomial is part of the adapter identity.
 
-These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`): a
-certified Buchberger engine (not F4) over packed monomials, one natural number
-per term, with the Gebauer–Möller pair update and interreduction. Code
+These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`)
+over packed monomials, one natural number per term. Its producer is F4
+(`HexGroebner.ExtensionF4`): the generators are echelonized as one matrix,
+then each round takes all pairs of least LCM degree, forms both monomial
+multiples of every pair and completes the matrix by symbolic preprocessing;
+new pivots join the basis through the Gebauer–Möller pair update, and the
+result is interreduced. `HexGroebner.ExtensionMatrix` eliminates each matrix
+with a dense accumulator, natively when the adapter supplies a kernel
+(`Adapter.kernel`, `ffi/extension_eliminate.c`, carrier
+`HexGroebnerExtensionNative`): logarithm tables for fields of at most
+`Coefficients.Table.limit` elements, with exclusive-or sums for the packed
+fields of `Adapter.gf2n`, and carry-less products with one delayed reduction per column for
+`GF(2^n)`, `n ≤ 32`, above that size. Its Lean body is the portable
+elimination on the admitted range; other fields run that elimination in the
+adapter's arithmetic. The elimination interface mirrors the prime-field
+`eliminateWith` (`Echelon`, `Pivot`, `RowOp`, a work allowance and an
+optional trace), so that a shared elimination over a field interface can
+later absorb both. Inputs with at most four variables and fewer than 40
+generator terms over a table field take the merge-based Buchberger producer
+instead, which is faster there; `Extension.route` makes the choice,
+`Limits.route` fixes it, and `Adapter.Basis.route` reports it. Elimination
+traces become the same shared derivation nodes as merge steps, and the
+cofactors and S-pair quotient rows of the certificate come from one matrix
+each, with the same quotients as term-by-term division. Code
 arithmetic is native on a bounded range (`HexGroebner.FieldCodes`, carrier
 `HexGroebnerFieldNative`): quotient fields with `p < 2^31` and `p^k < 2^32`,
 packed fields with `n < 64`, each falling back to the exported portable
@@ -221,8 +242,11 @@ fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
 for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample`
 replays a literal `𝔽₄` certificate by `decide +kernel`.
 
-Coverage is partial. The F4 kernels, packed coefficient widths and native
-elimination are prime-field only, and the generic route is a lawful fallback.
+Coverage is partial. The prime-field F4 machinery (pair queue, monomial
+table, packed coefficient widths, signature route and sampling) is
+prime-field only; the extension-field F4 shares its algorithm, not its code,
+and has no native elimination for `GF(p^k)` above `Coefficients.Table.limit`
+elements or `GF(2^n)` with `n > 32`.
 `GF2nPoly` (packed fields above 63 bits) has no adapter yet. Singular compares
 in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
 `q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced
@@ -231,13 +255,18 @@ GF(256) = `F_2[t]/(t^8+t^4+t^3+t+1)`, which are the packed Hex fields
 `binary? 4 0b0011` and `binary? 8 0x1B`. `scripts/bench/groebner_extension_compare.py`
 runs adjacent AB/BA comparisons with the `hexgroebner_extension` driver and
 checks every timed result. On randomized-coefficient cyclic-5 (23 basis
-elements) a checked `basisWith` takes 6–10 ms on the shared development host,
-of which the unchecked candidate is 2.3–4.6 ms and replay 1.6–2.7 ms,
-against about 1 ms for Singular's `std` with Zech tables and 7–54 ms with
-`minpoly`. Whole processes, including startup, take 15–20 ms for Hex, about
-20 ms for Singular with tables, 23–75 ms for Singular with `minpoly` and 30 ms
-for msolve. Katsura-4 and dense quadrics in four variables take 1–4.5 ms inside
-`basisWith`.
+elements) a checked `basisWith` takes 5–7 ms on the shared development host,
+of which the unchecked F4 candidate is 1.3–1.5 ms, against about 1 ms for
+Singular's `std` with Zech tables and 7–55 ms with `minpoly`. Whole processes,
+including startup, take 14–17 ms for Hex, about 20 ms for Singular with tables,
+26–77 ms for Singular with `minpoly` and 31 ms for msolve. Over the corpus of
+cyclic-4 and -5, katsura-3 and -4 and dense quadrics in four variables, the
+unchecked candidate takes 0.97 times Singular's `std` with tables (geometric
+mean), and 0.84 times on cyclic-6, katsura-5 and -6 and dense-5, where the
+checked whole process ranges from 0.86 to 1.8 times Singular with tables and
+0.5 to 2.2 times msolve; the remainder of a checked run is certificate
+production and independent replay. F4 replaced the Buchberger producer on
+cyclic-6 at 0.35–0.42 of its checked time.
 
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
 Its immutable identity retains the generators, field, order and seed. Input
