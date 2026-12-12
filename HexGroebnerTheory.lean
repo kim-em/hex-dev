@@ -91,3 +91,8 @@ public import HexGroebnerTheory.Refines.Dispatch
 public import HexGroebnerTheory.Refines.Normalize.Intern
 public import HexGroebnerTheory.Refines.Normalize
 public import HexGroebnerTheory.Refines.Multiply
+public import HexGroebnerTheory.Refines.Solve.Basic
+public import HexGroebnerTheory.Refines.Solve.Back
+public import HexGroebnerTheory.Refines.Solve.Pivots
+public import HexGroebnerTheory.Refines.Solve.Run
+public import HexGroebnerTheory.Refines.Solve
