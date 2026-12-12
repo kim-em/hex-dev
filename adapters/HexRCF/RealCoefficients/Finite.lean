@@ -323,6 +323,20 @@ private partial def needsRoot (statement witness : Expr) : MetaM Bool := do
   return !(← withNewMCtxDepth <| withTransparency .reducible <|
     isDefEq (arguments[1]!.instantiate1 witness) (arguments[2]!.instantiate1 witness))
 
+/-- Recognize a conjunct strict inequality whose sides are definitionally equal
+at the designated witness, such as `x ^ 2 < π ^ 2` at `x = π`. Bounds enclose
+the two sides independently and cannot see the tie; the witness is refuted. -/
+private partial def strictTie (statement witness : Expr) : MetaM Bool := do
+  let statement := statement.consumeMData
+  if statement.isAppOfArity ``And 2 then
+    return (← strictTie statement.getAppArgs[0]! witness) ||
+      (← strictTie statement.getAppArgs[1]! witness)
+  unless (statement.isAppOfArity ``LT.lt 4 || statement.isAppOfArity ``GT.gt 4) &&
+      statement.hasLooseBVars do return false
+  let arguments := statement.getAppArgs
+  withNewMCtxDepth <| withTransparency .reducible <|
+    isDefEq (arguments[2]!.instantiate1 witness) (arguments[3]!.instantiate1 witness)
+
 /-- Maximum degree of the selected coordinate over equation atoms. Negated
 equations are disequations after normalization and still name roots. -/
 private def equationDegree (i : Fin n) : Hex.RealFormula.QF n → Nat
@@ -446,6 +460,62 @@ private def buildPolynomial (prepared : Prepared)
     return ⟨prepared, proof⟩
   else throwError "rcf: prepared coefficient count differs from the source"
 
+/-- Three-valued truth of one atom from a fixed enclosure of its value. -/
+private def atomTruth (value : Bounds) : Hex.RealFormula.Cmp → Option Bool
+  | .eq => value.exactSign?.map (· == 0)
+  | .ne => value.exactSign?.map (· != 0)
+  | .lt => if value.upper < 0 then some true else if 0 ≤ value.lower then some false else none
+  | .le => if value.upper ≤ 0 then some true else if 0 < value.lower then some false else none
+  | .gt => if 0 < value.lower then some true else if value.upper ≤ 0 then some false else none
+  | .ge => if 0 ≤ value.lower then some true else if value.upper < 0 then some false else none
+
+/-- Kleene evaluation of the matrix from atom enclosures. -/
+private def formulaTruth {n : Nat} (atom : Hex.RealFormula.Atom n → Option Bool) :
+    Hex.RealFormula.QF n → Option Bool
+  | .atom a => atom a
+  | .tt => some true
+  | .ff => some false
+  | .not p => (formulaTruth atom p).map (!·)
+  | .and p q => match formulaTruth atom p, formulaTruth atom q with
+    | some false, _ | _, some false => some false
+    | some true, some true => some true
+    | _, _ => none
+  | .or p q => match formulaTruth atom p, formulaTruth atom q with
+    | some true, _ | _, some true => some true
+    | some false, some false => some false
+    | _, _ => none
+
+/-- Registered bounds of the source coefficients, when they align. -/
+private def coefficientBounds (prepared : Prepared) :
+    Option (Fin prepared.source.coefficients.size → Bounds) :=
+  if size : prepared.coefficients.size = prepared.source.coefficients.size then
+    some fun i => prepared.coefficients[i.val]'(by omega) |>.bounds
+  else none
+
+/-- Whether the registered bounds refute the matrix at the designated witness.
+Enclosures are sound, so a refuted witness cannot be proved by direct bounds;
+an undecided one may still be. A witness that is itself a source coefficient
+is substituted exactly, so `x - c` at `x = c` is zero rather than an enclosure
+of width twice `c`'s. -/
+private def witnessFails (prepared : Prepared)
+    (formula : Hex.RealFormula.QF (prepared.source.coefficients.size + 1)) : Bool := Id.run do
+  let n := prepared.source.coefficients.size
+  let some bounds := coefficientBounds prepared | return false
+  let some witness := prepared.witness | return false
+  let index := (List.finRange n).find? fun i =>
+    (prepared.coefficients[i.val]?.map (·.source)) == some witness.source
+  let value := fun (atom : Hex.RealFormula.Poly (n + 1)) =>
+    match index with
+    | some i =>
+      let σ : Fin (n + 1) → Fin (n + 1) := fun j => if j = Fin.last n then i.castSucc else j
+      PolynomialBounds.enclose bounds
+        ((PolynomialBuild.query (MvPoly.rename Hex.Mono.lex σ atom)).coeff 0)
+    | none =>
+      (PolynomialBuild.query atom).coeffs.foldr
+        (fun c acc => (PolynomialBounds.enclose bounds c).add (witness.bounds.mul acc))
+        (Bounds.singleton 0)
+  return formulaTruth (fun a => atomTruth (value a.p) a.cmp) formula == some false
+
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
 private def buildCore (prepared : Prepared) : MetaM Certificate := do
@@ -459,12 +529,21 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     | some body, some witness => needsRoot body witness.source
     | some _, none => pure (!explicitWitness)
     | _, _ => pure false
+  let tie ← match statement, prepared.witness with
+    | some body, some witness => strictTie body witness.source
+    | _, _ => pure false
   -- Choose before either proof search starts. Retain quadratic default-witness
   -- bounds, including identities such as x² = c² at x = c.
   -- Only a nonlinear equation names a root the designated witness may miss;
   -- a linear equation beside a quadratic inequality keeps direct bounds.
   let equations := equationDegree (Fin.last prepared.source.coefficients.size) formula
-  if !explicitWitness && ((quantifier == .existsReal && 1 < equations && rootEquation) || 2 < degree) then
+  -- Inequalities do not name roots, but the designated witness must still
+  -- satisfy them: if the bounds or a strict tie refute the matrix there,
+  -- use cells.
+  let cells := !explicitWitness && (2 < degree ||
+    (quantifier == .existsReal && 1 < equations && rootEquation) ||
+    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)))
+  if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
   -- alias equivalence. Unrelated caller hypotheses cannot settle the search.
