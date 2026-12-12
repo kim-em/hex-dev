@@ -24,9 +24,9 @@ For a context, valid raw generators `F` and any random state, with
 Part 1 is reduced to `CandidateSpec`, already proved through `output_of_spec`.
 `CandidateSpec` says the denoted candidate is a reduced Gröbner basis of
 `Ideal.span F`, in strictly decreasing order; `f4_eq` then identifies it with
-the reference output. The two open obligations are `candidate_spec`
-(executable soundness) and `eventually_settled` (executable termination). This
-file decomposes them.
+the reference output. The two obligations are `candidate_spec`
+(executable soundness, proved as `Driver.candidate_spec`) and
+`eventually_settled` (executable termination). This file decomposes them.
 
 ## Architecture
 
@@ -174,7 +174,11 @@ for `denotePoly context T`. At a `.pairs` checkpoint the following hold.
    with `left < right`.
 
 At `.interreduce` the invariant keeps items 1 and 2, together with
-`IsGroebnerBasis`. At `.complete` it is `CandidateSpec` for the decoded basis.
+`IsGroebnerBasis`. At `.complete` the basis is a canonical, reduced Gröbner
+basis in strictly decreasing order (`Final.Interreduced`), and its decoding
+satisfies `CandidateSpec`. `Driver.Inv` indexes the invariant by phase, and
+`Driver.trace` reduces a candidate to a chain of successful `F4.step` runs
+ending at `.complete`.
 Only `computeWith` is in scope. It returns at the first failure, so the
 invariant is needed only on successful steps. A theorem about `resumeWith`
 would also need table validity and extension on failure prefixes.
