@@ -394,22 +394,24 @@ containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-The tactic refines the request until the proof settles: it tries
-`δ = 2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing,
-building and checking a certificate at each, one transaction per request. A
-request whose frozen enclosures all equal the previous attempt's is not rebuilt,
-but refinement continues, since a provider may improve only at a later request.
-Unresolved signs, guards and failed proof searches are retried at the next
-request. A replayed false verdict and an exactly zero original divisor are
-final, since finer bounds cannot change them. When every request fails with the
-maximal coordinates, the whole schedule is repeated once in an *extended pass*:
-shared registered subjects are split (see [Frontend](#frontend)), square roots
-of registered non-algebraic radicands are enclosed, and universal tangents go
-to cells, as described below. The first pass is exactly the procedure without
-these three extensions, so every goal it proves keeps its proof. The extended
-pass runs only when one of the extensions applies. A false verdict or zero
-divisor from either pass is reported at once; otherwise, if the extended pass
-also fails, the last failure of the first pass is reported.
+The tactic refines the request until the proof settles: it tries `δ = 2⁻⁴, 2⁻⁸,
+2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing, building and checking
+a certificate at each, one transaction per request. A request whose frozen
+enclosures all equal the previous attempt's is not rebuilt, but refinement
+continues, since a provider may improve only at a later request. Unresolved
+signs, guards and failed proof searches are retried at the next request. A
+replayed false verdict and an exactly zero original divisor are final, since
+finer bounds cannot change them. When every request fails with the maximal
+coordinates, the whole schedule is repeated once in an *extended pass*: shared
+registered subjects are split (see [Frontend](#frontend)), square roots of
+registered non-algebraic radicands are enclosed, and universal tangents go to
+cells, as described below. The first pass is exactly the procedure without these
+three extensions, so every goal it proves keeps its proof. The extended pass
+runs only when one of the extensions applies. When it applies but cannot help,
+as for `√2 · √2 - 2` beside a shared `π`, the failure is reported only after a
+second request schedule. A false verdict or zero divisor from either pass is
+reported at once; otherwise, if the extended pass also fails, the last failure
+of the first pass is reported.
 
 Enclosures prove strict signs (a positive lower or negative upper bound), and a
 zero sign only from a checked zero singleton, such as the root `√(π - 4)` of a
