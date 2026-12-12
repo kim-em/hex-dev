@@ -255,6 +255,15 @@ This part has five components.
    excluded from the descent, since it is the reducer's own leading
    monomial. The driver's `rounds + 4` loop must also absorb the input step,
    the empty-heap transition, finalization and decoding.
+   `Refines/Settle/Measure` proves the measures: `Round.next_wf` (rounds as
+   lists of leading monomials and a heap size), `Reducers.hull_spec` (the
+   closure `Hull.hull (Reducers.out m G) seed` is a finite set depending only on
+   the order, the basis denotations and the seed) and `Closure.Run.exhausted_hull`
+   (a model of the `prepareWith` loop: fuel at least that size processes the
+   whole queue). `Refines/Settle/Growth` proves the executable steps:
+   `Growth.fresh`, `Growth.distinct` and `Growth.extends` from `Eliminated` and
+   the closure property, and `Growth.select_size` on a well-formed heap
+   (`batchSize = 0` acts as `1`).
 3. **No internal failure.** Every `.matrix`, `.storage`, `.arity`, `.invalid`
    and internal `.representation .index` check is refuted from the driver
    invariant. Examples are `plan.status`, `ColumnMap.encode`, missing LCM
