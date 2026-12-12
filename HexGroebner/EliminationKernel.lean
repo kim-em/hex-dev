@@ -394,7 +394,11 @@ def selectSparse (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
   binaryEnabled field limits &&
     (sparseBinary field limits columns reducers.size || preferSparse limits columns reducers targets)
 
-/-- Known reducers have distinct leading columns. The conservative work bound
+/-- Packed and sparse F2 frames require known reducers with distinct leading
+columns. Elsewhere a reducer whose leading column repeats an earlier reducer's
+is reduced by the preceding pivots, as signature-ordered elimination requires.
+Its pivot can then occupy a later reducer's head, so every nonempty reducer
+from the first repeated head onward counts with the targets in the work bound. The conservative work bound
 uses `65 * rows` for row visits and inversion products, `2 * entries` for
 validation, sparse scaling and scattering, and `columns * (width + 4)` for
 workspace initialization. For each target, `entries` covers known-pivot updates,
@@ -439,16 +443,24 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
       if row.columns.size % 4 != 0 ||
           row.coefficients.size != row.size * field.width.bytes then return false
       entries := entries + row.size
-  let bound := rows * 65 + 2 * entries + columns * (field.width.bytes + 4) +
-    targets.size * (entries + (targets.size + 3) * columns + 64) + columns
-  if bound > (if sparse || delayed then 2^48 else frameQuantum field limits) then return false
-  if binary && binaryCost columns reducers targets entries > 2^34 then return false
   let mut seen := Array.replicate columns false
+  let mut repeated := false
+  let mut reducible := 0
   for row in reducers do
     if row.size != 0 then
       let column := (Packed.read .u32 row.columns 0).toNat
-      if column ≥ columns || seen[column]! then return false
+      if column ≥ columns then return false
+      if seen[column]! then
+        -- F2 frames and frames wider than the native head bitmap keep distinct heads.
+        if binary || sparse || columns > 131072 then return false
+        repeated := true
+      if repeated then reducible := reducible + 1
       seen := seen.set! column true
+  let reduced := targets.size + reducible
+  let bound := rows * 65 + 2 * entries + columns * (field.width.bytes + 4) +
+    reduced * (entries + (reduced + 3) * columns + 64) + columns
+  if bound > (if sparse || delayed then 2^48 else frameQuantum field limits) then return false
+  if binary && binaryCost columns reducers targets entries > 2^34 then return false
   return true
 
 /-- Native admission for the selected packed, sparse F2 or delayed prime frame,
@@ -523,7 +535,9 @@ use the same column and reducer ceilings, at most `2^20` targets, a `2^48`
 conservative bound and a `2^40` charged work cap. Requested M31 dense-pivot preparation retains the reference charges
 only within its existing 65536-column limit. Their private pivot/accumulator bytes must fit
 the packed-byte allowance in addition to the complete reference payload. Known leading
-columns are distinct. Large limits saturate above all
+columns are distinct in F2 frames and in frames above 131072 columns; elsewhere a repeated leading column is reduced
+as a target is, and every nonempty reducer from the first repetition onward counts
+as one in the shape bound. Large limits saturate above all
 possible accepted totals; non-machine-size sugars use checked Lean arithmetic.
 
 `limits.threads` above one lets delayed prime-field and sparse F2 frames with at
