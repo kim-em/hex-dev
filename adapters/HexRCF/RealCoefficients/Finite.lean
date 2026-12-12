@@ -647,12 +647,14 @@ def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore pr
 /-- Whether the extended pass of `handle` could build a different certificate
 from the same coordinates: a universal tangent the routing rule sends to cells,
 or a square root that `enclose` would treat as one coordinate. Like
-`enclose`, the scan stops at whole registered subjects. -/
+`enclose`, the scan stops at whole registered subjects and at other roots. -/
 private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) :
     MetaM Bool := do
   let sourceFormula ← FieldRuntime.evalFormula source.coefficients.size source.formula
   if let .quant .forallReal (.matrix formula) := sourceFormula then
-    if tangent formula then return true
+    -- Above degree two cells are selected anyway.
+    if formula.degree (Fin.last source.coefficients.size) ≤ 2 && tangent formula then
+      return true
   (source.coefficients ++ source.divisors).anyM fun coefficient => do
     let found ← IO.mkRef false
     discard <| Meta.transform coefficient (pre := fun e => do
@@ -661,6 +663,10 @@ private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) 
         if ← Registration.sameSubject e subject then return .done e
       if ← rootCoordinate entries e then
         found.set true
+        return .done e
+      -- Other roots and real powers are leaves of `enclose`.
+      if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 || e.isAppOfArity ``Real.sqrt 1 ||
+          e.isAppOfArity ``Real.rpow 2 || (← RationalRoot.isRealPower e) then
         return .done e
       return .continue)
     found.get
