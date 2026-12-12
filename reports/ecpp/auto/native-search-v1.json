@@ -1,0 +1,216 @@
+{
+ "protocol": "ecpp-auto-native/v1",
+ "source": "66d21430d6c7d9491f4d33ae10c87004d09ba701",
+ "host": "dev-desktop",
+ "cpu": 18,
+ "samples": [
+  {
+   "arm": "I",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 6724043913,
+   "pair": 0,
+   "order": "IN",
+   "load": [
+    146.74,
+    175.59,
+    141.5
+   ]
+  },
+  {
+   "arm": "I",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 8486757295,
+   "pair": 0,
+   "order": "IN",
+   "load": [
+    146.74,
+    175.59,
+    141.5
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 2790222843,
+   "pair": 0,
+   "order": "IN",
+   "load": [
+    131.8,
+    170.35,
+    140.5
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 3924360487,
+   "pair": 0,
+   "order": "IN",
+   "load": [
+    131.8,
+    170.35,
+    140.5
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 2723842453,
+   "pair": 1,
+   "order": "NI",
+   "load": [
+    122.88,
+    166.48,
+    139.71
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 4000374524,
+   "pair": 1,
+   "order": "NI",
+   "load": [
+    122.88,
+    166.48,
+    139.71
+   ]
+  },
+  {
+   "arm": "I",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 7183855101,
+   "pair": 1,
+   "order": "NI",
+   "load": [
+    132.41,
+    165.03,
+    139.93
+   ]
+  },
+  {
+   "arm": "I",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 8812880102,
+   "pair": 1,
+   "order": "NI",
+   "load": [
+    132.41,
+    165.03,
+    139.93
+   ]
+  },
+  {
+   "arm": "I",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 7168624006,
+   "pair": 2,
+   "order": "IN",
+   "load": [
+    133.47,
+    162.75,
+    139.85
+   ]
+  },
+  {
+   "arm": "I",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 8674714722,
+   "pair": 2,
+   "order": "IN",
+   "load": [
+    133.47,
+    162.75,
+    139.85
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 2836199503,
+   "pair": 2,
+   "order": "IN",
+   "load": [
+    130.52,
+    160.67,
+    139.54
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 4303445490,
+   "pair": 2,
+   "order": "IN",
+   "load": [
+    130.52,
+    160.67,
+    139.54
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 2822502389,
+   "pair": 3,
+   "order": "NI",
+   "load": [
+    123.5,
+    157.19,
+    138.85
+   ]
+  },
+  {
+   "arm": "N",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 3839575042,
+   "pair": 3,
+   "order": "NI",
+   "load": [
+    123.5,
+    157.19,
+    138.85
+   ]
+  },
+  {
+   "arm": "I",
+   "id": "random-145-1",
+   "ok": true,
+   "search_ns": 6373534205,
+   "pair": 3,
+   "order": "NI",
+   "load": [
+    109.89,
+    151.94,
+    137.51
+   ]
+  },
+  {
+   "arm": "I",
+   "id": "hard-145-3",
+   "ok": false,
+   "search_ns": 7847844757,
+   "pair": 3,
+   "order": "NI",
+   "load": [
+    109.89,
+    151.94,
+    137.51
+   ]
+  }
+ ]
+}

@@ -570,6 +570,8 @@ jobs:
           .lake/build/bin/hexsigndet_field_checks
           python3 scripts/ci/check_ecpp_pari.py
           python3 scripts/ci/check_ecpp_native.py
+          lake build hexecpp_native
+          python3 scripts/ci/check_ecpp_auto.py
           # Build every selected oracle target before the parallel tails,
           # using the runner's tuple registry rather than another target list.
           bash scripts/ci/run_oracles.sh --build-only
