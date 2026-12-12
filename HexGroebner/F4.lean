@@ -365,10 +365,16 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult :=
 /-- The initial state of `computeWith`, `none` for a context the route rejects. -/
 def initialState (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : Option ResumeState :=
-  if limits.route == .signature && !Signature.supports context then none
-  else some ⟨context, generators,
-    { table := { arity := context.variables }, statistics := { route := limits.route } }, {}, randomState,
-    limits.scheduling, limits.route, { batchSize := limits.batchSize }⟩
+  let supported := Signature.supports context
+  if limits.route == .signature && !supported then none
+  else
+  let unsupported := limits.route == .auto && !supported
+  let signature : Signature.Checkpoint := if unsupported then { phase := .handover }
+    else { batchSize := limits.batchSize, policy := limits.route == .auto }
+  let handover : Option Handover := if unsupported then some .context else none
+  let statistics : Statistics := { route := limits.route, signature.handover := handover }
+  some ⟨context, generators, { table := { arity := context.variables }, statistics }, {}, randomState,
+    limits.scheduling, limits.route, signature⟩
 
 /-- Deterministic finite-prime-field F4 with explicit degree/sugar batching, exact symbolic
 closure, joint Macaulay elimination, product/chain criteria and final canonical
@@ -393,5 +399,16 @@ def computeWith (context : Context) (limits : Limits) (generators : Array RawPol
   resumeWith limits ⟨context, generators,
     { table := { arity := context.variables }, statistics }, {}, randomState,
     limits.scheduling, limits.route, signature⟩
+
+/-- `computeWith` resumes from `initialState`, the entry the driver times. -/
+theorem computeWith_eq (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+    (randomState : UInt64) :
+    computeWith context limits generators randomState =
+      match initialState context limits generators randomState with
+      | some state => resumeWith limits state
+      | none => .invalid .route { route := .signature } := by
+  unfold computeWith initialState
+  dsimp only
+  split <;> rfl
 
 end Hex.Groebner
