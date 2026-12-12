@@ -56,23 +56,31 @@ theorem Coherent.work {T : MonomialTable} {n : Nat} (h : Coherent T n) (W : Nat)
     Coherent { T with work := W } n :=
   ⟨h.arity, h.exponents, h.metadata, h.count, h.degree, h.mask, h.injective⟩
 
-/-- **Sorting is stable**, with result the identifiers in non-increasing order
-on a coherent arena. -/
-theorem Stable.sort (f : Flags) (context : Context) (ids : Array Nat) (v₀ : Values) :
-    Stable f (fun s => values s = v₀) (fun L => Computation.sort context L ids)
-      (fun r _ => ∀ n, Coherent v₀.table n → r.toList.Perm ids.toList ∧
-        ∀ {i j : Nat} (hij : i < j) (hj : j < r.size),
-          v₀.table.compare context.order r[j] r[i] ≠ .gt) := by
+/-- **Sorting is stable**, with result a permutation of the identifiers in
+non-increasing order; every property `R` of the unchanged arena and support
+scratch is kept. -/
+theorem Stable.sort (f : Flags) (context : Context) (ids : Array Nat) (v₀ : Values)
+    (R : MonomialTable → SupportWorkspace → Prop) :
+    Stable f (fun s => values s = v₀ ∧ Coherent s.table context.variables ∧ R s.table s.support)
+      (fun L => Computation.sort context L ids)
+      (fun r s => r.toList.Perm ids.toList ∧
+        (∀ {i j : Nat} (hij : i < j) (hj : j < r.size),
+          s.table.compare context.order r[j] r[i] ≠ .gt) ∧
+        Coherent s.table context.variables ∧ R s.table s.support) := by
   unfold Computation.sort
   refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₀ hs₀ => ?_
   · have h := congrArg (fun v : Values => Computation.sortIds v.table context.order ids) hv
     simp only [values, sortIds_work] at h
     simp only [h]
-  · refine Stable.bind (Q := fun _ _ => True) (Stable.spend _ fun _ _ => trivial) fun _ =>
-      Stable.pure _ fun _ _ => ?_
-    subst hs₀
-    intro n hT
-    rw [← sortIds_work s₀.table 0]
-    exact ⟨sortIds_perm hT _ _, fun hij hj => sortIds_sorted hT _ _ hij hj⟩
+  · refine Stable.bind (Q := fun _ s => (Coherent s.table context.variables ∧ R s.table s.support) ∧
+        values s = values s₀) (Stable.spend _ fun _ h => ⟨h.1.2, h.2⟩) fun _ =>
+      Stable.pure _ fun s ⟨⟨hT, hR⟩, hv⟩ => ?_
+    have hc : s.table.compare = s₀.table.compare := by
+      have := congrArg (fun v : Values => MonomialTable.compare v.table) hv
+      simpa only [values, compare_work] using this
+    have hT₀ : Coherent (values s₀).table context.variables := by
+      rw [← hv]; exact Coherent.work hT 0
+    rw [hc, ← compare_work s₀.table 0, ← sortIds_work s₀.table 0]
+    exact ⟨sortIds_perm hT₀ _ _, fun hij hj => sortIds_sorted hT₀ _ _ hij hj, hT, hR⟩
 
 end HexGroebnerTheory.Refines.Settle

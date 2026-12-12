@@ -86,7 +86,7 @@ theorem Stable.multiply (f : Flags) (context : Context) (p : Hex.Groebner.Polyno
         s.support = v₀.support ∧ Canonical context s.table r ∧
         denotePoly context s.table r =
           MvPolynomial.monomial (mono s.table context.variables u) 1 * denotePoly context s.table p) := by
-  refine (Stable.and_run ((multiply_trivial f context p u).weaken (fun _ h => h.2.1) fun _ _ h => h)
+  refine (Stable.and_post ((multiply_trivial f context p u).weaken (fun _ h => h.2.1) fun _ _ h => h)
     fun s L r s' ⟨hv, hT, hp, hu⟩ _ hrun => ?_).weaken (fun _ h => h) fun _ _ h => h.2
   obtain ⟨h1, h2, h3, h4, h5⟩ := Multiply.multiply_spec hT hp hu hrun
   subst hv

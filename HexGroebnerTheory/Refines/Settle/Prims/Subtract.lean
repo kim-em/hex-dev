@@ -43,17 +43,20 @@ private theorem subtract_any (f : Flags) (context : Context) (p q : Hex.Groebner
   | eq => exact Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => Stable.pure _ fun _ _ => trivial
 
 /-- **Subtraction is stable**, with result the canonical difference
-(`Subtract.subtract_spec`); the arena is unchanged. -/
-theorem Stable.subtract (f : Flags) (context : Context) (p q : Hex.Groebner.Polynomial) :
-    Stable f (fun s => Coherent s.table context.variables ∧ Canonical context s.table p ∧
-        Canonical context s.table q)
+(`Subtract.subtract_spec`); every property `R` of the unchanged arena and
+support scratch is kept. -/
+theorem Stable.subtract (f : Flags) (context : Context) (p q : Hex.Groebner.Polynomial)
+    (R : MonomialTable → SupportWorkspace → Prop) :
+    Stable f (fun s => R s.table s.support ∧ Coherent s.table context.variables ∧
+        Canonical context s.table p ∧ Canonical context s.table q)
       (fun L => Hex.Groebner.Polynomial.subtract context L p q)
       (fun r s => Canonical context s.table r ∧
-        denotePoly context s.table r = denotePoly context s.table p - denotePoly context s.table q) := by
-  refine (Stable.and_run ((subtract_any f context p q).weaken (fun _ _ => trivial) fun _ _ h => h)
-    fun s L r s' ⟨hT, hp, hq⟩ _ hrun => ?_).weaken (fun _ h => h) fun _ _ h => h.2
-  obtain ⟨h1, -, h3, h4⟩ := Subtract.subtract_spec hT hp hq hrun
-  rw [h1]
-  exact ⟨h3, h4⟩
+        denotePoly context s.table r = denotePoly context s.table p - denotePoly context s.table q ∧
+        R s.table s.support) := by
+  refine (Stable.and_post ((subtract_any f context p q).weaken (fun _ _ => trivial) fun _ _ h => h)
+    fun s L r s' ⟨hR, hT, hp, hq⟩ _ hrun => ?_).weaken (fun _ h => h) fun _ _ h => h.2
+  obtain ⟨h1, h2, h3, h4⟩ := Subtract.subtract_spec hT hp hq hrun
+  rw [h1, h2]
+  exact ⟨h3, h4, hR⟩
 
 end HexGroebnerTheory.Refines.Settle

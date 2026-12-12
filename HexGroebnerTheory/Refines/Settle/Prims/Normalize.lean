@@ -58,7 +58,8 @@ private theorem normalize_valid (f : Flags) (context : Context) (index : Nat) {r
       exact Stable.of_values fun v => (Stable.intern f context.variables exps v).weaken
         (fun _ ⟨⟨h, hs⟩, hv⟩ => ⟨hv, h, hs⟩) fun _ _ h => h.valid
   · refine Stable.bind (Q := fun _ _ => True) (Stable.of_values fun v =>
-      (Stable.sort f context _ v).weaken (fun _ h => h.2) fun _ _ _ => trivial) fun ids => ?_
+      (Stable.sort f context _ v fun _ _ => True).weaken (fun _ h => ⟨h.2, h.1.coherent, trivial⟩)
+        fun _ _ _ => trivial) fun ids => ?_
     refine Stable.bind (Q := fun _ _ => True) (Stable.allocate _ fun _ _ => trivial) fun _ => ?_
     refine Stable.bind (Q := fun _ _ => True) ?_ fun _ => Stable.pure _ fun _ _ => trivial
     exact Stable.forIn_array (fun _ _ _ => True) (fun _ _ => True)
@@ -73,7 +74,7 @@ theorem Stable.normalize (f : Flags) (context : Context) (index : Nat) {raw : Ra
       (fun p s => TableValid s.table context.variables ∧ Extends v₀.table s.table ∧
         s.support = v₀.support ∧ Canonical context s.table p ∧
         denotePoly context s.table p = denoteRaw context raw) := by
-  refine (Stable.and_run ((normalize_valid f context index hraw).weaken (fun _ h => h.2)
+  refine (Stable.and_post ((normalize_valid f context index hraw).weaken (fun _ h => h.2)
       fun _ _ h => h)
     fun s L r s' ⟨hv, hT⟩ _ hrun => ?_).weaken (fun _ h => h) fun _ _ h => h.2
   obtain ⟨h1, h2, h3, h4, h5⟩ := normalize_ok hT hraw hrun

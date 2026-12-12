@@ -40,7 +40,7 @@ private theorem product (f : Flags) (context : Context) (base : Hex.Groebner.Pol
   Stable.of_values fun v => (Stable.multiply f context base u v).weaken
     (fun _ ⟨h, hv⟩ => ⟨hv, h⟩) fun _ _ _ => trivial
 
-private theorem tail (f : Flags) (context : Context) (cache : ReducerCache)
+private theorem miss (f : Flags) (context : Context) (cache : ReducerCache)
     (base : Hex.Groebner.Polynomial) (u : Nat) (key : UInt64) :
     Stable f (Pre context base u)
       (fun L => Hex.Groebner.Polynomial.multiply context L base u >>= fun product =>
@@ -84,10 +84,10 @@ private theorem cached (f : Flags) (context : Context) (cache : ReducerCache)
   dsimp only
   generalize (cache.bind context).rows[(base.monomial 0).toUInt64 <<< 32 ||| u.toUInt64]? = o
   cases o with
-  | none => exact tail f context _ base u _
+  | none => exact miss f context _ base u _
   | some entry =>
     refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h) fun _ => ?_
-    refine Stable.ite (fun _ => ?_) fun _ => tail f context _ base u _
+    refine Stable.ite (fun _ => ?_) fun _ => miss f context _ base u _
     refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₁ _ => ?_
     · have hp := congrArg (fun v : Values => ReducerCache.sameProducts v.table) hv
       have ha := congrArg (fun v : Values => v.table.arity) hv
@@ -96,7 +96,7 @@ private theorem cached (f : Flags) (context : Context) (cache : ReducerCache)
     refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h.1) fun _ => ?_
     exact Stable.ite_flags (ReducerCache.sameProducts s₁.table f.nativeMonomials base entry.product u)
       (fun L hL => by rw [← hL]; rfl) (fun _ => Stable.pure _ fun _ _ => trivial)
-      fun _ => tail f context _ base u _
+      fun _ => miss f context _ base u _
 
 /-- **The reducer cache is stable**, with the product contract of
 `Cache.multiply_spec` stated in the final arena. -/
@@ -110,7 +110,7 @@ theorem Stable.cachedMultiply (f : Flags) (context : Context) (cache : ReducerCa
         Canonical context s.table r.1 ∧
         denotePoly context s.table r.1 =
           MvPolynomial.monomial (mono s.table context.variables u) 1 * denotePoly context s.table base) := by
-  refine (Stable.and_run ((cached f context cache base u).weaken
+  refine (Stable.and_post ((cached f context cache base u).weaken
       (fun _ h => ⟨h.2.1, h.2.2.2.1, h.2.2.2.2⟩) fun _ _ h => h)
     fun s L r s' ⟨hv, hT, hc, hp, hu⟩ _ hrun => ?_).weaken (fun _ h => h) fun _ _ h => h.2
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := Cache.multiply_spec hT hc hp hu hrun
