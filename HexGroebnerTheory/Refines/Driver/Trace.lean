@@ -101,15 +101,8 @@ private theorem resume (limits : Limits) (initial : ResumeState) (hl : limits.ro
   delta resumeWith at h
   have hc : ¬ ((limits.route != initial.route) = true) := by rw [hl, hr]; decide
   rw [Id.run, ite_eq_right hc] at h
-  replace h := of_ite h
-  replace h := of_ite h
-  replace h := of_ite h
-  replace h := of_ite h
-  replace h := of_ite h
-  replace h := of_ite h
-  replace h := of_ite h
-  replace h := of_ite h
-  replace h := of_ite h
+  -- Peel every allowance check that precedes the loop; each returns `fail`.
+  repeat replace h := of_ite h
   rw [Std.Legacy.Range.forIn_eq_forIn_range'] at h
   generalize hf : (forIn (m := Id) (List.range' _ _ _) _ _ : Id (Option ComputeResult × ResumeState)) = r at h
   have key := loop'
