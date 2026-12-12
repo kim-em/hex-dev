@@ -43,8 +43,6 @@ theorem step_validate (s : State) (hphase : s.phase = .validate) (hinv : Inv s) 
   · simp only [liftPre]
     split
     · rename_i r stats hr
-      simp only [Std.Do.WP.wp, MonadStateOf.modifyGet, ExceptT.run, ExceptT.lift, ExceptT.mk,
-        monadLift, MonadLift.monadLift]
       simp only [Inv, hphase] at hinv ⊢
       have hvalid := validate_valid _ _ _ _ _ _ _ hr
       refine ⟨hinv.1, hinv.2.1, hinv.2.2.1, by simp only [total] at *; omega, fun i hi => ?_⟩
@@ -68,7 +66,6 @@ theorem step_workspace (s : State) (hphase : s.phase = .workspace) (hinv : Inv s
     simp only [liftPre]
     split
     · rename_i r stats' hr'
-      simp only [wp_modifyGet]
       simp only [Inv, hphase, Fresh] at hinv
       obtain ⟨hres, ⟨hin, hpiv, hnat, hrem, hrank⟩, hbound, hvalid⟩ := hinv
       simp only [Inv, SPred.down_pure, CoreOf, hin, hpiv, hnat, hrem, hrank]
@@ -114,7 +111,7 @@ theorem step_order (s : State) (hphase : s.phase = .order) (hinv : Inv s) :
   · simp only [liftPre]
     split
     · rename_i r stats hr
-      simp only [order_forIn, wp_pure, wp_modifyGet]
+      simp only [order_forIn, wp_pure]
       simp only [Inv, hphase] at hinv
       obtain ⟨hres, hvalid, hcore, hinput⟩ := hinv
       have spec := order_done _ hvalid hcore hinput
