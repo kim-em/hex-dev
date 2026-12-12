@@ -13,8 +13,9 @@ public section
 # Finite Cauchy bound search
 
 The strict coefficient test needs no coefficient division. The search tries
-exactly the prescribed finite dyadic candidates and may return no bound.
-Root isolation must then complete on the whole line by sign determination.
+exactly the prescribed finite dyadic candidates, then one coefficient-height
+candidate, and may return no bound. Root isolation must then complete on the
+whole line by sign determination.
 -/
 
 namespace Hex.RealClosure.Bounds
@@ -50,27 +51,62 @@ def candidate? (sign : E → Int) (p : DensePoly E) (exponent : Nat) :
 
 end Bound
 
-/-- Finite policy: exponents `1, …, 2 * (degree p + 1)`, in that order.
-Coefficient absolute values are shared across candidates. Failure requests
-whole-line BKR completion; it does not mean there are no roots. -/
-def find? (sign : E → Int) (p : DensePoly E) : Option (Bound sign p) :=
+/-- The coefficient-height candidate `2 + Σ_{i<n} |aᵢ|`. Division-free, it
+passes the strict test whenever `|aₙ| ≥ 1`, as for monic and integer
+polynomials, since then `(B - 1)·|aₙ| ≥ 1 + Σ_{i<n} |aᵢ| > |aᵢ|`. -/
+@[expose] def height [Add E] (sign : E → Int) (p : DensePoly E) : E :=
+  ((List.range p.natDegree).map fun i => abs sign (p.coeff i)).foldl (· + ·) ((2 : Nat) : E)
+
+namespace Bound
+
+/-- Test the coefficient-height candidate without discarding its provenance. -/
+def height? [Add E] (sign : E → Int) (p : DensePoly E) : Option (Bound sign p) :=
+  let bound := height sign p
+  if h : check sign p bound = true then some ⟨bound, h⟩ else none
+
+end Bound
+
+/-- Finite policy: exponents `1, …, 2 * (degree p + 1)`, in that order, then
+the coefficient-height candidate. Coefficient absolute values are shared
+across candidates. Failure requests whole-line BKR completion; it does not
+mean there are no roots. -/
+def find? [Add E] (sign : E → Int) (p : DensePoly E) : Option (Bound sign p) :=
   let leading := abs sign p.leadingCoeff
   let coefficients := (List.range p.natDegree).map fun i => abs sign (p.coeff i)
-  (List.range (2 * (p.natDegree + 1))).findSome? fun i =>
-    let bound : E := (2 ^ (i + 1) : Nat)
-    if h : (!p.isZero && (0 < sign (bound - 1)) &&
-        coefficients.all (fun a => 0 < sign ((bound - 1) * leading - a))) = true then
-      some ⟨bound, by
-        dsimp only [leading, coefficients] at h
-        simpa only [check, List.all_map, Function.comp_def] using h⟩
-    else none
+  let test (bound : E) : Bool := !p.isZero && (0 < sign (bound - 1)) &&
+    coefficients.all (fun a => 0 < sign ((bound - 1) * leading - a))
+  have tested (bound : E) (h : test bound = true) : check sign p bound = true := by
+    dsimp only [test, leading, coefficients] at h
+    simpa only [check, List.all_map, Function.comp_def] using h
+  match (List.range (2 * (p.natDegree + 1))).findSome? fun i =>
+      let bound : E := (2 ^ (i + 1) : Nat)
+      if h : test bound = true then some ⟨bound, tested bound h⟩ else none with
+  | some bound => some bound
+  | none =>
+    let bound := coefficients.foldl (· + ·) ((2 : Nat) : E)
+    if h : test bound = true then some ⟨bound, tested bound h⟩ else none
 
 /-- Sharing coefficient absolute values changes no candidate or check result. -/
-theorem find?_eq (sign : E → Int) (p : DensePoly E) :
-    find? sign p = (List.range (2 * (p.natDegree + 1))).findSome?
-      (fun i => Bound.candidate? sign p (i + 1)) := by
-  simp only [find?, Bound.candidate?, check, List.all_map, Function.comp_def]
-  rfl
+theorem find?_eq [Add E] (sign : E → Int) (p : DensePoly E) :
+    find? sign p = ((List.range (2 * (p.natDegree + 1))).findSome?
+      (fun i => Bound.candidate? sign p (i + 1))).or (Bound.height? sign p) := by
+  unfold find?
+  dsimp only
+  split
+  · rename_i bound found
+    have found' : (List.range (2 * (p.natDegree + 1))).findSome?
+        (fun i => Bound.candidate? sign p (i + 1)) = some bound := by
+      simp only [Bound.candidate?, check, List.all_map, Function.comp_def] at found ⊢
+      exact found
+    rw [found', Option.some_or]
+  · rename_i found
+    have found' : (List.range (2 * (p.natDegree + 1))).findSome?
+        (fun i => Bound.candidate? sign p (i + 1)) = none := by
+      simp only [Bound.candidate?, check, List.all_map, Function.comp_def] at found ⊢
+      exact found
+    rw [found', Option.none_or]
+    simp only [Bound.height?, height, check, List.all_map, Function.comp_def]
+    rfl
 
 omit [NatCast E] in
 /-- The coefficient test never accepts a zero polynomial. -/
@@ -93,15 +129,34 @@ theorem Bound.candidate?_value {sign : E → Int} {p : DensePoly E} {exponent : 
     rfl
   · cases h
 
-/-- Every successful search result comes from the prescribed finite range. -/
-theorem find?_exponent {sign : E → Int} {p : DensePoly E} {bound : Bound sign p}
+/-- The height candidate retains the literal tested value. -/
+theorem Bound.height?_value [Add E] {sign : E → Int} {p : DensePoly E} {bound : Bound sign p}
+    (h : height? sign p = some bound) : bound.value = height sign p := by
+  unfold height? at h
+  dsimp only at h
+  split at h
+  · cases Option.some.inj h
+    rfl
+  · cases h
+
+/-- Every successful search result is a prescribed dyadic candidate or the
+coefficient-height candidate. -/
+theorem find?_exponent [Add E] {sign : E → Int} {p : DensePoly E} {bound : Bound sign p}
     (h : find? sign p = some bound) :
-    ∃ exponent, 1 ≤ exponent ∧ exponent ≤ 2 * (p.natDegree + 1) ∧
-      bound.value = ((2 ^ exponent : Nat) : E) := by
+    (∃ exponent, 1 ≤ exponent ∧ exponent ≤ 2 * (p.natDegree + 1) ∧
+      bound.value = ((2 ^ exponent : Nat) : E)) ∨ bound.value = height sign p := by
   rw [find?_eq] at h
-  obtain ⟨i, hi, hc⟩ := List.exists_of_findSome?_eq_some h
-  have hi' := List.mem_range.mp hi
-  exact ⟨i + 1, by omega, by omega, Bound.candidate?_value hc⟩
+  cases hd : (List.range (2 * (p.natDegree + 1))).findSome?
+      (fun i => Bound.candidate? sign p (i + 1)) with
+  | some found =>
+    rw [hd, Option.some_or] at h
+    cases h
+    obtain ⟨i, hi, hc⟩ := List.exists_of_findSome?_eq_some hd
+    have hi' := List.mem_range.mp hi
+    exact .inl ⟨i + 1, by omega, by omega, Bound.candidate?_value hc⟩
+  | none =>
+    rw [hd, Option.none_or] at h
+    exact .inr (Bound.height?_value h)
 
 /-- Candidate failure means that exact coefficient test failed. -/
 theorem Bound.candidate?_none (sign : E → Int) (p : DensePoly E) (exponent : Nat) :
@@ -111,11 +166,20 @@ theorem Bound.candidate?_none (sign : E → Int) (p : DensePoly E) (exponent : N
   dsimp only
   split <;> simp_all
 
+/-- Height-candidate failure means that exact coefficient test failed. -/
+theorem Bound.height?_none [Add E] (sign : E → Int) (p : DensePoly E) :
+    height? sign p = none ↔ check sign p (height sign p) = false := by
+  unfold height?
+  dsimp only
+  split <;> simp_all
+
 /-- Search failure rejects all the finite candidates, without claiming that
 the polynomial has no roots or that no larger bound could work. -/
-theorem find?_none (sign : E → Int) (p : DensePoly E) :
-    find? sign p = none ↔ ∀ i < 2 * (p.natDegree + 1),
-      check sign p ((2 ^ (i + 1) : Nat) : E) = false := by
-  simp only [find?_eq, List.findSome?_eq_none_iff, List.mem_range, Bound.candidate?_none]
+theorem find?_none [Add E] (sign : E → Int) (p : DensePoly E) :
+    find? sign p = none ↔ (∀ i < 2 * (p.natDegree + 1),
+      check sign p ((2 ^ (i + 1) : Nat) : E) = false) ∧
+        check sign p (height sign p) = false := by
+  simp only [find?_eq, Option.or_eq_none_iff, List.findSome?_eq_none_iff, List.mem_range,
+    Bound.candidate?_none, Bound.height?_none]
 
 end Hex.RealClosure.Bounds

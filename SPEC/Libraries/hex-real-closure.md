@@ -436,7 +436,8 @@ emitted once. For each remaining squarefree factor `p`:
 
 1. Try a finite list of strict dyadic root bounds. With `n=degree p`,
    try `B=2^j` for `1≤j≤2*(n+1)`. An optional total height estimator may
-   supply one additional candidate. Check `B>1` and
+   supply one additional candidate; the executable uses the coefficient
+   height `B=2+Σ_{i<n}|aᵢ|`, which passes whenever `|aₙ|≥1`. Check `B>1` and
    `|aᵢ| < (B-1)*|aₙ|` for every `i<n` using exact coefficient order.
    This strict Cauchy test avoids coefficient inversion solely for the bound.
    If no candidate passes, continue on `(-∞,+∞)`. Each comparison is total;

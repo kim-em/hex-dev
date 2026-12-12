@@ -46,21 +46,41 @@ private def whole {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [M
 
 /-- info: some #[true, true, true, true, true] -/
 #guard_msgs in
-#eval whole Sturm.orderSign (linearFactor (1000 : Rat))
+#eval whole Sturm.orderSign (DensePoly.ofCoeffs #[-1 / 2, (1 / 1000 : Rat)])
+
+/-- A root beyond every dyadic candidate takes the coefficient-height candidate. -/
+private def height {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
+    [NatCast E] [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E) : Option Bool := do
+  let search ← search? sign p
+  match search.route with
+  | .whole _ => none
+  | .bounded bound _ => return decide (bound.value = Bounds.height sign p)
+
+/-- info: some true -/
+#guard_msgs in
+#eval height Sturm.orderSign (linearFactor (1000 : Rat))
 
 private def epsilon : RationalFn Rat := RationalFn.X
 private def sign₁ : RationalFn Rat → Int := OrderedFn.Infinitesimal.sign Sturm.orderSign
 
 /-- info: some #[true, true, true, true, true] -/
 #guard_msgs in
-#eval whole sign₁ (linearFactor epsilon⁻¹)
+#eval whole sign₁ (DensePoly.ofCoeffs #[-1, epsilon])
+
+/-- info: some true -/
+#guard_msgs in
+#eval height sign₁ (linearFactor epsilon⁻¹)
 
 private def delta : RationalFn (RationalFn Rat) := RationalFn.X
 private def sign₂ : RationalFn (RationalFn Rat) → Int := OrderedFn.Infinitesimal.sign sign₁
 
 /-- info: some #[true, true, true, true, true] -/
 #guard_msgs in
-#eval whole sign₂ (linearFactor delta⁻¹)
+#eval whole sign₂ (DensePoly.ofCoeffs #[-1, delta])
+
+/-- info: some true -/
+#guard_msgs in
+#eval height sign₂ (linearFactor delta⁻¹)
 
 /-- info: true -/
 #guard_msgs in
@@ -72,11 +92,11 @@ private def sign₂ : RationalFn (RationalFn Rat) → Int := OrderedFn.Infinites
 
 /-- info: some #[true, true, true, true, true] -/
 #guard_msgs in
-#eval whole Sturm.orderSign (DensePoly.scale (-3) (linearFactor (1000 : Rat)))
+#eval whole Sturm.orderSign (DensePoly.scale (-1 / 2000) (linearFactor (1000 : Rat)))
 
 /-- info: some #[true, true, true, true, true] -/
 #guard_msgs in
-#eval whole Sturm.orderSign (DensePoly.ofCoeffs #[1000000, 0, (1 : Rat)]) 0
+#eval whole Sturm.orderSign (DensePoly.ofCoeffs #[1, 0, (1 / 1000000 : Rat)]) 0
 
 /-- info: true -/
 #guard_msgs in

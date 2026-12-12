@@ -75,18 +75,20 @@ private theorem cast_sign_pos {K : Type*} [Field K] [LinearOrder K]
   · simp [_root_.sign_pos h, h]
 
 /-- Natural-cast preservation interprets the actual finite candidates as
-dyadic powers in the semantic coefficient field. -/
+dyadic powers in the semantic coefficient field, unless the search took the
+coefficient-height candidate. -/
 theorem find?_dyadic {E : Type u} {K : Type v} [Zero E] [DecidableEq E]
-    [One E] [Neg E] [Sub E] [Mul E] [NatCast E] [Semiring K]
+    [One E] [Neg E] [Sub E] [Mul E] [NatCast E] [Add E] [Semiring K]
     (φ : E → K) (hnat : ∀ n : Nat, φ (n : E) = (n : K))
     {sign : E → Int} {p : DensePoly E} {bound : Bound sign p}
     (h : find? sign p = some bound) :
-    ∃ exponent, 1 ≤ exponent ∧ exponent ≤ 2 * (p.natDegree + 1) ∧
-      φ bound.value = (2 : K) ^ exponent := by
-  obtain ⟨exponent, hpos, hle, hv⟩ := find?_exponent h
-  refine ⟨exponent, hpos, hle, ?_⟩
-  rw [hv, hnat]
-  simp only [Nat.cast_pow, Nat.cast_ofNat]
+    (∃ exponent, 1 ≤ exponent ∧ exponent ≤ 2 * (p.natDegree + 1) ∧
+      φ bound.value = (2 : K) ^ exponent) ∨ bound.value = height sign p := by
+  rcases find?_exponent h with ⟨exponent, hpos, hle, hv⟩ | hv
+  · refine .inl ⟨exponent, hpos, hle, ?_⟩
+    rw [hv, hnat]
+    simp only [Nat.cast_pow, Nat.cast_ofNat]
+  · exact .inr hv
 
 /-- The executable absolute value denotes the ordered-field absolute value. -/
 theorem abs_map {E : Type u} {K : Type v} [Neg E]

@@ -255,13 +255,17 @@ actual cached packed recurrence after coefficient interpretation; this
 selected-root instantiation uses the proved root-sum theorem through
 inverse soundness.
 
-`Bounds.find?` supplies the finite dyadic search for root isolation. It computes
+`Bounds.find?` supplies the finite bound search for root isolation. It computes
 coefficient absolute values once, then tries
-`2^j` for `1 ≤ j ≤ 2 * (degree p + 1)` and checks the strict Cauchy coefficient
-inequalities without coefficient division. `find?_exponent` records the finite
-range of every returned value; `find?_eq` proves agreement with separate
-candidate checks. `find?_none` records rejection of all candidates.
-`find?_dyadic` interprets them as dyadic powers when natural casts are preserved.
+`2^j` for `1 ≤ j ≤ 2 * (degree p + 1)` and finally the coefficient-height
+candidate `Bounds.height p = 2 + Σ_{i<n} |aᵢ|`, checking the strict Cauchy
+coefficient inequalities without coefficient division. The height candidate
+passes whenever `|aₙ| ≥ 1`, so monic and integer polynomials with large
+coefficients get a finite bound. `find?_exponent` records that every returned
+value is a dyadic candidate in the finite range or the height candidate;
+`find?_eq` proves agreement with separate candidate checks. `find?_none`
+records rejection of all candidates. `find?_dyadic` interprets the dyadic
+candidates as dyadic powers when natural casts are preserved.
 The companion's `Bounds.check_sound` and `Bound.roots` prove that accepted
 values give strict open endpoints for all roots in any ordered field. These
 proofs reflect zero and preserve the actual coefficient arithmetic; they need
