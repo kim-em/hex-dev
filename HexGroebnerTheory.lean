@@ -145,3 +145,4 @@ public import HexGroebnerTheory.Refines.Thresholds.Step
 public import HexGroebnerTheory.Refines.Thresholds.Reference
 public import HexGroebnerTheory.Refines.Thresholds.Lift
 public import HexGroebnerTheory.Refines.Thresholds
+public import HexGroebnerTheory.Refines.Settle.Prims

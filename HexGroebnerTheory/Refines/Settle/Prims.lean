@@ -1,0 +1,43 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexGroebnerTheory.Refines.Settle.Prims.Loop
+public import HexGroebnerTheory.Refines.Settle.Prims.Intern
+public import HexGroebnerTheory.Refines.Settle.Prims.Search
+public import HexGroebnerTheory.Refines.Settle.Prims.Combine
+public import HexGroebnerTheory.Refines.Settle.Prims.Table
+public import HexGroebnerTheory.Refines.Settle.Prims.Products
+
+/-! Stability (`Settle.Stable`) of the monomial-arena primitives of `Computation`.
+
+* `Settle.Arena.intern_shift`, `Settle.Arena.combine_shift`: the arena
+  operations started from work `W` return the outcome started from zero work,
+  shifted by `W`, under any limits that fit their requirements; that outcome
+  is a success or a hard representation failure.
+* `Settle.Stable.intern`, `Settle.Stable.combine`: `Computation.intern` and
+  `Computation.combine` are stable.
+* `Settle.products_eq`, `Settle.Stable.products`: `Computation.products` is a
+  loop of `Computation.combine`, and is stable. -/
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Stable.intern' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms HexGroebnerTheory.Refines.Settle.Stable.intern
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Stable.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms HexGroebnerTheory.Refines.Settle.Stable.combine
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Stable.products' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms HexGroebnerTheory.Refines.Settle.Stable.products
