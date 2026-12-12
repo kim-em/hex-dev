@@ -25,6 +25,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import statistics
@@ -276,6 +277,73 @@ def counts(args):
     log.save()
 
 
+KERNEL_DEGREES = [2, 4, 8, 16]
+
+
+def kernel_module(degree: int) -> str:
+    """A fresh module rebuilding the selected root 1 of `(X-1)...(X-degree)` in
+    `(1/2, 3/2)` with `rational_root%`. Native production supplies only literal
+    graph data; the reader's acceptance is checked by the ordinary kernel."""
+    c = [1]
+    for i in range(1, degree + 1):
+        c = [-i * c[0]] + [c[k - 1] - i * c[k] for k in range(1, len(c))] + [c[-1]]
+    coefficients = ', '.join(map(str, c))
+    return '\n'.join([
+        'import KernelReplay.RationalRoot',
+        'open Hex Hex.SignDet Hex.RealClosure.Algebraic.KernelReplay.RationalRoot',
+        '',
+        'set_option profiler true',
+        'set_option profiler.threshold 0',
+        'set_option maxRecDepth 32768 in',
+        'set_option maxHeartbeats 0 in',
+        'def root : Descriptor Rat Nat Sturm.orderSign 7 :=',
+        f'  rational_root% (⟨7, DensePoly.ofCoeffs #[{coefficients}], .finite (1/2),',
+        '    .finite (3/2), [], []⟩ : RawDescriptor Rat Nat)', ''])
+
+
+def profile_totals(text: str):
+    """Sum Lean profiler lines by category, in milliseconds."""
+    scale = {'s': 1000.0, 'ms': 1.0, 'µs': 1e-3, 'ns': 1e-6}
+    totals = {}
+    for line in text.splitlines():
+        m = re.match(r'\s*(.+?) took ([0-9.]+)(ms|s|µs|ns)\s*$', line)
+        if m:
+            totals[m.group(1)] = totals.get(m.group(1), 0.0) + float(m.group(2)) * scale[m.group(3)]
+    return totals
+
+
+def kernel(args):
+    """Fresh-process ordinary-kernel replay of rational selected roots."""
+    destination = fresh(args.destination)
+    cpu, lease = cpu_lease()
+    affinity = os.sched_getaffinity(0)
+    try:
+        os.sched_setaffinity(0, {cpu})
+        log = Log(destination, dict(schema=1, kind='kernel', degrees=KERNEL_DEGREES,
+                                    rounds=args.rounds, cpu=cpu,
+                                    schedule='trial-major; degree order reversed on odd rounds',
+                                    **provenance(args.dirty_ok)))
+        for degree in KERNEL_DEGREES:
+            (destination / f'Replay{degree}.lean').write_text(kernel_module(degree))
+        for trial in range(args.rounds):
+            order = KERNEL_DEGREES if trial % 2 == 0 else list(reversed(KERNEL_DEGREES))
+            for position, degree in enumerate(order):
+                name = f'{trial:02d}-kernel{degree}'
+                item = log.run(['lake', 'env', 'lean', destination / f'Replay{degree}.lean'], name,
+                               timeout=args.timeout)
+                totals = profile_totals((destination / f'{name}.stdout').read_text())
+                item.update(trial=trial, case=f'kernel{degree}', arm='kernel', position=position,
+                            elaboration_ms=totals.get('elaboration'),
+                            type_checking_ms=totals.get('type checking'))
+                log.save()
+                print(f'{name}: exit {item["exit_code"]}', flush=True)
+        log.record.update(status='completed', ended_utc=now())
+        log.save()
+    finally:
+        os.sched_setaffinity(0, affinity)
+        lease.close()
+
+
 def per_call(export: Path):
     data = json.loads(export.read_text())
     (result,) = data['results']
@@ -293,10 +361,16 @@ def analyze(args):
         for item in manifest['commands']:
             if 'trial' not in item:
                 continue
-            row = dict(capture=directory.name, plan=manifest['plan'], trial=item['trial'],
-                       case=item['case'], arm=item['arm'], position=item['position'],
-                       exit_code=item['exit_code'], load=item['load_before'][0])
-            if item['exit_code'] == 0:
+            row = dict(capture=directory.name, plan=manifest.get('plan', manifest['kind']),
+                       trial=item['trial'], case=item['case'], arm=item['arm'],
+                       position=item['position'], exit_code=item['exit_code'],
+                       load=item['load_before'][0])
+            if manifest['kind'] == 'kernel':
+                row.update(elaboration_ms=item['elaboration_ms'],
+                           type_checking_ms=item['type_checking_ms'])
+                if item['exit_code'] == 0:
+                    row['ns'] = (item['elaboration_ms'] + item['type_checking_ms']) * 1e6
+            elif item['exit_code'] == 0:
                 row['ns'], row['inner'] = per_call(directory / f'{item["name"]}.json')
             rows.append(row)
     summary = {}
@@ -332,12 +406,15 @@ def analyze(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ['records', 'timings', 'counts']:
+    for name in ['records', 'timings', 'counts', 'kernel']:
         p = sub.add_parser(name)
         p.add_argument('destination', type=Path)
         p.add_argument('--dirty-ok', action='store_true',
                        help='development only: allow an uncommitted tree')
         p.add_argument('--cases', default='')
+        if name == 'kernel':
+            p.add_argument('--rounds', type=int, default=6)
+            p.add_argument('--timeout', type=int, default=3600)
         if name == 'timings':
             p.add_argument('--plan', choices=['compare', 'stages'], required=True)
             p.add_argument('--rounds', type=int, default=6)
@@ -347,7 +424,8 @@ def main():
     p.add_argument('directories', type=Path, nargs='+')
     p.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    {'records': records, 'timings': timings, 'counts': counts, 'analyze': analyze}[args.command](args)
+    {'records': records, 'timings': timings, 'counts': counts, 'kernel': kernel,
+     'analyze': analyze}[args.command](args)
 
 
 if __name__ == '__main__':
