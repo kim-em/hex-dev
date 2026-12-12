@@ -126,9 +126,35 @@ def retryChecks : Bool := Id.run do
   let packed := Elimination.attemptPackedPortable field limits columns #[reducer] targets #[] false
   let sparse := Elimination.attemptSparsePortable field limits columns #[reducer] targets #[] false
   let reference := Elimination.attemptPortable field limits columns #[reducer] targets #[] false
-  if packed.isSome || sparse.isNone || !sameAttempt reference sparse ||
+  if Elimination.selectSparse field limits columns #[reducer] targets ||
+      packed.isSome || sparse.isNone || !sameAttempt reference sparse ||
       !Elimination.fits field limits columns #[reducer] targets #[] then return false
   sameAttempt (Elimination.attempt field limits columns #[reducer] targets #[] false) reference
+
+/-- The packed selection counts every dense reducer toward table savings, but
+three dense heads followed by a sparse one never form a four-row table. The
+packed frame then refuses its exact word cost after installation, and the
+sparse F2 retry completes the frame. -/
+def retryLateChecks : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let columns := 32768
+  let mut reducers := #[]
+  for head in [:16384] do
+    let entries := if head % 4 == 3 then #[(head,(1:UInt64))]
+      else (Array.range 70).map fun j => (head+j,(1:UInt64))
+    let some row := SparseRow.ofEntries field columns entries | return false
+    reducers := reducers.push row
+  let mut targets := #[]
+  for i in [:2048] do
+    let some row := SparseRow.ofEntries field columns #[(20000+i,1)] | return false
+    targets := targets.push row
+  if Elimination.selectSparse field limits columns reducers targets ||
+      Elimination.binaryGroups columns reducers != 0 then return false
+  let packed := Elimination.attemptPackedPortable field limits columns reducers targets #[] false
+  let sparse := Elimination.attemptSparsePortable field limits columns reducers targets #[] false
+  let reference := Elimination.attemptPortable field limits columns reducers targets #[] false
+  if packed.isSome || sparse.isNone || !sameAttempt reference sparse then return false
+  sameAttempt (Elimination.attempt field limits columns reducers targets #[] false) reference
 
 /-- Reducer-count widening, independent zero remainders, exact dimensional
 ceilings and duplicate heads detected after sparse installation. -/
