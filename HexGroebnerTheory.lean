@@ -45,3 +45,6 @@ public import HexGroebnerTheory.Refines.Scale
 public import HexGroebnerTheory.Refines.Heap
 public import HexGroebnerTheory.Refines.Queue
 public import HexGroebnerTheory.Refines.Buchberger
+public import HexGroebnerTheory.Refines.Compare
+public import HexGroebnerTheory.Refines.Divides
+public import HexGroebnerTheory.Refines.Sort
