@@ -172,12 +172,13 @@ def timings(args):
     try:
         os.sched_setaffinity(0, {cpu})
         log = Log(destination, dict(schema=1, kind='timings', plan=args.plan, rounds=args.rounds,
-                                    cases=cases, cpu=cpu, min_total_seconds=args.min_total_seconds,
+                                    cases=cases, arms=args.arms or None, cpu=cpu,
+                                    min_total_seconds=args.min_total_seconds,
                                     schedule='trial-major; arm order reversed on odd rounds',
                                     **provenance(args.dirty_ok)))
         for trial in range(args.rounds):
             for case in cases:
-                arms = arms_for(case, args.plan)
+                arms = args.arms.split(',') if args.arms else arms_for(case, args.plan)
                 order = arms if trial % 2 == 0 else list(reversed(arms))
                 for position, arm in enumerate(order):
                     name = f'{trial:02d}-{case}-{arm}'
@@ -456,6 +457,7 @@ def main():
             p.add_argument('--timeout', type=int, default=3600)
         if name == 'timings':
             p.add_argument('--plan', choices=['compare', 'stages'], required=True)
+            p.add_argument('--arms', default='', help="override the plan's arms")
             p.add_argument('--rounds', type=int, default=6)
             p.add_argument('--min-total-seconds', default='0.2')
             p.add_argument('--timeout', type=int, default=3600)
