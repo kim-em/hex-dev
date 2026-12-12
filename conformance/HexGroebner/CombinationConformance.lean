@@ -29,7 +29,7 @@ private def poly (p n count maxExp : Nat) (seed : Nat) : Poly × Nat := Id.run d
       e := (s / 65536 % (maxExp+1)) :: e
     s := step s
     rows := [(e, s / 65536 % (p-1) + 1)] :: rows
-  return (sum p rows, s)
+  return (sum (.prime p) rows, s)
 
 private def agree (p n : Nat) (basis : Array Poly) (qs : List (Nat × Poly)) (target : Poly) : Bool :=
   combinationAttempt p n basis qs target == combinationAttemptPortable p n basis qs target
@@ -53,15 +53,15 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
           let (q, s') := poly p n (k + 1) 3 s
           qs := (k * 3 % 4, q) :: qs
           s := s'
-        let target := match sparseProducts p basis qs with
-          | some rows => sum p rows
+        let target := match sparseProducts (.prime p) basis qs with
+          | some rows => sum (.prime p) rows
           | none => []
         let supported := combinationAttemptPortable p n basis qs target
         if n ≤ 4096 && supported != some true then return false
         if !agree p n basis qs target then return false
         -- A changed coefficient or an extra term falsifies the identity.
         let (extra, _) := poly p n 1 9 s
-        if !agree p n basis qs (sum p [target, extra]) then return false
+        if !agree p n basis qs (sum (.prime p) [target, extra]) then return false
         if !agree p n basis qs (target.map fun t => (t.1, t.2 % (p-1) + 1)) then return false
         -- Cancellation: a quotient and its negation sum to zero.
         if let some (k, q) := qs.head? then

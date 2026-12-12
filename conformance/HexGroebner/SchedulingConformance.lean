@@ -89,7 +89,7 @@ private def resume : Bool := Id.run do
     let .candidate produced _ := Producer.resumeWith changed 1000000 traced | return false
     if produced.history.scheduling != scheduling ||
         produced.polynomials != expected.polynomials.map canonical then return false
-    if !Certificate.checkContainment 7 2 produced.generators produced.polynomials produced.forward then
+    if !Certificate.checkContainment (.prime 7) 2 produced.generators produced.polynomials produced.forward then
       return false
     let budget : Producer.Budget := { computation := limits }
     let resumed : Producer.Budget := { computation := changed }

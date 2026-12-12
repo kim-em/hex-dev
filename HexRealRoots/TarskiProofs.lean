@@ -121,8 +121,9 @@ theorem Prefix.finish {sign : D → Int} {p f : DensePoly D} {initial : Remainde
       initial, steps, some (u, q)⟩ = true := by
   have hn := h.two_le
   have hp' : 0 < p.size := Nat.pos_of_ne_zero (fun hh => hp ((DensePoly.size_eq_zero_iff p).mp hh))
-  simp only [check, show chain.size ≠ 1 by omega, ↓reduceIte, Bool.and_eq_true,
-    Bool.not_eq_true', DensePoly.isZero_eq_false_iff, decide_eq_true_eq, and_assoc]
+  simp only [check, Array.all_toList, ← Array.toList_range, show chain.size ≠ 1 by omega,
+    ↓reduceIte, Bool.and_eq_true, Bool.not_eq_true', DensePoly.isZero_eq_false_iff,
+    decide_eq_true_eq, and_assoc]
   refine ⟨hp', by omega, bound, h.head, True.intro, ?_, ?_, h.left_pos, h.right_pos,
     h.initial_eq, h.size_steps, ?_, hu, ht⟩
   · apply Array.all_eq_true_iff_forall_mem.mpr
@@ -146,7 +147,7 @@ theorem singleton_checks (sign : D → Int) (p f : DensePoly D) (initial : Remai
       (initial.quotient * p + DensePoly.scale initial.rightScale 0) = true) :
     check sign p f ⟨#[p], #[p.natDegree], initial, #[], none⟩ = true := by
   have hp' : 0 < p.size := Nat.pos_of_ne_zero (fun hh => hp ((DensePoly.size_eq_zero_iff p).mp hh))
-  simp only [check, ← Array.all_toList, Array.toList_range]
+  simp only [check]
   change ((!p.isZero && decide (0 < 1) && decide (1 ≤ p.size) && decide (some p = some p) &&
     decide (#[p.natDegree] = #[p.natDegree]) && (!p.isZero && true) && true &&
     decide (sign initial.leftScale = 1) && decide (sign initial.rightScale = 1) &&

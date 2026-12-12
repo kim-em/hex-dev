@@ -167,3 +167,60 @@ private def allResume : Bool := Id.run do
 #guard allResume
 
 end Hex.Groebner.Certificate.BasisCorpusTest
+
+namespace Hex.Groebner.Certificate.PackedReplayTest
+open Hex.Groebner.CertificateConformance
+
+/-- Outcome and complete counters of one verification. -/
+private def summary : BasisVerification.Result → String
+  | .checked _ u => s!"checked {repr u}"
+  | .invalid i u => s!"invalid {i} {repr u}"
+  | .rejected u => s!"rejected {repr u}"
+  | .exhausted r s => s!"exhausted {repr r} {repr s.usage}"
+  | .address s => s!"address {repr s.usage}"
+  | .internal u => s!"internal {repr u}"
+
+private def agree (context : Context) (budget : Budget) (generators basis : Array Polynomial)
+    (certificate : Basis) : Bool :=
+  summary (BasisVerification.verifyWith context budget generators basis certificate) ==
+    summary (BasisVerification.verifyWith context budget generators basis certificate (packed := false))
+
+/-- An unreferenced product whose exponents exceed a small allowance although
+both inputs and the basis fit. -/
+private def square : Context × Array Polynomial × Array Polynomial × Basis :=
+  (⟨context.field, 1, .grevlex⟩, #[[([2],1)]], #[[([2],1)]],
+    ⟨⟨[.generator 0, .multiply [([2],1)] 0],#[0]⟩,⟨[.generator 0],#[0]⟩,[]⟩)
+
+/-- Packed and portable replay agree on the outcome and every counter, for
+every work allowance and at the boundaries of every other allowance. -/
+private def sweep (entry : Context × Array Polynomial × Array Polynomial × Basis) : Bool := Id.run do
+  let (context, generators, basis, certificate) := entry
+  let total := match BasisVerification.verifyWith context {} generators basis certificate (packed := false) with
+    | .checked _ u | .rejected u | .invalid _ u | .internal u => u
+    | .exhausted _ s | .address s => s.usage
+  if !agree context {} generators basis certificate then return false
+  for work in [:total.work+2] do
+    if !agree context { work } generators basis certificate then return false
+  for bytes in [0, 1, total.allocatedBytes / 2, total.allocatedBytes - 1, total.allocatedBytes,
+      total.allocatedBytes + 1] do
+    if !agree context { allocatedBytes := bytes } generators basis certificate then return false
+  for terms in [:total.allocatedTerms+2] do
+    if !agree context { allocatedTerms := terms } generators basis certificate then return false
+  for nodes in [:total.nodes+2] do
+    if !agree context { nodes } generators basis certificate then return false
+  for exponentBits in [:6] do
+    if !agree context { exponentBits } generators basis certificate then return false
+  return true
+
+#guard sweep square
+#guard match BasisVerification.verifyWith square.1 { exponentBits := 2 } square.2.1 square.2.2.1
+    square.2.2.2 with
+  | .exhausted .exponentBits _ => true
+  | _ => false
+#guard sweep (context, generators, basis, basisWitness)
+#guard sweep (context, generators, nonreduced, nonreducedWitness)
+#guard sweep (context, generators, basis, { basisWitness with forward := ⟨[.generator 7],#[0,0,0]⟩ })
+#guard sweep (context, generators, basis, { basisWitness with forward := { basisWitness.forward with roots := #[0,1,99] } })
+#guard sweep (context, #[], basis, basisWitness)
+
+end Hex.Groebner.Certificate.PackedReplayTest

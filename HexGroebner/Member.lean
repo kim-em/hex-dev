@@ -33,13 +33,18 @@ end Certificate
 
 /-- Independent positive membership checking. Composition validates the shared
 forward derivation, the exact cofactor identity and the zero remainder. -/
-def checkMember (context : Context) (generators : Array Certificate.Polynomial)
+def Setting.checkMember (s : Setting) (generators : Array Certificate.Polynomial)
     (target : Certificate.Polynomial) : Certificate.Member → Bool
-  | .derivation value => checkDerivation context generators target value
+  | .derivation value => s.checkDerivation generators target value
   | .combination value =>
-    Certificate.checkContainment context.field.modulus.toNat context.variables
+    Certificate.checkContainment s.coefficients s.variables
       generators value.basis value.forward &&
-    Certificate.checkDivision context.field.modulus.toNat context.variables context.order
+    Certificate.checkDivision s.coefficients s.variables s.order
       value.basis target value.division && Hex.MvPoly.Kernel.isZero value.division.remainder
+
+/-- Positive membership replay over the context's prime field. -/
+def checkMember (context : Context) (generators : Array Certificate.Polynomial)
+    (target : Certificate.Polynomial) (witness : Certificate.Member) : Bool :=
+  context.setting.checkMember generators target witness
 
 end Hex.Groebner

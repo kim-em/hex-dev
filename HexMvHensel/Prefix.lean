@@ -362,6 +362,39 @@ theorem foldlM_const {α β : Type} (f : α → β → Option α) (x : α)
       simp only [Option.bind_eq_bind, Option.bind_some]
       exact foldlM_const f x hf l
 
+/-- `foldlM` of `fun x b => next x (pre x) b`, stopping as soon as
+`stop x (pre x)` holds.  The value `pre x` is computed once per step and
+shared by the test and the step. -/
+def foldlMUntil {α β γ : Type} (pre : α → γ) (stop : α → γ → Bool)
+    (next : α → γ → β → Option α) : List β → α → Option α
+  | [], x => some x
+  | b :: l, x =>
+      let e := pre x
+      if stop x e then some x
+      else (next x e b).bind (foldlMUntil pre stop next l)
+
+/-- Stopping early changes nothing when every stopped state is a fixed point
+of the remaining steps. -/
+theorem foldlMUntil_eq {α β γ : Type} (pre : α → γ) (stop : α → γ → Bool)
+    (next : α → γ → β → Option α)
+    (hfix : ∀ x, stop x (pre x) = true → ∀ b, next x (pre x) b = some x) :
+    ∀ (l : List β) (x : α),
+      foldlMUntil pre stop next l x = l.foldlM (fun x b => next x (pre x) b) x
+  | [], _ => rfl
+  | b :: l, x => by
+      unfold foldlMUntil
+      rw [List.foldlM_cons]
+      by_cases hs : stop x (pre x) = true
+      · rw [if_pos hs, hfix x hs b]
+        simp only [Option.bind_eq_bind, Option.bind_some]
+        exact (foldlM_const _ x (hfix x hs) l).symm
+      · rw [if_neg hs]
+        cases next x (pre x) b with
+        | none => rfl
+        | some y =>
+            simp only [Option.bind_eq_bind, Option.bind_some]
+            exact foldlMUntil_eq pre stop next hfix l y
+
 /-! # The recursion only introduces the variables it visits -/
 
 theorem aux_supp (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) (images witness : List ZPoly) :
@@ -597,5 +630,111 @@ theorem diophantinePrefix_supp {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
       exact supp_mono (aux_supp q i d images witness _ bs c answer haux a ha)
         (fun u hu z hz => hu z (fun h' => Nat.lt_irrefl _
           (Nat.lt_of_lt_of_le (mem_take_finRange.mp h') hz)))
+
+/-! # Stopping the diophantine recursion early
+
+Each level of `diophantineAux` corrects every power of its variable up to the
+box degree, although the solution usually has lower degree.  Once the
+remaining right-hand side `c - Σ Δ_j b_j` vanishes, every later correction
+solves a zero equation; when that solve returns zeros the remaining steps
+are the identity.  `diophantineAuxFast` stops there, after checking at run
+time that the zero equation returns zeros, and `diophantinePrefix` runs it
+through `@[csimp]`.  FLINT's `fmpz_mpoly_pfrac` stops on the same test. -/
+
+/-- A solve of the zero equation that returns all zeros, of the tuple's
+length. -/
+def zeroSolve (current : List (MvPoly (n + 1) Int cmp)) :
+    Option (List (MvPoly (n + 1) Int cmp)) → Bool
+  | some zs => zs.length == current.length && zs.all (· == 0)
+  | none => false
+
+theorem zeroSolve_spec {current : List (MvPoly (n + 1) Int cmp)}
+    {zs? : Option (List (MvPoly (n + 1) Int cmp))}
+    (h : zeroSolve current zs? = true) :
+    ∃ zs, zs? = some zs ∧ zs.length = current.length ∧ ∀ z ∈ zs, z = 0 := by
+  cases zs? with
+  | none => simp [zeroSolve] at h
+  | some zs =>
+      simp only [zeroSolve, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
+      exact ⟨zs, rfl, h.1, h.2⟩
+
+/-- `diophantineAux`, stopping each level once its remaining right-hand side
+is zero and the zero equation one level down is solved by zeros. -/
+def diophantineAuxFast (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly) :
+    List (Fin n) → List (MvPoly (n + 1) Int cmp) →
+      MvPoly (n + 1) Int cmp →
+        Option (List (MvPoly (n + 1) Int cmp))
+  | [], bs, c =>
+      solveUniChecked? q i cmp' bs.length images witness
+        (imageAt i cmp' (fun _ => 0) c)
+  | y :: ys, bs, c => do
+      let selected := remainingVar i y
+      let lowerBs := bs.map (sliceVar selected 0)
+      let initial ← diophantineAuxFast q i cmp' d images witness ys lowerBs
+        (sliceVar selected 0 c)
+      foldlMUntil (fun current => mvCombination? current bs)
+        (fun current sum? => match sum? with
+          | some sum => c - sum == 0 && zeroSolve current
+              (diophantineAuxFast q i cmp' d images witness ys lowerBs 0)
+          | none => false)
+        (fun current sum? k => do
+          let sum ← sum?
+          let rhs := sliceVar selected (k + 1) (c - sum)
+          let correction ←
+            diophantineAuxFast q i cmp' d images witness ys lowerBs rhs
+          let raised := correction.map (embedPower selected (k + 1))
+          tupleAdd? current raised)
+        (List.range (d y)) initial
+
+theorem diophantineAux_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
+    (images witness : List ZPoly) :
+    ∀ (l : List (Fin n)) (bs : List (MvPoly (n + 1) Int cmp))
+      (c : MvPoly (n + 1) Int cmp),
+      diophantineAux q i cmp' d images witness l bs c =
+        diophantineAuxFast q i cmp' d images witness l bs c
+  | [], bs, c => by
+      rw [diophantineAux, diophantineAuxFast]
+  | y :: ys, bs, c => by
+      have ih := diophantineAux_eq_fast q i d images witness ys
+      rw [diophantineAux, diophantineAuxFast]
+      simp only [← ih]
+      congr 1
+      funext initial
+      rw [foldlMUntil_eq]
+      intro current hstop k
+      cases hsum : mvCombination? current bs with
+      | none => simp [hsum] at hstop
+      | some sum =>
+          simp only [hsum, Bool.and_eq_true, beq_iff_eq] at hstop
+          obtain ⟨hzero, hsolve⟩ := hstop
+          obtain ⟨zs, hzs, hlen, hall⟩ := zeroSolve_spec hsolve
+          simp only [Option.bind_eq_bind, Option.bind_some, hzero, sliceVar_zero, hzs]
+          apply tupleAdd_zero
+          · rw [List.length_map, hlen]
+          · intro r hr
+            obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hr
+            rw [hall z hz, embedPower_zero]
+
+/-- `diophantinePrefix` with the early-stopping recursion. -/
+def diophantinePrefixFast (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (count : Nat) (d : Fin n → Nat)
+    (bs : List (MvPoly (n + 1) Int cmp))
+    (images witness : List ZPoly) (c : MvPoly (n + 1) Int cmp) :
+    Option (List (MvPoly (n + 1) Int cmp)) := do
+  if q ≤ 1 || images.isEmpty || images.length != witness.length ||
+      images.length != bs.length then none else pure ()
+  let answer ← diophantineAuxFast q i cmp' d images witness
+    ((List.finRange n).take count) bs c
+  if !mvDegreeBounded i images answer then none
+  else if !checkDiophantine q i d bs answer c then none
+  else some answer
+
+@[csimp] theorem diophantinePrefix_eq_fast :
+    @diophantinePrefix = @diophantinePrefixFast := by
+  funext n cmp _ q i cmp' _ count d bs images witness c
+  simp only [diophantinePrefix, diophantinePrefixFast, diophantineAux_eq_fast]
 
 end Hex.MvHensel.Frame

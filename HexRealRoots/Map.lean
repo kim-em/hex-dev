@@ -72,9 +72,11 @@ theorem map_checks (p g : DensePoly D) (cert : SignedRemainderChain D)
       (cert.map f hz) = true := by
   have hsize : (cert.map f hz).chain.size = cert.chain.size := by simp only [map, Hex.Array.size_map']
   have hsrc := h
-  simp only [check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hsrc
+  simp only [check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq,
+    and_assoc] at hsrc
   obtain ⟨hp, hnz, hb, hh, hdeg, hnonzero, hdesc, hl, hr, hi, ht⟩ := hsrc
-  simp only [check, hsize, map_size, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  simp only [check, Array.all_toList, ← Array.toList_range, hsize, map_size, Bool.and_eq_true,
+    decide_eq_true_eq, and_assoc]
   refine ⟨?_, hnz, hb, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa only [map_isZero] using hp
   · simp only [map, Hex.Array.map'_eq_map, Array.getElem?_map, hh, Option.map_some]

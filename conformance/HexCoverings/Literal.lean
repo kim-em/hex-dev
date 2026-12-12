@@ -72,4 +72,56 @@ def body : Kernel.Body → String
   | .and p q => s!"(.and {body p} {body q})"
   | .or p q => s!"(.or {body p} {body q})"
 
+/-! # Refutation certificates -/
+
+private def nat (k : Nat) : String := toString k
+private def opt (f : α → String) : Option α → String
+  | none => "none" | some a => s!"(some {f a})"
+private def pair (a b : String) : String := s!"({a}, {b})"
+
+def bpoly (p : BPoly) : String :=
+  s!"(DensePoly.ofCoeffs {arr (p.toArray.toList.map zpoly)} : BPoly)"
+
+def stepC (s : Step) : String :=
+  s!"(⟨{int s.scale}, {bpoly s.quotient}, {bpoly s.next}, {int s.nextScale}, " ++
+    s!"{bpoly s.carry}, {witness s.nextLead}⟩ : Step)"
+
+def chainC (c : Chain) : String :=
+  s!"(⟨{int c.scale}, {bpoly c.head}, {bpoly c.carry}, {witness c.headLead}, " ++
+    s!"{list (c.steps.map stepC)}⟩ : Chain)"
+
+def fact (f : Fact) : String :=
+  s!"(⟨{chainC f.chain}, {dyadic f.lo}, {dyadic f.hi}, {witness f.loSide}, " ++
+    s!"{witness f.hiSide}, {list (f.loSigns.map witness)}, {list (f.hiSigns.map witness)}, " ++
+    s!"{witness f.atPoint}⟩ : Fact)"
+
+def point (p : Cert.Point) : String :=
+  s!"(⟨{sample p.sample}, " ++
+    s!"{list (p.facts.map fun (j, f, fa) => s!"({j}, {terms f}, {fact fa})")}⟩ : Cert.Point)"
+
+def cell : Cert.Cell → String
+  | .root k a => s!"(.root {k} {a})"
+  | .sector lo hi =>
+    let b := opt fun (k, a) => pair (nat k) (nat a)
+    s!"(.sector {b lo} {b hi})"
+
+def prod (p : Cert.Prod) : String :=
+  s!"(⟨{int p.c}, {int p.d}, {list (p.factors.map fun (j, k, e) => s!"({j}, {k}, {e})")}⟩ : Cert.Prod)"
+
+def known (k : Cert.Known) : String := s!"(⟨{witness k.sign}, {prod k.factors}⟩ : Cert.Known)"
+
+mutual
+partial def node : Cert.Node → String
+  | .conflict c m p a =>
+    s!"(.conflict {cell c} {list (m.map nat)} {point p} {list (a.map (opt known))})"
+  | .split c m p s => s!"(.split {cell c} {list (m.map nat)} {point p} {cover s})"
+
+partial def cover : Cert.Cover → String
+  | .mk fam proj chain children assign =>
+    let bnd (b : Cert.Boundary) :=
+      s!"(⟨{list (b.aliases.map fun (k, a) => pair (nat k) (nat a))}, {point b.point}⟩ : Cert.Boundary)"
+    s!"(.mk {list (fam.map terms)} {list (proj.map prod)} {list (chain.map bnd)} " ++
+      s!"{list (children.map node)} {list (assign.map nat)} : Cert.Cover)"
+end
+
 end Hex.Coverings.Literal

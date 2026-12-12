@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebner.CertificateContainment
+public import HexGroebner.ContainmentDigits
 public import HexGroebner.CertificateReduction
 
 @[expose] public section
@@ -45,35 +45,41 @@ end Certificate
 S-pair degree bounds, canonical coefficients, reducedness and decreasing leading
 order are checked from literal data. This function does not rerun F4 and gives
 no special trust to the candidate producer or a native success flag. -/
+def Setting.checkBasis (s : Setting) (generators basis : Array Certificate.Polynomial)
+    (certificate : Certificate.Basis) : Bool :=
+  let C := s.coefficients
+  let n := s.variables
+  Certificate.containment C n generators basis certificate.forward &&
+    Certificate.containment C n basis generators certificate.backward &&
+    Certificate.checkShape s.order basis &&
+    Certificate.checkPairs C n s.order basis certificate.pairs
+
+/-- Complete basis replay over the context's prime field. -/
 def checkBasis (context : Context) (generators basis : Array Certificate.Polynomial)
     (certificate : Certificate.Basis) : Bool :=
-  let p := context.field.modulus.toNat
-  let n := context.variables
-  Certificate.checkContainment p n generators basis certificate.forward &&
-    Certificate.checkContainment p n basis generators certificate.backward &&
-    Certificate.checkShape context.order basis &&
-    Certificate.checkPairs p n context.order basis certificate.pairs
+  context.setting.checkBasis generators basis certificate
 
 /-- `checkBasis` with both shared derivations already replayed. -/
 def checkBasisFrom (context : Context) (generators basis : Array Certificate.Polynomial)
     (certificate : Certificate.Basis) (forward backward : Array Certificate.Polynomial) : Bool :=
-  let p := context.field.modulus.toNat
+  let C := Coefficients.prime context.field.modulus.toNat
   let n := context.variables
-  Certificate.checkContainmentFrom p n generators basis certificate.forward.roots forward &&
-    Certificate.checkContainmentFrom p n basis generators certificate.backward.roots backward &&
+  Certificate.checkContainmentFrom C n generators basis certificate.forward.roots forward &&
+    Certificate.checkContainmentFrom C n basis generators certificate.backward.roots backward &&
     Certificate.checkShape context.order basis &&
-    Certificate.checkPairs p n context.order basis certificate.pairs
+    Certificate.checkPairs C n context.order basis certificate.pairs
 
 /-- Native replay evaluates each shared derivation once and reuses its values. -/
 theorem checkBasis_eq_from {context : Context} {generators basis : Array Certificate.Polynomial}
     {certificate : Certificate.Basis} {forward backward : Array Certificate.Polynomial}
-    (hf : Certificate.replay context.field.modulus.toNat context.variables generators
+    (hf : Certificate.replay (.prime context.field.modulus.toNat) context.variables generators
       certificate.forward.nodes #[] = some forward)
-    (hb : Certificate.replay context.field.modulus.toNat context.variables basis
+    (hb : Certificate.replay (.prime context.field.modulus.toNat) context.variables basis
       certificate.backward.nodes #[] = some backward) :
     checkBasis context generators basis certificate =
       checkBasisFrom context generators basis certificate forward backward := by
-  simp only [checkBasis, checkBasisFrom, Certificate.checkContainment_eq_from hf,
+  simp only [checkBasis, Setting.checkBasis, Context.setting, checkBasisFrom, Certificate.containment_eq,
+    Certificate.checkContainment_eq_from hf,
     Certificate.checkContainment_eq_from hb]
 
 end Hex.Groebner

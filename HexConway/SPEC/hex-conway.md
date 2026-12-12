@@ -42,18 +42,21 @@ irreducibility, primitivity, compatibility, regeneration tools, and the
 library's normal Lean and C outputs. Remove every Conway output before each
 run; do not restore those outputs from a build cache. Retain dependency caches.
 
-Use a named benchmark machine, fixed Lean version, and fixed parallelism. The
-report must identify the command, thread settings, generated-module scheduling,
-and source hashes. Run the baseline and candidate scopes at least three times;
-the accepted scope must remain below the ceiling in all three runs. Record
+Use the shared measurement host, a fixed Lean version, and fixed
+parallelism. The report must identify the command, thread settings,
+generated-module scheduling, and source hashes. Run the baseline and
+candidate scopes at least three times; the accepted scope must remain below
+the ceiling in all three runs. Record
 wall time, per-module costs, peak memory and generated artifact sizes. Measure
 additional `HexGFqTheory` rebuild costs separately, including generator-order
 specializations and the subfield bridge. Record CI timings as additional
-observations, not as a substitute for controlled designated-machine runs.
+observations, not as a substitute for controlled runs on the shared
+measurement host.
 
 `scripts/conway/measure.py` removes the Conway output directories, disables
-Lake's remote build cache and records these measurements. GNU time's maximum
-child RSS and the sampled aggregate process-tree RSS have distinct labels.
+Lake's remote build cache and records these measurements using only the
+Python standard library. The kernel-reported maximum child RSS and the
+sampled aggregate process-tree RSS have distinct labels.
 Capped runs are lower bounds on an unfinished rebuild, not successful checks.
 Compare an added entry together with its missing divisor dependencies and all
 new compatibility obligations. Keep compiled runtime measurements distinct

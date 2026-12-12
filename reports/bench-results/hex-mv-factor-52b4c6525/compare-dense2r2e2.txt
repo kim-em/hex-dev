@@ -1,4 +1,4 @@
-env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=2b6196c-dirty, 2026-12-10T23:43:53Z, host=dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com
+env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=2b6196c-dirty, 2026-12-10T23:43:53Z, host=dev-desktop
 Hex.MvFactorBench.runDense2r2e2    [fixed] repeats=3
   repeat 0  4.817 ms  (×2^4, total 77.073 ms)
   repeat 1  4.809 ms  (×2^4, total 76.938 ms)

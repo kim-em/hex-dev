@@ -34,25 +34,69 @@ private def outcome {α : Type} : Except MatrixError α → Work α
     | .traceNodes => throw (.matrix (.exhausted .traceNodes))
   | .error e => throw (.matrix e)
 
-/-- Emit one certificate node per matrix row operation. -/
+/-- A trace entry: an emitted root, or an earlier entry plus a scaled root
+whose additions have not been emitted yet. -/
+private inductive Pending where
+  | root (index : Nat)
+  | add (previous : Nat) (coefficient : Nat) (right : Nat)
+  deriving Inhabited
+
+/-- Sum emitted roots with a balanced tree of additions. -/
+private partial def balance (limits : Limits) (nodeLimit : Nat) (roots : Array Nat) : Work Nat := do
+  if roots.size ≤ 1 then return roots[0]!
+  let mut next := #[]
+  let mut i := 0
+  while i+1 < roots.size do
+    next := next.push (← emit limits nodeLimit (.add roots[i]! roots[i+1]!))
+    i := i+2
+  if i < roots.size then next := next.push roots[i]!
+  balance limits nodeLimit next
+
+/-- Emit the root of a trace entry, memoising it. A chain of row additions is
+emitted as its scaled summands combined by a balanced tree, so no intermediate
+partial sum of the chain is materialised by replay. The elimination traces
+extend each row's chain only from its latest entry and use other rows only once
+forced, so no summand is emitted twice; a trace branching from a pending entry
+would emit the shared prefix once per branch, which is still a valid derivation
+within `emit`'s node limit. -/
+private def force (limits : Limits) (nodeLimit : Nat) (entries : Array Pending) (e : Nat) :
+    Work (Array Pending × Nat) := do
+  let mut summands : Array (Nat × Nat) := #[]
+  let mut k := e
+  let mut base := 0
+  let mut fuel := entries.size+1
+  while true do
+    if fuel = 0 then throw (.matrix .dimensions)
+    fuel := fuel-1
+    match entries[k]? with
+    | some (.root r) => base := r; break
+    | some (.add previous c right) => summands := summands.push (c, right); k := previous
+    | none => throw (.matrix .dimensions)
+  if summands.isEmpty then return (entries, base)
+  let mut roots := #[base]
+  for (c, right) in summands.reverse do
+    roots := roots.push (← emit limits nodeLimit (.scale c right))
+  let root ← balance limits nodeLimit roots
+  return (entries.set! e (.root root), root)
+
+/-- Emit certificate nodes for the matrix row operations. -/
 private def replay (limits : Limits) (nodeLimit : Nat) (inputRoots : Array Nat)
-    (trace : Array RowOp) : Work (Array Nat) := do
-  let mut nodes : Array Nat := #[]
+    (trace : Array RowOp) : Work (Array Pending) := do
+  let mut entries : Array Pending := #[]
   for operation in trace do
-    let root ← match operation with
-      | .input i => match inputRoots[i]? with
-        | some root => pure root
-        | none => throw (.matrix .dimensions)
-      | .scale i c => match nodes[i]? with
-        | some root => emit limits nodeLimit (.scale c.toNat root)
-        | none => throw (.matrix .dimensions)
-      | .addScaled i j c => match nodes[i]?,nodes[j]? with
-        | some left,some right => do
-          let scaled ← emit limits nodeLimit (.scale c.toNat right)
-          emit limits nodeLimit (.add left scaled)
-        | _,_ => throw (.matrix .dimensions)
-    nodes := nodes.push root
-  return nodes
+    match operation with
+    | .input i => match inputRoots[i]? with
+      | some root => entries := entries.push (.root root)
+      | none => throw (.matrix .dimensions)
+    | .scale i c =>
+      if i ≥ entries.size then throw (.matrix .dimensions)
+      let (es, root) ← force limits nodeLimit entries i
+      entries := es.push (.root (← emit limits nodeLimit (.scale c.toNat root)))
+    | .addScaled i j c =>
+      if i ≥ entries.size || j ≥ entries.size then throw (.matrix .dimensions)
+      let (es, right) ← force limits nodeLimit entries j
+      entries := es.push (.add i c.toNat right)
+  return entries
 
 /-- Traced counterpart of the candidate's back-substitution among new monic pivots.
 Each pivot re-enters with its own derivation, so the traced elimination output
@@ -84,11 +128,13 @@ private def interreduce (context : Context) (limits : Limits) (nodeLimit columns
     (inputBytes := inputBytes) (rows := count) (targets := count)) })
   let echelon ← outcome result.result
   if echelon.rows.size != rows.size then throw (.matrix .dimensions)
-  let nodes ← replay limits nodeLimit (targets.map (·.2.2.2)) echelon.trace
+  let mut nodes ← replay limits nodeLimit (targets.map (·.2.2.2)) echelon.trace
   let mut output := #[]
   for ((_, multiplier, _, _), r) in rows.zip echelon.rows do
     let some index := r.derivation | throw (.matrix .dimensions)
-    let some root := nodes[index]? | throw (.matrix .dimensions)
+    if index ≥ nodes.size then throw (.matrix .dimensions)
+    let (es, root) ← force limits nodeLimit nodes index
+    nodes := es
     output := output.push (r.row, multiplier, r.sugar, root)
   return output
 
@@ -162,11 +208,13 @@ def solve (context : Context) (limits : Limits) (nodeLimit : Nat)
   lift (set { s with statistics := (s.statistics.recordMatrix stats
     (inputBytes := inputBytes) (rows := rows) (targets := targets.size)) })
   let (rows,trace) ← outcome result
-  let nodes ← replay limits nodeLimit inputRoots trace
+  let mut nodes ← replay limits nodeLimit inputRoots trace
   let mut resolved := #[]
   for (row,multiplier,sugar,derivation) in rows do
     let some index := derivation | throw (.matrix .dimensions)
-    let some root := nodes[index]? | throw (.matrix .dimensions)
+    if index ≥ nodes.size then throw (.matrix .dimensions)
+    let (es, root) ← force limits nodeLimit nodes index
+    nodes := es
     resolved := resolved.push (row,multiplier,sugar,root)
   let skip := independent || !monic || resolved.size < 2 ||
     SymbolicMatrix.unitPivot (← lift get).table matrix.columns (resolved.back?.map (·.1) |>.getD {})

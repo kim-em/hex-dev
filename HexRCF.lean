@@ -32,6 +32,7 @@ public import HexRCF.Certificate
 public import HexRCF.Soundness
 public import HexRCF.DecisionCheck
 public import HexRCF.Decision
+public import HexRCF.RealExpr
 public import HexRCF.Reify
 public import HexRCF.Tactic
 
