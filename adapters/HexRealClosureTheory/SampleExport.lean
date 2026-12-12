@@ -76,10 +76,10 @@ instance {parent : Context registry} {n : Nat} : OfNat (Term parent) n := ⟨.na
   | .div a b => a.real read / b.real read
 
 /-- Evaluate an expression natively in one pass, returning its value and the
-guards its arithmetic reached: every leaf, and for each negation, inverse and
-quotient its native result together with a natively zero identity
-(`-a + a`, `a⁻¹ * a - 1`, `(a / b) * b - a`) and, for a quotient, its nonzero
-divisor. An inverse of zero or a division by zero is rejected. -/
+guards its arithmetic reached: every leaf, each negation's, inverse's and
+quotient's native result, and each quotient's divisor. Each negation, inverse
+and quotient must satisfy its native identity `-a + a = 0`, `a⁻¹ * a - 1 = 0`
+or `(a / b) * b - a = 0`, with a nonzero divisor. An inverse of zero or a division by zero is rejected. -/
 @[expose] def Term.check? {parent : Context registry} :
     Term parent → Option (parent.Value × List parent.Value)
   | .value a => some (a, [a])
@@ -98,17 +98,21 @@ divisor. An inverse of zero or a division by zero is rejected. -/
     | _, _ => none
   | .neg a =>
     match a.check? with
-    | some (x, gx) => if -x + x = 0 then some (-x, gx ++ [-x, -x + x]) else none
+    | some (x, gx) =>
+      let y := -x
+      if y + x = 0 then some (y, gx ++ [y]) else none
     | none => none
   | .inv a =>
     match a.check? with
-    | some (x, gx) => if x⁻¹ * x - 1 = 0 then some (x⁻¹, gx ++ [x⁻¹, x⁻¹ * x - 1]) else none
+    | some (x, gx) =>
+      let y := x⁻¹
+      if y * x - 1 = 0 then some (y, gx ++ [y]) else none
     | none => none
   | .div a b =>
     match a.check?, b.check? with
     | some (x, gx), some (y, gy) =>
-      if y ≠ 0 ∧ x / y * y - x = 0 then some (x / y, gx ++ gy ++ [y, x / y, x / y * y - x])
-      else none
+      let q := x / y
+      if y ≠ 0 ∧ q * y - x = 0 then some (q, gx ++ gy ++ [y, q]) else none
     | _, _ => none
 
 section
@@ -203,7 +207,7 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
         obtain ⟨rfl, rfl⟩ := accepted
         obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
         have dv := (agree (-x) (by simp)).1
-        have sum := (agree (-x + x) (by simp)).2.2.mpr zero
+        have sum : read (-x + x) = 0 := by rw [zero, closed.read_zero]
         rw [closed.read_add _ _ dv dx] at sum
         refine ⟨by subst ex; rfl, dv, ?_⟩
         change read (-x) = -a.real read
@@ -222,7 +226,7 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
         obtain ⟨rfl, rfl⟩ := accepted
         obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
         have dv := (agree x⁻¹ (by simp)).1
-        have unit := (agree (x⁻¹ * x - 1) (by simp)).2.2.mpr zero
+        have unit : read (x⁻¹ * x - 1) = 0 := by rw [zero, closed.read_zero]
         rw [closed.read_sub _ _ (closed.mul _ _ dv dx) closed.one, closed.read_mul _ _ dv dx,
           closed.read_one, sub_eq_zero] at unit
         refine ⟨by subst ex; rfl, dv, ?_⟩
@@ -250,7 +254,7 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
             (agreement_right (agreement_left agree))
           have divisor := agree y (by simp)
           have dv := (agree (x / y) (by simp)).1
-          have product := (agree (x / y * y - x) (by simp)).2.2.mpr guard.2
+          have product : read (x / y * y - x) = 0 := by rw [guard.2, closed.read_zero]
           rw [closed.read_sub _ _ (closed.mul _ _ dv dy) dx, closed.read_mul _ _ dv dy,
             sub_eq_zero] at product
           have nonzero : read y ≠ 0 := fun zero => guard.1 (divisor.2.2.mp zero)
@@ -493,6 +497,36 @@ theorem Native.reduced {parent : Context registry}
       reduce d (Packing.ofAlgebraic chain d entry).original
     rw [original, representative]
     exact Algebraic.Packing.reduced entry
+
+/-- The native packed value a retained record binds, as a value of the
+extension by `d`. -/
+@[expose] def Native.value {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature} :
+    Native d → (parent.adjoin d).context.Value := by
+  cases parent with
+  | pack chain =>
+    exact fun entry => cast (congrArg Context.Value (Context.adjoin_native chain d).1).symm
+      (Algebraic.Packing.value entry)
+
+private theorem cast_apply {A B C : Type} (h : C = B) (f : A → B) (g : A → C)
+    (same : HEq f g) (x : A) : cast h (g x) = f x := by
+  subst h
+  cases same
+  rfl
+
+/-- A retained record's value is the extension's native packing of its
+original polynomial, the operation behind the extension's arithmetic. -/
+theorem Native.value_eq {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature} (entry : Native d) :
+    entry.value = (parent.adjoin d).pack entry.toPacking.original := by
+  cases parent with
+  | pack chain =>
+    obtain ⟨original, -, -⟩ := Packing.ofAlgebraic_original chain d entry
+    show cast _ (Algebraic.Packing.value entry) =
+      ((Context.pack chain).adjoin d).pack (Packing.ofAlgebraic chain d entry).original
+    rw [original, Algebraic.Packing.native entry]
+    exact cast_apply _ _ _
+      (Context.pack_spec chain d _ (Context.adjoin_some (.pack chain) d)) _
 
 /-- A routed native record's claim, wherever it holds, equates at the selected
 root the original polynomial with its native reduction, with the native sign. -/
@@ -898,3 +932,7 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Sample.Native.reduced' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Sample.Native.reduced
+
+/-- info: 'Hex.RealClosure.Tower.Sample.Native.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Sample.Native.value_eq

@@ -976,14 +976,17 @@ Consumer-level coverage records the arithmetic that produces a claimed value.
 A `Sample.Term` is the expression a consumer builds with the context's
 operations (leaves, natural numbers, `+`, `-`, `*`, negation, inverse and
 quotient). `Term.check?` evaluates it natively in one pass and returns the
-guards its arithmetic reached: every leaf and, for each negation, inverse and
-quotient, the native result with the natively zero identity `-a + a`,
-`a⁻¹ * a - 1` or `(a / b) * b - a`, and a quotient's nonzero divisor; an
-inverse of zero or a division by zero is rejected. `Term.read_check` proves
+guards its arithmetic reached: every leaf, the native result of each
+negation, inverse and quotient, and each quotient's divisor. It accepts only
+when each negation, inverse and quotient satisfies its native identity
+`-a + a = 0`, `a⁻¹ * a - 1 = 0` or `(a / b) * b - a = 0` with a nonzero
+divisor, so an inverse of zero or a division by zero is rejected. `Term.read_check` proves
 that a closed reader agreeing on those guards reads the native value as the
 same expression in ℝ over the read leaves. A `Sample.Claim.term t s` claim
 holds when the reader reads `t`'s native value as `Term.real` and that real
-has sign `s`.
+has sign `s`. The packings the context's arithmetic performs while
+evaluating a term are covered by the reader's closure (`Transport.Closed`), so
+a term claim needs no packing records.
 
 The `Algebraic.Packing` records a consumer's native arithmetic retains enter
 the same claims. `Sample.Native d` is the kernel-assembly record at the
@@ -991,8 +994,10 @@ native level adjoining `d`, and `Native.build?` retains the record of one
 native packing. `Native.toPacking` routes it through `Packing.ofAlgebraic`,
 `Native.claims` makes the routed records packing claims, and
 `Origin.Packings.ofNative` routes per-level records into an owner's suffix.
-`Native.reduced` proves that a routed record's representative is the native
-reduction of its original polynomial (`Sample.reduce d`), unlike
+`Native.value_eq` proves that a record's value is the extension's native
+packing of its original polynomial, the operation behind the extension's
+arithmetic, and `Native.reduced` proves that a routed record's representative
+is the native reduction of that polynomial (`Sample.reduce d`), unlike
 `Packing.build?`, which certifies only root equality for the representative it
 is given. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.

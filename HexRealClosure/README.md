@@ -2426,8 +2426,8 @@ run reached: `Sample.check?` checks sign and selected-sign claims natively.
 accepted claim holds at one reader by construction; ordered, reconciled and
 enlargement entry points wrap it. A `Sample.Claim.term` claim records the
 arithmetic producing its value: `Sample.Term` is the expression built with the
-context's operations, its native evaluation reaches every leaf and the
-natively zero identities of its negations, inverses and quotients, and the
+context's operations, its native evaluation reaches every leaf and checks the
+native identities of its negations, inverses and quotients, and the
 reader reads the native value as the same expression in ℝ
 (`Term.read_check`). Run
 `lake build HexRealClosureTheory.SampleExportTests` for the nested `√2`, `√√2`
@@ -2442,8 +2442,9 @@ root, with the owner-level packing records supplied in its `Live.Entry`
 `Packing.ofAlgebraic`: `Sample.Native d` is the record retained at the native
 level adjoining `d`, `Native.claims` and `Origin.Packings.ofNative` route
 records into final-context, owner and owner-level claims, and
-`Native.reduced` proves each representative is the native reduction of its
-original polynomial.
+`Native.value_eq` and `Native.reduced` prove that each record's value is the
+extension's native packing of its original polynomial and its representative
+the native reduction.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

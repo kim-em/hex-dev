@@ -59,6 +59,7 @@ def run : IO Unit := do
     "the squared generator is not the native packing of y²"
   let some ownerRecord := Sample.Native.build? dependent (y*y)
     | throw (IO.userError "owner packing failed")
+  require (ownerRecord.value == beta * beta) "the owner record does not bind β * β"
   let ownerPacking := ownerRecord.toPacking
   require (ownerPacking.sign == 1 && ownerPacking.original == y*y &&
       ownerPacking.representative == DensePoly.C alpha)
@@ -71,8 +72,12 @@ def run : IO Unit := do
   require ((levelRecords descriptor).length == 1 && (levelRecords dependent).length == 1)
     "a level packing record failed to build"
   let childPackings := Origin.Packings.ofNative levelRecords child.origin
-  require ((child.origin.levels childPackings).length >
-      (child.origin.levels (Origin.Packings.none child.origin)).length)
+  let routed := fun {c : Context registry}
+      (d : SignDet.Descriptor c.Value Signature c.sign c.signature) =>
+    ((levelRecords d).map Sample.Native.toPacking).flatMap Sample.Packing.inventory
+  require ((child.origin.levels childPackings).length ==
+      (child.origin.levels (Origin.Packings.none child.origin)).length +
+        (routed descriptor).length + (routed dependent).length)
     "owner-level packing records were not built at the owner's levels"
   let nested : Nested registry :=
     [{ owner := parent, frame := { descriptors := [dependent] },
@@ -99,6 +104,10 @@ def run : IO Unit := do
         ((Nested.claims nested index).filter fun
           | .sign _ _ | .term _ _ => false | _ => true).length)
     "owner obligations do not record one replay per selected or packing claim"
+  require ((List.finRange nested.request.length).all fun index =>
+      index.val != 0 || ((owned index).sample.replays.length == 2 &&
+        (owned index).sample.guards.length == (y*y).size + (DensePoly.C alpha).size))
+    "the routed owner packing record is missing from the owner's obligations"
   let target := collection.shared.input.context
   let some betaFrame := collection.frames[1]? | throw (IO.userError "missing beta frame")
   let some carried := betaFrame.values[0]? | throw (IO.userError "missing carried beta")

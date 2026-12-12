@@ -175,8 +175,8 @@ claims natively and returns the guards and replays it reached.
 accepted final-context and owner claim holds at one reader by construction,
 for ordered and reconciled gathers and their enlargements. Consumer-level
 coverage records the arithmetic producing a claimed value: a `Sample.Term`
-claim's native evaluation reaches every leaf and the zero identities of its
-negations, inverses and quotients, and the reader reads the native value as
+claim's native evaluation reaches every leaf and checks the native identities
+of its negations, inverses and quotients, and the reader reads the native value as
 the same expression in ℝ (`Term.read_check`). The `Algebraic.Packing` records
 native arithmetic retained enter the claims through `Packing.ofAlgebraic`
 (`Sample.Native`, `Native.claims`, `Origin.Packings.ofNative`), with the
