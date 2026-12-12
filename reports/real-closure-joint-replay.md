@@ -99,7 +99,7 @@ validation remain separate.
 
 This is a fixed two-level fixture over two successive infinitesimals. It does
 not complete the recursive exporter for arbitrary interleaved live collections,
-general `Sample.realizeReplay`, strict compiled missing-inventory rejection or
+strict compiled missing-inventory rejection or
 the required Phase-4 tower measurements. Original π/e workloads remain
 unsupported without their specified caller providers; no substitute prefix is
 counted as the original workload. Issue #10378 remains open for its full scope.

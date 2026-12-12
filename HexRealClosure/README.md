@@ -2392,16 +2392,49 @@ real coefficients, `LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`)
 gives the joint real witness. Its premises are signs of iterated derivatives at
 the selected real root `r` for `r±ε`, and leading coefficients and degrees for
 `±1/ε`. Run `lake build HexRealClosureTheory.LocalSignsTests` for its examples.
-`Sample.realizeFrozen` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
-is the final-context step of frozen tower replays. Its inputs are an actual
-native context, its provider history, and finitely many checked descriptors
-and `Sample.Frozen` selected-sign replays. It returns one ordinary reader that
-fixes inherited real coefficients, agrees on the reached inventories and
-realizes every submitted root condition and recorded sign. No model or
-agreement premise is supplied. The full `Sample.realizeReplay` still has to
-bind the tower's own generators and parameters. The general interleaved
-exporter, which follows retained inclusions and assembles these inputs, also
-remains required work.
+`Sample.realizeReplay` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
+realizes frozen tower replays. Its inputs are an actual native context, its
+provider history, finitely many checked descriptors and `Sample.Frozen`
+selected-sign replays, and packing records at every selected level
+(`Origin.Packings`; `Sample.Packing.ofAlgebraic` converts kernel-assembly
+`Algebraic.Packing` records, including canonical zero). It returns one
+ordinary reader that fixes inherited real coefficients, agrees on the reached
+inventories and realizes every submitted root condition and recorded sign. No
+model or agreement premise is supplied. The same reader binds the tower's own
+coordinates: stored parameters are positive, each selected level's generator
+is a root of its descriptor with its Thom signs (`Suffix.Bound`), and at that
+generator each packing record's original polynomial equals its representative
+with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
+`Sample.realizeFrozen` are its projections. The interleaved exporter
+`Live.Collection.realizeReplay` (`adapters/HexRealClosureTheory/LiveReplay.lean`)
+follows each owner's retained inclusion into a gathered collection's shared
+target. One reader there satisfies every owner law of the gather
+(`Shared.Realized`) and realizes every carried operand and every refreshed and
+original descriptor. It reads each selected root's carried child generator as a
+root of its refreshed descriptor (`Collection.Selected`). It realizes each
+owner's selected-sign replays through that owner's inclusion
+(`Collection.OwnerRealized`), together with the target's own replays and
+packing records. `Live.Enlargement.realizeReplay` and `realizeReplay_model` do
+the same after any number of enlargements, adding the predecessor and
+parameter laws of `Enlargement.Realized`. Reconciled gathers use
+`Collection.realizeReconciledReplay` and
+`Enlargement.realizeReconciledReplay_model`
+(`adapters/HexRealClosureTheory/ReconciledReplay.lean`). The nested exporter/checker
+(`adapters/HexRealClosureTheory/SampleExport.lean`) records the obligations a
+run reached: `Sample.check?` checks sign and selected-sign claims natively.
+`Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
+accepted claim holds at one reader by construction; ordered, reconciled and
+enlargement entry points wrap it. Coverage is of the submitted checks only:
+the arithmetic producing the claimed values is not recorded. Run
+`lake build HexRealClosureTheory.SampleExportTests` for the nested `√2`, `√√2`
+and infinitesimal fixture. Reached packing records are claims too
+(`Sample.Claim.packing`, built by `Sample.Packing.build?`), in the final
+context or an owner; `Live.Collection.packed` reads a final-context record at
+a selected root's carried generator. Every level of an owner's own stored
+suffix is bound through its inclusion, each generator read as its level's
+root, with the owner-level packing records supplied in its `Live.Entry`
+(`adapters/HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
+`Algebraic.Packing` records into these claims is not yet done.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

@@ -230,6 +230,20 @@ def ownerDomain (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) : (owners[index]).Value → Prop :=
   (model.owners.get index).1.domain (interpretation.comap (model.ownerHom index))
 
+/-- Each owner's reader is its canonical owner model's reader at the restricted
+interpretation. -/
+theorem ownerRead_eq (interpretation : CoefficientMap model.target.field ℝ)
+    (index : Fin owners.length) :
+    model.ownerRead interpretation index =
+      (model.owners.get index).1.read (interpretation.comap (model.ownerHom index)) := by
+  unfold ownerRead; rfl
+
+theorem ownerDomain_eq (interpretation : CoefficientMap model.target.field ℝ)
+    (index : Fin owners.length) :
+    model.ownerDomain interpretation index =
+      (model.owners.get index).1.domain (interpretation.comap (model.ownerHom index)) := by
+  unfold ownerDomain; rfl
+
 theorem ownerRead_apply (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) (a : (owners[index]).Value) :
     model.ownerRead interpretation index a =
@@ -281,20 +295,24 @@ structure Realized (values : (index : Fin owners.length) → List (owners[index]
 interpretation. Canonical owner models, arithmetic domains and sign agreement
 come from the actual gather factory. No independent owner realization or
 caller-supplied agreement is used. This is relative semantic specialization,
-not the direct accepted finite-replay exporter contract. -/
-private theorem realizeWith
+not the direct accepted finite-replay exporter contract. The laws hold at any
+supplied interpretation of a canonical target that agrees on the owner
+inventories and fixes the inherited coefficients, given the factory's owner
+provider images. -/
+theorem realized_of
     (canonicalTarget : shared.input.context.model? following reference = some model.target)
     (ownerImages : ∀ index (original : (owners[index]).origin.base.Realization) a r,
       (owners[index]).origin.RealValue original a r →
         ∃ b, following.RealValue b r ∧
           (model.owners.get index).1.value a = reference.value b)
     (values : (index : Fin owners.length) → List (owners[index]).Value)
-    (extra : List shared.input.context.Value := []) :
-    ∃ interpretation : CoefficientMap model.target.field ℝ,
-      model.Realized values extra interpretation := by
-  obtain ⟨interpretation, finite, real⟩ :=
-    shared.input.context.realize (shared.base_eq.symm ▸ following) model.target
-      (shared.inventory values ++ extra)
+    (extra : List shared.input.context.Value)
+    (interpretation : CoefficientMap model.target.field ℝ)
+    (finite : ∀ a ∈ shared.inventory values ++ extra, model.target.domain interpretation a ∧
+      (SignType.sign (model.target.read interpretation a) : Int) = shared.input.context.sign a)
+    (real : ∀ a r, shared.input.context.origin.RealValue (shared.base_eq.symm ▸ following) a r →
+      model.target.domain interpretation a ∧ model.target.read interpretation a = r) :
+    model.Realized values extra interpretation := by
   have fixed (b) (r) (inherited : BaseContext.PackedContext.Realization.RealValue following b r)
       (a) (same : model.target.value a = reference.value b) :
       model.target.domain interpretation a ∧ model.target.read interpretation a = r := by
@@ -302,14 +320,14 @@ private theorem realizeWith
     rw [Context.model?_origin] at canonical
     exact shared.input.context.origin.read_base shared.base_eq following reference model.target
       canonical interpretation real b r inherited a same
-  refine ⟨interpretation, {
+  refine {
     ownerClosed := model.owner_closed interpretation
     finite := ?_
     additional := ?_
     coherent := ?_
     real := real
     representativeFixed := fixed
-    ownerFixed := ?_ }⟩
+    ownerFixed := ?_ }
   · intro index a member
     obtain ⟨domain, sign⟩ := finite _
       (List.mem_append_left _ (shared.mem_inventory values index a member))
@@ -326,6 +344,22 @@ private theorem realizeWith
     exact ⟨(model.ownerDomain_iff interpretation index a).mpr preserved.1,
       (model.ownerRead_apply interpretation index a).trans preserved.2⟩
 
+private theorem realizeWith
+    (canonicalTarget : shared.input.context.model? following reference = some model.target)
+    (ownerImages : ∀ index (original : (owners[index]).origin.base.Realization) a r,
+      (owners[index]).origin.RealValue original a r →
+        ∃ b, following.RealValue b r ∧
+          (model.owners.get index).1.value a = reference.value b)
+    (values : (index : Fin owners.length) → List (owners[index]).Value)
+    (extra : List shared.input.context.Value := []) :
+    ∃ interpretation : CoefficientMap model.target.field ℝ,
+      model.Realized values extra interpretation := by
+  obtain ⟨interpretation, finite, real⟩ :=
+    shared.input.context.realize (shared.base_eq.symm ▸ following) model.target
+      (shared.inventory values ++ extra)
+  exact ⟨interpretation,
+    model.realized_of canonicalTarget ownerImages values extra interpretation finite real⟩
+
 /-- Simultaneously realize the ordered gather's actual finite owner requests. -/
 theorem realize (model : Shared.Model shared following reference)
     (values : (index : Fin owners.length) → List (owners[index]).Value)
@@ -339,6 +373,42 @@ theorem realize (model : Shared.Model shared following reference)
   rw [Context.model?_origin] at canonical
   exact (owners[index]).origin.realValue_model original following reference
     (model.owners.get index).1 canonical a r inherited
+
+/-- Any interpretation of the ordered gather's target that agrees with the
+native signs on the owner inventories and `extra` and fixes the inherited real
+coefficients satisfies every simultaneous owner law. -/
+theorem realized (model : Shared.Model shared following reference)
+    (values : (index : Fin owners.length) → List (owners[index]).Value)
+    (extra : List shared.input.context.Value)
+    (interpretation : CoefficientMap model.target.field ℝ)
+    (finite : ∀ a ∈ shared.inventory values ++ extra, model.target.domain interpretation a ∧
+      (SignType.sign (model.target.read interpretation a) : Int) = shared.input.context.sign a)
+    (real : ∀ a r, shared.input.context.origin.RealValue (shared.base_eq.symm ▸ following) a r →
+      model.target.domain interpretation a ∧ model.target.read interpretation a = r) :
+    model.Realized values extra interpretation := by
+  refine model.realized_of model.canonical ?_ values extra interpretation finite real
+  intro index original a r inherited
+  have canonical := model.canonicalOwners index
+  change (owners[index]).model? following reference = some (model.owners.get index).1 at canonical
+  rw [Context.model?_origin] at canonical
+  exact (owners[index]).origin.realValue_model original following reference
+    (model.owners.get index).1 canonical a r inherited
+
+/-- Every interpretation of the canonical target that agrees with the native
+signs on the owner inventories and any `extra` values, and fixes the inherited
+real coefficients, satisfies every simultaneous owner law. -/
+@[expose] def Lawful (values : (index : Fin owners.length) → List (owners[index]).Value) : Prop :=
+  ∀ (extra : List shared.input.context.Value) (interpretation : CoefficientMap model.target.field ℝ),
+    (∀ a ∈ shared.inventory values ++ extra, model.target.domain interpretation a ∧
+      (SignType.sign (model.target.read interpretation a) : Int) = shared.input.context.sign a) →
+    (∀ a r, shared.input.context.origin.RealValue (shared.base_eq.symm ▸ following) a r →
+      model.target.domain interpretation a ∧ model.target.read interpretation a = r) →
+    model.Realized values extra interpretation
+
+/-- The ordered gather's canonical model is lawful. -/
+theorem lawful (model : Shared.Model shared following reference)
+    (values : (index : Fin owners.length) → List (owners[index]).Value) : model.Lawful values :=
+  fun extra interpretation finite real => model.realized values extra interpretation finite real
 
 end Shared.Model
 
@@ -366,19 +436,19 @@ structure Shared.Realized (shared : Shared base owners) (following : base.Realiz
       domain (shared.value index a) ∧ read (shared.value index a) = r
 
 /-- Forget the symbolic reference while retaining the same simultaneous reader. -/
-private theorem Shared.Model.realized_values [IsStrictOrderedRing K] [IsRealClosed K]
+theorem Shared.Model.Realized.toShared [IsStrictOrderedRing K] [IsRealClosed K]
     {shared : Shared base owners} {following : base.Realization}
     {reference : Tower.Model (Context.ofBase base) K} {reader : OwnerReader registry K}
-    (model : Shared.Model (reader := reader) shared following reference)
-    (values : (index : Fin owners.length) → List (owners[index]).Value)
-    (extra : List shared.input.context.Value)
-    (interpretation : CoefficientMap model.target.field ℝ)
+    {model : Shared.Model (reader := reader) shared following reference}
+    {values : (index : Fin owners.length) → List (owners[index]).Value}
+    {extra : List shared.input.context.Value}
+    {interpretation : CoefficientMap model.target.field ℝ}
     (data : model.Realized values extra interpretation) :
-    ∃ read : shared.input.context.Value → ℝ, ∃ domain : shared.input.context.Value → Prop,
-      shared.Realized following values extra read domain := by
-  refine ⟨model.target.read interpretation, model.target.domain interpretation,
+    shared.Realized following values extra (model.target.read interpretation)
+      (model.target.domain interpretation) := by
+  refine
     { closed := model.target.closed interpretation, ownerClosed := ?_, finite := ?_,
-      additional := ?_, coherent := ?_, real := data.real, baseFixed := ?_, ownerFixed := ?_ }⟩
+      additional := ?_, coherent := ?_, real := data.real, baseFixed := ?_, ownerFixed := ?_ }
   · intro index
     have reads : model.ownerRead interpretation index =
         fun a => model.target.read interpretation (shared.value index a) :=
@@ -406,6 +476,18 @@ private theorem Shared.Model.realized_values [IsStrictOrderedRing K] [IsRealClos
     have preserved := data.ownerFixed index original a r inherited
     exact ⟨(model.ownerDomain_iff interpretation index a).mp preserved.1,
       (model.ownerRead_apply interpretation index a).symm.trans preserved.2⟩
+
+private theorem Shared.Model.realized_values [IsStrictOrderedRing K] [IsRealClosed K]
+    {shared : Shared base owners} {following : base.Realization}
+    {reference : Tower.Model (Context.ofBase base) K} {reader : OwnerReader registry K}
+    (model : Shared.Model (reader := reader) shared following reference)
+    (values : (index : Fin owners.length) → List (owners[index]).Value)
+    (extra : List shared.input.context.Value)
+    (interpretation : CoefficientMap model.target.field ℝ)
+    (data : model.Realized values extra interpretation) :
+    ∃ read : shared.input.context.Value → ℝ, ∃ domain : shared.input.context.Value → Prop,
+      shared.Realized following values extra read domain :=
+  ⟨_, _, data.toShared⟩
 
 /-- Realize an actual native gather without a supplied ambient model. Every
 owner uses the same ordinary reader through its retained checked inclusion.
@@ -543,7 +625,7 @@ structure Enlargement.ModelRealized [IsStrictOrderedRing K] [IsRealClosed K]
 /-- Interpret an actual predecessor inclusion with one supplied finite
 specialization of the returned canonical model. Both owner readers use this
 same arithmetic-domain and inherited-coefficient proof. -/
-private theorem Enlargement.realizeWith [IsStrictOrderedRing K] [IsRealClosed K]
+theorem Enlargement.realized [IsStrictOrderedRing K] [IsRealClosed K]
     {request : Request registry} {original : Collection base request}
     {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
     {reader : OwnerReader registry K}
@@ -561,9 +643,8 @@ private theorem Enlargement.realizeWith [IsStrictOrderedRing K] [IsRealClosed K]
     (interpretation : CoefficientMap returned.target.field ℝ)
     (data : returned.Realized request.inventory
       (values.map result.previous.value ++ result.parameter :: fresh) interpretation) :
-    ∃ read : result.collection.shared.input.context.Value → ℝ,
-      ∃ domain : result.collection.shared.input.context.Value → Prop,
-      result.ModelRealized old values fresh read domain := by
+    result.ModelRealized old values fresh (returned.target.read interpretation)
+      (returned.target.domain interpretation) := by
   have parameterSign : result.collection.shared.input.context.sign result.parameter = 1 := by
     rw [returned.target.sign, parameter, ambient.inclusion_sign]
     simp [Hex.OrderedFn.Infinitesimal.X_pos]
@@ -604,7 +685,7 @@ private theorem Enlargement.realizeWith [IsStrictOrderedRing K] [IsRealClosed K]
     apply data.representativeFixed coefficient r realCoefficient
     rw [preserved, Tower.Model.liftInfinitesimal_value, same]
     exact (Tower.Model.next_constant reference ambient b).symm
-  refine ⟨returned.target.read interpretation, returned.target.domain interpretation,
+  refine
     {
       toRealized := {
         toShared := {
@@ -621,7 +702,7 @@ private theorem Enlargement.realizeWith [IsStrictOrderedRing K] [IsRealClosed K]
         previousBaseFixed := fun b r inherited => carriedFixed b r inherited _ (old.input b)
         parameter := ?_
         positive := ?_ }
-      representativeFixed := carriedFixed }⟩
+      representativeFixed := carriedFixed }
   · intro index
     have ownerReads : returned.ownerRead interpretation index =
         fun a => returned.target.read interpretation (result.collection.shared.value index a) :=
@@ -672,6 +753,29 @@ private theorem Enlargement.realizeWith [IsStrictOrderedRing K] [IsRealClosed K]
     have realSign : SignType.sign (returned.target.read interpretation result.parameter) = 1 := by
       cases value : SignType.sign (returned.target.read interpretation result.parameter) <;> simp_all
     exact sign_eq_one_iff.mp realSign
+
+private theorem Enlargement.realizeWith [IsStrictOrderedRing K] [IsRealClosed K]
+    {request : Request registry} {original : Collection base request}
+    {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
+    {reader : OwnerReader registry K}
+    (result : Enlargement original)
+    (old : Shared.Model (reader := reader) original.shared following reference)
+    (ambient : Ambient (Hex.RationalFn K))
+    {nextReader : OwnerReader registry ambient.Carrier}
+    (returned : Shared.Model (reader := nextReader) result.collection.shared
+      following.infinitesimal (Tower.Model.next base reference ambient))
+    (parameter : returned.target.value result.parameter = ambient.inclusion Hex.RationalFn.X)
+    (previous : Inclusion.Model result.previous (old.target.liftInfinitesimal ambient))
+    (aligned : previous.target = returned.target)
+    (values : List original.shared.input.context.Value)
+    (fresh : List result.collection.shared.input.context.Value)
+    (interpretation : CoefficientMap returned.target.field ℝ)
+    (data : returned.Realized request.inventory
+      (values.map result.previous.value ++ result.parameter :: fresh) interpretation) :
+    ∃ read : result.collection.shared.input.context.Value → ℝ,
+      ∃ domain : result.collection.shared.input.context.Value → Prop,
+      result.ModelRealized old values fresh read domain :=
+  ⟨_, _, result.realized old ambient returned parameter previous aligned values fresh interpretation data⟩
 
 /-- Specialize an actual enlargement at one ordinary interpretation for its
 original owner inventories, requested old and fresh values and new parameter.
