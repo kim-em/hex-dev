@@ -727,6 +727,15 @@ checked at run time, and the lemma proves the stopped loop equal to the full
 one, so every statement in this SPEC is about the full loop. FLINT's
 `fmpz_mpoly_hlift` stops on the same zero-error test.
 
+**Updating the product.** The box error needs the product of the current
+factors at every step, although a correction changes each factor by one
+slice. For two factors the compiled stage (`liftStageInc`, through
+`@[csimp] liftStageFast_eq_inc`) carries the product and updates it by
+`(f + a)(g + b) = fg + a·g + (f + a)·b`, which multiplies slices by factors
+instead of factors by factors. Longer tuples recompute the product.
+FLINT's `fmpz_mpoly_hlift` computes only the error's next coefficient,
+which would also drop the full error the stopping test reads.
+
 ### The univariate solve
 
 At the base of the recursion the equation is over `ℤ/q`:

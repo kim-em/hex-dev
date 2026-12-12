@@ -334,6 +334,50 @@ def factorStep {m : Nat} (lowerOps : FactorOpsAt m) :
                 else
                   stopped f (.lift .imageProduct) result.rand
 
+/-- `factorStep` with the integer fast paths of hex-mv-gcd: `intDivExact?`
+for the monomial content and `intSqfDecomp` for the squarefree
+decomposition. Both are proved equal to the calls they replace, so
+`factorStep_eq_fast` makes this the compiled form. -/
+def factorStepFast {m : Nat} (lowerOps : FactorOpsAt m) :
+    FactorOpsAt (m + 1) where
+  run := fun outer _ cfg f r =>
+    match hstruct : structural? f with
+    | some D => .ok (⟨D, structural_checks hstruct⟩, r)
+    | none =>
+        let common := MvPoly.monoContent f
+        let monomialPart : MvPoly (m + 1) Int outer :=
+          MvPoly.monomial common 1
+        match MvPoly.intDivExact? f monomialPart with
+        | none => stopped f (.lift .imageProduct) r
+        | some core =>
+            let squarefree := MvPoly.intSqfDecomp core
+            let lower : LowerFactor m := fun p r' =>
+              match lowerOps.run Mono.lex cfg p r' with
+              | .ok answer => .ok answer
+              | .error stoppedAnswer =>
+                  .error
+                    ⟨⟨publicFailure stoppedAnswer.reason,
+                      stoppedAnswer.rand⟩,
+                    some stoppedAnswer.found⟩
+            match factorComponents lower cfg squarefree.factors
+                squarefree.content (monomialFactors common) r with
+            | .error progress =>
+                let D := normalizeDecomp progress.content progress.factors
+                stoppedWith f D (eezFailure progress.error.reason)
+                  progress.error.rand
+            | .ok result =>
+                let D := normalizeDecomp result.content result.factors
+                if h : checkDecomp f D = true then
+                  .ok (⟨D, h⟩, result.rand)
+                else
+                  stopped f (.lift .imageProduct) result.rand
+
+@[csimp] theorem factorStep_eq_fast : @factorStep = @factorStepFast := by
+  funext m lowerOps
+  unfold factorStep factorStepFast
+  simp only [MvPoly.intDivExact?_eq, MvPoly.intSqfDecomp_eq]
+  rfl
+
 /-- The structurally recursive family of factorization operations. -/
 def factorOps : (n : Nat) → FactorOpsAt n
   | 0 => factorBase
