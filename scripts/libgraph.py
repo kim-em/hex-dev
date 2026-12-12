@@ -71,6 +71,7 @@ BUILD_ONLY_LIBS = {
     "HexMvPolyBenchSupport",
     "HexModularBenchSupport",
     "HexMvPolyTheoryProofProbe",
+    "HexMvFactorTheoryProofProbe",
     "HexBerlekampZassenhausTheoryProofProbe",
     "HexBerlekampTheoryProofProbe",
     "HexIntervalExperiment",
