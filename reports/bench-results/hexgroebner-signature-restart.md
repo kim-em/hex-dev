@@ -74,6 +74,30 @@ The closest misses where msolve stays in signature mode:
 - kat14 and kat15: 22% and 24%, at 98 and 122 new elements.
 - noon and minrank: under 10% for classes of at least 50.
 
+### Held-out Katsura
+
+kat16, kat17 and kat18 are outside the corpus and were not used to choose the
+test. They were generated in the corpus convention at p = 32003 and 2^31 − 1
+and traced under `auto` with the same binary. The traces and msolve logs are in
+[`raw/hexgroebner-signature-katsura-6af0877b9.tar.xz`](raw/hexgroebner-signature-katsura-6af0877b9.tar.xz)
+(sha256 `bbbfb0a427c23605a1219dc08fbf599c9bbf9e79d3b4f9f4a1c5a88e749bbd2a`).
+Both primes gave the same counters for the first large degree class:
+
+| input | new elements | zero reductions | divisible share | Hex handover | msolve handover |
+|---|---:|---:|---:|---|---|
+| kat16 | 141 | 4 | 24.8% | `work`, degree 6 | `work`, degree 5 |
+| kat17 | 170 | 8 | 25.9% | `work`, degree 5 | `work`, degree 5 |
+| kat18 | 192 | 5 | 26.6% | `work`, degree 5 | `work`, degree 5 |
+
+The share grows by about one point per variable. At that rate it would reach
+30% at about kat21 or kat22. No input fires `divisible`. Hex hands over for msolve's reason, `work`:
+- On kat17 and kat18, Hex stops during the degree 5 elimination, which msolve
+  also stops.
+- On kat16, Hex completes degree 5 and stops in degree 6.
+
+`scripts/ci/check_groebner_handover.py` checks the handover reason on kat16
+and kat17 at both primes. It runs nine rounds, about 16 s in total.
+
 ## Corpus
 
 | family | inputs | plain total s | auto total s | signature total s | worst auto / min(plain, signature) | auto handovers |

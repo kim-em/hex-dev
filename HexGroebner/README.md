@@ -1106,6 +1106,8 @@ monomial dividing its own. Three points differ from msolve:
   classes before msolve's tests do, and it does not fire on kat,
   dense-quadratic, noon or minrank, which msolve keeps in signature mode. The
   signature rounds it saves cost more in Hex than in msolve.
+  `scripts/ci/check_groebner_handover.py` checks that it does not fire on the
+  held-out kat16 and kat17, where msolve hands over on `work`.
 
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
