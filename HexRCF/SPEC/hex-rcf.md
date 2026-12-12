@@ -492,6 +492,17 @@ and option defaults follow them. The comparisons are in
 `reports/hexrcf-finite-default.md`, `reports/hexrcf-window-proofs.md`,
 `reports/hexrcf-precision-proofs.md` and `reports/hexrcf-irreducibility-cost.md`.
 
+Frozen certificates sign open cells by exact evaluation at a dyadic sample.
+Replaying one-sided local signs instead was measured and rejected. That
+encoding certifies the signs of `q′`, `q″`, … at the adjacent root by
+Sturm–Tarski rows. It was compared on four Q(√2) goals: a root of
+`x² = √2`, `(x² − √2)² ≥ 0`, the double root of `x² − 2√2x + 2`, and the
+triple root of `(x − √2)³(x + 1)`. Kernel replay was slower with local signs in
+all eight paired AB/BA fresh-module runs, by 1.3× to 3.9×. The derivative rows
+cost more than the sample signs they replace, even where every root needs them.
+Native production takes between-root rows from local signs
+(`Samples.row`).
+
 The base replay's kernel encoding was chosen by paired measurement of the
 candidates listed in [hex-coverings](../../SPEC/Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark)
 (`scripts/bench/rcf_kernel_replay.py`; `reports/hexrcf-kernel-replay.md`).
