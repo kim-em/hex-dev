@@ -81,6 +81,11 @@ run_meta do
         hints := .regular 0,safety := .safe}
       addDecl declaration (forceExpose := true)
       compileDecl declaration (logErrors := true)
+      -- The budget controls below replay this request at its measured size.
+      addDecl (.defnDecl {
+        name := `Hex.RCF.RootQuoteTests.readNodes,levelParams := [],type := mkConst ``Nat,
+        value := mkRawNatLit result.usage.proofNodes,hints := .abbrev,safety := .safe})
+        (forceExpose := true)
       let statement ← mkEq (← mkAppM ``Except.toOption #[mkConst ``read])
         (← mkAppM ``Option.some #[mkConst name])
       addDecl (.thmDecl {
@@ -160,16 +165,16 @@ run_meta do
   withExporting (isExporting := false) do
     let reader := mkConst ``read
     let config : Hex.RealFormula.Reify.Config := {}
-    let .ok control ← RootQuote.quote reader scalarProof?
-      | throwError "healthy quotation control failed"
+    let some nodes := (← getConstInfo ``readNodes).value?.bind (·.rawNatLit?)
+      | throwError "measured cubic request budget is missing"
     let carried := {Hex.Reflect.Budget.zero with proofNodes := 11}
     let exactConfig := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := control.usage.proofNodes + 11}}}
+      {config.ring.budget with proofNodes := nodes + 11}}}
     let .ok exact ← RootQuote.quote reader scalarProof? exactConfig carried
       | throwError "quotation rejected the exact aggregate budget"
-    unless exact.usage.proofNodes == control.usage.proofNodes + 11 do
+    unless exact.usage.proofNodes == nodes + 11 do
       throwError "quotation reset prior proof usage"
-    for limit in [0,control.usage.proofNodes-1] do
+    for limit in [0,nodes-1] do
       unchanged do
         let limited := {config with ring := {config.ring with budget :=
           {config.ring.budget with proofNodes := limit}}}

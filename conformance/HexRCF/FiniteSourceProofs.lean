@@ -13,6 +13,7 @@ set_option maxHeartbeats 8000000
 
 -- Actual composition rechecks do not recompute cached arithmetic auxiliaries.
 run_meta withoutExporting do
+  let classes ← Hex.RCF.FiniteEvidence.Cache.new
   let roots := #[``Hex.RCF.FiniteCoordinates.values,
     ``Hex.RCF.FiniteCoordinates.quotient, ``Hex.RCF.FiniteCoordinates.quotient.guard,
     ``Hex.RCF.FiniteCoordinates.cancelled, ``Hex.RCF.FiniteCoordinates.cancelled.guard,
@@ -41,7 +42,7 @@ run_meta withoutExporting do
   let mut bodies : Nat := 0
   for root in roots.push fourth do
     let required := if root == fourth then #[2] else #[8]
-    presentations := presentations + (← Hex.RCF.FiniteEvidence.checkClasses root sources required)
+    presentations := presentations + (← Hex.RCF.FiniteEvidence.checkClasses root sources required (cache := classes))
     let axioms ← collectAxioms root
     unless axioms.toList.mergeSort Name.quickLt ==
         [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do

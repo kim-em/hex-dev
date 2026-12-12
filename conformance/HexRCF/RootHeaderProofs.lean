@@ -13,12 +13,35 @@ meta section
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 set_option maxHeartbeats 12000000
 set_option maxRecDepth 32768
+
+namespace Hex.RCF.RootHeaderProofs
+
+/-- Roots whose `RootHeaderPacket` bodies this audit rechecks. Importing audits
+skip those bodies: building this module has already rechecked each of them with
+`KernelCheck.producers ++ denied` as the denylist. -/
+def roots : Array Name := #[``Hex.RCF.RootHeaderPacket.read_checked,
+  ``Hex.RCF.RootHeaderPacket.accepted,``Hex.RCF.RootHeaderPacket.sign,
+  ``Hex.RCF.RootHeaderPacket.coefficient_read,``Hex.RCF.RootHeaderPacket.coefficient_value,
+  ``Hex.RCF.RootHeaderPacket.coefficient_positive]
+
+/-- Producers beyond `KernelCheck.producers` that no rechecked body may unfold. -/
+def denied : Array Name := #[``ScalarPacket.build,``ScalarPacket.buildLiteral,
+  ``Algebraic.Element.codec,``Descriptor.ofReplay?]
+
+/-- The `RootHeaderPacket` bodies reachable from `roots`, which this audit rechecks. -/
+def delegated : MetaM NameHashSet := do
+  let modules := (← getEnv).header.moduleNames
+  let mut result : NameHashSet := {}
+  for name in (← Hex.RCF.ProofEvidence.projectDependencies roots).toArray do
+    let some index := (← getEnv).getModuleIdxFor? name | continue
+    if modules[index]! == `HexRCF.RootHeaderPacket then result := result.insert name
+  return result
+
+end Hex.RCF.RootHeaderProofs
+
+open Hex.RCF.RootHeaderProofs in
 run_meta do
   withoutExporting do
-    let roots := #[``Hex.RCF.RootHeaderPacket.read_checked,
-      ``Hex.RCF.RootHeaderPacket.accepted,``Hex.RCF.RootHeaderPacket.sign,
-      ``Hex.RCF.RootHeaderPacket.coefficient_read,``Hex.RCF.RootHeaderPacket.coefficient_value,
-      ``Hex.RCF.RootHeaderPacket.coefficient_positive]
     let axioms ← Algebraic.KernelReplay.AxiomClosure.collect roots
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "root/header packet axiom closure changed: {axioms}"
@@ -57,9 +80,7 @@ run_meta do
         declaration none (doCheck := true)
       let diagnostics := Kernel.getDiagnostics checked
       unless diagnostics.enabled do throwError "root/header packet body diagnostics are disabled"
-      if let some (producer,count) := Hex.RCF.SelectedRootTests.KernelCheck.violation? diagnostics
-          #[``ScalarPacket.build,``ScalarPacket.buildLiteral,``Algebraic.Element.codec,
-            ``Descriptor.ofReplay?] then
+      if let some (producer,count) := Hex.RCF.SelectedRootTests.KernelCheck.violation? diagnostics denied then
         throwError "root/header packet reduced producer {producer}: {count}; body={name}"
       if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
     unless theorems == 666 && definitions == 66 && traces == 717 do

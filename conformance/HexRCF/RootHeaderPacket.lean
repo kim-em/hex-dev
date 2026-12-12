@@ -33,8 +33,10 @@ run_meta do
       | throwError "original root reader is not exposed"
     let base : RootQuote.DecoderM := fun expression =>
       liftM (RationalQuote.decoder (mkConst ``RootQuoteTests.registry) expression)
+    let headerNodes ← IO.mkRef 0
     let .ok result ← RootQuote.runWith do
         let header ← RootHeader.quoteWith original base
+        headerNodes.set header.root.usage.proofNodes
         for (name,value) in [(`Hex.RCF.RootHeaderPacket.root,header.root.value),
             (`Hex.RCF.RootHeaderPacket.raw,header.raw)] do
           let declaration := Declaration.defnDecl {
@@ -54,6 +56,12 @@ run_meta do
             name := `Hex.RCF.RootHeaderPacket.raw_binding,levelParams := [],type := statement,value := proof})
         return header.root
       | throwError "original root/header quotation declined"
+    -- `HexRCF.RootHeaderBudget` replays the header request at this exact budget.
+    withExporting (isExporting := true) do
+      addDecl (.defnDecl {
+        name := `Hex.RCF.RootHeaderPacket.headerNodes,levelParams := [],type := mkConst ``Nat,
+        value := mkRawNatLit (← headerNodes.get),hints := .abbrev,safety := .safe})
+        (forceExpose := true)
     logInfo m!"original root/header assembled; nodes={result.usage.proofNodes}"
 
 @[expose] def context := Algebraic.Context.adjoin Hex.RCF.RootHeaderPacket.root RootQuoteTests.base.isClean
