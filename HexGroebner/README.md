@@ -1222,7 +1222,11 @@ an earlier row's signature is only a pivot. Each row carries its mode in a byte
 passed to `Native.Signature.step`, which reduces runs of up to eight rows as a
 band, as msolve does: a band row's entries at the leading columns of earlier
 band rows are cancelled lazily, so the remainders, which are unique modulo
-pivots of distinct leading columns, equal row-by-row reduction. Syzygy tests,
+pivots of distinct leading columns, equal row-by-row reduction. A run of one
+row is reduced in a contiguous dense row instead. Little-endian 32-bit rows are
+read in place; an installed row's output reuses its input columns, and its
+input values when it is monic.
+Each call does at most `2^29` units of work plus one band. Syzygy tests,
 pair installation and reducer lookup are native scans over 64-bit divisibility
 masks, with full divisibility checked on a mask hit
 (`HexGroebner/NativeSignature.lean`, `ffi/signature.h`); each has a portable
@@ -1246,7 +1250,9 @@ F4 and Singular on driver inputs. The
 compare zero reductions, matrix sizes and candidate time with plain F4 and
 default msolve; the
 [native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
-compare this route's native frames with the first slice and msolve.
+compare this route's native frames with the first slice and msolve, and the
+[elimination measurements](../reports/bench-results/hexgroebner-signature-elimination.md)
+the elimination and decoding changes after them.
 
 ## Standalone candidate computation
 
@@ -1299,6 +1305,10 @@ states; the library APIs retain that facility.
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
 cap. Input parsing and filesystem work lie outside those computation counters.
 The deterministic driver returns random state zero without sampling.
+`candidateNanos` times `resumeBasis`, which ends at the internal reduced basis,
+and then `decodeCandidate`, its conversion to interchange polynomials; input
+parsing and output lie outside it. `--basis-nanos` adds `basisNanos`, the first
+part alone.
 `hexgroebner_compute_full` accepts the same inputs and options, providing a
 reference for initialization and full-output comparisons.
 Freeze a staged build with `python3 scripts/bench/groebner_freeze.py output-dir`.
