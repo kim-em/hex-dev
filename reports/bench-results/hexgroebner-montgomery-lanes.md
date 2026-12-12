@@ -8,7 +8,7 @@ comment) and default msolve (`-v 2 -g 2 -t 1`, binary sha256 `b3dad681dbb0…`,
 lexicographic order, one thread. Raw samples, frame traces, the msolve counter
 patch, the tracing patch, the measurement scripts and the microbenchmark are in
 [`raw/hexgroebner-montgomery-lanes.tar.xz`](raw/hexgroebner-montgomery-lanes.tar.xz)
-(sha256 `cc1b0f1e7ad9f6a6132724137b651f5c4a6e5687eaeab0c4a5c1f574a2a50faa`).
+(sha256 `fee8077d96c6642b6de469fa549bcea9d7ac1117c964ac25ec8216ae3586ce1f`).
 
 ## Round-by-round comparison on eco14
 
