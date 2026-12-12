@@ -15,6 +15,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
+from scripts.bench import neutral  # noqa: E402
 
 PREFIX = "HexPrimality.ProofProbe.Curve25519."
 PAIRS = (
@@ -39,7 +40,7 @@ def main() -> None:
     modules = sorted({arm for _, a, b in PAIRS for arm in (a, b)})
     subprocess.run(["lake", "build", *[PREFIX + m for m in modules]], cwd=ROOT, check=True)
     record = {
-        "host": platform.node(), "platform": platform.platform(), "cpu": cpu,
+        "host": neutral.host(), "platform": platform.platform(), "cpu": cpu,
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
         "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "diff_sha256": hashlib.sha256(subprocess.check_output(["git", "diff"], cwd=ROOT)).hexdigest(),

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease as acquire_cpu
 from scripts.libgraph import load_libraries, reachable_dependencies
+from scripts.bench import neutral  # noqa: E402
 
 PARAMS = [64, 128, 256, 512, 1024, 2048]
 TRIALS = 6
@@ -136,7 +137,7 @@ def main():
         "status": subprocess.check_output(["git", "status", "--short"], cwd=ROOT, text=True),
         "source_sha256": source_hashes(),
         "binary_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
-        "host": platform.node(), "platform": platform.platform(),
+        "host": neutral.host(), "platform": platform.platform(),
         "cpu_description": subprocess.check_output(["lscpu"], text=True),
         "cpu": cpu, "affinity": sorted(os.sched_getaffinity(0)),
         "load_start": os.getloadavg(), "command": sys.argv, "schedule": schedule,

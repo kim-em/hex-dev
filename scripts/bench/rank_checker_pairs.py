@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.rank_measure import output_errors
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -67,7 +68,7 @@ def main():
         'binary_sha256': {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
                           for p in {before, after}},
         'binary_provenance': provenance,
-        'platform': platform.platform(), 'hostname': platform.node(),
+        'platform': platform.platform(), 'hostname': neutral.host(),
         'cpu_description': subprocess.check_output(['lscpu'], text=True),
         'cpu': cpu, 'affinity': sorted(os.sched_getaffinity(0)),
         'load_at_start': os.getloadavg(),
