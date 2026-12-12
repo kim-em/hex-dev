@@ -243,6 +243,13 @@ private def gates : Bool :=
   test { fresh := 50, zero := 13, divisible := 15, work := w } 1000 == none &&
   test { fresh := 50, zero := 12, divisible := 14, work := w } 1000 == none &&
   test { fresh := 49, zero := 12, divisible := 15, work := w } 1000 == none &&
+  test { fresh := 52, zero := 13, divisible := 16, work := w } 1000 == none &&
+  -- earlier tests take precedence, and `divisible` precedes `pairs`
+  test { fresh := 50, zero := 0, divisible := 15, gap := 2, work := w } 1000 == some .early &&
+  test { fresh := 50, zero := 20, divisible := 15, gap := 4, early := true, work := w } 1000 ==
+    some .gap &&
+  test { fresh := 50, zero := 0, divisible := 40, work := w } 1000 == some .outgrown &&
+  test { fresh := 50, zero := 0, divisible := 15, work := 0 } 1000 == some .divisible &&
   -- pairs: n·old + n(n-1)/2 ≥ 1000 and ≥ ⌊3w/2⌋
   test { fresh := 10, zero := 10, work := 670 } 106 == some .pairs &&
   test { fresh := 10, zero := 10, work := 671 } 106 == none &&
@@ -276,9 +283,16 @@ private def handoverResumes : Bool := Id.run do
     -- The least pair budgets that stop plain F4 while it installs the
     -- restart's pairs.
     for pairs in [:if batchSize == 1024 then total.pairs + 1 else 0] do
-      let .exhausted _ state := computeWith context { limits with pairs } (cyclic 5) | break
+      let .exhausted reason state := computeWith context { limits with pairs } (cyclic 5) | break
       if state.signature.phase == .handover then
         if state.checkpoint.phase != .input then break
+        if reason != .pairs then return false
+        -- The restart installs the pairs without eliminating again.
+        let calls := state.workspace.statistics.matrixCalls
+        let .exhausted .rounds started :=
+          resumeWith { limits with rounds := state.workspace.statistics.rounds } state | return false
+        if started.checkpoint.phase != .pairs || !started.signature.echelon.isEmpty ||
+            started.workspace.statistics.matrixCalls != calls then return false
         budgets := { limits with pairs } :: budgets
     for budget in budgets do
       match computeWith context budget (cyclic 5) with

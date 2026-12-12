@@ -342,7 +342,8 @@ interreduction. `limits.route = .signature` selects signature-based F4
 unsupported contexts with `ComputeError.route`. `limits.route = .auto` runs
 signature-based F4 under its handover policy where supported, and plain F4
 otherwise, recorded as handover `.context` before the first round. A handover
-restarts plain F4 from `generators`. Success is explicitly an unchecked candidate. Deterministic
+restarts plain F4 from the reduced row echelon form of `generators` that the
+signature route computed, and a `.context` handover starts from `generators`. Success is explicitly an unchecked candidate. Deterministic
 execution consumes no random samples and returns the supplied state unchanged. -/
 def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=

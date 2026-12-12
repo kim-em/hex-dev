@@ -1074,8 +1074,9 @@ labelled phase.
 
 The handover policy follows msolve's `sg_hand_over` (`src/neogb/sigf4.c`,
 037477e3). A handover discards the labelled state and, as msolve does, restarts
-plain F4 from the indexed generators (the input in reduced row echelon form)
-within the remaining allowances, charging the abandoned work. The handover
+plain F4 from the input in reduced row echelon form, as the signature route
+computed it before sorting it into the indexed generators, within the remaining
+allowances, charging the abandoned work. The handover
 checkpoint carries the indexed generators until plain F4 has installed their
 pairs, in one atomic step, so the input elimination is not repeated.
 `Signature.F4.handover` states the gate; its counters are summed over a degree
@@ -1098,11 +1099,11 @@ monomial dividing its own. Three points differ from msolve:
 - Hex elimination work units stand in for multiply-adds, so msolve's least
   stopped round of `2^27` multiply-adds becomes `2^30` units, the factor that
   makes the stops on kat12 (none) and cyclic9 agree with msolve's;
-- the `divisible` test is Hex's own. On the corpus it hands over cyclic and
-  reimer systems some degree classes before msolve's tests do, and it never
-  fires on an input that msolve keeps in signature mode (kat, dense-quadratic,
-  noon, minrank). The signature rounds it saves cost more in Hex than in
-  msolve.
+- the `divisible` test is Hex's own. On the corpus inputs, each traced to
+  completion or for 60 s, it hands over cyclic and reimer systems some degree
+  classes before msolve's tests do, and it does not fire on kat,
+  dense-quadratic, noon or minrank, which msolve keeps in signature mode. The
+  signature rounds it saves cost more in Hex than in msolve.
 
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.

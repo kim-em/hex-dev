@@ -202,9 +202,10 @@ the thresholds of msolve's `sg_hand_over` (`src/neogb/sigf4.c`, 037477e3):
   the new elements, or more than 60% of them divisible;
 - `outgrown`: at least 5 new elements, at least 80% of them divisible;
 - `divisible`: at least 50 new elements, fewer zero reductions than 25% of them
-  and at least 30% of them divisible. msolve has no such test; on cyclic and
-  reimer systems it fires before msolve's `early`, `gap` or work tests, and it
-  stays quiet on the corpus inputs where msolve does not hand over;
+  and at least 30% of them divisible. msolve has no such test; on the corpus
+  cyclic and reimer systems it fires before msolve's `early`, `gap` or work
+  tests, and it does not fire on kat, dense-quadratic, noon or minrank, which
+  msolve keeps in signature mode;
 - `pairs`: the pairs the new elements form, `n·old + n(n-1)/2`, at least 1000
   and at least `⌊3w/2⌋` for the class's elimination work `w`.
 A new element is divisible when the leading monomial of an element older than
