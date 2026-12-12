@@ -204,22 +204,24 @@ private def result (context : Context) (input : Array RawPolynomial) :
   | _ => false
 
 private def budgets (context : Context) (input : Array RawPolynomial) : Bool := Id.run do
+  -- Plain F4's budgets.
+  let base : Limits := { route := .f4 }
   let expected := result context input
   let agrees := fun candidate => .ok candidate.polynomials == expected && candidate.randomState == 37
-  let resume := fun state => match resumeWith {} state with
+  let resume := fun state => match resumeWith base state with
     | .candidate candidate _ => agrees candidate
     | _ => false
   let boundaries : Array (Limits × F4Resource) := #[
-    ({ work := 0 }, .work), ({ packedBytes := 0 }, .packedBytes),
-    ({ monomials := 0 }, .monomials), ({ pairs := 0 }, .pairs),
-    ({ rounds := 0 }, .rounds), ({ matrixEntries := 0 }, .matrixEntries),
-    ({ matrixRows := 0 }, .matrixRows), ({ basis := 0 }, .basis),
-    ({ variables := 0 }, .variables)]
+    ({ base with work := 0 }, .work), ({ base with packedBytes := 0 }, .packedBytes),
+    ({ base with monomials := 0 }, .monomials), ({ base with pairs := 0 }, .pairs),
+    ({ base with rounds := 0 }, .rounds), ({ base with matrixEntries := 0 }, .matrixEntries),
+    ({ base with matrixRows := 0 }, .matrixRows), ({ base with basis := 0 }, .basis),
+    ({ base with variables := 0 }, .variables)]
   for (limits, resource) in boundaries do
     match computeWith context limits input 37 with
     | .exhausted r state => if r != resource || !resume state then return false
     | _ => return false
-  let statistics := match computeWith context {} input 37 with
+  let statistics := match computeWith context base input 37 with
     | .candidate _ statistics => statistics
     | _ => {}
   let total := statistics.work
@@ -227,7 +229,7 @@ private def budgets (context : Context) (input : Array RawPolynomial) : Bool := 
   let mut failedRound := false
   -- Every work boundary includes failures after selection has popped pairs.
   for work in [:total + 1] do
-    match computeWith context { work } input 37 with
+    match computeWith context { base with work } input 37 with
     | .candidate candidate _ => if !agrees candidate then return false
     | .exhausted .work state =>
       failedRound := failedRound || (state.workspace.statistics.rounds > 0 &&
@@ -235,7 +237,7 @@ private def budgets (context : Context) (input : Array RawPolynomial) : Bool := 
       if !resume state then return false
     | _ => return false
   for bytes in [:2000:23] do
-    match computeWith context { packedBytes := bytes } input 37 with
+    match computeWith context { base with packedBytes := bytes } input 37 with
     | .candidate candidate _ => if !agrees candidate then return false
     | .exhausted .packedBytes state => if !resume state then return false
     | _ => return false
@@ -247,13 +249,13 @@ private def budgets (context : Context) (input : Array RawPolynomial) : Bool := 
     let mut later := false
     for value in [:maximum + 1] do
       let limits : Limits := match resource with
-        | .pairs => { pairs := value }
-        | .matrixRows => { matrixRows := value }
-        | .matrixEntries => { matrixEntries := value }
-        | .basis => { basis := value }
-        | .monomials => { monomials := value }
-        | .rounds => { rounds := value }
-        | _ => {}
+        | .pairs => { base with pairs := value }
+        | .matrixRows => { base with matrixRows := value }
+        | .matrixEntries => { base with matrixEntries := value }
+        | .basis => { base with basis := value }
+        | .monomials => { base with monomials := value }
+        | .rounds => { base with rounds := value }
+        | _ => base
       match computeWith context limits input 37 with
       | .candidate candidate _ => if !agrees candidate then return false
       | .exhausted r state =>
