@@ -1,0 +1,41 @@
+Hex.MvPolyBench.runCancellationInt    expected complexity: n * n * Nat.log2 (n * n + 1)    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=6a7c5e5-dirty, 2026-12-12T07:22:36Z, host=dev-desktop
+  param  per-call    repeats  C
+      8   98.948 µs  ×2^10    C=255.507 [trial 1/3] †
+     16  438.008 µs  ×2^8     C=210.475 [trial 1/3]
+     32    1.922 ms  ×2^6     C=187.256 [trial 1/3]
+     64    8.662 ms  ×2^4     C=176.229 [trial 1/3]
+     96   21.416 ms  ×2^3     C=178.104 [trial 1/3]
+    128   40.831 ms  ×2^2     C=178.009 [trial 1/3]
+    192  107.153 ms  ×2^0     C=193.780 [trial 1/3]
+    256  194.475 ms  ×2^0     C=186.739 [trial 1/3]
+      8   96.660 µs  ×2^11    C=255.507 [trial 2/3] †
+     16  431.052 µs  ×2^8     C=210.475 [trial 2/3]
+     32    1.918 ms  ×2^6     C=187.256 [trial 2/3]
+     64    8.619 ms  ×2^4     C=176.229 [trial 2/3]
+     96   21.338 ms  ×2^3     C=178.104 [trial 2/3]
+    128   40.864 ms  ×2^2     C=178.009 [trial 2/3]
+    192  108.340 ms  ×2^0     C=193.780 [trial 2/3]
+    256  195.810 ms  ×2^0     C=186.739 [trial 2/3]
+      8   98.114 µs  ×2^10    C=255.507 [trial 3/3] †
+     16  416.659 µs  ×2^8     C=210.475 [trial 3/3]
+     32    1.912 ms  ×2^6     C=187.256 [trial 3/3]
+     64    8.784 ms  ×2^4     C=176.229 [trial 3/3]
+     96   21.050 ms  ×2^3     C=178.104 [trial 3/3]
+    128   40.742 ms  ×2^2     C=178.009 [trial 3/3]
+    192  105.532 ms  ×2^0     C=193.780 [trial 3/3]
+    256  200.408 ms  ×2^0     C=186.739 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=176.229, cMax=210.475, β=-0.031)
+  per-spawn floor (harness self-measurement): 41.875 ms
+  peak RSS: 66_404 kB..75_164 kB (across 24 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        8  3/3      98.114 µs   96.660 µs   98.948 µs  2.332%
+       16  3/3     431.052 µs  416.659 µs  438.008 µs  4.953%
+       32  3/3       1.918 ms    1.912 ms    1.922 ms  0.507%
+       64  3/3       8.662 ms    8.619 ms    8.784 ms  1.902%
+       96  3/3      21.338 ms   21.050 ms   21.416 ms  1.713%
+      128  3/3      40.831 ms   40.742 ms   40.864 ms  0.298%
+      192  3/3     107.153 ms  105.532 ms  108.340 ms  2.621%
+      256  3/3     195.810 ms  194.475 ms  200.408 ms  3.030%
+exported to /tmp/mvpbench/out/mvpoly-runCancellationInt-blk1-B.json

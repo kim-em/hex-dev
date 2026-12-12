@@ -1,0 +1,67 @@
+Hex.MvPolyBench.runSubstCollisions    expected complexity: n * Nat.log2 (n + 1)    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=6a7c5e5-dirty, 2026-12-12T07:31:51Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  163.406 µs  ×2^10    C=426.577 [trial 1/3] †
+    128  357.045 µs  ×2^9     C=398.488 [trial 1/3]
+    256  764.148 µs  ×2^8     C=376.118 [trial 1/3]
+    512    1.646 ms  ×2^7     C=356.632 [trial 1/3]
+    768    2.556 ms  ×2^6     C=366.639 [trial 1/3]
+  1_024    3.509 ms  ×2^5     C=341.902 [trial 1/3]
+     64  164.879 µs  ×2^10    C=426.577 [trial 2/3] †
+    128  356.246 µs  ×2^9     C=398.488 [trial 2/3]
+    256  770.290 µs  ×2^8     C=376.118 [trial 2/3]
+    512    1.643 ms  ×2^7     C=356.632 [trial 2/3]
+    768    2.532 ms  ×2^6     C=366.639 [trial 2/3]
+  1_024    3.501 ms  ×2^5     C=341.902 [trial 2/3]
+     64  163.805 µs  ×2^10    C=426.577 [trial 3/3] †
+    128  357.384 µs  ×2^9     C=398.488 [trial 3/3]
+    256  776.497 µs  ×2^8     C=376.118 [trial 3/3]
+    512    1.633 ms  ×2^7     C=356.632 [trial 3/3]
+    768    2.534 ms  ×2^6     C=366.639 [trial 3/3]
+  1_024    3.470 ms  ×2^5     C=341.902 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=341.902, cMax=398.488, β=-0.063)
+  per-spawn floor (harness self-measurement): 32.203 ms
+  peak RSS: 66_284 kB..66_960 kB (across 18 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  3/3     163.805 µs  163.406 µs  164.879 µs  0.899%
+      128  3/3     357.045 µs  356.246 µs  357.384 µs  0.319%
+      256  3/3     770.290 µs  764.148 µs  776.497 µs  1.603%
+      512  3/3       1.643 ms    1.633 ms    1.646 ms  0.795%
+      768  3/3       2.534 ms    2.532 ms    2.556 ms  0.974%
+    1_024  3/3       3.501 ms    3.470 ms    3.509 ms  1.127%
+
+Hex.MvPolyBench.runRenameCollisions    expected complexity: n    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=6a7c5e5-dirty, 2026-12-12T07:31:55Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   21.465 µs  ×2^13    C=328.673 [trial 1/3] †
+    128   42.720 µs  ×2^12    C=333.752 [trial 1/3]
+    256   84.255 µs  ×2^11    C=332.306 [trial 1/3]
+    512  171.487 µs  ×2^10    C=329.966 [trial 1/3]
+    768  254.846 µs  ×2^9     C=331.831 [trial 1/3]
+  1_024  333.185 µs  ×2^9     C=326.947 [trial 1/3]
+     64   21.035 µs  ×2^13    C=328.673 [trial 2/3] †
+    128   42.774 µs  ×2^12    C=333.752 [trial 2/3]
+    256   85.070 µs  ×2^11    C=332.306 [trial 2/3]
+    512  166.935 µs  ×2^10    C=329.966 [trial 2/3]
+    768  258.580 µs  ×2^9     C=331.831 [trial 2/3]
+  1_024  334.794 µs  ×2^9     C=326.947 [trial 2/3]
+     64   20.718 µs  ×2^13    C=328.673 [trial 3/3] †
+    128   42.510 µs  ×2^12    C=333.752 [trial 3/3]
+    256   85.202 µs  ×2^11    C=332.306 [trial 3/3]
+    512  168.942 µs  ×2^10    C=329.966 [trial 3/3]
+    768  252.324 µs  ×2^9     C=331.831 [trial 3/3]
+  1_024  340.202 µs  ×2^9     C=326.947 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=326.947, cMax=333.752, β=-0.008)
+  per-spawn floor (harness self-measurement): 31.207 ms
+  peak RSS: 66_292 kB..66_996 kB (across 18 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  3/3      21.035 µs   20.718 µs   21.465 µs  3.548%
+      128  3/3      42.720 µs   42.510 µs   42.774 µs  0.618%
+      256  3/3      85.070 µs   84.255 µs   85.202 µs  1.113%
+      512  3/3     168.942 µs  166.935 µs  171.487 µs  2.694%
+      768  3/3     254.846 µs  252.324 µs  258.580 µs  2.455%
+    1_024  3/3     334.794 µs  333.185 µs  340.202 µs  2.096%
+
+exported to /tmp/mvpbench/out/inline-mvpoly-structural-blk2-A.json

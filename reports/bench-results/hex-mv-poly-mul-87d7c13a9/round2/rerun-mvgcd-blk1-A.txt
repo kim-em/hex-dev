@@ -1,0 +1,11 @@
+Hex.MvGcdBench.ComparatorCases.runLeanCofactor64    [fixed] repeats=3
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=87d7c13-dirty, 2026-12-12T08:15:00Z, host=dev-desktop
+  repeat 0  22.063 ms  (×2^4, total 353.014 ms)
+  repeat 1  21.647 ms  (×2^4, total 346.349 ms)
+  repeat 2  21.312 ms  (×2^4, total 340.990 ms)
+  median: 21.647 ms    min: 21.312 ms    max: 22.063 ms
+  hash: all repeats agree
+  observed hash: 0xb1205f7d916b1032
+  expected hash: matches
+  peak RSS: 69_812 kB..70_380 kB (across 3 ok repeat(s))
+exported to /tmp/mvpbench/out2/rerun-mvgcd-blk1-A.json
