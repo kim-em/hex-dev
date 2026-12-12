@@ -170,16 +170,15 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
     for j in [:wave.size] do
       let monomial := wave[j]!
       let some d := found[j]! | continue
-      let table := (← get).table
       let lead := state.leadingAt d
-      let schreyer := values table #[monomial, state.labels.schreyerAt d] #[lead]
+      -- The reducer's signature `monomial / lead · sig(d)`, interned natively.
+      let q ← combine limits .quotient monomial lead
+      let sc ← combine limits .product q (state.labels.schreyerAt d)
       spend limits (2 * (context.variables + 1))
-      if compareSigValues table context.order (state.labels.indexAt d) schreyer largest != .lt then
+      if compareSig (← get).table context.order ⟨state.labels.indexAt d, sc⟩ largest != .lt then
         modify fun s => { s with statistics.signature.droppedReducers :=
           s.statistics.signature.droppedReducers + 1 }
         continue
-      let q ← combine limits .quotient monomial lead
-      let sc ← intern limits schreyer
       let (p, next) ← multiple context limits state cache d q
       cache := next
       rows := rows.push ⟨⟨state.labels.indexAt d, sc⟩, p, false, false, d, q, false⟩
