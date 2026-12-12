@@ -22,12 +22,13 @@ concurrency:
 # to duplicate the whole hex build across two workflows.
 jobs:
   build:
-    # Same-repository pull requests by kim-em run on the temporary burst
-    # runners while the HEX_BURST_RUNNER repository variable is '1'
-    # (SPEC/CI.md § Runners). Everything else stays GitHub-hosted. The
-    # runner host's job-started guard enforces the same rule, so this
+    # Same-repository pull requests by kim-em, and kim-em's pushes to this
+    # repository's main, run on the temporary burst runners while the
+    # HEX_BURST_RUNNER repository variable is '1' (SPEC/CI.md § Runners).
+    # Everything else stays GitHub-hosted. The burst supervisor and the
+    # runner host's job-started guard enforce the same rule, so this
     # expression is routing, not the trust boundary.
-    runs-on: ${{ (vars.HEX_BURST_RUNNER == '1' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'kim-em' && github.actor == 'kim-em' && github.triggering_actor == 'kim-em') && 'hex-burst' || 'ubuntu-latest' }}
+    runs-on: ${{ (vars.HEX_BURST_RUNNER == '1' && github.actor == 'kim-em' && github.triggering_actor == 'kim-em' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'kim-em') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'kim-em/hex-dev'))) && 'hex-burst' || 'ubuntu-latest' }}
     # Force `shell: bash` on every run step so they all run under
     # `bash --noprofile --norc -eo pipefail` (an unspecified Linux run step is
     # only `bash -e`, without `pipefail`). The fail-closed sentinel logic below
@@ -575,6 +576,48 @@ jobs:
           # Build every selected oracle target before the parallel tails,
           # using the runner's tuple registry rather than another target list.
           bash scripts/ci/run_oracles.sh --build-only
+      # Main's caches are saved here, right after the library, exe and
+      # conformance builds and before the real-closure experiments and the
+      # verification tails, so a slow or failing test cannot stop a `main`
+      # push from seeding pull requests (SPEC/CI.md § Hex build cache).
+      # By this point every Mathlib-importing executable has been linked
+      # (the later experiment probes import no Mathlib), so the dependency
+      # object set is complete. Saved once per toolchain and manifest, only
+      # after the build steps all succeeded, so a partial set is never frozen
+      # under the immutable key. Restore and save list exactly the same paths.
+      - name: Save dependency native objects (main only)
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.dep-native-cache.outcome == 'success' && steps.dep-native-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/*/.lake/build/ir/**/*.c.o.*
+            !.lake/packages/TauCeti/**
+          key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
+      - name: Build HexManual
+        if: steps.classify.outputs.build_manual == 'true'
+        run: lake build HexManual
+      # Save main's build as soon as the library, conformance and manual
+      # builds end, before the experiments and verification tails, and
+      # whether or not anything failed. Lake rebuilds any restored module
+      # whose inputs changed, so oleans from a red or partial build are safe
+      # to reuse, and every PR restores the newest snapshot. The modules the
+      # experiments step builds itself (`KernelReplayExperiment`) are not in
+      # the snapshot; that step rebuilds only those whose inputs changed.
+      # The key carries the commit, run and attempt: cache entries are
+      # immutable, so every main run, and every rerun of one, saves a fresh
+      # entry, which restore then prefers as the newest match.
+      # Pull-request caches are scoped to their merge ref and cannot help
+      # another PR, so only main saves.
+      - name: Save .lake/build (project and TauCeti modules; main only)
+        if: ${{ !cancelled() && steps.hex-build-cache.outcome == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.hex-build-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/build/lib/lean
+            .lake/build/ir
+            .lake/packages/TauCeti/.lake/build/lib/lean
+            .lake/packages/TauCeti/.lake/build/ir
+          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Check real-closure architecture experiments
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
         env:
@@ -607,43 +650,6 @@ jobs:
           experiments/RealClosureAlgebraic/.lake/build/bin/refinementCheck > "$probe_dir/refinement.jsonl"
           python3 experiments/RealClosureAlgebraic/verify_policy.py --results "$probe_dir"
           python3 experiments/RealClosureAlgebraic/audit.py --live
-      # By this point every Mathlib-importing executable has been linked, so
-      # the dependency object set is complete. Saved once per toolchain and
-      # manifest, only after the build steps all succeeded, so a partial set
-      # is never frozen under the immutable key. Restore and save list exactly
-      # the same paths (SPEC/CI.md § Hex build cache).
-      - name: Save dependency native objects (main only)
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.dep-native-cache.outcome == 'success' && steps.dep-native-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/*/.lake/build/ir/**/*.c.o.*
-            !.lake/packages/TauCeti/**
-          key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
-      - name: Build HexManual
-        if: steps.classify.outputs.build_manual == 'true'
-        run: lake build HexManual
-      # Save main's build as soon as the build steps end, before the
-      # verification tails and whether or not anything failed. Lake rebuilds
-      # any restored module whose inputs changed, so oleans from a red or
-      # partial build are safe to reuse, and every PR restores the newest
-      # snapshot: saving only after a fully green run left PRs rebuilding
-      # hours of main whenever main was red or verification was slow.
-      # The key carries the run and attempt, because cache entries are
-      # immutable: a rerun of the same commit must be able to save a more
-      # complete snapshot, which restore then prefers as the newest match.
-      # Pull-request caches are scoped to their merge ref and cannot help
-      # another PR, so only main saves.
-      - name: Save .lake/build (project and TauCeti modules; main only)
-        if: ${{ !cancelled() && steps.hex-build-cache.outcome == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.hex-build-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/build/lib/lean
-            .lake/build/ir
-            .lake/packages/TauCeti/.lake/build/lib/lean
-            .lake/packages/TauCeti/.lake/build/ir
-          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       # --- Parallel verification tails (single job, in-job parallel steps) ---
       # Both tails only read the already-built .lake/build; they write to
       # disjoint outputs, so they are safe to run concurrently. Each touches a

@@ -397,8 +397,15 @@ pin change, however narrow, would rebuild the whole graph, which comes close
 to GitHub's 6-hour job limit.
 
 Every `main` push that is not cancelled and whose restore step completed
-saves a snapshot as soon as its build steps end, before the verification
-steps, whether or not a build or later step failed. Every Pages deploy that is
+saves a snapshot as soon as its library, executable, conformance and manual
+builds end, before the real-closure experiments and the verification steps,
+whether or not a build or later step failed. The key's commit, run and
+attempt components make every such save a fresh entry. The experiment
+modules built only by the real-closure step (`KernelReplayExperiment`) are
+therefore not in the snapshot, and that step rebuilds those whose inputs
+changed. Saving early matters because `main` runs are long and often
+superseded or queued; a snapshot that waited for the oracle suite would
+reach pull requests hours, and many commits, late. Every Pages deploy that is
 not cancelled also saves a snapshot once it has built the manual, so the next
 deploy rebuilds only what changed since the previous one. Pages snapshots use
 their own `lake-manual` prefix and only the Pages workflow restores them: a
@@ -437,8 +444,9 @@ TauCeti, whose objects are in the project snapshot. Executables that import
 Mathlib link about 3,000 of these objects, and the upstream cache does not
 supply them. The entry is keyed on the runner and the `lean-toolchain` and
 `lake-manifest.json` hashes alone, falls back to the toolchain's newest
-entry when the manifest changes, and only a `main` push saves it, once all
-build steps have succeeded and when no entry exists for that key yet, so a
+entry when the manifest changes, and only a `main` push saves it, right after the
+conformance build, once all build steps so far have succeeded and when no
+entry exists for that key yet (the later experiment probes link no Mathlib), so a
 partial set is never stored under the immutable key. It is about 200 MB
 uncompressed (about 30 MB compressed), so it does not displace the project
 snapshots. Lake still checks
@@ -530,15 +538,23 @@ drift.
 `ci.yml` runs on GitHub-hosted runners (`ubuntu-latest`, plus the macOS
 job) by default. When the hosted concurrency cap leaves pull requests
 queued, temporary self-hosted **burst runners** may take this
-repository's own pull requests. They change where the single `build`
-job runs, not the job-count budget: each pull request still holds one
-runner.
+repository's own pull requests and its pushes to `main`. They change
+where the single `build` job runs, not the job-count budget: each run
+still holds one runner.
 
 - **Routing.** The `runs-on` expression sends a pull request to the
   `hex-burst` label only while the repository variable
   `HEX_BURST_RUNNER` is `1`, and only when its head branch is in this
   repository and its author, actor and triggering actor are all
-  `kim-em`. Pushes to `main`, Pages and release workflows, and every
+  `kim-em`, and a push to this repository's `main` only when its actor
+  and triggering actor are `kim-em`. Merges to `main` are made by
+  `kim-em` (squash merges, committed by GitHub), so that is the actor
+  every `main` push run carries; a merge by any other account or bot
+  stays hosted. Routing `main` matters because only `main` saves the
+  shared build cache: on hosted runners `main` runs queue for hours
+  behind pull requests, and the concurrency group keeps only the newest
+  pending `main` run, so most merges never save a snapshot. Pages and
+  release workflows, workflow dispatches, pushes to other refs, and every
   fork pull request stay on GitHub-hosted runners. A job already queued
   for `hex-burst` stays queued if the runners go away, so set the
   variable to `0` and let the queue drain before tearing down.
@@ -548,10 +564,16 @@ runner.
   maintainer approval for all outside collaborators (repository Actions
   setting), and `scripts/ci/burst-runner/supervise.sh`, run by the
   maintainer, creates a host only for a queued `hex-burst` job of a
-  same-repository pull request whose actor and triggering actor are
-  `kim-em`, cancelling any other queued run that requests the label.
-  Each host also runs `guard.sh` as a root-owned job-started hook with
-  the same checks. The hook is defence in depth only: it runs with the
+  same-repository pull request, or a push to `main`, whose actor and
+  triggering actor are `kim-em`, cancelling any other queued run that
+  requests the label. Each host also runs `guard.sh` as a root-owned
+  job-started hook with the same checks (for a push, the ref must be
+  `refs/heads/main`). Admitting `main` adds no new code to the burst
+  hosts: a push run builds content that `kim-em` has already merged
+  into `main`, which every later pull request builds on anyway, and it
+  runs on a single-use host like any other job, so it cannot affect a later job or
+  persist anything beyond its own cache save, which hosted `main` runs
+  make too. The hook is defence in depth only: it runs with the
   job's environment, which the workflow controls. Do not approve fork
   workflow runs while routing is enabled.
 - **Hosts.** Every runner is a single-use just-in-time registration for
