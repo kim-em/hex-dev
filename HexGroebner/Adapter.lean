@@ -29,7 +29,7 @@ identity includes the defining polynomial. -/
 namespace Hex.Groebner
 
 /-- Coefficient arithmetic selected by an adapter. -/
-inductive Route where
+inductive Arithmetic where
   /-- Residues modulo a prime. -/
   | prime
   /-- Generic quotient-field arithmetic of `HexGFqField`. -/
@@ -47,8 +47,8 @@ structure Adapter where
   /-- Defining polynomial as residue coefficients from the constant term
   upward. A prime field uses `x`. -/
   modulus : List Nat
-  /-- The arithmetic route reported for this field. -/
-  route : Route
+  /-- The coefficient arithmetic reported for this field. -/
+  arithmetic : Arithmetic
   /-- Code arithmetic used by certificates. -/
   coefficients : Coefficients
   /-- Code of the inverse of a nonzero code. Only unchecked producers use it. -/
@@ -57,9 +57,9 @@ structure Adapter where
 namespace Adapter
 
 /-- Exact presentation identity: characteristic, degree, defining polynomial
-and route. -/
-def identity (A : Adapter) : Nat × Nat × List Nat × Route :=
-  (A.characteristic, A.degree, A.modulus, A.route)
+and arithmetic. -/
+def identity (A : Adapter) : Nat × Nat × List Nat × Arithmetic :=
+  (A.characteristic, A.degree, A.modulus, A.arithmetic)
 
 /-- Number of field elements. -/
 def size (A : Adapter) : Nat := A.coefficients.size
@@ -79,7 +79,7 @@ def prime (field : PrimeField) : Adapter where
   characteristic := field.modulus.toNat
   degree := 1
   modulus := [0, 1]
-  route := .prime
+  arithmetic := .prime
   coefficients := .prime field.modulus.toNat
   inv a :=
     let p := field.modulus.toNat
@@ -116,7 +116,7 @@ def gfq (f : FpPoly p) (hf : 0 < FpPoly.degree f) (hp : Hex.Nat.Prime p)
   { characteristic := p
     degree := k
     modulus := (List.range (k + 1)).map fun i => (f.coeff i).toNat
-    route := .extension
+    arithmetic := .extension
     coefficients := codec (p ^ k) encode decode
     inv := fun a => encode (decode a)⁻¹ }
 
@@ -144,7 +144,7 @@ def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     degree := n
     modulus := (List.range (n + 1)).map fun i =>
       if i = n then 1 else ((irr >>> i.toUInt64) &&& 1).toNat
-    route := .binary
+    arithmetic := .binary
     coefficients := codec (2 ^ n) encode decode
     inv := fun a => encode (decode a)⁻¹ }
 

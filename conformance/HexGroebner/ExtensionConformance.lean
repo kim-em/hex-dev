@@ -61,7 +61,7 @@ def B := binary 8 0x1B
 -- Bits at or above `x^n` are rejected, not masked away: `0x21B` would
 -- otherwise truncate to the AES modulus `0x1B`.
 #guard (Adapter.binary? 8 0x21B).isNone
-#guard fields.all fun (_, F) => F.route != .prime && F.size == F.characteristic ^ F.degree
+#guard fields.all fun (_, F) => F.arithmetic != .prime && F.size == F.characteristic ^ F.degree
 
 def pair : Array Certificate.Polynomial := #[
   [([2, 0], 1), ([0, 1], 4)], [([1, 1], 1), ([0, 0], 4)]]

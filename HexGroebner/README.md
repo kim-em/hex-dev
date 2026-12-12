@@ -161,7 +161,7 @@ S-pair obligation. Candidate production alone supplies no Lean ideal theorem.
 ### Extension-field adapters
 
 An `Adapter` fixes an exact field presentation: characteristic, degree,
-defining polynomial, route and the natural code of every element. Certificates
+defining polynomial, arithmetic and the natural code of every element. Certificates
 store codes, and every checker (`Setting.checkBasis`, `checkDivision`,
 `Setting.checkMember`, `Setting.checkNonmember`) is the prime-field checker
 run over the adapter's code arithmetic; prime contexts are the special case
@@ -175,7 +175,7 @@ word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
 reducible moduli. Equal cardinalities do not make presentations
 interchangeable: the defining polynomial is part of the adapter identity.
 
-These fields use the generic route (`Route.extension` or `Route.binary`): a
+These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`): a
 certified Buchberger engine with the product and chain criteria (not F4).
 Its certificates are the prime route's: shared forward and backward
 derivations and the sparse S-pair witnesses, each a quotient row strictly

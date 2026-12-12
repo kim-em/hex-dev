@@ -216,10 +216,10 @@ def validate(records):
         seen.add(record["case"])
         (tables if record["op"] == "extension-table" else cases).append(record)
     fields = {r["value"]["field"]["name"] for r in cases}
-    routes = {r["value"]["field"]["route"] for r in cases}
+    arithmetics = {r["value"]["field"]["arithmetic"] for r in cases}
     characteristics = {r["value"]["field"]["p"] % 2 for r in cases}
-    if routes != {"extension", "binary"} or characteristics != {0, 1}:
-        raise ValueError("corpus must cover odd and even characteristic and both routes")
+    if arithmetics != {"extension", "binary"} or characteristics != {0, 1}:
+        raise ValueError("corpus must cover odd and even characteristic and both arithmetics")
     systems = {r["case"].rsplit("/", 1)[1] for r in cases}
     combinations = {(r["value"]["field"]["name"], r["value"]["order"], r["case"].rsplit("/", 1)[1])
                     for r in cases}

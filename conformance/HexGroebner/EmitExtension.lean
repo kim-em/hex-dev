@@ -29,14 +29,14 @@ private def array (values : List String) : String :=
 private def polynomial (f : Certificate.Polynomial) : String :=
   array (f.map fun t => "[" ++ array (t.1.map toString) ++ "," ++ toString t.2 ++ "]")
 
-private def routeName : Route → String
+private def arithmeticName : Arithmetic → String
   | .prime => "prime"
   | .extension => "extension"
   | .binary => "binary"
 
 private def field (name : String) (A : Adapter) : String :=
   "{" ++ s!"\"name\":\"{name}\",\"p\":{A.characteristic},\"degree\":{A.degree}," ++
-    s!"\"modulus\":{array (A.modulus.map toString)},\"route\":\"{routeName A.route}\"" ++ "}"
+    s!"\"modulus\":{array (A.modulus.map toString)},\"arithmetic\":\"{arithmeticName A.arithmetic}\"" ++ "}"
 
 private def table (name : String) (A : Adapter) : IO Unit := do
   let codes := List.range A.size
