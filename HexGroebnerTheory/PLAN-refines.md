@@ -226,23 +226,98 @@ full reduction and for termination.
 
 This part has five components.
 
-1. **Value and cost separation.** The values of a run are the basis, the queue
-   contents and the arena exponents. Define an executable-shaped trajectory:
-   soft limits removed, hard checks kept, and batches uncapped within each
-   selected priority class. Prove that it reaches a candidate or a genuine
-   cap. Then replay its finite prefix under one dominating allowance vector.
-   Each module proves that its values do not depend on `Limits` beyond
-   explicit thresholds:
-   - `batchSize` is at least the queue size;
-   - the install `fit` covers all active indices;
-   - the closure fuel `limits.monomials` exceeds the closure size;
-   - the cache only changes counters.
-   Optional preparations become enabled as allowances rise, adding charges
-   absent from a smaller run. These are trie encoding, reducer-cache
-   insertion and dense-pivot materialization. Cost lemmas bound every case.
-   Each module also proves cost lemmas: every charge to every counter is
-   bounded by a function of that step's input and output values, and peak
-   requirements are bounded as well as cumulative ones.
+1. **Value and cost separation** (`Refines/Settle/Basic.lean`). A workspace has
+   *data*, `Settle.data w` (the monomial table with its work field zeroed, and
+   the support scratch), and *counters*, its `Statistics`. Once allowances are
+   large the data stop depending on `Limits`, but counters need not (chunking
+   by the remaining work), and starting counters differ between calls. The
+   judgment therefore fixes data and bounds counters.
+   - `Flags` are the non-allowance fields (scheduling, route, the seven Boolean
+     flags). Every judgment fixes a profile `fl`; `Settle.uniform` takes the
+     maximum of the thresholds over the finitely many profiles.
+   - `Cost` is headroom on the six budgeted counters: `work`, `allocatedBytes`
+     (checked against `packedBytes` with the table bytes, which are data, so a
+     cost includes the bytes of the tables it reaches), `pairs`, `rounds`,
+     `matrixEntries` and `matrixRows`. `c.Fits s L` says `L` exceeds the
+     counters `s` by `c`, and `c.Within s t` says `t` exceeds `s` by at most `c`.
+     The other allowances (`monomials`, `basis`, `variables`, `batchSize`,
+     `threads`) are compared only with data, so they are absolute thresholds.
+   - `Run x fl L₀ c d r d'`: for every `L` of profile `fl` with
+     `Dominates L₀ L`, and every start workspace `w` with `data w = d` and
+     `c.Fits w.statistics L`, `x L` returns `r`, ends with data `d'`, and raises
+     the counters by at most `c`. `At` is the same from one start workspace.
+   - `Settles x fl d Q := ∃ L₀ c r d', Run x fl L₀ c d r d' ∧ Exit Q r d'`,
+     where `Exit` allows a success satisfying `Q` or a `.representation e` with
+     `HardCap e`. This is the judgment every kernel proves.
+   - Composition: `Settles.bind` (thresholds take `sup`, headroom adds),
+     `pure`, `throw` (hard caps only), `map`, `ite`, `post`, `congr`
+     (computations that agree once allowances are large: flag reads and
+     stabilised expressions such as `max 1 L.batchSize`), `get_bind` (the
+     continuation depends only on data), `modify` (counter-only updates),
+     `forIn_list` and `forIn_range` (invariant indexed by the remaining list),
+     and `fuel` for `for _ in [:n L]` loops whose remaining-iteration bound is
+     below `n L` once allowances are large. Code that reads counters (as in
+     `spend`, `minimal`, `find`, `solve`) is proved at the `Run`/`At` level
+     with `Run.get_bind`, `At.set`, `At.bind`. `Settles.eventually` turns a
+     `Settles` from the start workspace into the `Eventually` statement that
+     `eventually_settled` needs.
+   - A limit read stabilises in one of three ways. *Exhaustion checks and
+     gates on remaining budget* (`x + n > L.work`, `fit`, `affordable`,
+     `min (L.work - w) 32768`, trie and reducer-cache gates, the matrix
+     admission gates on `MatrixLimits.work`/`packedBytes`) are discharged by
+     headroom: the cost includes every charge and every gate requirement, so
+     optional preparations are always enabled in the settled run. *Absolute
+     thresholds* (`L.monomials` against `table.count` and the closure fuel,
+     `L.basis`, `L.variables`, `max 1 L.batchSize` against the heap size,
+     `min L.threads 255`) go in `L₀`. *Flags* are fixed by the profile, so no
+     agreement theorem between native and portable bodies is needed here.
+   - Internal `.representation .index` failures (`supportStep`, `row`,
+     `Install.plan` status) are hard caps under `Settled`, so `eventually_settled`
+     need not refute them. `.matrix`, `.arity`, `.coefficient` and `.storage`
+     must be refuted, as must every `.exhausted`.
+
+   Kernels for wave 2. Each proves `Settles (fun L => f … L …) fl d Q` from data
+   satisfying the invariants listed, for every profile with `route = .f4`. `Q`
+   is that kernel's existing contract plus the invariants for its successor.
+   - Primitives (`Settle/Prim*`, this stream): `spend`, `spendEach`, `allocate`
+     (address cap), `intern`/`combine`/`products` (thresholds `monomials >
+     count`, headroom on work and bytes; exits `.index`/`.exponent`/`.degree`/
+     `.address`; `.arity`/`.storage` refuted from `TableValid` with
+     `Normalize.intern_failure` and `combine_spec`), `inverse`, `sort`,
+     `sortSupport`, `resetSupport`, `queueSupport` (from `SupportValid`),
+     `Polynomial.normalize`/`scale`/`monic` (from `RawValid`).
+   - `Index`: `ReducerIndex.build` (trie `encode` gate: headroom of its charge
+     and bytes, so `packed` is the checked view), `find` (native lookup with
+     `min (L.work - w) 32768`: a quantum of 32768 declines before the
+     remaining-work test, so status 2 never occurs with that headroom),
+     `divisors`, `Computation.minimal` (`affordable ≥ basis.size`). Needs the
+     `Index` contracts.
+   - `Multiply`: `Polynomial.multiply`, `ReducerCache.multiply` (insertion gate
+     by headroom; the 16384-entry cap is data). Needs `Multiply` contracts.
+   - `Queue`/`Install`: `PairQueue.push`/`pop`/`resolve`/`chain`/`select`
+     (threshold `batchSize ≥ heap.size`), `installBuchberger`,
+     `chargeScan` (fast path by headroom), `install` (`fit ≥ active.size` by
+     headroom on `pairs` and `work`; `plan.status` only gives `.index`). Needs
+     the `Queue` and `Install` contracts.
+   - `Rows`/`Columns`: `PairRows.prepare`, `ColumnMap.build`/`encode`.
+   - `Preprocess`: `SymbolicMatrix.prepareWith` (fuel `[:L.monomials]` with
+     threshold above the final queue size, then the `.exhausted .monomials`
+     check is false; initial-reducer `.matrix .dimensions` refuted from the
+     distinct-leading-monomial precondition). Needs `Preprocess` closure.
+   - `Matrix`/`Solve`: `eliminateWith`/`reduceRowsWith` as pure functions of
+     `MatrixLimits` (result and `MatrixStats` fixed once `columns`, `rows`,
+     `outputEntries`, `packedBytes`, `work` exceed thresholds; `traceNodes` is
+     the default and unused without provenance), then `translate`, `solve`,
+     `decode`, `interreduce`, `eliminate`, `reduce`, `remainderWith` at the
+     `Run` level (`solve` reads the counters to build `matrixLimits`).
+     Refuting `.matrix` uses `Refines/MatrixErrors`.
+   - `Round`/`Final`: `F4.degree`, `unit`, `install`, `reduceInput`, `start`,
+     `select` (`rounds` headroom 1 per round), `commit`, `round`,
+     `interreduce`, `decodeBasis`, `step`, against the driver invariant.
+   - Assembly (`Settle/Measure`): `resumeWith`'s `Id` loop over
+     `[:L.rounds + 4]` takes the round measure of components 2 and 4 as its
+     fuel bound; each `F4.step` gives `Settles.eventually`; `Settle.uniform`
+     removes the profile.
 2. **Round termination.** In a round with new rows, each new leading monomial
    lies outside the leading monomial ideal of the basis. A divisible column
    would have a reducer with that leading monomial (`Preprocess` closure

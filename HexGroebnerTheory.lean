@@ -89,6 +89,8 @@ public import HexGroebnerTheory.Refines.ColumnIndex
 public import HexGroebnerTheory.Refines.Columns
 public import HexGroebnerTheory.Refines.Dispatch
 public import HexGroebnerTheory.Refines.Normalize.Intern
+public import HexGroebnerTheory.Refines.Settle.Basic
+public import HexGroebnerTheory.Refines.Settle.Prim
 public import HexGroebnerTheory.Refines.Normalize
 public import HexGroebnerTheory.Refines.Multiply
 public import HexGroebnerTheory.Refines.Solve.Basic
