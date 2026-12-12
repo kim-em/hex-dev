@@ -166,10 +166,12 @@ theorem containmentAttemptPortable_some {C : Coefficients} {p k n : Nat}
       · simp at h
       · rename_i heq
         simp only [Option.some.injEq] at h
-        rw [← replayDigits_some _ _ _ heq, ← h]
+        rw [replayList_nil, ← replayDigits_some _ _ _ heq, ← h]
+        rfl
       · rename_i values heq
         simp only [Option.some.injEq] at h
-        rw [← replayDigits_some _ _ _ heq, ← h]
+        rw [replayList_nil, ← replayDigits_some _ _ _ heq, ← h]
+        simp only [Option.map_some, fetch_reverse]
         rfl
 
 /-- Pure model of the native attempt over digit codes. -/
