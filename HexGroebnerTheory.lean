@@ -90,3 +90,4 @@ public import HexGroebnerTheory.Refines.Columns
 public import HexGroebnerTheory.Refines.Dispatch
 public import HexGroebnerTheory.Refines.Normalize.Intern
 public import HexGroebnerTheory.Refines.Normalize
+public import HexGroebnerTheory.Refines.Multiply
