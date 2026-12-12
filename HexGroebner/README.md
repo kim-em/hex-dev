@@ -1082,18 +1082,18 @@ round unless the batch size caps it):
 | reason | test |
 |---|---|
 | `dense` | before elimination: at least 1000 signature rows and 10% of row-column positions nonzero |
-| `work` | elimination stops once a class exceeds 24 times the work of every earlier class, and `2^27` work |
+| `work` | elimination stops once a class exceeds 24 times the work of the previous class, and `2^30` work |
 | `early` | first class with Schreyer-minus-lead degree 2: at least 25 new elements and zero reductions under 25% of them, or over 60% divisible |
 | `gap` | first class with degree gap 4: zero reductions under half the new elements, or over 60% divisible |
 | `outgrown` | at least 5 new elements, at least 80% divisible |
 | `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for elimination work `w` |
 
 A new element is divisible when an element older than its class has a leading
-monomial dividing its own. Three points differ from msolve:
+monomial dividing its own. Two points differ from msolve:
 - the counters span a degree class, not a round;
-- work growth is measured against the largest earlier class, not the previous
-  round, so a small class between two large ones does not stop the next;
-- Hex elimination work units stand in for multiply-adds.
+- Hex elimination work units stand in for multiply-adds, so msolve's least
+  stopped round of `2^27` multiply-adds becomes `2^30` units, the factor that
+  makes the stops on kat12 (none) and cyclic9 agree with msolve's.
 
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.

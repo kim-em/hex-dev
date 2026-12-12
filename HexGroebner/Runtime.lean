@@ -96,8 +96,8 @@ inductive Handover where
   | context
   /-- A matrix of at least 1000 signature rows with density at least 10%. -/
   | dense
-  /-- A degree class's elimination work exceeded 24 times that of every earlier
-  class, and `2^27`. -/
+  /-- A degree class's elimination work exceeded 24 times that of the previous
+  class, and `Signature.F4.workMin`. -/
   | work
   /-- The first degree class reaching signature-minus-lead degree 2 made few zero
   reductions or mostly divisible elements. -/
