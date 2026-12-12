@@ -107,8 +107,8 @@ inductive Handover where
   | divisible
   /-- The pairs of a degree class's new elements outweigh its multiply-adds. -/
   | pairs
-  /-- Before the first round: every indexed generator is a binomial, so every
-  row plain F4 reduces is a binomial and its zero reductions are cheap. -/
+  /-- Before the first round: every indexed generator is a binomial, so the
+  rows plain F4 reduces stay binomials (`Signature.F4.direct`). -/
   | binomial
   /-- Before the first round: the indexed generators' leading monomials are
   pairwise coprime, so they already form a Gröbner basis. -/

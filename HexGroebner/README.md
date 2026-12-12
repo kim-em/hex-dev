@@ -1341,23 +1341,29 @@ generators to plain F4 without building labelled state, with handover round 0:
 | `binomial` | every generator has at most two terms |
 | `coprime` | the generators' leading monomials are pairwise coprime |
 
-A binomial ideal keeps every S-polynomial and every reduction binomial, so
-plain F4's zero reductions cost one row operation each and the signature
-bookkeeping has nothing to save; generators with pairwise coprime leading
+In a binomial ideal every S-polynomial of two binomials, and every
+cancellation of a term of a binomial by a multiple of another, is again a
+binomial, so plain F4's rows stay narrow and its zero reductions are cheap;
+the `binomial` test is a performance heuristic on that ground, not a claim
+that signature criteria save nothing. Generators with pairwise coprime leading
 monomials already form a Gröbner basis, and plain F4's product criterion
-discards every pair. Neither test has a threshold. msolve has no test before
-its first round. On the corpus, msolve hands over in its first two rounds on
-triangular8, triangular10 and positive-dimensional 9 to 11; it completes
-triangular6, positive-dimensional 6 to 8 and sparse-structured in signature
-mode, the last without a round.
+discards every pair. Neither test has a threshold. msolve 037477e3 has no
+binomial or coprime test before its first round. On the corpus at `-g 2 -t 1`,
+msolve hands over in its first two rounds on triangular8, triangular10 and
+positive-dimensional 9 to 11; it completes triangular6 and positive-dimensional
+6 to 8 in signature mode, and sparse-structured in signature mode without a
+round.
 
-Carrying the labelled basis into plain F4 at a handover does not pay. On
-cyclic7, reimer6, eco11, triangular8 and positive-dimensional10, plain F4
-started from the reduced input together with the labelled elements, either as
-they are or brought to reduced row echelon form with the input, runs the same
-number of rounds within one round and builds about as many rows or more. The labelled
-elements turn pairs into zero reductions instead of removing them, and add
-pairs of their own (on cyclic7, 91199 or 90313 pairs against 89712).
+Carrying labelled elements into plain F4 at a handover did not pay in a
+measured experiment. Plain F4 was started from the reduced input together with
+the labelled elements committed before the round that triggered the handover,
+either appended as they are or brought to reduced row echelon form with the
+input. On cyclic7 (handover at round 11), plain F4 still ran all of its rounds,
+with 91199 or 90313 pairs against 89712 and 2122 or 2136 zero reductions
+against 2064, in 1.00 or 1.03 times the time; on reimer6 and eco11 the times
+were within 2%. The carried elements turn pairs plain F4 must still form into
+zero reductions rather than removing them, because plain F4's pair coverage
+does not use signatures.
 
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
