@@ -1612,36 +1612,48 @@ def boxIdeal (i : Fin (n+1)) (a : Fin n → Int) (d : Fin n → Nat) :
     Ideal (MvPolynomial (Fin (n+1)) ℤ) :=
   Ideal.span (Set.range fun j => (X (i.succAbove j) - C (a j)) ^ (d j + 1))
 
+-- `CongrAt` and `BoxCongr` are stated in shifted coordinates.
 theorem congrAt_iff (k m) :
-    CongrAt i k m p q ↔
+    CongrAt i k m (shift i a p) (shift i a q) ↔
       e p - e q ∈ evalIdeal i a ^ (k+1) ⊔ Ideal.span {(m : MvPolynomial _ ℤ)}
 
 theorem boxCongr_iff (d m) :
-    BoxCongr i d m p q ↔
+    BoxCongr i d m (shift i a p) (shift i a q) ↔
       e p - e q ∈ boxIdeal i a d ⊔ Ideal.span {(m : MvPolynomial _ ℤ)}
 
 theorem evalIdeal_pow_le_boxIdeal : evalIdeal i a ^ (Σ_j d j + 1) ≤ boxIdeal i a d
 
-theorem isLiftOf_iff :
-    IsLiftOf inp fs ↔
-      (fs.map e).prod = e inp.target ∧
-      ∀ j, MvPolynomial.eval (pointOf i a) (e fs[j]) = … ∧ …
+/-- `IsLiftOf` in Mathlib: product, images under `imageMap` (evaluation of
+the remaining variables), and leading coefficients of the recursive `view`. -/
+def IsLift (inp : Input n cmp cmp') (Fs : List (MvPolynomial (Fin (n+1)) ℤ)) : Prop
 
-theorem quotient_evalIdeal :
+theorem isLiftOf_iff : IsLiftOf inp fs ↔ IsLift inp (fs.map e)
+
+def quotient_evalIdeal :
     (MvPolynomial (Fin (n+1)) ℤ ⧸ evalIdeal i a) ≃+* Polynomial ℤ
 
-theorem lift_unique' : …    -- lift_unique transported
-theorem irreducible_of_image_irreducible' : …
+theorem lift_unique' (h : valid inp = true) :
+    IsLift inp Fs → IsLift inp Gs → Fs = Gs
+-- Primitivity is Mathlib's `IsPrimitive` of the recursive view.
+theorem irreducible_of_image_irreducible' (hv : valid inp = true)
+    (h : check inp cert = true) (hprim : (view main (e inp.target)).IsPrimitive)
+    (hirr : ∀ j < inp.images.length, Irreducible (eZ inp.images[j])) :
+    ∀ j < cert.factors.length, Irreducible (e cert.factors[j])
 
 /-- The bound the Mathlib-free `lift_complete` takes as a hypothesis. -/
-theorem boundsFactors_coeffBound : BoundsFactors inp (coeffBound inp)
+theorem boundsFactors_coeffBound (h : valid inp = true) :
+    BoundsFactors inp (coeffBound inp)
 ```
 
 `quotient_evalIdeal` is the statement that makes the whole design legible
 in Mathlib terms: the evaluation ideal's residue ring is the univariate
 polynomial ring, so "lift along `I`" means what it appears to mean. It is
-proved from hex-mv-poly-theory's `finSuccEquiv` and
-`MvPolynomial.eval` rather than reproved from scratch.
+the first isomorphism theorem for `imageMap`, whose kernel is the evaluation
+ideal.
+
+`boundsFactors_coeffBound` needs `valid inp`: when an image or prescribed
+leading coefficient is zero, `[0, g]` lifts the zero target for every `g`,
+while `coeffBound` of the zero target is zero.
 
 `boxIdeal` is the second ideal the design needs, and naming it here is
 what stops the two being confused. The truncation bounds each variable
@@ -1743,6 +1755,8 @@ HexMvHensel/
   Cert.lean         -- Cert, check, soundness, uniqueness, irreducibility
 HexMvHensel.lean
 HexMvHenselTheory/
+  Irred.lean        -- Mathlib-free irreducibility is `Irreducible`
+  Coordinates.lean  -- view, imageMap, shiftMap and their executable forms
   Ideal.lean        -- evalIdeal, quotient_evalIdeal, congrAt_iff
   Correspondence.lean -- transport of IsLiftOf and the per-operation lemmas
   Bound.lean        -- boundsFactors_coeffBound
