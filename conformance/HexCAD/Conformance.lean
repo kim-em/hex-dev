@@ -257,3 +257,20 @@ private def certChecks {n : Nat} (φ : Prenex n) : Bool :=
 #guard certChecks inverseExists.formula
 #guard certChecks productValue.formula
 #guard certChecks quadraticNonneg.formula
+
+/-- Drop the root cover's assignment of chain cells to children. -/
+private def dropAssign : Cert.Cover → Cert.Cover
+  | .mk fam proj chain children _ => .mk fam proj chain children []
+
+/-- Whether the certificate still checks without the root assignment. -/
+private def checksWithoutCoverage {n : Nat} (φ : Prenex n) : Option Bool :=
+  match Cert.certify φ with
+  | .ok (_, S, c) => some (Cert.checkQE S (dropAssign c))
+  | .error _ => none
+
+-- Coverage is needed for a true `∀` and at a free coordinate; a false `∀`
+-- has a witnessing cell.
+#guard checksWithoutCoverage sqrtExists.formula == some false
+#guard checksWithoutCoverage disc.formula == some false
+#guard checksWithoutCoverage inverseExists.formula == some true
+

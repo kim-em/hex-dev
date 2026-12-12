@@ -88,42 +88,40 @@ A checked answer must establish `∀ x : Fin n → ℝ, Q y. φ (x, y) ↔ ψ x`
 certificate is the producer's decomposition with literal evidence for each
 step; the kernel replays it and nothing is recomputed by search.
 
-1. **Projection witnesses.** The literal factor table `P_0, …, P_{N-1}`. For
-   each level `k ≥ 1`, every member `q` of
-   `collinsProjectionWith det (P_k as univariate polynomials)` (the list form
-   of Tau Ceti's `Finset.collinsProjection`, in `HexResultant/Collins.lean`)
-   is zero or satisfies `q = c · ∏ fᵢ^{eᵢ}` for a nonzero integer `c` (the
-   signed content) and factors `fᵢ` of lower levels, checked by
-   multiplication; a nonzero constant member has the empty product. Each
-   matrix polynomial carries the same kind of product witness over the factor
-   table. Sign-invariance of the factors gives sign-invariance of the
-   products. This generalizes the scaling witnesses of
-   `signInvariant_collinsProjection_of_scaled` from a single stored
-   representative to a product of stored factors.
-2. **Cell tree.** Each cell carries its literal sample coordinate (a rational
-   or a minimal polynomial with an isolating interval, as in
-   [hex-coverings](hex-coverings.md#literal-samples-and-checked-export)) and
-   each lifted stack the complete sorted root list of its level's factors
-   over the sample, with a Sturm or Thom-encoding count over `ℚ(α)` proving
-   that the list is complete. By Collins delineability applied to the checked
-   projection, applied level by level, the root counts and order are constant
-   over the base cell, so the stack cells partition the cylinder (glue items
-   R, C and V of hex-coverings).
-3. **Signs.** The sign of every atom polynomial at every full sample (for
-   unlifted cells of partial mode, of the atoms that fix the matrix value) and
-   of every free-level factor at every free sample, as exact sign
-   certificates over the sample's field.
-4. **Folds.** The quantifier folds and the solution formula's agreement with
-   the signature table are Boolean computations on the replayed data
-   (`Term.admits` on literal signatures), checked by reflection.
+1. **Projection witnesses.** Each cover stores its level's family. Every
+   nonzero member `q` of `collinsProjectionWith` of the family (the list form
+   of Tau Ceti's `Finset.collinsProjection`, in `HexResultant/Collins.lean`,
+   with the Laplace determinant) satisfies `c · q = d · ∏ fᵢ^{eᵢ}` for nonzero
+   integers `c`, `d` and members `fᵢ` of the ancestor families, checked by
+   multiplication. Sign-invariance of the ancestor families on the base cell
+   gives sign-invariance of the projection there, which is the hypothesis of
+   Collins delineability.
+2. **Cells.** Each child is a root-index cell (`root k a` or `sector lo hi`
+   over family members) with a literal sample point in it
+   ([hex-coverings](hex-coverings.md#literal-samples-and-checked-export)).
+   Root-count facts at the point and at the chain's boundary points certify
+   that the cell is valid at the point. Delineability then makes it a stack
+   cell over the whole base (glue R and C of hex-coverings), connected, with
+   every family member sign-invariant on it.
+3. **Coverage.** Unless the fold has a witness (item 5), the children are
+   assigned to every cell of a chain of boundary points, so they cover the
+   cylinder (glue V).
+4. **Signs.** Each leaf's atom signs, of level at most the leaf's, are exact
+   sign witnesses at its point. Each atom is factored over the path, so its
+   sign is constant on the cell.
+5. **Folds and answer.** A leaf's value is the Kleene value of the matrix
+   from those signs. A bound cover folds its children's values; a true child
+   under `∃` or a false child under `∀` decides the fold without coverage. At
+   the last free coordinate, `ψ` evaluated from checked, path-factored atom
+   signs equals the node's value.
 
-Soundness: every point of `ℝⁿ` lies in exactly one free cell; every
-free-level factor is sign-invariant on it, so `ψ` is constant there and equal
-to its value at the sample; every bound-level stack over it is delineable, so
-the quantified formula is constant there and equal to the fold. The answer
-therefore agrees with the formula on each cell. The construction needs only
-the delineability theorem the coverings glue already consumes, not the CAD
-existence theorems.
+Soundness: every point of `ℝⁿ` lies in some checked cell of the last free
+coordinate. `ψ`'s atoms are sign-invariant on that cell, so `ψ` is constant
+there and equal to the node's value. By induction over the bound levels, the
+quantified matrix is also constant on the cell and equal to the fold, since
+each bound child is nonempty over every point of its base. The construction
+needs only the delineability theorem that the coverings glue already
+consumes, not the CAD existence theorems.
 
 **Checker** (`HexCAD/Cert.lean`). The certificate is a tree in the
 format of hex-coverings' refutation certificates (`Hex.Coverings.Cert`:
@@ -148,8 +146,7 @@ atoms of `ψ`, which must evaluate to the node's value. A closed matrix is
 compared by its constant atoms. The theorem to prove is
 `checkQE S cert = true → ∀ x, (Q y. φ (x, y)) ↔ ψ x`, reusing the per-level
 glue of refutation soundness. `certify` runs `qe` under Collins' operator
-and exports the certificate from the run's decomposition (`Result.problem`,
-`Result.tree`).
+and exports the certificate from the run's decomposition (`qeRun`).
 
 Encodings are chosen by measurement among the candidates of
 [hex-coverings](hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
@@ -165,14 +162,14 @@ In dependency order:
 - **T2. Projection witnesses.** Product witnesses over the factor table give
   the hypothesis of `nonempty_delineation_of_signInvariant_collinsProjection`
   at each level; reuses glue P (`HexResultantTheory/CollinsMv.lean`).
-- **T3. Stacks.** Glue O, R, C and V from hex-coverings, applied to the cell
-  tree: the replayed stacks partition each cylinder into sign-invariant
-  cells.
-- **T4. Folds.** Partial-mode truncation (the matrix value fixed by atoms of
-  level at most `k` is constant on the cylinder over a level-`k` cell) and
-  the quantifier folds over a partition of the fibre.
-- **T5. Solution formula.** Agreement on the signature table implies
-  agreement on every free cell.
+- **T3. Cells.** Reuse refutation soundness's per-level lemmas: a checked
+  child is a stack cell over the base, connected, and every path-factored
+  polynomial is sign-invariant on it; assigned children cover the cylinder.
+- **T4. Folds.** A leaf's Kleene value holds on its whole cell. A bound
+  cover's fold is the quantified value on the base cell, from a witnessing
+  child (nonempty over every base point) or from coverage.
+- **T5. Answer.** At the last free coordinate, `ψ`'s value at the point is
+  its value on the cell, which equals the node's value.
 - **T6. Main theorem.** A checked certificate gives `ψ.IsQF` and
   `∀ v, φ.Realize v ↔ ψ.Realize v`, a concrete witness of
   `exists_isQF_realize_iff`. `exists_isCAD_signInvariant` is the

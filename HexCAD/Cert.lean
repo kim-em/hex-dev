@@ -179,23 +179,35 @@ def checkQE (S : Statement) (cert : QECert) : Bool :=
 
 open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
-decomposition are `ts`. -/
+decomposition are `ts`. A partial-mode stack that stopped at a deciding cell
+exports only that cell, with the chain points that bound it and no
+assignment. -/
 def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budget) :
     Nat → Array RAN → List (LevelInfo N) → Array Tree → Option Cover
   | 0, _, _, _ => none
   | fuel + 1, s, path, ts => do
     let k := s.size
     let fam := P.projection.level k
+    -- Replay recomputes this projection with the Laplace determinant.
+    guard (budget.detSizeOk k fam)
     let famK := fam.map (toK (k + 1))
     let members := List.range fam.length
     let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
       (roots.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
     let es := (stackOf s fam.toArray).roots
+    let full := ts.size = 2 * es.size + 1
+    let ts := if full then ts else ts.extract (ts.size - 1) ts.size
+    -- Chain positions of the roots that the exported cells need.
+    let used : List Nat := if full then List.range es.size else
+      (ts.toList.flatMap fun t => let i := t.index
+        if i % 2 = 1 then [i / 2] else (if i = 0 then [] else [i / 2 - 1]) ++
+          (if i / 2 < es.size then [i / 2] else []))
     let reqs : List (Nat × Poly N) :=
       (path.zipIdx 1).flatMap (fun (l, j) => l.cell.bounds.filterMap fun m => (l.family[m]?).map (j, ·))
         ++ fam.map (k + 1, ·)
-    let chain ← es.toList.mapM fun b => do
+    let chain ← used.mapM fun i => do
+      let b := es[i]!
       return { aliases := aliasesAt b, point := ← pointOf (s.push b) reqs budget }
     let proj ← (projection k famK).mapM (prodOf path k)
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
@@ -228,7 +240,7 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
       else
         let sub ← exportCover P ψ budget fuel t' path' t.children
         pure (Node.split cell members point sub answer)
-    let assign := if ts.size = 2 * es.size + 1 then (List.range ts.size) else []
+    let assign := if full then List.range ts.size else []
     return .mk famK proj chain nodes assign
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
@@ -242,11 +254,12 @@ def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
 certificate for the answer. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
-  let r ← qe φ { opts with operator := .collins }
   let v := φ.toView
+  let run ← qeRun n v.prefix.toArray v.matrix { opts with operator := .collins }
+  let r := run.result
   let S : Statement := { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := r.formula.kernelBody }
-  match exportCert r.problem r.formula r.tree budget with
+  match exportCert run.problem r.formula run.tree budget with
   | some c => return (r, S, c)
-  | none => throw "certificate export failed"
+  | none => throw "certificate export failed (export fuel, degree or determinant budget)"
 
 end Hex.CAD.Cert

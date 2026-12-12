@@ -60,11 +60,15 @@ structure Result (n : Nat) where
   augmented : Bool
   /-- The operator of the projection that produced the answer. -/
   operator : Operator
+
+/-- A result with the lifting problem and decomposition that produced it,
+for certificate export. -/
+structure Run (n : Nat) where
+  result : Result n
   /-- Number of coordinates of the matrix. -/
   arity : Nat
-  /-- The lifting problem of the run that produced the answer. -/
   problem : Problem arity
-  /-- The cells of its decomposition, from the base phase up. -/
+  /-- The cells of the decomposition, from the base phase up. -/
   tree : Array Tree
 
 /-- Read a polynomial of level at most `n` in the first `n` coordinates. -/
@@ -81,11 +85,12 @@ def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Sta
   | (.error e, _) => .error e
 
 /-- Quantifier elimination for the matrix `matrix` whose first `n`
-coordinates are free and whose remaining coordinates are bound by `qs`. -/
-def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
-    (opts : Options := {}) : Except String (Result n) := do
+coordinates are free and whose remaining coordinates are bound by `qs`,
+keeping the decomposition of the run. -/
+def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
+    (opts : Options := {}) : Except String (Run n) := do
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
-  let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Result n)) := do
+  let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Run n)) := do
     let some proj := Projection.build matrix.polys augment op
       | throw (if op ≠ .collins then operatorRefused else "projection failed")
     let P : Problem N :=
@@ -103,14 +108,16 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
       unless cells.all (fun c => holdsAt c.sample ψ == c.truth) do
         throw "internal error: solution formula disagrees at a free sample"
       return some
-        { formula := ψ, projection := proj.sizes, stats := st
-          freeCells := cells.size, augmented := decide (augment > 0)
-          operator := proj.operator, arity := N, problem := P, tree := root }
-  let attempt (op : Operator) (augment : Nat) : Except String (Option (Result n)) := do
+        { result :=
+            { formula := ψ, projection := proj.sizes, stats := st
+              freeCells := cells.size, augmented := decide (augment > 0)
+              operator := proj.operator }
+          arity := N, problem := P, tree := root }
+  let attempt (op : Operator) (augment : Nat) : Except String (Option (Run n)) := do
     match attemptWith augment op with
     | .error e => if e == operatorRefused then attemptWith augment .collins else .error e
     | r => r
-  let definable (op : Operator) : Except String (Option (Result n)) := do
+  let definable (op : Operator) : Except String (Option (Run n)) := do
     match ← attempt op 0 with
     | some r => return some r
     | none => if !opts.augment || n = 0 then return none else attempt op n
@@ -123,6 +130,12 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
     | some r => return r
     | none => throw (if !opts.augment || n = 0 then "not projection-definable"
         else "not projection-definable after augmentation")
+
+/-- Quantifier elimination for the matrix `matrix` whose first `n`
+coordinates are free and whose remaining coordinates are bound by `qs`. -/
+def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
+    (opts : Options := {}) : Except String (Result n) :=
+  (qeRun n qs matrix opts).map (·.result)
 
 /-- A quantifier-free formula equivalent to a prenex formula over `ℝ`. -/
 def qe {n : Nat} (φ : Prenex n) (opts : Options := {}) : Except String (Result n) :=
