@@ -351,7 +351,8 @@ run_tuple() {
       return 1
     fi
     if ! python3 scripts/ci/check_groebner_initialization.py ||
-        ! python3 scripts/ci/check_groebner_driver.py; then
+        ! python3 scripts/ci/check_groebner_driver.py ||
+        ! python3 scripts/ci/check_groebner_handover.py; then
       echo "FAIL: HexGroebner :: standalone candidate driver conformance"
       return 1
     fi
