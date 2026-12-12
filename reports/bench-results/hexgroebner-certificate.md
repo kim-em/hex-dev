@@ -96,3 +96,146 @@ stops on the three inputs above. After rebasing onto the later #11082 head
 `4933adffe`, one `rebased` sample each (CPU 128) gave replay work 7.15G / 3633 ms
 for cyclic7 and 1.02G / 407 ms for kat8, the same as the `new` arm. Pair-witness
 time in those samples was 8.9 s for cyclic7 and 3.5 s for kat8.
+
+## Shared-matrix S-pair witnesses: adjacent arms against main
+
+Raw samples are in `hexgroebner-pair-witness.jsonl` (field `label`: `base` is
+`main` at `603d1c5ad` with the driver fixed to build with block orders, `new`
+this branch). Each input ran the arms in `base, new, new, base` order, every
+invocation of `scripts/bench/groebner_certify.py` pinned to one automatically
+leased CPU, with a 900 s cap on the whole driver run (600 s for reimer7, reimer8,
+eco11 and dense-quadratic10). Every completed or timed-out sample is retained.
+Host load was 52–172 on 192 cores. Kernel times are the literal
+`decide +kernel` file minus the same file without the theorem, run
+`full, baseline` in every sample.
+
+Where certification time went on `main` (cyclic7, ms): candidate 186–197,
+reverse containment ~140, S-pair witnesses 9968–10083, guided traced F4
+518–522, native replay 3201–3254; `certifyWith` 13907–14106. Witness
+generation was 72% of `certifyWith`. The S-pair witnesses are 923 quotient rows
+with 115206 division steps, but those steps use only 1578 distinct reducers
+`x^shift · gₖ` (kat8: 86256 steps, 619 reducers; noon7: 435132 steps, 17788
+reducers). The one-pair-at-a-time division re-formed each reducer product at
+every step, into an ordered map keyed by exponent lists.
+
+The witnesses now come from one shared Macaulay matrix: symbolic preprocessing
+from the monomials that survive in some S-polynomial gives each reachable
+monomial the reducer of its first dividing basis member (cyclic7: 2640
+columns), and every S-polynomial is reduced in a dense accumulator over the
+sorted columns. The division is the same (largest monomial first, first
+dividing head), so the certificates are unchanged: the emitted literal
+certificate is byte-identical to `main`'s on all 22 inputs where `main`
+finishes (cyclic4, cyclic5, katsura3, katsura4 and the `-15` members of cyclic7,
+kat8, dense-quadratic6/8, minrank q4/q6/q7, noon5/6/7, reimer6,
+triangular6/8/10, positive-dimensional6/8/10). Replay and kernel checking are
+therefore unaffected.
+
+| input | arm | samples | pair witnesses ms | pair work | candidate ms | guided ms | replay ms | `certifyWith` ms | `certifyWith` work | kernel s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cyclic4 | base | 2 ok | 0.1 | 33k | 0.5–0.6 | 0.5 | 0.3 | 1.0 | 391k | 0.9–0.9 |
+| cyclic4 | new | 2 ok | 0.2 | 41.7k | 0.6 | 0.5 | 0.3 | 1.0 | 400k | 0.6–0.9 |
+| katsura3 | base | 2 ok | 0.3 | 115k | 0.5–0.6 | 0.6 | 0.4 | 1.4 | 820k | 2.2–2.3 |
+| katsura3 | new | 2 ok | 0.1–0.2 | 43.6k | 0.6 | 0.6 | 0.4 | 1.3 | 748k | 2.2–2.2 |
+| katsura4 | base | 2 ok | 3.8–4.1 | 1.53M | 1.0–1.2 | 1.6–32 | 1.7–1.8 | 7.5–39 | 5.13M | 24.1–30.0 |
+| katsura4 | new | 2 ok | 0.6 | 290k | 1.1–1.2 | 1.6 | 1.6–1.7 | 4.2–4.4 | 3.89M | 25.4–26.2 |
+| cyclic5 | base | 2 ok | 3.5–3.8 | 1.54M | 2.5–2.7 | 4.0–4.5 | 2.9–3.2 | 11–12 | 8.27M | 89.9–107.9 |
+| cyclic5 | new | 2 ok | 1.1–1.3 | 572k | 2.6–3.2 | 4.3–5.0 | 3.1–3.6 | 8.7–11 | 7.3M | 92.4–98.0 |
+| cyclic7-15 | base | 2 ok | 9968–10083 | 4.92G | 186–197 | 518–522 | 3201–3254 | 13907–14106 | 12G | - |
+| cyclic7-15 | new | 2 ok | 267–324 | 257M | 188–197 | 509–525 | 3265–3304 | 4476–4571 | 7.32G | - |
+| kat8-15 | base | 2 ok | 3869–4102 | 1.99G | 23–25 | 95–100 | 407–433 | 4390–5184 | 3.05G | - |
+| kat8-15 | new | 2 ok | 81–88 | 71.5M | 24–25 | 101–110 | 376–387 | 629–642 | 1.13G | - |
+| dense-quadratic6-15 | base | 2 ok | 393–400 | 149M | 5.8–6.4 | 16–17 | 61–64 | 469–479 | 272M | - |
+| dense-quadratic6-15 | new | 2 ok | 12–13 | 7.75M | 5.0–5.6 | 14–15 | 50–53 | 77–84 | 130M | - |
+| minrank_d_2_p_2_q_4_r_2-15 | base | 2 ok | 7.3–46 | 2.38M | 1.0–9.8 | 1.7–2.4 | 3.2–12 | 14–40 | 8.86M | - |
+| minrank_d_2_p_2_q_4_r_2-15 | new | 2 ok | 0.9 | 277k | 1.0–1.1 | 1.5–1.6 | 3.3–3.9 | 6.7–7.1 | 6.76M | - |
+| minrank_d_2_p_2_q_6_r_2-15 | base | 2 ok | 4977–5406 | 1.91G | 21–22 | 64–68 | 703–730 | 5858–6244 | 3.27G | - |
+| minrank_d_2_p_2_q_6_r_2-15 | new | 2 ok | 92–97 | 38.8M | 22–23 | 60–61 | 668–683 | 900–920 | 1.4G | - |
+| minrank_d_2_p_2_q_7_r_2-15 | base | 2 ok | 96847–100175 | 38.2G | 157–179 | 418–427 | 14864–16602 | 114161–128232 | 58G | - |
+| minrank_d_2_p_2_q_7_r_2-15 | new | 2 ok | 967–980 | 424M | 158 | 413–414 | 12625–13176 | 14312–14703 | 20.2G | - |
+| dense-quadratic8-15 | base | 2 ok | 31469–37739 | 14.9G | 74–77 | 256–305 | 2701–5154 | 33758–43702 | 21.7G | - |
+| dense-quadratic8-15 | new | 2 ok | 363–383 | 256M | 73–79 | 239–270 | 2563–2936 | 3201–3656 | 7.08G | - |
+| reimer6-15 | base | 2 ok | 15307–15585 | 6.8G | 77–79 | 165–167 | 1218–1250 | 17791–18657 | 9.98G | - |
+| reimer6-15 | new | 2 ok | 335–344 | 147M | 82–84 | 173–190 | 1142–1194 | 1933–2001 | 3.33G | - |
+| triangular6-15 | base | 2 ok | 0.0 | 2.17k | 0.9–1.0 | 0.6 | 0.1 | 0.9 | 216k | - |
+| triangular6-15 | new | 2 ok | 0.0 | 2.23k | 1.0–1.1 | 0.6–1.6 | 0.1 | 0.9–1.0 | 217k | - |
+| triangular8-15 | base | 2 ok | 0.0 | 4.33k | 1.7 | 1.1–1.2 | 0.2 | 1.5–1.6 | 451k | - |
+| triangular8-15 | new | 2 ok | 0.0 | 4.42k | 1.6 | 1.1 | 0.2 | 1.5 | 451k | - |
+| triangular10-15 | base | 2 ok | 0.0 | 7.53k | 2.9–3.3 | 1.9–2.2 | 0.2 | 2.5–2.9 | 852k | - |
+| triangular10-15 | new | 2 ok | 0.0 | 7.64k | 3.1 | 2.1 | 0.2–0.3 | 2.7 | 852k | - |
+| noon5-15 | base | 2 ok | 58–61 | 39.8M | 9.8 | 18–20 | 18–21 | 99–111 | 112M | - |
+| noon5-15 | new | 2 ok | 14 | 12.8M | 10–11 | 19 | 20 | 58–59 | 85.1M | - |
+| noon6-15 | base | 2 ok | 770–774 | 690M | 50–53 | 111–112 | 212–214 | 1121–1126 | 1.63G | - |
+| noon6-15 | new | 2 ok | 122–124 | 177M | 49 | 99–100 | 170–171 | 425–426 | 1.12G | - |
+| noon7-15 | base | 2 ok | 9669–9860 | 12.3G | 270–311 | 618–679 | 2010–2137 | 12963–13358 | 25.9G | - |
+| noon7-15 | new | 2 ok | 1353–1420 | 2.82G | 263–269 | 597–614 | 1827–1830 | 4389–4441 | 16.4G | - |
+| positive-dimensional6-15 | base | 2 ok | 0.1 | 17.9k | 0.4 | 0.3 | 0.2 | 0.5 | 163k | - |
+| positive-dimensional6-15 | new | 2 ok | 0.1 | 31.9k | 0.4–0.5 | 0.3 | 0.2 | 0.6 | 177k | - |
+| positive-dimensional8-15 | base | 2 ok | 0.1 | 46.4k | 0.5–0.6 | 0.4 | 0.2–0.3 | 0.8 | 400k | - |
+| positive-dimensional8-15 | new | 2 ok | 0.2 | 87.6k | 0.5–0.6 | 0.4 | 0.2–0.3 | 0.9 | 441k | - |
+| positive-dimensional10-15 | base | 2 ok | 0.2–0.4 | 92.5k | 0.8 | 0.5 | 0.3–0.5 | 1.2–1.3 | 776k | - |
+| positive-dimensional10-15 | new | 2 ok | 0.3 | 184k | 0.8 | 0.5 | 0.4 | 1.4 | 867k | - |
+
+Inputs where `main` does not finish within the 600 s cap (stage times in
+seconds; `main` never finished generating S-pair witnesses on any of them):
+
+| input | arm | samples | candidate | traced F4 | reverse containment | S-pair witnesses | guided F4 | replay | `certifyWith` |
+|---|---|---|---|---|---|---|---|---|---|
+| reimer7 | base | 2 timeout | 1.4–1.5 | 2.8–2.9 | 5.1–5.2 | unfinished | – | – | – |
+| reimer7 | new | 2 ok | 1.4 | 2.8 | 5.1–5.2 | 14.3–14.5 | 2.4–2.5 | 49.4–55.1 | 71.8–76.3 |
+| eco11 | base | 2 timeout | 1.2–1.4 | 5.2–6.2 | 1.0–1.2 | unfinished | – | – | – |
+| eco11 | new | 2 ok | 1.1–1.2 | 5.1 | 1.0 | 9.3–12.0 | 4.1–4.4 | 102.5–122.9 | 117.4–133.3 |
+| dense-quadratic10 | base | 2 timeout | 2.2–2.7 | 5.7–7.0 | 2.3–2.6 | unfinished | – | – | – |
+| dense-quadratic10 | new | 2 ok | 2.2–2.3 | 5.7–6.0 | 2.3 | 16.0–17.9 | 5.6–5.8 | 260.3–287.8 | exhausted (89.8–94.7) |
+| reimer8 | base | 2 timeout | 60.5–62.8 | 87.2–94.8 | 111.1–215.9 | unfinished | – | – | – |
+| reimer8 | new | 2 timeout | 54.6–59.1 | 79.4–83.9 | 100.5–107.9 | unfinished | – | – | – |
+
+On dense-quadratic10 the standalone replay accepts the certificate, but the
+checked `certifyWith` and `basisWith` stop with `certificateExhausted
+.allocatedBytes` under the driver's limits. These three inputs now spend most
+of their time in replay; reimer8 spends it before witness generation.
+
+After the change, cyclic7 `certifyWith` (4476–4571 ms) is candidate 188–197,
+reverse containment ~140, S-pair witnesses 267–324, guided traced F4 509–525
+and native replay 3265–3304 ms: replay is now 72% of it. The kernel check,
+measured on the small inputs, dominates proof production by three to four
+orders of magnitude (cyclic5: 90–98 s against 9–12 ms for `certifyWith`) and is
+unchanged, since the certificate is.
+
+Alternatives measured on cyclic7 while developing this (stage timer of single
+driver runs, adjacent pairs, pinned to one CPU):
+
+- *Fewer explicit rows from pair criteria.* The chain-criterion selection
+  already emits the minimum: for every LCM `L`, the explicit rows needed are
+  the connected components, minus one, of the graph on the basis members whose
+  leading monomial divides `L`, with an edge wherever the pair's LCM is a
+  proper divisor of `L`. This sum, the number of minimal first syzygies of the
+  leading monomials, equals the emitted row count on cyclic7 (923), kat8 (373),
+  dense-quadratic6 (156) and noon7 (2885). No Gebauer–Möller or chain variant
+  checked by the same criterion can skip more.
+- *Where the remaining witness time goes.* Stopping after pair selection gave
+  99–105 ms, stopping after preprocessing and the column sort 251–277 ms, and
+  the full stage 260–271 ms. The dense reductions themselves are within the
+  noise, so batching them through the grouped elimination kernel, or reusing
+  F4's own reduction rows (which reduce against intermediate bases and would
+  need translating into quotients by the final basis), has at most the
+  ~170 ms of preprocessing to win on cyclic7.
+- *Loop shape.* The first shared-matrix version, updating the accumulator with
+  `Array.modify` inside the monadic loop, took 507–912 ms; explicit
+  `set!` 616–707 ms; pure tail-recursive `axpy` and `seek` 261–287 ms (kept).
+
+Preprocessing builds reducers before any division needs them, so a term that
+cancels during a division can start a chain of unused reducers. Their number is
+capped by four times the surviving S-polynomial support plus 4096, and their
+cost by half of the remaining work, term and byte allowances; past either cap,
+and for exponent allowances wider than 64 bits (where coordinate hashes
+collide), every S-polynomial is divided on its own as before. None of the
+measured inputs reaches the cap. Exponent widths are checked only on the terms
+the division actually forms, as before.
+
+The `new` arm above was built before the last review change, which stops
+speculative preprocessing at half of the remaining allowances. Adjacent
+`AB`/`BA` arms of that build (`v5`) against the final one (`v6`), campaign
+`final-revision-check`, gave identical work and S-pair witness times of
+279–291 / 284–296 ms on cyclic7, 1529–1530 / 1444–1487 ms on noon7 and
+82–83 / 77–84 ms on kat8. Records of an earlier, superseded revision whose
+run was stopped are kept with label `earlier-revision`.
