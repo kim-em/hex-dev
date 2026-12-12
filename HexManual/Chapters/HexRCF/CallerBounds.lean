@@ -107,7 +107,11 @@ closed expressions reuse their checked enclosure proof; the original divisor
 checks still run before proof search. Distinct aliases do not automatically
 share an enclosure or supply an equality proof.
 
-The finite path requests width `1/16` once. The actual width here is `2`;
+The finite path requests widths `2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` in turn
+({name}`Hex.RCF.RealCoefficients.Finite.requests`), stopping at the first
+request whose certificate checks. A request whose frozen bounds repeat the
+previous attempt's is not rebuilt; this fixed bound ignores the request, so
+only the first is built. The actual width here is `2`;
 containment does not assert that the request was met. A requested-width theorem
 has the separate type
 {name}`Hex.OrderedFn.Oracle.ApproximationWidth`, applied to
@@ -295,8 +299,8 @@ with conjunctions and a proposed ordinary real existential witness. The current
 witness comes from an equality conjunct `x = c` or `c = x` when present.
 Otherwise it is the first named or registered subject in coefficient order,
 retaining a closed reciprocal or quotient as a whole witness, or zero when
-there is none. This is one attempt, without witness search. The precision
-request stays at `1/16`, without refinement. It may fail on a true statement, and such a failure is an unresolved proof attempt, not a
+there is none. This is one attempt per precision request, without witness
+search. It may fail on a true statement, and such a failure is an unresolved proof attempt, not a
 false verdict. False and unresolved goals can both fail proof reconstruction;
 this path does not distinguish them by a decision verdict.
 Lean's execution limits can also interrupt it. Failures restore

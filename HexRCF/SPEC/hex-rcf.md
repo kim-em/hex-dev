@@ -370,14 +370,26 @@ Hex supplies no providers. `conformance/HexRCF/NamedConstants.lean` registers
 `Real.pi` and `Real.exp 1` using Mathlib's bounds. The tactic evaluates the
 procedure, freezes the enclosures as literals, and the kernel checks the
 containment proofs at those literals. The certificate binds each used
-registration's subject and version.
+registration's subject and version, and the request `δ` it was built at;
+`Finite.check` replays it at that request.
+
+The tactic refines the request until the proof settles: it tries
+`δ = 2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing,
+building and checking a certificate at each, one transaction per request. A
+request whose frozen enclosures all equal the previous attempt's is not rebuilt,
+but refinement continues, since a provider may improve only at a later request.
+Unresolved signs, guards and failed proof searches are retried at the next
+request. A replayed false verdict and an exactly zero original divisor are
+final, since finer bounds cannot change them. When every request fails, the
+last failure is reported.
 
 Enclosures prove strict signs (a positive lower or negative upper bound),
 never zero. A zero sign needs an algebraic identity, as in `π - π`. If the
 enclosures leave a needed sign undetermined, the tactic fails with that
 diagnostic rather than reporting a false sentence. Registered constants
 combine with algebraic coefficients, whose enclosures come from selected-root
-replay.
+replay at the same request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
+request finer than `2⁻⁴` for `√2`.
 
 ```lean
 example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
