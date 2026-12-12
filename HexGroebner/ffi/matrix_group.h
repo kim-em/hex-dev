@@ -77,7 +77,8 @@
    release/acquire atomics. The thread count never changes the result.
 
    Payload. The known-column map, copied known descriptors and `ring` job
-   buffers (UInt32 accumulator and column byte map) are reserved against the
+   buffers (a 64-byte accumulator column per matrix column, 32 UInt16 or 16
+   UInt32 lanes, and a column byte map) are reserved against the
    packed-byte allowance in addition to the frame scratch while grouping, like
    the helper payload of matrix_parallel.h. A frame where it does not fit with
    helpers tries one job buffer, and otherwise runs sequentially. */
