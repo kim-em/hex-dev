@@ -41,8 +41,8 @@ structure Gate where
   work : Nat := 0
   /-- Largest Schreyer degree minus leading degree of a new element of the class. -/
   gap : Nat := 0
-  /-- Elimination work of the previous class, as msolve compares with its
-  previous round. -/
+  /-- Elimination work of the previous class that built a matrix, as msolve
+  compares with its previous round and forms no round without rows. -/
   previous : Nat := 0
   /-- Whether the early and gap tests have been taken. -/
   early : Bool := false
@@ -224,7 +224,7 @@ next class. -/
 private def close (gate : Gate) (size : Nat) : Option Handover × Gate :=
   let (reason, next) := handover gate size
   (reason, { next with fresh := 0, zero := 0, divisible := 0, work := 0, gap := 0,
-                       previous := gate.work })
+                       previous := if gate.work > 0 then gate.work else gate.previous })
 
 private def handOver (checkpoint : Checkpoint) (reason : Handover) : Computation Checkpoint := do
   bump fun s => { s with handover := some reason }
@@ -251,21 +251,20 @@ private def divisible (context : Context) (limits : Limits) (state : State) (old
     (fresh : Array (Polynomial × Sig)) : Computation Nat := do
   let table := (← get).table
   let mut count := 0
-  let mut work := fresh.size
   for (g, _) in fresh do
+    -- Each element reserves its mask probes, then each exact comparison.
+    spend limits (old + 1)
     let lead := g.monomial 0
     let mask := table.mask lead
     let mut found := false
     for k in [:old] do
-      work := work + 1
       let l := state.leadingAt k
       if table.mask l &&& mask == table.mask l then
-        work := work + context.variables
+        spend limits context.variables
         if table.divides l lead then
           found := true
           break
     if found then count := count + 1
-  spend limits work
   return count
 
 /-- One atomic round: select, rewrite, preprocess, reduce in signature order,
@@ -284,7 +283,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch selected.size }
   if selected.isEmpty then
     -- A class whose last batch the syzygy criterion discards still ends here.
-    if !(checkpoint.policy && whole) then return { checkpoint with state }
+    if !(checkpoint.policy && whole) then return { checkpoint with state, ordinal := checkpoint.ordinal + 1 }
     let (reason, gate) := close checkpoint.gate state.basis.size
     if let some reason := reason then return ← handOver checkpoint reason
     return { checkpoint with state, gate, ordinal := checkpoint.ordinal + 1 }
