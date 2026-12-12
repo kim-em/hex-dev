@@ -157,6 +157,28 @@ private def emitFactorCases : IO Unit := do
     (fun acc k => acc * (y * y - C (Int.ofNat ((k + 1) * (k + 1))))) y
   emitFactor "factor/far-points" "lex" (((x + 1) ^ 2 + g * (x + 3)) * (x + y + 2))
 
+  /- Repeated dense factors: the squarefree decomposition's gcds that find
+  them are not coprime. -/
+  let f2 := x ^ 2 * y ^ 2 - C 3 * x * y ^ 2 + C 2 * x ^ 2 * y + y ^ 2 - x + 5
+  let g2 := x ^ 2 * y - C 2 * x * y + y ^ 2 + C 3 * x - 4
+  emitFactor "factor/repeated-dense-square" "lex" (f2 ^ 2 * g2)
+  let a3 : MvPoly 3 Int Mono.lex := X 0
+  let b3 : MvPoly 3 Int Mono.lex := X 1
+  let c3 : MvPoly 3 Int Mono.lex := X 2
+  let f3 := a3 * b3 * c3 + C 2 * a3 * b3 - b3 * c3 + C 3 * a3 * c3 + a3 - c3 + 2
+  let g3 := a3 * b3 * c3 - a3 * b3 + C 2 * b3 * c3 + a3 * c3 + b3 + 3
+  let h3 := a3 * b3 * c3 + C 3 * a3 * b3 + b3 * c3 - C 2 * a3 * c3 - a3 + b3 - 1
+  emitFactor "factor/repeated-dense-square-arity-three" "lex" (f3 ^ 2 * g3)
+  emitFactor "factor/repeated-dense-cube-arity-three" "lex" (f3 ^ 3)
+  emitFactor "factor/repeated-dense-mixed-arity-three" "lex" (f3 * g3 ^ 2 * h3 ^ 3)
+  let a4 : MvPoly 4 Int Mono.lex := X 0
+  let b4 : MvPoly 4 Int Mono.lex := X 1
+  let c4 : MvPoly 4 Int Mono.lex := X 2
+  let d4 : MvPoly 4 Int Mono.lex := X 3
+  let f4 := a4 * b4 * c4 * d4 + C 2 * a4 * b4 - c4 * d4 + a4 * d4 + b4 - c4 + 3
+  let g4 := a4 * b4 * c4 * d4 - a4 * c4 + C 2 * b4 * d4 + a4 + d4 - 2
+  emitFactor "factor/repeated-dense-square-arity-four" "lex" (f4 ^ 2 * g4)
+
   let gx : MvPoly 2 Int Mono.grlex := X 0
   let gy : MvPoly 2 Int Mono.grlex := X 1
   emitFactor "factor/grlex-order" "grlex"

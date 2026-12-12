@@ -1617,12 +1617,16 @@ Families, chosen to isolate the costs the complexity table separates:
 - **Sparse targets**, sparse `f` with dense lift intermediates. This
   records the known gap while no sparse route is specified; it does not
   claim to isolate a route.
+- **Repeated factors**, products `∏ f_j^{m_j}` of dense factors in 2 to 4
+  variables: `f²g`, `f³`, and `f·g²·h³`. Every other family is
+  squarefree, so its squarefree decomposition does only coprime gcds;
+  here the gcds that find a repeated factor are not coprime.
 
-**Performance target.** On the **dense EEZ** bench target, this library
+**Performance target.** On the **dense EEZ** and **repeated factors** bench targets, this library
 solves every rung that FLINT's `fmpz_mpoly_factor` solves under the
 declared cap and stays within a stated constant of it there. That is the
 ratio [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) defers to
-this library, on the one family where the two implementations are doing
+this library, on the two families where the two implementations are doing
 the same work. On every other family FLINT is recorded for orientation
 only: its sparse Hensel lifting and Zippel interpolation have no
 counterpart here while hex-mv-hensel specifies only the dense diophantine
