@@ -51,6 +51,9 @@ structure Adapter where
   arithmetic : Arithmetic
   /-- Code arithmetic used by certificates. -/
   coefficients : Coefficients
+  /-- Code arithmetic used by unchecked producers, with the same codes; it
+  need only agree with `coefficients` for the producers to succeed. -/
+  fast : Coefficients := coefficients
   /-- Code of the inverse of a nonzero code. Only unchecked producers use it. -/
   inv : Nat → Nat
 
@@ -99,7 +102,8 @@ variable {p : Nat} [ZMod64.Bounds p]
 and irreducibility evidence retained in its element type. Codes are the
 base-`p` digits of reduced representatives. Arithmetic is `gfqAdd`, `gfqMul`
 and `gfqNeg`, through validated tables (`Coefficients.Table.of?`) for fields of
-at most `Coefficients.Table.limit` elements. -/
+at most `Coefficients.Table.limit` elements; certificates add codes digitwise
+(`Coefficients.digits`). -/
 def gfq (f : FpPoly p) (hf : 0 < FpPoly.degree f) (hp : Hex.Nat.Prime p)
     (hirr : FpPoly.Irreducible f) : Adapter :=
   let k := FpPoly.degree f
@@ -110,7 +114,12 @@ def gfq (f : FpPoly p) (hf : 0 < FpPoly.degree f) (hp : Hex.Nat.Prime p)
     degree := k
     modulus := (List.range (k + 1)).map fun i => (f.coeff i).toNat
     arithmetic := .extension
-    coefficients := match table with
+    coefficients :=
+      let C := match table with
+        | some T => T.1.coefficients
+        | none => base
+      .digits p k C.mul C.neg
+    fast := match table with
       | some T => T.1.coefficients
       | none => base
     inv := match table with
@@ -124,7 +133,7 @@ section GF2n
 /-- The packed single-word field `GF(2^n) = F_2[x]/(x^n + irr)` of `HexGF2`.
 Codes are bit patterns; multiplication is carry-less followed by reduction,
 through validated tables for fields of at most `Coefficients.Table.limit`
-elements. -/
+elements; certificates add codes as exclusive or (`Coefficients.digits 2 n`). -/
 def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     (hirr : GF2Poly.Irreducible (GF2Poly.ofUInt64Monic irr n)) : Adapter :=
   let base : Coefficients := .ops (2 ^ n) (gf2nAdd n irr hn hn64 hirr)
@@ -135,7 +144,12 @@ def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     modulus := (List.range (n + 1)).map fun i =>
       if i = n then 1 else ((irr >>> i.toUInt64) &&& 1).toNat
     arithmetic := .binary
-    coefficients := match table with
+    coefficients :=
+      let C := match table with
+        | some T => T.1.coefficients
+        | none => base
+      .digits 2 n C.mul C.neg
+    fast := match table with
       | some T => T.1.coefficients
       | none => base
     inv := match table with

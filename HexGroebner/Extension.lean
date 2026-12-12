@@ -222,7 +222,7 @@ def record (node : Record) (cost : Nat) : M Nat :=
 Products of `x^e` preserve the order of `g`, so the result is one linear
 merge. A product outside the layout raises `Error.width`. -/
 def axpy (f : Poly) (start : Nat) (c e : Nat) (g : Poly) : M Poly := do
-  let C := A.coefficients
+  let C := A.fast
   let capacity := f.size - start + g.size
   -- The merge is a tail-recursive loop over explicit arguments, so it
   -- allocates nothing per term beyond the pushes.
@@ -280,7 +280,7 @@ def monic (f : Tracked) : M Tracked := do
   spend limits f.poly.size
   let c := A.inv lead
   let node ← record (.node (.scale c f.node)) (1 + f.poly.size)
-  let C := A.coefficients
+  let C := A.fast
   let mut keys := Array.emptyWithCapacity f.poly.size
   let mut coeffs := Array.emptyWithCapacity f.poly.size
   for i in [:f.poly.size] do
@@ -298,7 +298,7 @@ def monic (f : Tracked) : M Tracked := do
 recording every step. Terms that no leading monomial divides move into the
 remainder. -/
 def reduce (divisors : Array Tracked) (heads : Array Nat) (f : Tracked) : M Tracked := do
-  let neg := A.coefficients.neg
+  let neg := A.fast.neg
   let mut active := f
   let mut start := 0
   let mut keys : Array Nat := #[]
@@ -335,7 +335,7 @@ def insertPair (pairs : List Pair) (q : Pair) : List Pair :=
 
 /-- The S-polynomial of monic tracked polynomials with LCM `m`. -/
 def spoly (f g : Tracked) (m : Nat) : M Tracked := do
-  let neg := A.coefficients.neg 1
+  let neg := A.fast.neg 1
   -- `x^a f - x^b g`, starting from the empty polynomial.
   let start ← record (.node .zero) 1
   let left ← step A order limits L ⟨{}, start⟩ 0 0 1 (m - f.poly.lead) f
@@ -438,7 +438,7 @@ def groebner (inputs : Array Tracked) : M (Array Tracked) := do
       match divisor L otherHeads t with
       | some j =>
         active ← step A order limits L active (keys.size - start) start
-          (A.coefficients.neg active.poly.coeffs[start]!) (t - otherHeads[j]!) others[j]!
+          (A.fast.neg active.poly.coeffs[start]!) (t - otherHeads[j]!) others[j]!
         start := 0
       | none =>
         keys := keys.push t
@@ -450,7 +450,7 @@ def groebner (inputs : Array Tracked) : M (Array Tracked) := do
 /-- Division of `f` by monic or nonmonic `divisors`: quotients and remainder,
 all in decreasing order. -/
 def divide (divisors : Array Poly) (f : Poly) : M (Array Poly × Poly) := do
-  let C := A.coefficients
+  let C := A.fast
   let heads := divisors.map (·.lead)
   let mut quotients : Array Poly := Array.replicate divisors.size {}
   let mut active := f
@@ -632,7 +632,7 @@ def pairWitnesses (basis : Array Poly) : M (List Certificate.Pair) := do
   let sorted := candidates.qsort fun a b => L.cmp order a.1 b.1 == .lt
   let mut table := Array.replicate (s * s) false
   let mut pairs : Array Certificate.Pair := Array.emptyWithCapacity candidates.size
-  let neg := A.coefficients.neg 1
+  let neg := A.fast.neg 1
   for (l, i, j) in sorted do
     spend limits (s + 1)
     let mut middle := none

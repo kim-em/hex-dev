@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebner.CertificateContainment
+public import HexGroebner.ContainmentDigits
 public import HexGroebner.CertificateReduction
 
 @[expose] public section
@@ -49,8 +49,8 @@ def Setting.checkBasis (s : Setting) (generators basis : Array Certificate.Polyn
     (certificate : Certificate.Basis) : Bool :=
   let C := s.coefficients
   let n := s.variables
-  Certificate.checkContainment C n generators basis certificate.forward &&
-    Certificate.checkContainment C n basis generators certificate.backward &&
+  Certificate.containment C n generators basis certificate.forward &&
+    Certificate.containment C n basis generators certificate.backward &&
     Certificate.checkShape s.order basis &&
     Certificate.checkPairs C n s.order basis certificate.pairs
 
@@ -78,7 +78,8 @@ theorem checkBasis_eq_from {context : Context} {generators basis : Array Certifi
       certificate.backward.nodes #[] = some backward) :
     checkBasis context generators basis certificate =
       checkBasisFrom context generators basis certificate forward backward := by
-  simp only [checkBasis, Setting.checkBasis, Context.setting, checkBasisFrom, Certificate.checkContainment_eq_from hf,
+  simp only [checkBasis, Setting.checkBasis, Context.setting, checkBasisFrom, Certificate.containment_eq,
+    Certificate.checkContainment_eq_from hf,
     Certificate.checkContainment_eq_from hb]
 
 end Hex.Groebner
