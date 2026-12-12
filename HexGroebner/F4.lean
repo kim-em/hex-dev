@@ -198,17 +198,24 @@ end F4
 /-- Unchecked reduced-basis candidate. Independent certification is required
 before any normal-form or negative-membership result may claim completeness. -/
 structure Candidate where
+  /-- The field, variable count and order of the computation. -/
   context : Context
+  /-- The candidate reduced basis, sorted by decreasing leading monomial. -/
   polynomials : Array RawPolynomial
+  /-- The random state after the computation. -/
   randomState : UInt64
   /-- Cap supplied at completion; earlier resumed stages may use different caps.
   `Statistics.largestBatch` records the largest batch actually selected. -/
   batchSize : Nat
   /-- Implementation controls at completion; resumed stages may have differed. -/
   nativeRows : Bool
+  /-- The native monomial setting supplied at completion. -/
   nativeMonomials : Bool
+  /-- The Gebauer–Möller setting supplied at completion. -/
   gebauerMoller : Bool
+  /-- The shared tail-reduction setting supplied at completion. -/
   batchInterreduce : Bool
+  /-- The critical-pair scheduling fixed when the computation started. -/
   scheduling : Scheduling
 
 /-- A sealed resumable computation fixes its field, order, generators and random

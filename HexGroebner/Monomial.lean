@@ -38,7 +38,7 @@ instance (order : BaseOrder) (n : Nat) : IsMonomialOrder (order.cmp n) := by
 /-- Block descriptors are admissible when there is at least one block and
 every block has positive size. Every comparison then visits at most one block
 per variable, and block names never coincide with component names. -/
-def validBlocks (blocks : List (BaseOrder × Nat)) : Bool :=
+@[expose] def validBlocks (blocks : List (BaseOrder × Nat)) : Bool :=
   !blocks.isEmpty && blocks.all (0 < ·.2)
 
 /-- Supported global orders, with their existing Hex order laws.
@@ -52,7 +52,13 @@ elimination order are `block [(.grevlex, k)] .grevlex`. Blocks are clipped to
 the arity, so a block past it is empty. The descriptors must satisfy
 `validBlocks`, checked by `decide` for literal orders. -/
 inductive TermOrder where
-  | lex | grlex | grevlex
+  /-- Lexicographic order, with variable `0` largest. -/
+  | lex
+  /-- Total degree first, then lexicographic order. -/
+  | grlex
+  /-- Total degree first, then reverse lexicographic order. -/
+  | grevlex
+  /-- The product order of consecutive variable blocks. -/
   | block (blocks : List (BaseOrder × Nat)) (rest : BaseOrder)
       (valid : validBlocks blocks = true := by decide)
   deriving Repr, DecidableEq, Inhabited
