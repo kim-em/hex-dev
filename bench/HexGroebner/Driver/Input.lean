@@ -44,6 +44,15 @@ def parseInput (j : Json) : Except String (Context × Array RawPolynomial) := do
 def polynomial (p : RawPolynomial) : Json := .arr (p.map fun t =>
   .arr #[toJson t.exponents,toJson t.coefficient.toNat])
 
+def signature (s : SignatureStatistics) : Json := Json.mkObj [
+  ("singularPairs",toJson s.singularPairs),("coprimePairs",toJson s.coprimePairs),
+  ("syzygyPairs",toJson s.syzygyPairs),("signatures",toJson s.signatures),
+  ("selected",toJson s.selected),("rewritten",toJson s.rewritten),
+  ("syzygySignatures",toJson s.syzygySignatures),("singular",toJson s.singular),
+  ("rows",toJson s.rows),("signatureRows",toJson s.signatureRows),
+  ("zeroReductions",toJson s.zeroReductions),("droppedReducers",toJson s.droppedReducers),("duplicates",toJson s.duplicates),
+  ("syzygies",toJson s.syzygies),("elements",toJson s.elements)]
+
 def statistics (s : Statistics) : Json := Json.mkObj [
   ("work",toJson s.work),("allocatedBytes",toJson s.allocatedBytes),
   ("pairs",toJson s.pairs),("rounds",toJson s.rounds),
@@ -52,6 +61,8 @@ def statistics (s : Statistics) : Json := Json.mkObj [
   ("matrixReductions",toJson s.matrixReductions),("matrixZeroRows",toJson s.matrixZeroRows),
   ("largestBatch",toJson s.largestBatch),
   ("peakMatrixRows",toJson s.peakMatrixRows),("peakMatrixEntries",toJson s.peakMatrixEntries),
-  ("productPairs",toJson s.productPairs),("chainPairs",toJson s.chainPairs),("gmPairs",toJson s.gmPairs)]
+  ("productPairs",toJson s.productPairs),("chainPairs",toJson s.chainPairs),("gmPairs",toJson s.gmPairs),
+  ("route",toJson (match s.route with | .f4 => "f4" | .signature => "signature")),
+  ("signature",signature s.signature)]
 
 end Hex.Groebner.Driver

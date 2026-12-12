@@ -28,9 +28,10 @@ as verified coverage.
 
 ## Measurement contract
 
-The designated machine is **chungus2**, an AMD EPYC 9455 (48 physical cores,
-96 logical CPUs), Linux x86-64, with approximately 125 GiB RAM. The toolchain
-is `leanprover/lean4:v4.34.0-rc2`. Controlled builds set
+Measurements run on the shared measurement host. The accepted-scope runs
+below were taken on an AMD EPYC 9455 (48 physical cores, 96 logical CPUs),
+Linux x86-64, with approximately 125 GiB RAM, and toolchain
+`leanprover/lean4:v4.34.0-rc2`. Controlled builds set
 `LEAN_NUM_THREADS=8`, with Lake's default scheduling. The final generator
 uses four serial import chains per polynomial-proof family; each compatibility
 chain follows its primitivity chain. Factor-prime proofs form one serial chain.
@@ -50,12 +51,13 @@ unfinished rebuild and cannot establish verified coverage.
 
 Every linked JSON contains the exact pair list, toolchain, machine, thread
 settings, source and input hashes, wall time, per-module timings, output sizes
-by suffix, and links to compressed verbose logs and GNU time output. Lake's
-module times include elaboration, kernel checking and output generation;
-they are rounded by Lake and their sum is **not** build wall time.
+by suffix, and links to compressed verbose logs and resource-usage output.
+Lake's module times include elaboration, kernel checking and output
+generation; they are rounded by Lake and their sum is **not** build wall time.
 
-Memory has two distinct measures: GNU time's maximum child RSS and the maximum
-sampled sum of RSS over the process tree (sample interval 0.1 seconds). The
+Memory has two distinct measures: the maximum child RSS that `wait4` reports
+for the build process and the maximum sampled sum of RSS over the process
+tree (sample interval 0.1 seconds). The
 latter captures simultaneous compiler processes but can count shared mappings
 more than once. The original baseline records only maximum child RSS because
 the first tree sampler did not traverse children belonging to other threads.
@@ -349,24 +351,38 @@ three seconds.
 
 ### Build cost
 
-These measurements were taken on a shared development host, not on chungus2:
-an AMD EPYC with 192 logical CPUs, Lean `v4.35.0-rc3`, and
-`LEAN_NUM_THREADS=8` with Lake's default scheduling. GNU time is not installed
-there, so `measure.py` could not run. Instead, a scratch driver removed the
-listed outputs, ran `lake --no-cache build`, and recorded wall time, child
-CPU time and the sampled process-tree RSS. Load averages were about 30–50
-during the runs. Treat these values as observations; they are not
-designated-machine acceptance runs.
+These measurements were taken with `scripts/conway/measure.py` on the shared
+measurement host, recorded as `dev-desktop`: an AMD EPYC 9R14 with 192 logical
+CPUs, Lean `v4.35.0-rc3`, and `LEAN_NUM_THREADS=8` with Lake's default
+scheduling. Load averages were about 25–80 during the runs. No run rebuilt an
+external dependency.
+
+| Record | Run 1 | Run 2 | Run 3 | CPU s | Max child RSS GiB | Peak tree RSS GiB |
+|---|---:|---:|---:|---:|---:|---:|
+| [HexConway](conway/minimality-dev-desktop-uncapped.json) | 301.892 | 316.331 | 288.296 | 1042–1143 | 3.5 | 10.1 |
+| [Companion](conway/minimality-dev-desktop-bridge.json) | 72.339 | 72.759 | 73.049 | 392–397 | 1.9 | 12.8 |
+
+A [first HexConway run with the 300-second ceiling](conway/minimality-dev-desktop.json)
+was terminated at 300.114 seconds. On this host and toolchain the full Conway
+rebuild is therefore at the ceiling, unlike the accepted EPYC 9455 runs above;
+the accepted scope's margin needs re-establishing here.
+
+The HexConway modules `Order`, `Packed` and `Reject` take 2.29–2.60 seconds
+of Lake module time per run (about 0.9 s, 0.5 s and 0.9 s), matching the
+2.3 seconds they add to the Conway rebuild. The companion removes all
+`HexGFq` and `HexGFqTheory` outputs. Its `HexGFqTheory.Minimality` modules
+take 155–158 seconds of module time per run, 129–133 seconds of it in the
+generated `isConway_p_n` proofs.
+
+Earlier hand observations on the same host, before `measure.py` could run
+there, removed only the listed outputs:
 
 | Target (outputs removed) | Run 1 | Run 2 | Run 3 | CPU s | Peak RSS GiB |
 |---|---:|---:|---:|---:|---:|
 | `HexConway.{Order,Packed,Reject}` | 4.235 | 4.033 | 4.039 | 5.0 | 1.4 |
 | `HexGFqTheory.Minimality` (all) | 59.107 | 57.985 | 57.046 | 318–322 | 8.5 |
 
-The HexConway modules add about 2.3 seconds of module time (Order 0.9 s,
-Packed 0.5 s, Reject 0.9 s) to the 300-second Conway rebuild.
-
-Lake module times for the companion runs:
+Lake module times for the hand-observed companion runs:
 
 | Part | Run 1 | Run 2 | Run 3 |
 |---|---:|---:|---:|
@@ -381,8 +397,7 @@ chains, and all entries of one characteristic stay in one chain.
 The minimality theorems need Mathlib, for the norm and the field
 `F_p[x] / (g)`. They are therefore built and measured with the companion
 (`measure.py --companion`, which removes all `HexGFqTheory` outputs), not
-with `lake build HexConway`. The designated-machine companion measurement
-should be repeated with the minimality modules included.
+with `lake build HexConway`.
 
 ## Hosted CI observations
 
@@ -411,7 +426,7 @@ measures each initial clean build once, and reuses its outputs for subsequent
 targets. A 1800-second limit and conservative 14-GiB summed-RSS guard bound each
 hosted measurement. Summed RSS can count shared mappings more than once; it is
 not an exact physical-memory limit. The 300-second acceptance ceiling belongs
-to the designated machine, not these hosted observations.
+to the shared measurement host, not these hosted observations.
 
 ## Compiled runtime evidence
 

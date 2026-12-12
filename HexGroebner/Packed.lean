@@ -33,8 +33,11 @@ context for the existing `ZMod64` field, not another field hierarchy.
 `ffi/matrix_eliminate.c` relies on this structure erasing to its UInt64 modulus;
 adding runtime fields changes that ABI. -/
 structure PrimeField where
+  /-- The prime `p`. -/
   modulus : UInt64
+  /-- Primality evidence for `p`. -/
   prime : Hex.Nat.Prime modulus.toNat
+  /-- The supported range `p < 2^31`. -/
   bound : modulus.toNat < 2 ^ 31
   deriving DecidableEq
 

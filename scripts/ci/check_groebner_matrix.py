@@ -704,7 +704,9 @@ static uint64_t delayed_quantum=UINT64_C(1)<<34,delayed_refused_work=0;
 #define HEX_GROEBNER_DELAYED_DEFERRED(work) (delayed_refused_work+=(work))
 #define HEX_GROEBNER_DELAYED_FRAME() (++delayed_frames)
 static uint64_t delayed_packet_widths[3]={0};
-#define HEX_GROEBNER_DELAYED_UPDATE(width) do { ++delayed_updates; if(width) { ++delayed_vectors; ++delayed_packet_widths[(width)==1?0:(width)==2?1:2]; } } while(0)
+/* Parallel frames update from helper threads; keep the diagnostics race-free. */
+#define HEX_TEST_COUNT(x) __atomic_fetch_add(&(x),1,__ATOMIC_RELAXED)
+#define HEX_GROEBNER_DELAYED_UPDATE(width) do { HEX_TEST_COUNT(delayed_updates); if(width) { HEX_TEST_COUNT(delayed_vectors); HEX_TEST_COUNT(delayed_packet_widths[(width)==1?0:(width)==2?1:2]); } } while(0)
 #define HEX_GROEBNER_DELAYED_RESET(context) do { \
  matrix_context *ctx=(context); \
  if(delayed_offset_enabled) memset(lean_sarray_cptr(ctx->dense),0,(size_t)ctx->columns*8); \
@@ -728,7 +730,7 @@ static uint64_t sparse_quantum=UINT64_C(1)<<34,sparse_refused_work=0;
 static int sparse_offset_enabled=0;
 #define HEX_GROEBNER_SPARSE_QUANTUM sparse_quantum
 #define HEX_GROEBNER_SPARSE_FRAME() (++sparse_frames)
-#define HEX_GROEBNER_SPARSE_UPDATE() (++sparse_updates)
+#define HEX_GROEBNER_SPARSE_UPDATE() HEX_TEST_COUNT(sparse_updates)
 #define HEX_GROEBNER_SPARSE_DEFERRED(work) (sparse_refused_work+=(work))
 #define HEX_GROEBNER_SPARSE_RESET(context) do { matrix_context *ctx=(context); if(sparse_offset_enabled) memset(lean_sarray_cptr(ctx->dense),0,(size_t)ctx->columns*8); else for(uint64_t col=0;col<ctx->columns;++col) assert(delayed_read(ctx,col)==0); ++sparse_zero_checks; } while(0)
 #define HEX_GROEBNER_SPARSE_TARGET(context) do { if(sparse_offset_enabled) { matrix_context *ctx=(context); for(uint64_t col=0;col<ctx->columns;++col) delayed_write(ctx,col,delayed_read(ctx,col)+(UINT64_MAX-UINT64_C(1))); } } while(0)
@@ -1303,7 +1305,9 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
             "WIDE_HEADER", json.dumps(str(source.parent / "matrix_avx512.h"))).replace(
             "ROW", json.dumps(str(source.parent / "row_update.c"))).replace("COMPILER", json.dumps(cc)).replace("TRIE", json.dumps(str(source.parent / "trie_lookup.h"))).replace("INSTALL", json.dumps(str(source.parent / "pair_install.h"))).replace("HITCODE", json.dumps(str(source.parent / "monomial_hit.c"))).replace("STATECODE", json.dumps(str(source.parent / "matrix_state.c"))).replace("WHOLECODE", json.dumps(str(source.parent / "matrix_eliminate.c")))
         config = config.replace("DELAYED_HEADER", json.dumps(str(source.parent / "matrix_delayed.h")))
-        flags = ["-O3", "-g", "-Wall", "-Wextra", "-Werror", "-fPIC", "-DLEAN_EXPORTING", "-DHEX_GROEBNER_ENABLE_AVX512"]
+        # Small conformance frames also take the grouped known-pivot route.
+        flags = ["-O3", "-g", "-Wall", "-Wextra", "-Werror", "-fPIC", "-DLEAN_EXPORTING", "-DHEX_GROEBNER_ENABLE_AVX512",
+                 "-DHEX_GROEBNER_GROUP_MIN_TARGETS=2"]
         if sanitize:
             flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer"]
         link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
@@ -1328,6 +1332,7 @@ import HexGroebner.SampledConformance
 import HexGroebner.DenseConformance
 import HexGroebner.DenseMatrixConformance
 import HexGroebner.DelayedConformance
+import HexGroebner.ParallelConformance
 import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_sparse_counts"] opaque sparseCounts : IO (UInt64 × UInt64 × UInt64 × UInt64 × UInt64)
 @[extern "hex_test_sparse_offsets"] opaque sparseOffsets (enabled : Bool) : IO Unit
@@ -1592,6 +1597,10 @@ private def checkBinaryBuffers : IO Unit := do
       delayedAfter.2.2 ≤ delayedBefore.2.2 then
     throw (IO.userError "delayed frames, row updates or near-overflow controls unused")
   IO.println s!"delayed frames/updates/near-overflow targets: {delayedAfter}"
+  if !Hex.Groebner.ParallelConformance.matrixChecks delayedSeed ||
+      !Hex.Groebner.ParallelConformance.producerChecks delayedSeed then
+    throw (IO.userError "multithreaded matrix frames differ from the sequential frame")
+  IO.println "multithreaded delayed/sparse F2 frames: every thread count and budget cut agrees"
   let allocationBefore ← binaryCounts
   let targetBefore ← binaryPaths
   let targetSeed ← Hex.Groebner.NativeChecks.readSeed

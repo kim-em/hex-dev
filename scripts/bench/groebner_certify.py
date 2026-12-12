@@ -29,6 +29,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench.neutral import neutral
 
 
 def load():
@@ -117,7 +118,7 @@ def main():
                                 except subprocess.TimeoutExpired:
                                     record.update(kernelStatus='timeout')
                 record['loadAfter'] = load()
-                out.write(json.dumps(record) + '\n')
+                out.write(json.dumps(neutral(record)) + '\n')
                 out.flush()
                 print(path.name, record.get('status'), flush=True)
 

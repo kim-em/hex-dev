@@ -41,6 +41,7 @@ ORACLES=(
   "HexGroebner|hexgroebner_emit_fixtures|scripts/oracle/groebner_matrix.py|conformance-fixtures/HexGroebner/matrix.jsonl"
   "HexGroebner|hexgroebner_emit_division|scripts/oracle/groebner_division.py|conformance-fixtures/HexGroebner/division.jsonl"
   "HexGroebner|hexgroebner_emit_f4|scripts/oracle/groebner_sympy.py|conformance-fixtures/HexGroebner/f4.jsonl"
+  "HexGroebner|hexgroebner_emit_extension|scripts/oracle/groebner_extension.py|conformance-fixtures/HexGroebner/extension.jsonl"
   # python-flint backed
   "HexPoly|hexpoly_emit_fixtures|scripts/oracle/poly_flint.py|conformance-fixtures/HexPoly/poly.jsonl"
   "HexPolyFast|hexpolyfast_emit_fixtures|scripts/oracle/polyfast_flint.py|conformance-fixtures/HexPolyFast/polyfast.jsonl"
@@ -356,6 +357,12 @@ run_tuple() {
   if [ "$oracle" = "scripts/oracle/groebner_division.py" ]; then
     if ! python3 -m unittest scripts.oracle.test_groebner_division; then
       echo "FAIL: $lib :: division oracle rejection checks failed"
+      return 1
+    fi
+  fi
+  if [ "$oracle" = "scripts/oracle/groebner_extension.py" ]; then
+    if ! python3 -m unittest scripts.oracle.test_groebner_extension; then
+      echo "FAIL: $lib :: extension-field oracle rejection checks failed"
       return 1
     fi
   fi

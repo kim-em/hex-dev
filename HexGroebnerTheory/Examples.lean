@@ -74,33 +74,31 @@ theorem grevlex_coefficient :
 /-- info: 'HexGroebnerTheory.Examples.grevlex_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms grevlex_coefficient
 
-local instance : Hex.ZMod64.Bounds 7 where
-  pPos := by decide
-  pLtR := by decide
+local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 /-- Ordinary residue term lists retain lex leading exponents after transport. -/
 theorem certificate_lex :
     (toMonomialOrder (Hex.Groebner.TermOrder.lex.cmp 2)).degree
-      (HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.lex.cmp 2)
+      ((Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.lex.cmp 2)
         [([2, 0], 3), ([0, 3], 5)]) = HexMvPolyTheory.monoEquiv #v[2, 0] := by
-  exact Certificate.leading_degree .lex (term := ([2, 0], 3))
-    (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (by decide +kernel)) (by decide +kernel)
+  exact Certificate.leading_degree (Presentation.prime 7) .lex (term := ([2, 0], 3))
+    ((Groebner.Coefficients.prime 7).isCanonical_iff.mp (by decide +kernel)) (by decide +kernel)
 
 /-- The same serialized list has a different leading exponent in graded lex. -/
 theorem certificate_grlex :
     (toMonomialOrder (Hex.Groebner.TermOrder.grlex.cmp 2)).degree
-      (HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grlex.cmp 2)
+      ((Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grlex.cmp 2)
         [([2, 0], 3), ([0, 3], 5)]) = HexMvPolyTheory.monoEquiv #v[0, 3] := by
-  exact Certificate.leading_degree .grlex (term := ([0, 3], 5))
-    (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (by decide +kernel)) (by decide +kernel)
+  exact Certificate.leading_degree (Presentation.prime 7) .grlex (term := ([0, 3], 5))
+    ((Groebner.Coefficients.prime 7).isCanonical_iff.mp (by decide +kernel)) (by decide +kernel)
 
 /-- Graded reverse lex selects the stored coefficient of its actual leading term. -/
 theorem certificate_grevlex :
     (toMonomialOrder (Hex.Groebner.TermOrder.grevlex.cmp 2)).leadingCoeff
-      (HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
+      ((Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
         [([2, 0], 3), ([0, 3], 5)]) = 5 := by
-  exact Certificate.leading_coefficient .grevlex (term := ([0, 3], 5))
-    (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (by decide +kernel)) (by decide +kernel)
+  exact Certificate.leading_coefficient (Presentation.prime 7) .grevlex (term := ([0, 3], 5))
+    ((Groebner.Coefficients.prime 7).isCanonical_iff.mp (by decide +kernel)) (by decide +kernel)
 
 /-- info: 'HexGroebnerTheory.Examples.certificate_lex' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms certificate_lex
@@ -112,24 +110,22 @@ theorem certificate_grevlex :
 /-- A literal nonmonic S-pair agrees with Mathlib after ordinary kernel replay. -/
 theorem certificate_pair :
     (toMonomialOrder (Hex.Groebner.TermOrder.grevlex.cmp 2)).sPolynomial
-      (HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
+      ((Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
         [([2, 0], 3), ([0, 1], 4)])
-      (HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
+      ((Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
         [([1, 1], 2), ([0, 0], 5)]) =
-      HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
+      (Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
         [([1, 0], 6), ([0, 2], 1)] := by
-  rw [← Certificate.sPolynomial_eq .grevlex
-    (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (by decide +kernel))
-    (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (by decide +kernel))]
-  have h : Hex.Groebner.Certificate.sPolynomial 7 .grevlex
+  rw [← Certificate.sPolynomial_eq (Presentation.prime 7) .grevlex
+    ((Groebner.Coefficients.prime 7).isCanonical_iff.mp (by decide +kernel))
+    ((Groebner.Coefficients.prime 7).isCanonical_iff.mp (by decide +kernel))]
+  have h : Hex.Groebner.Certificate.sPolynomial (.prime 7) .grevlex
       [([2, 0], 3), ([0, 1], 4)] [([1, 1], 2), ([0, 0], 5)] =
         [([1, 0], 6), ([0, 2], 1)] := by decide +kernel
   rw [h]
 
 /-- info: 'HexGroebnerTheory.Examples.certificate_pair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms certificate_pair
-
-local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 /-- The completed three-polynomial basis used for a literal S-pair reduction. -/
 @[expose] def certificateBasis : Array Hex.Groebner.Certificate.Polynomial := #[
@@ -141,17 +137,17 @@ obligation for the original pair, rather than just ideal membership. -/
 theorem certificate_reduction :
     (toMonomialOrder (Hex.Groebner.TermOrder.grevlex.cmp 2)).IsRemainder
       ((toMonomialOrder (Hex.Groebner.TermOrder.grevlex.cmp 2)).sPolynomial
-        (HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
+        ((Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
           [([2, 0], 1), ([0, 1], 6)])
-        (HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
+        ((Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
           [([1, 1], 1), ([0, 0], 6)]))
       (Set.range fun i : Fin certificateBasis.size =>
-        HexMvPolyTheory.Kernel.denoteMod 7 (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
+        (Presentation.prime 7).denote (n := 2) (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2)
           certificateBasis[i]) 0 := by
-  rw [← Certificate.sPolynomial_eq .grevlex
-    (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (by decide +kernel))
-    (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp (by decide +kernel))]
-  exact Certificate.checkReduction_sound .grevlex certificateBasis
+  rw [← Certificate.sPolynomial_eq (Presentation.prime 7) .grevlex
+    ((Groebner.Coefficients.prime 7).isCanonical_iff.mp (by decide +kernel))
+    ((Groebner.Coefficients.prime 7).isCanonical_iff.mp (by decide +kernel))]
+  exact Certificate.checkReduction_sound (Presentation.prime 7) .grevlex certificateBasis
     #[[], [], [([0, 0], 6)]] _ (by decide +kernel)
 
 /-- info: 'HexGroebnerTheory.Examples.certificate_reduction' depends on axioms: [propext, Classical.choice, Quot.sound] -/

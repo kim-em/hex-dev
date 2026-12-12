@@ -136,7 +136,7 @@ The largest remaining costs outside the native elimination kernel are:
 ## Raw records
 
 Capsule [raw/orchestration-loops-15378da15.tar.gz](raw/orchestration-loops-15378da15.tar.gz)
-(SHA-256 `fef46e3d0db5116b7f44bfced9fe317868fe0c0ea7cd90f4fcaef21f6c8eef6d`)
+(SHA-256 `cca36cb627ce253d521047f3a58096426a38e533765fdeb76ebeda9c55a3a3f8`)
 retains `samples.jsonl` (every process: arm, order, load, candidate and wall
 time, peak RSS, basis digest, counters), campaign metadata with binary and
 input digests, the spawn helper, the sampler and symbolizer sources and the

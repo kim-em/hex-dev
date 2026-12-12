@@ -207,4 +207,45 @@ private def lex : Context := ⟨⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by
   | (.error (.exhausted .steps), _) => true
   | _ => false
 
+-- A zero S-polynomial gets no reducers, so the cancelled `xy³` does not
+-- build `y·(xy² + y³)` and its three-bit `y⁴`.
+#guard match (pairWitnesses lex { exponentBits := 2 } #[[([2,0],1),([1,1],1)],[([1,2],1),([0,3],1)]]).run {} with
+  | (.ok [.reduce 0 1 []], _) => true
+  | _ => false
+
+-- Nor does a cancelled `x¹⁰⁰y` start a chain of reducers down to `y`.
+#guard match (pairWitnesses lex {} #[[([101,0],1),([100,0],1)],[([1,1],1),([0,1],1)]]).run {} with
+  | (.ok [.reduce 0 1 []], usage) => usage.work < 1000
+  | _ => false
+
+-- `S(f, g) = x³y - y` for `f = x⁴ + 2x³ + x² - 1` and `g = x²y + xy + y`: the
+-- column `x²y` cancels between the halves and reappears after the first
+-- step, so it still needs its reducer. The quotient on `g` is `x - 1`.
+#guard match (pairWitnesses lex {} #[[([4,0],1),([3,0],2),([2,0],1),([0,0],6)],
+    [([2,1],1),([1,1],1),([0,1],1)]]).run {} with
+  | (.ok [.reduce 0 1 [(1,[([1,0],1),([0,0],6)])]], usage) => usage.steps == 2
+  | _ => false
+
+-- `S(f, xy + y) = x⁹⁹⁹⁹⁹g` for `f = x¹⁰⁰⁰⁰¹ + 2x¹⁰⁰⁰⁰⁰ + x⁹⁹⁹⁹⁹`, one step.
+-- The surviving `x⁹⁹⁹⁹⁹y` would start a chain of unused reducers down to `y`;
+-- the reducer cap stops it, and the S-polynomial is divided on its own.
+#guard match (pairWitnesses lex {} #[[([100001,0],1),([100000,0],2),([99999,0],1)],
+    [([1,1],1),([0,1],1)]]).run {} with
+  | (.ok [.reduce 0 1 [(1,[([99999,0],1)])]], usage) => usage.steps == 1
+  | _ => false
+-- Under a small work allowance, speculation stops at half of it.
+#guard match (pairWitnesses lex { work := 10000 } #[[([100001,0],1),([100000,0],2),([99999,0],1)],
+    [([1,1],1),([0,1],1)]]).run {} with
+  | (.ok [.reduce 0 1 [(1,[([99999,0],1)])]], _) => true
+  | _ => false
+
+-- `S(x², xy + 1) = -x` is irreducible, and a repeated leading monomial is not
+-- a canonical basis: both are rejected.
+#guard match (pairWitnesses lex {} #[[([2,0],1)],[([1,1],1),([0,0],1)]]).run {} with
+  | (.error .rejected, _) => true
+  | _ => false
+#guard match (pairWitnesses lex {} #[[([2,0],1),([2,0],1)],[([1,1],1)]]).run {} with
+  | (.error .rejected, _) => true
+  | _ => false
+
 end Hex.Groebner.Producer.SparseReductionTest
