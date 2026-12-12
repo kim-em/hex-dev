@@ -43,10 +43,11 @@ theorem checkContainment_sound {C : Hex.Groebner.Coefficients} {K : Type*} [Fiel
       (C.isCanonical_iff).mp
         (List.all_eq_true.mp checks.2.1 a (Array.mem_def.mp ha))
     refine ⟨hg, ht, ?_⟩
+    rw [replayList_nil] at h
     cases hr : replay C n generators certificate.nodes #[] with
     | none => simp [hr] at h
     | some values =>
-      simp only [hr] at h
+      simp only [hr, Option.map_some, fetch_reverse] at h
       intro i
       have hi := List.all_eq_true.mp h i (by simp)
       cases hv : values[certificate.roots[i.val]?.getD values.size]? with

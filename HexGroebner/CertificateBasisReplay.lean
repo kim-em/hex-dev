@@ -165,7 +165,8 @@ private theorem containment_native {p n : Nat} {generators targets : Array Polyn
   have ht' : targets.toList.all ((Coefficients.prime p).isCanonical n) = true := by
     rw [List.all_eq_true]; intro f hf
     exact fits f ((Array.all_eq_true_iff_forall_mem.mp ht) f (Array.mem_toList_iff.mp hf))
-  simp only [checkContainment, hg', ht', hv, Bool.not_true, Bool.false_or]
+  simp only [checkContainment, hg', ht', replayList_nil, hv, Option.map_some, fetch_reverse,
+    Bool.not_true, Bool.false_or]
   simp only [hsize, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
   exact hr
 

@@ -18,11 +18,26 @@ the portable body everywhere else. -/
 
 namespace Hex.Groebner.Certificate
 
-/-- Sum canonical code polynomials with a tail-recursive accumulator,
-without changing their storage order. -/
+/-- Add adjacent pairs of rows. -/
+def pairUp (C : Coefficients) : List (Hex.MvPoly.Kernel.PolyList Nat) → List (Hex.MvPoly.Kernel.PolyList Nat)
+  | a :: b :: rest => C.addPoly a b :: pairUp C rest
+  | rows => rows
+
+/-- Rounds of `pairUp` until one row remains, at most `fuel` of them; the
+remaining rows are then added in order. -/
+def sumRounds (C : Coefficients) : Nat → List (Hex.MvPoly.Kernel.PolyList Nat) → Hex.MvPoly.Kernel.PolyList Nat
+  | _, [] => []
+  | _, [a] => a
+  | 0, rows => rows.foldl C.addPoly []
+  | fuel + 1, rows => sumRounds C fuel (pairUp C rows)
+
+/-- Sum canonical code polynomials as a balanced tree of additions, without
+changing their storage order. Each term takes part in logarithmically many
+merges, rather than one per later row as in a left fold; this matters most
+under kernel reduction. -/
 def sum (C : Coefficients) (rows : List (Hex.MvPoly.Kernel.PolyList Nat)) :
     Hex.MvPoly.Kernel.PolyList Nat :=
-  rows.foldl C.addPoly []
+  sumRounds C rows.length rows
 
 /-- Products of a sparse quotient row with the addressed basis members, or none
 for an out-of-range index. -/

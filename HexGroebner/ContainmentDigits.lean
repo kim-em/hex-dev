@@ -187,10 +187,12 @@ theorem containmentDigitsAttempt_some {p k : Nat} {mul : Nat → Nat → Nat} {n
       · simp at h
       · rename_i heq
         simp only [Option.some.injEq] at h
-        rw [← replayDigits_some _ _ _ heq, ← h]
+        rw [replayList_nil, ← replayDigits_some _ _ _ heq, ← h]
+        rfl
       · rename_i values heq
         simp only [Option.some.injEq] at h
-        rw [← replayDigits_some _ _ _ heq, ← h]
+        rw [replayList_nil, ← replayDigits_some _ _ _ heq, ← h]
+        simp only [Option.map_some, fetch_reverse]
         rfl
 
 /-- The containment check, natively for digit codes where supported. -/

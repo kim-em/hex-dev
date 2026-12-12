@@ -309,7 +309,7 @@ def chainSetting := B.setting 3 .grevlex
 def closed : Array Certificate.Polynomial := pair.push [([1, 0], 4), ([0, 2], 1)]
 def pairCheck (basis : Array Certificate.Polynomial) (entry : Certificate.Pair) : Bool :=
   (Certificate.checkPair A.coefficients 2 .grevlex basis
-    (basis.map (Certificate.leading .grevlex)) (Array.replicate (basis.size * basis.size) false)
+    (basis.map (Certificate.leading .grevlex)) 0
     entry).isSome
 #guard !pairCheck pair (.reduce 0 1 [(0, [([0, 1], 1)]), (1, [([1, 0], 4)])])
 #guard !pairCheck closed (.reduce 0 1 [(0, [([0, 1], 1)]), (1, [([1, 0], 4)])])

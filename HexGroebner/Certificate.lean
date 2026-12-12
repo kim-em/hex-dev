@@ -31,15 +31,16 @@ def Context.setting (context : Context) : Setting :=
 /-- Independently replay a positive ideal-membership witness. Input polynomials,
 the target and every explicit multiplication factor must be canonical code
 term lists. Acceptance proves a formal polynomial identity, without requiring
-or claiming a complete Gröbner basis. -/
+or claiming a complete Gröbner basis. Values are kept newest first for kernel
+reduction (`Certificate.replayList`). -/
 def Setting.checkDerivation (s : Setting) (generators : Array Certificate.Polynomial)
     (target : Certificate.Polynomial) (certificate : Certificate.Derivation) : Bool :=
   let C := s.coefficients
   let n := s.variables
   if !generators.toList.all (C.isCanonical n) || !C.isCanonical n target then false else
-    match Certificate.replay C n generators certificate.nodes #[] with
+    match Certificate.replayList C n generators certificate.nodes [] 0 with
     | none => false
-    | some values => match values[certificate.root]? with
+    | some (values, size) => match Certificate.fetch values size certificate.root with
       | none => false
       | some value => Hex.MvPoly.Kernel.beq value target
 
