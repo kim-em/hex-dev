@@ -24,9 +24,9 @@ For a context, valid raw generators `F` and any random state, with
 Part 1 is reduced to `CandidateSpec`, already proved through `output_of_spec`.
 `CandidateSpec` says the denoted candidate is a reduced Gröbner basis of
 `Ideal.span F`, in strictly decreasing order; `f4_eq` then identifies it with
-the reference output. The two open obligations are `candidate_spec`
-(executable soundness) and `eventually_settled` (executable termination). This
-file decomposes them.
+the reference output. The two obligations are `candidate_spec`
+(executable soundness, proved as `Driver.candidate_spec`) and
+`eventually_settled` (executable termination). This file decomposes them.
 
 ## Architecture
 

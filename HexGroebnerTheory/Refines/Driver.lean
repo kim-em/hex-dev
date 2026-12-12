@@ -50,11 +50,13 @@ def Inv (context : Context) (F : List (Poly context)) (x : Workspace × F4.Check
 
 variable {context : Context} {F : List (Poly context)}
 
-theorem inv_of_phase {s : Workspace} {cp : F4.Checkpoint} {p : F4.Phase} (hp : cp.phase = p)
+/-- The invariant from its phase case. -/
+theorem Inv.of_at {s : Workspace} {cp : F4.Checkpoint} {p : F4.Phase} (hp : cp.phase = p)
     (h : At context F p s cp) : Inv context F (s, cp) := by
   unfold Inv; rw [hp]; exact h
 
-theorem phase_of_inv {s : Workspace} {cp : F4.Checkpoint} {p : F4.Phase} (hp : cp.phase = p)
+/-- The phase case of the invariant. -/
+theorem Inv.to_at {s : Workspace} {cp : F4.Checkpoint} {p : F4.Phase} (hp : cp.phase = p)
     (h : Inv context F (s, cp)) : At context F p s cp := by
   unfold Inv at h; rw [hp] at h; exact h
 
@@ -101,28 +103,28 @@ private theorem step_inv {limits : Limits} {generators : Array RawPolynomial}
   dsimp only at h
   cases hp : cp.phase with
   | input =>
-    obtain ⟨hT, hS⟩ := phase_of_inv hp ha
+    obtain ⟨hT, hS⟩ := Inv.to_at hp ha
     refine step_body (Q := fun cp' s' => Inv context _ (s', cp')) (fun s₁ h₁ => ?_) h
     rw [hp]
     refine Final.holds_of_ok (fun cp' s' hrun => ?_)
     rcases (Round.input_spec hraw (h₁.1 ▸ hT) (h₁.2 ▸ hS) hrun).2 with ⟨hp', hI⟩ | ⟨hp', hU⟩
-    · exact inv_of_phase hp' hI
-    · exact inv_of_phase hp' ⟨_, hU.interreduced⟩
+    · exact Inv.of_at hp' hI
+    · exact Inv.of_at hp' ⟨_, hU.interreduced⟩
   | pairs =>
-    have hI := phase_of_inv hp ha
+    have hI := Inv.to_at hp ha
     refine step_body (Q := fun cp' s' => Inv context _ (s', cp')) (fun s₁ h₁ => ?_) h
     rw [hp]
     refine Final.holds_of_ok (fun cp' s' hrun => ?_)
-    have hI₁ := phase_of_inv hp ((inv_of_phase hp hI).frame h₁)
+    have hI₁ := Inv.to_at hp ((Inv.of_at hp hI).frame h₁)
     rcases Round.round_spec hp hI₁ hrun with ⟨hp', hI'⟩ | ⟨hp', hR⟩ | ⟨hp', hU⟩
-    · exact inv_of_phase hp' hI'
-    · exact inv_of_phase hp' hR
-    · exact inv_of_phase hp' ⟨_, hU.interreduced⟩
+    · exact Inv.of_at hp' hI'
+    · exact Inv.of_at hp' hR
+    · exact Inv.of_at hp' ⟨_, hU.interreduced⟩
   | interreduce =>
-    have hR := phase_of_inv hp ha
+    have hR := Inv.to_at hp ha
     obtain ⟨e, hI⟩ := Final.step_interreduce hp hR.table hR.support hR.cache hR.elements
       hR.groebner h
-    exact inv_of_phase (congrArg F4.Checkpoint.phase e) ⟨_, hI⟩
+    exact Inv.of_at (congrArg F4.Checkpoint.phase e) ⟨_, hI⟩
   | complete =>
     refine step_body (Q := fun cp' s' => Inv context _ (s', cp')) (fun s₁ h₁ => ?_) h
     rw [hp]
@@ -146,8 +148,8 @@ theorem candidate_spec (context : Context) (limits : Limits)
           m.toSyn (m.degree (denoteRaw context c.polynomials[i])) := by
   obtain ⟨s, cp, ht, hp, s', hd⟩ := trace route h
   have start : Inv context (generators.toList.map (denoteRaw context)) (start context, {}) :=
-    inv_of_phase rfl (Round.initial_valid _)
-  have hI := phase_of_inv hp (Step.invariant _ (fun _ _ ha hs => step_inv valid ha hs) start ht)
+    Inv.of_at rfl (Round.initial_valid _)
+  have hI := Inv.to_at hp (Step.invariant _ (fun _ _ ha hs => step_inv valid ha hs) start ht)
   obtain ⟨_, hI⟩ := hI
   have hden : c.polynomials.toList.map (denoteRaw context) = denotes context s.table cp.basis := by
     rw [(Final.decodeBasis_spec hd).1, List.map_map]; rfl
