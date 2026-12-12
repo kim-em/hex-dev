@@ -44,6 +44,44 @@ def isSyzygy (context : Context) (limits : Limits) (state : State) (index : Nat)
   spend limits work
   return found
 
+/-- `isSyzygy` of the Schreyer monomial `lcmShift table a b c`, reading its
+coordinates from the arena instead of building the exponent vector, with the
+same answer and the same charges. -/
+def isSyzygyShift (context : Context) (limits : Limits) (state : State) (index a b c : Nat) :
+    Computation Bool := do
+  let some set := state.syzygies[index]? | return false
+  let table := (← get).table
+  let n := table.arity
+  let shift := fun (i : Nat) =>
+    let x := table.exponent a i
+    table.exponent c i + max x (table.exponent b i) - x
+  let mut mask : UInt64 := 0
+  if n > 64 then
+    for i in [:n] do
+      if shift i != 0 then mask := mask ||| ((1 : UInt64) <<< (i % 64).toUInt64)
+  else if n != 0 then
+    let width := 64 / n
+    for i in [:n] do
+      mask := mask ||| maskBits width i (shift i)
+  let mut work := 0
+  let mut found := false
+  for i in [:set.size] do
+    work := work + 1
+    let m := set.mask i
+    if m &&& mask == m then
+      work := work + context.variables
+      let id := set.id i
+      let mut divides := true
+      for k in [:n] do
+        if table.exponent id k > shift k then
+          divides := false
+          break
+      if divides then
+        found := true
+        break
+  spend limits work
+  return found
+
 /-- Insert a syzygy signature, keeping the set of its index minimal. -/
 def addSyzygy (context : Context) (limits : Limits) (state : State) (index : Nat)
     (schreyer : Array UInt64) : Computation State := do
@@ -120,14 +158,14 @@ def install (context : Context) (limits : Limits) (state : State) (n : Nat) : Co
     let lx := state.leadingAt x
     let ly := state.leadingAt y
     let index := state.labels.indexAt x
-    let schreyer := lcmShift table lx ly (state.labels.schreyerAt x)
+    let sx := state.labels.schreyerAt x
     if coprime table lx ly then
       bump fun s => { s with coprimePairs := s.coprimePairs + 1 }
-      state ← state.addSyzygy context limits index schreyer
-    else if ← state.isSyzygy context limits index schreyer then
+      state ← state.addSyzygy context limits index (lcmShift table lx ly sx)
+    else if ← state.isSyzygyShift context limits index lx ly sx then
       bump fun s => { s with syzygyPairs := s.syzygyPairs + 1 }
     else
-      let id ← intern limits schreyer
+      let id ← intern limits (lcmShift table lx ly sx)
       let degree := (← get).table.degree id
       spend limits ((state.pending.size + 2).log2 + 2)
       allocate limits 8
