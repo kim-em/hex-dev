@@ -36,8 +36,10 @@ structure Sig where
 
 /-- A pending signature of index `index` whose Schreyer monomial is
 `lcmShift table a b c`, that is `lcm(a, b)·c / a`. It is interned only when it is
-selected and passes the syzygy criterion. A stored signature `s` is pending as
-`⟨s.index, u, u, s.schreyer⟩` for any monomial `u`. -/
+selected and passes the syzygy criterion, and only when its whole degree class
+is taken at once (see `F4.select`). A signature that already has an identifier,
+such as one returned by `F4.settle`, is pending as
+`⟨s.index, s.schreyer, s.schreyer, s.schreyer⟩`. -/
 structure Pending where
   index : Nat
   a : Nat
@@ -94,13 +96,16 @@ def lcmShift (table : MonomialTable) (a b c : Nat) : Array UInt64 := Id.run do
     out := out.push (table.exponent c i + max x (table.exponent b i) - x)
   return out
 
-/-- Total degree of `lcm(a, b)·c / a`, read from the arena. -/
-def shiftDegree (table : MonomialTable) (a b c : Nat) : Nat := Id.run do
-  let mut d := table.degree c
+/-- Total degree of `lcm(a, b)·c / a`, read from the arena, or `none` when a
+coordinate exceeds `2^32 - 1`, the representation bound interning enforces. -/
+def shiftDegree (table : MonomialTable) (a b c : Nat) : Option Nat := Id.run do
+  let mut d := 0
   for i in [:table.arity] do
     let x := table.exponent a i
-    d := d + (max x (table.exponent b i) - x).toNat
-  return d
+    let e := table.exponent c i + max x (table.exponent b i) - x
+    if e > 4294967295 then return none
+    d := d + e.toNat
+  return some d
 
 /-- Compare two exponent vectors of equal length in a term order, as
 `TermOrder.compareExponents` does. -/

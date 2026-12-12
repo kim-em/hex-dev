@@ -184,15 +184,17 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
     let monomial := (← get).support.queue[cursor]!
     cursor := cursor + 1
     let some d ← reducers.find context limits state monomial | continue
+    let table := (← get).table
     let lead := state.leadingAt d
-    -- `lead` divides `monomial`, so the signature is `(monomial / lead)·sig(d)`.
-    let q ← combine limits .quotient monomial lead
-    let sc ← combine limits .product q (state.labels.schreyerAt d)
+    -- `lead` divides `monomial`, so this is `monomial / lead · sc(d)`.
+    let schreyer := lcmShift table lead monomial (state.labels.schreyerAt d)
     spend limits (2 * (context.variables + 1))
-    if compareSig (← get).table context.order ⟨state.labels.indexAt d, sc⟩ largest != .lt then
+    if compareSigValues table context.order (state.labels.indexAt d) schreyer largest != .lt then
       modify fun s => { s with statistics.signature.droppedReducers :=
         s.statistics.signature.droppedReducers + 1 }
       continue
+    let q ← combine limits .quotient monomial lead
+    let sc ← intern limits schreyer
     let (p, next) ← multiple context limits state cache d q
     cache := next
     rows := rows.push ⟨⟨state.labels.indexAt d, sc⟩, p, false, false, d, q, false⟩

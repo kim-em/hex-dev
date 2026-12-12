@@ -1159,14 +1159,15 @@ syzygies), coprime regular pairs and rows reduced to zero. Each new element is
 paired with every earlier element; equal-ratio pairs are not formed, and a pair
 signature divisible by a syzygy signature of its index is discarded. A pending
 pair signature is kept as the monomials `a`, `b`, `c` of its Schreyer monomial
-`lcm(a, b)·c / a` and is interned only when it is selected. Rounds take
+`lcm(a, b)·c / a`, not interned at installation. Rounds take
 the pending signatures of least Schreyer degree, as an increasing-signature
 prefix of at most `batchSize` distinct signatures, with every pending copy,
-when the batch size caps the degree class. When the whole degree class is
-taken, the syzygy criterion is applied to each pending copy before its
-signature is interned, since the syzygy sets do not change during selection;
-on minrank q6 about two thirds of the pending signatures are discarded there
-and never interned. A signature yields one row
+when the batch size caps the degree class. When the degree class has at most
+`batchSize` pending copies it is taken whole, and the syzygy criterion is
+applied to each copy before its signature is interned, since the syzygy sets
+do not change during selection; on minrank q6 about two thirds of the pending
+copies are discarded there without being interned. A class with more copies is
+interned whole before its prefix is taken, as before. A signature yields one row
 `a·g` for the element of largest ratio whose signature divides it (rewrite
 criterion). Symbolic preprocessing adds for each monomial one reducer row, the
 multiple of the element of least ratio whose leading monomial divides it, unless

@@ -152,11 +152,12 @@ increasing-signature prefix of at most `batchSize` distinct signatures when the
 batch limit caps the degree class; every pending copy of a selected signature is
 consumed with it. Repeated signatures yield one row; signatures passing the
 syzygy criterion are kept. The syzygy sets do not change during selection, so
-when the whole degree class is taken the criterion is applied to each pending
-copy before its signature is interned, and only the survivors are interned and
-sorted. `syzygySignatures` then counts discarded copies and `rewritten` the
-repeated copies among the survivors. A capped class is interned and sorted
-whole, its unselected rest staying pending as stored signatures. -/
+when the degree class has at most `batchSize` pending copies it is taken whole,
+the criterion is applied to each copy before its signature is interned, and only
+the survivors are interned and sorted. `syzygySignatures` then counts discarded
+copies and `rewritten` the repeated copies among the survivors. A class with
+more copies is interned and sorted whole, its unselected rest staying pending
+as stored signatures. -/
 private def select (context : Context) (limits : Limits) (state : State) :
     Computation (Array Sig × State × Bool) := do
   let some (degree, batch) := state.pending.minEntry? | return (#[], state, true)
@@ -172,7 +173,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
         continue
       kept := kept.push ⟨p.index, ← State.shift limits state.unit p.a p.b p.c⟩
     let table := (← get).table
-    let sorted := kept.qsort fun a b => compareSig table context.order a b == .lt
+    let sorted := (kept.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
     let mut selected : Array Sig := #[]
     for s in sorted do
       if selected.back?.any (· == s) then
@@ -183,7 +184,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
   let mut sigs : Array Sig := #[]
   for p in batch do sigs := sigs.push ⟨p.index, ← State.shift limits state.unit p.a p.b p.c⟩
   let table := (← get).table
-  let sorted := sigs.qsort fun a b => compareSig table context.order a b == .lt
+  let sorted := (sigs.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
   -- The prefix holds `cap` distinct signatures and every pending copy of each.
   let cap := max 1 limits.batchSize
   let mut stop := 0

@@ -186,9 +186,10 @@ def pair (context : Context) (limits : Limits) (state : State) (n i : Nat)
   if syzygy then
     bump fun s => { s with syzygyPairs := s.syzygyPairs + 1 }
     return state
-  -- The signature is interned only if it is selected and passes the syzygy criterion.
-  let degree := shiftDegree table lx ly sx
+  -- The signature is interned only when it is selected; its coordinates are
+  -- checked against the representation bound here, as interning would.
   spend limits (context.variables + (state.pending.size + 2).log2 + 2)
+  let some degree := shiftDegree table lx ly sx | throw (.representation .exponent)
   allocate limits 8
   bump fun s => { s with signatures := s.signatures + 1 }
   let pending := state.pending
