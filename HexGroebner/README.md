@@ -1073,8 +1073,10 @@ fixed when a computation starts: resuming with a different route is
 labelled phase.
 
 The handover policy follows msolve's `sg_hand_over` (`src/neogb/sigf4.c`,
-037477e3). A handover discards the labelled state and restarts plain F4 from the
-input generators within the remaining allowances, charging the abandoned work.
+037477e3). A handover discards the labelled state and, as msolve does, restarts
+plain F4 from the input generators within the remaining allowances, charging the
+abandoned work; plain F4 repeats the input echelonization rather than starting
+from the indexed generators.
 `Signature.F4.handover` states the gate; its counters are summed over a degree
 class (the rounds that take one selection degree's pending signatures, a single
 round unless the batch size caps it):
