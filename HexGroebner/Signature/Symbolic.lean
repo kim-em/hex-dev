@@ -117,6 +117,15 @@ def rewriter (context : Context) (limits : Limits) (state : State) (s : Sig) : C
   let some k := result | throw (.matrix .dimensions)
   return k
 
+/-- The interned product `q·sc`, or `none` when an exponent or the degree of the
+product exceeds the arena's representation; callers then compare its exponent
+values, so a reducer row dropped by its signature never needs a representable
+signature. -/
+private def product? (limits : Limits) (q sc : Nat) : Computation (Option Nat) :=
+  tryCatch (some <$> combine limits .product q sc) fun
+    | .representation .exponent | .representation .degree => pure none
+    | e => throw e
+
 private def multiple (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (source multiplier : Nat) : Computation (Polynomial × ReducerCache) :=
   cache.multiply context limits state.basis[source]!.polynomial multiplier
@@ -178,9 +187,11 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
       else
         spend limits (2 * (context.variables + 1))
         let t ← combine limits .quotient lead (state.leadingAt d)
-        leadSigs := leadSigs.push ⟨state.labels.indexAt d, ← combine limits .product t
-          (state.labels.schreyerAt d)⟩
-        leads := leads.insert lead
+        match ← product? limits t (state.labels.schreyerAt d) with
+        | some sc =>
+          leadSigs := leadSigs.push ⟨state.labels.indexAt d, sc⟩
+          leads := leads.insert lead
+        | none => inert := false
   let some largest := rows.back?.map (·.sig) | return ⟨#[], #[], cache⟩
   -- Inert round: no row, see `prepare`.
   if inert then
@@ -212,12 +223,21 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
       let lead := state.leadingAt d
       -- The reducer's signature `monomial / lead · sig(d)`, interned natively.
       let q ← combine limits .quotient monomial lead
-      let sc ← combine limits .product q (state.labels.schreyerAt d)
+      let sc? ← product? limits q (state.labels.schreyerAt d)
       spend limits (2 * (context.variables + 1))
-      if compareSig (← get).table context.order ⟨state.labels.indexAt d, sc⟩ largest != .lt then
+      let table := (← get).table
+      let order := match sc? with
+        | some sc => compareSig table context.order ⟨state.labels.indexAt d, sc⟩ largest
+        | none => compareSigValues table context.order (state.labels.indexAt d)
+            (values table #[q, state.labels.schreyerAt d] #[]) largest
+      if order != .lt then
         modify fun s => { s with statistics.signature.droppedReducers :=
           s.statistics.signature.droppedReducers + 1 }
         continue
+      -- A kept row needs its signature; recomputing raises the product's error.
+      let sc ← match sc? with
+        | some sc => pure sc
+        | none => combine limits .product q (state.labels.schreyerAt d)
       let (p, next) ← multiple context limits state cache d q
       cache := next
       rows := rows.push ⟨⟨state.labels.indexAt d, sc⟩, p, false, false, d, q, false⟩
