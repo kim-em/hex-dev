@@ -1,0 +1,298 @@
+"""Checks for the HexGroebner cactus-plot generator on synthetic capsules."""
+import hashlib
+import io
+import json
+import math
+from pathlib import Path
+import re
+import tarfile
+import tempfile
+import unittest
+
+from unittest import mock
+
+from scripts.bench import groebner_cactus as cactus
+
+SUITE = (json.dumps(dict(cases=[dict(name=f"{family}{i}", family=family, p=2, split="primary")
+                                for family in cactus.FAMILIES for i in range(9)])) + "\n").encode()
+SUITE_SHA256 = hashlib.sha256(SUITE).hexdigest()
+
+
+def campaign_files(campaign, *, hex_scale, fingerprint, comparator="msolve", signature=None,
+                   hex_timeouts=(), comparator_timeouts=(), family_scale=None):
+    """One completed campaign per family: Hex arm A, comparator arm B.
+
+    A timeout entry is a case name (both blocks) or (case, block)."""
+    files = {}
+    for f, family in enumerate(cactus.FAMILIES):
+        samples, ratios = [], []
+        solved = {"A": 0, "B": 0}
+        scale = hex_scale * (family_scale or {}).get(family, 1.0)
+        for i in range(9):
+            case = f"{family}{i}"
+            done = {"A": 0, "B": 0}
+            for block in (0, 1):
+                b = 0.01 * (1 + i + f)
+                a = b * scale * (1 + 0.01 * block)
+                ok = {}
+                for arm, seconds, timeouts in [("A", a, hex_timeouts), ("B", b, comparator_timeouts)]:
+                    ok[arm] = case not in timeouts and (case, block) not in timeouts
+                    done[arm] += ok[arm]
+                    status = "ok" if ok[arm] else "timeout"
+                    samples.append(dict(case=case, family=family, p=2, block=block, arm=arm,
+                                        wall_nanos=int(round(seconds * 1e9)) if status == "ok" else 300 * 10**9,
+                                        status=status, complete_basis_equal=arm == "B"))
+                if ok["A"] and ok["B"]:
+                    ratios.append(round(a * 1e9) / round(b * 1e9))
+            for arm in "AB":
+                solved[arm] += done[arm] == 2
+        meta = dict(campaign_status="completed", source_unchanged=True, suite_sha256=SUITE_SHA256,
+                    sampled=False, msolve_mode=2, binary_sha256_after=dict(A="c" * 64, B="d" * 64),
+                    threads=1, timeout_seconds=300, corpus_split="primary", samples=samples,
+                    source_fingerprint=fingerprint, manifest_binary_sha256=dict(compute="c" * 64),
+                    binary_sha256=dict(A="c" * 64, B="d" * 64), comparator=comparator,
+                    comparator_options=dict(msolve_signature_f4=signature))
+        analysis = dict(per_family={family: cactus.geomean(ratios)} if ratios else {}, solved_cases=solved)
+        files[f"{family}/{campaign}/metadata.json"] = meta
+        files[f"{family}/{campaign}/analysis.json"] = analysis
+        files[f"{family}/{campaign}/inputs/suite.json"] = SUITE
+    return files
+
+
+def write_capsule(path, top, files):
+    with tarfile.open(path, "w:xz") as tar:
+        for name, value in sorted(files.items()):
+            data = value if isinstance(value, bytes) else json.dumps(value).encode()
+            member = tarfile.TarInfo(f"{top}/{name}")
+            member.size = len(data)
+            tar.addfile(member, io.BytesIO(data))
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class CactusTests(unittest.TestCase):
+    def setUp(self):
+        patch = mock.patch.object(cactus, "SUITE_SHA256", SUITE_SHA256)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def fixture(self, root: Path):
+        raw = root / "raw"
+        raw.mkdir()
+        frames, statics = [], {}
+        for order, (scale, fp, timeouts) in enumerate([(4.0, "aaaaaaaaaaaa", {"cyclic8", "kat8"}),
+                                                        (2.0, "bbbbbbbbbbbb", {"cyclic8", ("noon3", 1)})]):
+            name = f"frame{order}.tar.xz"
+            digest = write_capsule(raw / name, f"frame{order}",
+                                   campaign_files("msolve", hex_scale=scale, fingerprint=fp, hex_timeouts=timeouts,
+                                                  family_scale={"eco": 4.0} if order else None))
+            frames.append(dict(capsule=f"raw/{name}", capsule_sha256=digest, campaign="msolve",
+                               commit=f"{order}" * 40, pr=100 + order, date="2026-01-0" + str(order + 1),
+                               order=order, subject="perf: x", harness="h"))
+        files = {}
+        for key in cactus.STATIC:
+            name, signature = cactus.IDENTITY[key]
+            files.update(campaign_files(key, hex_scale=1.0, fingerprint="cccccccccccc", comparator=name,
+                                        signature=signature,
+                                        comparator_timeouts={"eco8"} if key == "singular" else ()))
+        digest = write_capsule(raw / "static.tar.xz", "static", files)
+        for key in cactus.STATIC:
+            statics[key] = dict(capsule="raw/static.tar.xz", capsule_sha256=digest, campaign=key, harness="h")
+        # deliberately out of order: rendering sorts frames by first-parent order
+        records = root / "records.json"
+        records.write_text(json.dumps(dict(format=1, frames=frames[::-1], comparators=statics)))
+        return records
+
+    def test_ratios_and_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = cactus.load(self.fixture(Path(directory)))
+            first, last = data["frames"]
+            self.assertEqual([f["pr"] for f in data["frames"]], [100, 101])
+            # noon3 finished one block only: unsolved, but its completed pair still scores
+            self.assertEqual((len(first["hex"]), len(last["hex"])), (88, 88))
+            self.assertEqual(len(last["msolve"]), 90)
+            noon = last["result"]["per_family"]["noon"]
+            self.assertEqual((noon["pairs"], noon["solved"], noon["lost"]), (17, [8, 9], ["noon3"]))
+            eco = last["result"]["per_family"]["eco"]["ratio"]
+            self.assertTrue(math.isclose(eco, 8.0 * math.sqrt(1.01), rel_tol=1e-6))
+            # equal family weights: eco's 4x counts once, not by its pair count
+            expected = cactus.geomean([last["result"]["per_family"][f]["ratio"] for f in cactus.FAMILIES])
+            self.assertTrue(math.isclose(last["result"]["balanced"], expected, rel_tol=1e-12))
+            self.assertTrue(math.isclose(expected, 2.0 * math.sqrt(1.01) * 4 ** 0.1, rel_tol=1e-3))
+            self.assertEqual(last["result"]["per_family"]["cyclic"]["solved"], [8, 9])
+            self.assertEqual(len(data["statics"]["singular"]["times"]), 89)
+            self.assertEqual(last["hex"], sorted(last["hex"]))
+
+    def test_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = cactus.load(self.fixture(Path(directory)))
+            history = cactus.build_svg(data, data["frames"])
+            latest = cactus.build_svg(data, data["frames"][-1:])
+            self.assertEqual(history, cactus.build_svg(data, data["frames"]))
+            self.assertIn('attributeName="d"', history)
+            self.assertNotIn("<animate", latest)
+            # every tweened path keeps one vertex per corpus input
+            values = re.search(r'attributeName="d" values="([^"]*)"', history).group(1).split(";")
+            self.assertTrue(all(v.count("L") == cactus.CASES - 1 for v in values))
+            for text in (history, latest):
+                self.assertIn("#101", text)
+                self.assertIn("bbbbbbbbbbbb", text)
+                self.assertIn("frame1.tar.xz", text)
+                self.assertIn("static.tar.xz", text)
+            self.assertIn("aaaaaaaaaaaa", history)
+            # the latest-frame figure names only the records it draws
+            self.assertNotIn("aaaaaaaaaaaa", latest)
+            self.assertNotIn("frame0.tar.xz", latest)
+            table = cactus.build_table(data)
+            self.assertIn("| cyclic |", table)
+            self.assertIn("8/9", table)
+            self.assertIn("loses coverage: noon3", table)
+            self.assertIn("| triangular | 2.010 | 18 | 9/9 | slower |", table)
+
+    def test_capsule_digest_checked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            records = self.fixture(Path(directory))
+            value = json.loads(records.read_text())
+            value["frames"][0]["capsule_sha256"] = "0" * 64
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                cactus.load(records)
+
+    def test_analysis_cross_check(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = self.fixture(root)
+            files = campaign_files("msolve", hex_scale=3.0, fingerprint="dddddddddddd")
+            files["kat/msolve/analysis.json"] = dict(per_family=dict(kat=9.0))
+            digest = write_capsule(root / "raw/bad.tar.xz", "bad", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(value["frames"][0], capsule="raw/bad.tar.xz", capsule_sha256=digest, order=5))
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "differs from analysis"):
+                cactus.load(records)
+
+    def test_frame_requires_default_msolve(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = self.fixture(root)
+            files = campaign_files("msolve", hex_scale=3.0, fingerprint="dddddddddddd", signature=0)
+            digest = write_capsule(root / "raw/plain.tar.xz", "plain", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(value["frames"][0], capsule="raw/plain.tar.xz", capsule_sha256=digest, order=5))
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "not msolve"):
+                cactus.load(records)
+
+    def test_missing_family_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = self.fixture(root)
+            files = campaign_files("msolve", hex_scale=3.0, fingerprint="dddddddddddd")
+            del files["eco/msolve/metadata.json"]
+            digest = write_capsule(root / "raw/partial.tar.xz", "partial", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(value["frames"][0], capsule="raw/partial.tar.xz", capsule_sha256=digest, order=5))
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "missing campaign"):
+                cactus.load(records)
+
+
+    def test_render_check(self):
+        with tempfile.TemporaryDirectory() as directory:
+            records = self.fixture(Path(directory))
+            self.assertEqual(cactus.render(records=records), 0)
+            self.assertEqual(cactus.render(check=True, records=records), 0)
+            (records.parent / cactus.OUTPUTS["table"]).write_text("stale\n")
+            self.assertEqual(cactus.render(check=True, records=records), 1)
+
+    def test_timeline(self):
+        keys, total = cactus.held_keys(3)
+        self.assertEqual(len(keys), 6)
+        self.assertEqual((keys[0], keys[-1]), (0.0, 1.0))
+        self.assertEqual(keys, sorted(keys))
+        for i in range(3):
+            vals, times = cactus.timeline(i, 3)
+            times = [float(t) for t in times.split(";")]
+            self.assertEqual(times[0], 0.0)
+            self.assertEqual(times, sorted(times))
+            self.assertEqual(len(vals.split(";")), len(times))
+        # labels change mid-tween, between one frame's hold and the next
+        switches, _ = cactus.label_switch(3)
+        self.assertTrue(keys[1] < switches[1] < keys[2])
+
+    def test_mislabelled_comparator(self):
+        with tempfile.TemporaryDirectory() as directory:
+            records = self.fixture(Path(directory))
+            value = json.loads(records.read_text())
+            value["comparators"]["giac"]["campaign"] = "singular"
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "not giac"):
+                cactus.load(records)
+
+    def test_missing_slot_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = self.fixture(root)
+            files = campaign_files("msolve", hex_scale=3.0, fingerprint="dddddddddddd", hex_timeouts={"kat2"})
+            meta = files["kat/msolve/metadata.json"]
+            meta["samples"] = [s for s in meta["samples"] if not (s["case"] == "kat2" and s["arm"] == "A"
+                                                                   and s["block"] == 1)]
+            digest = write_capsule(root / "raw/gap.tar.xz", "gap", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(value["frames"][0], capsule="raw/gap.tar.xz", capsule_sha256=digest, order=5))
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "schedule slot"):
+                cactus.load(records)
+
+    def test_unknown_case_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = self.fixture(root)
+            files = campaign_files("msolve", hex_scale=3.0, fingerprint="dddddddddddd")
+            for sample in files["kat/msolve/metadata.json"]["samples"]:
+                if sample["case"] == "kat2":
+                    sample["case"] = "kat99"
+            digest = write_capsule(root / "raw/odd.tar.xz", "odd", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(value["frames"][0], capsule="raw/odd.tar.xz", capsule_sha256=digest, order=5))
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "not a kat input"):
+                cactus.load(records)
+
+    def test_rebuilt_executable_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = self.fixture(root)
+            files = campaign_files("msolve", hex_scale=3.0, fingerprint="dddddddddddd")
+            files["eco/msolve/metadata.json"]["binary_sha256_after"]["B"] = "e" * 64
+            digest = write_capsule(root / "raw/moved.tar.xz", "moved", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(value["frames"][0], capsule="raw/moved.tar.xz", capsule_sha256=digest, order=5))
+            records.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, "frozen deterministic executables"):
+                cactus.load(records)
+
+    def test_comparator_env(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "comparators.env"
+            path.write_text("HEX_CMP_TIME='/opt/x y/env/bin/time'\nHEX_CMP_CCWRAP='/opt/x y/ccwrap'\n")
+            env = cactus.comparator_env(path)
+            self.assertEqual(env["HEX_CMP_CCWRAP"], "/opt/x y/ccwrap")
+            self.assertEqual(env["HEX_CMP_TIME"], "/opt/x y/env/bin/time")
+            self.assertEqual(env["HEX_CMP_ENV"], str(path.resolve()))
+
+    def test_capsule_leaks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "c.tar.xz"
+            write_capsule(path, "c", {"a/metadata.json": {"host": "build-box-7"}, "b.json": {"home": str(Path.home())}})
+            found = cactus.capsule_leaks(path, ["build-box-7"])
+            self.assertIn("build-box-7", found)
+            self.assertIn(str(Path.home()), found)
+
+    def test_pr_number(self):
+        self.assertEqual(cactus.pr_number("perf(groebner): x (#11045)"), 11045)
+        self.assertEqual(cactus.pr_number("Merge pull request #11062 from kim-em/x"), 11062)
+        self.assertIsNone(cactus.pr_number("doc: no number"))
+
+
+if __name__ == "__main__":
+    unittest.main()

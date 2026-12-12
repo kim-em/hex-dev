@@ -2,6 +2,14 @@
 
 Mathlib-free finite-field F4 under [the governing contract](../SPEC/Libraries/hex-groebner.md).
 
+![HexGroebner F4 cactus history](../reports/bench-results/hexgroebner-cactus-history.svg)
+
+Inputs solved against per-input time on the fixed 90-system corpus, one thread.
+Hex's curve steps through `main`'s performance merges; default msolve is the
+target. The [per-family ratio table](../reports/bench-results/hexgroebner-cactus.md)
+shows which families still lose. `scripts/bench/groebner_cactus.py` regenerates
+the figures and adds a frame.
+
 `Hex.Groebner.computeWith` performs deterministic prime-field F4 candidate
 production. Its explicit context fixes the prime field, variable count and
 lawful lex, grlex, grevlex or block (elimination) order. Raw terms are validated, repeated monomials
