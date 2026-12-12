@@ -91,6 +91,9 @@ run_meta do
     addDecl declaration (forceExpose := true)
     compileDecl declaration (logErrors := true)
   let codec ← mkAppM ``Tower.Context.codec #[mkConst ``RootQuoteTests.base]
+  -- Every change is rejected by the compiled reader here. The full quotation
+  -- refusal of a changed polynomial reaches the same RootQuote boundary after a
+  -- complete replay, so it runs once, in `HexRCF.PublicSignPacketControls`.
   for (label,polynomial,sign,graph) in #[
       ("sign",mkConst ``polynomial,mkIntLit (-1),mkConst ``evidence),
       ("polynomial",mkConst ``otherPolynomial,mkIntLit 1,mkConst ``evidence),
@@ -102,6 +105,9 @@ run_meta do
     let observed ← mkAppM ``Option.isSome #[reader]
     unless !(← evalExpr Bool (mkConst ``Bool) observed) do
       throwError "compiled public packet accepted changed {label}"
+    if label == "polynomial" then
+      logInfo m!"public packet compiled rejection: {label}"
+      continue
     let sentinel ← mkFreshExprMVar (mkConst ``Nat)
     let before ← getMCtx
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)

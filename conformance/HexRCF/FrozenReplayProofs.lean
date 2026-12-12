@@ -15,6 +15,7 @@ set_option maxHeartbeats 8000000
 open Lean Meta Hex Hex.RCF.RealCoefficients
 
 run_meta withoutExporting do
+  let classes ← Hex.RCF.FiniteEvidence.Cache.new
   let laws := #[``Replay.checkCells_parts, ``Replay.checkCells_domains,
     ``Replay.checkCells_spec, ``Replay.checkCells_sound, ``Replay.checkCells_original]
   let cells := #[``FieldCells.check, ``FieldCells.signs_checked, ``FieldCells.specialize,
@@ -40,7 +41,7 @@ run_meta withoutExporting do
   let mut bodies := laws ++ cells
   for source in sources do
     presentations := presentations + (← Hex.RCF.FiniteEvidence.checkClasses source
-      #[Hex.RCF.CertificationInputs.polynomial, SquareTwo.polynomial] #[8])
+      #[Hex.RCF.CertificationInputs.polynomial, SquareTwo.polynomial] #[8] (cache := classes))
     let .thmInfo exported ← getConstInfo source | throwError "expected frozen source theorem"
     let some retained := exported.value.getAppFn.constName? |
       throwError "expected retained ordinary-kernel proof"

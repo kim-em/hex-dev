@@ -30,6 +30,7 @@ def evidence (left right : RealFormula.Cmp) (either negate : Bool) :=
 
 open Lean Meta Elab Command Term
 elab "#boolean_algebraic_cells" : command => liftTermElabM do
+  let mut checks : Array (Name × Expr) := #[]
   for (left,right,either,negate,quantifier,verdict,suffix) in #[
       (RealFormula.Cmp.lt,RealFormula.Cmp.ge,true,false,Quantifier.forallReal,true,"lt_or_ge"),
       (RealFormula.Cmp.eq,RealFormula.Cmp.ne,true,false,Quantifier.forallReal,true,"eq_or_ne"),
@@ -46,11 +47,23 @@ elab "#boolean_algebraic_cells" : command => liftTermElabM do
     let run ← mkAppM ``CellReplay.Evidence.run #[data,q]
     let expected ← mkAppM ``Option.some #[toExpr verdict]
     let type ← mkEq run expected
-    let dictionary ← synthInstance (mkApp (mkConst ``Decidable) type)
-    let reflexive ← mkEqRefl (mkConst ``Bool.true)
-    let proof := mkAppN (mkConst ``of_decide_eq_true) #[type, dictionary, reflexive]
-    Hex.RCF.SelectedRootTests.KernelCheck.addChecked (Name.str `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean suffix)
-      type proof #[``Hex.SignDet.Descriptor.ofReplay?] #[``CellReplay.Evidence.run]
-    logInfo m!"checked algebraic Boolean fold {suffix}"
+    checks := checks.push (Name.str `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean suffix, type)
+  -- One kernel decision covers all six folds, so the shared canonical
+  -- evidence is decoded once; each fold is then its own projection.
+  let some (_, last) := checks.back? | throwError "no Boolean folds"
+  let conjunction ← checks.pop.foldrM (fun (_, type) rest => mkAppM ``And #[type, rest]) last
+  let dictionary ← synthInstance (mkApp (mkConst ``Decidable) conjunction)
+  let reflexive ← mkEqRefl (mkConst ``Bool.true)
+  let proof := mkAppN (mkConst ``of_decide_eq_true) #[conjunction, dictionary, reflexive]
+  let all := `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean.folds
+  Hex.RCF.SelectedRootTests.KernelCheck.addChecked all conjunction proof
+    #[``Hex.SignDet.Descriptor.ofReplay?] #[``CellReplay.Evidence.run]
+  let mut rest := Lean.mkConst all
+  for i in [:checks.size] do
+    let (name, type) := checks[i]!
+    let value ← if i + 1 == checks.size then pure rest else mkAppM ``And.left #[rest]
+    addDecl (.thmDecl {name, levelParams := [], type, value})
+    if i + 1 < checks.size then rest ← mkAppM ``And.right #[rest]
+    logInfo m!"checked algebraic Boolean fold {name.getString!}"
 #boolean_algebraic_cells
 end Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean
