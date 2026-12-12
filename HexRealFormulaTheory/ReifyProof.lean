@@ -114,7 +114,49 @@ theorem Scoped.imp_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
   simp [imp, toProp, imp_iff_not_or]
 
 theorem Scoped.iff_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
-    (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := by
-  simp [iff, toProp, imp_correct, iff_def]
+    (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := Iff.rfl
+
+/-- The quantifier-free formula of a scoped formula without binders; `↔`
+becomes `QF.iff`. -/
+def Scoped.toQF? : Scoped n → Option (QF n)
+  | .matrix p => some p
+  | .not p =>
+    match p.toQF? with
+    | some a => some (.not a)
+    | none => none
+  | .and p q =>
+    match p.toQF?, q.toQF? with
+    | some a, some b => some (.and a b)
+    | _, _ => none
+  | .or p q =>
+    match p.toQF?, q.toQF? with
+    | some a, some b => some (.or a b)
+    | _, _ => none
+  | .iff p q =>
+    match p.toQF?, q.toQF? with
+    | some a, some b => some (a.iff b)
+    | _, _ => none
+  | .quant _ _ => none
+
+theorem Scoped.toQF?_correct {p : Scoped n} {q : QF n} (h : p.toQF? = some q)
+    (ρ : Fin n → ℝ) : q.toProp ρ ↔ p.toProp ρ := by
+  induction p with
+  | matrix p => cases h; rfl
+  | not p ih =>
+    simp only [toQF?] at h
+    split at h <;> cases h
+    rename_i h'
+    exact not_congr (ih h' ρ)
+  | and p r ihp ihr | or p r ihp ihr =>
+    simp only [toQF?] at h
+    split at h <;> cases h
+    rename_i hp hr
+    first | exact and_congr (ihp hp ρ) (ihr hr ρ) | exact or_congr (ihp hp ρ) (ihr hr ρ)
+  | iff p r ihp ihr =>
+    simp only [toQF?] at h
+    split at h <;> cases h
+    rename_i hp hr
+    exact (QF.iff_correct _ _ ρ).trans (iff_congr (ihp hp ρ) (ihr hr ρ))
+  | quant _ _ => cases h
 
 end Hex.RealFormula

@@ -63,8 +63,9 @@ at the supplied syntax location.
 
 `Scoped.toPrenex` first handles Boolean polarity, including quantifier
 dualization under negation. Its correctness theorem holds at every free
-valuation. The scoped form lets future elimination tactics rewrite an
-innermost subformula without first duplicating all quantifiers in an `↔`.
+valuation. `Scoped.iff` is a constructor that `Scoped.toPrenex` expands, so an
+elimination tactic can rewrite an innermost subformula without first
+duplicating the quantifiers of either side of an `↔`.
 
 ## Elimination consumers
 
@@ -86,8 +87,8 @@ not claim to provide that algorithm.
 
 For RCF, specialize `a` to `1` by substituting `C 1` for coordinate `0`.
 The resulting polynomial is `x² + 2*x - 3`, and the parameter coordinate is
-now unused. Import `HexRCF.RealFormula` and call
-`Hex.RCF.RealFormula.residue? .existsReal specializedMatrix`. It removes
+now unused. Import `HexVirtualSubstTheory.Residue` and call
+`Hex.VirtualSubst.RCF.residue? .existsReal specializedMatrix`. It removes
 only coordinates proved absent and returns the existing RCF `Sentence`.
 `residue_correct` proves equivalence at every original parameter valuation.
 The original unspecialized matrix is rejected because its coefficient of

@@ -21,6 +21,11 @@ private def negated : Scoped 1 := .not (.quant .existsReal (.matrix bound))
 #guard (Scoped.not (.not nested)).toPrenex == nested.toPrenex
 #guard (nested.iff nested).toPrenex.toView.prefix ==
   [.forallReal, .existsReal, .forallReal, .existsReal]
+-- The biconditional constructor normalizes exactly as its expansion, in both polarities.
+#guard (nested.iff negated).toPrenex ==
+  ((nested.imp negated).and (negated.imp nested)).toPrenex
+#guard (Scoped.not (nested.iff negated)).toPrenex ==
+  (Scoped.not ((nested.imp negated).and (negated.imp nested))).toPrenex
 #guard ((Scoped.matrix free).imp (.quant .forallReal (.matrix bound))).toPrenex ==
   .quant .forallReal (.matrix (.or (.atom ⟨MvPoly.X 0, .ge⟩) bound))
 

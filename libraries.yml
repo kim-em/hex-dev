@@ -98,6 +98,17 @@ libraries:
     proof_probes: [bench/HexRealFormulaTheory/ProofProbe]
     done_through: 1
     status: active
+  HexVirtualSubst:
+    deps: [HexRealFormula, HexMvPoly]
+    mathlib: false
+    done_through: 1
+    status: active
+  HexVirtualSubstTheory:
+    deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
+    mathlib: true
+    done_through: 1
+    status: active
+    proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexCoveringsTheory:
     deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
     mathlib: true
@@ -696,7 +707,7 @@ libraries:
     # The existing shared-formula dependency and pins are retained for compatibility.
     deps: [HexRealRoots, HexRealRootsTheory, HexPolyZ, HexPolyZTheory, HexRealFormulaTheory]
     # Extra imports are confined to adapters/HexRCF; published pins stay unchanged.
-    adapter_deps: [HexRealAlgebraicTheory, HexSturm, HexSturmTheory, HexNumberFieldTheory, HexOrderedFnTheory, HexRealClosureTheory, HexMvGcd]
+    adapter_deps: [HexRealAlgebraicTheory, HexSturm, HexSturmTheory, HexNumberFieldTheory, HexOrderedFnTheory, HexRealClosureTheory, HexMvGcd, HexVirtualSubstTheory]
     mathlib: true
     done_through: 7
     status: active

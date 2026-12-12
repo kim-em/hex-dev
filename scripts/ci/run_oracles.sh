@@ -80,6 +80,7 @@ ORACLES=(
   "HexSignDet|hexsigndet_emit_nested_fields|scripts/oracle/sign_det_nested_z3.py|conformance-fixtures/HexSignDet/nested-fields.jsonl"
   "HexOrderedFn|hexorderedfn_emit_fixtures|scripts/oracle/ordered_fn_z3.py|conformance-fixtures/HexOrderedFn/infinitesimal.jsonl"
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_z3.py|conformance-fixtures/HexCoverings/search.jsonl"
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_z3.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
   "HexKronecker|hexkronecker_emit_fixtures|scripts/oracle/kronecker_sympy.py|conformance-fixtures/HexKronecker/identities.jsonl"

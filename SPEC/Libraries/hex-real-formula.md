@@ -67,7 +67,9 @@ out-of-range variable at decode time, including in zero or unused terms.
 `not` is allowed in output formulas. `nnf` pushes it to atoms, complementing
 comparisons (`eq/ne`, `lt/ge`, `le/gt`), with a pointwise equivalence theorem.
 Implication and biconditional are frontend constructs expanded into Boolean
-connectives with proofs. Conversion to DNF is optional and budgeted; no
+connectives with proofs. The scoped tree keeps `↔` as a node, so a consumer
+can eliminate each operand once; prenex conversion expands it to
+`(¬p ∨ q) ∧ (¬q ∨ p)`. Conversion to DNF is optional and budgeted; no
 consumer may assume a polynomial-size DNF exists. DAG sharing is an execution
 optimization with an acyclic, bounds-checked decode into these semantics.
 
@@ -177,7 +179,12 @@ conversion of `ZPoly` to `Poly 1` commutes with evaluation; translate bounded
 `Sentence` constructors by their `(a,b]` guards and positive denominator
 clearing. Prove both formula and sentence interpretation equivalences.
 
-The reverse adapter is partial: it accepts a single remaining quantified
+The reverse translation (`toPoly`, `toCmp`, `toFormula`, `univariate?`,
+`residue?` and their equivalences) lives in `HexVirtualSubstTheory.Residue`
+(namespace `Hex.VirtualSubst.RCF`), its only proof consumer being the
+`virtual_subst` hand-off; the adapter keeps the forward translations and builds
+`toSentence?`, `decide?` and `check_sound` on it. The reverse translation is
+partial: it accepts a single remaining quantified
 coordinate with **no free symbolic parameters** (unused coordinates may be
 proved absent and removed). Convert the integer polynomials to `ZPoly` and
 invoke RCF's existing certificate/proof API. A degree-three or higher

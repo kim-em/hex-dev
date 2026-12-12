@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexVirtualSubst
+import LeanBench
+
+/-!
+Compiled quadratic virtual substitution. Each family varies one axis of the
+SPEC's Phase-4 table with the others fixed: distinct affine boundaries in the
+eliminated variable, distinct quadratic boundaries with a symbolic leading
+coefficient, the number of terms of one atom for coefficient extraction, and
+the number of distinct polynomials in the certificate checker's sign table.
+Result checksums traverse the whole output.
+-/
+
+namespace Hex.VirtualSubst.Bench
+
+open Hex.RealFormula
+
+private def hashCmp : Cmp → UInt64
+  | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6
+private def hashBody : Formula → UInt64
+  | .atom p c => mixHash (hash p) (hashCmp c)
+  | .tt => 11 | .ff => 12
+  | .not p => mixHash 13 (hashBody p)
+  | .and p q => mixHash 14 (mixHash (hashBody p) (hashBody q))
+  | .or p q => mixHash 15 (mixHash (hashBody p) (hashBody q))
+
+instance : Hashable Formula where hash := hashBody
+instance : Hashable (ElimResult Formula) where
+  hash | .success ψ => hashBody ψ | .declined _ => 0
+instance : Hashable ListPoly.Quadratic where
+  hash q := mixHash (hash q.a) (mixHash (hash q.b) (hash q.c))
+
+private def conj : List Formula → Formula
+  | [] => .tt
+  | p :: ps => .and p (conj ps)
+
+/-- `⋀ᵢ x > (i+1)*y` over coordinates `(y, x)`: `k` distinct affine
+boundaries, each with a nonconstant root. -/
+def prepAffine (k : Nat) : Formula :=
+  conj ((List.range k).map fun (i : Nat) => .atom [([1, 0], -((i : Int) + 1)), ([0, 1], 1)] .gt)
+
+/-- `⋀ᵢ y*x² + x - (i+1) ≥ 0`: `k` distinct quadratic boundaries with the
+symbolic leading coefficient `y`, so every atom contributes two quadratic
+roots and a linear root. -/
+def prepQuadratic (k : Nat) : Formula :=
+  conj ((List.range k).map fun (i : Nat) =>
+    .atom [([1, 2], 1), ([0, 1], 1), ([0, 0], -((i : Int) + 1))] .ge)
+
+/-- One atom with `k` terms `yⁱ * x^(i mod 3)`, in canonical order. -/
+def prepTerms (k : Nat) : ListPoly :=
+  MvPoly.Kernel.normalize ((List.range k).map fun i => ([i, i % 3], (1 : Int)))
+
+/-- `⋀ᵢ y > i` and its doubled copy over one coordinate: `k` distinct
+polynomials, so the sign table has `3^k` rows. -/
+def prepTable (k : Nat) : Formula × Formula :=
+  let φ := conj ((List.range k).map fun (i : Nat) => .atom [([1], 1), ([0], -(i : Int))] .gt)
+  (φ, .and φ φ)
+
+def elim (φ : Formula) := Kernel.elim 1 φ
+def table (p : Formula × Formula) := signEquiv p.1 p.2 (3 ^ 20)
+def points (φ : Formula) := (testPoints 1 φ).length
+def coefficients (p : ListPoly) := ListPoly.quadratic 1 p
+
+/- Cost model: `k` affine atoms give `2k + 1` test points (`−∞`, and a root
+and its right interval per atom), and each point substitutes into all `k` atoms
+with constant-size polynomials: `Θ(k²)` work and output. -/
+setup_benchmark elim k => k * k with prep := prepAffine
+  where {
+    paramSchedule := .custom #[8, 16, 32, 64, 128]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: generating the test points of `k` quadratic atoms deduplicates
+the atom list by pairwise comparison: `Θ(k²)`. -/
+setup_benchmark points k => k * k with prep := prepQuadratic
+  where {
+    paramSchedule := .custom #[16, 32, 64, 128, 256]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: coefficient extraction filters the `k` terms three times and
+normalizes each already ordered selection: `Θ(k)`. -/
+setup_benchmark coefficients k => k with prep := prepTerms
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: each of the `3^k` rows evaluates the conjunctions left to
+right, stopping at the first false atom; a row's first atom is false in two
+thirds of the rows, so an expected constant number of atoms is evaluated per
+row, and each sign lookup zips the `k`-entry table: `Θ(3^k * k)`. -/
+setup_benchmark table k => 3 ^ k * k with prep := prepTable
+  where {
+    paramSchedule := .custom #[5, 6, 7, 8, 9]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+end Hex.VirtualSubst.Bench
+
+def main (args : List String) : IO UInt32 := LeanBench.Cli.dispatch args

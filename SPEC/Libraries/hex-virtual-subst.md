@@ -14,10 +14,17 @@ on `HexRealFormula` and `HexMvPoly`. It owns coefficient extraction, guarded
 test points, substitution tables, elimination, and certificate checking.
 `HexVirtualSubstTheory` depends on that core, `HexRealFormulaTheory`,
 `HexMvPolyTheory`, `HexRCF`, and Mathlib. It proves the elimination-set and
-local sign theorems over `ℝ`, connects executable formulas to `toProp`, uses
-the shared adapter in `HexRCF.RealFormula`, and implements the tactic.
+local sign theorems over `ℝ`, connects executable formulas to `toProp`, owns
+the reverse translation of a residual into RCF's sentence language
+(`HexVirtualSubstTheory.Residue`, which the development adapter
+`HexRCF.RealFormula` imports), and implements the tactic.
 Generalization to an ordered field with `IsRealClosed` is a later theorem extension; arbitrary ordered
 fields do not suffice for quadratic root existence.
+
+`HexVirtualSubst` sets `precompileModules`: the tactic runs the eliminator and
+both producers during elaboration, and the interpreted run of a four-step
+prenex elimination that declines on degree takes about 100 s against 8 ms
+natively ([measurement](../../reports/20261211-virtual-subst-precompile.md)).
 
 Ship **exact reflection first**: a total, budgeted eliminator over the kernel
 form, with equivalence on success. Then ship a compiled certificate producer
@@ -33,6 +40,9 @@ Use `toUnivariate` in a selected main variable, with a proved coordinate
 permutation and coefficient extraction. Pass the fixed lexicographic order
 on the remaining coordinates as `toUnivariate`'s coefficient comparator
 `cmp'`, so its coefficients already have the formula library's order.
+The reference kernel eliminates the innermost prenex binder, which is the last
+coordinate, and splits exponent lists at that coordinate directly, so the
+coordinate map is the identity.
 After normalization every atom is
 `p(x) = a*x² + b*x + c`, where `a,b,c : Poly n`. The eligibility check bounds
 **each atom's degree in x**, not total degree or the degree of a product of
@@ -52,7 +62,11 @@ For every listed root include both `r` and `r + ε`, with the same guard.
 Also include `−∞`, guarded by `True`, once. Zero polynomials contribute no
 actual boundary. When `D=0` the repeated roots may remain duplicated;
 deduplication is optional and must preserve coverage. `a<0` is allowed:
-never infer that the minus-labelled root is the smaller one.
+never infer that the minus-labelled root is the smaller one. The reference
+generator emits the single root `-b/(2*a)` when `D` is the zero polynomial,
+drops a point whose guard folds to `false`, and records the vanishing leading
+coefficient of a linear root's guard so that substitution drops that
+coefficient from the same atom polynomial (a guard-local exact reduction).
 
 The reference generator emits at most `6*m+1` syntactic test points for `m`
 distinct atom polynomials, counting both quadratic and linear guarded
@@ -150,7 +164,8 @@ Under the root guard substitute every comparison by this table:
 ### A root plus ε
 
 Use the finite-root rules to obtain predicates `Zᵢ,Pᵢ,Nᵢ` for the signs of
-`q(r)`, `q'(r)`, and `q''(r)`, for `i=0,1,2`. Set
+`q(r)`, `q'(r)`, and `q''(r)`, for `i=0,1,2`. Since `q''(r) = 2*α` is
+independent of `r`, `Z₂,P₂,N₂` compare `α` itself. Set
 
 ```text
 Zε := Z₀ ∧ Z₁ ∧ Z₂
@@ -160,7 +175,8 @@ Nε := N₀ ∨ (Z₀ ∧ N₁) ∨ (Z₀ ∧ Z₁ ∧ N₂).
 
 The six rows of the finite-root table apply with `Zε,Pε,Nε`. In particular,
 equality just to the right of a root requires all derivatives to vanish;
-`q(r)=0` alone is insufficient. Prove `eps_sign` by the exact Taylor identity
+`q(r)=0` alone is insufficient. For the atom polynomial that generated `r`,
+whose guard excludes the identically zero case, `Zε` is `False`. Prove `eps_sign` by the exact Taylor identity
 `q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2` and the sign of the first nonzero
 coefficient for sufficiently small **positive** `h`. Include the all-zero
 case and prove a common positive bound for a finite formula. `ε` is not a
@@ -196,11 +212,14 @@ elim φ budget = success ψ →
 
 This public `QF` API is a wrapper: `toKernel` supplies a well-formed list
 input to the private kernel eliminator, and validated decoding reconstructs
-its `QF` output. Prove preservation of arity and canonicality in the private
-algorithm and the conversion round trips, then derive `elim_sound`. A raw
-kernel entry point validates arity, canonicalizes, and rejects malformed
-input before elimination; its soundness theorem refers to the decoded input.
-The wrapper discharges the public theorem's validation obligation.
+its `QF` output. The raw kernel entry point `Kernel.elim n φ` validates the
+declared arity `n+1` of every exponent list and rejects malformed input before
+elimination. Its equivalence is proved for the raw list semantics, which needs
+no canonicality hypothesis: list evaluation is a ring homomorphism on arbitrary
+term lists. The wrapper composes that theorem with the encoder and the
+arity-checking decoder round trips; a decoder failure would be reported as
+`malformed`. Arity preservation (`elim_ne_malformed`) proves that the wrapper
+never reports `malformed` on its own well-formed input.
 The implementation and degree checks reduce over the list kernel form from
 [HexMvPoly.Kernel](../../HexMvPoly/Kernel.lean), using `decide +kernel`, never
 `native_decide`. The certificate APIs use the same validated boundary.
@@ -248,6 +267,29 @@ emit the unchanged exact output, avoiding this test. These are the permitted
 exact rules; there is no generic semantic-equivalence oracle inside
 `checkElim`. This route retains exactness through quantifier alternation.
 
+The implemented checker regenerates the exact output itself, so the
+producer never supplies point keys, coefficient witnesses, or branches: a
+proposal cannot omit a required point. A proposal is an output with a rewrite
+trace. `Kernel.checkElim q n φ p budget maxRows` runs the exact elimination
+of the last coordinate under `q`, applies the trace's checked steps to it
+(`fold`: normalization and constant folding; `scale`: `a*p = b*q` with
+`a, b ≠ 0`, reversing the comparison when `a*b < 0`; `guarded`: at a
+conjunction `G ∧ B`, `p - q = Σ hᵢ*gᵢ` inside `B` where each `gᵢ = 0` is a
+conjunct of `G`; every step's witnesses and every intermediate formula must
+fit `maxTerms` and `maxNodes`, and the trace has at most `maxSteps` steps),
+checks that the output has arity `n` and is within `maxNodes` and `maxTerms`,
+and accepts when the output is the rewritten
+formula or both normalized formulas agree on every sign assignment of at most
+`maxRows` rows (`Kernel.checkElim_sound`). Steps address one occurrence by a
+child-index path, so there is no global replacement and no polarity
+condition. `Kernel.checkPrefix` takes one proposal per quantifier in prefix
+order and checks innermost first, so each later elimination consumes the
+accepted (smaller) proposal; `decideCert_correct` closes sentences, and
+`Kernel.failure` diagnoses a rejection as `replayBudget` or
+`certificateRejected` at its coordinate. The reference producer removes
+repeated conjuncts and disjuncts and folds constants with an empty trace,
+proposing the exact output when the table would exceed the replay budget.
+
 For `checkRefute`, the only semantic simplification extension is a checked
 **weakening** `D → W` of each disjunct; a refutation of `W` then refutes `D`.
 Permitted traces project conjuncts, fold constants, or replace conjuncts by
@@ -280,6 +322,27 @@ checker, with a decreasing variable count. An unfinished branch rejects the
 certificate. RCF leaf proofs are composed in the Mathlib tactic through the
 adapter, not trusted as an unchecked Boolean in the core `checkRefute`.
 
+The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
+refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
+(`Kernel.checkRefute_sound`). A
+refutation node either eliminates the last coordinate exactly and refutes the
+NNF of the output (`elim`), splits a disjunctive conjunct into two refuted
+cases (`branch`), or closes with a leaf: a `false` conjunct, a failing
+constant comparison, a clash of two
+comparisons of one normalized polynomial that no sign satisfies, or the
+linear rule above with nonnegative integer multipliers on inequality
+premises, polynomial multipliers on equality premises, and added squares
+`sₖ²` as the separately checked nonnegative terms. A leaf names only the
+conjuncts it uses, which is the projection weakening; replacing a conjunct by
+a checked consequence is not implemented. `Kernel.proveForall` refutes the
+negated matrix of a universal closure, and `refuteSentence_correct` proves a
+universal sentence. Checking costs one pass per certificate node, so the
+certificate's size bounds the replay. The reference producer eliminates every
+coordinate and splits the constant branches, charging every node to one work
+budget shared by both cases of a split (the tactic's `maxReplay`), so it succeeds on a true universal sentence
+whenever prenex elimination does; certificates with squares come from
+outside producers.
+
 Dolzmann–Sturm equivalence-based simplification guides the **untrusted
 search only**. There is no trusted call to that simplifier. Even a
 mathematically valid simplification needs a supported proof trace to affect
@@ -295,13 +358,14 @@ remaining budget or decline; it is not a `false` verdict.
 `qe : Prenex n → Budget → QeOutcome n` has constructors
 `success (ψ : QF n)` and `residual (p : Prenex n) (reason : Reason)`.
 It recursively eliminates the innermost quantifier. Existentials use `elim`;
-universals use `¬ elim (nnf (¬φ))`.
+universals use `¬ elim (¬φ)`, since substitution handles negation nodes.
 Each step is an equivalence for **all** remaining parameter valuations.
 Recompute degrees after every step. Equal adjacent quantifiers may be
 permuted with a proof and explicit coordinate maps; never commute an
 existential across a universal. Compositional rewriting of an innermost
 quantified frontend subformula uses the same exact theorem before global
-prenex conversion, particularly for biconditionals.
+prenex conversion, particularly for biconditionals: `Kernel.nested` eliminates
+each side of a `↔` node once and combines the quantifier-free results.
 
 A stalled computation returns `residual p reason`; if no progress was made,
 `p` is the original input. Both constructors are computational data. The
@@ -311,8 +375,23 @@ The tactic reconstructs this equivalence (from reflection or accepted step
 certificates), retaining the parameter map; it does not label a residual a
 quantifier-free answer. Degree above two after substitution is expected.
 Hand a single remaining quantified coordinate with no symbolic parameters to
-RCF, even above degree two; the adapter and sentence-equivalence obligations
+RCF, even above degree two; the translation and sentence-equivalence obligations
 are specified in [hex-real-formula](hex-real-formula.md#relation-to-hex-rcf).
+The implemented hand-off is one Boolean computation, `RCF.check qs φ budget
+maxDegree cert`: it runs the prenex eliminator on a sentence, requires a
+residual with exactly one quantifier (so no symbolic parameter remains; the
+tactic closes parameters universally), no exponent above `maxDegree` (the
+translation allocates one dense coefficient per power; tactic default `1024`),
+and a decodable matrix, and checks the `rcf` certificate `cert` for the
+resulting sentence (`RCF.sentence`). `RCF.check_sound`
+composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so the
+kernel checks the elimination and the certificate in one auxiliary lemma. The
+tactic takes this route when the prenex eliminator leaves such a residual,
+reporting the route `reflect (prenex) + rcf`; any other residual is reported
+with the reason the hand-off declined. Composing proofs this way measured the
+same kernel time as leaving the residual as a goal, unfolding it and running
+`rcf`, and about 0.3–1.4 s less elaboration per goal, without depending on the
+unfolded syntax being accepted by `rcf`.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
@@ -333,8 +412,16 @@ The companion exposes:
   and a route/size report; it is not a counterexample prover.
 - `virtual_subst (mode := reflect)` and `(mode := certificate)`: explicit
   proof routes; `maxSteps`, `maxNodes`, `maxTerms`, and `maxReplay` budgets
-  are separate from Lean's heartbeats. Default mode is reflection until the
-  certificate route is implemented and validated.
+  are separate from Lean's heartbeats. Each applies to one elimination step:
+  `maxSteps` bounds its test points before substitution, and `maxNodes` and
+  `maxTerms` bound the formula it produces. Default mode is reflection;
+  `(mode := certificate)` replays the truth-table checker above on the prenex
+  form, with `maxReplay` bounding its rows per quantifier (default `243`, the
+  largest power of three measured to keep every certificate probe's kernel
+  replay under a quarter of a second), and `(mode := refute)` proves a
+  universal sentence by a produced refutation of its negated matrix, with
+  `maxSearch` bounding the producer's nodes. An over-budget certificate
+  diagnostic suggests the reflection route.
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 
@@ -385,9 +472,9 @@ rules, not claims of tactic support already present.
    from the real bound variable `ε`; no fixed rational choice for it is sound.
 4. `∀ y : ℝ, ∃ x : ℝ, x³=y`. The innermost atom has degree three in `x`
    with a remaining symbolic parameter `y`. Return `degreeExceeded`
-   (`variable=x`, `degree=3`, `bound=2`); the RCF adapter is ineligible.
+   (`variable=x`, `degree=3`, `bound=2`); the RCF hand-off is ineligible.
    Report `backendUnavailable` if the caller requests a CAD fallback.
-   Contrast `∃ x : ℝ, x³=2`, which may take the univariate RCF path.
+   Contrast `∃ x : ℝ, x³=2`, which takes the univariate RCF path.
 
 ## Complexity and Phase 4
 
@@ -472,6 +559,14 @@ outputs, compare rational specializations and ask Redlog to decide the
 universally closed equivalence. Different formula text is not a mismatch,
 and finite sampling is not an equivalence proof. The Isabelle export is an
 independent conformance oracle, not a Lean trust dependency.
+
+Neither REDUCE nor the Isabelle export is available as a pinned apt or pip
+package for the CI image, so the wired `ci` oracle is pinned Z3
+(`scripts/oracle/virtual_subst_z3.py`). For an exact `∃` fixture it checks
+`φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
+(quantified), dually for `∀`, and it decides closed sentences or their
+negations. A Z3 `unknown` is recorded, never treated as agreement or
+disagreement. Redlog and the Isabelle export remain the `local` comparators.
 
 Under [testing](../testing.md), both external components are `if_available`
 in `ci` and `required` for the pinned `local` acceptance campaign; `core`
