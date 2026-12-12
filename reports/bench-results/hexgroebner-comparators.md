@@ -289,9 +289,15 @@ compute SHA-256 `f4c96289…7e78e`):
 By field the ratios are 0.544 over F₂, 0.681 over F₃₂₀₀₃ and 0.756 over
 F₂₁₄₇₄₈₃₆₄₇. Peak Giac RSS was 0.6 GB. The 2.1.0 engine is faster than
 the 2.0.0.19 package on these inputs, but Hex's whole-process time is
-still below Giac's on every family except cyclic. **The primary-suite Giac
-row has not been rerun with the 2.1.0 engine.** Until it is, the primary
-Giac comparison is against Giac 2.0.0.19 (conda-forge build).
+still below Giac's on every family except cyclic. The primary-suite Giac
+row above is against Giac 2.0.0.19 (conda-forge build).
+
+The primary suite was later rerun against the 2.1.0 engine, paired with Hex
+at `main` `603d1c5ad` (source fingerprint `1e03fa56dc8e`), for the
+[cactus plot](hexgroebner-cactus.md). Giac solves 78 of 90 systems and Hex 77.
+Hex/Giac is 0.563 family-balanced, and above one only on eco (1.105). Raw
+records:
+[`raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz).
 
 Raw records:
 [`raw/f4-comparators-giac-smoke-2e8761edb06c.tar.xz`](raw/f4-comparators-giac-smoke-2e8761edb06c.tar.xz)

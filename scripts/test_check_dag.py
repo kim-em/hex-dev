@@ -231,9 +231,11 @@ class SealedImportAllTest(unittest.TestCase):
                 Path("HexGroebner/EliminationInvariant.lean"),
                 Path("HexGroebner/EliminationProof.lean"),
                 Path("conformance/HexGroebner/MatrixStateReplay.lean"),
+                Path("HexGroebnerTheory/Refines/MatrixStep.lean"),
             ]
             denied = [
                 Path("HexGroebner/OtherProof.lean"),
+                Path("HexGroebnerTheory/Refines/Other.lean"),
                 Path("adapters/HexGroebner/MatrixStateProof.lean"),
                 Path("conformance/Other/MatrixStateReplay.lean"),
             ]
@@ -244,6 +246,28 @@ class SealedImportAllTest(unittest.TestCase):
             self.assertEqual(check_sealed_import_all(root, allowed + denied), [
                 f"{path}:1 uses `import all HexGroebner.MatrixState` outside its exact "
                 "trusted-internals allowlist" for path in denied
+            ])
+
+    def test_final_exception_is_exact(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            allowed = [
+                Path("HexGroebnerTheory/Refines/Driver.lean"),
+                Path("HexGroebnerTheory/Refines/Driver/Candidate.lean"),
+            ]
+            denied = [
+                Path("HexGroebnerTheory/Refines/Round.lean"),
+                Path("HexGroebnerTheory/Refines/Driver/Trace.lean"),
+                Path("HexGroebner/Driver.lean"),
+            ]
+            for path in [*allowed, *denied]:
+                full_path = root / path
+                full_path.parent.mkdir(parents=True, exist_ok=True)
+                full_path.write_text(
+                    "import all HexGroebnerTheory.Refines.Final\n", encoding="utf-8")
+            self.assertEqual(check_sealed_import_all(root, [*allowed, *denied]), [
+                f"{path}:1 uses `import all HexGroebnerTheory.Refines.Final` outside its "
+                "exact trusted-internals allowlist" for path in denied
             ])
 
     def test_sturm_replay_exception_is_exact(self) -> None:

@@ -166,6 +166,11 @@ def run() -> None:
 #define lean_hex_groebner_validate_trie hex_test_validate
 #define lean_hex_groebner_lookup_trie hex_test_trie
 #define lean_hex_groebner_install_scan hex_test_install_scan
+#define lean_hex_groebner_signature_step hex_test_unused_signature_step
+#define lean_hex_groebner_signature_is_syzygy hex_test_unused_is_syzygy
+#define lean_hex_groebner_signature_add_syzygy hex_test_unused_add_syzygy
+#define lean_hex_groebner_signature_install hex_test_unused_signature_install
+#define lean_hex_groebner_signature_reducers hex_test_unused_signature_reducers
 #include ROW_SOURCE
 #undef lean_hex_groebner_install_scan
 #undef lean_hex_groebner_compare_monomials

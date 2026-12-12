@@ -25,6 +25,8 @@ import subprocess
 import sys
 import time
 from provenance import sources, dependencies, hashes, imports
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def clean(prefix):
@@ -127,8 +129,8 @@ def main():
     ap.add_argument("--companion", action="store_true")
     ap.add_argument(
         "--machine",
-        default=platform.node(),
-        help="Host label recorded in the report (default: the hostname)",
+        default=neutral.host(),
+        help="Host label recorded in the report (default: the neutral label of scripts/bench/neutral.py)",
     )
     ap.add_argument(
         "--warm-dependencies",
@@ -300,7 +302,9 @@ def main():
             timing=str(timing),
         )
         packed_log = log.with_suffix(".log.gz")
-        packed_log.write_bytes(gzip.compress(log.read_bytes(), mtime=0))
+        text = log.read_bytes().decode(errors="surrogateescape")
+        packed_log.write_bytes(gzip.compress(
+            neutral.neutral_text(text).encode(errors="surrogateescape"), mtime=0))
         log.unlink()
         row["log"] = str(packed_log)
         report["runs"].append(row)

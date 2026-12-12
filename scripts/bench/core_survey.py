@@ -5,9 +5,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import socket
 import sys
 import time
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 try:
     import core_telemetry
@@ -30,7 +31,7 @@ def main():
     os.sched_setaffinity(0, {observer})
     excluded = topology[observer]
     tick_hz = os.sysconf('SC_CLK_TCK')
-    document = dict(status='observational', host=socket.gethostname(),
+    document = dict(status='observational', host=neutral.host(),
         command=sys.argv, requested_seconds=args.seconds, tick_hz=tick_hz,
         observer_cpu=observer, excluded_cpus=sorted(excluded),
         source_sha256={str(p): hashlib.sha256(p.read_bytes()).hexdigest()
