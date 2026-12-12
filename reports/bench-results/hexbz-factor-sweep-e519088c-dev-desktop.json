@@ -13,7 +13,10 @@
     "git_commit": "e519088c2af60e179d8a553ea5136ff3db66524b",
     "git_dirty": false,
     "timestamp_unix_ms": 1797066741200,
-    "timestamp_iso": "2026-12-12T09:12:21Z"
+    "timestamp_iso": "2026-12-12T09:12:21Z",
+    "source_fingerprints": {
+      "hex-factor": "847121e179ad"
+    }
   },
   "config": {
     "cutoff_seconds": 10.0,
