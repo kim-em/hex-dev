@@ -104,6 +104,7 @@ public import HexGroebnerTheory.Refines.Coverage.Install
 public import HexGroebnerTheory.Refines.Preprocess.Reducer
 public import HexGroebnerTheory.Refines.Rows
 public import HexGroebnerTheory.Refines.Preprocess
+public import HexGroebnerTheory.Refines.Preprocess.Errors
 public import HexGroebnerTheory.Refines.Final.Basic
 public import HexGroebnerTheory.Refines.Final.Tails
 public import HexGroebnerTheory.Refines.Final.Join
