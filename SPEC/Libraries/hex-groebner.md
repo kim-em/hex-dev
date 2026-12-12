@@ -311,14 +311,55 @@ Each round proceeds as follows.
 3. Apply the rewrite criterion: a signature `s` yields at most one row,
    `a·g` for the basis element `(u, g)` of largest ratio with `sig(u)`
    dividing `s`. Among equal ratios the reference prefers the larger `sig(u)`,
-   then the earlier element. When no basis element whose leading monomial
-   divides `lm(a·g)` has strictly smaller ratio, `a·g` admits no regular top
-   reduction. The signature `s` is then already represented by that multiple
-   of an existing element, which is what the signature Gröbner-basis
-   criterion requires at `s` when the basis is a signature Gröbner basis
-   below `s`. Consume `s` without a row only under a documented invariant
-   establishing that condition, including for smaller signatures of the same
-   round; otherwise keep the row.
+   then the earlier element. When no element of the basis at the start of
+   the round whose leading monomial divides `lm(a·g)` has strictly smaller
+   ratio than `g`, `a·g` admits no regular top reduction by that basis, and
+   `s` may be consumed without a row. This does not make the basis a
+   signature Gröbner basis below `s`: a pair installed later can yield an
+   element of smaller signature that regularly top-reduces `a·g`. A rule that
+   keeps the row more often, for example when a new element of the round
+   regularly top-reduces `a·g`, is an optimization.
+
+   The argument for this rule is the cover criterion of Gao–Volny–Wang. Let
+   `G` be a finite set of labelled polynomials, each with its exact
+   signature, containing the indexed generators `(eᵢ, fᵢ)`. For a regular
+   pair of `G` of signature `T`, let `L` be the LCM of the two leading
+   monomials, so its J-pair is the multiple of the larger-ratio element with
+   leading monomial `L`. The pair is covered by `G` when some `(v, h)` in `G`
+   with `sig(v)` dividing `T` has `lm((T/sig(v))·h) < L`. If every regular
+   pair of `G` is covered or has a signature divisible by the signature of a
+   genuine syzygy, `G` is a signature Gröbner basis.
+
+   Apply this to a run whose labelled phase ends because no pending
+   signature remains, with every round's elements and pairs installed. A
+   constant found earlier gives the basis `[1]` by ideal membership, and a
+   handover leaves the result to plain F4. Fix a regular pair `(x, y)` of the
+   final basis, with `x` of larger ratio and signature `T`. If installation
+   records its signature as a syzygy signature or finds one dividing it, the
+   syzygy alternative holds. Otherwise `T` became pending after both `x` and
+   `y` were installed, so both are in the basis at the start of the round of
+   the last selection of `T`. The rewriter `g` of that selection has ratio at
+   least that of `x`, so `lm(a·g) ≤ L`. At that selection:
+   - a syzygy discard or a zero reduction makes `T` divisible by a syzygy
+     signature;
+   - a new element `h` of signature `T`, from the selected row, covers the
+     pair when `lm(h) < L`. When `lm(h) = L`, `h` and `y` form a regular pair
+     of signature `T`. Its installation either finds a syzygy signature
+     dividing `T`, and the syzygy alternative holds, or makes `T` pending
+     again, so this is not the last selection;
+   - a signature consumed by this rule, with or without a row in the matrix,
+     has `lm(a·g) < L`. Equality would give `g` the ratio of `x`,
+     and then `y`, of strictly smaller ratio and with `lm(y)` dividing `L`,
+     would regularly top-reduce `a·g`. So `g` covers the pair.
+
+   The argument assumes exact labels: the selected row, which comes first
+   among rows of its signature, is reduced only by pivots of strictly
+   smaller signature. It needs every regular pair formed and either kept
+   pending until it is selected or discarded by a syzygy signature. It does
+   not need signatures selected in increasing order, or each selected only
+   once. It is a conditional argument, not a proof. It says nothing about
+   termination and does not guarantee that certification accepts the
+   candidate.
 4. Symbolic preprocessing adds, for each support monomial, at most one reducer
    row: a multiple of a basis element of least ratio whose leading monomial
    divides it, with a documented tie-break. A reducer row whose signature is
