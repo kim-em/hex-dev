@@ -459,6 +459,10 @@ An unconditional result is a separate record rather than a conditional result
 whose conditions happen to be empty. Property and certificate records reuse
 the same `Condition`, `BudgetUsage`, and provider provenance types.
 
+Proof nodes are distinct nodes of a session: the ring, context and instance
+subterms that the proofs and quoted values of a batch share are charged once,
+and a declined charge leaves the charged nodes as they were.
+
 Providers are small capability records rather than one all-or-nothing
 hierarchy. The shared vocabulary initially distinguishes scalar evaluation,
 commutative-ring normalization, decidable zero, field operations, exact
