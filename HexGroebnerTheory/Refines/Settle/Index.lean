@@ -11,6 +11,8 @@ public import HexGroebnerTheory.Refines.Settle.Index.Minimal
 public import HexGroebnerTheory.Refines.Settle.Index.Divisors
 public import HexGroebnerTheory.Refines.Settle.Index.Columns
 public import HexGroebnerTheory.Refines.Settle.Index.Find
+public import HexGroebnerTheory.Refines.Settle.Index.Build
+public import HexGroebnerTheory.Refines.Settle.Index.Translate
 
 /-! `Stable` lemmas for the reducer-index, support-scratch and column-map
 primitives of F4 symbolic preprocessing, for the termination proof
@@ -19,7 +21,9 @@ primitives of F4 symbolic preprocessing, for the termination proof
 Each primitive is stable on every workspace (no precondition): its result and
 output values are functions of the projected input values, the arguments and
 the flags, its charges are covered by an explicit requirement, and its only
-failures under that requirement are hard representation caps. Each
+failures under that requirement carry the representation tags `Cap` accepts
+(on malformed input, such as an unaligned support or an uncovered row, these
+include internal index rejections). Each
 postcondition `∃ s, P s ∧ …` carries the merged correctness facts of a run
 from some workspace satisfying the precondition. Callers instantiate `P` with
 the facts the continuation needs about the input (for example
@@ -31,7 +35,11 @@ so they transfer to the output through the carried facts.
 * `minimal_stable` (`Settle.Index.Minimal`, with `Index.minimal_spec`);
 * `divisors_stable` (`Settle.Index.Divisors`, with `Index.divisors_answer`);
 * `find_stable` (`Settle.Index.Find`, with `Index.find_answer`);
-* `columnMap_stable` (`Settle.Index.Columns`, with `Columns.build_ok`).
+* `build_stable` (`Settle.Index.Build`, with `Index.build_indexes`);
+* `columnMap_stable` (`Settle.Index.Columns`, with `Columns.build_ok`);
+* `translate_stable` (`Settle.Index.Translate`, private, with `Translated`:
+  row entry and byte counts, `SolveErrors.translate_bounds` and
+  `SolveErrors.translate_admissible`).
 
 The read-only scans keep work locally; `forIn_shift` and `fromZero_bound`
 (`Settle.Index.Basic`) show such a loop, under a large enough bound, is a
