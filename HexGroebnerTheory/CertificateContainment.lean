@@ -13,36 +13,37 @@ public section
 
 namespace HexGroebnerTheory.Certificate
 open Hex.Groebner.Certificate
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
 
 /-- Shared containment acceptance validates all input representations and
 proves each target belongs to the ideal of the supplied generators. -/
-theorem checkContainment_sound (p n : Nat) [Hex.ZMod64.Bounds p]
+theorem checkContainment_sound {C : Hex.Groebner.Coefficients} {K : Type*} [Field K]
+    [DecidableEq K] (L : Presentation C K) (n : Nat)
     {cmp : Hex.Mono n → Hex.Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (generators targets : Array Polynomial) (certificate : Containment)
-    (h : checkContainment p n generators targets certificate = true) :
-    (∀ a ∈ generators, Hex.MvPoly.Kernel.CanonicalMod p n a) ∧
-    (∀ a ∈ targets, Hex.MvPoly.Kernel.CanonicalMod p n a) ∧
+    (h : checkContainment C n generators targets certificate = true) :
+    (∀ a ∈ generators, C.Canonical n a) ∧
+    (∀ a ∈ targets, C.Canonical n a) ∧
     ∀ i : Fin targets.size,
-      HexMvPolyTheory.Kernel.denoteMod p (cmp := cmp) targets[i] ∈ Ideal.span
+      L.denote (cmp := cmp) targets[i] ∈ Ideal.span
         (Set.range fun j : Fin generators.size =>
-          HexMvPolyTheory.Kernel.denoteMod p (cmp := cmp) generators[j]) := by
+          L.denote (cmp := cmp) generators[j]) := by
   simp only [checkContainment] at h
   split at h
   · contradiction
   · rename_i valid
-    have checks : generators.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) = true ∧
-        targets.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) = true ∧
+    have checks : generators.toList.all (C.isCanonical n) = true ∧
+        targets.toList.all (C.isCanonical n) = true ∧
         certificate.roots.size = targets.size := by
       simpa [and_assoc] using valid
-    have hg : ∀ a ∈ generators, Hex.MvPoly.Kernel.CanonicalMod p n a := fun a ha =>
-      Hex.MvPoly.Kernel.isCanonicalMod_iff.mp
+    have hg : ∀ a ∈ generators, C.Canonical n a := fun a ha =>
+      (C.isCanonical_iff).mp
         (List.all_eq_true.mp checks.1 a (Array.mem_def.mp ha))
-    have ht : ∀ a ∈ targets, Hex.MvPoly.Kernel.CanonicalMod p n a := fun a ha =>
-      Hex.MvPoly.Kernel.isCanonicalMod_iff.mp
+    have ht : ∀ a ∈ targets, C.Canonical n a := fun a ha =>
+      (C.isCanonical_iff).mp
         (List.all_eq_true.mp checks.2.1 a (Array.mem_def.mp ha))
     refine ⟨hg, ht, ?_⟩
-    cases hr : replay p n generators certificate.nodes #[] with
+    cases hr : replay C n generators certificate.nodes #[] with
     | none => simp [hr] at h
     | some values =>
       simp only [hr] at h
@@ -52,9 +53,9 @@ theorem checkContainment_sound (p n : Nat) [Hex.ZMod64.Bounds p]
       | none => simp [hv] at hi
       | some value =>
         simp only [hv] at hi
-        have validValue := replay_valid p n (cmp := cmp) generators hg certificate.nodes
+        have validValue := replay_valid L n (cmp := cmp) generators hg certificate.nodes
           (values := #[]) (by simp) hr value (Array.mem_of_getElem? hv)
-        have heq := (HexMvPolyTheory.Kernel.beq_mod_iff p (cmp := cmp) validValue.1
+        have heq := (L.beq_iff (cmp := cmp) validValue.1
           (ht _ (Array.getElem_mem i.isLt))).mp hi
         exact heq ▸ validValue.2
 

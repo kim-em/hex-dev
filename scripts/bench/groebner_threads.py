@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench.neutral import neutral, uname
 from scripts.oracle.groebner_singular import canonical, expression, polynomial
 
 LIMIT = str(2**50)
@@ -133,7 +134,7 @@ def campaign(case_path: Path, args, threads, journal, lock):
                 prefix.with_suffix(".basis").unlink(missing_ok=True)
                 with lock:
                     with journal.open("a") as stream:
-                        stream.write(json.dumps(record) + "\n")
+                        stream.write(json.dumps(neutral(record)) + "\n")
                         stream.flush()
                         os.fsync(stream.fileno())
                 hex_runs += program == "hex"
@@ -164,14 +165,14 @@ def main():
     journal = args.out / "samples.jsonl"
     import threading
     lock = threading.Lock()
-    host = dict(cpus=os.cpu_count(), uname=list(os.uname()), cpu_model=next((l.split(":",1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), None),
+    host = dict(cpus=os.cpu_count(), uname=uname(), cpu_model=next((l.split(":",1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), None),
                 hex_sha256=hashlib.sha256(args.hex.read_bytes()).hexdigest(),
                 msolve_sha256=hashlib.sha256(args.msolve.read_bytes()).hexdigest() if args.msolve else None,
                 threads=threads, trials=args.trials, jobs=args.jobs, started=time.time())
     with ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lambda c: campaign(c, args, threads, journal, lock), args.cases))
     host["finished"] = time.time()
-    (args.out / "summary.json").write_text(json.dumps(dict(host=host, cases=results), indent=2) + "\n")
+    (args.out / "summary.json").write_text(json.dumps(neutral(dict(host=host, cases=results)), indent=2) + "\n")
     bad = [r["case"] for r in results if not (r["equal_bases"] and r["equal_counters"])]
     print("mismatches:", bad or "none")
     return 1 if bad else 0

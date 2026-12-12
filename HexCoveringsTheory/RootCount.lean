@@ -1,0 +1,813 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexCoveringsTheory.Model
+public import HexCoverings.RootCount
+public import HexRealRootsTheory.TarskiFoundation
+
+/-!
+# Specializing bivariate polynomials at a literal sample
+
+A `BPoly` is a polynomial in `x` with coefficients in `ℤ[t]`. At a real number `θ` it
+specializes to `BPoly.spec θ p : ℝ[X]`, evaluating every coefficient at `θ`. This file proves
+that specialization is a ring homomorphism on the executable operations, and computes the
+specializations of the cleared evaluation `BPoly.evalAt`, of `BPoly.deriv`, of the carry
+`BPoly.scaleT` at a root of its multiplier, and of `LiteralSample.specialize`.
+
+A checked `Chain` (`polys_sound`) specializes to a signed remainder sequence of a positive
+multiple of the specialized member, seeded by its derivative, so Sturm–Tarski
+(`HexRealRootsTheory.Tarski.variation_eq`) reads root counts off its sign variations.
+`Fact.check_sound` is the resulting soundness theorem of `Hex.Coverings.Fact.check`: the
+counts are the number of distinct real roots of the member over the sample prefix, the
+number below the sample coordinate, and whether that coordinate is a root.
+-/
+
+@[expose] public section
+
+open Hex Hex.Coverings Hex.RealFormula HexRealRootsTheory Polynomial
+
+namespace HexCoveringsTheory
+
+theorem toPolynomial_eq_zero (x : ZPoly) :
+    HexPolyZTheory.toPolynomial x = (Zero.zero : ℤ[X]) ↔ x = (Zero.zero : ZPoly) := by
+  change HexPolyTheory.toPolynomial x = 0 ↔ x = 0
+  constructor
+  · intro h
+    apply HexPolyTheory.equiv.injective
+    rw [HexPolyTheory.equiv_apply, HexPolyTheory.equiv_apply, h, HexPolyTheory.toPolynomial_zero]
+  · rintro rfl
+    exact HexPolyTheory.toPolynomial_zero
+
+/-- The coefficients of a `BPoly` as Mathlib integer polynomials. -/
+noncomputable def BPoly.lift (p : BPoly) : (ℤ[X])[X] :=
+  HexPolyTheory.toPolynomial (DensePoly.Interpret.map HexPolyZTheory.toPolynomial
+    toPolynomial_eq_zero p)
+
+/-- Specialization of a `BPoly` at `t = θ`. -/
+noncomputable def BPoly.spec (θ : ℝ) (p : BPoly) : ℝ[X] :=
+  (lift p).map (eval₂RingHom (Int.castRingHom ℝ) θ)
+
+namespace BPoly
+
+variable {θ : ℝ}
+
+@[simp] theorem zero_eq : (Zero.zero : ZPoly) = 0 := rfl
+@[simp] theorem zero_eq' : (Zero.zero : ℤ[X]) = 0 := rfl
+
+theorem eval₂_toPolynomial (x : ZPoly) :
+    (HexPolyZTheory.toPolynomial x).eval₂ (Int.castRingHom ℝ) θ = (toPolyℝ x).eval θ := by
+  rw [eval_map]
+
+@[simp] theorem coeff_spec (p : BPoly) (n : ℕ) :
+    (spec θ p).coeff n = (toPolyℝ (p.coeff n)).eval θ := by
+  simp only [spec, lift, coeff_map, HexPolyTheory.coeff_toPolynomial,
+    DensePoly.Interpret.map_coeff, coe_eval₂RingHom]
+  exact eval₂_toPolynomial _
+
+theorem spec_add (p q : BPoly) : spec θ (p + q) = spec θ p + spec θ q := by
+  simp only [spec, lift, DensePoly.Interpret.map_add _ _ HexPolyZTheory.toPolynomial_add,
+    ← Polynomial.map_add]
+  rw [HexPolyTheory.toPolynomial_add]
+
+theorem spec_sub (p q : BPoly) : spec θ (p - q) = spec θ p - spec θ q := by
+  simp only [spec, lift, DensePoly.Interpret.map_sub _ _ HexPolyZTheory.toPolynomial_sub,
+    ← Polynomial.map_sub]
+  rw [HexPolyTheory.toPolynomial_sub]
+
+theorem spec_mul (p q : BPoly) : spec θ (p * q) = spec θ p * spec θ q := by
+  simp only [spec, lift, DensePoly.Interpret.map_mul _ _ HexPolyZTheory.toPolynomial_add
+    HexPolyZTheory.toPolynomial_mul, ← Polynomial.map_mul]
+  rw [HexPolyTheory.toPolynomial_mul]
+
+theorem spec_scale (c : ZPoly) (p : BPoly) :
+    spec θ (DensePoly.scale c p) = C ((toPolyℝ c).eval θ) * spec θ p := by
+  ext n
+  rw [coeff_spec, coeff_C_mul, coeff_spec, DensePoly.coeff_scale c p n (by
+    rw [← (toPolynomial_eq_zero _), HexPolyZTheory.toPolynomial_mul, zero_eq,
+      HexPolyZTheory.toPolynomial_zero, mul_zero]; rfl), toPolyℝ_mul, eval_mul]
+
+theorem spec_eq_zero {p : BPoly} (hp : p.size = 0) : spec θ p = 0 := by
+  ext n
+  rw [coeff_spec, DensePoly.coeff_eq_zero_of_size_le p (by omega)]
+  simp
+
+theorem coeff_spec_of_le {p : BPoly} {n : ℕ} (hn : p.size ≤ n) : (spec θ p).coeff n = 0 := by
+  rw [coeff_spec, DensePoly.coeff_eq_zero_of_size_le p hn]
+  simp
+
+theorem natDegree_spec_le (p : BPoly) : (spec θ p).natDegree ≤ p.size - 1 :=
+  natDegree_le_iff_coeff_eq_zero.2 fun n hn ↦ coeff_spec_of_le (by
+    have : p.size - 1 < n := by exact_mod_cast hn
+    omega)
+
+/-- A leading coefficient nonzero at `θ` gives the exact degree and leading coefficient. -/
+theorem natDegree_spec {p : BPoly} (hp : (toPolyℝ (Hex.Coverings.BPoly.lead p)).eval θ ≠ 0) :
+    (spec θ p).natDegree = p.size - 1 ∧
+      (spec θ p).leadingCoeff = (toPolyℝ (Hex.Coverings.BPoly.lead p)).eval θ := by
+  have hc : (spec θ p).coeff (p.size - 1) ≠ 0 := by rwa [coeff_spec]
+  have hd : (spec θ p).natDegree = p.size - 1 :=
+    le_antisymm (natDegree_spec_le p) (le_natDegree_of_ne_zero hc)
+  refine ⟨hd, ?_⟩
+  rw [leadingCoeff, hd, coeff_spec]
+  rfl
+
+theorem spec_ne_zero {p : BPoly} (hp : (toPolyℝ (Hex.Coverings.BPoly.lead p)).eval θ ≠ 0) : spec θ p ≠ 0 := by
+  intro h
+  have hc : (spec θ p).coeff (p.size - 1) ≠ 0 := by rwa [coeff_spec]
+  rw [h, coeff_zero] at hc
+  exact hc rfl
+
+theorem eval_spec (p : BPoly) (x : ℝ) :
+    (spec θ p).eval x = ∑ i ∈ Finset.range p.size, (toPolyℝ (p.coeff i)).eval θ * x ^ i := by
+  rcases Nat.eq_zero_or_pos p.size with h | h
+  · rw [spec_eq_zero h, h]
+    simp
+  · rw [eval_eq_sum_range' (n := p.size) (lt_of_le_of_lt (natDegree_spec_le p) (by omega))]
+    simp only [coeff_spec]
+
+theorem coeff_ofCoeffs (a : Array ZPoly) (n : ℕ) :
+    (spec θ (DensePoly.ofCoeffs a)).coeff n = (toPolyℝ (a.getD n 0)).eval θ := by
+  rw [coeff_spec, DensePoly.coeff_ofCoeffs]
+  rfl
+
+theorem spec_scaleT (c : ZPoly) (p : BPoly) :
+    spec θ (Hex.Coverings.BPoly.scaleT c p) = C ((toPolyℝ c).eval θ) * spec θ p := by
+  ext n
+  rw [Hex.Coverings.BPoly.scaleT, coeff_ofCoeffs, coeff_C_mul, coeff_spec]
+  by_cases hn : n < p.size
+  · have : n < p.toArray.size := hn
+    rw [Array.getD_eq_getD_getElem?, Array.getElem?_map, Array.getElem?_eq_getElem this]
+    simp only [Option.map_some, Option.getD_some, toPolyℝ_mul, eval_mul]
+    congr 3
+    have h' : n < p.coeffs.size := this
+    simp [DensePoly.coeff, DensePoly.toArray, Array.getD, h']
+  · rw [Array.getD_eq_getD_getElem?, Array.getElem?_map, Array.getElem?_eq_none (by
+      change p.size ≤ n; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
+    simp
+
+theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivative (spec θ p) := by
+  ext n
+  rw [Hex.Coverings.BPoly.deriv, coeff_ofCoeffs, coeff_derivative, coeff_spec]
+  by_cases hn : n < p.size - 1
+  · rw [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map, List.getElem?_range hn]
+    simp only [Option.map_some, Option.getD_some, toPolyℝ_mul, eval_mul, toPolyℝ_constZ,
+      eval_C]
+    push_cast
+    ring
+  · rw [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map,
+      List.getElem?_eq_none (by simp; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
+    simp
+
+/-- The cleared evaluation `Σ_k p_k a^k d^{deg - k}` at `θ` is `D^deg · p(A / D)`. -/
+theorem eval_evalAt (p : BPoly) (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) :
+    (toPolyℝ (Hex.Coverings.BPoly.evalAt p a d)).eval θ =
+      (toPolyℝ d).eval θ ^ (p.size - 1) *
+        (spec θ p).eval ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ) := by
+  set A := (toPolyℝ a).eval θ
+  set D := (toPolyℝ d).eval θ
+  have key : ∀ (l : List ℕ) (acc : ZPoly), (toPolyℝ (l.foldl (fun acc k =>
+      acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) acc)).eval θ =
+      (toPolyℝ acc).eval θ + (l.map fun k ↦
+        (toPolyℝ (p.coeff k)).eval θ * A ^ k * D ^ (p.size - 1 - k)).sum := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons k l ih =>
+      intro acc
+      rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, toPolyℝ_mul, toPolyℝ_mul, eval_mul,
+        eval_mul, toPolyℝ_powZ, toPolyℝ_powZ, eval_pow, eval_pow, List.map_cons, List.sum_cons]
+      ring
+  rw [Hex.Coverings.BPoly.evalAt, key, toPolyℝ_zero, eval_zero, zero_add, eval_spec, Finset.mul_sum,
+    ← List.sum_toFinset _ (List.nodup_range), List.toFinset_range]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk' : k ≤ p.size - 1 := by have := Finset.mem_range.1 hk; omega
+  rw [div_pow]
+  have : D ^ (p.size - 1) = D ^ (p.size - 1 - k) * D ^ k := by
+    rw [← pow_add, Nat.sub_add_cancel hk']
+  rw [this]
+  field_simp
+
+theorem spec_monomial (e : ℕ) (v : ZPoly) :
+    spec θ (DensePoly.ofCoeffs ((Array.replicate e 0).push v)) =
+      C ((toPolyℝ v).eval θ) * X ^ e := by
+  ext n
+  rw [coeff_ofCoeffs, coeff_C_mul_X_pow, Array.getD_eq_getD_getElem?, Array.getElem?_push]
+  rcases lt_trichotomy n e with h | rfl | h
+  · simp [h.ne, h]
+  · simp
+  · simp [h.ne', show ¬ n < e by omega]
+
+end BPoly
+
+theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
+    MvPoly.Kernel.evalMono (y ++ [t]) e =
+      MvPoly.Kernel.evalMono y (e.take y.length) * t ^ (e.getD y.length 0) := by
+  induction y generalizing e with
+  | nil =>
+    cases e with
+    | nil => simp [MvPoly.Kernel.evalMono]
+    | cons e es => simp [MvPoly.Kernel.evalMono, kernel_pow_eq]
+  | cons x y ih =>
+    cases e with
+    | nil => simp [MvPoly.Kernel.evalMono]
+    | cons e es =>
+      simp only [List.cons_append, MvPoly.Kernel.evalMono, ih, List.length_cons,
+        List.take_succ_cons, List.getD_cons_succ]
+      ring
+
+/-- Specializing the first `j - 1` coordinates at a sample gives the clearing denominator times
+the polynomial in the remaining coordinate. -/
+theorem eval_specialize (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2) {j : ℕ}
+    (hj : j - 1 ≤ cs.length) {f : KPoly} (hf : ∀ u ∈ f, u.1.length = j) (t : ℝ) :
+    (BPoly.spec θ (LiteralSample.specialize cs j f)).eval t =
+      clearing (cs.take (j - 1)) ((LiteralSample.degrees f).take (j - 1)) *
+        Kernel.evalPoly ((samplePoint cs θ).take (j - 1) ++ [t]) f := by
+  set base := cs.take (j - 1)
+  set degs := (LiteralSample.degrees f).take (j - 1)
+  have hbase : ∀ c ∈ base, 0 < c.2 := fun c hc ↦ hcs c (List.mem_of_mem_take hc)
+  have hy : samplePoint base θ = (samplePoint cs θ).take (j - 1) := by
+    simp [base, samplePoint, List.map_take]
+  have hylen : ((samplePoint cs θ).take (j - 1)).length = j - 1 := by
+    simp [samplePoint]; omega
+  have key : ∀ (l : KPoly) (acc : BPoly), (∀ u ∈ l, List.Forall₂ (· ≤ ·) (u.1.take (j - 1)) degs ∧
+      (u.1.take (j - 1)).length = base.length) →
+      (BPoly.spec θ (l.foldl (fun acc u =>
+        acc + DensePoly.ofCoeffs ((Array.replicate (u.1.getD (j - 1) 0) 0).push
+          (LiteralSample.constZ u.2 * LiteralSample.termValue base degs (u.1.take (j - 1)))))
+        acc)).eval t =
+      (BPoly.spec θ acc).eval t + clearing base degs *
+        Kernel.evalPoly ((samplePoint cs θ).take (j - 1) ++ [t]) l := by
+    intro l
+    induction l with
+    | nil => simp [Kernel.evalPoly]
+    | cons u l ih =>
+      intro acc hl
+      obtain ⟨h1, h2⟩ := hl u (List.mem_cons_self ..)
+      rw [List.foldl_cons, ih _ (fun v hv ↦ hl v (List.mem_cons_of_mem _ hv)), BPoly.spec_add,
+        BPoly.spec_monomial, eval_add, eval_mul, eval_C, eval_pow, eval_X, toPolyℝ_mul, eval_mul,
+        toPolyℝ_constZ, eval_C, eval_termValue θ hbase h1 h2, hy]
+      obtain ⟨m, c⟩ := u
+      simp only [Kernel.evalPoly, evalMono_append, hylen]
+      ring
+  have hd := le_degrees hf
+  rw [LiteralSample.specialize, key _ _ (fun u hu ↦ ⟨List.forall₂_take _ (hd u hu), by
+    simp [base, hf u hu]; omega⟩)]
+  simp [BPoly.spec_eq_zero (p := 0) rfl]
+
+/-- A checked sign witness gives the sign at `θ` of an integer polynomial. -/
+theorem LiteralSample.checkValue_sound {s : LiteralSample} {I : DyadicInterval}
+    (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) {F : ZPoly} {w : SignWitness}
+    (h : s.checkValue F w = true) : w.sign = sgn ((toPolyℝ F).eval θ) := by
+  simp only [LiteralSample.checkValue, Bool.and_eq_true, decide_eq_true_eq,
+    DensePoly.beqCoeffs_iff_eq, hI] at h
+  obtain ⟨⟨hc, heq⟩, hrest⟩ := h
+  have hroot : (toPolyℝ s.m).eval θ = 0 := by
+    have hmem : θ ∈ rootsOf s I := by rw [hθ]; exact Finset.mem_singleton_self θ
+    exact (Polynomial.mem_roots'.1 (Tarski.mem_rootsIn _ _ _ _ |>.1 hmem).1).2
+  have hval := congrArg (fun p ↦ (toPolyℝ p).eval θ) heq
+  simp only [toPolyℝ_scale, toPolyℝ_add, toPolyℝ_mul, eval_mul, eval_add, eval_C, hroot,
+    zero_mul, zero_add] at hval
+  have hpos : (0 : ℝ) < (w.scale : ℝ) := by exact_mod_cast hc
+  have hsgn : sgn ((toPolyℝ w.remainder).eval θ) = sgn ((toPolyℝ F).eval θ) := by
+    rw [← hval, sgn, sgn, sign_mul, sign_pos hpos, one_mul]
+  split at hrest
+  · rename_i hz
+    have hz' : w.remainder = 0 :=
+      (DensePoly.size_eq_zero_iff _).1 ((DensePoly.isZero_eq_true_iff _).1 hz)
+    rw [hz', toPolyℝ_zero, eval_zero] at hsgn
+    rw [← hsgn]
+    simpa [sgn] using hrest
+  · have := IntTarskiCertificate.check_sound _ _ I _ _ hrest
+    rw [this, Tarski.rootSum_singleton _ _ _ _ θ hθ]
+    exact hsgn
+
+/-! ## Signed remainder chains -/
+
+theorem BPoly.eq_of_beq {p q : BPoly} (h : Hex.Coverings.BPoly.beq p q = true) : p = q := by
+  simp only [Hex.Coverings.BPoly.beq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true,
+    List.mem_range, DensePoly.beqCoeffs_iff_eq] at h
+  obtain ⟨hs, hc⟩ := h
+  apply DensePoly.ext_coeff
+  intro k
+  by_cases hk : k < p.size
+  · exact hc k hk
+  · rw [DensePoly.coeff_eq_zero_of_size_le p (by omega),
+      DensePoly.coeff_eq_zero_of_size_le q (by omega)]
+
+theorem eval_m {s : LiteralSample} {I : DyadicInterval} {θ : ℝ} (hθ : rootsOf s I = {θ}) :
+    (toPolyℝ s.m).eval θ = 0 := by
+  have hmem : θ ∈ rootsOf s I := by rw [hθ]; exact Finset.mem_singleton_self θ
+  exact (Polynomial.mem_roots'.1 (Tarski.mem_rootsIn _ _ _ _ |>.1 hmem).1).2
+
+/-- A chain entry: nonzero at `θ`, of exact degree `size - 1`, with its leading sign. -/
+def Entry (θ : ℝ) (e : BPoly × Int) : Prop :=
+  BPoly.spec θ e.1 ≠ 0 ∧ (BPoly.spec θ e.1).natDegree = e.1.size - 1 ∧
+    e.2 = sgn (BPoly.spec θ e.1).leadingCoeff
+
+section Chain
+
+variable {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I) {θ : ℝ}
+  (hθ : rootsOf s I = {θ})
+include hI hθ
+
+theorem entry_of_check {p : BPoly} {w : SignWitness}
+    (h : s.checkValue (Hex.Coverings.BPoly.lead p) w = true) (hw : w.sign ≠ 0) :
+    Entry θ (p, w.sign) := by
+  have hs := LiteralSample.checkValue_sound hI hθ h
+  have hne : (toPolyℝ (Hex.Coverings.BPoly.lead p)).eval θ ≠ 0 := by
+    intro h0; rw [h0] at hs; simp [sgn, hs] at hw
+  obtain ⟨hd, hl⟩ := BPoly.natDegree_spec hne
+  exact ⟨BPoly.spec_ne_zero hne, hd, by rw [hl]; exact hs⟩
+
+omit hI in
+/-- One step identity `c · prev = q · cur - e · next + m · carry` at `θ`. -/
+theorem step_spec {st : Step} {prev cur : BPoly}
+    (h : Hex.Coverings.BPoly.beq (DensePoly.scale (LiteralSample.constZ st.scale) prev)
+      (st.quotient * cur - DensePoly.scale (LiteralSample.constZ st.nextScale) st.next +
+        Hex.Coverings.BPoly.scaleT s.m st.carry) = true) :
+    C (st.scale : ℝ) * BPoly.spec θ prev =
+      BPoly.spec θ st.quotient * BPoly.spec θ cur - C (st.nextScale : ℝ) * BPoly.spec θ st.next := by
+  have := congrArg (BPoly.spec θ) (BPoly.eq_of_beq h)
+  rwa [BPoly.spec_scale, BPoly.spec_add, BPoly.spec_sub, BPoly.spec_mul, BPoly.spec_scale,
+    BPoly.spec_scaleT, eval_m hθ, C_0, zero_mul, add_zero, toPolyℝ_constZ, eval_C,
+    toPolyℝ_constZ, eval_C] at this
+
+theorem polys_go : ∀ (steps : List Step) (prev cur : BPoly × Int) (acc out : List (BPoly × Int)),
+    Chain.polys.go s steps prev cur acc = some out → BPoly.spec θ prev.1 ≠ 0 → Entry θ cur →
+    ∃ rest, out = acc.reverse ++ cur :: rest ∧ (∀ e ∈ rest, Entry θ e) ∧
+      TauCeti.Sturm.IsSignedRemainderSeq ((prev :: cur :: rest).map (BPoly.spec θ ·.1))
+  | [], _, _, _, _, h, _, _ => by simp [Chain.polys.go] at h
+  | st :: steps, prev, cur, acc, out, h, hprev, hcur => by
+    simp only [Chain.polys.go] at h
+    split at h
+    · simp at h
+    rename_i hchk
+    simp only [Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not, not_lt,
+      not_or, Bool.not_eq_false] at hchk
+    obtain ⟨hsc, hbeq⟩ := hchk
+    have hid := step_spec hθ hbeq
+    have hsc' : (0 : ℝ) < st.scale := Int.cast_pos.2 (by omega)
+    split at h
+    · rename_i hz
+      have hnext : st.next.size = 0 := by simpa using hz
+      split at h
+      · rename_i hrest
+        cases h
+        refine ⟨[], by simp, by simp, ?_⟩
+        rw [BPoly.spec_eq_zero hnext, mul_zero, sub_zero] at hid
+        refine TauCeti.Sturm.IsSignedRemainderSeq.pair hprev ⟨C (st.scale : ℝ)⁻¹ *
+          BPoly.spec θ st.quotient, ?_⟩
+        calc BPoly.spec θ prev.1 = C (st.scale : ℝ)⁻¹ * (C (st.scale : ℝ) * BPoly.spec θ prev.1) := by
+              rw [← mul_assoc, ← C_mul, inv_mul_cancel₀ hsc'.ne', C_1, one_mul]
+          _ = _ := by rw [hid]; ring
+      · simp at h
+    · rename_i hz
+      split at h
+      · simp at h
+      rename_i hchk
+      simp only [Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not, not_lt,
+        not_or, Bool.not_eq_false, bne_iff_ne, ne_eq] at hchk
+      obtain ⟨⟨⟨hns, -⟩, hlv⟩, hsg⟩ := hchk
+      have hnext : Entry θ (st.next, st.nextLead.sign) := entry_of_check hI hθ hlv hsg
+      obtain ⟨rest, hout, hrest, hseq⟩ := polys_go steps cur _ (cur :: acc) out h hcur.1 hnext
+      refine ⟨(st.next, st.nextLead.sign) :: rest, by simp [hout], ?_, ?_⟩
+      · intro e he
+        rcases List.mem_cons.1 he with rfl | he
+        · exact hnext
+        · exact hrest e he
+      · have hns' : (0 : ℝ) < st.nextScale := Int.cast_pos.2 (by omega)
+        exact TauCeti.Sturm.IsSignedRemainderSeq.cons hprev
+          (TauCeti.Sturm.IsRemainder.of_identity _ _ _ hsc' hns' hid) hseq
+
+omit hI hθ in
+/-- The derivative of an entry of positive degree is an entry with the same leading sign. -/
+theorem entry_deriv {p : BPoly} {l : Int} (hp : Entry θ (p, l))
+    (hd : (Hex.Coverings.BPoly.deriv p).size ≠ 0) : Entry θ (Hex.Coverings.BPoly.deriv p, l) := by
+  obtain ⟨hne, hdeg, hl⟩ := hp
+  set P := BPoly.spec θ p
+  have hsz : (Hex.Coverings.BPoly.deriv p).size ≤ p.size - 1 := by
+    refine (DensePoly.size_ofCoeffs_le _).trans ?_
+    simp
+  have hn : 1 ≤ P.natDegree := by dsimp only at hdeg; omega
+  have hc : (derivative P).coeff (P.natDegree - 1) = P.leadingCoeff * P.natDegree := by
+    rw [coeff_derivative, Nat.sub_add_cancel hn, leadingCoeff]
+    push_cast [Nat.cast_sub hn]
+    ring
+  have hc0 : (derivative P).coeff (P.natDegree - 1) ≠ 0 := by
+    rw [hc]
+    exact mul_ne_zero (leadingCoeff_ne_zero.2 hne) (by exact_mod_cast (by omega : P.natDegree ≠ 0))
+  have hdd : (derivative P).natDegree = P.natDegree - 1 :=
+    le_antisymm (natDegree_derivative_le P) (le_natDegree_of_ne_zero hc0)
+  have hle := BPoly.natDegree_spec_le (θ := θ) (Hex.Coverings.BPoly.deriv p)
+  rw [BPoly.spec_deriv] at hle
+  simp only [Entry, BPoly.spec_deriv]
+  dsimp only at hdeg hl
+  have hle' : P.natDegree - 1 ≤ (Hex.Coverings.BPoly.deriv p).size - 1 := hdd ▸ hle
+  refine ⟨fun h ↦ hc0 (by rw [h, coeff_zero]), by
+    change (derivative P).natDegree = _; rw [hdd]; omega, ?_⟩
+  change l = sgn (derivative P).leadingCoeff
+  rw [leadingCoeff, hdd, hc, hl, sgn, sgn, sign_mul, sign_pos (by exact_mod_cast (by omega :
+    0 < P.natDegree) : (0 : ℝ) < P.natDegree), mul_one]
+
+/-- A checked chain is a signed remainder sequence of a positive multiple of `F` at `θ`, seeded
+by its derivative. -/
+theorem polys_sound {F : BPoly} {c : Chain} {ps : List (BPoly × Int)}
+    (h : c.polys s F = some ps) :
+    (ps = [] → BPoly.spec θ F = 0) ∧
+    ∀ hd tl, ps = hd :: tl → (∃ κ : ℝ, 0 < κ ∧ BPoly.spec θ hd.1 = C κ * BPoly.spec θ F) ∧
+      (tl.map (BPoly.spec θ ·.1)).head?.getD 0 = derivative (BPoly.spec θ hd.1) ∧
+      TauCeti.Sturm.IsSignedRemainderSeq (ps.map (BPoly.spec θ ·.1)) ∧ ∀ e ∈ ps, Entry θ e := by
+  simp only [Chain.polys] at h
+  split at h
+  · cases h
+  rename_i hchk
+  simp only [Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not, not_lt,
+    not_or, not_le, Bool.not_eq_false] at hchk
+  obtain ⟨hsc, hbeq⟩ := hchk
+  have hκ : (0 : ℝ) < c.scale := Int.cast_pos.2 hsc
+  have hid := congrArg (BPoly.spec θ) (BPoly.eq_of_beq hbeq)
+  rw [BPoly.spec_scale, BPoly.spec_add, BPoly.spec_scaleT, eval_m hθ, C_0, zero_mul, add_zero,
+    toPolyℝ_constZ, eval_C] at hid
+  split at h
+  · rename_i hz
+    split at h
+    · cases h
+      refine ⟨fun _ ↦ ?_, by simp⟩
+      rw [BPoly.spec_eq_zero (p := c.head) (by simpa using hz)] at hid
+      exact (mul_eq_zero.1 hid).resolve_left (C_ne_zero.2 hκ.ne')
+    · simp at h
+  split at h
+  · cases h
+  rename_i hlead
+  simp only [Bool.not_eq_true', Bool.and_eq_false_iff, Bool.not_eq_false, bne_iff_ne,
+    ne_eq, not_or] at hlead
+  have hhead : Entry θ (c.head, c.headLead.sign) := entry_of_check hI hθ hlead.1 hlead.2
+  have hF : BPoly.spec θ c.head = C (c.scale : ℝ) * BPoly.spec θ F := hid.symm
+  split at h
+  · rename_i hd
+    split at h
+    · cases h
+      refine ⟨by simp, fun hd' tl he ↦ ?_⟩
+      cases he
+      refine ⟨⟨_, hκ, hF⟩, ?_, by simpa using TauCeti.Sturm.IsSignedRemainderSeq.singleton hhead.1,
+        by simpa using hhead⟩
+      rw [← BPoly.spec_deriv, BPoly.spec_eq_zero (by simpa using hd)]
+      rfl
+    · simp at h
+  · rename_i hd
+    have hdE := entry_deriv hhead (by simpa using hd)
+    obtain ⟨rest, hout, hrest, hseq⟩ := polys_go hI hθ _ _ _ _ _ h hhead.1 hdE
+    subst hout
+    refine ⟨by simp, fun hd' tl he ↦ ?_⟩
+    simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
+      List.cons.injEq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    refine ⟨⟨_, hκ, hF⟩, by simp [BPoly.spec_deriv], by simpa using hseq, ?_⟩
+    intro e he
+    simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
+      List.mem_cons] at he
+    rcases he with rfl | rfl | he
+    · exact hhead
+    · exact hdE
+    · exact hrest e he
+
+end Chain
+
+/-! ## Sign variations -/
+
+theorem signVar_sgn (L : List ℝ) : signVar (L.map sgn) = L.signVariations := by
+  have hcast : ∀ s : SignType, SignType.sign (s : Int) = s := by decide
+  rw [signVar_eq_list]
+  apply List.signVariations_congr
+  simp [List.map_map, Function.comp_def, hcast]
+
+theorem signVar_negInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, Entry θ e) :
+    signVar (signsNegInf ps) = TauCeti.Sturm.signVariationsAtBot (ps.map (BPoly.spec θ ·.1)) := by
+  rw [TauCeti.Sturm.signVariationsAtBot_def, ← signVar_sgn, List.map_map, List.map_map,
+    signsNegInf]
+  congr 1
+  apply List.map_congr_left
+  rintro ⟨p, l⟩ hp
+  obtain ⟨-, hdeg, hl⟩ := h _ hp
+  dsimp only at hdeg hl
+  subst hl
+  simp only [Function.comp_apply, hdeg]
+  rcases Nat.even_or_odd (p.size - 1) with he | ho
+  · rw [he.neg_one_pow, mul_one, ite_eq_left (by simpa [beq_iff_eq] using Nat.even_iff.1 he)]
+  · rw [ho.neg_one_pow, ite_eq_right (by simpa [beq_iff_eq] using Nat.odd_iff.1 ho), mul_neg_one]
+    simp only [sgn, Left.sign_neg, SignType.coe_neg]
+
+theorem signVar_posInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, Entry θ e) :
+    signVar (ps.map (·.2)) = TauCeti.Sturm.signVariationsAtTop (ps.map (BPoly.spec θ ·.1)) := by
+  rw [TauCeti.Sturm.signVariationsAtTop_def, ← signVar_sgn, List.map_map, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  rintro ⟨p, l⟩ hp
+  exact (h _ hp).2.2
+
+theorem signsAt_sound {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I)
+    {θ : ℝ} (hθ : rootsOf s I = {θ}) {a d : ZPoly} (hd : 0 < (toPolyℝ d).eval θ) :
+    ∀ {ps : List (BPoly × Int)} {ws : List SignWitness} {l : List Int},
+      signsAt s ps a d ws = some l →
+      l = ps.map fun e ↦ sgn ((BPoly.spec θ e.1).eval ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ)) := by
+  have key : ∀ (ps : List (BPoly × Int)) (ws : List SignWitness) (l : List Int),
+      ps.length = ws.length →
+      (ps.zip ws).mapM (fun x : (BPoly × Int) × SignWitness ↦
+        if s.checkValue (Hex.Coverings.BPoly.evalAt x.1.1 a d) x.2 then some x.2.sign else none) =
+          some l →
+      l = ps.map fun e ↦ sgn ((BPoly.spec θ e.1).eval ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ)) := by
+    intro ps
+    induction ps with
+    | nil => intro ws l _ h; simp at h; simp [h]
+    | cons e ps ih =>
+      intro ws l hlen h
+      cases ws with
+      | nil => simp at hlen
+      | cons w ws =>
+        simp only [List.zip_cons_cons, List.mapM_cons, Option.bind_eq_bind] at h
+        split at h
+        · rename_i hc
+          simp only [Option.bind_some, Option.bind_eq_some_iff, Option.pure_def,
+            Option.some.injEq] at h
+          obtain ⟨l', hl', rfl⟩ := h
+          rw [ih ws l' (by simpa using hlen) hl', List.map_cons,
+            LiteralSample.checkValue_sound hI hθ hc, BPoly.eval_evalAt _ _ _ hd.ne', sgn, sgn,
+            sign_mul, sign_pos (pow_pos hd _), one_mul]
+        · simp at h
+  intro ps ws l h
+  simp only [signsAt] at h
+  split at h
+  · cases h
+  · rename_i hlen
+    exact key ps ws l (by simpa using hlen) h
+
+/-! ## Root counts -/
+
+theorem filter_lt_eq {R : Finset ℝ} {lo b hi : ℝ} (hlo : lo ∉ R) (hb : lo < b) (hbh : b < hi)
+    (h : ∀ r ∈ R, lo < r → r < hi → r = b) : R.filter (· < b) = R.filter (· < lo) := by
+  ext r
+  simp only [Finset.mem_filter, and_congr_right_iff]
+  intro hr
+  refine ⟨fun hrb ↦ ?_, fun hrl ↦ hrl.trans hb⟩
+  by_contra hrl
+  have hne : r ≠ lo := fun he ↦ hlo (he ▸ hr)
+  have := h r hr (lt_of_le_of_ne (not_lt.1 hrl) hne.symm) (hrb.trans hbh)
+  exact hrb.ne this
+
+/-- A dyadic as a cleared fraction with positive denominator. -/
+theorem eval_dyadicFrac (q : Dyadic) (θ : ℝ) :
+    (toPolyℝ (dyadicFrac q).1).eval θ / (toPolyℝ (dyadicFrac q).2).eval θ = (q.toRat : ℝ) ∧
+      0 < (toPolyℝ (dyadicFrac q).2).eval θ := by
+  simp only [dyadicFrac, toPolyℝ_constZ, eval_C]
+  refine ⟨?_, by exact_mod_cast q.toRat.den_pos⟩
+  push_cast
+  rw [Rat.cast_def]
+
+/-- A checked fact is about a member of level `j ≥ 1` with exponent lists of length `j`. -/
+theorem Fact.check_arity {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact} {c : Count}
+    (h : fact.check s j f = some c) : 1 ≤ j ∧ ∀ u ∈ f, u.1.length = j := by
+  unfold Fact.check at h
+  by_cases hg : (!(decide (j ≥ 1) && List.all f fun t => t.1.length == j)) = true
+  · rw [ite_eq_left hg] at h
+    cases h
+  simp only [ge_iff_le, Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not,
+    not_le, List.all_eq_false, beq_iff_eq, not_or, not_lt, not_exists, not_and,
+    Decidable.not_not] at hg
+  exact ⟨hg.1, fun u hu ↦ hg.2 u hu⟩
+
+/-- **Root counts.** A checked fact for a member `f` of level `j` at a checked sample gives the
+number of distinct real roots of `f` over the sample prefix, the number below the sample
+coordinate `b`, and whether `b` is a root. -/
+theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
+    (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
+    {j : ℕ} {f : KPoly} {fact : Fact} {c : Count} (h : fact.check s j f = some c)
+    (q : ℝ[X]) (hq : ∀ t, q.eval t =
+      Kernel.evalPoly ((samplePoint s.coords θ).take (j - 1) ++ [t]) f) :
+    ∃ b, (samplePoint s.coords θ)[j - 1]? = some b ∧ (c.zero = true ↔ q = 0) ∧
+      (q ≠ 0 → c.total = q.roots.toFinset.card ∧
+        c.below = (q.roots.toFinset.filter (· < b)).card ∧ (c.isRoot = true ↔ q.IsRoot b)) := by
+  have harity := Fact.check_arity h
+  unfold Fact.check at h
+  by_cases hg : (!(decide (j ≥ 1) && List.all f fun t => t.1.length == j)) = true
+  · rw [ite_eq_left hg] at h
+    cases h
+  rw [ite_eq_right hg] at h
+  dsimp only at h
+  cases hx : s.coords[j - 1]? with
+  | none => rw [hx] at h; cases h
+  | some x =>
+  obtain ⟨a, d⟩ := x
+  rw [hx] at h
+  dsimp only [Option.bind_eq_bind, Option.bind_some] at h
+  cases hps : Chain.polys s (LiteralSample.specialize s.coords j f) fact.chain with
+  | none => rw [hps] at h; cases h
+  | some ps =>
+  rw [hps] at h
+  dsimp only [Option.bind_eq_bind, Option.bind_some] at h
+  -- the sample coordinate and the specialization
+  have hlen : j - 1 < s.coords.length := (List.getElem?_eq_some_iff.1 hx).1
+  have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_of_getElem? hx)
+  set b := (toPolyℝ a).eval θ / d
+  have hb : (samplePoint s.coords θ)[j - 1]? = some b := by simp [samplePoint, hx, b]
+  refine ⟨b, hb, ?_⟩
+  set κ₁ := clearing (s.coords.take (j - 1)) ((LiteralSample.degrees f).take (j - 1))
+  have hκ₁ : 0 < κ₁ := clearing_pos (fun c hc ↦ hcs c (List.mem_of_mem_take hc)) _
+  have hF : BPoly.spec θ (LiteralSample.specialize s.coords j f) = C κ₁ * q := by
+    apply Polynomial.funext
+    intro t
+    rw [eval_specialize θ hcs (by omega) harity.2, eval_mul, eval_C, hq]
+  obtain ⟨hnil, hcons⟩ := polys_sound hI hθ hps
+  by_cases hemp : ps.isEmpty = true
+  · rw [ite_eq_left hemp] at h
+    cases h
+    have : q = 0 := by
+      have := hnil (List.isEmpty_iff.1 hemp)
+      rw [hF] at this
+      exact (mul_eq_zero.1 this).resolve_left (C_ne_zero.2 hκ₁.ne')
+    simp [this]
+  rw [ite_eq_right hemp] at h
+  obtain ⟨hd₀, tl, rfl⟩ := List.exists_cons_of_ne_nil (by simpa using hemp)
+  obtain ⟨⟨κ, hκ, hP⟩, hseed, hseq, hentry⟩ := hcons hd₀ tl rfl
+  set P := BPoly.spec θ hd₀.1
+  have hPq : P = C (κ * κ₁) * q := by rw [hP, hF, C_mul, mul_assoc]
+  have hκκ : (0 : ℝ) < κ * κ₁ := mul_pos hκ hκ₁
+  have hq0 : q ≠ 0 := by
+    intro h0
+    exact (hentry _ (List.mem_cons_self ..)).1 (by change P = 0; rw [hPq, h0, mul_zero])
+  have hroots : P.roots.toFinset = q.roots.toFinset := by rw [hPq, roots_C_mul _ hκκ.ne']
+  have heval (t : ℝ) : P.eval t = (κ * κ₁) * q.eval t := by rw [hPq, eval_mul, eval_C]
+  -- the bracket sides
+  obtain ⟨hlo₁, hlo₂⟩ := eval_dyadicFrac fact.lo θ
+  obtain ⟨hhi₁, hhi₂⟩ := eval_dyadicFrac fact.hi θ
+  set lr : ℝ := (fact.lo.toRat : ℝ)
+  set hr : ℝ := (fact.hi.toRat : ℝ)
+  by_cases hside : (!(s.checkValue (a * (dyadicFrac fact.lo).2 - (dyadicFrac fact.lo).1 *
+      LiteralSample.constZ ↑d) fact.loSide && fact.loSide.sign == 1 &&
+      s.checkValue ((dyadicFrac fact.hi).1 * LiteralSample.constZ ↑d - a * (dyadicFrac fact.hi).2)
+        fact.hiSide && fact.hiSide.sign == 1)) = true
+  · rw [ite_eq_left hside] at h
+    cases h
+  rw [ite_eq_right hside] at h
+  simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true, beq_iff_eq] at hside
+  obtain ⟨⟨⟨hls, hls1⟩, hhs⟩, hhs1⟩ := hside
+  have hlb : lr < b := by
+    have := LiteralSample.checkValue_sound hI hθ hls
+    rw [hls1] at this
+    simp only [toPolyℝ_sub, toPolyℝ_mul, toPolyℝ_constZ, eval_sub, eval_mul, eval_C] at this
+    have hpos : 0 < (toPolyℝ a).eval θ * (toPolyℝ (dyadicFrac fact.lo).2).eval θ -
+        (toPolyℝ (dyadicFrac fact.lo).1).eval θ * d := by
+      by_contra hn
+      rcases (not_lt.1 hn).lt_or_eq with hn | hn
+      · simp [sgn, sign_neg hn] at this
+      · simp [sgn, hn] at this
+    rw [← hlo₁, div_lt_div_iff₀ hlo₂ hd]
+    linarith
+  have hbh : b < hr := by
+    have := LiteralSample.checkValue_sound hI hθ hhs
+    rw [hhs1] at this
+    simp only [toPolyℝ_sub, toPolyℝ_mul, toPolyℝ_constZ, eval_sub, eval_mul, eval_C] at this
+    have hpos : 0 < (toPolyℝ (dyadicFrac fact.hi).1).eval θ * d -
+        (toPolyℝ a).eval θ * (toPolyℝ (dyadicFrac fact.hi).2).eval θ := by
+      by_contra hn
+      rcases (not_lt.1 hn).lt_or_eq with hn | hn
+      · simp [sgn, sign_neg hn] at this
+      · simp [sgn, hn] at this
+    rw [← hhi₁, div_lt_div_iff₀ hd hhi₂]
+    linarith
+  -- endpoint signs
+  cases hlo : signsAt s (hd₀ :: tl) (dyadicFrac fact.lo).1 (dyadicFrac fact.lo).2 fact.loSigns with
+  | none => rw [hlo] at h; cases h
+  | some lo =>
+  cases hhi : signsAt s (hd₀ :: tl) (dyadicFrac fact.hi).1 (dyadicFrac fact.hi).2 fact.hiSigns with
+  | none => rw [hlo, hhi] at h; cases h
+  | some hi =>
+  rw [hlo, hhi] at h
+  dsimp only [Option.bind_eq_bind, Option.bind_some] at h
+  have hlo' := signsAt_sound hI hθ hlo₂ hlo
+  have hhi' := signsAt_sound hI hθ hhi₂ hhi
+  rw [hlo₁] at hlo'
+  rw [hhi₁] at hhi'
+  by_cases hz : (lo.headD 0 == 0 || hi.headD 0 == 0) = true
+  · rw [ite_eq_left hz] at h
+    cases h
+  rw [ite_eq_right hz] at h
+  simp only [hlo', hhi', List.map_cons, List.headD_cons, Bool.or_eq_true, beq_iff_eq,
+    not_or] at hz
+  have hPl : P.eval lr ≠ 0 := by intro h0; apply hz.1; simp [P, h0, sgn]
+  have hPh : P.eval hr ≠ 0 := by intro h0; apply hz.2; simp [P, h0, sgn]
+  by_cases hord : (decide (signVar (signsNegInf (hd₀ :: tl)) < signVar lo) ||
+      decide (signVar lo < signVar hi) ||
+      decide (signVar hi < signVar (List.map (fun x => x.2) (hd₀ :: tl)))) = true
+  · rw [ite_eq_left hord] at h
+    cases h
+  rw [ite_eq_right hord] at h
+  -- Sturm–Tarski
+  have hcs' : (hd₀ :: tl).map (BPoly.spec θ ·.1) = P :: tl.map (BPoly.spec θ ·.1) := rfl
+  rw [hcs'] at hseq
+  have hseed' : TauCeti.Sturm.IsTarskiSeed P 1 ((tl.map (BPoly.spec θ ·.1)).head?.getD 0) := by
+    rw [hseed]
+    exact TauCeti.Sturm.IsTarskiSeed.of_identity 1 1 0 one_pos one_pos (by simp)
+  have hvar := Tarski.variation_eq P 1 _ hseq hseed'
+  have hNeg : signVar (signsNegInf (hd₀ :: tl)) =
+      Tarski.variations (P :: tl.map (BPoly.spec θ ·.1)) .negInf := by
+    rw [signVar_negInf hentry, hcs']; rfl
+  have hPos : signVar ((hd₀ :: tl).map (·.2)) =
+      Tarski.variations (P :: tl.map (BPoly.spec θ ·.1)) .posInf := by
+    rw [signVar_posInf hentry, hcs']; rfl
+  have hfin (x : ℝ) (l : List Int)
+      (hl : l = (hd₀ :: tl).map fun e ↦ sgn ((BPoly.spec θ e.1).eval x)) :
+      signVar l = Tarski.variations (P :: tl.map (BPoly.spec θ ·.1)) (.finite x) := by
+    rw [hl, show ((hd₀ :: tl).map fun e ↦ sgn ((BPoly.spec θ e.1).eval x)) =
+      ((P :: tl.map (BPoly.spec θ ·.1)).map (eval x)).map sgn by simp [P], signVar_sgn]
+    change _ = TauCeti.Sturm.signVariationsAt _ x
+    rw [TauCeti.Sturm.signVariationsAt_def]
+  have h1 := hvar .negInf .posInf trivial (by simp) (by simp)
+  have h2 := hvar .negInf (.finite lr) trivial (by simp) (by simpa using hPl)
+  have h3 := hvar (.finite lr) (.finite hr) (hlb.trans hbh) (by simpa using hPl)
+    (by simpa using hPh)
+  rw [Tarski.rootSum_one] at h1 h2 h3
+  rw [← hNeg, ← hPos] at h1
+  rw [← hNeg, ← hfin lr lo hlo'] at h2
+  rw [← hfin lr lo hlo', ← hfin hr hi hhi'] at h3
+  have hR1 : (Tarski.rootsIn P .negInf .posInf).card = q.roots.toFinset.card := by
+    rw [← hroots]
+    congr 1
+    ext r
+    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+  have hR2 : Tarski.rootsIn P .negInf (.finite lr) = q.roots.toFinset.filter (· < lr) := by
+    rw [← hroots]
+    ext r
+    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+  have hmem3 (r : ℝ) : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) ↔
+      r ∈ q.roots.toFinset ∧ lr < r ∧ r < hr := by
+    rw [← hroots]
+    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+  have hlR : lr ∉ q.roots.toFinset := by
+    rw [← hroots, Multiset.mem_toFinset, mem_roots (hentry _ (List.mem_cons_self ..)).1]
+    exact hPl
+  have hbelow (hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b) :
+      signVar (signsNegInf (hd₀ :: tl)) - signVar lo =
+        (q.roots.toFinset.filter (· < b)).card := by
+    rw [filter_lt_eq hlR hlb hbh hB, ← hR2]
+    omega
+  have htotal : signVar (signsNegInf (hd₀ :: tl)) - signVar ((hd₀ :: tl).map (·.2)) =
+      q.roots.toFinset.card := by
+    omega
+  by_cases h0 : (signVar lo - signVar hi == 0) = true
+  · rw [ite_eq_left h0] at h
+    cases h
+    have hempty : Tarski.rootsIn P (.finite lr) (.finite hr) = ∅ := by
+      rw [← Finset.card_eq_zero]
+      simp only [beq_iff_eq] at h0
+      omega
+    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
+      intro r hr' h1 h2
+      have : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
+      simp [hempty] at this
+    refine ⟨by simpa using hq0, fun _ ↦ ⟨htotal, hbelow hB, ?_⟩⟩
+    simp only [Bool.false_eq_true, false_iff]
+    intro hroot
+    have : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
+      (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hroot), hlb, hbh⟩
+    simp [hempty] at this
+  rw [ite_eq_right h0] at h
+  by_cases h1' : (signVar lo - signVar hi == 1 &&
+      s.checkValue (Hex.Coverings.BPoly.evalAt ((hd₀ :: tl).headD (0, 0)).1 a
+        (LiteralSample.constZ ↑d)) fact.atPoint && fact.atPoint.sign == 0) = true
+  · rw [ite_eq_left h1'] at h
+    cases h
+    simp only [Bool.and_eq_true, beq_iff_eq, List.headD_cons] at h1'
+    obtain ⟨⟨hone, hat⟩, hat0⟩ := h1'
+    have hvb := LiteralSample.checkValue_sound hI hθ hat
+    rw [hat0, BPoly.eval_evalAt _ _ _ (by rw [toPolyℝ_constZ, eval_C]; exact_mod_cast hd.ne'),
+      toPolyℝ_constZ, eval_C] at hvb
+    have hPb : P.eval b = 0 := by
+      have hv : sgn ((d : ℝ) ^ (hd₀.1.size - 1) * P.eval b) = 0 := by
+        simpa [P, b] using hvb.symm
+      have hs : SignType.sign ((d : ℝ) ^ (hd₀.1.size - 1) * P.eval b) = 0 := by
+        have hv' : ((SignType.sign ((d : ℝ) ^ (hd₀.1.size - 1) * P.eval b) : SignType) : Int) = 0 :=
+          hv
+        have key : ∀ t : SignType, (t : Int) = 0 → t = 0 := by decide
+        exact key _ hv'
+      rw [sign_eq_zero_iff, mul_eq_zero] at hs
+      exact hs.resolve_left (pow_pos hd _).ne'
+    have hqb : q.IsRoot b := by
+      rw [IsRoot, ← mul_right_inj' hκκ.ne', mul_zero, ← heval, hPb]
+    have hcard : (Tarski.rootsIn P (.finite lr) (.finite hr)).card = 1 := by omega
+    obtain ⟨x, hxs⟩ := Finset.card_eq_one.1 hcard
+    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
+      intro r hr' h1 h2
+      have hr3 : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
+      have hb3 : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
+        (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hqb), hlb, hbh⟩
+      rw [hxs, Finset.mem_singleton] at hr3 hb3
+      rw [hr3, hb3]
+    exact ⟨by simpa using hq0, fun _ ↦ ⟨htotal, hbelow hB, by simpa using hqb⟩⟩
+  · rw [ite_eq_right h1'] at h
+    cases h
+
+end HexCoveringsTheory

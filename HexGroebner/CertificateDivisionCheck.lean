@@ -33,19 +33,19 @@ theorem irreducible_eq (order : TermOrder) (divisors : Array Polynomial) (remain
 /-- Independently check explicit quotients, reconstruction, irreducibility and
 standard division degree bounds. This uses only ordinary coefficient and term
 lists and makes no Gröbner-basis assumption about the supplied divisors. -/
-def checkDivision (p n : Nat) (order : TermOrder) (divisors : Array Polynomial)
+def checkDivision (C : Coefficients) (n : Nat) (order : TermOrder) (divisors : Array Polynomial)
     (dividend : Polynomial) (result : Division) : Bool :=
   if result.quotients.size != divisors.size ||
-      !divisors.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
-      !result.quotients.toList.all (Hex.MvPoly.Kernel.isCanonicalMod p n) ||
-      !Hex.MvPoly.Kernel.isCanonicalMod p n dividend ||
-      !Hex.MvPoly.Kernel.isCanonicalMod p n result.remainder then false else
-    let rows := products p divisors result.quotients
+      !divisors.toList.all (C.isCanonical n) ||
+      !result.quotients.toList.all (C.isCanonical n) ||
+      !C.isCanonical n dividend ||
+      !C.isCanonical n result.remainder then false else
+    let rows := products C divisors result.quotients
     let targetHead := leading order dividend
     rows.all (fun row => degreeLELeading order (leading order row) targetHead) &&
       degreeLELeading order (leading order result.remainder) targetHead &&
       irreducible order divisors result.remainder &&
       Hex.MvPoly.Kernel.beq
-        (Hex.MvPoly.Kernel.addMod p (sum p rows) result.remainder) dividend
+        (C.addPoly (sum C rows) result.remainder) dividend
 
 end Hex.Groebner.Certificate

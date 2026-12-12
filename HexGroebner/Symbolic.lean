@@ -260,6 +260,40 @@ retains its input position, zero rows and original scalar. -/
 def reduce (context : Context) (limits : Limits) (matrix : SymbolicMatrix) :
     Computation (Array BasisElement) := solve context limits matrix false true
 
+/-- Ordered elimination for the signature route (F4-RB). The matrix has no
+targets; its reducer rows are processed in the supplied order. A row whose
+leading column is free is installed unreduced; any other row is reduced in
+leading and tail terms by the pivots of earlier rows. Each row's `sugar` slot
+must hold its position. A pivot carries the largest label of the rows it used,
+which under this order is its own row. Each pivot is returned as its row, its
+leading monomial and, when `keep row leading` holds, the decoded monic pivot;
+rows with no pivot reduced to zero. -/
+def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
+    (keep : Nat → Nat → Bool) : Computation (Array (Nat × Nat × Option Polynomial)) := do
+  if !matrix.targets.isEmpty then throw (.matrix .dimensions)
+  let input ← translate context limits matrix true
+  let s ← get
+  let outcome := eliminateWith context.field (← matrixLimits limits matrix.columns.size input.reducers
+      input.entries input.inputBytes)
+    matrix.columns.size input.reducers #[] false input.sugars limits.nativeRows
+  set { s with statistics := (s.statistics.recordMatrix outcome.stats
+    (inputBytes := input.inputBytes) (rows := input.reducers.size) (targets := 0)) }
+  let echelon ← matrixOutcome outcome.result
+  let mut seen := Array.replicate input.reducers.size false
+  let mut output := #[]
+  spend limits echelon.rows.size
+  for pivot in echelon.rows do
+    if pivot.sugar ≥ seen.size || seen[pivot.sugar]! || pivot.row.size == 0 then
+      throw (.matrix .dimensions)
+    seen := seen.set! pivot.sugar true
+    let some lead := matrix.columns[(Packed.read .u32 pivot.row.columns 0).toNat]? |
+      throw (.matrix .dimensions)
+    let p ← if keep pivot.sugar lead then
+      pure (some (← decode context limits matrix.columns pivot.row 1 pivot.sugar).polynomial)
+      else pure none
+    output := output.push (pivot.sugar, lead, p)
+  return output
+
 end SymbolicMatrix
 
 /-- Linear polynomial remainder by symbolic closure and triangular elimination.

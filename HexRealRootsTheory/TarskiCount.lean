@@ -125,7 +125,7 @@ theorem integer_sturmChain (p : ZPoly) (cert : SignedRemainderChain Int)
     intro hp
     have hz := toPolyℝ_eq_zero_iff.mp hp
     subst p
-    simp only [SignedRemainderChain.check, show (0 : ZPoly).isZero = true from rfl,
+    simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, show (0 : ZPoly).isZero = true from rfl,
       Bool.not_true, Bool.false_and, Bool.false_eq_true] at h
   obtain ⟨c, hc, hsecond⟩ := check_initial_rem (fun z : Int => (z : ℝ)) (fun _ => Int.cast_eq_zero)
     Int.cast_add Int.cast_sub Int.cast_mul (fun n => Int.cast_natCast n) Int.sign

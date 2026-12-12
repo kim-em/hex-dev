@@ -1,5 +1,5 @@
 Hex.MvFactorBench.runDense2r2e2    [fixed] repeats=5
-  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=a4d9599-dirty, 2026-12-11T02:41:31Z, host=dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=a4d9599-dirty, 2026-12-11T02:41:31Z, host=dev-desktop
   repeat 0  4.742 ms  (×2^4, total 75.864 ms)
   repeat 1  4.683 ms  (×2^4, total 74.932 ms)
   repeat 2  4.805 ms  (×2^4, total 76.882 ms)

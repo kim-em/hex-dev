@@ -12,7 +12,7 @@ public import HexGroebnerTheory.Certificate
 public section
 
 namespace HexGroebnerTheory.Certificate
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
 open Hex.Groebner.Certificate
 
 /-- A maximum scan always returns one of its supplied terms. -/
@@ -133,68 +133,61 @@ private theorem coeffAt_mem {κ : Type*} [Zero κ]
       simp only [Hex.MvPoly.Kernel.coeffAt, ite_eq_right hne]
       exact ih (List.pairwise_cons.mp sorted).2 h
 
-private theorem coeff_mod_mem {p n : Nat} [Hex.ZMod64.Bounds p]
+variable {C : Hex.Groebner.Coefficients} {K : Type*} [Field K] [DecidableEq K]
+  (L : Presentation C K)
+
+private theorem coeff_mem {n : Nat}
     {cmp : Hex.Mono n → Hex.Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    {terms : Polynomial} (canonical : Hex.MvPoly.Kernel.CanonicalMod p n terms)
+    {terms : Polynomial} (canonical : C.Canonical n terms)
     {term : List Nat × Nat} (h : term ∈ terms) :
-    (Hex.MvPoly.Kernel.denoteMod p (cmp := cmp) terms).coeff (Hex.MvPoly.Kernel.mono n term.1) =
-      Hex.ZMod64.ofNat p term.2 := by
-  have hc := Hex.MvPoly.Kernel.toResidues_canonical p canonical
-  have hm : (term.1, Hex.ZMod64.ofNat p term.2) ∈ Hex.MvPoly.Kernel.toResidues p terms := by
+    (L.denote (cmp := cmp) terms).coeff
+        (HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n term.1)) = L.decode term.2 := by
+  have hc := L.read_canonical canonical
+  have hm : (term.1, L.decode term.2) ∈ L.read terms := by
     apply List.mem_map.mpr
     exact ⟨term, h, rfl⟩
-  erw [Hex.MvPoly.Kernel.denoteMod, Hex.MvPoly.Kernel.coeff_denote (cmp := cmp)
-    term.1 _ (canonical.1.1 term h) hc]
+  unfold Presentation.denote HexMvPolyTheory.Kernel.denote
+  rw [HexMvPolyTheory.equiv_apply, HexMvPolyTheory.coeff_toMvPolynomial]
+  erw [Hex.MvPoly.Kernel.coeff_denote (cmp := cmp) term.1 _ (canonical.1.1 term h) hc]
   exact coeffAt_mem hc.2.1 hm
 
-private theorem residue_coeff {p n : Nat} [Hex.ZMod64.Bounds p]
-    {cmp : Hex.Mono n → Hex.Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    (terms : Polynomial) (m : Hex.Mono n) :
-    (HexMvPolyTheory.Kernel.denoteMod p (cmp := cmp) terms).coeff
-        (HexMvPolyTheory.monoEquiv m) =
-      HexModArithTheory.ZMod64.equiv ((Hex.MvPoly.Kernel.denoteMod p (cmp := cmp) terms).coeff m) := by
-  exact HexMvPolyTheory.Kernel.residueEquiv_coeff p
-    (Hex.MvPoly.Kernel.denoteMod p (cmp := cmp) terms) m
-
 /-- Every nonzero denoted monomial comes from a stored serialized term. -/
-theorem support_term {p n : Nat} [Hex.ZMod64.Bounds p]
+theorem support_term {n : Nat}
     {cmp : Hex.Mono n → Hex.Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (terms : Polynomial) {d : Fin n →₀ Nat}
-    (h : d ∈ (HexMvPolyTheory.Kernel.denoteMod p (cmp := cmp) terms).support) :
+    (h : d ∈ (L.denote (cmp := cmp) terms).support) :
     ∃ term ∈ terms, HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n term.1) = d := by
   induction terms with
   | nil => simp at h
   | cons term terms ih =>
-    rw [HexMvPolyTheory.Kernel.denoteMod_cons] at h
+    rw [show term = (term.1, term.2) from rfl, L.denote_cons] at h
     rcases Finset.mem_union.mp (MvPolynomial.support_add h) with h | h
     · have hd := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset h)
       exact ⟨term, by simp, hd.symm⟩
     · obtain ⟨a, ha, he⟩ := ih h
       exact ⟨a, List.mem_cons_of_mem _ ha, he⟩
 
-/-- The selected term has exactly its stored residue coefficient after denotation. -/
-theorem leading_coeff {p n : Nat} [Hex.ZMod64.Bounds p]
+/-- The selected term has exactly its stored coefficient after denotation. -/
+theorem leading_coeff {n : Nat}
     (order : Hex.Groebner.TermOrder) {terms : Polynomial} {term : List Nat × Nat}
-    (canonical : Hex.MvPoly.Kernel.CanonicalMod p n terms)
+    (canonical : C.Canonical n terms)
     (h : leading order terms = some term) :
-    (HexMvPolyTheory.Kernel.denoteMod p (cmp := order.cmp n) terms).coeff
-        (HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n term.1)) = (term.2 : ZMod p) := by
-  rw [residue_coeff, coeff_mod_mem canonical (leading_mem h)]
-  exact HexModArithTheory.ZMod64.toZMod_natCast term.2
+    (L.denote (cmp := order.cmp n) terms).coeff
+        (HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n term.1)) = L.decode term.2 :=
+  coeff_mem L canonical (leading_mem h)
 
 /-- The list maximum is the actual leading exponent of the denoted polynomial. -/
-theorem leading_degree {p n : Nat} [Hex.ZMod64.Bounds p]
+theorem leading_degree {n : Nat}
     (order : Hex.Groebner.TermOrder) {terms : Polynomial} {term : List Nat × Nat}
-    (canonical : Hex.MvPoly.Kernel.CanonicalMod p n terms)
+    (canonical : C.Canonical n terms)
     (h : leading order terms = some term) :
-    (toMonomialOrder (order.cmp n)).degree
-        (HexMvPolyTheory.Kernel.denoteMod p (cmp := order.cmp n) terms) =
+    (toMonomialOrder (order.cmp n)).degree (L.denote (cmp := order.cmp n) terms) =
       HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono n term.1) := by
   apply (toMonomialOrder (order.cmp n)).toSyn.injective
   apply le_antisymm
   · apply MonomialOrder.degree_le_iff.mpr
     intro d hd
-    obtain ⟨a, ha, rfl⟩ := support_term terms hd
+    obtain ⟨a, ha, rfl⟩ := support_term L terms hd
     apply (compare_le (order.cmp n) _ _).mp
     have bound := leading_max canonical.1.1 h a ha
     have hc := compare_eq order (Hex.MvPoly.Kernel.mono n a.1)
@@ -203,34 +196,25 @@ theorem leading_degree {p n : Nat} [Hex.ZMod64.Bounds p]
       Hex.MvPoly.Kernel.toList_mono (canonical.1.1 term (leading_mem h))] at hc
     rwa [← hc]
   · apply MonomialOrder.le_degree
-    rw [MvPolynomial.mem_support_iff, leading_coeff order canonical h]
+    rw [MvPolynomial.mem_support_iff, leading_coeff L order canonical h]
     intro hz
-    have hc := (ZMod.natCast_eq_zero_iff term.2 p).mp hz
-    have hn := canonical.1.2.2 term (leading_mem h)
     have hb := canonical.2 term (leading_mem h)
-    exact hn (Nat.eq_zero_of_dvd_of_lt hc hb)
+    have hn := canonical.1.2.2 term (leading_mem h)
+    exact hn ((L.decode_eq_zero hb).mp hz)
 
 /-- The list maximum's coefficient is the Mathlib leading coefficient. -/
-theorem leading_coefficient {p n : Nat} [Hex.ZMod64.Bounds p]
+theorem leading_coefficient {n : Nat}
     (order : Hex.Groebner.TermOrder) {terms : Polynomial} {term : List Nat × Nat}
-    (canonical : Hex.MvPoly.Kernel.CanonicalMod p n terms)
+    (canonical : C.Canonical n terms)
     (h : leading order terms = some term) :
-    (toMonomialOrder (order.cmp n)).leadingCoeff
-        (HexMvPolyTheory.Kernel.denoteMod p (cmp := order.cmp n) terms) = (term.2 : ZMod p) := by
-  rw [MonomialOrder.leadingCoeff, leading_degree order canonical h]
-  exact leading_coeff order canonical h
+    (toMonomialOrder (order.cmp n)).leadingCoeff (L.denote (cmp := order.cmp n) terms) =
+      L.decode term.2 := by
+  rw [MonomialOrder.leadingCoeff, leading_degree L order canonical h]
+  exact leading_coeff L order canonical h
 
 /-- A maximum scan reports zero exactly for the empty serialized polynomial. -/
 @[simp] theorem leading_eq_none {order : Hex.Groebner.TermOrder} {terms : Polynomial} :
     leading order terms = none ↔ terms = [] := by
   cases terms <;> simp [leading]
-
-/-- Canonical residue serialization denotes zero exactly when it is empty. -/
-theorem denote_eq_zero_iff {p n : Nat} [Hex.ZMod64.Bounds p]
-    {cmp : Hex.Mono n → Hex.Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    {terms : Polynomial} (canonical : Hex.MvPoly.Kernel.CanonicalMod p n terms) :
-    HexMvPolyTheory.Kernel.denoteMod p (cmp := cmp) terms = 0 ↔ terms = [] := by
-  rw [← HexMvPolyTheory.Kernel.isZero_mod_iff p canonical]
-  cases terms <;> simp [Hex.MvPoly.Kernel.isZero]
 
 end HexGroebnerTheory.Certificate

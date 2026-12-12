@@ -57,13 +57,13 @@ private def finishPositive (basis : CheckedBasis) (budget : Certificate.Budget)
     let usage := { initial with nodes := initial.nodes+basis.forwardNodes }
     let witness : Certificate.Member := .combination
       ⟨basis.polynomials,basis.certificate.forward,value.value⟩
-    have forward : Certificate.checkContainment basis.context.field.modulus.toNat
+    have forward : Certificate.checkContainment (.prime basis.context.field.modulus.toNat)
         basis.context.variables basis.generators basis.polynomials basis.certificate.forward = true := by
       have h := basis.accepted
-      simp only [checkBasis, Bool.and_eq_true] at h
+      simp only [checkBasis, Setting.checkBasis, Context.setting, Bool.and_eq_true] at h
       exact h.1.1.1
     have accepted : checkMember basis.context basis.generators target witness = true := by
-      simp [checkMember, witness, forward, value.accepted, zero]
+      simp [checkMember, Setting.checkMember, Context.setting, witness, forward, value.accepted, zero]
     .member value ⟨witness,accepted⟩ zero usage
 
 private def finishMember (basis : CheckedBasis) (budget : Certificate.Budget)
@@ -94,7 +94,12 @@ private def finishMember (basis : CheckedBasis) (budget : Certificate.Budget)
       let usage := { usage with nodes := usage.nodes+nodes, pairs := usage.pairs+pairs }
       let witness : Certificate.Nonmember := ⟨basis.polynomials, basis.certificate, value.value⟩
       have accepted : checkNonmember basis.context basis.generators target witness = true := by
-        simp [checkNonmember, witness, basis.accepted, value.accepted, hz]
+        have hb : checkBasis basis.context basis.generators basis.polynomials basis.certificate = true :=
+          basis.accepted
+        have hd := value.accepted
+        simp only [checkBasis] at hb
+        simp only [checkNonmember, Setting.checkNonmember, witness, hb, Bool.true_and, hz]
+        simpa [Context.setting] using hd
       return .nonmember ⟨witness, accepted⟩ usage
 
 private def classified (basis : CheckedBasis) (budget : Certificate.Budget)

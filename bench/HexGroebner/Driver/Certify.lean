@@ -21,9 +21,14 @@ timed on its own, so the stages can be compared but are not a single pipeline:
 * `backwardNanos`, `pairNanos`: reverse containment and S-pair witnesses
   generated from the candidate polynomials alone.
 * `guidedNanos`: traced F4 guided by the candidate, as in `certifyWith`.
-* `verifyNanos`: independent native replay of the complete certificate.
+* `verifyNanos`: independent native replay of the complete certificate;
+  `verifyBytes` and `verifyTerms` are its cumulative allocation reservations.
 * `certifyNanos`, `basisNanos`: the public checked `certifyWith` and
   `basisWith`, end to end.
+
+`--replay-stages` also times the pure pieces of that replay on stderr: the
+portable and native forward replay, the backward replay, the root comparisons,
+the shape check and the pair check.
 
 Kernel checking is measured separately: `--emit-lean FILE` writes the literal
 certificate with a `decide +kernel` acceptance theorem, and `--emit-baseline FILE`
@@ -32,7 +37,7 @@ writes the same declarations without that theorem. -/
 namespace Hex.Groebner.Driver.Certify
 
 private def usage :=
-  "hexgroebner_certify [--emit-lean FILE] [--emit-baseline FILE] [--emit-max-terms N] input.json"
+  "hexgroebner_certify [--emit-lean FILE] [--emit-baseline FILE] [--emit-max-terms N] [--replay-stages] input.json"
 
 /-- Time one stage; its duration is also reported on stderr as soon as it ends,
 so a run stopped by an external timeout still records its completed stages. -/
@@ -60,12 +65,20 @@ private def quotientTerms (pairs : List Certificate.Pair) : Nat :=
     | .reduce _ _ qs => n+qs.foldl (fun m e => m+e.2.length) 0
     | .chain .. => n) 0
 
+/-- Lean source for a term order; a block order's validity proof is left to
+its `by decide` auto-parameter. -/
+private def orderLiteral : TermOrder → String
+  | .block blocks rest _ =>
+      let parts := blocks.map fun (o, k) => s!"(.{o.name}, {k})"
+      s!"(.block [{String.intercalate ", " parts}] .{rest.name})"
+  | order => s!".{order.name}"
+
 private def literal (context : Context) (generators basis : Array Certificate.Polynomial)
     (certificate : Certificate.Basis) (theorem? : Bool) : String :=
-  let order := match context.order with | .lex => "lex" | .grlex => "grlex" | .grevlex => "grevlex"
+  let order := orderLiteral context.order
   s!"import HexGroebner.CertificateBasis\n\nset_option maxHeartbeats 0\nset_option maxRecDepth 1000000\n\n" ++
   "open Hex.Groebner\n\n" ++
-  s!"def context : Context := ⟨⟨{context.field.modulus.toNat}, Hex.Nat.isPrimeTrial_isPrime (by decide +kernel), by decide⟩, {context.variables}, .{order}⟩\n\n" ++
+  s!"def context : Context := ⟨⟨{context.field.modulus.toNat}, Hex.Nat.isPrimeTrial_isPrime (by decide +kernel), by decide⟩, {context.variables}, {order}⟩\n\n" ++
   s!"def generators : Array Certificate.Polynomial := {reprStr generators}\n\n" ++
   s!"def basis : Array Certificate.Polynomial := {reprStr basis}\n\n" ++
   s!"def certificate : Certificate.Basis :=\n  ⟨⟨{reprStr certificate.forward.nodes},\n    {reprStr certificate.forward.roots}⟩,\n   ⟨{reprStr certificate.backward.nodes},\n    {reprStr certificate.backward.roots}⟩,\n   {reprStr certificate.pairs}⟩\n" ++
@@ -76,12 +89,15 @@ private structure Options where
   base : Option String := none
   /-- Literal files are written only for bases with at most this many terms. -/
   maxTerms : Nat := 0
+  /-- Also time the pure pieces of replay separately. -/
+  replayStages : Bool := false
   deriving Inhabited
 
 private def options : List String → Options → Except String (String × Options)
   | [filename], o => if filename.startsWith "--" then .error usage else .ok (filename,o)
   | "--emit-lean"::file::rest, o => options rest { o with lean := some file }
   | "--emit-baseline"::file::rest, o => options rest { o with base := some file }
+  | "--replay-stages"::rest, o => options rest { o with replayStages := true }
   | "--emit-max-terms"::n::rest, o => match n.toNat? with
     | some n => options rest { o with maxTerms := n }
     | none => .error usage
@@ -91,7 +107,7 @@ private def outcome {context : Context} {generators : Array Certificate.Polynomi
     {expected : Option (Array Certificate.Polynomial)} : BasisResult context generators expected → String
   | .success .. => "success"
   | .invalid i _ => s!"invalid {i}"
-  | .rejected _ => "rejected"
+  | .rejected .. => "rejected"
   | .computeExhausted r _ => s!"computeExhausted {repr r}"
   | .certificateExhausted r _ => s!"certificateExhausted {repr r}"
   | .representation .. => "representation"
@@ -104,7 +120,9 @@ def run (args : List String) : IO UInt32 := do
   let .ok (context,raw) := parsed | do IO.eprintln s!"invalid input: {parsed.toOption.isNone}"; return 2
   let limits : Limits := {
     work := 10^15
-    packedBytes := 2^40
+    -- `certifyWith` and `basisWith` cap the certificate allocation by
+    -- `min packedBytes allocatedBytes`, so both match the standalone checks.
+    packedBytes := 2^50
     monomials := 10^9
     pairs := 10^9
     rounds := 10^6
@@ -158,14 +176,39 @@ def run (args : List String) : IO UInt32 := do
     | .candidate c s => (s.rounds, c.polynomials == basis)
     | _ => (0,false)
   let certificate : Certificate.Basis := ⟨candidate.forward,backward,pairs⟩
+  if opts.replayStages then
+    let C := Coefficients.prime context.field.modulus.toNat
+    let n := context.variables
+    let (fv,_) ← time "replayForward"
+      (fun _ => Certificate.replay C n candidate.generators certificate.forward.nodes #[])
+      fun | some v => v.size+1 | none => 1
+    let (bv,_) ← time "replayBackward"
+      (fun _ => Certificate.replay C n basis certificate.backward.nodes #[])
+      fun | some v => v.size+1 | none => 1
+    let _ ← time "replayForwardNative"
+      (fun _ => Certificate.replayAttempt context.field.modulus.toNat n candidate.generators
+        certificate.forward.nodes certificate.forward.roots basis (2^64))
+      fun | some (b, sizes, _) => if b then sizes.size+2 else 1 | none => 0
+    let fv := fv.getD #[]
+    let bv := bv.getD #[]
+    let _ ← time "rootsForward" (fun _ => Certificate.checkContainmentFrom C n candidate.generators basis
+      certificate.forward.roots fv) fun b => if b then 2 else 1
+    let _ ← time "rootsBackward" (fun _ => Certificate.checkContainmentFrom C n basis candidate.generators
+      certificate.backward.roots bv) fun b => if b then 2 else 1
+    let _ ← time "shape" (fun _ => Certificate.checkShape context.order basis) fun b => if b then 2 else 1
+    let _ ← time "pairsCheck" (fun _ => Certificate.checkPairs C n context.order basis certificate.pairs)
+      fun b => if b then 2 else 1
   let (verified,verifyNanos) ← time "verify"
     (fun _ => Certificate.BasisVerification.verifyWith context budget candidate.generators basis certificate)
     fun | .checked _ u => u.work % 1000+1 | _ => 1
   let (accepted,verifyWork) := match verified with | .checked _ u => (true,u.work) | _ => (false,0)
+  let verifyUsage : Certificate.Usage := match verified with
+    | .checked _ u | .invalid _ u | .rejected u | .internal u => u
+    | .exhausted _ s | .address s => s.usage
   let verifyOutcome := match verified with
     | .checked .. => "checked"
     | .invalid i _ => s!"invalid {i}"
-    | .rejected _ => "rejected"
+    | .rejected .. => "rejected"
     | .exhausted r _ => s!"exhausted {repr r}"
     | .address _ => "address"
     | .internal _ => "internal"
@@ -191,7 +234,8 @@ def run (args : List String) : IO UInt32 := do
     ("candidateNanos",toJson candidateNanos),("tracedNanos",toJson tracedNanos),
     ("tracedRounds",toJson tracedStats.rounds),("tracedWork",toJson tracedStats.work),
     ("backwardWork",toJson backwardUsage.work),("pairWork",toJson pairUsage.work),
-    ("verifyWork",toJson verifyWork),("certifyWork",toJson certifyWork),("basisWork",toJson basisWork),
+    ("verifyWork",toJson verifyWork),("verifyBytes",toJson verifyUsage.allocatedBytes),
+    ("verifyTerms",toJson verifyUsage.allocatedTerms),("certifyWork",toJson certifyWork),("basisWork",toJson basisWork),
     ("backwardNanos",toJson backwardNanos),("pairNanos",toJson pairNanos),
     ("guidedNanos",toJson guidedNanos),("guidedRounds",toJson guidedRounds),
     ("guidedSame",toJson guidedSame),

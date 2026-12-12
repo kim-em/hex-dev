@@ -53,7 +53,7 @@ run_meta do
           ``Hex.SignDet.Descriptor.ofReplay?] then
       throwError "typed replay helper reduced producer {producer}: {count}; body={name}"
     if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-  unless theorems == 96 && definitions == 3 && traces == 99 do
+  unless theorems == 64 && definitions == 3 && traces == 67 do
     throwError "typed replay helper inventory changed: {theorems}/{definitions}/{traces}"
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "typed replay helper audit retained copied declarations"

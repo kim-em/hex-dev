@@ -1,0 +1,72 @@
+"""Tests for scripts/ci/check_bench_records.py and scripts/bench/neutral.py."""
+from __future__ import annotations
+
+import io
+import os
+import sys
+import tarfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from scripts.bench import neutral  # noqa: E402
+from scripts.ci import check_bench_records as check  # noqa: E402
+
+
+def tar(members: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for name, data in members.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+class PatternTest(unittest.TestCase):
+    def test_rejects_private_strings(self):
+        for text in [b'"host": "dev-dsk-someone-1a.example"', b"cd /local/home/someone/x",
+                     b"/home/someone/opt/msolve", b"HOME=/home/alice\0"]:
+            self.assertTrue(check.findings("f", text), text)
+
+    def test_accepts_neutral_and_public_strings(self):
+        for text in [b'"host": "dev-desktop"', b"~/opt/msolve", b".lake/build/bin/x",
+                     b"/home/runner/work/hex", b"HOME=/home/kim\0", b"/home/ki\0",
+                     b"-fdebug-prefix-map=/home/conda/feedstock_root"]:
+            self.assertFalse(check.findings("f", text), text)
+
+    def test_archive_members(self):
+        data = tar({"ok.json": b"{}", "run/metadata.json": b'{"host": "dev-dsk-x"}'})
+        hits = check.scan_archive(Path("capsule.tar.gz"), data)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("run/metadata.json", hits[0])
+
+
+class NeutralTest(unittest.TestCase):
+    def test_host_label(self):
+        saved = os.environ.pop(neutral.HOST_ENV, None)
+        try:
+            self.assertEqual(neutral.host(), "dev-desktop")
+            os.environ[neutral.HOST_ENV] = "lab-a"
+            self.assertEqual(neutral.host(), "lab-a")
+        finally:
+            os.environ.pop(neutral.HOST_ENV, None)
+            if saved is not None:
+                os.environ[neutral.HOST_ENV] = saved
+
+    def test_record_rewrite(self):
+        home = Path.home()
+        record = {"host": os.uname().nodename,
+                  "command": [str(ROOT / ".lake/build/bin/x"), str(home / "opt/msolve"), "-t", 1],
+                  "cwd": ROOT}
+        out = neutral.neutral(record)
+        self.assertEqual(out["command"], [".lake/build/bin/x", "~/opt/msolve", "-t", 1])
+        self.assertEqual(out["cwd"], ".")
+        self.assertEqual(out["host"], neutral.host())
+        self.assertEqual(neutral.uname()[1], neutral.host())
+
+
+if __name__ == "__main__":
+    unittest.main()
