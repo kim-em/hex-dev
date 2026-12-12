@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease  # noqa: E402
+from scripts.bench.neutral import host, neutral  # noqa: E402
 
 
 def sha(data):
@@ -42,11 +43,11 @@ def run(args):
     out.mkdir(parents=True, exist_ok=False)
     cpu, lease = cpu_lease()
     os.sched_setaffinity(0, {cpu})
-    meta = dict(cpu=cpu, host=platform.node(), cpus=os.cpu_count(), kernel=platform.release(),
+    meta = dict(cpu=cpu, host=host(), cpus=os.cpu_count(), kernel=platform.release(),
                 binaries={k: dict(path=str(v), sha256=sha(v.read_bytes())) for k, v in arms.items()},
                 limits=limits, cases=[cases[n] for n in names], env=dict(MIMALLOC_ALLOW_THP="0"),
                 started=time.time())
-    (out / "metadata.json").write_text(json.dumps(meta, indent=1) + "\n")
+    (out / "metadata.json").write_text(json.dumps(neutral(meta), indent=1) + "\n")
     env = dict(os.environ, MIMALLOC_ALLOW_THP="0", OMP_NUM_THREADS="1")
     with (out / "samples.jsonl").open("a") as journal:
         for block, order in ((0, "AB"), (1, "BA")):
@@ -76,7 +77,7 @@ def run(args):
                         record["basis_sha256"] = sha(json.dumps(result.get("basis")).encode())
                     except ValueError:
                         record["kind"] = "unparsed"
-                    journal.write(json.dumps(record) + "\n")
+                    journal.write(json.dumps(neutral(record)) + "\n")
                     journal.flush()
                     print(name, block, arm, record.get("kind"), record.get("candidate_nanos"), flush=True)
     lease.close()

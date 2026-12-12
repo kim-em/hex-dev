@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench.neutral import neutral
 from scripts.oracle.groebner_singular import canonical, polynomial
 
 
@@ -84,7 +85,7 @@ def campaign(path: Path, arms, args, journal, lock):
                         stats.setdefault(json.dumps(payload["statistics"], sort_keys=True), []).append(name)
                 with lock:
                     with journal.open("a") as stream:
-                        stream.write(json.dumps(record) + "\n")
+                        stream.write(json.dumps(neutral(record)) + "\n")
                 print(json.dumps(record), flush=True)
     finally:
         lease.close()
@@ -109,7 +110,7 @@ def main():
     lock = threading.Lock()
     with ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lambda c: campaign(c, arms, args, journal, lock), args.cases))
-    (args.out / "summary.json").write_text(json.dumps(results, indent=2) + "\n")
+    (args.out / "summary.json").write_text(json.dumps(neutral(results), indent=2) + "\n")
     bad = [r["case"] for r in results if not (r["equal_bases"] and r["equal_statistics"])]
     print("mismatched:", bad)
     sys.exit(1 if bad else 0)

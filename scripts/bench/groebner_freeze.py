@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.groebner_measure import FAMILY
 from scripts.bench.sweep_freshness import fingerprint, index_listing
+from scripts.bench.neutral import neutral, neutral_file
 
 
 def sha(path: Path) -> str:
@@ -220,6 +221,7 @@ def main() -> None:
             sys.executable,"scripts/ci/check_groebner_initialization.py",
             "--default",str(binaries / "sample"),"--reference",str(binaries / "sample-reference")],
             cwd=ROOT,text=True))
+    neutral_file(output / "build.log")
     manifest = {
         "source_fingerprint": fingerprint(listing),
         "native_options": {"hexGroebnerAVX512": args.avx512, "hexGroebnerCC": args.native_cc},
@@ -250,7 +252,7 @@ def main() -> None:
         shutil.copy2(path,destination)
         if sha(destination) != digest:
             raise RuntimeError("compiler input copy differs")
-    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (output / "manifest.json").write_text(json.dumps(neutral(manifest), indent=2) + "\n")
     (output / "source.manifest").write_text(listing)
     for line in listing.splitlines():
         _, oid, rest = line.split(" ", 2)

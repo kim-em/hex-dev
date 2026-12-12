@@ -15,6 +15,7 @@ import argparse, concurrent.futures, json, os, subprocess, sys, time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.oracle import groebner_singular
+from scripts.bench.neutral import neutral
 
 CEILING = str(2 ** 50)
 LIMITS = ["--work", CEILING, "--packed-bytes", CEILING, "--monomials", CEILING, "--pairs", CEILING,
@@ -88,7 +89,7 @@ def main():
         futures = [pool.submit(check, args, p) for p in inputs]
         for future in concurrent.futures.as_completed(futures):
             record = future.result()
-            out.write(json.dumps(record) + "\n")
+            out.write(json.dumps(neutral(record)) + "\n")
             out.flush()
             failed += record["status"] not in ["ok", "incomplete"]
             print(record["case"], record["status"], record.get("singular", ""),

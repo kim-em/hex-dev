@@ -22,6 +22,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench.neutral import host, neutral, neutral_file
 from scripts.bench.sweep_freshness import Family, fingerprint, index_listing
 
 FAMILY = Family(
@@ -30,7 +31,7 @@ FAMILY = Family(
              "HexArithNative.lean", "HexModArith/", "HexModArith.lean",
              "HexModArithNative.lean", "HexBasic/", "HexBasic.lean", "HexMvPoly/",
              "HexMvPoly.lean", "bench/HexGroebner/", "lakefile.lean",
-             "lake-manifest.json", "lean-toolchain", "scripts/bench/groebner_measure.py", "scripts/bench/groebner_cli_measure.py", "scripts/bench/groebner_freeze.py", "scripts/bench/cpu_lease.py",
+             "lake-manifest.json", "lean-toolchain", "scripts/bench/groebner_measure.py", "scripts/bench/groebner_cli_measure.py", "scripts/bench/groebner_freeze.py", "scripts/bench/cpu_lease.py", "scripts/bench/neutral.py",
              "scripts/bench/groebner_comparators.py", "scripts/bench/groebner_julia_driver.jl",
              "scripts/oracle/groebner_singular.py", "scripts/oracle/common.py",
              "scripts/bench/sweep_freshness.py"),
@@ -70,7 +71,7 @@ def main():
         command += ["--export-file", str(base.with_suffix(".json"))]
         metadata = dict(source_fingerprint=digest, include=FAMILY.include, exclude=FAMILY.exclude,
                         cpu=cpu, affinity=sorted(os.sched_getaffinity(0)), threads=1,
-                        host=os.uname().nodename, toolchain=Path("lean-toolchain").read_text().strip(),
+                        host=host(), toolchain=Path("lean-toolchain").read_text().strip(),
                         command=command, load_start=os.getloadavg(),
                         binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                         schedule="declared lean-bench schedule; all completed samples retained",
@@ -81,7 +82,8 @@ def main():
         metadata.update(returncode=result.returncode, elapsed_seconds=time.monotonic() - start,
                         load_end=os.getloadavg(),
                         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
-        base.with_suffix(".measurement.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        neutral_file(base.with_suffix(".log"))
+        base.with_suffix(".measurement.json").write_text(json.dumps(neutral(metadata), indent=2) + "\n")
         print(base.relative_to(ROOT))
         print(base.with_suffix(".log").read_text())
         return result.returncode
