@@ -111,8 +111,9 @@ or `(a / b) * b - a = 0`, with a nonzero divisor. An inverse of zero or a divisi
   | .div a b =>
     match a.check?, b.check? with
     | some (x, gx), some (y, gy) =>
-      let q := x / y
-      if y ≠ 0 ∧ q * y - x = 0 then some (q, gx ++ gy ++ [y, q]) else none
+      if y = 0 then none else
+        let q := x / y
+        if q * y - x = 0 then some (q, gx ++ gy ++ [y, q]) else none
     | _, _ => none
 
 section
@@ -245,7 +246,10 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
         obtain ⟨y, gy⟩ := second
         simp only [Term.check?, ha, hb] at accepted
         split at accepted
-        · next guard =>
+        · cases accepted
+        next divisorZero =>
+        split at accepted
+        · next residual =>
           simp only [Option.some.injEq, Prod.mk.injEq] at accepted
           obtain ⟨rfl, rfl⟩ := accepted
           obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha
@@ -254,10 +258,10 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
             (agreement_right (agreement_left agree))
           have divisor := agree y (by simp)
           have dv := (agree (x / y) (by simp)).1
-          have product : read (x / y * y - x) = 0 := by rw [guard.2, closed.read_zero]
+          have product : read (x / y * y - x) = 0 := by rw [residual, closed.read_zero]
           rw [closed.read_sub _ _ (closed.mul _ _ dv dy) dx, closed.read_mul _ _ dv dy,
             sub_eq_zero] at product
-          have nonzero : read y ≠ 0 := fun zero => guard.1 (divisor.2.2.mp zero)
+          have nonzero : read y ≠ 0 := fun zero => divisorZero (divisor.2.2.mp zero)
           refine ⟨by subst ex ey; rfl, dv, ?_⟩
           change read (x / y) = a.real read / b.real read
           rw [← rx, ← ry]

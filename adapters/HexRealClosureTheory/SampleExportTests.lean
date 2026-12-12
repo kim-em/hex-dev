@@ -108,6 +108,11 @@ def run : IO Unit := do
       index.val != 0 || ((owned index).sample.replays.length == 2 &&
         (owned index).sample.guards.length == (y*y).size + (DensePoly.C alpha).size))
     "the routed owner packing record is missing from the owner's obligations"
+  require ((List.finRange nested.request.length).all fun index =>
+      index.val != 1 ||
+        (((nested.request.owners[index.val]'(by simp [Request.owners])).origin.levels
+          (owned index).packings).length == (child.origin.levels childPackings).length))
+    "the routed level packing records are missing from the exported obligations"
   let target := collection.shared.input.context
   let some betaFrame := collection.frames[1]? | throw (IO.userError "missing beta frame")
   let some carried := betaFrame.values[0]? | throw (IO.userError "missing carried beta")
