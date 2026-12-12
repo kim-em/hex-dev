@@ -156,8 +156,8 @@ def records(args):
 def arms_for(case: str, plan: str):
     if plan == 'stages':
         return STAGES
-    # The trivial route on the distinct family exceeded a 1800-second cap at
-    # degree 10 in development, so that family compares native and canonical.
+    # A trivial-route call takes tens of seconds at degree 10, so the distinct
+    # family's trivial arms run as their own captures (`--cases`, `--arms`).
     if case in RATIONAL and not case.startswith('distinct'):
         return ['complete', 'trivial', 'canonical']
     return ['complete', 'canonical']
