@@ -41,9 +41,8 @@ structure Gate where
   work : Nat := 0
   /-- Largest Schreyer degree minus leading degree of a new element of the class. -/
   gap : Nat := 0
-  /-- Largest elimination work of an earlier class. msolve compares with the
-  previous round; the largest earlier class keeps a small class between two
-  large ones from stopping the next. -/
+  /-- Elimination work of the previous class, as msolve compares with its
+  previous round. -/
   previous : Nat := 0
   /-- Whether the early and gap tests have been taken. -/
   early : Bool := false
@@ -225,13 +224,19 @@ next class. -/
 private def close (gate : Gate) (size : Nat) : Option Handover × Gate :=
   let (reason, next) := handover gate size
   (reason, { next with fresh := 0, zero := 0, divisible := 0, work := 0, gap := 0,
-                       previous := max gate.previous gate.work })
+                       previous := gate.work })
 
 private def handOver (checkpoint : Checkpoint) (reason : Handover) : Computation Checkpoint := do
   bump fun s => { s with handover := some reason }
   modify fun s => { s with statistics.signature.handoverRound := checkpoint.ordinal + 1 }
   return { phase := .handover, batchSize := checkpoint.batchSize, policy := checkpoint.policy,
            ordinal := checkpoint.ordinal + 1 }
+
+/-- msolve's least stopped round, `SG_WORK_MIN = 2^27` multiply-adds, in Hex
+elimination work units: `2^30`. Elimination work charges several units per
+multiply-add; the factor 8 makes the stops on kat12 (none) and cyclic9 (at its
+twelfth degree) agree with msolve's. -/
+def workMin : Nat := 2 ^ 30
 
 /-- Whether a round's matrix is dense, as msolve's test before its sparse
 elimination: at least 1000 signature rows and at least 10% of all row-column
@@ -267,7 +272,7 @@ private def divisible (context : Context) (limits : Limits) (state : State) (old
 then install the syzygy signatures and pairs of the new elements before testing
 for completion. Under the handover policy a dense matrix hands over before
 elimination; a degree class whose elimination work exceeds 24 times that of
-every earlier class, and `2^27`, stops and hands over; and the gate `handover` is tested when a
+the previous class (`Gate.previous`), and `workMin`, stops and hands over; and the gate `handover` is tested when a
 degree class is complete. A handover discards the round's elements. -/
 def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
@@ -294,7 +299,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   let gate := checkpoint.gate
   let before := (← get).statistics.work
   -- msolve's `SG_WORK_GROWTH` and `SG_WORK_MIN`, applied to the degree class.
-  let allowed := max (24 * gate.previous) (2 ^ 27)
+  let allowed := max (24 * gate.previous) workMin
   let capped := checkpoint.policy && gate.previous > 0 && before + (allowed - gate.work) < limits.work
   let bounded := if capped then { limits with work := before + (allowed - gate.work) } else limits
   -- The cap is applied only below the caller's allowance; a charge crossing
