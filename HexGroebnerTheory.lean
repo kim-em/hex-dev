@@ -63,3 +63,7 @@ public import HexGroebnerTheory.Refines.TableIndex
 public import HexGroebnerTheory.Refines.Table
 public import HexGroebnerTheory.Refines.TableCombine
 public import HexGroebnerTheory.Refines.TableRuntime
+public import HexGroebnerTheory.Refines.Install
+public import HexGroebnerTheory.Refines.Install.Groups
+public import HexGroebnerTheory.Refines.Install.Order
+public import HexGroebnerTheory.Refines.Install.Scan
