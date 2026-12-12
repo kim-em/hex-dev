@@ -748,19 +748,35 @@ coordinates. A consumer whose samples are `r±ε` or `±1/ε` over fixed real
 coefficients can instead check signs at the selected real root `r`, or leading
 coefficients, and apply `LocalSign`.
 
-`Sample.realizeFrozen` is the final-context step. Its inputs are an actual
-native context `parent` and `following : parent.origin.base.Realization`, plus
-finitely many checked descriptors and `Sample.Frozen` packages (a descriptor,
-queries `qs` and `SelectedSigns d qs`) over `parent`. It returns one ordinary
+`Sample.realizeReplay` is delivered over an actual native context `parent`
+and `following : parent.origin.base.Realization`. Its accepted evidence is
+finitely many checked descriptors, `Sample.Frozen` packages (a descriptor,
+queries `qs` and `SelectedSigns d qs`) over `parent`, and packing records at
+every selected level of the context's stored suffix (`Origin.Packings`). A
+`Sample.Packing d` retains an original polynomial, its retained
+representative, the cached sign and the checked joint replay of
+`[representative, original - representative]` at `d`; `Packing.ofAlgebraic`
+converts each kernel-assembly `Algebraic.Packing` record at the native level
+adjoining `d`, including canonical zero. The theorem returns one ordinary
 reader with a closed arithmetic domain. That reader fixes every inherited real
 coefficient and agrees with native signs and zero tests on the requested values
 and on every reached inventory: each standalone descriptor replay, and each
 package's joint replay and descriptor replay. Each descriptor has exactly one real
 root of its interpreted head in its interpreted interval with its Thom signs.
 Each package has exactly one such root with the Thom signs followed by its
-recorded query signs. `Sample.realizeReplay` must additionally bind the tower's
-own coordinates: every stored parameter is positive, and every selected level's
-interpreted generator realizes that level's descriptor.
+recorded query signs. The same reader binds the tower's own coordinates: every
+stored parameter is positive, and every selected level's generator and
+coefficients lie in the domain, the generator being a root of that level's
+interpreted descriptor with its Thom signs, its coefficients read through the
+actual suffix embedding (`Suffix.Bound`). At that generator every packing
+record of the level has its original polynomial equal to its representative,
+with the recorded sign (`Suffix.Packed`), so a canonical-zero packing retains
+its original equation. `Model.extend_packed` retains these per-level clauses
+of `Tower.Model.adjoin_inventory` through the suffix. `Sample.realizeTower`
+(no packing records) and `Sample.realizeFrozen` (final-context clauses only)
+are its projections. The theorem realizes whatever finite family it receives;
+showing that this family covers every obligation a consumer's replay reached is
+the collector's and exporter's obligation below.
 
 `Transport.Inventory` enumerates the literal native coefficients, reduction
 scales and quotients, remainder-chain rows, endpoint evaluations and interval
@@ -787,9 +803,8 @@ inventory and consumes the closed-to-finite compatibility constructors.
 A nonempty moment test transports its reached powers and products through a
 reader that changes 2 to 3 and agrees at 0 and 1. No closed domain containing
 the unit supports that reader, since it fails addition at 1 + 1.
-`Sample.realizeFrozen` constructs this arithmetic data for replays submitted
-in the final context. Binding it to the tower's own levels, and the reached zero
-packings, remain part of the `Sample.realizeReplay` contract.
+`Sample.realizeReplay` constructs this arithmetic data for replays and
+packing records submitted in the final context.
 
 `Tower.Model.adjoin_inventory` chooses a native representative of the minimal
 polynomial classically and feeds it to the actual joint producer before
@@ -829,8 +844,7 @@ from the context's actual origin and provider history, returning an ordinary
 reader and its closed arithmetic domain without an ambient-model input
 premise. It constructs a symbolic ordered real-closed reference using
 `Ambient.ofField`; this is the relative realization route. Deriving its
-inputs from an accepted frozen replay is the separate `Sample.realizeReplay`
-obligation above, whose final-context step is `Sample.realizeFrozen`.
+inputs from an accepted frozen replay is `Sample.realizeReplay` above.
 `Suffix.realize_values` states inherited-value preservation directly at the
 known suffix embedding; `Suffix.realize_packed` accepts the nominal base
 returned by the provider constructors. The `realValue_real`, `realValue_infinitesimal` and
@@ -876,11 +890,96 @@ relative semantic route; it constructs symbolic ordered real-closed references
 internally. Enlargement rebuilds every native context as one staged base of
 real constants and infinitesimals followed by an algebraic suffix, so
 `Context.realize_values` applies to the supplied inventory of a context whose
-infinitesimals were added after selected roots. The required interleaved
-exporter must follow the retained inclusions natively into the final context,
-obtain checked target-context descriptors and selected-sign replays, and
-collect every reached root condition, guard and sign. It then submits them to
-`Sample.realizeFrozen`, so a single reader realizes all of them. These theorems specialize finite sign
+infinitesimals were added after selected roots. The interleaved exporter
+`Live.Collection.realizeReplay` follows the retained inclusions natively into
+the shared target of an actual gathered collection. It uses the actual frame
+transports, whose descriptors are checked again against the target's binding
+and whose raw data is each original descriptor mapped through its owner's
+inclusion (`Collection.frame_descriptors`). Its one reader is an interpretation
+of the gather's canonical target model (`Shared.Model.realizeReplay`, through
+`Sample.realizeModel`), so it satisfies every owner law of `Shared.Realized`.
+It also binds the target's parameters, levels and packing records and realizes
+every refreshed descriptor (`Collection.Exported`). Pulled back through each
+owner's inclusion, it realizes that owner's original descriptors and submitted
+selected-sign replays, with the owner's native signs and zero tests on their
+reached inventories (`Collection.OwnerRealized`). For every selected root in
+the request it reads the carried child generator as a root of the refreshed
+predecessor descriptor with its Thom signs (`Collection.Selected`, from
+`Model.read_root` on `selectionValues`). `Live.Enlargement.realizeReplay_model`
+gives the same laws after an enlargement from any canonical predecessor
+model, together with every law of `Enlargement.ModelRealized`: the
+predecessor pullback and its signs, fixed predecessor representatives of the
+provider coefficients, and a positive returned parameter.
+`Live.Enlargement.realizeReplay` is the first-enlargement form from a gather.
+`Collection.realizeReplayWith` and `Enlargement.realizeReplayWith` accept any
+lawful canonical model (`Shared.Model.Lawful`), so reconciled gathers use the
+same exporter through `Collection.realizeReconciledReplay` and
+`Enlargement.realizeReconciledReplay_model`.
+Owner obligations (`Request.Obligations`, a `Live.Reached` per request
+position: a `Sample.Obligations` of guards and selected-sign replays, and
+`Origin.Packings` at the levels of the owner's own stored suffix) are realized
+through each owner's inclusion. At every level of an owner's stored suffix,
+the level's generator, read back through the owner's inclusion and the
+remaining suffix embedding, is a root of the level's descriptor at its
+coefficients read through the actual embedding, and every packing record at
+the level holds there (`Origin.Bound`, `Origin.Packed`). The proof,
+`OwnerReader.levels_packed` over `Model.levels_packed`
+(`adapters/HexRealClosureTheory/OwnerLevels.lean`), holds at any
+interpretation of the reader's canonical owner model: each level generator's
+model value is the descriptor's root at the source model, and
+`Model.read_mapped_root` transfers its defining equation, endpoint
+inequalities and derivative-query signs to the reader. The derivative queries
+stay source polynomials, mapped coefficientwise into the owner (`mapPoly`) and
+evaluated at the generator there; the exporter agrees with native signs on
+those evaluations (`Suffix.levels`).
+
+The nested exporter/checker (`adapters/HexRealClosureTheory/SampleExport.lean`)
+supplies the record of reached obligations. A `Sample.Claim` is the sign of
+a value, the signs of further queries at a checked descriptor's selected root,
+or a packing record at a checked descriptor. `Sample.check?` checks claims
+natively. It returns the `Sample.Obligations` it reached: every value whose
+native sign it consulted, the `Sample.Frozen` replay built by
+`Descriptor.buildSigns` for every selected claim, and each packing record's
+joint replay and coefficients. `Nested.check?` checks every owner's claims in one pass;
+`Nested.export?` and `Nested.exportReconciled?` then gather the owners.
+`Live.Collection.realizeClaimsWith` submits exactly the reached obligations to
+the exporter at any lawful canonical model, so coverage of the submitted
+claims holds by construction: one reader satisfies every exporter law, every
+final-context claim, and every owner's claims pulled back through its
+inclusion. `Collection.realizeClaims`, `Collection.realizeReconciledClaims`,
+`Enlargement.realizeClaims_model` and
+`Enlargement.realizeReconciledClaims_model` are the ordered, reconciled and
+enlargement entry points. `Sample.holds` is the checker's soundness: a closed
+reader (`Transport.Closed`) satisfying the reached obligations satisfies every
+accepted claim.
+`SampleExportTests` runs the checker on nested `√2`, `√√2` and infinitesimal
+owners with final-context sign and selected-sign claims, rejects false
+claims, and derives the joint conclusion from an accepted export.
+
+A reached packing record is a third claim, `Sample.Claim.packing`, carrying a
+`Sample.Packing d` at a checked descriptor `d` of its context;
+`Sample.Packing.build?` builds one natively for a caller-supplied
+representative and accepts only a zero difference at the selected root. The
+checker reaches the record's joint replay and its original and representative
+coefficients, and the claim holds at a closed reader: `d` has exactly one root
+of its interpreted head in its interval with its Thom signs, and at that root
+the original polynomial equals the representative with the recorded sign
+(`Sample.Packing.Equation`). Records at an owner's descriptor are owner
+claims, realized at its root through the owner's inclusion; records at the
+levels of an owner's stored suffix enter as the `packings` of its
+`Live.Entry`, and `Origin.Packings.build` chooses them per level descriptor.
+`Live.Collection.packed` reads a final-context record at the refreshed
+descriptor of a selected root at that root's carried generator.
+
+The coverage is of the sign, selected-sign and packing checks submitted to
+`Sample.check?`. The checker receives values, descriptors and records already
+computed by the consumer and records no evidence for the arithmetic that
+produced them. Still required: consumer-level coverage, where the exporter
+collects obligations from the operations that produce the claims, including
+routing the `Algebraic.Packing` records a consumer's native arithmetic
+actually retained (through `Packing.ofAlgebraic`) into the same claims, since
+`Packing.build?` certifies only root equality for the representative it is
+given. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They
