@@ -95,14 +95,14 @@ def checkRuntime (nonce : Nat) (forced : Bool := false) : Except String Unit := 
             throw s!"cut budget differs C={columns} independent={independent}"
   return ()
 
-/-- Valid matrices immediately below, at and above the conservative 2^38 bound.
+/-- Valid matrices immediately below, at and above the conservative 2^42 bound.
 Only one reducer is nonempty and every target is empty, so replay stays small. -/
 def shapeChecks : Bool := Id.run do
   if USize.size != 2^64 then return true
-  for (columns,nr,entries,delta) in [(269193,459,995,0),(269194,39,12,1),(269194,179,3,2)] do
-    let nt := 1009
+  for (columns,nr,entries,delta) in [(261952,331,58,0),(261952,3042,15,1),(261951,205,4157,2)] do
+    let nt := 4096
     let bound := (nr+nt)*65+2*entries+5*columns+nt*(entries+(nt+3)*columns+64)+columns
-    if bound != 2^38+delta-1 then return false
+    if bound != 2^42+delta-1 then return false
     let some row := SparseRow.ofEntries field columns ((Array.range entries).map (·,(1:UInt64)))
       | return false
     let reducers := (Array.replicate nr ({} : SparseRow)).set! 0 row

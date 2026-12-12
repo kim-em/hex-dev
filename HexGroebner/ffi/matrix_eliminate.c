@@ -51,7 +51,7 @@
 #endif
 
 #define MATRIX_QUANTUM UINT64_C(1048576)
-#define DELAYED_LOGICAL_QUANTUM (UINT64_C(1)<<38)
+#define DELAYED_LOGICAL_QUANTUM (UINT64_C(1)<<42)
 #ifndef HEX_GROEBNER_DELAYED_QUANTUM
 #define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<36)
 #endif
@@ -614,12 +614,12 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    Requested F2 frames above 131072 columns or reducers, or with a definite
    packed payload/word-bound refusal, use sparse pivots,
    at most 1048576 columns/reducers and 4096 targets. Their shape bound is
-   2^38, charged work is at most 2^36, and private payload is 7*columns plus
+   2^42, charged work is at most 2^36, and private payload is 7*columns plus
    40*min(rows,columns). Duplicate heads decline during installation; no larger
    stack bitmap is allocated. A charged decline can discard a bounded prefix
    before the reference-equivalent matrix path runs.
-   Opt-in delayed frames over primes below 2^31 use the original 131072 dimensions,
-   a 2^38 admission bound and 2^36 charged-work cap. Their UInt64 accumulator
+   Opt-in delayed frames over primes below 2^31 use the sparse F2 dimensions,
+   a 2^42 admission bound and 2^36 charged-work cap. Their UInt64 accumulator
    and 40-byte pivot descriptors reserve the additional private payload.
    Canonical row validation precedes elimination.
    Dense workspace is owned; inputs, including overlapping arrays, are immutable.
@@ -712,8 +712,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     (void)threads;
 #endif
     int wide=c.binary || c.delayed || c.sparse_binary;
-    if(c.columns>(c.sparse_binary?1048576:wide?131072:4096) ||
-       nr>(c.sparse_binary?1048576:wide?131072:1024) || nt>(wide?4096:64)) goto defer;
+    /* Delayed frames share the sparse F2 frame's 2^20 dimensions. */
+    int large=c.sparse_binary || c.delayed;
+    if(c.columns>(large?1048576:wide?131072:4096) ||
+       nr>(large?1048576:wide?131072:1024) || nt>(wide?4096:64)) goto defer;
     if(c.delayed && c.width<4 && c.columns && (p-1)*(p-1)>(UINT64_MAX-(p-1))/c.columns) goto defer;
     size_t rows=nr+nt,ns=lean_array_size(sugars);
     if(ns && ns!=rows) goto defer;
@@ -755,7 +757,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         if(floor>BINARY_WORD_QUANTUM) goto defer;
     }
     uint8_t seen[16384];
-    if(!c.sparse_binary) {
+    /* The stack bitmap covers 131072 columns; wider delayed frames, like sparse
+       F2 frames, detect a duplicate head at its installation instead. */
+    int headcheck=c.sparse_binary || c.columns>131072;
+    if(!headcheck) {
         memset(seen,0,(size_t)((c.columns+7)/8));
         for(size_t i=0;i<nr;++i) {
             lean_object *cs=lean_ctor_get(lean_array_cptr(reducers)[i],0);
@@ -857,7 +862,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         if(!target) {
             /* Sparse frames avoid a larger head bitmap. All rows are already
                canonical; an installed head detects a duplicate before mutation. */
-            if(c.sparse_binary && matrix_read(lean_sarray_cptr(c.slots)+(size_t)first*4,4)) goto defer;
+            if(headcheck && matrix_read(lean_sarray_cptr(c.slots)+(size_t)first*4,4)) goto defer;
             uint64_t inverse;
             if(!matrix_inverse(&c,matrix_read(lean_sarray_cptr(vs),c.width),&inverse) ||
                !matrix_charge(&c.stats[2],n,c.limits[3]) ||
