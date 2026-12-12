@@ -1,5 +1,5 @@
 
-/home/kim/.local/state/hex/issue-10377-profiles/issue-10377-joint-profile-394c3c548/archived-debuggee:     file format elf64-x86-64
+~/.local/state/hex/issue-10377-profiles/issue-10377-joint-profile-394c3c548/archived-debuggee:     file format elf64-x86-64
 
 
 Disassembly of section .text:

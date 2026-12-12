@@ -95,7 +95,7 @@ SHA-256:
 - [zero-branch-production-bench-f3d5acec8365.tar.gz](raw/zero-branch-production-bench-f3d5acec8365.tar.gz): `29a86f35300f58c1618f2970b4701ae6e6002988715b200dfdf01b0da3d8043a`
 - [zero-branch-production-records-f3d5acec8365.tar.gz](raw/zero-branch-production-records-f3d5acec8365.tar.gz): `11b97087951c79c662ef539853196132b76ac34b0666ec293bc83de4d786c5a2`
 
-- [zero-scan-validation.tar.gz](raw/zero-scan-validation.tar.gz): `84e83a61ac806df7def6a4fde2f544fb42e9f8f6a08f07da5bcf5f16f7a893f8`
+- [zero-scan-validation.tar.gz](raw/zero-scan-validation.tar.gz): `5fb0dcdc67687d13e18b973bec80da7b70dd7f6d803eed35fe24fd4b1573bb0d`
 
 The final boundary tests enumerate all eight starting offsets and reservations
 independently of environment seeds. They also use short active intervals with

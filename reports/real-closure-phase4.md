@@ -51,7 +51,7 @@ The `snapshot-native-7b63305` run executes a retained copy of the hashed
 binary, records Lean 4.35.0-rc3 and Lake 5.0.0-src, and completed all checks
 in 5.47 seconds. Its source is preserved by
 `issue-10378-phase4-snapshot-source`. The copied executable remains at
-`/home/kim/.codex/tasks/hex-10378/phase4-snapshot-native/hexrealclosure_phase4`;
+`~/.codex/tasks/hex-10378/phase4-snapshot-native/hexrealclosure_phase4`;
 the committed archive retains its hash, build log, metadata and output.
 The flushed, build-bound and snapshot native runs execute the same binary
 `d5b10c63…`; their 5.47, 7.08 and 5.47-second observations record shared-host

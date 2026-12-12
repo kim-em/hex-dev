@@ -309,4 +309,4 @@ Hex.PrimalityBench.Stage2.Bits256.runTrace    expected complexity: operations q 
      8_191  5/5     501.627 µs  483.996 µs  512.240 µs  5.631%
     16_381  5/5     894.013 µs  892.033 µs  912.034 µs  2.237%
     32_749  5/5       1.644 ms    1.625 ms    1.667 ms  2.553%
-exported to /home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-stage2-scaling.native.json
+exported to ~/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-stage2-scaling.native.json

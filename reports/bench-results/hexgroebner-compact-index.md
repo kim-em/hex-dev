@@ -113,4 +113,4 @@ probabilistic/trace support and remaining producer proofs remain required. No
 compiler/runtime impossibility is established, and the issue stays open.
 
 - [compact-current-e6135b9c755a.tar.gz](raw/compact-current-e6135b9c755a.tar.gz): `0e1082c1faa24b2a6c885cab34cde304abc2ff4104730aee24f72d5acd7dd574`.
-- [compact-validated-78e8924c19cb.tar.gz](raw/compact-validated-78e8924c19cb.tar.gz): `61de3228c57ee63123864c874c4dd3ddd8c9125f1fcdd3a2f253b0993b8592d0`.
+- [compact-validated-78e8924c19cb.tar.gz](raw/compact-validated-78e8924c19cb.tar.gz): `adc741590e74529a76154e769a7833d37c6d84a2be544c69f59747d53634e2a4`.

@@ -26,7 +26,7 @@ All nine project checks and 36 strict Clang/GCC sanitizer configurations are sou
 
 Kernel comparisons use existing input schedules, one leased CPU, four-second batches, a 32-second batch cap and the unchanged ten-times-spawn signal floor. Complete output/counter hashes agree. Flagged observations are retained and do not support a speed claim. These matched samples do not establish empirical complexity acceptance.
 
-Production stream SHA-256: `c39f8c84005e3165494e8d93be75171a672dc47ec739c3828fc052103e1edbb4`.
+Production stream SHA-256: `aa4ba529eebeba17c514152eda2bab737f4a890ca103021352bcb0c6e81830eb`.
 
 | Held-out family | Hex/msolve process ratio |
 |---|---:|
@@ -38,4 +38,4 @@ The 27 held-out inputs have 108 successful processes and 54 equal complete bases
 
 The comparator is msolve 3672113ee2c696a2ac9c637636e0f7214f500ba1, Clang 23.1.3, -O3 -march=native, full reduced output, linear algebra mode 2 and one thread. Candidate production excludes certificate generation, independent native certification and kernel checking. Full balanced solved coverage, equal-thread parallel comparisons, finite extensions, producer correctness/termination and fastest-open-source acceptance remain required by issue #10987. These data establish no language/runtime limitation. Scientific claims never rely on CI timing.
 
-Held-out stream SHA-256: `e40e66f6d68296509c929d58c5af52bf674535ca4912f06a4baf94d9bea0823f`.
+Held-out stream SHA-256: `58900c9bf2a6fb55de830178b5d22f582b7a515971921435d39f1e6425fc8c24`.

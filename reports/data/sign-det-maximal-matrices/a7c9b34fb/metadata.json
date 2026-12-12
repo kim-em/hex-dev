@@ -259,7 +259,7 @@
     "reports/sign-det-maximal-matrices.md": "20528f016a31dc687af1823abbaa8d2e533ebe142c6f927a5881b2b9a5d066ee"
   },
   "binary_sha256": "213a2f6990e799d1659c441782f9c3951ab45318c821dfccb58058e52fc22603",
-  "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
+  "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
   "cpu": 83,
@@ -280,7 +280,7 @@
     {
       "label": "inventory",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
         "inspect-maximal-matrices"
       ],
       "state": "complete",
@@ -295,11 +295,11 @@
     {
       "label": "runSolve",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.MaximalMatrix.runSolve",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-maximal-matrices/a7c9b34fb/runSolve.json"
+        "~/.local/state/hex/issue-10377-maximal-matrices/a7c9b34fb/runSolve.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -313,11 +313,11 @@
     {
       "label": "runCheck",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.MaximalMatrix.runCheck",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-maximal-matrices/a7c9b34fb/runCheck.json"
+        "~/.local/state/hex/issue-10377-maximal-matrices/a7c9b34fb/runCheck.json"
       ],
       "state": "complete",
       "exit_code": 0,

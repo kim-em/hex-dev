@@ -10,7 +10,7 @@
   ],
   "host": "chungus2",
   "platform": "Linux-6.12.100-x86_64-with-glibc2.42",
-  "raw": "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db",
+  "raw": "~/.local/share/hex-bench/sign-det-full-6f07e03db",
   "commands": [
     {
       "argv": [
@@ -76,10 +76,10 @@
         "--call-graph",
         "dwarf",
         "-o",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/perf.data",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/perf.data",
         "--",
         "env",
-        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/timed-%p.jsonl",
+        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=~/.local/share/hex-bench/sign-det-full-6f07e03db/timed-%p.jsonl",
         "/tmp/issue-10377-phase4-full/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.runSmallFull",
@@ -100,8 +100,8 @@
         "--no-open",
         "--unstable-presymbolicate",
         "-o",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/samply.json.gz",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/perf.data"
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/samply.json.gz",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/perf.data"
       ],
       "exit_code": 0
     },
@@ -113,7 +113,7 @@
         "-F",
         "pid,tid,time,event",
         "-i",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/perf.data"
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/perf.data"
       ],
       "exit_code": 0
     },
@@ -122,13 +122,13 @@
         "/run/current-system/sw/bin/python3",
         "scripts/profile/normalize_perf.py",
         "--profile",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/samply.json.gz",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/samply.json.gz",
         "--perf-script",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/perf-samples.txt",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/perf-samples.txt",
         "--spawn-anchor",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/spawn-anchor.json",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/spawn-anchor.json",
         "--output",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/normalized.json.gz"
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/normalized.json.gz"
       ],
       "exit_code": 0
     },
@@ -137,15 +137,15 @@
         "/run/current-system/sw/bin/python3",
         "/tmp/hex-real-formula-lean-bench-samply/scripts/filter_samply.py",
         "--samply-json",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/normalized.json.gz",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/normalized.json.gz",
         "--sidecar",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/timed-2660637.jsonl",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/timed-2660637.jsonl",
         "--spawn-anchor",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/spawn-anchor.json",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/spawn-anchor.json",
         "--out",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/filtered.json.gz",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/filtered.json.gz",
         "--diagnostics",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/diagnostics.json",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/diagnostics.json",
         "--label-filter",
         "kernel"
       ],
@@ -155,9 +155,9 @@
       "argv": [
         "/run/current-system/sw/bin/python3",
         "scripts/profile/elf_symbols.py",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/filtered.json.gz",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/filtered.json.gz",
         "--output",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/symbols.json"
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/symbols.json"
       ],
       "exit_code": 0
     },
@@ -165,11 +165,11 @@
       "argv": [
         "/run/current-system/sw/bin/python3",
         "scripts/profile/summarize_profile.py",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/filtered.json.gz",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/filtered.json.gz",
         "--symbols",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/symbols.json",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/symbols.json",
         "--diagnostics",
-        "/home/kim/.local/share/hex-bench/sign-det-full-6f07e03db/diagnostics.json",
+        "~/.local/share/hex-bench/sign-det-full-6f07e03db/diagnostics.json",
         "--thread",
         "hexsigndet_benc",
         "--top",

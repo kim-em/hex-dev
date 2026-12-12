@@ -48,4 +48,4 @@ Hex.SignDetBench.runDirect    expected complexity: s * (Nat.log2 s + 1)    [warm
       512  6/6     125.995 ms  124.637 ms  127.361 ms  2.162%
     1_024  6/6     258.304 ms  254.460 ms  261.214 ms  2.615%
     2_048  6/6     547.933 ms  532.776 ms  558.331 ms  4.664%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runDirect.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runDirect.json

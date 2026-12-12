@@ -14,9 +14,9 @@ Command:
 
 ```sh
 python3 capture.py --family rational-roots \
-  --raw /home/kim/.local/state/hex/issue-10577-profiles/real-rational-roots-isolation-reuse-d6cebc4de \
-  --output /home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/current-root-profile \
-  --profiler-root /home/kim/.local/state/hex/issue-10377-profiles/lean-bench-samply \
+  --raw ~/.local/state/hex/issue-10577-profiles/real-rational-roots-isolation-reuse-d6cebc4de \
+  --output ~/.local/state/hex/issue-10577-proposals/isolation-reuse/current-root-profile \
+  --profiler-root ~/.local/state/hex/issue-10377-profiles/lean-bench-samply \
   --target-nanos 2000000000
 ```
 

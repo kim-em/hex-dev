@@ -9,7 +9,7 @@
   ],
   "commands": [
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmFrontendBench.runPrepared",
       "Hex.SturmFrontendBench.runRetarget",
@@ -24,10 +24,10 @@
       "Hex.SturmFrontendBench.runEmbed",
       "Hex.SturmFrontendBench.runInfinite",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/frontend.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/frontend.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmBench.runInteger",
       "Hex.SturmBench.runRational",
@@ -38,15 +38,15 @@
       "Hex.SturmBench.runSigns",
       "Hex.SturmBench.runClearing",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/producer.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/producer.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmFrontendBench.runCoefficientBits",
       "Hex.SturmFrontendBench.runEndpointBits",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/bits.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/bits.json"
     ]
   ],
   "hashes": {
@@ -55,7 +55,7 @@
     "reports/sturm-bit-cost-models.md": "d6bf2e72a726022642cbb5b20ef41f5000856eb94fed34e36924647db933d257",
     "lake-manifest.json": "a2440490b8954368bd3de4d4e7142d0a75ef6b4e1cbe664c152a87e0715a0e56",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench": "d81094975c9e126f7bc3c3935ca06cf3c8d5c1bb65b72f59d9c82d09891f125e"
+    "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench": "d81094975c9e126f7bc3c3935ca06cf3c8d5c1bb65b72f59d9c82d09891f125e"
   },
   "load_end": [
     3.55029296875,

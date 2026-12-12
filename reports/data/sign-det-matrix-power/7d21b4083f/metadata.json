@@ -11,13 +11,13 @@
       "revision": "6b977999bc5b4008cea31ce4f9edfbe1bc3c6658",
       "binary_sha256": "7edc287f10317550ca5c4d8f42e8d119ff5d4cff2271655f0ebabfed6809399b",
       "matrix_sha256": "79f45d03cf43c469e67287eeab512b62cfce87ec7733ceb7408c7a3777ce90f4",
-      "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench"
+      "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench"
     },
     "after": {
       "revision": "7d21b4083f79eebccde7f24fb460979d92b772fa",
       "binary_sha256": "6563ae734d28d8411dbf8367304c7b76e9ac114104ccf576711e8758a2812109",
       "matrix_sha256": "84f1b15a672295d37d2db1b89dc880cb5ff7867effddcbdbdd69ddd82e0e0bfd",
-      "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-checker-attribution/.lake/build/bin/hexsigndet_bench"
+      "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-checker-attribution/.lake/build/bin/hexsigndet_bench"
     }
   },
   "samples": [

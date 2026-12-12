@@ -42,4 +42,4 @@ Hex.PrimalityBench.runSieve    expected complexity: n * Nat.sqrt n    [warm cach
      8_000  5/5     276.125 µs  272.467 µs  283.439 µs  3.973%
     16_000  5/5     550.155 µs  533.596 µs  564.381 µs  5.596%
     32_000  5/5       1.470 ms    1.455 ms    1.491 ms  2.417%
-exported to /home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-enumeration-scaling.native.json
+exported to ~/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-enumeration-scaling.native.json

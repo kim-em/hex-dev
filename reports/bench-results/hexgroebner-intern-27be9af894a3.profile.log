@@ -1,4 +1,4 @@
-lean-bench profile: perf record -F 199 -g --call-graph dwarf -o /tmp/hex-groebner-intern-perf.data -- /home/kim/worktrees/hex-dev/hex-dev-issue-10987/.lake/build/bin/hexgroebner_bench _child --bench Hex.Groebner.Bench.internMonomials --param 32768 --target-nanos 500000000 --cache-mode cold
+lean-bench profile: perf record -F 199 -g --call-graph dwarf -o /tmp/hex-groebner-intern-perf.data -- ~/worktrees/hex-dev/hex-dev-issue-10987/.lake/build/bin/hexgroebner_bench _child --bench Hex.Groebner.Bench.internMonomials --param 32768 --target-nanos 500000000 --cache-mode cold
 WARNING: Kernel address maps (/proc/{kallsyms,modules}) are restricted,
 check /proc/sys/kernel/kptr_restrict and /proc/sys/kernel/perf_event_paranoid.
 

@@ -15,7 +15,7 @@ command=[str(exe),'run',*names,'--export-file',str(out/'results.json')]
 record={'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'dirty_before_outputs':bool(subprocess.check_output(['git','status','--porcelain'],text=True)),'host':platform.node(),'platform':platform.platform(),'cpu':cpu,'load_before':os.getloadavg(),'command':command,'schedule':'Compiled four-rung ladder and four fixed trial-major outer trials. No scientific setting override. Paired comparisons have one trial per adjacent arm, four alternating AB/BA blocks.','source_sha256':{p:digest(root/p) for p in paths},'executable_sha256':digest(exe),'lean_bench_commit':subprocess.check_output(['git','-C','.lake/packages/lean-bench','rev-parse','HEAD'],text=True).strip(),'lake_version':subprocess.check_output(['lake','--version'],text=True).strip()}
 for p in paths:
     if p.endswith('.lean'):(out/(p.replace('/','-')+'.txt')).write_bytes((root/p).read_bytes())
-persistent=Path('/home/kim/.local/state/hex/issue-10577-profiles/binaries')
+persistent=Path('~/.local/state/hex/issue-10577-profiles/binaries')
 persistent.mkdir(parents=True,exist_ok=True)
 binary=persistent/('hexsturm_bench-'+record['executable_sha256'])
 if not binary.exists():shutil.copyfile(exe,binary)

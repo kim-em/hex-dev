@@ -1,5 +1,5 @@
 
-/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean/libleanshared.so:     file format elf64-x86-64
+~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean/libleanshared.so:     file format elf64-x86-64
 
 
 Disassembly of section .init:

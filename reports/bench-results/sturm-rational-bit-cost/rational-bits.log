@@ -27,4 +27,4 @@ Hex.SturmBench.runRationalHigh    expected complexity: m ^ 2    [warm cache]
       524_288  4/4     23.915 s  23.809 s  23.959 s  0.628%
     1_048_576  3/4     95.944 s  95.803 s  96.010 s  0.216%
   ‼ ladder stopped at param=1048576 after hitting the wallclock cap (`maxSecondsPerCall = 120.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-rational-bit-cost/rational-bits.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-rational-bit-cost/rational-bits.json

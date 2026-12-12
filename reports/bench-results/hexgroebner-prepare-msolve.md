@@ -25,7 +25,7 @@ Hex native C uses `clang version 21.1.8`; generated C uses `clang version 23.1.0
 
 Every completed sample, outlier, full output, resource failure and memory observation is retained. There were no failed or timed-out processes. The capsule also binds the implementation to all twelve Clang/GCC ASan/UBSan variants and all nine project checks, including independent basis oracles and downstream kernel replay. Timing ratios from different implementation stages are not multiplied to infer cumulative gains.
 
-Raw capsule `f4-prepare-msolve-3d6488148183.tar.xz`: SHA-256 `fd34b004cadc9200bd25b3f953abee542b100520c4585c8abf8d4afaf107d5ad`.
+Raw capsule `f4-prepare-msolve-3d6488148183.tar.xz`: SHA-256 `d7f10b5513263a77a00c8e8a401080f524140415fda5e60a1dce11d1d8e654fc`.
 
 ```bash
 python3 scripts/bench/groebner_prepare_comparator.py \

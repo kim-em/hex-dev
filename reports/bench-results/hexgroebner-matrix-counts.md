@@ -71,8 +71,8 @@ checking remain distinct. This change makes no performance milestone claim;
 issue #10987 remains open.
 
 [Raw matrix-count capsule](raw/f4-matrix-counts-b6822c6a5f65.tar.gz): SHA-256
-`d10192c5af478079b4222a7781e1c50fc6826d918ca6800c20c1a5d6776dd346`, 302 data payloads, each read back and digest
+`f9e9a8d2e36eeb13eb0ae06614995ffce108f0bf7817f40af2ded349d58e5340`, 302 data payloads, each read back and digest
 checked, plus the digest manifest. The raw comparison outputs come from the previously retained
 [combined campaign](hexgroebner-combined-performance.md), SHA-256
-`ceb95beadbc9cc4e7e7eae24345b5d05ba6c5fee819056ee8db176d90d474373`. The separate guard capsule is
-[guard validation](raw/f4-matrix-counts-review-983eb622ba4d.tar.gz), SHA-256 `2535cd85ef911a328fd8750707d0b77c4789958e553bc6337fc202c40eea6f9c`.
+`d8a2ec3ba1bd41e794fb71f53b54bd396e96afd5361be1eb65e04279140df162`. The separate guard capsule is
+[guard validation](raw/f4-matrix-counts-review-983eb622ba4d.tar.gz), SHA-256 `550d775b14d9987349e0b045592230aa344dd663033ae6a95dfa9d0e169a0f9e`.

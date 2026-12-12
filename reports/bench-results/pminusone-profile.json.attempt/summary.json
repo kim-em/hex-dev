@@ -201,9 +201,9 @@
     "lean-runtime": 5.03,
     "other": 2.36
   },
-  "profile": "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-profile.json.attempt/filtered.json.gz",
+  "profile": "~/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-profile.json.attempt/filtered.json.gz",
   "samples": 4909,
-  "symbols": "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-profile.json.attempt/symbols.json",
+  "symbols": "~/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-profile.json.attempt/symbols.json",
   "top_inclusive": [
     {
       "function": "Hex.PrimalityBench.Stage2.runPrepared",

@@ -133,7 +133,7 @@ The comparator source is the `rcf/decide` dispatch in
 `Hex/BenchOracle/Flint.lean`; all three are pinned by the artifact's clean
 commit. The recorded environment observation was python-flint 0.9.0. It can be
 made from a clean environment using CPython 3.11.15 and bundled FLINT 3.6.0:
-`/home/kim/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/bin/python3.11 -m venv --clear /tmp/hexrcf-flint-venv`, then
+`~/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/bin/python3.11 -m venv --clear /tmp/hexrcf-flint-venv`, then
 `/tmp/hexrcf-flint-venv/bin/python -m pip install python-flint==0.9.0`.
 Before a rerun, the exact interpreter and both library versions are checked
 with `/tmp/hexrcf-flint-venv/bin/python --version` and

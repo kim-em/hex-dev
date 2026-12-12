@@ -26,4 +26,4 @@ Hex.SturmBench.runReplay    expected complexity: n ^ 4    [warm cache]
       256  4/4     503.829 ms  503.384 ms  510.596 ms  1.431%
       512  4/4       4.084 s     4.053 s     4.090 s   0.908%
     1_024  4/4      37.045 s    36.761 s    37.234 s   1.276%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-replay-bit-cost/replay-bits.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-replay-bit-cost/replay-bits.json

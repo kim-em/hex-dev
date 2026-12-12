@@ -5,4 +5,4 @@ Hex.RealAlgebraicBench.runHardBareMul    [fixed] repeats=1
   hash: all repeats agree
   observed hash: 0x7b833c10aa349c1
   peak RSS: 68_760 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-hard-arithmetic/Mul-0-HardBare.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-hard-arithmetic/Mul-0-HardBare.json

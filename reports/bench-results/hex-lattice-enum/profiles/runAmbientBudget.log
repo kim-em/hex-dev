@@ -158,7 +158,7 @@ diagnostics:      /tmp/hex-lattice-samply-current/runAmbientBudget.json.gz.diagn
     }
   }
 }
-+ samply record --save-only --no-open -o /tmp/lean-bench-samply-fk_qtd0t/samply.json.gz --rate 999 --unstable-presymbolicate -- /home/kim/worktrees/hex-dev/hex-dev-pr-10089/.lake/build/bin/hexlatticeenum_bench _child --bench Hex.LatticeEnumBench.runAmbientBudget --param 2048 --target-nanos 1000000000 --cache-mode warm
++ samply record --save-only --no-open -o /tmp/lean-bench-samply-fk_qtd0t/samply.json.gz --rate 999 --unstable-presymbolicate -- ~/worktrees/hex-dev/hex-dev-pr-10089/.lake/build/bin/hexlatticeenum_bench _child --bench Hex.LatticeEnumBench.runAmbientBudget --param 2048 --target-nanos 1000000000 --cache-mode warm
 === lean-bench-samply filter diagnostics ===
 bench thread:       name='hexlatticeenum_bench' tid=1941741
 calibration:        mode=absolute-monotonic-ms, residual = 1.380 ms (effective limit 5 ms)

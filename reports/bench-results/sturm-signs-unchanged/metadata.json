@@ -11,7 +11,7 @@
     "run",
     "Hex.SturmBench.runSigns",
     "--export-file",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-signs-unchanged/results.json"
+    "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-signs-unchanged/results.json"
   ],
   "role": "single unchanged rerun after inconclusive mode-1 signs result",
   "source_snapshot_sha256": "877730129181af94f3e7251fa409dabc4a70bd8c347131a636ad1c502fbd5faa",

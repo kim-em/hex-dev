@@ -138,7 +138,7 @@ info: HexBareiss/Bareiss.lean:1761:2: Try these:
     =>] for pattern: [@LE.le `[Nat] `[instLENat] (@Fin.val #5 #2) (@BareissState.step `[Int] #5 #3), @LE.le `[Nat] `[instLENat] ((@Fin.val #5 #1) + 1) (@BareissState.step `[Int] #5 #3), @noPivotLoopWith `[Int] #5 `[Zero.ofOfNat0] `[Int.instSub] `[Int.instMul] `[Int.instDecidableEq] `[HexArith.Int.exactDiv] #4 #3]
 ℹ [9583/9749] Replayed HexPrimality.Table:c.o
 info: stderr:
-/home/kim/worktrees/hex-dev/hex-dev-issue-10358/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
+~/worktrees/hex-dev/hex-dev-issue-10358/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
 1 warning generated.
 ⚠ [9625/9749] Replayed HexBerlekamp.RabinSoundness.RabinCore
 warning: HexBerlekamp/RabinSoundness/RabinCore.lean:1431:10: This simp argument is unused:

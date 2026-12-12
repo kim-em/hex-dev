@@ -1,6 +1,6 @@
 from pathlib import Path
 import json,statistics,hashlib
-T=Path('/home/kim/.codex/tasks/hex-10358');D=T/'source-replay-matrix';R=T/'source-replay-samples-1';c=json.loads((R/'context.json').read_text())
+T=Path('~/.codex/tasks/hex-10358');D=T/'source-replay-matrix';R=T/'source-replay-samples-1';c=json.loads((R/'context.json').read_text())
 assert c['status']=='complete' and len(c['samples'])==440
 expected=[(b,r[0],a) for b in range(5) for r in c['cases'] for a in (c['arms'] if b%2==0 else list(reversed(c['arms'])))]
 assert [(s['block'],s['case'],s['arm']) for s in c['samples']]==expected

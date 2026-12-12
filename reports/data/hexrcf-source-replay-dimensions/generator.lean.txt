@@ -73,7 +73,7 @@ private def emit (test : Case) : IO Codec.Json := do
       SourceReplayDriver.restored bytes && SourceReplayDriver.replayed bytes do
     throw (IO.userError s!"owner reconstruction/replay refused {test.axis}/{test.parameter}")
   let name := test.axis ++ "-" ++ toString test.parameter
-  IO.FS.writeBinFile ("/home/kim/.codex/tasks/hex-10358/source-replay-matrix/" ++ name ++ ".json") bytes
+  IO.FS.writeBinFile ("~/.codex/tasks/hex-10358/source-replay-matrix/" ++ name ++ ".json") bytes
   IO.println s!"generated{ name}: bytes{bytes.size}, unique{graph.entries.size}, expanded{treeNodes row.evidence}"
   return Codec.Json.arr #[Codec.Json.of name, Codec.Json.of test.axis, Codec.Json.of test.parameter,
     Codec.Json.of test.degree,Codec.Json.of test.atoms,Codec.Json.of test.bits,
@@ -81,7 +81,7 @@ private def emit (test : Case) : IO Codec.Json := do
     Codec.Json.of graph.entries.size,Codec.Json.of (treeNodes row.evidence)]
 
 #eval (show IO Unit from do
-  IO.FS.createDirAll "/home/kim/.codex/tasks/hex-10358/source-replay-matrix"
+  IO.FS.createDirAll "~/.codex/tasks/hex-10358/source-replay-matrix"
   let mut cases : List Case := []
   for n in [2,3,4,5] do cases := cases ++ [{axis := "degree",parameter := n,degree := n}]
   for n in [1,2,3,4] do cases := cases ++ [{axis := "atoms",parameter := n,atoms := n}]
@@ -92,6 +92,6 @@ private def emit (test : Case) : IO Codec.Json := do
     {axis := "common",parameter := 2},{axis := "repeated-roots",parameter := 2}]
   let mut metadata := #[]
   for test in cases do metadata := metadata.push (← emit test)
-  IO.FS.writeBinFile "/home/kim/.codex/tasks/hex-10358/source-replay-matrix/manifest.json"
+  IO.FS.writeBinFile "~/.codex/tasks/hex-10358/source-replay-matrix/manifest.json"
     (Codec.Json.arr metadata).writeBytes)
 end SourceReplayMatrix

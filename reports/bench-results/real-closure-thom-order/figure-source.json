@@ -3,7 +3,7 @@
     "Before": "80f268c4b350f590f1a9ee3db7f584104c8a99d0",
     "After": "0d47a22506d4a70d760a9edb081d4288433a6173"
   },
-  "analysis_sha256": "c5ba3a6f5227bcdc506142804719394383f101c0445e7f555523e051891e1766",
+  "analysis_sha256": "e310fbb3c817179299543cea6db0fd1b747dda77ec157bb9467aee3dc18d8f8c",
   "script_sha256": "f945dbb84df8d2e1070f0ef49a6f6b30a0f8fcbf45eb720c186ecb9a3da6aea7",
   "command": [
     "scripts/bench/plot_real_closure_order.py",

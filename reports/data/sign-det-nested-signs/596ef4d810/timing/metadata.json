@@ -320,7 +320,7 @@
     {
       "label": "inputs",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-signs/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-nested-signs/.lake/build/bin/hexsigndet_bench",
         "inspect-nested-signs"
       ],
       "state": "complete",
@@ -335,11 +335,11 @@
     {
       "label": "timings",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-nested-signs/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-nested-signs/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.NestedSigns.runSign",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/nested-signs-timing-2/timings.json"
+        "~/.local/state/hex/issue-10377-session-progress/nested-signs-timing-2/timings.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -667,7 +667,7 @@
     "committed-source.patch": "1d623d3cd84226a540ba230ecc240f81124f70035f59dbaaaa40268887de20ba",
     "inputs.stdout": "fcca6557dcefbfd14d924a7ce410e4b21378924e0e80060550c8e0cfbc55f6cb",
     "inputs.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "timings.stdout": "3c1f32ae9b97979158f3d7c785ddeb4cc33af45780cc0b33b9bf01a8b7f942ae",
+    "timings.stdout": "6970e7aa9cb0cad8781707ba257eb3dccca0657e2d3ce4969b5879100160f39d",
     "timings.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "timings.json": "c1e01dbc84728424a1c5903111cf94c2fe9de33839b7f752f2a36f8173bfb150",
     "summary.json": "d4b43fa70d887cf8d5f9280c10ef685fa0ede70dcafd0874cd437fd5b3e5787c"

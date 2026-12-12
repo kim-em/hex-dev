@@ -18,7 +18,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -26,7 +26,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-0-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-0-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 27.018967726999108,
@@ -41,7 +41,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -49,7 +49,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-0-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-0-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 22.405306837999888,
@@ -64,7 +64,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -72,7 +72,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-0-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-0-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 33.938029971001015,
@@ -87,7 +87,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -95,7 +95,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-0-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-0-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 20.32550118799918,
@@ -110,7 +110,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -118,7 +118,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-1-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-1-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 18.068861595998897,
@@ -133,7 +133,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -141,7 +141,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-1-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-1-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 26.819692012000814,
@@ -156,7 +156,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -164,7 +164,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-1-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-1-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 18.24733422400095,
@@ -179,7 +179,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -187,7 +187,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-1-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-1-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 27.080276144999516,
@@ -202,7 +202,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -210,7 +210,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-2-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-2-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 27.44743102099892,
@@ -225,7 +225,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -233,7 +233,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-2-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-2-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 18.04766280900003,
@@ -248,7 +248,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -256,7 +256,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-2-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-2-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 27.497139827000865,
@@ -271,7 +271,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -279,7 +279,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-2-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-2-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 18.104740468999807,
@@ -294,7 +294,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -302,7 +302,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-3-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-3-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 18.045104881999578,
@@ -317,7 +317,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardAdd",
         "--repeats",
@@ -325,7 +325,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-3-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardAdd-3-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 27.19455337799991,
@@ -340,7 +340,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -348,7 +348,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-3-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-3-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 18.097317015000954,
@@ -363,7 +363,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "run",
         "Hex.RealAlgebraicBench.runHardSub",
         "--repeats",
@@ -371,7 +371,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-3-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/HardSub-3-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 26.846128507000685,
@@ -382,7 +382,7 @@
     "Before": {
       "head": "121fc1e027cee801d64277adb2d4470e6101b990",
       "executable_sha256": "9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
-      "executable": "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+      "executable": "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/Before-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
       "files": {
         "lake-manifest.json": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
         "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
@@ -397,7 +397,7 @@
     "After": {
       "head": "7ceaf9d47d8fe1b98d3daa86c699651c859c3aab",
       "executable_sha256": "8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
-      "executable": "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
+      "executable": "~/.local/state/hex/issue-10577-proposals/isolation-reuse/pairs/After-8626a68c47cf4f6ce81418b7477c64628a334bbc63a695e26dd396930db5e24d",
       "files": {
         "lake-manifest.json": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
         "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
@@ -435,37 +435,37 @@
     "After-HexNumberField-Lazy.lean.txt": "b6e288456584c616c1015eaf9a2993be1f77f5f08c7969855946fd9f1ede89be",
     "After-HexNumberFieldMathlib-Exact.lean.txt": "16508d5bfe73271ea166affb7599007fe989dfa083f099e3bce35ee681036f6d",
     "After-HexRealAlgebraic-Basic.lean.txt": "8292312466bc1a07cb0278a9c03bd90c5087f82d6a869c80bba52dcfc7111ccd",
-    "HardAdd-0-Before.log": "538dd65689fdf8b1710de1d90bb56d52b060abcdf5fb9d7e1f01a1ff06e1444f",
+    "HardAdd-0-Before.log": "60a05856fd657afd61d23c88575a1f9a5b942536a2e42560feabf31553566bd6",
     "HardAdd-0-Before.json": "9e0993fcf349916896054e58962cecb05b5e2f9a19d1b5158e211c312ec93c39",
-    "HardAdd-0-After.log": "57c1707bbacde5776b4e899ed51bc7f80f98abc808028672dbee65fcc1303dae",
+    "HardAdd-0-After.log": "c6ad1f77db7179279da47a9471525a04283924babc9c6c47f6a651719c536cbc",
     "HardAdd-0-After.json": "fc5dfa6bd946f8e833ae36f33679bda2e5d85bc2e720ec01130559570fdd6bdc",
-    "HardSub-0-Before.log": "e320cbb573d4e2676c49c2ab804f7a5077509d93592fd3da93d17b265ffecae5",
+    "HardSub-0-Before.log": "37acc297884b2b4ab550cced79ecbdb9f6e7b876074d08c0aff94c10f5f7da21",
     "HardSub-0-Before.json": "b7131fbaa91e0161e342901f912f1f4beb0c0ad92d6cf3ad21cf8893ba578bf0",
-    "HardSub-0-After.log": "06def293cc4d7f5e0a6e0e74842370363aab4d7ef741330a57874744ca72ba0d",
+    "HardSub-0-After.log": "1b0e567efccd7c72fe7688941edd856706f1960356985ea587162c22aee62cf2",
     "HardSub-0-After.json": "eebf4fbe8fe5d304e94f20869eae58e35ff7b09903a7653ac62a489d74bea7a7",
-    "HardAdd-1-After.log": "4d346c336e9fc56fd3f1295a6f010d264544b943d8da325b156714d6bcbeda7f",
+    "HardAdd-1-After.log": "50298ed15319df114861265c52afd924339966c1c104160de05e4c50b1acf3ce",
     "HardAdd-1-After.json": "6fc052d0876cda95f5fb8397ec9d06f46e508b623a0c25b1fe8e4d99143f90b1",
-    "HardAdd-1-Before.log": "2db5c96acb9e397d50ab628d60cd011d9dfe8b70cb2d93544658e722d9ea6ada",
+    "HardAdd-1-Before.log": "44788df78606451e73fd7a49649b20770077f5c4cbb33f758a166296a6c3e4b1",
     "HardAdd-1-Before.json": "e995b987b2a125c888ce7eafcfe287cdd2939082a1d1b743fa6e8f461beb458d",
-    "HardSub-1-After.log": "b91aebb95fbc06ec6bfa28b35fd2d091abd256e1e8a8d467dc6b65a57e022660",
+    "HardSub-1-After.log": "18edf59f6f619b13f5002700ea14b4e4edc6b6074086ec39557f6e9253c39e91",
     "HardSub-1-After.json": "fbc86cf19279bfdbed20b0cdde5b903d9c7f2ad8edb46f1a8a5224ec95f41ddb",
-    "HardSub-1-Before.log": "102ff7ba793a01e439f938f8737bdbf52366b086e7e2e533dfa9584582ddd193",
+    "HardSub-1-Before.log": "d7d7fe0245c29786696ed287b2723bd92601c300523b09cb306a28d161b1329d",
     "HardSub-1-Before.json": "df24e93e40b6703d2e3c4f2a827cb7e6d0ae2f911c5d61be7889d542ab171197",
-    "HardAdd-2-Before.log": "908befd41a2ed811ad3a0a52e4a8215804a066abe26f92a8dcd72e407e0e32b0",
+    "HardAdd-2-Before.log": "589d4ac7203c9d9ede8f842195f9c1299f1f3050a50ecd83e496089b7d3f3bc9",
     "HardAdd-2-Before.json": "677bd5db780108bcea98b0170230da691ce5fd0617ddba8f9ecd2d6c1e8068e9",
-    "HardAdd-2-After.log": "16ef4b2239906a37f663f8fbff1d28c4310f10cd42138f9b2dfc021a8e6196ce",
+    "HardAdd-2-After.log": "4927fdbddaccd645237294107ad0e4677e6add3e73a1950d0e8fdd4c15887a91",
     "HardAdd-2-After.json": "11f89db85a04a38100af83f189fb5067cc28ef798986574869d63d055dbd6674",
-    "HardSub-2-Before.log": "4ef0741ca46bdbe516aa043e9631d3e055baa2919d1fa8dd03fbdd25407f05e2",
+    "HardSub-2-Before.log": "ed603aab7f9203fc6add96e3571964458a86cf58e8333444d7c2d2b4dcecb9cd",
     "HardSub-2-Before.json": "a48176d18838580fcd6aa31845bb4ea523837ab51780dc0aff4d74c5321cab76",
-    "HardSub-2-After.log": "f13cb65fd967546f8e9b7d7a6cddd069b857ad9fbc5c7d70b15da517815f0a19",
+    "HardSub-2-After.log": "127639f85f2129f0a2b5032f6a21a2d4c17f543cbac844fd00f36d8986aad0b4",
     "HardSub-2-After.json": "b3a616ac62338b917aa6ba29c4e0dd3267ce08a440ac3ad06ed10d6c2a752217",
-    "HardAdd-3-After.log": "9dd3ba3223caaaf4573d936dec4c521c9e146acd97624acb9e35e724453a288e",
+    "HardAdd-3-After.log": "af9b0a97f0472bf6d8d4278d48974c1af5ceeb9006d78b9c7334e498763ac66e",
     "HardAdd-3-After.json": "6b325ecbe26c4dc3d2884c16122761e62cf277a05eba69b01ae098c32964df69",
-    "HardAdd-3-Before.log": "b846d3f063e774e06b1ef51c323a6df9312670107873b6a97bc56aba9fd7c2e7",
+    "HardAdd-3-Before.log": "9bf4ffa2fddb4d89c81d09164be76260f2bb43ff6b481bee3975a958d5263868",
     "HardAdd-3-Before.json": "1f6decc35b33bbe4a69a08b0808f50059385b5ffa008da353ebbb6e17ef1e8c7",
-    "HardSub-3-After.log": "5f1aad7f0feefc91cf5349c09771ffcdb9424cd6c4d3e1a176eb9cfd511d9589",
+    "HardSub-3-After.log": "7b2720e8a7b383d0aea4af134677a4abd26c3fe398c1b9d2ecb0612aec7258d0",
     "HardSub-3-After.json": "0cf7ec329b17830f618064b4aeb33a8ffff4c365a5c348c865ecde5db0c86ab5",
-    "HardSub-3-Before.log": "2089d8ce0a14a9902a1991b88ee026be4308b79ba1267aaf97b022e342eb2584",
+    "HardSub-3-Before.log": "80cbed57e26ec5b4e83c8b1a6aee7df494d42780c938a43ff6bcf95c34bdb9fa",
     "HardSub-3-Before.json": "37abe8bd6fc1c84a2d0c203c4bb7768ac6ee33b1fe4b0c13f3192538d7653659"
   }
 }

@@ -1,6 +1,6 @@
 from pathlib import Path
 import hashlib,json,os,subprocess,sys,time
-ROOT=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10577');BASE=Path(__file__).parent;HERE=BASE/'registered-exact-ladder-pairs'
+ROOT=Path('~/worktrees/hex-dev/hex-dev-issue-10577');BASE=Path(__file__).parent;HERE=BASE/'registered-exact-ladder-pairs'
 sys.path.insert(0,str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 if HERE.exists():raise SystemExit('Refusing to overwrite a retained capture')

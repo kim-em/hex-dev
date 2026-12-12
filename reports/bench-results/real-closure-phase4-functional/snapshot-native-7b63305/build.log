@@ -197,7 +197,7 @@ warning: HexNumberField/Convert.lean:74:2: `@[expose]` has no effect; this decla
 warning: HexNumberField/Convert.lean:75:2: `@[expose]` has no effect; this declaration would be exposed by default
 ℹ [1211/1535] Replayed HexPrimality.Table:c.o
 info: stderr:
-/home/kim/worktrees/hex-dev/hex-dev-issue-10378-base-inclusion/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
+~/worktrees/hex-dev/hex-dev-issue-10378-base-inclusion/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
 1 warning generated.
 ⚠ [1318/1535] Replayed HexRealClosure.AlgebraicCodec
 warning: HexRealClosure/AlgebraicCodec.lean:25:2: `@[expose]` has no effect; this declaration would be exposed by default

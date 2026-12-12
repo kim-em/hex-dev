@@ -10,13 +10,13 @@
     28.0244140625
   ],
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
     "run",
     "Hex.RealAlgebraicBench.runRationalRecognition",
     "Hex.RealAlgebraicBench.runRationalFloor",
     "Hex.RealAlgebraicBench.runRationalCeil",
     "--export-file",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-rational-height/results.json"
+    "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-rational-height/results.json"
   ],
   "schedule": "Each registered six-rung ladder uses four trial-major samples; no per-run sampling override.",
   "source_sha256": {

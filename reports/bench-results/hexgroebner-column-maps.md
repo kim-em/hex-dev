@@ -77,9 +77,9 @@ An explanatory profile of `605f1e427e55` on CPU 13 records packed/hash builds: C
 
 Candidate time includes packing, F4 and final interreduction; process time additionally includes initialization, parsing and output. Certificate production, independent certification and kernel replay are excluded. These results do not establish leadership or a compiler/runtime impossibility.
 
-- [column-map-7df198fe184d.tar.gz](raw/column-map-7df198fe184d.tar.gz): `632b99bd15f0ff3bcc627807b56904d23d80f3d66bc503948c8f26384eeb7783`.
-- [column-map-native-9811bea91f2c.tar.gz](raw/column-map-native-9811bea91f2c.tar.gz): `da8e7536b45fe44eff94c6b30cbd3bb9367c84984fd82c921ad355d20988c792`.
-- [column-map-reserved-605f1e427e55.tar.gz](raw/column-map-reserved-605f1e427e55.tar.gz): `e6d475998a8153eecf10ad15b5063a11845df8bdb941ec6f467a76ff8ee227de`.
+- [column-map-7df198fe184d.tar.gz](raw/column-map-7df198fe184d.tar.gz): `7bc485925a855218f53bf8816a0eecedbb8edc4e33ca60b50b944ac0032c99ab`.
+- [column-map-native-9811bea91f2c.tar.gz](raw/column-map-native-9811bea91f2c.tar.gz): `615f92d440c49cd8ae7e100bb40c9ab4bd5a306e62343372f70a8cd84481edee`.
+- [column-map-reserved-605f1e427e55.tar.gz](raw/column-map-reserved-605f1e427e55.tar.gz): `970cd80d398dcb6c9fac903fd2ad57b0be683729d1ff0914eb557d9a34ee3315`.
 
 The digest-pinned `9811bea91f2c` capsule includes later policy/reserve build
 logs from `605f1e427e55` because its packaging glob matched those filenames.

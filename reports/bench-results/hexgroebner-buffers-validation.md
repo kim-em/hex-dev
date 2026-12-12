@@ -8,7 +8,7 @@ All nine project checks and 36 strict Clang/GCC sanitizer configurations pass. E
 
 A separate fresh build of the measured producer snapshot, with both external compiler inputs retained, reproduces all three recorded executable hashes. The current producer configuration and executable hashes agree with that snapshot. These are recorded build results, distinct from the kernel replay and axiom audits exercised by the project checks.
 
-[Verification capsule](raw/f4-buffer-validation-5f0f9c0db129.tar.xz) SHA-256: `247fec58ff7f16797b82f7c4323318a195b30f85a643c212b70ea8aca000722e` (1,072,268 bytes).
+[Verification capsule](raw/f4-buffer-validation-5f0f9c0db129.tar.xz) SHA-256: `7e9e30deebe5375c9f8cb22a804b5791b6ac2d2a541eace9d25a3071933e9049` (1,072,268 bytes).
 
 Run the source-bound verification manually from a checkout matching this snapshot:
 

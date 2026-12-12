@@ -19,4 +19,4 @@ relative median (baseline = Hex.RowReduceBench.Field.leanInverse32, the first CL
   Hex.RowReduceBench.Field.leanInverse32: 1.000× (128.332 ms)
   Hex.RowReduceBench.Field.flintInverse32: 0.043× (5.459 ms)
 agreement: all functions agree on output
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-cached-inverse-32-0.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-cached-inverse-32-0.json

@@ -3,13 +3,13 @@
   "files": {
     "Hex.SignDetBench.Height.runCheck-524288-0-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-0-massif.massif.gz",
-      "raw_sha256": "88c20d3281740c03d53917b98c51150545653c6043ee22ff76134a4593c4d613",
-      "stored_sha256": "f2bda9523c9e6d2c853b1cf80eca122f05cb16c610ef80c9306d99c0b7dd2eca"
+      "raw_sha256": "e84e2a3c91b6c0394fd4fa60fbef0af3443589a24a65b223d8fa82cf0d8839bb",
+      "stored_sha256": "ec8ed8c54a5fe1b37fce520877db064b751d48a874e668dffc905bc8cfe355f0"
     },
     "Hex.SignDetBench.Height.runCheck-524288-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-0-massif.stderr.gz",
-      "raw_sha256": "68a0c21ec11ab978a90248613d986aa1cf90a2b20a657b4deb4b51c8c2da88b4",
-      "stored_sha256": "e03b7a0951170d7ed24ed75e26a510db1fa1c7949413ad79ee6c1dae662b061f"
+      "raw_sha256": "cf10e8fea86f7bb3325897c459859c84b74b4af5cab320a335bb8c3ae5cc9997",
+      "stored_sha256": "a797a8601199a989dfa6718213a9999c838edfb4ef5bc3c02d210c1c069b35c6"
     },
     "Hex.SignDetBench.Height.runCheck-524288-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-0-massif.stdout.gz",
@@ -18,8 +18,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-524288-0-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-0-native.stderr.gz",
-      "raw_sha256": "3b6e95d537febf2bdecf1a6c9a1828ff0d5ccc9b411be1ec9d98484532f7ec58",
-      "stored_sha256": "672399fc0061116fbb52c5a60f78ff0d0793f4cb062fa34786935b35cc2e19a3"
+      "raw_sha256": "ca567ab111b79e7d9cdaf39ff34239d737aa7fe9f8c2a51ae8b23db4e2acacdf",
+      "stored_sha256": "034d991737bc2674a3182542651982d90b76477d21f509eaed00d2bb8fc5dbec"
     },
     "Hex.SignDetBench.Height.runCheck-524288-0-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-0-native.stdout.gz",
@@ -28,13 +28,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-524288-1-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-1-massif.massif.gz",
-      "raw_sha256": "472f97d5c7422aa26bca6d27ecff3317ad6595ed4c186d3b0f97de8f55a0219f",
-      "stored_sha256": "b81f1cffaae4669c302c81e7998efa6864bc71233eeac56fefd6b7cc34bae3e2"
+      "raw_sha256": "e4b8bb8f4fd1e4b4acf422d82b31de8e50f97437ffcbd6a1df58810cc9d23ade",
+      "stored_sha256": "db9de41451a05146e9772c97b5b0a5048506ea147dfc02049445bca30297f30f"
     },
     "Hex.SignDetBench.Height.runCheck-524288-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-1-massif.stderr.gz",
-      "raw_sha256": "61ddb71a9a6463aff359a4fe39d27f558619ff71ba96850fc89e01b23207074e",
-      "stored_sha256": "7f2fd63bb10bdf63626e2b9730477540dc5d8afa43644250b0e5a41657d743c7"
+      "raw_sha256": "f16c108658610b0f0721d34c183cdb055b8e40917b6f47809bd24c823646bcca",
+      "stored_sha256": "04fd5235ce2925d3786d29e5f06d399449399c2ba4605667655f1c1d389c9308"
     },
     "Hex.SignDetBench.Height.runCheck-524288-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-1-massif.stdout.gz",
@@ -43,8 +43,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-524288-1-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-1-native.stderr.gz",
-      "raw_sha256": "3766075c1fbcc571ff8c495a96adb31cf8222b2d20f62e39eebd20c9bf07ba9b",
-      "stored_sha256": "71f1cd94632ad06560658bfad0ea42b8c60b1afa4581225c13645601db14d2de"
+      "raw_sha256": "04238d8be31698dc4b740321528acd23797f233fc906e8be5df292e1004b1918",
+      "stored_sha256": "8b90f13fd6c92e5baec5634551a07a7ef4275d3a4c8b3f02bedb1cd1b12bdcef"
     },
     "Hex.SignDetBench.Height.runCheck-524288-1-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-1-native.stdout.gz",
@@ -53,13 +53,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-524288-2-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-2-massif.massif.gz",
-      "raw_sha256": "65cd3cef0280c80209a24b46435354d60cf42d8dcdbc6cd86194f79da6adb40d",
-      "stored_sha256": "d34dd31fb266470a45c752819730496ac45cb2731262f003a90903edd17ddd0b"
+      "raw_sha256": "67208804f846d422fb50062ef593a99769d3cc8250d99424a60f827df013418e",
+      "stored_sha256": "83988d58deb933c56a28f667ee85b4b3404af2daa7ead7f0b14e1f5e71932c17"
     },
     "Hex.SignDetBench.Height.runCheck-524288-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-2-massif.stderr.gz",
-      "raw_sha256": "578e6bcefbe14393d664c01f3775bdaf14765e0f5f2bd5c0344fa0686c29b24f",
-      "stored_sha256": "3fa044e1b97b613d1f9d49a7ce848c63b723da90755069e67264c546c3daaf23"
+      "raw_sha256": "05a3c2cab071da34c76ca1e639420625a52587dfe4807af1eb9e3fb250a65ae8",
+      "stored_sha256": "a21974db0965c91bc96f979575715124f5def0b6dd70cbb50f8064eae46e5fa4"
     },
     "Hex.SignDetBench.Height.runCheck-524288-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-2-massif.stdout.gz",
@@ -68,8 +68,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-524288-2-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-2-native.stderr.gz",
-      "raw_sha256": "86d19144ac8ef3d77335603ce43177d8977a09c8ae5bf5c6d3b7dcbecd8eaa6a",
-      "stored_sha256": "2c1dd6f69e34657187d12ba1ff0a2852ec88bd545e6a84bd03530321ee4cac00"
+      "raw_sha256": "9a647ec7b795f86c629d59232ca507abab73c15b24d42d0f26cb6df849d5e4e9",
+      "stored_sha256": "375277470715a468a6a71b08c3d9ab42b65e49ed03d25362bca17e2efc12c2f6"
     },
     "Hex.SignDetBench.Height.runCheck-524288-2-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-524288-2-native.stdout.gz",
@@ -78,13 +78,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-65536-0-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-0-massif.massif.gz",
-      "raw_sha256": "c95ba38689af48402f7ffc3ae43bf2fae27dff483cd052475525dda38e1096be",
-      "stored_sha256": "01f4d4a5848d0b6af76e6083d491ab65718f070181d24251addcd844db69c388"
+      "raw_sha256": "91134ca4bc5322021194cd01bf48a62cc273e615934942923117526eadc985a0",
+      "stored_sha256": "3a82cbe30692f0002b6da5635d61471acc4ea270bfc8a90307ac6d3666121f9d"
     },
     "Hex.SignDetBench.Height.runCheck-65536-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-0-massif.stderr.gz",
-      "raw_sha256": "bbcdc98d7ed0cda978ada67cf5080ae8628df94e9a5d6ba36f07ab8fb5d563b3",
-      "stored_sha256": "562ad7bef86ce0e50eeaef543b6e78e7c18e40d7e2a38b7671c86ca8b682f9de"
+      "raw_sha256": "12602c9848ed4f140d4674151bf1410abf5046e570bc0605397f016c138f7f46",
+      "stored_sha256": "1aa7f78d5c4964be6ba232c94e6ad861b419a6c7e4d62184746ec42b4c465828"
     },
     "Hex.SignDetBench.Height.runCheck-65536-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-0-massif.stdout.gz",
@@ -93,8 +93,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-65536-0-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-0-native.stderr.gz",
-      "raw_sha256": "559bc7885b3968d45aba78023b3620f41181e9aa779f40c86e8e2e84f6c9be34",
-      "stored_sha256": "43a63cb880cfd8c3469b9c02b1cc7eac06eb8965d4a6b0ca40235da54333c4ab"
+      "raw_sha256": "2246d04ad4207df0e7f6d8235a268b203780eae535516ebb125ff7772426701e",
+      "stored_sha256": "da6a8c8a803437fccc255b3b29163f42770bcf5129bab2b0214d8d4b02cc2763"
     },
     "Hex.SignDetBench.Height.runCheck-65536-0-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-0-native.stdout.gz",
@@ -103,13 +103,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-65536-1-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-1-massif.massif.gz",
-      "raw_sha256": "c4ce2a93015381d36882a10e2afd54d68d420fc0e12a4f73dd5cfa1ff052ed61",
-      "stored_sha256": "4807add222156d2ef918133b9b8a57b34a1fb8f6b2bf3807625101c3b72d4770"
+      "raw_sha256": "4cf2aacd71ddbfa1bbdd62756a1eab3116463a4bcaaa21f7ed91988a9f32cb58",
+      "stored_sha256": "a0a23b3e8942b825b527f9bf5e36f95fc41c69480a92f5b3e7345662bf042a41"
     },
     "Hex.SignDetBench.Height.runCheck-65536-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-1-massif.stderr.gz",
-      "raw_sha256": "07c869d71017875e61987094668148183905dfbad6ac8a867b193b47a4238f95",
-      "stored_sha256": "bf0b09b8e19f902b571e4766625b63b867c08fca62fb13deab4cffa1b2d924e3"
+      "raw_sha256": "051d6d1c2e53338426a22997bc585c74c1fdd903a5b42b1d74591ba7405f1a1d",
+      "stored_sha256": "db092ae7d01c36f380dcb138ad3ca46ca3e1c84881109157527c131356dc3877"
     },
     "Hex.SignDetBench.Height.runCheck-65536-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-1-massif.stdout.gz",
@@ -118,8 +118,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-65536-1-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-1-native.stderr.gz",
-      "raw_sha256": "26f8a98e09fdc46e3d5a7a3cba28d3c3478f1c7dd8878f5a63805d3790b4cd7e",
-      "stored_sha256": "7387f1f1159a8936e357f58777cfdc47e11c7c46105315a9e6fed6d9984838ce"
+      "raw_sha256": "a81463565ddf6cf6d02a910d85aacf466cc817090dfc455b1d4bf92efe6ed725",
+      "stored_sha256": "5db776c503b5ac9d30d87242f787e85dab7696ded0c312a3bb6fd1aae326affa"
     },
     "Hex.SignDetBench.Height.runCheck-65536-1-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-1-native.stdout.gz",
@@ -128,13 +128,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-65536-2-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-2-massif.massif.gz",
-      "raw_sha256": "f3c82225657ae1f334b39d77ee38075eb059728d239dfe23637352d01de206e4",
-      "stored_sha256": "4e5798ac126ddaa18245cf31cb785432f8d406945e5b11228e65e7718092dfe8"
+      "raw_sha256": "dd0209eea916292168b9b637e6a49840e9b989687009acf8738d4246194cd09f",
+      "stored_sha256": "084409d73dae40df586cea7d8dd3d6d453a95115628e2a0d177819510a3b8535"
     },
     "Hex.SignDetBench.Height.runCheck-65536-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-2-massif.stderr.gz",
-      "raw_sha256": "df1f9e64e76ad97460efefa7528dcc59f26662cdfe6858544978896d9d046145",
-      "stored_sha256": "ee1a105f6e9c4e9b5ad2f08a0b0142859223aab454b1e2a0ab34336ff8c9e316"
+      "raw_sha256": "c40e9cd2b1ee2ca3aca1316bc549c97d5b3b99a9ccda3c5704d8e3bc3c2fa19c",
+      "stored_sha256": "a3874ced7d69b902b39f26e4bc8b385d5144013be24fc65d30b4b802b48d3d35"
     },
     "Hex.SignDetBench.Height.runCheck-65536-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-2-massif.stdout.gz",
@@ -143,8 +143,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-65536-2-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-2-native.stderr.gz",
-      "raw_sha256": "86a90191227dd1988ffde14f4c10376aefae5864821ec6b3f66b00e0795cf4b6",
-      "stored_sha256": "4a4397ffc32e7dd35b5195811aed34e9d8eeb23aa7ada1d68b454d617c0460d5"
+      "raw_sha256": "e29cca2092b123851743523ca9a3c582742460bba3628c93708a309dc4f61219",
+      "stored_sha256": "667b68cf40c83708d42e73ed5ff1ed389ebc307d82ae1d8f4f7ebccb95439563"
     },
     "Hex.SignDetBench.Height.runCheck-65536-2-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-65536-2-native.stdout.gz",
@@ -153,13 +153,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-8192-0-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-0-massif.massif.gz",
-      "raw_sha256": "af97fff0495941b9f9a18a44d444720de9cc77791cd49ca8c63d19d0d5f6b7f3",
-      "stored_sha256": "c56200df727326a31f0fccdc522ac62d1276cefa809241a4dee1afe952fe6795"
+      "raw_sha256": "7ec5615c0421c0f49e1436d7949f3db3cfb360bf4a2672627bab7ce75e3c5c1c",
+      "stored_sha256": "3672c3492b5313efd661863a135793db4ba6df05caad7e0c120eeb0a601c3e6d"
     },
     "Hex.SignDetBench.Height.runCheck-8192-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-0-massif.stderr.gz",
-      "raw_sha256": "78feb88d56ce02ec2962b02c270fed94f2cff18b0264aef619b38468d1ecc296",
-      "stored_sha256": "5af0081dee73f59dbb98915ab4276e8ad3d4aea24b49a3d67d00871387961100"
+      "raw_sha256": "a9e128cdbe5ad8ffca41c8c67e923a4f977912acda555df30ecf5aab99e24c8b",
+      "stored_sha256": "c742fe98e3b78352d24d0ce3cad8bce6dca0eddee0a8ec41fba3cd1056028544"
     },
     "Hex.SignDetBench.Height.runCheck-8192-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-0-massif.stdout.gz",
@@ -168,8 +168,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-8192-0-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-0-native.stderr.gz",
-      "raw_sha256": "a94f2c6557b4790f6eb4ba86227ba6fd18b275550283708da9755867a83fc842",
-      "stored_sha256": "e22e039aa9f40663643ed1450967f65074068a1ecc17c4f0f08576fff4c9d2d8"
+      "raw_sha256": "823ce6a03a0e1c0dcbc45ba7bb032de1b2e7fc54847997be78cca6366b81225d",
+      "stored_sha256": "f2398c7e64070e6a0e915c3c9b80d1401768116281ce6a5771a80e0ba8353535"
     },
     "Hex.SignDetBench.Height.runCheck-8192-0-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-0-native.stdout.gz",
@@ -178,13 +178,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-8192-1-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-1-massif.massif.gz",
-      "raw_sha256": "d8085cb3af5c20f69921584bf123a3161aa283d9f185f4aa402018f328e01a63",
-      "stored_sha256": "352bcad49caa69fe98ad8cca0c80180dd0e76e4f094130119d2093ed838adb7c"
+      "raw_sha256": "c73d73a5ab5fa2eb1be5f71cf2871a0b8def4b64c79fd504d415e148630f874c",
+      "stored_sha256": "acc54c7cf2d7668a6572ca26f67242e1ccbb2af3d687a6cf6a447a78da366b7a"
     },
     "Hex.SignDetBench.Height.runCheck-8192-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-1-massif.stderr.gz",
-      "raw_sha256": "287035d4f8a1781710c55811eb15f89348b2f3ead3202984a2ef5c7d218c4416",
-      "stored_sha256": "04a94823d1df80a3190c9cac32f302b1090e21472981f535bebbd31ea55a92d4"
+      "raw_sha256": "b274bae2bbc224c1aa4eee6de943e8d790a5a01de411abf8b3560f3ff348abf2",
+      "stored_sha256": "1d998d8157ab49292562f0d7de8dbe88384d1138a8108d472b9bb2b09616cae4"
     },
     "Hex.SignDetBench.Height.runCheck-8192-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-1-massif.stdout.gz",
@@ -193,8 +193,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-8192-1-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-1-native.stderr.gz",
-      "raw_sha256": "b8316a20d31f018b61d190704cb650bb25f3237bff3141017b084d9abeca9ada",
-      "stored_sha256": "420437078194c4610e3a3bb60c4c36b05f09a8cc6d7dbd7c7a213e233a0af66a"
+      "raw_sha256": "3bfda0a21484cc0c5b78773839913954f12df7bb55d3640c7c18ceb5d7e095c2",
+      "stored_sha256": "9fe9f4fe003b4a96fe1e596f0d0c1ba95f1127d3325148bfd10aadbfeeba3853"
     },
     "Hex.SignDetBench.Height.runCheck-8192-1-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-1-native.stdout.gz",
@@ -203,13 +203,13 @@
     },
     "Hex.SignDetBench.Height.runCheck-8192-2-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-2-massif.massif.gz",
-      "raw_sha256": "f33e7b859991882c498eede57de1c9e903b8595bb9d58f1f76a9fcc15a387bbe",
-      "stored_sha256": "2eb427d2988dbaf1fd358bae84e88acdff06e144a5f00d86be2885bd679cdde1"
+      "raw_sha256": "16d27c0a014f00a7f5758683bfe74779a382ae2a2743450a5ddb55d2857a66de",
+      "stored_sha256": "97d80a382ade4be040bbbbc5baa995bceea2368064e0c9d80d9a343fe85fe0c2"
     },
     "Hex.SignDetBench.Height.runCheck-8192-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-2-massif.stderr.gz",
-      "raw_sha256": "6f232816f4c66f2ab06a7346340dafeee3c48fdf9465848f54dd71f9966006fc",
-      "stored_sha256": "54f41a88032d53919994e214245a52856e1c0be6f22080fe71281ab64ce19c1a"
+      "raw_sha256": "50db7527ac2b8bd8c96e95412b2dbe6d9067f3d48e71ffdcc3f826bcc54ac928",
+      "stored_sha256": "94e8eaab7c444cd1997c18f6a2bb662d3dd9de3033c18e001492ee122b531fcf"
     },
     "Hex.SignDetBench.Height.runCheck-8192-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-2-massif.stdout.gz",
@@ -218,8 +218,8 @@
     },
     "Hex.SignDetBench.Height.runCheck-8192-2-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-2-native.stderr.gz",
-      "raw_sha256": "4049b2bda93104634f54e147576dff60103f68c7ca795d09d8a1583afbf6e36a",
-      "stored_sha256": "d328a0d2246180fcaf1608cf0883e6f4096ad1128ed4aba78819fe129def53ff"
+      "raw_sha256": "1b4530f8256779e38868b82bda2db4090b5501723789170596c561ce26725bb5",
+      "stored_sha256": "18ee357437d60c72e7e41fdbd7cd8a51b870b2e6a5465ab93857a97864131c17"
     },
     "Hex.SignDetBench.Height.runCheck-8192-2-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runCheck-8192-2-native.stdout.gz",
@@ -228,13 +228,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-524288-0-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-0-massif.massif.gz",
-      "raw_sha256": "ac79faae93edb9fd730c93b05d9660be01d5eaaa4f4a38cf4e89b3959916d5f0",
-      "stored_sha256": "a011a1c82c62af459b912b81de1765791810c61accefce91a036a2b32505d95e"
+      "raw_sha256": "59889f20c7bca4ce7c0c01dd0c570423fb3205390fa28f1a281d4a9be1ac184d",
+      "stored_sha256": "efb658fc84b085d1264ad84958f08053e62360820d8cc389a3d280c105d11fe1"
     },
     "Hex.SignDetBench.Height.runReduce-524288-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-0-massif.stderr.gz",
-      "raw_sha256": "d01aba0ae963d41c8c54cf1476326f4daadb078e823cbe088fbdee957e3cafc9",
-      "stored_sha256": "e3f8d419710b189b740c8c9ed0716574992f4bf01388eb47cdfc0f282efc4242"
+      "raw_sha256": "72918f32d725962c559a2f2e720dd357068ea6c90f517f7ea8aff12c25c309ec",
+      "stored_sha256": "1aeab92d3198b069d84957b422c232d8eaf01d6c6f819e1a67b64ab5e3ef2955"
     },
     "Hex.SignDetBench.Height.runReduce-524288-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-0-massif.stdout.gz",
@@ -243,8 +243,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-524288-0-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-0-native.stderr.gz",
-      "raw_sha256": "92708a09c2829449bace016c6785ad11117e4ed04af316f1714d9cf536b29603",
-      "stored_sha256": "49c1739ec886bd411500624880722fa49aae330cf8ab5418fda44f63bb60e2ba"
+      "raw_sha256": "06242d76929f1e2148adad681d0f83d07bafba18c7f31cbd1acc62ba0cbad6a0",
+      "stored_sha256": "353bff314cd9c26b61ea0e642ba702a0001f5d70511e796ee0a7b9dc80ca0d0f"
     },
     "Hex.SignDetBench.Height.runReduce-524288-0-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-0-native.stdout.gz",
@@ -253,13 +253,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-524288-1-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-1-massif.massif.gz",
-      "raw_sha256": "a07bc237f1a567c79ed896dfed244855a9575dc32091e080a6585b6a76d24f83",
-      "stored_sha256": "ae160f8b3dffc0a33391c4354d9552d66f9479ac64e7d4cdc117373c40dda5d9"
+      "raw_sha256": "d7a6aa369f2f61c036a8a52f6532adde554962d97568d37ad1cc06a76916e6b6",
+      "stored_sha256": "31c03e859a5060825820df19c3129336f60bec2a6b7903f8389ca3571e691aac"
     },
     "Hex.SignDetBench.Height.runReduce-524288-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-1-massif.stderr.gz",
-      "raw_sha256": "6a3f45e8c1a4affeeb7051ff6309676156d28e60f986bdc5973eeecdfda6a4a7",
-      "stored_sha256": "428cac1a06efda93534e40ced9c8a7a901216a71e181d991d4ba4fdd48df9fd8"
+      "raw_sha256": "3f95ee2171cffd437d10b0af61c42e1e080977977e2792520d7b2d4ecdb179bd",
+      "stored_sha256": "a9616a5eb15aa68026f341e6dac7222701305cd7cb8c4e8278a6831465c4e6ec"
     },
     "Hex.SignDetBench.Height.runReduce-524288-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-1-massif.stdout.gz",
@@ -268,8 +268,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-524288-1-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-1-native.stderr.gz",
-      "raw_sha256": "fe8f7b2acab48cc6ef0d6814c8f3f1e52a1c5a007f6b1736e1eba8bb74520180",
-      "stored_sha256": "eb5b6ddc48cc802bce0426adda3722723aeb4a7f69970d4d776e3f2ea41ebd2f"
+      "raw_sha256": "7df62635c3f5bd31bd63dd35f9248be5981aa2fe3fd3d6e1697ba9c842bddd99",
+      "stored_sha256": "8ef1f6b33e85967873fd80b83c244f97a178f72c5e97f1b6a8838001535ec6e2"
     },
     "Hex.SignDetBench.Height.runReduce-524288-1-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-1-native.stdout.gz",
@@ -278,13 +278,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-524288-2-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-2-massif.massif.gz",
-      "raw_sha256": "0c3590f15d8927807ac26215433dff3067ad825a75bb07a9e5416c9a4a097cce",
-      "stored_sha256": "bd430316feb285360d079e6230e83e98f618b4e3a5937c6f628df610c4766c35"
+      "raw_sha256": "7e6c864717f811178b6687d6fcfb4edbf65f7ae795b71c40f502125e33d1d7f4",
+      "stored_sha256": "3f9012bf78b86c208b6bde61a5a2027f7fe48401b2123b802d058e1ded1c24d5"
     },
     "Hex.SignDetBench.Height.runReduce-524288-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-2-massif.stderr.gz",
-      "raw_sha256": "2b41f1a3c25c8ae8b3632e8f8a118a773d0bf41da1901b7fb2d005a8af432912",
-      "stored_sha256": "121aa2f3c56edf8f96e82cc0d55317944b42e92824e346bf1075f8f51a72c177"
+      "raw_sha256": "e40266135e8b0e025265b6f953b491e27eab88e3918a74fc99fe0e1e76c60e01",
+      "stored_sha256": "096cb66f9d324b8f012b4ac6c5ecea14ba3ea5e4d162612a1e3fcf5d02de3316"
     },
     "Hex.SignDetBench.Height.runReduce-524288-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-2-massif.stdout.gz",
@@ -293,8 +293,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-524288-2-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-2-native.stderr.gz",
-      "raw_sha256": "485e4b7cddc9db32af838f1b594cdbe3ad395e2d12bf3cd4894f1a76a5dad95d",
-      "stored_sha256": "4a5a96e05cab6346ecc2425de79a63f1959f197128fd2e6f238575143574cb15"
+      "raw_sha256": "3b96d57495b17f141d18cb0669da69e6dc051bb2f4a74ac626b803e50655d570",
+      "stored_sha256": "f547668274ec7f88d256579a8e0b92f5b0a40d06408e103884ebcab18b1faf14"
     },
     "Hex.SignDetBench.Height.runReduce-524288-2-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-524288-2-native.stdout.gz",
@@ -303,13 +303,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-65536-0-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-0-massif.massif.gz",
-      "raw_sha256": "fd8634afd21d8d7a20aab9c6ac4352f04421c00349c735fb56614d326e483852",
-      "stored_sha256": "43bdc9604addd042c47a9aaea6818f6aed619a07b814e24b81f06c196799baab"
+      "raw_sha256": "2500b43402f208824f529071ef574aecb8a2dee3ecfa9daa0b7296605971a824",
+      "stored_sha256": "02d5005327db6f92bd8bffcf7d6b5b2093642401a7cd1f9ec78fa14971395bde"
     },
     "Hex.SignDetBench.Height.runReduce-65536-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-0-massif.stderr.gz",
-      "raw_sha256": "e335381b0a81eb337ad5bd5e73e1f85e9fbc78e92adfeccf1e4cb2d7480917e2",
-      "stored_sha256": "ad60e825a16e09a95fe5d2ec3ff86008f4757b75393c1a4043faf461cdc2be3c"
+      "raw_sha256": "012862cf4d3beb77516a79ee4c72a362c590400e2dc62e16ed33fa7811ebbeee",
+      "stored_sha256": "4cdebb63c93fd9ece7e027b1dc9a77a1bb25e5d9a768eb7e6791deddaaebf6a0"
     },
     "Hex.SignDetBench.Height.runReduce-65536-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-0-massif.stdout.gz",
@@ -318,8 +318,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-65536-0-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-0-native.stderr.gz",
-      "raw_sha256": "47d64149a5d020435a1021b2f50b56ae2d015263039ac327dd4ae066a88dfcaf",
-      "stored_sha256": "9f5bdf648c6ea365330889dc1c113e4343d53b3f31e90b9a626deca576765d1f"
+      "raw_sha256": "a53deabd3dda126a2e7e6ea064ec24a39870a79b5e74f42867c111879aa1132b",
+      "stored_sha256": "dd3b88c308b3cc1ab46d5e69ac1c0e197a95ee0b2261bb7f7f3d8417f42a090d"
     },
     "Hex.SignDetBench.Height.runReduce-65536-0-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-0-native.stdout.gz",
@@ -328,13 +328,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-65536-1-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-1-massif.massif.gz",
-      "raw_sha256": "b71163dba8fc016ec52df29da5d993b9d4628eb1efca7730a5c15d124ce6c65a",
-      "stored_sha256": "56470b59b644da8b90c2f38829c369161126bcfcf790333cf292f93a802a1af4"
+      "raw_sha256": "259bc5d6e5cf0f3f0e18cbc3e5af68a24f1a68600d3e269b78bd2179d2044418",
+      "stored_sha256": "a1080b4a55119c04c02b877edf89f7dbe1be5731e0849e8f92118846a78bbcdf"
     },
     "Hex.SignDetBench.Height.runReduce-65536-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-1-massif.stderr.gz",
-      "raw_sha256": "4a2b7f446fc4e3a28c4e6795ca6f5f1e7047fa916d0f875a8c4fe20dd69d5c12",
-      "stored_sha256": "78b289a11b5b44d92422ab46ed587d597c27e2e32e402096e521761c02478608"
+      "raw_sha256": "f4164fee06475078c8f5f46988c0ff2e9b23752920cc7a44c6de5e879259afc4",
+      "stored_sha256": "73ebf7da5e18f5e7f0eef6ce8167a5a8e517a3cf7975537a8f00ea8fda746bab"
     },
     "Hex.SignDetBench.Height.runReduce-65536-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-1-massif.stdout.gz",
@@ -343,8 +343,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-65536-1-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-1-native.stderr.gz",
-      "raw_sha256": "ef6d880b61a14fe3d7febcf1f1e56541cd604ba4e35e155871a205a06d6552f8",
-      "stored_sha256": "0b6a586aaa7ea314b461a650671b7260f8ca8023de48db95bc91c512908510ba"
+      "raw_sha256": "4d7009767c79b7f8ceed77a135045c928ecfdeff8c8967ef60e6600f88060a2f",
+      "stored_sha256": "709ed14bb3db70fbd000edf6cf0eef9b3f135b6ee108c67804de916a1a3ed978"
     },
     "Hex.SignDetBench.Height.runReduce-65536-1-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-1-native.stdout.gz",
@@ -353,13 +353,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-65536-2-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-2-massif.massif.gz",
-      "raw_sha256": "6bcec1f6a5d644d320ca71c709bb123dae5633bc0e9451f321fbb16ae5b5c340",
-      "stored_sha256": "f1003edaa87f160ae11dbb2efb2088aa76bd18e4872e9d7730423b4b64011110"
+      "raw_sha256": "4297c9301c11b902c3e7ade32b6c828a9fde51a3f71a0dcf11cbd5e2b4f4c7e2",
+      "stored_sha256": "7a2ad5f1be3b0372f91b64e7721495c4d28e191dfba8b8cfcc1b8dda0dfbb905"
     },
     "Hex.SignDetBench.Height.runReduce-65536-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-2-massif.stderr.gz",
-      "raw_sha256": "0d4593c07fa68e6b5ce997fb9c471f691d855c8b7d70addf79428750fe5dbae5",
-      "stored_sha256": "b98252d3e04ab1bd32158a43ce56dbb8e33c3730a9dc8910913f3212d52bb1ef"
+      "raw_sha256": "86f86dc2e1440f476dd3780be20b80b60ca497f47654376a62d4acd7c8786b06",
+      "stored_sha256": "82d2c1e8fde2fe9093f292b4dd19f2a129b62fd4c681eb74cba03d3aa4b8abcb"
     },
     "Hex.SignDetBench.Height.runReduce-65536-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-2-massif.stdout.gz",
@@ -368,8 +368,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-65536-2-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-2-native.stderr.gz",
-      "raw_sha256": "29c8b8abc97d5b26855e398890bc8faf9d9904a8ef2babf1b48467e886340bdf",
-      "stored_sha256": "1e60ad5bb40f0cd90ffaec42787708b96423074a040da4d0124df86a19ba79d6"
+      "raw_sha256": "3a7db5153a84de157272a5189b5e87356fa9a6253ebe047b9ec143e6cf974916",
+      "stored_sha256": "a711d33bf55e5c093341a6f955dcc43331ae9d5bf79f856ce209ac4449f4f1b4"
     },
     "Hex.SignDetBench.Height.runReduce-65536-2-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-65536-2-native.stdout.gz",
@@ -378,13 +378,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-8192-0-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-0-massif.massif.gz",
-      "raw_sha256": "ac0881a65656c5a8f0ba793f4fd5a756adb4671ec2411fe7ab617fcf9168e08e",
-      "stored_sha256": "e88f4a61cc126ee71bfac41506fd9248847acb268763787f9256a76c29c50dbf"
+      "raw_sha256": "a6c3e15605506be002b62f4e75d9ec8a61d5cb27331c66d07900a4076373af0b",
+      "stored_sha256": "9082884759546d8ba0298f676cb9d5b47a518c2432235d52b79a35b4acc29fed"
     },
     "Hex.SignDetBench.Height.runReduce-8192-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-0-massif.stderr.gz",
-      "raw_sha256": "07613bf5e7d5d78400890ffb1b66b2c3279dc1e5c11cf1742e9647707a6eb862",
-      "stored_sha256": "67d1348e28a289f741ae0401b76e6f64c8a83884ba3549faa317654c27480e07"
+      "raw_sha256": "87f57c0e445124cedc3faee4df685696a4205a5f1ce8dbeb1e82dd3f8485ba16",
+      "stored_sha256": "c4966347d305d9de1098fbc0dbb25854a2cc7473fec91b78aa2451d236e75c08"
     },
     "Hex.SignDetBench.Height.runReduce-8192-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-0-massif.stdout.gz",
@@ -393,8 +393,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-8192-0-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-0-native.stderr.gz",
-      "raw_sha256": "294cd6e5e0605bdc547b5d874ac52dd09f880e11491e090a1917e089c3ff813f",
-      "stored_sha256": "4a2a1254f64959a9aa3dbabe4bf5e7212a58a94982e3cab1455c0cc5006f26cd"
+      "raw_sha256": "21e1a3e178d08807d998a747788e0eaab167b488fb54304cbe2dc0d18d0d62d2",
+      "stored_sha256": "6ff34251c4676aea2ebfdc160b0d7226d710618203c3a2410d103d706899ec50"
     },
     "Hex.SignDetBench.Height.runReduce-8192-0-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-0-native.stdout.gz",
@@ -403,13 +403,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-8192-1-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-1-massif.massif.gz",
-      "raw_sha256": "0c8c3a073a2bc2d6f2c42047e4ca0a5d4eff198d4b35dbaebfa028006e34da4e",
-      "stored_sha256": "dcb64cbdfac77521ca11ddaa496d86738ff388b8b32aa4fd7a8895934bf6b4f0"
+      "raw_sha256": "c5c22c66711388a755ef59920d87a2b978bf039db078f936de1783ac75f2ed35",
+      "stored_sha256": "467a3b5ad5b10883bef884386dd835ef893c41ac4a15a8675e5b96cae5e50013"
     },
     "Hex.SignDetBench.Height.runReduce-8192-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-1-massif.stderr.gz",
-      "raw_sha256": "825f2b3d3b5eae9d78b7a4dc9c7a9526d68a781a6ba2034ee6962c54e48e8715",
-      "stored_sha256": "8380847c26acfcefff413278db279c61c8500be074ea76b7963f6cbce6559d2f"
+      "raw_sha256": "80434f7ea285819a5629093778372c24f29c5584420da223af66e8662a381460",
+      "stored_sha256": "be1b2ca36c315acbf8343d298fed66227b1d1d23e03d217e9e7b044feb00245f"
     },
     "Hex.SignDetBench.Height.runReduce-8192-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-1-massif.stdout.gz",
@@ -418,8 +418,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-8192-1-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-1-native.stderr.gz",
-      "raw_sha256": "121fa9f4ec135a35533da7b6aa8799f992543e43749b72048741ef28cfd68a59",
-      "stored_sha256": "ffab1bf37b04873c6aae1cbb96a25eb7bcb51c3d2caa455482eaca39d1741553"
+      "raw_sha256": "916aa91e9a4d520b779467bd2231e523063e75598bd7531d1a5a2b673b911603",
+      "stored_sha256": "00691eff015dec22861e39e10c08f2d47775a0562d6499b2dc998a353c17ad29"
     },
     "Hex.SignDetBench.Height.runReduce-8192-1-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-1-native.stdout.gz",
@@ -428,13 +428,13 @@
     },
     "Hex.SignDetBench.Height.runReduce-8192-2-massif.massif": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-2-massif.massif.gz",
-      "raw_sha256": "bc3bab76cb99b453c84a17a8cb4a892c4d3db121f215cd15fd95cd8178e526f9",
-      "stored_sha256": "9ea61ff9dd3b1daa731715a40ff2210fd9e38327e3f174d3546e63b5e805bed3"
+      "raw_sha256": "182c3bff224cfb0d635dbbde2eb42908e65a8bab879048160ce6dea15cd255af",
+      "stored_sha256": "4c09f0343feb4fb6226e84f9e97dcece9ec3072c766e4f8a777b04d68ecbebc1"
     },
     "Hex.SignDetBench.Height.runReduce-8192-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-2-massif.stderr.gz",
-      "raw_sha256": "7be932bfb84e1ade938c1cd7e949a8c7fd021c7a8ade6d623bb16acaeb4f84ff",
-      "stored_sha256": "3fc18ebc8e424435bf17f8271c1ac54326af1bfab51d8f86a489ea3d4f9cd727"
+      "raw_sha256": "4baeb88d726e263bf2afc82d200b201058be0cec607affc5cdbadf8f631f1664",
+      "stored_sha256": "15ebb273d7a41a953f8ee0932199d85bb9744588a952777c4ef5457b8d821161"
     },
     "Hex.SignDetBench.Height.runReduce-8192-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-2-massif.stdout.gz",
@@ -443,8 +443,8 @@
     },
     "Hex.SignDetBench.Height.runReduce-8192-2-native.stderr": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-2-native.stderr.gz",
-      "raw_sha256": "a6e5550a35bf978f385259492c746cf55a20ef405fd88ac6e342267d5f8e8332",
-      "stored_sha256": "f00f852a1781cda7c7ff9bbb758ae8c39dfdd9437bf8ce40d682971fefe75a5c"
+      "raw_sha256": "5db71940232e38f090cd0f1d415945c205945a95bef532fcbbee22652bae08bf",
+      "stored_sha256": "de974747eac77da83e722dbfa2c543555f45dcf3da56310fe170c7359d6943c5"
     },
     "Hex.SignDetBench.Height.runReduce-8192-2-native.stdout": {
       "stored": "Hex.SignDetBench.Height.runReduce-8192-2-native.stdout.gz",
@@ -453,13 +453,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-massif.massif.gz",
-      "raw_sha256": "4c4532d6224d539ee36b1412f207de5d4a275d6aece008179da6e43794391fc1",
-      "stored_sha256": "e8071a9813a4d846f1bfb0e9b3da1f40832eff478c77b3926ff57f7aa7458a7c"
+      "raw_sha256": "186b2aa6bda6ed9c4da93efbcd29c8830952c9a11933847fdbc64d5d809812bc",
+      "stored_sha256": "908c216478af712f223b5db6bfbcf71806c88ba2f3f780028e44d8695507ab05"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-massif.stderr.gz",
-      "raw_sha256": "80a6ac049a4672699018eb6a1320a62e5e8c45d9c13a034e22e06b45b621f5e4",
-      "stored_sha256": "09f969497f02c8f6f30fe1f0d7c085d3a4074d2c96dad0e2a437ea427d724de3"
+      "raw_sha256": "3e4a541af63ff759168a7f7484e525cec0d965dfc58f70769f02db143efa6cc4",
+      "stored_sha256": "8738f8020845c9fd462baaf6910e18219c46b93b886bb9f1fa14904fe41a1027"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-massif.stdout.gz",
@@ -468,8 +468,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-native.stderr.gz",
-      "raw_sha256": "c582b6fe6b210820e0f997529935418817900fc880515df49ca83e8d598759da",
-      "stored_sha256": "96f78ddc5ee68a8c3599f16c3e3c510d1d2f1ab8648652142a30332eeb1c2b6a"
+      "raw_sha256": "6ff9dabfa41cc3adda8a004d7060572409d00dbdf920f68d61498f2827e50320",
+      "stored_sha256": "ea484338e90afa7cfa6aee0b787b48246c0bbbbb8970cd418d639436a2fcf37d"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-0-native.stdout.gz",
@@ -478,13 +478,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-massif.massif.gz",
-      "raw_sha256": "cd97b7f9f35cd84166e8b3b806df68020175421782814ce41aa4194828487c8f",
-      "stored_sha256": "a0958ea302ebeed00b1b7a0b60633cd72b4c6618d3cb397f2c16a6fc2cdc5efd"
+      "raw_sha256": "398e59213108bb4fdc4d5bb9003755fdc7309da9cd4f43608a559816caad66e1",
+      "stored_sha256": "e6b382d952dca8b08f666e9d0f25e01a27eb6b22e194d04d6b158f586ca26be6"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-massif.stderr.gz",
-      "raw_sha256": "3846fa2a419c4189988f660b7fa19b542074b711f62976559779b34d789539fe",
-      "stored_sha256": "89113b70f411f9adc5deff3a6957a59c361f53c421a65757b8811bae9c8c3962"
+      "raw_sha256": "4ab82c7b88150112b2ecb173f364ab08fdc4446fbd5f1e2f7e591626e34e4687",
+      "stored_sha256": "20cbbbdb9fa63f0e0f093fc060cbe91474847b6beec55153669c19a28f06d157"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-massif.stdout.gz",
@@ -493,8 +493,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-native.stderr.gz",
-      "raw_sha256": "6b70418f1e666cf1d42b32be4185d5cf574fd444b7537fdbb79f94508780c38c",
-      "stored_sha256": "baaa013a0e8a259a7b02d4efa1ebe86b9d139d6be5a24a55f2792623d6621e12"
+      "raw_sha256": "e8a717f49b7a7f2489bc2c01f4406ca3151ddb3a1297f3dbe42b5c351d262f01",
+      "stored_sha256": "1b49e1f294cdbdd53df657b56aaef123859ebd13d2d812333feb02d806bd6faa"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-1-native.stdout.gz",
@@ -503,13 +503,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-massif.massif.gz",
-      "raw_sha256": "ec59366650789aa44b9b5d47ee00f0da92eb44aaa152e29c92a17e9ce65a355e",
-      "stored_sha256": "849112f32fbf15a896518b51110eda64f90aaf39c9a37b505861fc62771443f4"
+      "raw_sha256": "629351b788879fdcfed09ff38e8ddd7012d2e92f288202d6d7f29048b9866cb5",
+      "stored_sha256": "e3c0cb6674b5b3101405d8c10a142cf87f969744a69bf691a64eee704f42312b"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-massif.stderr.gz",
-      "raw_sha256": "752f8344105f836b874029e54645371839dece2f53e82b7006fd40f3496193fa",
-      "stored_sha256": "64bb7b60c49cb2efc95886e93fd0cafb3693c4ba779a6799283d9719cec3e854"
+      "raw_sha256": "e06af1ad3ebc9ee68a92a2984e7adfc312703971b10984fe71d42cf3ca550c49",
+      "stored_sha256": "d4532ff504b5d72ee72d8fad6c42bd167a21a5f3f9a21337c535b4ddbb4c2e37"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-massif.stdout.gz",
@@ -518,8 +518,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-native.stderr.gz",
-      "raw_sha256": "d954bbc1bd910772e727e5c4532d2b6ffbefe725d02da48810f549f42dd42f37",
-      "stored_sha256": "07e424446c7d6d5ab58fb64db72668be824d1b419c10e40af0746a6caf5f6653"
+      "raw_sha256": "eaf271ee48447833e160823fab2124499899c3a9c196d06c0c6ae0f08e21705e",
+      "stored_sha256": "b0559fad4965e8924a6ee71a6f654fd6572f8ca21039dac69305dbddf784cf6b"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-27-2-native.stdout.gz",
@@ -528,13 +528,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-massif.massif.gz",
-      "raw_sha256": "5f401fe9fbd98397cf2d36df6b9e8bba3cc89d0066e4b014e492279b01a0628e",
-      "stored_sha256": "7ada8df2527456d0ef5ca18742d7e2554e0a05dcfd35d9bd34ea3bc5a948447d"
+      "raw_sha256": "0bf1f32d3789e6fbb849da44bb97fa7baa3c31500fb83975ad332d664e343db9",
+      "stored_sha256": "2f21bdf5e65379c446dcc1b0341ca5e109c143efbd6e29de0543ae008d5a719d"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-massif.stderr.gz",
-      "raw_sha256": "a00983c3263a238637e7c76db4ffe5de0e64d41e1449b8842e74394459163658",
-      "stored_sha256": "29482483188e081ee9dea8830dc07e6c1ebd306400a8470f7b578c7083bb7389"
+      "raw_sha256": "804f423d9effed06f4b44ed4f2405677112b45303b4a8c975d552a1301bb1862",
+      "stored_sha256": "b3917d2f46f7a672d6641e75b63db4fd294cd36a6c06eba07f577966f5c4eacd"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-massif.stdout.gz",
@@ -543,8 +543,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-native.stderr.gz",
-      "raw_sha256": "5df8a2984793d4384201fd043a6488e9980073fb9b90a3f5eeedc8a4e1845623",
-      "stored_sha256": "619e689aab2260ea6b086a349efb5195406d0de16af88e4c87b120a3088fe92d"
+      "raw_sha256": "b146b43d24b648fbd662fc16233c538dc9cdc76d6dbf2f62ced3b4bdcc9c5047",
+      "stored_sha256": "8e2d0e5bb086f8c64d01b21f93f54733845f56c701a705f25ede4fb5a4dea4b4"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-0-native.stdout.gz",
@@ -553,13 +553,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-massif.massif.gz",
-      "raw_sha256": "085ea2d1748b280a7a74b03e938c65addcf8863c63510de75dd5932b548db910",
-      "stored_sha256": "fd3771cb90764dc44e80210f9a1ee7aa66418024763999afb9eb9cf79eeeabcf"
+      "raw_sha256": "d95e97a6491387ba5b398930035b7b22a48983d6c5921f590855b469af2aa1e2",
+      "stored_sha256": "1456ecc934c5935a47ec8a6ed39f219a5ac90f89839a017beee4d2911ae5d93c"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-massif.stderr.gz",
-      "raw_sha256": "d136b8c5f5fdca34cab00d4cee89501e11cfea467d736e09b78a7eacfa586703",
-      "stored_sha256": "137ae9aa00cc357e2f2ac1782c0445ba9b8311aeaa99babdc83fb32e94633cf7"
+      "raw_sha256": "c2eec8012a673ea244b83714f999aab9f3a7c92c6e5a772ce8e365f872d2754e",
+      "stored_sha256": "7c0839094045fe86b5560ff0ee5c4450cce6cb87ff14217f5b48202b2b4d085c"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-massif.stdout.gz",
@@ -568,8 +568,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-native.stderr.gz",
-      "raw_sha256": "ec690b78c87bcc8863c882b9afd88f1e4e83568a3dbd94422606dc7ed332c436",
-      "stored_sha256": "8a00c97ffb0303340fc34e956bfb8dc74fd48addcdb2a978af077008b0def930"
+      "raw_sha256": "a3ebaee6eaed5200927e6dfe8202ca8e69e2c6838372c880d885f57836054863",
+      "stored_sha256": "7f93b5bfce6629491187e10674f2c6563cf5e031621d26f078a49baa3ca7310e"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-1-native.stdout.gz",
@@ -578,13 +578,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-massif.massif.gz",
-      "raw_sha256": "84d34ecc81ab4d46b383792f927febdbcf6ec4cfe531f730c11c85931f2d8887",
-      "stored_sha256": "85f89e5640fa2578a8a7bbba82183b2bab0b0996e53828cc5a926c6ccefe2ef4"
+      "raw_sha256": "19b2a189637746deec0abc378e58586d48a4aa0e0dc64ec5d56830a3199de98e",
+      "stored_sha256": "2903b13c4faebc176c557cea604905d27fd54c6e94590469a01fa82d9eafefcd"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-massif.stderr.gz",
-      "raw_sha256": "54a6d3b16fb01f927b7d79ddb76d9e1f7f245af356004b88b28f5c23b1173d02",
-      "stored_sha256": "22f56115f5ada37395b66d71e518b682383f05e4ff6be9f23185584e262f3a1f"
+      "raw_sha256": "cb468b59d8b24e9611ccc3f2e6f4b84c60a6315c4fb6b10b65f824d4d7ade419",
+      "stored_sha256": "b060a5620c5e2f0ee658ac617ff24a72224fb80cc9d18e3082f91def96e69533"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-massif.stdout.gz",
@@ -593,8 +593,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-native.stderr.gz",
-      "raw_sha256": "9fc8ce46461027532aff41d99d0928c30e80992b34dcbc70a70b4fe024e330df",
-      "stored_sha256": "8b6fa681304f1309c7dc6c996b1929ef45fd82208e839e3d6e5daf8a1749a067"
+      "raw_sha256": "80ece3be27c44e6d608a9037983df411cf1c05b0b9c214fa9fdbef85f6845b4d",
+      "stored_sha256": "69879d1b089a13d2a19a15f323188d05ede94f39976b429da9542cc9a0981a48"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-81-2-native.stdout.gz",
@@ -603,13 +603,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-massif.massif.gz",
-      "raw_sha256": "b847e7d6c9c351c169841b1756ffa7987e135f90c09da02068d7be72b1aa2187",
-      "stored_sha256": "eaf44e854e892b87c3040d231f99796ef2430b6a60f507bcba45f2c700a398e9"
+      "raw_sha256": "d000f230c68d9273caacbd09dbd642ee05e1d4c3b34af2c5d20845221049c88c",
+      "stored_sha256": "a4c7a1bd7dba1e56372bc0ee6dd3220c5b3669a26dad6b4acde191f9004f8a37"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-massif.stderr.gz",
-      "raw_sha256": "ab4ffc77d7b6bd4548034614e452e971620289732a3562ac71c5f06cc71343e3",
-      "stored_sha256": "7bd7c61a476643d2905cd699c30226b0bfdbc7f962c6f7354de3ed20875f5dbd"
+      "raw_sha256": "f5e609869b48e29928d1f56b0ac82c44e8764058ecba2575ace07925b0639623",
+      "stored_sha256": "3d2e9bbf0733eb60d91f0f9d30aa4c9f1620dcf7fd73e60d53ba08be34e56a6c"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-massif.stdout.gz",
@@ -618,8 +618,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-native.stderr.gz",
-      "raw_sha256": "9a6b7993b1ae72d2db4c1ae6ee010a5026b78d8efe90f4b9657d95fa9ade66a2",
-      "stored_sha256": "8c1bb8703cdcb864fab937d724a9d8466a8429e57665c4dad86ccc2191fa4576"
+      "raw_sha256": "d7c216dbf7513b13712767b8e53022419687f947726d4c8d86d9393c80b5741d",
+      "stored_sha256": "b1708a01d6dd1ce27265517c4d663ceb6e9be9dd697299653367493180535774"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-0-native.stdout.gz",
@@ -628,13 +628,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-massif.massif.gz",
-      "raw_sha256": "c84106fd27aba2d78c400a34c81ad4bf43dabdae76512c5ff96d9eb6d963282a",
-      "stored_sha256": "0d61e0010fde57796c0473d257e28cb07675fe41ba0efa8419d503ab304b064f"
+      "raw_sha256": "2ebeac809296663dcbe8b8a1136ffb7ad0f5c220e6c802c47dad93c19be19372",
+      "stored_sha256": "b6ec136956586ce1e372b0bf3430aef61b05f080d624f3a337619a6b9847f86d"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-massif.stderr.gz",
-      "raw_sha256": "73610c4da88b091a9ebfc8c7cacefbae3a19c9b4e9aefbb9b47196425a2f07e6",
-      "stored_sha256": "e2e6b300d13b900d3f39c30bca0cdddafcac397e4c36de010cb0ff95745a958c"
+      "raw_sha256": "ef4369f83d8ddf19735d2f83c539b1eb1deaec522c6fcdff52b08d783f7e8c46",
+      "stored_sha256": "ffd7dd746c0c29cc8f5011b240be24e25fca47292ed199358d27a5b1f6210f6e"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-massif.stdout.gz",
@@ -643,8 +643,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-native.stderr.gz",
-      "raw_sha256": "55336bc1ba248ddb4a9cbe2997adbbd7d496ea617cacab58b65bdb07f9f9d8f2",
-      "stored_sha256": "e9068f66868fb559712277ebe66e86e1823f3ac0dd1c8347fc56ad1e6f0ec6f0"
+      "raw_sha256": "144fdd806407fe9bf8f794050058172efe529a417b15b007e6226779d4005bdf",
+      "stored_sha256": "58587d34a45b9c15175d56278cc9bbaffba46ee9248548250bea8115cfad8620"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-1-native.stdout.gz",
@@ -653,13 +653,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-massif.massif.gz",
-      "raw_sha256": "99161386d7417c3bf773c2593ee6040a45da7aaeb79cb3a494791f89ff888aeb",
-      "stored_sha256": "afecb7843f164489da29df78afe8b3860eb989ebf65623badd6074924c49aec4"
+      "raw_sha256": "67d63342a21575293af4a420f7926161fb84ecdf4bd27e514e8d28613191fcfb",
+      "stored_sha256": "5fe1c4aced27ed5ff3049d5c59c69036063506ce512b1d6b316569d47b07de20"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-massif.stderr.gz",
-      "raw_sha256": "6871ceb5812788ab549adae373ef98784ee59e6ee73d7f7bc179298b659c68e9",
-      "stored_sha256": "304fe64640c6a1e13e94f937b22f9678cfc3ef294b26c6e5a16dea88bb17a889"
+      "raw_sha256": "6bbd67da6adcf9c67d9c0404336f3f1b8895bb5c0662199720e5410888cdd62f",
+      "stored_sha256": "5e510fa7d4b5ad552a31face30db513956d62eb2de4ffab63c29b2928780e823"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-massif.stdout.gz",
@@ -668,8 +668,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-native.stderr.gz",
-      "raw_sha256": "223b2cf9c3895cd997b97017d4d9b2db82840cc230a3228a6b9047091b5d03c6",
-      "stored_sha256": "8bfb7d552dbb226b23376953eab0beca961611ddaaf30f4c34b37918af38c730"
+      "raw_sha256": "aab197871e7d8895907c4b497ebb2c0c0ad9565ad3d29bfae7d953ed5ba266c3",
+      "stored_sha256": "f090b20cb0238cc8ed5116e73c5d133d7ecad91c00d2d2374d90c98dd9619036"
     },
     "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runCheckDimension-9-2-native.stdout.gz",
@@ -678,13 +678,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-massif.massif.gz",
-      "raw_sha256": "030bddf2981fda0206731fde2c0112b780db295e4e0953e5c5906318fe67e855",
-      "stored_sha256": "00abd03e630f2471c6fe04b7a8616f353486ca159a8d1006cdc26b679033229a"
+      "raw_sha256": "d2132504fc2bf1b07a33dcfade156bd20e4859080c3b3fb608b5c848adc04735",
+      "stored_sha256": "35d6a7924df79376387d6d22e296711d357f39c20a52b48e64f69b9d157533ee"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-massif.stderr.gz",
-      "raw_sha256": "508b4561f3009ae3a53e21e5513aba5ea0db428cf5959b13e501685210f1943f",
-      "stored_sha256": "bd578b208279d856cd0057852bbaa595f7fa13861d60369192a32221792de4b5"
+      "raw_sha256": "dac98fe043bd10f5572c57c5229e2ed59152a787d505f18861617a49b6c9dd22",
+      "stored_sha256": "af1836df02cccfbe17ef6d3bf6a8d32e8c9e0c98c8db435df21b2a3a809eb652"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-massif.stdout.gz",
@@ -693,8 +693,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-native.stderr.gz",
-      "raw_sha256": "d4291d86bab96b0add055f706117c3900cd8b86d232aa5f3b5628a2bba72486a",
-      "stored_sha256": "207b7889c98c6605bbd4d1d4a768147a3972a13c90b72c9e8074b4f3662cc81a"
+      "raw_sha256": "519a197ca2fff227ff7636b07944141186f8124354cc1b6958260205d031bd43",
+      "stored_sha256": "b8e06f08baa72fcd46e969bbd47be14d21044ba63c68f728ceb4ce01bdfb0786"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-0-native.stdout.gz",
@@ -703,13 +703,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-massif.massif.gz",
-      "raw_sha256": "2ce01e1ad02e387bde991fd3419d3ac06a3711d1df3907d9ee637743fee147da",
-      "stored_sha256": "1508639f921fcbff25a15b2a8df4746c98ef12939abfa7c5099c479f1c35ffce"
+      "raw_sha256": "6d9df77a6fecb31bc717e54325c9ae675d1f40d69a249a1170ce420491173b9c",
+      "stored_sha256": "1e00005b1ab01d27d326eefc7d556f8d4064714c7e2247e9233866fe1449ff85"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-massif.stderr.gz",
-      "raw_sha256": "9302718c6420f6f084ef0c3fa0734243af60284d31c7a026b350954d3af9063c",
-      "stored_sha256": "ed1651b761d2bfc35c5dd3845e6289caffd379ded5fe5597d60427e4ff205344"
+      "raw_sha256": "d8bc59548d754e117987c3a497a46889a9c76728b690791f0bbd2029fcf3f9c2",
+      "stored_sha256": "e5c1afb6cd92ff73fcf19c7a78d0850f8397c75d238cdc6dd615112ef61ff7b6"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-massif.stdout.gz",
@@ -718,8 +718,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-native.stderr.gz",
-      "raw_sha256": "06c74cb2b6cbc95f80ad85b4991d66a71131d2c4783ebd59c0130430fe364790",
-      "stored_sha256": "c647f084eeb5a34094c91d3a325993c5c2afb1297031b4ec07403de38e9e3979"
+      "raw_sha256": "52070fa966e7bebb4879f8eec38c8f2a47cac7fa131625d669007ddfc87a26cc",
+      "stored_sha256": "f505e810fc894bb6969d9fcb5d9d8c35d61ccb2fd767cf3ff6e8f2c72b160f18"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-1-native.stdout.gz",
@@ -728,13 +728,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-massif.massif.gz",
-      "raw_sha256": "41df0c7d0775ee83bc3e7f34542b0975f4935c110d00fea6f5b2132d7ab8ab2a",
-      "stored_sha256": "d186ebabc325a3b61db970e874167afa62f16b323a37c04dd13f27d0748932f3"
+      "raw_sha256": "f11eee4bc5e784ed4dd769c0a639665f8fc3af1693b799b977864863dbe46169",
+      "stored_sha256": "37d886ce8198b4dda14992c3a9d139881af7cdf386c3af799c1a1120660e2b11"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-massif.stderr.gz",
-      "raw_sha256": "6948f19fcc5557133e0224a997fc7e7200e803325ec2a5d07e310ece5451c3fd",
-      "stored_sha256": "73b5d285ed27974929d03fea8d98ea11dad49f1fc2f1c2b45e342d2388879edf"
+      "raw_sha256": "3039823a662021debe722675b66c2ebe5500bb1b11b1865217a69ed27a6b1f52",
+      "stored_sha256": "e399bb1a0008d39494cb56ccaf67482ad58e7054df2b34ecc51dd71fb25a8a91"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-massif.stdout.gz",
@@ -743,8 +743,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-native.stderr.gz",
-      "raw_sha256": "b63a9dec03d8739baea05052bb46aa0e26b8bafed9c981950e39748994d7f7cc",
-      "stored_sha256": "e54897017e7f05c7e69ba884de4289c02afe96a2ec8a425167a9ccb92fe43732"
+      "raw_sha256": "c35db137cd39e7364a023c3b4ca7799b8f2451065c356f1d973fb70d93191523",
+      "stored_sha256": "b26745fa80c2acc6238b9c5e993175ec160c22c120b04435641b59d4ce974b3d"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-27-2-native.stdout.gz",
@@ -753,13 +753,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-massif.massif.gz",
-      "raw_sha256": "435442659949784639d76f2cf68a73d042ec1e8fa2d2c5d27c7252c10c4363d6",
-      "stored_sha256": "8f772549880b2bfcb878e7048085142b1bcb555bbc48d547102621347bdb76ed"
+      "raw_sha256": "be0399e6f9b23b1c0752d0fc3fcb8f1a96975e440bd3e838a53ddba118286b5b",
+      "stored_sha256": "fda04b960c1b88e6fa22457347076ab65fc8168474152e81792ea3d72ac17f1d"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-massif.stderr.gz",
-      "raw_sha256": "1ba72f1d32019175b6ac2cc0caa8a819631925e605beea83ef2d9feb9ece45be",
-      "stored_sha256": "6bd9015f784405393630b6a53db181f0aeb14aff73ac92c8796415840e84fc50"
+      "raw_sha256": "d4fb5ef38a1e112c6098208dfb2b4e2ed657848c6847a76fddd70dca159d5ee1",
+      "stored_sha256": "7ed6d2f02dbeda00a5864c62abfb64e3b3cef4838d64c27582f99c4de162157c"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-massif.stdout.gz",
@@ -768,8 +768,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-native.stderr.gz",
-      "raw_sha256": "95e91e1e06500c6651d92fa5ed0ed7db53d0dea54279386f32e354c1d90d8a36",
-      "stored_sha256": "1a73e31e74c3f41fe20aed0ab37d2c51a104f9ba38325fc2caa7ee11cf239714"
+      "raw_sha256": "a3217753d0e0beb3bff2651bb00c8c460b27e9483599361ba69f1119a407938f",
+      "stored_sha256": "1b1a3a1d60d73c0fe5dde3332740ed3304db0f63029a1caf95b07851abd75953"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-0-native.stdout.gz",
@@ -778,13 +778,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-massif.massif.gz",
-      "raw_sha256": "7113d77e93adc40851be6d73e8a6f0467e39467c6be8f8ec7d218e6a9edce3ae",
-      "stored_sha256": "657f0c28de1b40cb30053181412492e04a7f003cce08e9778d5dd18341fd8529"
+      "raw_sha256": "58384a13b70d19babe0a9f6522653e761cfabb36dc766ccc3e318ff250ebbbf2",
+      "stored_sha256": "4a37faf9da48654deda8f7e546c1f62386532813c1a0967f1cab411373de0fa7"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-massif.stderr.gz",
-      "raw_sha256": "e33bd188951f7809aa4b147b97caf0760b707d2d7a19ca9718cd2630a4180d8d",
-      "stored_sha256": "b49515afdf2cbf05b8783a1ac8449a9508351578b684dd67299883461dd71873"
+      "raw_sha256": "7609066038e8c19b68c636c751af2af8bfdd6e17e93bd19f88f3156d6218260d",
+      "stored_sha256": "a8a7f147a6983524e6b8de480697673ef4f490abd45bc38ec7a26cb369a7afb2"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-massif.stdout.gz",
@@ -793,8 +793,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-native.stderr.gz",
-      "raw_sha256": "f3024d67bc3f514f092bcc8e2968b9f05ab9e3aa2ac0402fd799fda42e4de239",
-      "stored_sha256": "09ffffbd8cf088bbc22221484e3f9ee5d8d6a7cfe1bd39a399f5ea1cd18d8927"
+      "raw_sha256": "914f127ee9a371f3c958e3aa1afef8ac5e5933521004aa113b7dbd7f4c1d423f",
+      "stored_sha256": "f7d3999aecd27672ea78a5c10fb8b67b32e2a4d6536d292e4b3cc4200da7d6ea"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-1-native.stdout.gz",
@@ -803,13 +803,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-massif.massif.gz",
-      "raw_sha256": "c790f1faaae8d366c17b1b944a33c528971528344c51f04d9c16565ee91be135",
-      "stored_sha256": "cf35d2876f8abb3afae06339a512e168d91b0255a0256bba29ac8f12c323fc4a"
+      "raw_sha256": "e7890e49a5188d9e9753462244bcd64b9b9901955ab88951e5ec4a104ab39fd3",
+      "stored_sha256": "c416764e73611ff579d6666d62c790cf6d2535b6d2c72a95d31d12c37871309b"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-massif.stderr.gz",
-      "raw_sha256": "9b68f26e3c568fd65309ac707315e5f5fcd77ea45078415fc44e43963faab4a2",
-      "stored_sha256": "baddfa8ba878d6439b69d81fc05c328c8c19fd2af0c2e81a169d16ea77748063"
+      "raw_sha256": "3031af9bc655894f4868686fcccb22362b10b972689fb9d34ae61fdb553bdc58",
+      "stored_sha256": "a1a5a2839beb06848b9745e1c9d92a4b0c1b7e22ea518c89a556531056039bcf"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-massif.stdout.gz",
@@ -818,8 +818,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-native.stderr.gz",
-      "raw_sha256": "158905f5c41ad2b0fdd4ab10c69a703e264074db0105a62abced1065d331c89d",
-      "stored_sha256": "c886e193c4fbc449530f6b0ba1c89b16aaec47602c095173b17644bd9f36dcf1"
+      "raw_sha256": "7e0d07ae95cf7da780c6f8df5d3d7ee987043a6f4e894bb477cb11d973360a82",
+      "stored_sha256": "b1db42a49929e0a631a3eab6d06316f7a4021ca475618671c932cbef9cbbbd6a"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-81-2-native.stdout.gz",
@@ -828,13 +828,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-massif.massif.gz",
-      "raw_sha256": "aefe9445dfc98614aa4ce571925f0f0e3ee03275b0c6d4cc7666ccac81a1ed8a",
-      "stored_sha256": "f7ecbd4bb2fcd94c452805568cfcbfa9d70239263a4a99dfd5850fd6ca745370"
+      "raw_sha256": "ccfe493f45311bd197bb42802d5d109babf94e11f9a56bd3e0da732861017210",
+      "stored_sha256": "584471e6afcd88af41ebe89f8641305060624edcbff3a1c58886cd5cb68dc70b"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-massif.stderr.gz",
-      "raw_sha256": "6a3da11289bdd82de4cc5be9d5a36186eb1b3231c76dc92caa4ce0ad80f06e01",
-      "stored_sha256": "23adcdb11b72dc28cd495397cb4f364d4c6fff61f4014842cc64602b71f99b22"
+      "raw_sha256": "cdcdee716f48abcd6cbc4d86382e5ad22541076b5960fe99981391f32ac443e2",
+      "stored_sha256": "2c3a643e1388980b8ccf3d3720dffc0d6880828aa2066d0896f6881fb9a0d9a6"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-massif.stdout.gz",
@@ -843,8 +843,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-native.stderr.gz",
-      "raw_sha256": "89146c4e4e084086a86435bef610251d7c9ebf4d4d4d9fb6a3b7139a25d07a41",
-      "stored_sha256": "9b18eb6b3967dcd9feeaf8769ce446d4357c853d30088b3b01b826d1ba5f8bea"
+      "raw_sha256": "a9213fc75a053688fbfd18e8cf1da8a100814f26340e371f915d06cf0de26b40",
+      "stored_sha256": "385dde4b47add84483be87911c00f4582a667d910524d1478bd95a4ea17b877b"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-0-native.stdout.gz",
@@ -853,13 +853,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-massif.massif.gz",
-      "raw_sha256": "ec3fa67b094825ed2867ff4ff18210ca90f24bfb92bdc1d5f1e130de5ea01a51",
-      "stored_sha256": "0182515b91895a9a9c55d4e7b12c70506d0cb9f6a8f36b4b738bac25861dfdf7"
+      "raw_sha256": "0d1ee2c82e1c3548cedeb098c7021d8ec30e2ed57cd4b2cec71fa5c86067dd3e",
+      "stored_sha256": "afd85cb16a3f34d09d2b7b4c37396f82581e8cb8b333a1048672a209d5747a92"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-massif.stderr.gz",
-      "raw_sha256": "5376b775465697bcdddfd542b8128ebf466f7841466b6217c1b5e3e9de6afe69",
-      "stored_sha256": "2a78f0a76648fbaa4e8699bb9c4c66af8c87df8f502560b796e8f784c9761d1f"
+      "raw_sha256": "6ef8ffd543ba06f444daf10557050a4cd21f05ad8e861e7dbd8da8d6ad264568",
+      "stored_sha256": "dcec472775d8f952d23e33dae8ad7afa7a72a46ddad938af70d7b1ee449abdf0"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-massif.stdout.gz",
@@ -868,8 +868,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-native.stderr.gz",
-      "raw_sha256": "1b3f98b83f4e45da52507d8a52a9a64901c630b299d973b14e116c3ad44ab8c5",
-      "stored_sha256": "c39d6de1e925738fddb26935ab474a6bca89f256b59c991a2b87093283f28349"
+      "raw_sha256": "54314047b00af0cf440e2d6829a0a9253f0a757ce9288050d17a646cfe5617f7",
+      "stored_sha256": "65964a64080bdae730d49fa0cb0e117422a1a45bc6fa7fbce46e1b43a1a3fd67"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-1-native.stdout.gz",
@@ -878,13 +878,13 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-massif.massif": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-massif.massif.gz",
-      "raw_sha256": "4ac627d744b6d94a79b504c90874d4591c4ac420e8b59fe5c6fa86e41e752838",
-      "stored_sha256": "d769face13813a76b5c8865443a9b04e9afaf758af5ea92c2246d808474996ca"
+      "raw_sha256": "94fd83bee24b92943e95f80ad787d528ac2c8451fe75b647a4d503279a810193",
+      "stored_sha256": "3114e208efcf85d796bf62c379e8dfae64d9d8809ad643c06eb8022e26392c57"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-massif.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-massif.stderr.gz",
-      "raw_sha256": "7f776d3fe8beff25e82915969cbc371c5fcf8eeb864af251255c37555c979154",
-      "stored_sha256": "247210ff7c8129f9814f9b1ede488a31f7c169e1359cff3aa884d7217e1436ca"
+      "raw_sha256": "1dfbbf26ef8761f933ff9fb7362b39f0f341ff869d8cc0b14be05ea66639ddbd",
+      "stored_sha256": "12ea11c8963ef158293b9024e7edd2ea302468463bac54215d556be9703e6a01"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-massif.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-massif.stdout.gz",
@@ -893,8 +893,8 @@
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-native.stderr": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-native.stderr.gz",
-      "raw_sha256": "226c7358afb8c095bc186d3955867ec3e4901e9c8e08de96d9e42b09f3ba8f87",
-      "stored_sha256": "cc52bfc05b5bc70441533dccfe13088f170936d0398898936927dce850f7c45e"
+      "raw_sha256": "1a3d3f8cdcc35d590d1ffd36a0203f39460c8857e5429dbd470003f0a5251c2e",
+      "stored_sha256": "38c797b8bdffd13134c3b7604adf44634d3a84add183676143d491142c5b1c07"
     },
     "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-native.stdout": {
       "stored": "Hex.SignDetBench.MaximalMatrix.runSolveDimension-9-2-native.stdout.gz",
@@ -903,13 +903,13 @@
     },
     "Hex.SignDetBench.runGraph-1024-0-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-1024-0-massif.massif.gz",
-      "raw_sha256": "50a9ee268e60f1ccbc6fd8774d5c3e7749ddc07ea707d7bc3142bcdb5a041042",
-      "stored_sha256": "58f9455747e1907335994367356a9b9efb4ace514400b07348dbeeae53f6ba7a"
+      "raw_sha256": "0319b7122c99bc6991a0fe792d3f6974af5928d787f1d4814e5bd397b6381ad1",
+      "stored_sha256": "33c90d87357f56600bd1dbf81d7cfa83207f208db2f6f6ca8c0a4498a3522382"
     },
     "Hex.SignDetBench.runGraph-1024-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-1024-0-massif.stderr.gz",
-      "raw_sha256": "0f33d792121fdf50748f57ae3b45c24ff13da4ed1677c285268beb1284df4f1d",
-      "stored_sha256": "9ffb0a480dff34a439ba94a6f1808f732d258dcc4acf022fd9dcc3d76653a90e"
+      "raw_sha256": "70adfba5893d5f7ff2435af024f7918e649b53b46d217bc39674606668c4fe11",
+      "stored_sha256": "c10e497ee8434455d684635f1affb19ffb24aa068f1f737ee410ec6636ad6b4e"
     },
     "Hex.SignDetBench.runGraph-1024-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-1024-0-massif.stdout.gz",
@@ -918,8 +918,8 @@
     },
     "Hex.SignDetBench.runGraph-1024-0-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-1024-0-native.stderr.gz",
-      "raw_sha256": "2ce1a1fb9fa7bf1e64f5cc3aafb44206ddc423868018e7627f06e7255ea3cdc1",
-      "stored_sha256": "64ae4de1cab0b8a7fb8c2161dec453281b161bcdc86c0bfe81fa1603f133e67c"
+      "raw_sha256": "6cea18e0a77b16c1803bc6670eb8a6c806e876b9794318bd7d3b5fa511c5eecb",
+      "stored_sha256": "786a87efcf063fd4020e8a08bcef77fb8224ee565d2c7d258feea4518e72e6d1"
     },
     "Hex.SignDetBench.runGraph-1024-0-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-1024-0-native.stdout.gz",
@@ -928,13 +928,13 @@
     },
     "Hex.SignDetBench.runGraph-1024-1-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-1024-1-massif.massif.gz",
-      "raw_sha256": "c90dd540668838175b212684cefd03c26d04150cb3d1b68e9d6d7bad88751d17",
-      "stored_sha256": "dba5b88530750559f58eeb9da660ecb667384b94e797da929c77c5668ec1107d"
+      "raw_sha256": "67cf4250a61347d594a6d0d3e920ed7d0cf0ecf96d7783ed75be72db608c82e5",
+      "stored_sha256": "3870e220e802548700eeb30ab0c0f3a053784f88ae7f6f098467688e8ce5266a"
     },
     "Hex.SignDetBench.runGraph-1024-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-1024-1-massif.stderr.gz",
-      "raw_sha256": "81379c6680fb335be51edde47f9ae1b0fe8ee84c480795120af8c704c2ea56a6",
-      "stored_sha256": "8e183a2031e9b14c5023fdf15523e3191c8907acabec8967c351a31c40397ee3"
+      "raw_sha256": "276bd7ddd0761a9f422d994817128e8e2ad9667b1cd155a76ec5745374f8fb13",
+      "stored_sha256": "a2a6ec35ac3ec5ebb4c132b0ed4af784a182d107a44ef5ed9cec4feead426603"
     },
     "Hex.SignDetBench.runGraph-1024-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-1024-1-massif.stdout.gz",
@@ -943,8 +943,8 @@
     },
     "Hex.SignDetBench.runGraph-1024-1-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-1024-1-native.stderr.gz",
-      "raw_sha256": "f3adcfda88ecd75add36531afa0fbca5ddbad457b8e33c35c0e0bdeb5249ec8f",
-      "stored_sha256": "06b80ef21178eae9e11850ed08bcc26d740e7bafe0abfdbf53e97f40dbf42a10"
+      "raw_sha256": "dc4a93036a1cde80595cab1dc7661fa06a86d1433412925446516e132ad02c36",
+      "stored_sha256": "912a21e2941bfc6131f3d9419e4471d401678fa62e4c4f74010765cb76576864"
     },
     "Hex.SignDetBench.runGraph-1024-1-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-1024-1-native.stdout.gz",
@@ -953,13 +953,13 @@
     },
     "Hex.SignDetBench.runGraph-1024-2-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-1024-2-massif.massif.gz",
-      "raw_sha256": "e2716bbcbd50bdd6eeb755ddba85aaacad51d1c602ed3103c9f20b73a7760793",
-      "stored_sha256": "c4c6bf26be343097ab4b538f92b2769416efdb71577e799bd8bd4bc99185c020"
+      "raw_sha256": "574ac3dc4b33a15e78bd99129dbf0623e4c860438727c6d6fa3e7164cbea73be",
+      "stored_sha256": "2ae04bf27810073fd3e56ab9c910459ea90299027a2a582eb7df1f0d8168d7cc"
     },
     "Hex.SignDetBench.runGraph-1024-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-1024-2-massif.stderr.gz",
-      "raw_sha256": "25939331e5c3963af92601f964dc2d6b1146d973c6bee00ad3be49ac51f49e9d",
-      "stored_sha256": "a302836c71639b1163b2c228b6915f416e0e6bbadc2c351f036a47a9d2351e47"
+      "raw_sha256": "c13c212b81f3ea6cb18b0a7aee7e5815dd601eca9ba44ddd91a69a93812cf3df",
+      "stored_sha256": "ae6858ae39cad1939163c900657cc52899ddb9595794c2d0f17ac744a158ccae"
     },
     "Hex.SignDetBench.runGraph-1024-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-1024-2-massif.stdout.gz",
@@ -968,8 +968,8 @@
     },
     "Hex.SignDetBench.runGraph-1024-2-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-1024-2-native.stderr.gz",
-      "raw_sha256": "6e65384ed475a9b943ce3c590eaf6cdc7af527cfef5134ce499d038b9abe7ea6",
-      "stored_sha256": "8e762c53f415d03820813577fe74d902ea54bcd264b445e293b04fbaf3fcaccb"
+      "raw_sha256": "125d92bc623a9f1764a263407d7dc13cc1e833a5554f580a5bb151277437ca8b",
+      "stored_sha256": "3f225cc4752bcb694d0aad3b47744b753db3c43c61edbaa654e6e6f4bedbda27"
     },
     "Hex.SignDetBench.runGraph-1024-2-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-1024-2-native.stdout.gz",
@@ -978,13 +978,13 @@
     },
     "Hex.SignDetBench.runGraph-256-0-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-256-0-massif.massif.gz",
-      "raw_sha256": "a02a75bf88cc04236a0b805322b7a89eb21efdc82a4b62e3a1e56ae3b8e5774c",
-      "stored_sha256": "e3e70a40a37126037969b9b1d3046865aa285eebd9b61a40a62714090160e4b7"
+      "raw_sha256": "8be934ede851ce5063c2fdef610698e83ddc14dabb4785a5ba744d7ea4476b24",
+      "stored_sha256": "cab83ae3b668b15bdc9405b68cc2c9406f0fb7523c71745057dd171680b9a03b"
     },
     "Hex.SignDetBench.runGraph-256-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-256-0-massif.stderr.gz",
-      "raw_sha256": "ddfe6466d042bf56aac06025f6ac75733fe3500a798deedb324c8a742fc5c279",
-      "stored_sha256": "fa4d15f6d8befb9fbf3a1a7de5378b4fe5a2fc6a7e06e1eab6a042d52345d2a8"
+      "raw_sha256": "a49363ce36c35ac5f304c65395c13bd8421d3fa1c2b43e224dd49b652fbf0063",
+      "stored_sha256": "58519822158db0bfa295fbcb41a87b36dfa34e02be3dd1335105df8ce72315d9"
     },
     "Hex.SignDetBench.runGraph-256-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-256-0-massif.stdout.gz",
@@ -993,8 +993,8 @@
     },
     "Hex.SignDetBench.runGraph-256-0-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-256-0-native.stderr.gz",
-      "raw_sha256": "6b8f6ca7864e13da5c031a7e399546ab87078de1e167a3611cf8a334b92438e2",
-      "stored_sha256": "8e26975690174aaf0f04cfd004a4752776a994a8b8bfec1b920692528cbed38e"
+      "raw_sha256": "fcfbe44d348e07416f16715f61fc684fd174114d83a50b6146283e0545a7a666",
+      "stored_sha256": "591171599b586ad4cfd9edf06a7ac0b84ba8417a9a4223fa3c5a56323b4fd5ad"
     },
     "Hex.SignDetBench.runGraph-256-0-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-256-0-native.stdout.gz",
@@ -1003,13 +1003,13 @@
     },
     "Hex.SignDetBench.runGraph-256-1-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-256-1-massif.massif.gz",
-      "raw_sha256": "3d13743dba5a586cecc71f1aff5a158667aa5a2b2b8b1a61301a641ce6fd37b9",
-      "stored_sha256": "4eeceee820eb48ced6ec7247cb20b3cdf2096a34d0e49728ac4bd091b44ee20e"
+      "raw_sha256": "2e34cb5bbafdc167560161d16d6453b206fa0e80283160fb35af50fec67b661d",
+      "stored_sha256": "f4deb0f83bdb0a114a7a9a2964eb83ab2461177714103a4d0a8b075c7fe4e65f"
     },
     "Hex.SignDetBench.runGraph-256-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-256-1-massif.stderr.gz",
-      "raw_sha256": "b8177c9cc7e1e587c6688839af000aa0899a97464433b819f9231dc87f6f2272",
-      "stored_sha256": "1addea86bf00462170b9abd0c3175f04b7279a251f4324249bc9eb3fc94a4d9b"
+      "raw_sha256": "86bceef82ba881a1ef86dfe4acc62abeabf78511c00398de86c7429b76be54d8",
+      "stored_sha256": "305787449606e5dcb67ec0f158ce4da3d9e502ab9ca05fdfb4002752f2c717b3"
     },
     "Hex.SignDetBench.runGraph-256-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-256-1-massif.stdout.gz",
@@ -1018,8 +1018,8 @@
     },
     "Hex.SignDetBench.runGraph-256-1-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-256-1-native.stderr.gz",
-      "raw_sha256": "1475fad78c33b3f233a189f63232c2253fa0b6357643b578f6bc6a74e3ed4cfe",
-      "stored_sha256": "2c2c6d2305ae8f38704357d001113b7556c38765e854fd63c72e4ae46ddcea57"
+      "raw_sha256": "4a80979908763a2a39d8ebdab57a2910fc9374a5b3a1aa6a9e090d3ecc8aca5d",
+      "stored_sha256": "60e456ea9cf5efcaf6fc6821e7b06613ddc83dfc39c766b6b2b7a80d04be37ce"
     },
     "Hex.SignDetBench.runGraph-256-1-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-256-1-native.stdout.gz",
@@ -1028,13 +1028,13 @@
     },
     "Hex.SignDetBench.runGraph-256-2-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-256-2-massif.massif.gz",
-      "raw_sha256": "1e9e20f4a600c37d95957757d9bdd89543232d52797ad842e3dbb0159094a500",
-      "stored_sha256": "77804287fc45078ea41af503089ad05933be4c38e8504c57521e6fb26a8e42a6"
+      "raw_sha256": "24e75aa55a83bb07226ef8b37bd2101bc59b62da53e4c1b89bcb86a167937ea9",
+      "stored_sha256": "368514c15e4aac96c94648b61f1bbdf7338bf93b30c264127079f3b262b17ba6"
     },
     "Hex.SignDetBench.runGraph-256-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-256-2-massif.stderr.gz",
-      "raw_sha256": "960c22b00778ffc0bb89ddfe2e3469b0f9465aa8f1c88512579fd7b66e085bfe",
-      "stored_sha256": "eb243ccf8d9356ed3c1b552497df5a3b49e094723ad08918f65a89a83a0c25b7"
+      "raw_sha256": "9c2cd722623f9644caffdc4e1de5b844117bcadda929d632eb62640ceb60cce1",
+      "stored_sha256": "b6b1cafb0482040d147c24e9be8c79d4f7cc5f61cf2c39386e6f333820aa535e"
     },
     "Hex.SignDetBench.runGraph-256-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-256-2-massif.stdout.gz",
@@ -1043,8 +1043,8 @@
     },
     "Hex.SignDetBench.runGraph-256-2-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-256-2-native.stderr.gz",
-      "raw_sha256": "a5fe9d06b48bfee59616816cf30d90b4de1f53a6a61e9666f8b48f4b3d068af4",
-      "stored_sha256": "18d61370f7d9d7b0a0f7cfa218ea1ae046954838db09dabec7434c7f0e6a9ea2"
+      "raw_sha256": "b322498a3544de259165544f8d4113a327e4286bcf81f4efba3da42910e10b73",
+      "stored_sha256": "8c07855e98a659ea4e03a11f1414891828dff3ddc1dfaba23a0b50c0f9cfe16b"
     },
     "Hex.SignDetBench.runGraph-256-2-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-256-2-native.stdout.gz",
@@ -1053,13 +1053,13 @@
     },
     "Hex.SignDetBench.runGraph-64-0-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-64-0-massif.massif.gz",
-      "raw_sha256": "261764cf87f0fbe27bfafb1a6c4f0e26ec3518b926598a80b82ad7398678c7fa",
-      "stored_sha256": "610e48ea309b4402e8f45fa47873b3fbb7765f10086cafbd9f542deb3301a84c"
+      "raw_sha256": "042cb8c83a60eba21255bc77a7f405cf57f30f142993334483d23875bba56525",
+      "stored_sha256": "43b504b3a341ce1892cb0dc67d4d0403e73630e4a580bb44e8561c76ac9dda3f"
     },
     "Hex.SignDetBench.runGraph-64-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-64-0-massif.stderr.gz",
-      "raw_sha256": "cbdfab80bf9b3fb1463e2f313dc3ab9f8334befa0e648a716a6a858144a98f1e",
-      "stored_sha256": "a7ce3ae5deb7d2a92e5c1da3e91caaa86d9c972b513ca24c1c6b47bef7862689"
+      "raw_sha256": "064882c131ea88bb5ec8ce13cbb1d325304f0d07795c6c14c716d01c0968c7ec",
+      "stored_sha256": "257f10b2c2c1cbb3b5216ef37d2eec18322b49f12bd88b387ba8cfe7dc2331bc"
     },
     "Hex.SignDetBench.runGraph-64-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-64-0-massif.stdout.gz",
@@ -1068,8 +1068,8 @@
     },
     "Hex.SignDetBench.runGraph-64-0-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-64-0-native.stderr.gz",
-      "raw_sha256": "d5fe3adc9b8eb35e32e9c04dec332da3999b263aeb0d27301c9a8bf137684845",
-      "stored_sha256": "b96f786a2db624559c4f68998cd405869f0dbafc18aa9440fa5da4035757db2a"
+      "raw_sha256": "c20d68a759a64ae803d4208121f86126d5fcd99e9ced372eabc7188c60848ef0",
+      "stored_sha256": "de3beee44fd4512c3b7b820aeb43e162737c6762cbb0b786810723a240ee2831"
     },
     "Hex.SignDetBench.runGraph-64-0-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-64-0-native.stdout.gz",
@@ -1078,13 +1078,13 @@
     },
     "Hex.SignDetBench.runGraph-64-1-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-64-1-massif.massif.gz",
-      "raw_sha256": "81447a09c7b09885ab668447193bc51f81517080daabc3e00a41c1c98aaa4cea",
-      "stored_sha256": "458d11e6687b9dc03fbb19d9b7a9183564d8772188e3e5275113b8120973a1fe"
+      "raw_sha256": "0d0bed4cfd4379774893f0a1c601e733b957432b7ef284b10447660d5818618b",
+      "stored_sha256": "120d48f101001caf6a46fb52dc61205b322cf6c99e8fea0925a9b0f6262fb2cf"
     },
     "Hex.SignDetBench.runGraph-64-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-64-1-massif.stderr.gz",
-      "raw_sha256": "493d68a4d676b653d6513e3e3f60b315ae060145e0f505c7af470a888a14a101",
-      "stored_sha256": "f8878a85f6ea1602767f7b3838b3766905e01e5ad89dec2b75ff062f54fd0087"
+      "raw_sha256": "54ab9326763fc65fde2b9b901962640bf5d364d04eab6ccb830de45c59a5f2ed",
+      "stored_sha256": "321673baa453fbd965ab636130f36826bdfdd943769f4366cea2f4cdad4af505"
     },
     "Hex.SignDetBench.runGraph-64-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-64-1-massif.stdout.gz",
@@ -1093,8 +1093,8 @@
     },
     "Hex.SignDetBench.runGraph-64-1-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-64-1-native.stderr.gz",
-      "raw_sha256": "cf99efcbf6675a4d9d15037a21b095434bcd527c288bb0b8e354feff91ede58e",
-      "stored_sha256": "a9015ff121d04a48a0d35fe2fcf3a0a9839895b702b2ac509c16337ad48963fb"
+      "raw_sha256": "cb1740c4aa7998b0abff4cbb2fc75b81d1df75694b8f06c3f96d8237467179ef",
+      "stored_sha256": "78c1ee67be0641d22ec11d82b1ba13041650faaa70b6e7a5bbdbad5322680d7f"
     },
     "Hex.SignDetBench.runGraph-64-1-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-64-1-native.stdout.gz",
@@ -1103,13 +1103,13 @@
     },
     "Hex.SignDetBench.runGraph-64-2-massif.massif": {
       "stored": "Hex.SignDetBench.runGraph-64-2-massif.massif.gz",
-      "raw_sha256": "f764c87b66388f6dd06b04df72d512b2373e7de8715b0e1c6e4479f8c5bbb734",
-      "stored_sha256": "0f89720dd035c1ae82b32ae94ca576ce71b22c6913be42f7a8e3dc31f6b3da94"
+      "raw_sha256": "0543410cd64b75a38c41495339cee81c0c60bb5798213963417fd33d9614572d",
+      "stored_sha256": "be99e0858be01559b065d65f62986b27d055018c2b0e54bc325716bb91852082"
     },
     "Hex.SignDetBench.runGraph-64-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runGraph-64-2-massif.stderr.gz",
-      "raw_sha256": "0a76ae12e39e9dd48030d3eec15dc900c2b680fcab749c91f8126e5144f7f415",
-      "stored_sha256": "761ed772bffd4fdf04b7b6530e3708e84e4666119d1b491bdcdd8c4c00b318fa"
+      "raw_sha256": "85745920672aa1cf5834ff91a00701ba15e5169c03c6c2bec27ae99adbb1e146",
+      "stored_sha256": "2510a45142c2054555ae4897ef9f4b756b4282601a7068eb6baebb60f17c5337"
     },
     "Hex.SignDetBench.runGraph-64-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runGraph-64-2-massif.stdout.gz",
@@ -1118,8 +1118,8 @@
     },
     "Hex.SignDetBench.runGraph-64-2-native.stderr": {
       "stored": "Hex.SignDetBench.runGraph-64-2-native.stderr.gz",
-      "raw_sha256": "45a48dc1ffdf46a809b49e33742d5797c47ca95584028c52d50cad0beb5427bc",
-      "stored_sha256": "ef07ba0e3d1aa600b5f588d8d14c4d462ea8027253300b7c56d9ac7fb6e36088"
+      "raw_sha256": "2006842766f0120e7dae8d5c009f8cb3ea1c741501891dfda9fa8c4c5302be53",
+      "stored_sha256": "6bcb257d22a13a56bd5d28d9d06c2eddc0e800ae664fa6e1efeba6ea78cfdfc9"
     },
     "Hex.SignDetBench.runGraph-64-2-native.stdout": {
       "stored": "Hex.SignDetBench.runGraph-64-2-native.stdout.gz",
@@ -1128,13 +1128,13 @@
     },
     "Hex.SignDetBench.runProduce-1024-0-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-1024-0-massif.massif.gz",
-      "raw_sha256": "a796206c9c6a08fbd2f8497df6bfa27ddecd768ec2e55996189b83a46905949b",
-      "stored_sha256": "fd8824d95907cfd33b91f893ab1ec7accd6fe783e699354303c5c5970960fc0f"
+      "raw_sha256": "055ec27ce3b67741cd80a8a6f940f0d32c35a2e639edd928b8dc61474c80f0f5",
+      "stored_sha256": "f746d97599efb740068dccddc780baeb99efa6fbc632849f4ea146ca4f34da0a"
     },
     "Hex.SignDetBench.runProduce-1024-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-1024-0-massif.stderr.gz",
-      "raw_sha256": "cc74f64f9d05007210241ad3c264cb1b4bcc4dae3c7cb42accd1fb113df4b0e4",
-      "stored_sha256": "f7d7d6a1344d1e8fc130d65441857ea733d952a43894c676e05578c7885b6a9d"
+      "raw_sha256": "d3747aab82121e62002cd70efa40708da80d2130246e41812bd097363cc4a698",
+      "stored_sha256": "e1825bd21c7a9814dbc85b813c5ef392de7feacc6070374c989ab3fb9ba8b167"
     },
     "Hex.SignDetBench.runProduce-1024-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-1024-0-massif.stdout.gz",
@@ -1143,8 +1143,8 @@
     },
     "Hex.SignDetBench.runProduce-1024-0-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-1024-0-native.stderr.gz",
-      "raw_sha256": "b7b621f0f74d574f2010f744ea2fcd8caf707fc92b1b510bb713fd001f6805b3",
-      "stored_sha256": "7e16b05525cbc20540ff7e96c7b5eae4c2e8717cfeb0e38f65ba8bc4fc889179"
+      "raw_sha256": "a10c7343c7ffc75f2b136144fb6d8244eb6333ce19c441a9331123d191c9f74c",
+      "stored_sha256": "610636eac609fe7c8edfe5c2c6ee71244882a336cf613ca01e2a60731146f898"
     },
     "Hex.SignDetBench.runProduce-1024-0-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-1024-0-native.stdout.gz",
@@ -1153,13 +1153,13 @@
     },
     "Hex.SignDetBench.runProduce-1024-1-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-1024-1-massif.massif.gz",
-      "raw_sha256": "53afc96640677acef2fb4b651b0e6b33c5f4220e52c1b3d09b4ae69c55534d3f",
-      "stored_sha256": "50e3edebf8731ff40d93533cb380e679434b035a8272d2429e830883dc34e27e"
+      "raw_sha256": "552f6f338d8fda03f4c549a3e0a6e896bc963d780350ced1f45a50b8385e1c1f",
+      "stored_sha256": "9fee6aa88c5b37cfa6baa34feac8ab00dfbea31d43dc67265c90c7591c9c78d2"
     },
     "Hex.SignDetBench.runProduce-1024-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-1024-1-massif.stderr.gz",
-      "raw_sha256": "d2187f0b162d101fa05f7912afe668eecc5bafd1d5d22bc9901523faa1b96d43",
-      "stored_sha256": "8c5bebfb578d28393d97f86ba36963729663f94a839d7cd36f5b40dd6e2d08a3"
+      "raw_sha256": "37aac92c31a60ce56ec20d87c86431487721245c8250ab3a6e845b271d5eb063",
+      "stored_sha256": "4645609dd1521ebe634db17306e6579f51f25cc9959a863b24507b62081a4b8e"
     },
     "Hex.SignDetBench.runProduce-1024-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-1024-1-massif.stdout.gz",
@@ -1168,8 +1168,8 @@
     },
     "Hex.SignDetBench.runProduce-1024-1-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-1024-1-native.stderr.gz",
-      "raw_sha256": "0c47f5a6168d8cfd6f31a1431a3c469c475ea5a62e690c26a7e828ba4ab9e0c7",
-      "stored_sha256": "3c40e972c6c97b4528fc107b2bf0ae41a090ceee0d2c21a418ba88edc7200755"
+      "raw_sha256": "0382ef10f1e4ea6f78efa241f185b759c566141af0d032e1c6ea0680416439a5",
+      "stored_sha256": "59c1355cc1d9bc100b6086bb188e43fb6c36ff0f25f3ec070532458b809c10cc"
     },
     "Hex.SignDetBench.runProduce-1024-1-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-1024-1-native.stdout.gz",
@@ -1178,13 +1178,13 @@
     },
     "Hex.SignDetBench.runProduce-1024-2-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-1024-2-massif.massif.gz",
-      "raw_sha256": "daac60fd27ba08aeb29894e8da2ddb6e3de3f48bcc2d9c1bb702984482c5680c",
-      "stored_sha256": "b29f562e59b3a3086898f2a83e2af0c6e54dbf06ede84a30f59846fbe504962b"
+      "raw_sha256": "94037f711976e2495a25dff94c46fa4740677815f967cefec01c84211360a188",
+      "stored_sha256": "271fe8957f89eef888ac49abb0eb41311cfcf998b168c600067f3b74e75ca191"
     },
     "Hex.SignDetBench.runProduce-1024-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-1024-2-massif.stderr.gz",
-      "raw_sha256": "891c624f70228384c3ba96d272f4cf524d344815dcde46fea6e862881ae5370d",
-      "stored_sha256": "545dfec78a165d23967726b15c32fb6b648ef9e1afc617e397168eb9404cf55e"
+      "raw_sha256": "3251542bcf1e5ba4ceb68261f249f87e395315b06de2c7e562c7c811ad7f0367",
+      "stored_sha256": "704ac84e25b94380f451cc2efde2124ac56c0ae024c58eb06fa7458a385157ee"
     },
     "Hex.SignDetBench.runProduce-1024-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-1024-2-massif.stdout.gz",
@@ -1193,8 +1193,8 @@
     },
     "Hex.SignDetBench.runProduce-1024-2-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-1024-2-native.stderr.gz",
-      "raw_sha256": "c262f06c64d216140d1d1a55c708a36525e10be4b6233c6ffb2c2efea0861198",
-      "stored_sha256": "d989a279cc59a83be46528a93ffecadd22ac544683333ecfe74e70113dd2dd87"
+      "raw_sha256": "657918e38512ee124edb88fdf153affcbdbd2c112f13d482478d4ca97168daaf",
+      "stored_sha256": "8a9aa0ffd691948481160468c4a12deae22848392cd2b808277f8569cc49ec96"
     },
     "Hex.SignDetBench.runProduce-1024-2-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-1024-2-native.stdout.gz",
@@ -1203,13 +1203,13 @@
     },
     "Hex.SignDetBench.runProduce-256-0-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-256-0-massif.massif.gz",
-      "raw_sha256": "68e6cb47e4ed14d290e6fa740b98605f17fb51228f8c79e7be416438dd49842c",
-      "stored_sha256": "7b0a52b6f411580a63fa6eaf08b8cc0f4db3a9975b5d2f8d9511d555d52bd298"
+      "raw_sha256": "64176a555fe7655f339b2a47b25b2ba32389b16028cbe91b91fcab87d6c21558",
+      "stored_sha256": "9b5363f426b528299d6c6598a5e7dc40bcb6a86ca9c6c66b898a41ff163fb484"
     },
     "Hex.SignDetBench.runProduce-256-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-256-0-massif.stderr.gz",
-      "raw_sha256": "3345da492848b7717b52578d1ac698317d5ea1a92b0e5b5c66041bdff518769a",
-      "stored_sha256": "8ee83176d8a45f3ceeb81e0c6b9df52fa7366d0a1f2c10b26e0aeeb958e354e3"
+      "raw_sha256": "c8e26a0049b102793aecfd784850f676d0e23995ccc9ac82c723b33151aa9fb8",
+      "stored_sha256": "12f94926d4c0df33e6082fde783c876bd179c0a5b7e4500e70f895ccf6be462f"
     },
     "Hex.SignDetBench.runProduce-256-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-256-0-massif.stdout.gz",
@@ -1218,8 +1218,8 @@
     },
     "Hex.SignDetBench.runProduce-256-0-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-256-0-native.stderr.gz",
-      "raw_sha256": "23558e5de5847ae9476ff12939737284b4d9dad52e5d2607bade249901e1a088",
-      "stored_sha256": "ec0a861e78cd1a6b8a1fe5ee2b4841528ea31a5b3fe79ca367626fb450fc0fe6"
+      "raw_sha256": "cbd961747490baf5d43a34f5ffd211798d228760844a72ed7222fe0c790499dd",
+      "stored_sha256": "1d1ddcfc2bb9c9fd30cf36d1f43e736b3eccdd1633891f2c2282b0f7c73e9959"
     },
     "Hex.SignDetBench.runProduce-256-0-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-256-0-native.stdout.gz",
@@ -1228,13 +1228,13 @@
     },
     "Hex.SignDetBench.runProduce-256-1-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-256-1-massif.massif.gz",
-      "raw_sha256": "6b1dd99d6c1fff311aefcfbc5a1db376b9c58f8f3633529732a690c30f16d9ca",
-      "stored_sha256": "e46a6f9af272151540168b4b9803e26ec55c54266d825a5e2347a4be63b377ff"
+      "raw_sha256": "76c5b80381e70d0e004c00d444d6b1dc4464e2868ae90fa31b8139af94a69398",
+      "stored_sha256": "eb13f4b812cff70ae231abfc49bee4b0128015a7cd11ad7ed1478b119f2d3493"
     },
     "Hex.SignDetBench.runProduce-256-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-256-1-massif.stderr.gz",
-      "raw_sha256": "413548ec9a5a3cfe773bd342c5a3bfa572ea92e73cc44625bffa3ff7f8cf7bc5",
-      "stored_sha256": "e8587d6914faeec3369ebc1d4546266df65fc7a00ef7813b40b9985791be5fa7"
+      "raw_sha256": "26dd8ce4ca93f70fcbef80589eb82e53177b003f3bc3809ebab45c731a90cfe2",
+      "stored_sha256": "b761905b68ac8e758336433d84ed55fc09e6db31a3842c8e4378f281407e8d46"
     },
     "Hex.SignDetBench.runProduce-256-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-256-1-massif.stdout.gz",
@@ -1243,8 +1243,8 @@
     },
     "Hex.SignDetBench.runProduce-256-1-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-256-1-native.stderr.gz",
-      "raw_sha256": "4592768f0b26b17bc185075005099f0b39ed07aeb22bbfe551a1a52a19785ba3",
-      "stored_sha256": "e2245ff67fe8b9042b66e46529e17bf39adb2ba058dd470dfa00d9c156f0195d"
+      "raw_sha256": "4281951a3a2220a0dc524e9b1eae19e06934cfb6f1f11336ecad6d2e2d08f1a0",
+      "stored_sha256": "5c8cbac22037a74c7f9d21e20ce0fa5448a63823f6f330d6e88a5bb943d8e0b1"
     },
     "Hex.SignDetBench.runProduce-256-1-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-256-1-native.stdout.gz",
@@ -1253,13 +1253,13 @@
     },
     "Hex.SignDetBench.runProduce-256-2-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-256-2-massif.massif.gz",
-      "raw_sha256": "063fdad74c24215feba6f1a7b84981c1a4ffc96f215718a752dc89e4a4a85a74",
-      "stored_sha256": "897e5ed70ee0c06acf821a1034eaaa96f37001fd028aea1e49f432771ed0f05f"
+      "raw_sha256": "7000de26ffa304a3b0315d66bbcf2859da04391c3573ad104b51d67e0b1e274c",
+      "stored_sha256": "f20306c14aba8be66c3c3ea5317512576c7b72601f517f75cbe8dd600b116760"
     },
     "Hex.SignDetBench.runProduce-256-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-256-2-massif.stderr.gz",
-      "raw_sha256": "88ec094ccb29dda63f6de0873dbfca9b353e05471e04980af3421f888e217d24",
-      "stored_sha256": "9d8a8933dee386d99b9c362b7f692c6e06928869c539236cdbc9fbcc513975c2"
+      "raw_sha256": "da3980d0f30082b055ca43c4ed0c279a8e7058d78809d44ecbc74463fe42f709",
+      "stored_sha256": "3275b02a9f9635c1e7294bb21149eaa26984f504d5e52e42e5b83bdc3914940f"
     },
     "Hex.SignDetBench.runProduce-256-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-256-2-massif.stdout.gz",
@@ -1268,8 +1268,8 @@
     },
     "Hex.SignDetBench.runProduce-256-2-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-256-2-native.stderr.gz",
-      "raw_sha256": "da13bd540162c3cc18551fe1a26e53962e6e3ff76d4c8b7d80af0e442883c4d5",
-      "stored_sha256": "bd6f7c4b1444828eb54d3a732c1083dcc234a872826337dfb761b49bcd2fae92"
+      "raw_sha256": "96198776d5d127ee44eab4941a63a7fc90452e9907d726cad5dc11df1f8034e1",
+      "stored_sha256": "0686c116562dbcdd92517f0ad4039d15e2d3e1fc8c33395ec2c430d0bf8231a7"
     },
     "Hex.SignDetBench.runProduce-256-2-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-256-2-native.stdout.gz",
@@ -1278,13 +1278,13 @@
     },
     "Hex.SignDetBench.runProduce-64-0-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-64-0-massif.massif.gz",
-      "raw_sha256": "39c80adce61f2e8e7b56f8297e0690336dd1c35bddcfab66ad07144b2229b7ae",
-      "stored_sha256": "ab82c10d9ef538e26eecc817bcd30a0f441b7914aec68e62e73bbe57f13aa123"
+      "raw_sha256": "8d87401365408fa0c5ad2e2162147035a15ab19f4f57b75e1ec88e2a49784bda",
+      "stored_sha256": "7de53a6586035cc5b0a7ffa5396184544dcf69ca3c66878495d289cec09f95be"
     },
     "Hex.SignDetBench.runProduce-64-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-64-0-massif.stderr.gz",
-      "raw_sha256": "4a3b9514bb6e3425d5460085049175048aa7269875a6d39dd5df5ae69f896904",
-      "stored_sha256": "3667ca967b4d280db79b60743ba8b7fe3ac231792da206b3de34674ae1809a86"
+      "raw_sha256": "ee4265bde841bebf8841fb926c4ab6328f16ac7092efcbe2eebf6fa25a012637",
+      "stored_sha256": "2889f7dd24bfde3fd34576dfa7102f3b75af2d29ebc48238174c9f62213bf6a1"
     },
     "Hex.SignDetBench.runProduce-64-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-64-0-massif.stdout.gz",
@@ -1293,8 +1293,8 @@
     },
     "Hex.SignDetBench.runProduce-64-0-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-64-0-native.stderr.gz",
-      "raw_sha256": "3b9be6efbcc6cfd6cd53f960964c2443bad6ad83d1c495774d1d79a5ce7518b6",
-      "stored_sha256": "c24a77b04f15e3441c96688d0d435ed8462ccddd634caea00eed4e0b38eb769e"
+      "raw_sha256": "75c3231250b0448862272c362a4296315532381a643601caae4a0ce66f0e3513",
+      "stored_sha256": "2fd3da5f0e4ca36bba45a429939b4274850852f841f37cf9218b7aa034faafd8"
     },
     "Hex.SignDetBench.runProduce-64-0-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-64-0-native.stdout.gz",
@@ -1303,13 +1303,13 @@
     },
     "Hex.SignDetBench.runProduce-64-1-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-64-1-massif.massif.gz",
-      "raw_sha256": "643a4ef9ab33824d6dcf63e46f50cdb3d3b46a06497e9050c235c73a7c953d64",
-      "stored_sha256": "671b734e2d1f639764340f76a1e66d65049511778c647a5e8ba0f123fbf0014b"
+      "raw_sha256": "78399bc4c305ffefc074d40ab88ec10377e418ef159f0e7c72f1513a964372d6",
+      "stored_sha256": "40357a9a967abf1eb1069ac37ad302db9fb4e5fda61e56fb78a4d09c1e000842"
     },
     "Hex.SignDetBench.runProduce-64-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-64-1-massif.stderr.gz",
-      "raw_sha256": "abf26267bee095fb53fc45d590ca6e36b1d5e43ac30e230ef89e8eba7c7aed23",
-      "stored_sha256": "79f70c06a1f3073818a7f5adc37102480d13b18014543706275f1a911ec4c4f3"
+      "raw_sha256": "891aff39805198477e23d3a3dee421c70387a1b5a603820cffef6c51de2cda74",
+      "stored_sha256": "ec6e55afd750d0168ec72d7a2a8d13161f0cf4bbaa461465d904f5c8099ba46a"
     },
     "Hex.SignDetBench.runProduce-64-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-64-1-massif.stdout.gz",
@@ -1318,8 +1318,8 @@
     },
     "Hex.SignDetBench.runProduce-64-1-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-64-1-native.stderr.gz",
-      "raw_sha256": "e51c214982655c11d93d86d0136f9c77fbf4ff1d5acd18153325f4d6ad1b000d",
-      "stored_sha256": "1c55b97b274e908bec860d25c03fcd8c9d2a994919271d2288ca426d0dfed540"
+      "raw_sha256": "857873a7258ad88b9c03451f5487bf5f0f44c4b30ebe9ff839b6432bd999d2c0",
+      "stored_sha256": "d026bfd5d5ad3035fd1c9f20ed8c48b172621755a101a81aef271158312bbb02"
     },
     "Hex.SignDetBench.runProduce-64-1-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-64-1-native.stdout.gz",
@@ -1328,13 +1328,13 @@
     },
     "Hex.SignDetBench.runProduce-64-2-massif.massif": {
       "stored": "Hex.SignDetBench.runProduce-64-2-massif.massif.gz",
-      "raw_sha256": "eacc7e624a9e728de1ea85d8882a0d1255c6f2ea59f492f2f8a090718187e270",
-      "stored_sha256": "3b0ea0da615ec5ce9f9e895efda68b9bef22ac81d7e45e59b5aad55ad140cfd6"
+      "raw_sha256": "d0ecf4ba2a2dd3561d6689def2aae654bdc8ce5156f0656236ff9f996827b9b6",
+      "stored_sha256": "ae7046ab70d67370c0323f7292d0baae4887183f9be78da1395a5498857294f4"
     },
     "Hex.SignDetBench.runProduce-64-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runProduce-64-2-massif.stderr.gz",
-      "raw_sha256": "2d7b603e1d5892b94dc3ad5fb66d3b7c0e192dce597a5bae5e64fb27b3e18cac",
-      "stored_sha256": "63f1ce1d9800058e7d04563807916a7931910208cbbffeb804244389c6b7eb1f"
+      "raw_sha256": "f28dd979e3cc3b5b06abe18ac8d5e725695215629710e4654180b99a55bea1a8",
+      "stored_sha256": "29eaf16579b06fb7b916b4015a02539d3863b2732dda06a3016bfeb587191db5"
     },
     "Hex.SignDetBench.runProduce-64-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runProduce-64-2-massif.stdout.gz",
@@ -1343,8 +1343,8 @@
     },
     "Hex.SignDetBench.runProduce-64-2-native.stderr": {
       "stored": "Hex.SignDetBench.runProduce-64-2-native.stderr.gz",
-      "raw_sha256": "9963ebaa350be666611acff55a89d1872545ec73fcb182f3ed67dcecd386dc8d",
-      "stored_sha256": "5aa33f887a89cc2e3a555e81dda4ab1192a5f9a66fdae3745c9cd8ca1ca3c416"
+      "raw_sha256": "90e74f729b01df653b7ac9edf4142b5c29e8db0fbbdf75d8fb3963a931351b92",
+      "stored_sha256": "90ced417e457e67abb902ac62e542bcc69944116afe265cdd49eca75ada4c279"
     },
     "Hex.SignDetBench.runProduce-64-2-native.stdout": {
       "stored": "Hex.SignDetBench.runProduce-64-2-native.stdout.gz",
@@ -1353,13 +1353,13 @@
     },
     "Hex.SignDetBench.runTree-1024-0-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-1024-0-massif.massif.gz",
-      "raw_sha256": "4550ca981d1757d300217c7cc5280f57c127047f52c1e00bd94cf664f3df892b",
-      "stored_sha256": "d53f6481aa8add5ea7f247fe02e2e095053ca672ad3222739e2142943410e666"
+      "raw_sha256": "07dd9be62b7ead3f1514df753ca203f7f8ee3e29773afcebede011e343a9e145",
+      "stored_sha256": "322c0ff07d373dd1e0ee797e6af80c72090907287a7c82df3eee6c3c42b037ba"
     },
     "Hex.SignDetBench.runTree-1024-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-1024-0-massif.stderr.gz",
-      "raw_sha256": "1af23774cbdaa2d6c72736327b0d1bee64356bdd4426bca37c55641ce978126c",
-      "stored_sha256": "c71b215e9a42085bcaf56e1adf34eb89761e2e4a170204643e2510ed1beac918"
+      "raw_sha256": "3d688325bddc176aae628a8163d76b4505c0b53ce89f8876301171f38238c6f2",
+      "stored_sha256": "aa8d37d86e7be9d890253470ea878cc99e5e5f2735db30637ce9fe36d3b9faa1"
     },
     "Hex.SignDetBench.runTree-1024-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-1024-0-massif.stdout.gz",
@@ -1368,8 +1368,8 @@
     },
     "Hex.SignDetBench.runTree-1024-0-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-1024-0-native.stderr.gz",
-      "raw_sha256": "1733fe96755e0ab4726d291d96eaba3160cc196791e324db769363912cccba7f",
-      "stored_sha256": "f4703bcc9fdd4d847123ff25ff66001a78bc40de6ba9421ecc7006c1ceaa4024"
+      "raw_sha256": "d2085ab4f8efaec8df3760c3d95f00d955e04fd881904958553e73b91ce28bb3",
+      "stored_sha256": "239c742db2d9454f7f39504954da042aa03cfc0870e89ad643fce45ab4dc5f62"
     },
     "Hex.SignDetBench.runTree-1024-0-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-1024-0-native.stdout.gz",
@@ -1378,13 +1378,13 @@
     },
     "Hex.SignDetBench.runTree-1024-1-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-1024-1-massif.massif.gz",
-      "raw_sha256": "de3bd6e122819c76e86b681fbe79a7b4a53edbd725cbb55aafaeb14e477132e9",
-      "stored_sha256": "fafeec035f722fbbee971a041fc2625d2871c35352dbedc3aad4a225d97abe47"
+      "raw_sha256": "53d5b1500b114ce992f1d144291aa0f053cce1afea98db0e518b8f14e8dbd0d4",
+      "stored_sha256": "ce95551dd39e2b0f703aa4087e859c8e9a0db7965a2d05a6239101073819f8b1"
     },
     "Hex.SignDetBench.runTree-1024-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-1024-1-massif.stderr.gz",
-      "raw_sha256": "f0c3ca98dae8350e0f72155669b8efa85aad580f1161529397f039a392418bfd",
-      "stored_sha256": "0de6afcbbf058b4f4e2b01b81195bc26e11989304a8c374761a93533d0226939"
+      "raw_sha256": "2d12c70e337ee56409f9330f0f22e815ce69ac429dcd1f468beb3c6c58d08360",
+      "stored_sha256": "af10883e6661c294161bb757474791d0e16f3ad45f4c22a56936fec9092b29bf"
     },
     "Hex.SignDetBench.runTree-1024-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-1024-1-massif.stdout.gz",
@@ -1393,8 +1393,8 @@
     },
     "Hex.SignDetBench.runTree-1024-1-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-1024-1-native.stderr.gz",
-      "raw_sha256": "97b3657bbc3b4358d20d9e8b69ec5b86bde024238249e5b8eee416c9c22df548",
-      "stored_sha256": "062f716c2064ae6d676740a751377ab8b050c290bfbe499d56f3cf6ad083c0f8"
+      "raw_sha256": "7ce26452ecd330ed81927fdbc235929e31aa36ba7d2478af8706efbf64356c3c",
+      "stored_sha256": "a661d94b496c3a72105f9bb5b72562d97ef334e73ed36ab7346abc206b0177ac"
     },
     "Hex.SignDetBench.runTree-1024-1-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-1024-1-native.stdout.gz",
@@ -1403,13 +1403,13 @@
     },
     "Hex.SignDetBench.runTree-1024-2-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-1024-2-massif.massif.gz",
-      "raw_sha256": "76fe60065d5cee9274aa2099afb1e121be0f3c276386c49b8724a49ff79080b5",
-      "stored_sha256": "7be4e8dd099cee920a8b2ae541f5b36bc606ce4016d448866ffc9152dd45863d"
+      "raw_sha256": "537dd35cb566e0da65f3bbea8057865eaa194442433d6adf80f632930ff5bb23",
+      "stored_sha256": "7884304f42ad784c015f7d8a10c799e2eda677d390b1beb307125bfff7e24d4b"
     },
     "Hex.SignDetBench.runTree-1024-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-1024-2-massif.stderr.gz",
-      "raw_sha256": "dfec42330e4e5cee7386529ddf1e5f03f0a0e444d0775feab6cadd52f6a5f409",
-      "stored_sha256": "3e4e89c9c7b7ee921729952858d026eb261945a697f54856660fae1ebc2b915b"
+      "raw_sha256": "4b97bf98ef580210841ba572a916b397d0048e2e03dd438a0c48b0db28466015",
+      "stored_sha256": "495e7e02ac6f24ebdbc273684cd293b9b93791f206cd13b16fc6bafc719b0431"
     },
     "Hex.SignDetBench.runTree-1024-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-1024-2-massif.stdout.gz",
@@ -1418,8 +1418,8 @@
     },
     "Hex.SignDetBench.runTree-1024-2-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-1024-2-native.stderr.gz",
-      "raw_sha256": "5f15666a51a2ce61d43c7af5e7791a40ac7b9791f2675f40479fb84bf4850923",
-      "stored_sha256": "923955b6009445839cb79b7320bce76a5ceae01be00307bef283e0bd4cc42d8b"
+      "raw_sha256": "a5b403239a88981fdce7e438b25c07b36135188017bbdf344ec1192d3e5fce27",
+      "stored_sha256": "89a668d33ca520b013f1002df83a474def0de9d2d6628eeabccc0da638feeb57"
     },
     "Hex.SignDetBench.runTree-1024-2-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-1024-2-native.stdout.gz",
@@ -1428,13 +1428,13 @@
     },
     "Hex.SignDetBench.runTree-256-0-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-256-0-massif.massif.gz",
-      "raw_sha256": "31977ef74e5f71b30b805713f2e2b0549e2ed4414c8297a6c863229a86ff5ec1",
-      "stored_sha256": "1b0176ce5188e8c91b16bab1cf735786f0c1ffb86621404dd83c4711c436077d"
+      "raw_sha256": "4648a9dd53aea66151f6753767a22fb0b7c66394bb9e9f77f64c5cb2a9c945a3",
+      "stored_sha256": "54868a3dc022ef89391c8293dcb3b5fe692ba7eaee7093955e9f51c31fe4cb95"
     },
     "Hex.SignDetBench.runTree-256-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-256-0-massif.stderr.gz",
-      "raw_sha256": "8ec0b4ac4a3eadf64915dc36b2fb4179ce74bbc7733e05e9542495245fa32e91",
-      "stored_sha256": "f59643eac3e897427d37f159bddc05cdfdb15c0defe69e74b4e689e3f8bb61bc"
+      "raw_sha256": "df358ad90bbfa2045f9599be00ccf64dbec9e43ff2be58d960ec2652399ba35c",
+      "stored_sha256": "cde649d1cf57ae2716fe56089e651a64e149fd49ff5b4344243c0c641c6bf7b2"
     },
     "Hex.SignDetBench.runTree-256-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-256-0-massif.stdout.gz",
@@ -1443,8 +1443,8 @@
     },
     "Hex.SignDetBench.runTree-256-0-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-256-0-native.stderr.gz",
-      "raw_sha256": "204d91514b265aa965cfc7eac9be4780e989d20a4096d4a3312b4fe7e40614e2",
-      "stored_sha256": "ce91a635e767d8134746cc612d7b084259dcd127a9f7592264ae523b60df7941"
+      "raw_sha256": "24494b5e3d62d25729748aa3f25a168efe03568635a98a7cc21b444d4128f4f4",
+      "stored_sha256": "831ba4143e67de144a1cf3cc1958d6288ecd66cfb20d9c9e8b1f44b48b2a71e4"
     },
     "Hex.SignDetBench.runTree-256-0-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-256-0-native.stdout.gz",
@@ -1453,13 +1453,13 @@
     },
     "Hex.SignDetBench.runTree-256-1-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-256-1-massif.massif.gz",
-      "raw_sha256": "b2e9d3175b4bb5e89f49f351618fb3b2dbfcfc7220fc35a0089c89b602caf317",
-      "stored_sha256": "0a7eee3b5038148de0dc3f2b261c97ee18a28432b3ccd6a76b8e0587fb8f1600"
+      "raw_sha256": "a8292218e2345007cc1155464bb3268fe8018560dcf0aa4ba65ce2940a5de886",
+      "stored_sha256": "e873868da300e557cfd3b144331233203e57950056c45a6accef85dd116449f9"
     },
     "Hex.SignDetBench.runTree-256-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-256-1-massif.stderr.gz",
-      "raw_sha256": "14fc664065fecc3d94306f92a8b7b7f3ed40696e31962feb4d9dc28d7a1ede23",
-      "stored_sha256": "ed2b33f3e8215e125f513a8ba5ffcd2cb4741375aec81a2b214b1add95f2fac3"
+      "raw_sha256": "b37a54406b34c7e9fa1c231104eb218b164b87f9ed16b26fa877c95c624dadf7",
+      "stored_sha256": "6a67dbb1a602296750304cb6ac275a2dc451af00a6f37f44e2ecd0ce573c8ccd"
     },
     "Hex.SignDetBench.runTree-256-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-256-1-massif.stdout.gz",
@@ -1468,8 +1468,8 @@
     },
     "Hex.SignDetBench.runTree-256-1-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-256-1-native.stderr.gz",
-      "raw_sha256": "d143cd18f53c453da9eb8c04e3351f630b4d8b823cd2f3e84a8f61d7cbd18e14",
-      "stored_sha256": "d00166ec0e3248e5bfc5a97f04f53289a11f32599dbaf0f9f09162755f2ceebc"
+      "raw_sha256": "5111b464670079fcf68e3a8c770716d406d1a824c62feff3ec93749fa6b3b0ff",
+      "stored_sha256": "ede580ef4634cea1448d6d6eff15935b720f497023f986ea35ee18eb6fb3b4f0"
     },
     "Hex.SignDetBench.runTree-256-1-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-256-1-native.stdout.gz",
@@ -1478,13 +1478,13 @@
     },
     "Hex.SignDetBench.runTree-256-2-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-256-2-massif.massif.gz",
-      "raw_sha256": "f0f55c76e11bf078347826ea2440ad6cdbe88dc5172921fa29626350086d5690",
-      "stored_sha256": "50c0c69ac132291a000661f82622737c7d93a018dd772f4283f9d409a080708e"
+      "raw_sha256": "026e3af96ccc27793a83e3bd7a2f94cac88b96d54a503550298dd65fd7a14050",
+      "stored_sha256": "b90e4d394029e88e6809e1a5e3867962166b3c9838534e7f34b57501f3dd0646"
     },
     "Hex.SignDetBench.runTree-256-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-256-2-massif.stderr.gz",
-      "raw_sha256": "2cf7cbed8e2af0b41694e8f02cb18ff5deb53a4f55eb09c30fa69a8bfecfa733",
-      "stored_sha256": "a760193fc3b9952c942683621c3219ba49201549ca7c8ad3dbb8382bd14fcb8a"
+      "raw_sha256": "53e4bb96891b0c9744f258f8718d5efefdf22930e5d65ffa142aa26a02fba822",
+      "stored_sha256": "47adc407cd4eab4f54c4ed4cfe3bbf7d627ea53d91ba93ce3d1f6bf88bc23863"
     },
     "Hex.SignDetBench.runTree-256-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-256-2-massif.stdout.gz",
@@ -1493,8 +1493,8 @@
     },
     "Hex.SignDetBench.runTree-256-2-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-256-2-native.stderr.gz",
-      "raw_sha256": "f271493efa0c7089ba1b1dc66800aaa5367c2308d82a42fada95517686137c07",
-      "stored_sha256": "e3a103cde04f271509dad22af202f6a3d9f4ff1b4c7fc3cf773cdd09edfaa8a3"
+      "raw_sha256": "030fef8272aa3b09849d35e260481d9fe9395161fa2281f41861ed751b3fa1fa",
+      "stored_sha256": "31b03f254ce0006e65fb16b6d69bc2821cfeb835e9710d75ac5de2472c6ff642"
     },
     "Hex.SignDetBench.runTree-256-2-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-256-2-native.stdout.gz",
@@ -1503,13 +1503,13 @@
     },
     "Hex.SignDetBench.runTree-64-0-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-64-0-massif.massif.gz",
-      "raw_sha256": "d1369b64a621b6149272160447fdeaac65f1c2bc66c0e2fe268ee39842918a4a",
-      "stored_sha256": "9d309a9bc9cfcb68eef2c592bde2bb0967ee120e6f95c8878653159921c96fab"
+      "raw_sha256": "a0b8eaf1e52aea9e3f2cff80169459317fb7445f7d7f87ff1261e22568c68e30",
+      "stored_sha256": "f9c6ef5e2b1c7a8d20821760af13e2ad7cf5aa0b7c9da18c8c8fd05880fd055e"
     },
     "Hex.SignDetBench.runTree-64-0-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-64-0-massif.stderr.gz",
-      "raw_sha256": "5a414067f1b68346e6d295243fdc4bd816fbd5c46aec66f428739f3681f56d5c",
-      "stored_sha256": "1fe77fa9d3bd675d4bd9bf7607698917374b0222d9310b47f999b1909061f0a8"
+      "raw_sha256": "d4fc2d0ce2cb0db3497e393dae38fa331cbfc8967751750fd1a2ddfdd0197bef",
+      "stored_sha256": "50f5aa96341637f52a09ec06696d0995c9701065923a1006d4a31b68a2138a94"
     },
     "Hex.SignDetBench.runTree-64-0-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-64-0-massif.stdout.gz",
@@ -1518,8 +1518,8 @@
     },
     "Hex.SignDetBench.runTree-64-0-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-64-0-native.stderr.gz",
-      "raw_sha256": "fdafe9c9c7086b8f71ecb35287d64212567085cf4bef0d254850c1975d557fa2",
-      "stored_sha256": "342bea374b4e9e22900f399ad0a39537e80a8c9f2393012d5dde72833986caee"
+      "raw_sha256": "a864395693c8c916c04ce60ca339f90813a9d5a2d95e0d0e8763b7371b460d4a",
+      "stored_sha256": "68681762a1163346628dfa812adef45229b43b11836d95f451b879b3d486157b"
     },
     "Hex.SignDetBench.runTree-64-0-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-64-0-native.stdout.gz",
@@ -1528,13 +1528,13 @@
     },
     "Hex.SignDetBench.runTree-64-1-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-64-1-massif.massif.gz",
-      "raw_sha256": "307383916a48420904a8d71613d6f6152acd9cad48451f696a37642f765e9691",
-      "stored_sha256": "f909dfdf5413efcec99d6db776ba8e2e091c5ca1763b336179ec91c61a81883a"
+      "raw_sha256": "2c205b35260a4e9a5913b94b30e550c856ae8521f5f3d39639808e39bb02cb58",
+      "stored_sha256": "abb27eb603d04bd0a970432af83a2a987c6ad98369986478638e5d6ba74c914f"
     },
     "Hex.SignDetBench.runTree-64-1-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-64-1-massif.stderr.gz",
-      "raw_sha256": "db73e2c45da1189edccda679c0187363f1f2620ccf0c3efe078828e0f093fffe",
-      "stored_sha256": "7c730263ef94811ff4218ebd2dfe03ba56ee522ba0d1c51c0c18fa7be442d698"
+      "raw_sha256": "d72f0ef4d8bd6535727b29b51e134a93eaad97ec23f31a14d90f565456b19419",
+      "stored_sha256": "752b20c17836e60468a4c9bdd91d70be2bc6bdda6d8c7bfa4e46670dd3f8dd3a"
     },
     "Hex.SignDetBench.runTree-64-1-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-64-1-massif.stdout.gz",
@@ -1543,8 +1543,8 @@
     },
     "Hex.SignDetBench.runTree-64-1-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-64-1-native.stderr.gz",
-      "raw_sha256": "79a6754409dffc2bc6633a2a749be7eddd5a2a75102f6e557e5de462dcc58451",
-      "stored_sha256": "956410ba803f97bb8d88e2810c653020ddc3d0bf1a3df27e1be1fd41846d7b11"
+      "raw_sha256": "7c52ec5e0af1fb3ddf96f93069d832fa8a3e8368336ef44954d004a55abd6e1c",
+      "stored_sha256": "ad7969dcfa85c7bb3b275f08f4e4af0b6d6af9daeb447e007fab7e9e480a1c0a"
     },
     "Hex.SignDetBench.runTree-64-1-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-64-1-native.stdout.gz",
@@ -1553,13 +1553,13 @@
     },
     "Hex.SignDetBench.runTree-64-2-massif.massif": {
       "stored": "Hex.SignDetBench.runTree-64-2-massif.massif.gz",
-      "raw_sha256": "64b4b9ab9932efe0704d2749e08abcf4da8afcc39dede0563000992e0cfd1677",
-      "stored_sha256": "5bbb34ea12bec42290b56d237eb8582d28f34d94357c7266680ea2aa7baf0b06"
+      "raw_sha256": "7c1d217e2b3a8c5102e0d6b4054a5009e1e1b020a1fb4c4a9ad02122376522c3",
+      "stored_sha256": "38ad82d5747a1b1d95179ed8d218a18c18e7555fe7417c1cbd05d302f8f63641"
     },
     "Hex.SignDetBench.runTree-64-2-massif.stderr": {
       "stored": "Hex.SignDetBench.runTree-64-2-massif.stderr.gz",
-      "raw_sha256": "7fc061df9faa667421c5d30feb5453afb1657c68e3c7a3c00e2728b063bc17af",
-      "stored_sha256": "c7dd44b74a7815038fb2ca8758ae165a0901a6be8e71ddbd7e19dea42d5c52df"
+      "raw_sha256": "b8bbb2845566dbabb809e52090933ac084c04a1fbfb643825ff0c27371adb30c",
+      "stored_sha256": "3e831834c50b4be678c57afbdb52f76b4d986e11a2f54964031cbf0dad6c6406"
     },
     "Hex.SignDetBench.runTree-64-2-massif.stdout": {
       "stored": "Hex.SignDetBench.runTree-64-2-massif.stdout.gz",
@@ -1568,8 +1568,8 @@
     },
     "Hex.SignDetBench.runTree-64-2-native.stderr": {
       "stored": "Hex.SignDetBench.runTree-64-2-native.stderr.gz",
-      "raw_sha256": "f111766247704ff887520e95e6229c023b83f2d4cc5ea718f0b05a83b27a1d4b",
-      "stored_sha256": "d0fae5af04a34f359123b9d8ded97bd8a3741dc4429c6ce2e59a1410064413c4"
+      "raw_sha256": "adc043c6e6946377db4bcec3d7f09b4da33a6c04512677b4ca32fb5af3d42911",
+      "stored_sha256": "dbbed0b95bc4886b013391b8445b574a66bd18694cf2f89028b6ed6344ae152c"
     },
     "Hex.SignDetBench.runTree-64-2-native.stdout": {
       "stored": "Hex.SignDetBench.runTree-64-2-native.stdout.gz",
@@ -1613,8 +1613,8 @@
     },
     "metadata.json": {
       "stored": "metadata.json",
-      "raw_sha256": "53c457c65fb2330ba4d7ced6e20f0b10c660a1e1519be27d1e452f692c3efd82",
-      "stored_sha256": "53c457c65fb2330ba4d7ced6e20f0b10c660a1e1519be27d1e452f692c3efd82"
+      "raw_sha256": "7cc4a2bd4c7699119c25dd9ac35e64521689465c646848a2987e7d64e835dd24",
+      "stored_sha256": "7cc4a2bd4c7699119c25dd9ac35e64521689465c646848a2987e7d64e835dd24"
     }
   }
 }

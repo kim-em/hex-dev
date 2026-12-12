@@ -48,4 +48,4 @@ Hex.SignDetBench.MaximalMatrix.runSolveDimension    expected complexity: r^3    
        81  6/6      80.826 ms   79.742 ms   82.872 ms  3.872%
       243  6/6       1.450 s     1.429 s     1.544 s   7.935%
       729  6/6      26.580 s    25.843 s    27.862 s   7.597%
-exported to /home/kim/.local/state/hex/issue-10377-matrix-dimension/first-collection/runSolveDimension.json
+exported to ~/.local/state/hex/issue-10377-matrix-dimension/first-collection/runSolveDimension.json

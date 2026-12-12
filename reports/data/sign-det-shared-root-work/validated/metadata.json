@@ -293,7 +293,7 @@
     {
       "label": "inputs",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-shared-root-costs/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-shared-root-costs/.lake/build/bin/hexsigndet_bench",
         "inspect-shared-roots-work"
       ],
       "exit_code": 0
@@ -301,9 +301,9 @@
     {
       "label": "oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-shared-root-costs/scripts/bench/sign_det_shared_root_work.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/work-inventory-validated-7823a84ef8/inputs.log"
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-shared-root-costs/scripts/bench/sign_det_shared_root_work.py",
+        "~/.local/state/hex/issue-10377-session-progress/work-inventory-validated-7823a84ef8/inputs.log"
       ],
       "exit_code": 0
     }

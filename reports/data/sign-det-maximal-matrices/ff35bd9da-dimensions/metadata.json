@@ -262,7 +262,7 @@
     "reports/sign-det-maximal-matrices.md": "45b2edaffbe67f6098587361bfb9cf1cd4de56a46abe484ef81bdef440e126ef"
   },
   "binary_sha256": "a82781f4d6605d4e196baf93b4226052d22fb358d2578b183e99f9746df99bed",
-  "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
+  "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
   "cpu": 41,
@@ -283,7 +283,7 @@
     {
       "label": "inventory",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
         "inspect-maximal-matrix-dimensions"
       ],
       "state": "complete",
@@ -298,11 +298,11 @@
     {
       "label": "runSolveDimension",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.MaximalMatrix.runSolveDimension",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-matrix-dimension/first-collection/runSolveDimension.json"
+        "~/.local/state/hex/issue-10377-matrix-dimension/first-collection/runSolveDimension.json"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -316,11 +316,11 @@
     {
       "label": "runCheckDimension",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-dimension/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.MaximalMatrix.runCheckDimension",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10377-matrix-dimension/first-collection/runCheckDimension.json"
+        "~/.local/state/hex/issue-10377-matrix-dimension/first-collection/runCheckDimension.json"
       ],
       "state": "complete",
       "exit_code": 0,

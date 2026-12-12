@@ -17,4 +17,4 @@ relative median (baseline = batch4, the first CLI argument):
   batch4: 1.000× (598.913 µs)
   each4: 2.470× (1.479 ms)
 agreement: all functions agree on output
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10143/experiments/RealClosureAlgebraic/results/timing/case04-block3.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10143/experiments/RealClosureAlgebraic/results/timing/case04-block3.json

@@ -106,67 +106,67 @@
     "profile_artifacts": 168,
     "profile_artifact_mismatches": [],
     "exact_binary_entries": 4,
-    "raw_artifact_recheck": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/persistent-profile-recheck.json"
+    "raw_artifact_recheck": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/persistent-profile-recheck.json"
   },
   "required_ci": "Run 37143108056 on 273ee7ef4 fails at 366/360 seconds, with all owned checks passing. Preserved separately in prerequisite-required-ci-273ee7ef4.json. The rebased final revision still needs full green required CI; no current headroom is inferred.",
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-required-targets.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-required-targets.log",
       "bytes": 625541,
       "sha256": "582a999667ac7a93c96ea80524c52c5ce90626bb3d047bee550598c5fa93866b"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-full-build.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-full-build.log",
       "bytes": 638795,
       "sha256": "f3716dea0f96d1d3e6fc8275e5481af5fbd2541438b774ca981fe093092a5793"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-admissions.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-admissions.log",
       "bytes": 95,
       "sha256": "05529de35ec34de6064a1c65e0ae7137e5be859f37c7b631e294c0cc7192cc3c"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-dag.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-dag.log",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-mathlib-free.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-mathlib-free.log",
       "bytes": 97,
       "sha256": "ebc93409ec476a529d8b722d3438ddbd861e656231862be46685ebc7ebf1fe93"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-owned-verify.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-owned-verify.log",
       "bytes": 57279,
       "sha256": "d91a24aae5eecb3733f82343376cd254d24896c56ae2882720aff2bf5ed72d6f"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-external-tests.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-external-tests.log",
       "bytes": 102,
       "sha256": "cd7a126ff2cbf7a815787a5a807868ce8f1c4bee651c667ec26d25016438a201"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-phase4.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-opus-rebase-eabbeea9f/issue-10577-opus-rebase-phase4.log",
       "bytes": 72,
       "sha256": "69830ea3cbad0449c6624c2923010828b5db32597fadc13cbaa9d65b8e37e625"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-copyright.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-copyright.log",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-line-counts.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-line-counts.log",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-bench-lint-tests.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-bench-lint-tests.log",
       "bytes": 162,
       "sha256": "42adf9b18af0ec5cf3589cf1d09045a20cdbc4cd472a7152b3a83592faf7b3c1"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-flint-warmup.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-final-source-lints-82a66787f/issue-10577-final-flint-warmup.log",
       "bytes": 93,
       "sha256": "378b6baf4cda472890f3e49da529baea184d1d3eb0fde50a77e3c65221bf3657"
     }

@@ -53,7 +53,7 @@
         "taskset",
         "-c",
         "30",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "Hex.ECPPBench.runSizedProposal",

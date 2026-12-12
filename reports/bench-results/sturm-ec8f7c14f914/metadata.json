@@ -18,7 +18,7 @@
     {
       "label": "complexity",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runInteger",
         "Hex.SturmBench.runRational",
@@ -34,215 +34,215 @@
         "Hex.SturmBench.runInitialHigh",
         "Hex.SturmBench.runReplayHigh",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/complexity.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/complexity.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-0-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-0-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-0-integer.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-0-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRational",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-0-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-0-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-1-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRational",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-1-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-1-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-1-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-1-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-1-integer.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-2-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-2-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-2-integer.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-2-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRational",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-2-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-2-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-3-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRational",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-3-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-3-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-degree-3-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-3-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-degree-3-integer.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-0-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runIntegerHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-0-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-0-integer.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-0-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRationalHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-0-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-0-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-1-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRationalHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-1-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-1-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-1-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runIntegerHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-1-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-1-integer.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-2-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runIntegerHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-2-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-2-integer.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-2-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRationalHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-2-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-2-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-3-rational",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runRationalHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-3-rational.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-3-rational.json"
       ],
       "exit_code": 0
     },
     {
       "label": "paired-query-degree-3-integer",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runIntegerHigh",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-3-integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-3-integer.json"
       ],
       "exit_code": 0
     }

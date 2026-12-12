@@ -287,7 +287,7 @@ Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
 ✔ [9854/10665] Built HexModularMatrix.FlatImage (442ms)
 ℹ [10220/10665] Replayed HexPrimality.Table:c.o
 info: stderr:
-/home/kim/worktrees/hex-dev/hex-dev-issue-10389-toolchain/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
+~/worktrees/hex-dev/hex-dev-issue-10389-toolchain/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
 1 warning generated.
 ⚠ [10383/10665] Replayed HexRealClosure.AlgebraicCodec
 warning: HexRealClosure/AlgebraicCodec.lean:25:2: `@[expose]` has no effect; this declaration would be exposed by default

@@ -229,9 +229,9 @@
     "lean-runtime": 15.88,
     "other": 7.85
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/sturm-head-62399ddd0/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/sturm-head-62399ddd0/filtered.json.gz",
   "samples": 548,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/sturm-head-62399ddd0/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/sturm-head-62399ddd0/symbols.json",
   "top_inclusive": [
     {
       "function": "Hex.TarskiCertificate.check",

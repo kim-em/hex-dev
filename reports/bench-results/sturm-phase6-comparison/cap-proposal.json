@@ -62,7 +62,7 @@
       "Hex.SturmFrontendBench.runSparseQuery",
       "Hex.SturmFrontendBench.runSparseReplay"
     ],
-    "previous_context_sha256": "e4fef790df76445aa476ea6ca3aeb24848b6dc55ec27dfccaa14bfbbb78347d3",
+    "previous_context_sha256": "80aea58944add4420a0d979ed4187f7c48ebf4d199b6c181e47d953d490f7855",
     "previous_exports": {
       "0-11-baseline.json": "ac91c3148cd8d3753d72bd2afd6f63b59db61b0b682b72f4249df9153dfbfb58",
       "0-11-candidate.json": "693d5536562665d836fbf36b12fde61cb73ab59e65faa4ad71feae1a131ff386"

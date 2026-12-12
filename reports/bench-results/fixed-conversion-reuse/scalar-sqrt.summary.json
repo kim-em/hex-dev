@@ -405,9 +405,9 @@
     "lean-runtime": 34.2,
     "other": 4.35
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
   "samples": 965,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

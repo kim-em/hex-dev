@@ -13,7 +13,7 @@
     {
       "label": "field-checks",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_field_checks"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_field_checks"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -27,7 +27,7 @@
     {
       "label": "rational",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_fixtures"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_fixtures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -41,7 +41,7 @@
     {
       "label": "scalars",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_field_signs"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_field_signs"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -55,7 +55,7 @@
     {
       "label": "common",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_common_fields"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_common_fields"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -69,7 +69,7 @@
     {
       "label": "nested",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_nested_fields",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_nested_fields",
         "--profile",
         "local"
       ],
@@ -85,11 +85,11 @@
     {
       "label": "rational-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_flint.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/rational.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_flint.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/rational.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -103,12 +103,12 @@
     {
       "label": "scalars-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_common_fields.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/scalars.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_common_fields.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/scalars.stdout",
         "--scalars",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -122,11 +122,11 @@
     {
       "label": "common-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_common_fields.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/common.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_common_fields.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/common.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -140,13 +140,13 @@
     {
       "label": "nested-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_nested_z3.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/nested.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_nested_z3.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/nested.stdout",
         "--profile",
         "local",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-direct-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -160,10 +160,10 @@
     {
       "label": "bytes-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_json_bytes.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_json_bytes.py",
         "--exe",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_json_bytes"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_json_bytes"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -177,7 +177,7 @@
     {
       "label": "oracle-adversarial-tests",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
         "-m",
         "unittest",
         "scripts.oracle.test_sign_det_flint",

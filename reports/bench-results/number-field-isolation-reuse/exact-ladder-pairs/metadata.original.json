@@ -19,7 +19,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -27,7 +27,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-0-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-0-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.18968432800102164,
@@ -42,7 +42,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -50,7 +50,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-0-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-0-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.1868182580001303,
@@ -65,7 +65,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -73,7 +73,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-1-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-1-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.18447530599951278,
@@ -88,7 +88,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -96,7 +96,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-1-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-1-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.21464242799993372,
@@ -111,7 +111,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -119,7 +119,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-2-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-2-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.18962354699942807,
@@ -134,7 +134,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -142,7 +142,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-2-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-2-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.18687834800039127,
@@ -157,7 +157,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -165,7 +165,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-3-After.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-3-After.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.18444061399895872,
@@ -180,7 +180,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
         "run",
         "Hex.NumberFieldBench.runExactLadder",
         "--repeats",
@@ -188,7 +188,7 @@
         "--min-total-seconds",
         "0.001",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-3-Before.json"
+        "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/ExactLadder-3-Before.json"
       ],
       "exit_code": 0,
       "whole_child_seconds": 0.18957614799910516,
@@ -199,7 +199,7 @@
     "Before": {
       "head": "121fc1e027cee801d64277adb2d4470e6101b990",
       "executable_sha256": "79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
-      "executable": "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
+      "executable": "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/Before-79682a6846744c9261654b53a1e2e13d14437fb9022b3eeb511da3631a95c379",
       "files": {
         "lake-manifest.json": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
         "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
@@ -214,7 +214,7 @@
     "After": {
       "head": "7ceaf9d47d8fe1b98d3daa86c699651c859c3aab",
       "executable_sha256": "b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
-      "executable": "/home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
+      "executable": "~/.local/state/hex/issue-10577-proposals/isolation-reuse/exact-ladder-pairs/After-b392e84ccd391d423f59e62c52ceb7468a924a2caade5de47df19d70568e0546",
       "files": {
         "lake-manifest.json": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
         "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
@@ -252,21 +252,21 @@
     "After-HexNumberField-Lazy.lean.txt": "b6e288456584c616c1015eaf9a2993be1f77f5f08c7969855946fd9f1ede89be",
     "After-HexNumberFieldMathlib-Exact.lean.txt": "16508d5bfe73271ea166affb7599007fe989dfa083f099e3bce35ee681036f6d",
     "After-HexRealAlgebraic-Basic.lean.txt": "8292312466bc1a07cb0278a9c03bd90c5087f82d6a869c80bba52dcfc7111ccd",
-    "ExactLadder-0-Before.log": "00298556e926b276bd5dad7dc7d38191e789772e74be392af651d2e2dc4eee25",
+    "ExactLadder-0-Before.log": "34ad44be9c37974ccf24178524f3630430413d72d1545de9fa9a03f827f42e41",
     "ExactLadder-0-Before.json": "a1176be1e28fb8e19b12806731526e9004b3891c68dce544d224f1f297b5a939",
-    "ExactLadder-0-After.log": "f6213c13392c279712dd7c1c3d658ebac4c5539a59ff4f38efd6206e2fba3d04",
+    "ExactLadder-0-After.log": "8c2b10e08dc7af96f460e39df19e87576d846fdad107a76cff4066e8788c3bd0",
     "ExactLadder-0-After.json": "35aaa1755918983e976dee7e25195c2678c63306eaf0f5e0ab1646d45dd042cc",
-    "ExactLadder-1-After.log": "1899314af13664b04820f6a8976dd14ce1731821a7e8dd1c57ec4eadb9a06637",
+    "ExactLadder-1-After.log": "f0c15b3e614379f41a3a259775846bf9868b2b1603731f22202101fae58a3df3",
     "ExactLadder-1-After.json": "a3e46d3746fafde026099c70456df0161f02835a6030652932c8fad4e20482ab",
-    "ExactLadder-1-Before.log": "eae08b2c89f0c26e6fd5112820dd10202064285ac670701e8c8f1b3e822837c7",
+    "ExactLadder-1-Before.log": "13ce3fefeb6d4d673f0e253b1d42365209919017c74789edb015429a3c809322",
     "ExactLadder-1-Before.json": "015015f81eb2354f4ed25ab49cde63c767b054276b874d8aa37afc343ab709d9",
-    "ExactLadder-2-Before.log": "a944fbd5ae44bcbb192399009e0b2a06778bf53bfc9420e88aa722fd0fbac23c",
+    "ExactLadder-2-Before.log": "d07cb2f57ea4517186b0ddc2d5a3f9a986c1f1a45937ce06ec44f897873ff2e6",
     "ExactLadder-2-Before.json": "9587ffd01e17bf44000737f25d83441273004a2b38adb4fbfeff05be6c2f1538",
-    "ExactLadder-2-After.log": "8d5906b1750a9dfbff2983f0ec5d244cba788a5e43d9ee7cc6c9d76092eb89a5",
+    "ExactLadder-2-After.log": "82f9df85d78cb0c6e28b725a7abaadf59cd3287ffbaffe22b142047a96c15179",
     "ExactLadder-2-After.json": "42984355fc83bc108aac9a348d893983e076e669db4c0f88bfaf773ef31840d3",
-    "ExactLadder-3-After.log": "61d6562cf7bb93406de23faad23382b67cf0e047bc7a9a692d21a061f5ee64c7",
+    "ExactLadder-3-After.log": "4272d51cbc176f335ae17b249b4372558eaf8c41a07b343567c8abf6d24f8e00",
     "ExactLadder-3-After.json": "483b6fee274431c2481058e6dfe72d31c7c9e0a7cf647074625f923f51b81a66",
-    "ExactLadder-3-Before.log": "81d1a5c02b0ee32d82f3d843b92eae28613f4b00b46a317b9e9290470c5ddeb6",
+    "ExactLadder-3-Before.log": "c957cef761c8cbd558d121fc7ca51f78f38e0daaea98a7c4265af593552acef9",
     "ExactLadder-3-Before.json": "8d09aced4b53c2f2f8dbc0105117d0a47d208437c51a3b8b549bed2712acf902"
   }
 }

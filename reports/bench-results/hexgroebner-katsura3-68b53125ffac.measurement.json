@@ -36,11 +36,11 @@
   "host": "chungus2",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10987/.lake/build/bin/hexgroebner_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10987/.lake/build/bin/hexgroebner_bench",
     "run",
     "Hex.Groebner.Bench.katsura3",
     "--export-file",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10987/reports/bench-results/hexgroebner-katsura3-68b53125ffac.json"
+    "~/worktrees/hex-dev/hex-dev-issue-10987/reports/bench-results/hexgroebner-katsura3-68b53125ffac.json"
   ],
   "load_start": [
     1.09765625,

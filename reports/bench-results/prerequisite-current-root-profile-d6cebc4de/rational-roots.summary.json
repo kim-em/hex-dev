@@ -353,9 +353,9 @@
     "lean-runtime": 28.28,
     "other": 5.13
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/real-rational-roots-isolation-reuse-d6cebc4de/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/real-rational-roots-isolation-reuse-d6cebc4de/filtered.json.gz",
   "samples": 1266,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/real-rational-roots-isolation-reuse-d6cebc4de/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/real-rational-roots-isolation-reuse-d6cebc4de/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

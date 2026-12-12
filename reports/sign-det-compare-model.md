@@ -118,7 +118,7 @@ with a five-second target and 999 Hz sampling. Its three timed regions total
 4.787 seconds and retain 4,780 benchmark-thread samples. Timing calibration
 residual was 0.528 ms, and confidence and both boundary-sensitivity checks
 passed. The 35 raw profiling artifacts are retained on the shared host at
-`/home/kim/.local/share/hex-bench/sign-det-full-50af81103`; the
+`~/.local/share/hex-bench/sign-det-full-50af81103`; the
 [manifest](data/sign-det-compare/profile-50af81103/full-reference.manifest.json)
 records their hashes, commands and tool revisions. Untimed preparation lies
 outside the analyzed regions.

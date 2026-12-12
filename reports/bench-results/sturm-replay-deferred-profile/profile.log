@@ -1,4 +1,4 @@
-lean-bench profile: perf record --clockid mono -F 1999 -g --call-graph dwarf -o /tmp/10375-replay-deferred.perf -- /home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench _child --bench Hex.SturmBench.runReplay --param 1024 --target-nanos 500000000 --cache-mode warm
+lean-bench profile: perf record --clockid mono -F 1999 -g --call-graph dwarf -o /tmp/10375-replay-deferred.perf -- ~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench _child --bench Hex.SturmBench.runReplay --param 1024 --target-nanos 500000000 --cache-mode warm
 WARNING: Kernel address maps (/proc/{kallsyms,modules}) are restricted,
 check /proc/sys/kernel/kptr_restrict and /proc/sys/kernel/perf_event_paranoid.
 

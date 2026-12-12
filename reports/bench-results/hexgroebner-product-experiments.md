@@ -147,22 +147,22 @@ completed sample remain in the archives; no additional unchanged rerun is used.
 
 SHA-256 values cover every archive, including negative and inconclusive results:
 
-- [spair-cache-production-bench-a8a18555d30d.tar.gz](raw/spair-cache-production-bench-a8a18555d30d.tar.gz): `361159fa2b85b3735f6409f269dc66d9f0de255cac23e62e395ccf8e5d8af7c0`
-- [spair-cache-production-records-a8a18555d30d.tar.gz](raw/spair-cache-production-records-a8a18555d30d.tar.gz): `0297db03aed966f660a4bcf53115ec3952e2c2c37a882b761e1afe5319aee7cf`
-- [spair-cache-production-records-a8a18555d30d-repeat.tar.gz](raw/spair-cache-production-records-a8a18555d30d-repeat.tar.gz): `2f7123bf6559aa20069bf57cd83c60a16d494f306c1d9d71565f0f955aff742d`
-- [spair-cache-validation.tar.gz](raw/spair-cache-validation.tar.gz): `090e84281783fd565a19dffc3045d0bb526317c9f6e64b274e2f7dce6150fad4`
-- [spair-monomial-reuse-probe.tar.gz](raw/spair-monomial-reuse-probe.tar.gz): `4f7050bbee6a7ff27f359ae3db0ee685a387ba92dbf29e51976d33241e83adad`
-- [product-cache-production-records-d87ac129f886.tar.gz](raw/product-cache-production-records-d87ac129f886.tar.gz): `c2bb775931f43e09922ea7691114f90af46e68d558a19362866ec97e152f0d5b`
-- [hex-groebner-product-cache-production-validation.tar.gz](raw/hex-groebner-product-cache-production-validation.tar.gz): `a8d4db1d9d4e60241f7ee2478d4b9ad0edfb83f1cbb5bd1e50e15f5e33e226aa`
-- [hash-quality-records-50329d969663.tar.gz](raw/hash-quality-records-50329d969663.tar.gz): `145b9c881c9e8a393233267eb6aa7fadae90962d59ad79be967fefcb71828555`
-- [product-hash-production-bench-50329d969663.tar.gz](raw/product-hash-production-bench-50329d969663.tar.gz): `28508d183db8f563b0c22b0f40226ef1bf73bad927c12d4c964ac42f1d64e01d`
-- [product-hash-production-records-50329d969663.tar.gz](raw/product-hash-production-records-50329d969663.tar.gz): `cfc0dd377ef2615ccd46b62d830c7e06bcd2f2829462622af62a400f994adfb4`
-- [hex-groebner-product-hash-production-validation.tar.gz](raw/hex-groebner-product-hash-production-validation.tar.gz): `c9c98bad60442653319190ed78011b60f533ac660f66ff30c4eb0d8a75685d4b`
-- [product-batch-production-bench-15b6fea84d14.tar.gz](raw/product-batch-production-bench-15b6fea84d14.tar.gz): `871ded6d09cfcddb45f4f3db3844148422c1c5dbe7a854449c6dbef7d3486e7c`
-- [product-batch-production-bench-15b6fea84d14-repeat.tar.gz](raw/product-batch-production-bench-15b6fea84d14-repeat.tar.gz): `95a3e3719cbb2c26c76264e341885f924b46a8aadfde261cc4e8aeade8f7770e`
-- [product-batch-production-records-15b6fea84d14.tar.gz](raw/product-batch-production-records-15b6fea84d14.tar.gz): `4043da904a3895f3da0376704d6d54937cf4445fab5e2f30b396adbe919f4838`
-- [product-batch-production-records-15b6fea84d14-repeat.tar.gz](raw/product-batch-production-records-15b6fea84d14-repeat.tar.gz): `bd384b0a5fd07db4ceb615eba21d7ed68105b39c9ca7e5aaf82f7d45d317e655`
-- [hex-groebner-product-batch-production-validation.tar.gz](raw/hex-groebner-product-batch-production-validation.tar.gz): `a5eaef6644881461ae19261617c4575046babb37255424ea0db42222a6931df6`
-- [reducer-pruning-production-bench-9ca810666762.tar.gz](raw/reducer-pruning-production-bench-9ca810666762.tar.gz): `6b185248164a826746432f66660c6ef7856f9e607510ba952be4aa5c88f8e485`
-- [reducer-pruning-production-records-9ca810666762.tar.gz](raw/reducer-pruning-production-records-9ca810666762.tar.gz): `3676d83328aeb9837d03bcf2fd5bb8c74e7ba9909576c85daa6f98962909d27d`
-- [reducer-pruning-validation.tar.gz](raw/reducer-pruning-validation.tar.gz): `9f1971122e533da4db6162503b34602ff56ae78884aa1432cb0be07ee998378c`
+- [spair-cache-production-bench-a8a18555d30d.tar.gz](raw/spair-cache-production-bench-a8a18555d30d.tar.gz): `8e191e1e310ba274a543864e09d4b37f38d68d670837e91f2333d57265ed18ed`
+- [spair-cache-production-records-a8a18555d30d.tar.gz](raw/spair-cache-production-records-a8a18555d30d.tar.gz): `0feb2c340187229d8a6d953a81e78c27295fd1a912b71c9297da468fad39d8ce`
+- [spair-cache-production-records-a8a18555d30d-repeat.tar.gz](raw/spair-cache-production-records-a8a18555d30d-repeat.tar.gz): `fa7fc7df9e51328fc08ee8ab4704f2212c7691c3b6442a265c7191358feb8bbb`
+- [spair-cache-validation.tar.gz](raw/spair-cache-validation.tar.gz): `41023c650d0d83cfb52b97ac4c2e49db3ddd1fc91718a6b346c6168f9cbc57d6`
+- [spair-monomial-reuse-probe.tar.gz](raw/spair-monomial-reuse-probe.tar.gz): `383d36ae3bdbdea4651c1b2bc416dc65b4e5022265f3f3a9092bddbaf41d9cc0`
+- [product-cache-production-records-d87ac129f886.tar.gz](raw/product-cache-production-records-d87ac129f886.tar.gz): `1b96eae626cddc4312a894ca67c1d921e85c6f43b44fd4cc409fb2384e284be6`
+- [hex-groebner-product-cache-production-validation.tar.gz](raw/hex-groebner-product-cache-production-validation.tar.gz): `76856b82e4592572a152d37ae552e5325f7995d9e14651f950c7a1c6d595e041`
+- [hash-quality-records-50329d969663.tar.gz](raw/hash-quality-records-50329d969663.tar.gz): `8a74fc551ae26e6873a26e54299dc20b888881534d93d7a9208cd653fc7825a0`
+- [product-hash-production-bench-50329d969663.tar.gz](raw/product-hash-production-bench-50329d969663.tar.gz): `b7f5fb2f0aa3ffef577119d902d908d4f3a8b6de849da2171ba57478f27d83a2`
+- [product-hash-production-records-50329d969663.tar.gz](raw/product-hash-production-records-50329d969663.tar.gz): `e155759de172ebf30a615ebf885fb4d85f2fd1f94fea0dd961594659e77502d3`
+- [hex-groebner-product-hash-production-validation.tar.gz](raw/hex-groebner-product-hash-production-validation.tar.gz): `4cc3c91af5b9b8457405cafc7c6057989dd32ec77dcf5ff7110da3739620693a`
+- [product-batch-production-bench-15b6fea84d14.tar.gz](raw/product-batch-production-bench-15b6fea84d14.tar.gz): `3b4967e4cb9a45bbd47788d060cf153f5f600eb424d53183fc80f413891c6f04`
+- [product-batch-production-bench-15b6fea84d14-repeat.tar.gz](raw/product-batch-production-bench-15b6fea84d14-repeat.tar.gz): `080b3644f729631e807440444995f5c2a55684c1e05c2337bbd356cf63559736`
+- [product-batch-production-records-15b6fea84d14.tar.gz](raw/product-batch-production-records-15b6fea84d14.tar.gz): `21b3ca6eddc925a52e7460d7a2c71e4d829bb88ee6533460d04948dc58a5268c`
+- [product-batch-production-records-15b6fea84d14-repeat.tar.gz](raw/product-batch-production-records-15b6fea84d14-repeat.tar.gz): `cc14322cea578c552c8afb9b274afb6bd6982a024da40d3b47ca85deca9bdf2f`
+- [hex-groebner-product-batch-production-validation.tar.gz](raw/hex-groebner-product-batch-production-validation.tar.gz): `55a48db61e8269e5d3318e3beeb98ca028b8f0342ac8233d7dc027bca087cfa6`
+- [reducer-pruning-production-bench-9ca810666762.tar.gz](raw/reducer-pruning-production-bench-9ca810666762.tar.gz): `b439e6a4833fc7572cf7f634f98c7248662199d10cd6445a8cc4698f5468b26a`
+- [reducer-pruning-production-records-9ca810666762.tar.gz](raw/reducer-pruning-production-records-9ca810666762.tar.gz): `bd65db68158c84e4bebf9f201581828c7d6d5014b9a519bbe5782ad1d6995b88`
+- [reducer-pruning-validation.tar.gz](raw/reducer-pruning-validation.tar.gz): `1161b651786daa7b8623bd2f9294514e9cd0870368cb5fb10eeb741240ec6b57`

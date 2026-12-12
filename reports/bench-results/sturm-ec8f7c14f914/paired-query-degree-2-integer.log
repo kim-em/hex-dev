@@ -10,4 +10,4 @@ Hex.SturmBench.runIntegerHigh    expected complexity: m    [warm cache]
   verdict: inconclusive (cMin=130.259, cMax=199.003, β=-0.186, looks faster than declared by ~n^0.186)
   per-spawn floor (harness self-measurement): 21.362 ms
   peak RSS: 67_916 kB..68_476 kB (across 6 ok row(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-2-integer.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-2-integer.json

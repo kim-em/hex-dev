@@ -41,7 +41,7 @@ for source in SOURCES:
         raise SystemExit(f'Missing source fingerprint input: {source}')
 cpu, lease = cpu_lease()
 os.sched_setaffinity(0, {cpu})
-archive = Path('/home/kim/.local/state/hex/issue-10577-measurements/sturm-external-degree')
+archive = Path('~/.local/state/hex/issue-10577-measurements/sturm-external-degree')
 archive.mkdir(parents=True, exist_ok=True)
 exact_exe = archive / ('hexsturm_bench-' + digest(EXE))
 shutil.copyfile(EXE, exact_exe); exact_exe.chmod(0o755)

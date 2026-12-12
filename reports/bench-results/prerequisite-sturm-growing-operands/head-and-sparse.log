@@ -56,4 +56,4 @@ Hex.SturmBench.runClearingWide    expected complexity: n ^ 2    [warm cache]
      65_536  4/4     495.709 ms  491.518 ms  501.159 ms  1.945%
     131_072  4/4       1.947 s     1.935 s     1.986 s   2.650%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/head-and-sparse.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/head-and-sparse.json

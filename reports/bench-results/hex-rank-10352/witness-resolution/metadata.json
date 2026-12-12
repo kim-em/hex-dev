@@ -35,13 +35,13 @@
     "--python",
     "/tmp/hexvenv/bin/python"
   ],
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10352",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-10352",
   "python": "/tmp/hexvenv/bin/python",
   "schedule": [
     [
       "WitnessLowRank2At1024",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
         "run",
         "Hex.RankBench.Witness.lowRank2At1024",
         "--export-file",

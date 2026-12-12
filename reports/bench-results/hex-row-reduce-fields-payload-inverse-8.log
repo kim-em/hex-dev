@@ -9,4 +9,4 @@ Hex.RowReduceBench.Field.flintInverse8    [fixed] repeats=4
   observed hash: 0x386bde7013009693
   expected hash: matches
   peak RSS: 60_444 kB..65_420 kB (across 4 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-8.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-8.json

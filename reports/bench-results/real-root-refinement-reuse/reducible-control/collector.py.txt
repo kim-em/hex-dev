@@ -2,7 +2,7 @@ import datetime,hashlib,json,os,shutil,subprocess,sys,time
 from pathlib import Path
 root=Path.cwd(); sys.path.insert(0,str(root))
 from scripts.bench.cpu_lease import cpu_lease
-out=Path('/home/kim/.local/state/hex/issue-10577-readiness/reducible-control');out.mkdir(exist_ok=False)
+out=Path('~/.local/state/hex/issue-10577-readiness/reducible-control');out.mkdir(exist_ok=False)
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 original=root/'.lake/build/bin/hexrealalgebraic_bench';exe=out/('hexrealalgebraic_bench-'+sha(original));shutil.copyfile(original,exe);exe.chmod(0o755)
 paths=['HexRealAlgebraic/Roots.lean','bench/HexRealAlgebraic/Bench.lean','conformance/HexRealAlgebraic/Conformance.lean','lean-toolchain','lake-manifest.json']

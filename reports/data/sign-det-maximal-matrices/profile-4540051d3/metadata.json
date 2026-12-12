@@ -262,8 +262,8 @@
     "scripts/libgraph.py": "d90cbbc7f610c625cf9684c075b804de739412c55db679db02c4799b019c9612"
   },
   "binary_sha256": "213a2f6990e799d1659c441782f9c3951ab45318c821dfccb58058e52fc22603",
-  "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
-  "collector_sha256": "0576be8ee285618194816d893ce2e107011a4383cfb7e74c6d4a42d3f9cefdb0",
+  "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
+  "collector_sha256": "e5e7fccd48ef3dd837c1ac353839775ec2efb09c1260a18a1b8dc38101a60874",
   "harness_binding": {
     "revision": "8a37daf1074c3bdbd0da479b55538bad4a0022db",
     "manifest_revision": "8a37daf1074c3bdbd0da479b55538bad4a0022db",
@@ -272,7 +272,7 @@
   "scope": "one cold size-243 actual solve; attribution only, no scientific timing verdict",
   "state": "captured",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
     "profile",
     "Hex.SignDetBench.MaximalMatrix.runSolve",
     "--param",
@@ -280,11 +280,11 @@
     "--cache-mode",
     "cold",
     "--profiler",
-    "perf record --clockid mono -e cycles:u -F 199 --call-graph dwarf -o /home/kim/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3/perf.data --"
+    "perf record --clockid mono -e cycles:u -F 199 --call-graph dwarf -o ~/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3/perf.data --"
   ],
   "perf_version": "perf version 7.2.8",
   "environment": {
-    "LEAN_BENCH_TIMED_REGIONS_SIDECAR": "/home/kim/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3/regions-%p.jsonl"
+    "LEAN_BENCH_TIMED_REGIONS_SIDECAR": "~/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3/regions-%p.jsonl"
   },
   "source_archive": {
     "base_revision": "958063cf527f941c1f52cb1fe3385baaa2a5791c",

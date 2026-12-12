@@ -50,7 +50,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -58,7 +58,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-0-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-0-Native.json"
       ],
       "output": "Add-2-NativeOnly-0-Native.json",
       "exit_code": 0,
@@ -72,7 +72,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -80,7 +80,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-0-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-0-Native.json"
       ],
       "output": "Add-4-NativeOnly-0-Native.json",
       "exit_code": 0,
@@ -94,7 +94,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -102,7 +102,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-0-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-0-Native.json"
       ],
       "output": "Add-8-NativeOnly-0-Native.json",
       "exit_code": 0,
@@ -116,7 +116,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -124,7 +124,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-0-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-0-Native.json"
       ],
       "output": "Sqrt-2-NativeOnly-0-Native.json",
       "exit_code": 0,
@@ -138,7 +138,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -146,7 +146,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-0-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-0-Native.json"
       ],
       "output": "Sqrt-4-NativeOnly-0-Native.json",
       "exit_code": 0,
@@ -160,7 +160,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -168,7 +168,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-0-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-0-Native.json"
       ],
       "output": "Sqrt-8-NativeOnly-0-Native.json",
       "exit_code": 0,
@@ -182,7 +182,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -190,7 +190,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-1-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-1-Native.json"
       ],
       "output": "Add-2-NativeOnly-1-Native.json",
       "exit_code": 0,
@@ -204,7 +204,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -212,7 +212,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-1-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-1-Native.json"
       ],
       "output": "Add-4-NativeOnly-1-Native.json",
       "exit_code": 0,
@@ -226,7 +226,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -234,7 +234,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-1-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-1-Native.json"
       ],
       "output": "Add-8-NativeOnly-1-Native.json",
       "exit_code": 0,
@@ -248,7 +248,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -256,7 +256,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-1-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-1-Native.json"
       ],
       "output": "Sqrt-2-NativeOnly-1-Native.json",
       "exit_code": 0,
@@ -270,7 +270,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -278,7 +278,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-1-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-1-Native.json"
       ],
       "output": "Sqrt-4-NativeOnly-1-Native.json",
       "exit_code": 0,
@@ -292,7 +292,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -300,7 +300,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-1-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-1-Native.json"
       ],
       "output": "Sqrt-8-NativeOnly-1-Native.json",
       "exit_code": 0,
@@ -314,7 +314,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -322,7 +322,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-2-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-2-Native.json"
       ],
       "output": "Add-2-NativeOnly-2-Native.json",
       "exit_code": 0,
@@ -336,7 +336,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -344,7 +344,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-2-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-2-Native.json"
       ],
       "output": "Add-4-NativeOnly-2-Native.json",
       "exit_code": 0,
@@ -358,7 +358,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -366,7 +366,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-2-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-2-Native.json"
       ],
       "output": "Add-8-NativeOnly-2-Native.json",
       "exit_code": 0,
@@ -380,7 +380,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -388,7 +388,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-2-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-2-Native.json"
       ],
       "output": "Sqrt-2-NativeOnly-2-Native.json",
       "exit_code": 0,
@@ -402,7 +402,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -410,7 +410,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-2-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-2-Native.json"
       ],
       "output": "Sqrt-4-NativeOnly-2-Native.json",
       "exit_code": 0,
@@ -424,7 +424,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -432,7 +432,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-2-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-2-Native.json"
       ],
       "output": "Sqrt-8-NativeOnly-2-Native.json",
       "exit_code": 0,
@@ -446,7 +446,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -454,7 +454,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-3-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-2-NativeOnly-3-Native.json"
       ],
       "output": "Add-2-NativeOnly-3-Native.json",
       "exit_code": 0,
@@ -468,7 +468,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -476,7 +476,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-3-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-4-NativeOnly-3-Native.json"
       ],
       "output": "Add-4-NativeOnly-3-Native.json",
       "exit_code": 0,
@@ -490,7 +490,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -498,7 +498,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-3-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Add-8-NativeOnly-3-Native.json"
       ],
       "output": "Add-8-NativeOnly-3-Native.json",
       "exit_code": 0,
@@ -512,7 +512,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -520,7 +520,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-3-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-2-NativeOnly-3-Native.json"
       ],
       "output": "Sqrt-2-NativeOnly-3-Native.json",
       "exit_code": 0,
@@ -534,7 +534,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -542,7 +542,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-3-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-4-NativeOnly-3-Native.json"
       ],
       "output": "Sqrt-4-NativeOnly-3-Native.json",
       "exit_code": 0,
@@ -556,7 +556,7 @@
       "arm": "Native",
       "control": false,
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/hexrealalgebraic_bench-81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -564,7 +564,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-3-Native.json"
+        "~/.local/state/hex/issue-10577-readiness/current-scalar/Sqrt-8-NativeOnly-3-Native.json"
       ],
       "output": "Sqrt-8-NativeOnly-3-Native.json",
       "exit_code": 0,
@@ -597,53 +597,53 @@
     "HexArith-Nat-Sqrt.lean.txt": "02684a5167ec604cdf432554058be0c4674e926fdb356934e45bf1964c81746e",
     "lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
     "lake-manifest.json.txt": "fd2dc4df30cd44e4d30568489d616e7bcc8a78747500139134be56f35ae746a4",
-    "Add-2-NativeOnly-0-Native.log": "5615866967fcad28fec16db2bb02f7de74a7313e96bca447a7b512e778c8036c",
+    "Add-2-NativeOnly-0-Native.log": "735e1c1891b1e8312dc015dc173d8cc1d75f6ecef5f4c0406a5a31898e433fe8",
     "Add-2-NativeOnly-0-Native.json": "ebec5f3f67ddb66eba90129f38b36f5898e0997ae511ab25bb5d07162820ca7a",
-    "Add-4-NativeOnly-0-Native.log": "5c73a7878444043d81ce7cfdb470c4510bee358412a442e092adcb4f256478e6",
+    "Add-4-NativeOnly-0-Native.log": "6980e5b4b774ec99d28cc9919eeafd3a6c831ad5a541770e896dbb7fcc3758ca",
     "Add-4-NativeOnly-0-Native.json": "90ca741e5e7e794169c250bb6ee8175359f0a85a18aabc6adb25f871deee5d90",
-    "Add-8-NativeOnly-0-Native.log": "911ea4dc26efeaefba62420a4356ee811884b27319233d49b985a7c0b70d4eb6",
+    "Add-8-NativeOnly-0-Native.log": "00f591aec455f50c0c47afb7221ce22e09af3e5351d7b8f2c4ab19fcdaad60d4",
     "Add-8-NativeOnly-0-Native.json": "92299f84ac7505dff2abf0aacbc5fa6dbfd33cbc1a08cdcc06d301e542f227ea",
-    "Sqrt-2-NativeOnly-0-Native.log": "17709b89d3af18c71aa79e9faa7ebf6bed000151fc21ee878bb02b3376b82d35",
+    "Sqrt-2-NativeOnly-0-Native.log": "ba61f9f79d3e4c120a3b576e6f81b6b2f3196e6512f5a1df26d6549a70c7fe9a",
     "Sqrt-2-NativeOnly-0-Native.json": "e38073dfab593224403f58f799d56cbfa2cb05569a6f84373225a842441fc035",
-    "Sqrt-4-NativeOnly-0-Native.log": "caa7830e8854c4353913446596813f58efe665a58936b443f5f3d9529c81fb84",
+    "Sqrt-4-NativeOnly-0-Native.log": "928effaefb01c3b7a12a1980ff7d54c5d1f58a3bfde70bb5cf98744f46656ef8",
     "Sqrt-4-NativeOnly-0-Native.json": "e82bd7b815404f3c73dfaf09409eb9e486b4a4971e346ac584bd3229896916a3",
-    "Sqrt-8-NativeOnly-0-Native.log": "0b0e8b4712079dee3a882d01cb526bea33f8bfbc2bbbb4d87c633e0a2b1220f4",
+    "Sqrt-8-NativeOnly-0-Native.log": "fc38a345096f9070d0fa7f9257b97c594a04e2f2ace216c94693dc8c734e74cb",
     "Sqrt-8-NativeOnly-0-Native.json": "70d61cb31f48ec6c13ff4cb0124172975e377491294e89fd9cc48ca2d56462dd",
-    "Add-2-NativeOnly-1-Native.log": "d0e8c22c7238d231fada9198d1134a688e8e89e3c72f8fdcce47c9626064f2bb",
+    "Add-2-NativeOnly-1-Native.log": "5d32e26d32e1fc2f4629e4fbaa983373958ebc5b942c6a418ba727d94d97dd7a",
     "Add-2-NativeOnly-1-Native.json": "e3c1691d6e7fb2e9bd8d1298806e549ccff692eded1a41c14685f863a472c469",
-    "Add-4-NativeOnly-1-Native.log": "e4c8cc231a5dfc3a611e486b44144ea88b64283ec2756b602b4be38665427627",
+    "Add-4-NativeOnly-1-Native.log": "22c935c1a3138fc7a228f402325d78b6b55106a574abf720a5dab3868fea0c9a",
     "Add-4-NativeOnly-1-Native.json": "f5e145118788e2d2a8a14a6a74d107596ed0f0a1c767c8266f581d3e224b8b0d",
-    "Add-8-NativeOnly-1-Native.log": "76ac185240b2ef1711ecd0f30abbd0bec85fa22e86a048c575deca5f5953338f",
+    "Add-8-NativeOnly-1-Native.log": "6635438599cd1c05fa4004bab08f4dc6e03c8ba243cfc74877669e9deb77c335",
     "Add-8-NativeOnly-1-Native.json": "899121a2c63efdabaedde426ab68cbc15d04b963c7c4b6c5e358e6fe9fd784fc",
-    "Sqrt-2-NativeOnly-1-Native.log": "75cf62c1b2aec4d3e51a875fe886d099473e9a6c69802cba2c0bfadb2cd6a346",
+    "Sqrt-2-NativeOnly-1-Native.log": "1d4b8afc16f770a10b846d2b213e3539901d1530edf587f678e1710ed39f0e70",
     "Sqrt-2-NativeOnly-1-Native.json": "012c3400fdacdacb838b53fd3b3cf604b95e33a7ec9980b012fc0577603397ef",
-    "Sqrt-4-NativeOnly-1-Native.log": "ad6ccdc8e8980c8cde3e01539ec14fa7d117ce8a57a512e158febab9d5bc8cdb",
+    "Sqrt-4-NativeOnly-1-Native.log": "eadd5a25f1f0d37011f029832d1305453b672fb2cc0bdd7ba37c9ad6902a1ae7",
     "Sqrt-4-NativeOnly-1-Native.json": "31575e9896b48987f5216661769074a8bd59f2d7842711f535fc42b5f2cd6d3c",
-    "Sqrt-8-NativeOnly-1-Native.log": "f10f24270e28e49dcc2c3aa456b5a0b324a87c7e0af5e4c3492455af40bb9009",
+    "Sqrt-8-NativeOnly-1-Native.log": "f3ee97a419543a9ef6fcbe94f2d03a9a9835eb43bd70bcc0ca97427831699b1f",
     "Sqrt-8-NativeOnly-1-Native.json": "6f126ff5a81355643f3cb6a234dec0d6106d07a34dec53fa13d94b5863c17201",
-    "Add-2-NativeOnly-2-Native.log": "1ec73808056dd272723b3d687e0893f0e3dba70329e1c79f2060ed09d43882e7",
+    "Add-2-NativeOnly-2-Native.log": "f93ff4a35ea0c6096cae3d5f670483889e2608ad79f3f90e2a00c513a5c303ca",
     "Add-2-NativeOnly-2-Native.json": "536f951bd669348ccde05c2e27eb5e022efa3a97b88233c75d01c25664ac2ab1",
-    "Add-4-NativeOnly-2-Native.log": "9acbfa01daf0c51efc7b4509276742d3ec41fded23d26ddb096d2b46ba104f6c",
+    "Add-4-NativeOnly-2-Native.log": "c21cddc6c4967543934ee25e718287df6c335a18a411000832b315627f37aab6",
     "Add-4-NativeOnly-2-Native.json": "080f72594443485efacd42e54fd3dc0cd868beb07f079243accd94ff75a7101c",
-    "Add-8-NativeOnly-2-Native.log": "70508196effa5c8f294dbcfba8d256ccca4f396f37301cd594196b66fd0d0b6f",
+    "Add-8-NativeOnly-2-Native.log": "194c9890a3b2fe6c956de2645f222e7d957621284172d0f30ccaf69ad22df285",
     "Add-8-NativeOnly-2-Native.json": "5f3f028a012736a7e95ce45540562e51bca39a1735a0ea541c55eecd05c307a6",
-    "Sqrt-2-NativeOnly-2-Native.log": "2360e3de0616aa3975009d30a1111851a0bbeefb436247399972492c632552ae",
+    "Sqrt-2-NativeOnly-2-Native.log": "0b5f946709805010e66b577e493bfac33fead28692a2f4851d42a6ff4a56fcb6",
     "Sqrt-2-NativeOnly-2-Native.json": "e1a91a12e993a68628c9ddf1d6a03191a8c658cc19f94bef05c581dd71e54536",
-    "Sqrt-4-NativeOnly-2-Native.log": "1dfeb3054303654ca428fe706a27f10e85402b79178b747ce5ea954f9151500a",
+    "Sqrt-4-NativeOnly-2-Native.log": "27c089497baf505262fddc72165a5acefad0a6f5354c1e32ca856715d38b809c",
     "Sqrt-4-NativeOnly-2-Native.json": "b940dba9949d848771557a7f5abab0b3289557946c6fb10577a356c3090c6c35",
-    "Sqrt-8-NativeOnly-2-Native.log": "6223c50308c4a8652db465c8b95da0680e2ca3de54346f4637c1a895e7bbaba2",
+    "Sqrt-8-NativeOnly-2-Native.log": "201a86c5aef5c2e0d85435ce4404bbdc6763c9a576b1b88ae067b85019484e5f",
     "Sqrt-8-NativeOnly-2-Native.json": "ddf561422cc3b367bc85bcd34327cfae81c43a82bf8b21fcdb400c297345d63f",
-    "Add-2-NativeOnly-3-Native.log": "462ef1be42ff561ac89e118ad85b680e5d5fe808b18930f9cb28bbcbc72cfe6e",
+    "Add-2-NativeOnly-3-Native.log": "ab64616d1776754dd21cd996fa73dcd666b7b7f3c6973169d6d16289b517eca6",
     "Add-2-NativeOnly-3-Native.json": "b72af75ad7bb2530297d2afff216958f5e5788bd11910f2e510868d8b4e63526",
-    "Add-4-NativeOnly-3-Native.log": "f5bb7308905045da1d7c78cfbbe5da4e11b10e2d3e25dc74a678202d772238ae",
+    "Add-4-NativeOnly-3-Native.log": "83387a1e9ff0916f9f9d970066fb43491aa988e83f1bb57a52509e5a6d6d9a63",
     "Add-4-NativeOnly-3-Native.json": "ca5b27f47e4379b425fb883e4e6e584a5b5d058cb700bbc61d1e32ef1f06b335",
-    "Add-8-NativeOnly-3-Native.log": "1fb85e2a41d93bd8da5f7f59e5c1ce18742275ad87ce13939ad84d6596533352",
+    "Add-8-NativeOnly-3-Native.log": "54a4fb60be24ce9cdd38a6fc1113f74047a705bb4ceae21befc6d44fa4cc64f3",
     "Add-8-NativeOnly-3-Native.json": "2274f018d60eab7b6e8e7c26f8c2c7b1ab40d961babb1288ae5c3648495173c2",
-    "Sqrt-2-NativeOnly-3-Native.log": "76b1f0158c2269b489681688d4501325480fc32617adedf9fff8fcb3efdd8b80",
+    "Sqrt-2-NativeOnly-3-Native.log": "faae063b1540735ad3ce1da0bedb3e326b40f79df494d09985a656844f9d89c4",
     "Sqrt-2-NativeOnly-3-Native.json": "2e96a75cb7dee1f14394c17bec177c13c5e90d149782fbfbaf3242bb4dc4ea88",
-    "Sqrt-4-NativeOnly-3-Native.log": "237d8bef4a9462ba63abc565c615aec3fed3dd74bc6b6b9bda2a2c23bf161553",
+    "Sqrt-4-NativeOnly-3-Native.log": "c44447eece5851271f3785813983235bbf9dff6015498c3a2e41491408dddc8d",
     "Sqrt-4-NativeOnly-3-Native.json": "811afabeb7630bc4faae76e389fd82a42737ad5331fc8095ed85ba91da9c6ffd",
-    "Sqrt-8-NativeOnly-3-Native.log": "3523f2df392a9fec72d94c8a5ae9682f9dab39d7fb4b0cee4167a7f7a1d063ec",
+    "Sqrt-8-NativeOnly-3-Native.log": "37db079948cb5a46f637a97ddfc9640afd60905ad6aed6a7060facc482e73365",
     "Sqrt-8-NativeOnly-3-Native.json": "c8363fc5220312fc135b10e40439535e8be4bccfa1f9cedbf78c4514e166bff1"
   }
 }

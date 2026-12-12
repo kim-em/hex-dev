@@ -1,9 +1,9 @@
 from pathlib import Path
 import hashlib,json,os,platform,subprocess,sys,time
-root=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged')
+root=Path('~/worktrees/hex-dev/hex-dev-issue-10377-final-merged')
 sys.path.insert(0,str(root))
 from scripts.bench.cpu_lease import cpu_lease
-state=Path('/home/kim/.local/state/hex/issue-10377-session-progress')
+state=Path('~/.local/state/hex/issue-10377-session-progress')
 out=state/'final-merged-conformance';out.mkdir(exist_ok=False)
 python=str(state/'final-oracle-venv/bin/python')
 revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()

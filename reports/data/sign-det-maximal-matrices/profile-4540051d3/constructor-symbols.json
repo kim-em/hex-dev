@@ -3,7 +3,7 @@
     "nm",
     "-S",
     "--defined-only",
-    "/home/kim/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3/archived-debuggee"
+    "~/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3/archived-debuggee"
   ],
   "symbols": [
     {

@@ -26,6 +26,11 @@ ARCHIVE = Path('reports/bench-results/real-closure-metitarski-counts')
 BEGIN, END = '<!-- meti-counts -->', '<!-- /meti-counts -->'
 
 
+def recorded_absolute(path):
+    """Absolute, or home-relative as `scripts/bench/neutral.py` records it."""
+    return path.startswith('~/') or Path(path).is_absolute()
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -143,9 +148,9 @@ def summarize(files, omitted, recipes):
             files['5.stdout'].decode().strip() == record['oracle_version'],
             'changed toolchain/oracle version')
     capture = Path(commands[4]['argv'][2]).parent
-    require(len(commands[4]['argv']) == 3 and Path(commands[4]['argv'][0]).is_absolute() and
+    require(len(commands[4]['argv']) == 3 and recorded_absolute(commands[4]['argv'][0]) and
             Path(commands[4]['argv'][0]).name in {'python', 'python3'} and
-            Path(commands[4]['argv'][2]).is_absolute() and
+            recorded_absolute(commands[4]['argv'][2]) and
             commands[4]['argv'][1] == 'scripts/bench/build_meti_counts.py', 'changed build invocation')
     setup = {0: ['git', 'rev-parse', 'HEAD'], 1: ['git', 'status', '--porcelain'],
              2: ['lake', 'env', 'lean', '--version'], 3: ['lscpu', '--json'],

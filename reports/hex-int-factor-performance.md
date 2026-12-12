@@ -609,7 +609,7 @@ arrays agree. LeanBench returned exact verdict
 `consistent_with_declared_complexity`, residual slope `-0.014231`, and
 normalized constants `10.990153..12.008666` over `τ=256..32768`. The largest
 per-rung trial spread is 4.84%. The accepted record has SHA-256
-`eca5c70876bce7e5fe1ad9417c3383eef643d6560515a1291e0cba6b698963af`.
+`ec414f175d018320b7c4e82a408c78caf9fa230c0d5fd63b0a1396d6cdc74eea`.
 
 Timed telemetry is complete and records 0.9405% aggregate activity, entirely
 on the SMT sibling, with no foreign runnable sample on the measurement CPU.

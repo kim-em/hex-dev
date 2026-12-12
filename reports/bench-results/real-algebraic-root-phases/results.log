@@ -100,4 +100,4 @@ Hex.RealAlgebraicBench.runLeafChecks    expected complexity: 1    [warm cache]
       128  4/4     675.000 ns  667.000 ns  686.000 ns  2.858%
       256  4/4     671.000 ns  660.000 ns  686.000 ns  3.804%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-phases/results.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-phases/results.json

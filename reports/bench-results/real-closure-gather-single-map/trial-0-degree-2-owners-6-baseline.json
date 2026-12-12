@@ -7,7 +7,7 @@
     "taskset",
     "-c",
     "44",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
     "gather-timing",
     "2",
     "6",

@@ -69,7 +69,7 @@
         "--",
         "env",
         "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/issue-10377-sparse-profile-b8166e5f1/timed-%p.jsonl",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.runProduce",
         "--param",

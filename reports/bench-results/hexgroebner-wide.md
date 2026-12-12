@@ -39,7 +39,7 @@ All twelve Clang/GCC ASan/UBSan variants and all nine project gates pass, includ
 
 Conformance exercises each maximum dimension and its next value, nonempty rows at columns 65536 and 131072, shared targets, independent targets, malformed rows, large sugar labels and parent budget refusals. The logical-bound example attains 2³⁸; one extra entry exceeds it by 4098. Physical-bound examples have 2³⁴−2 and 2³⁴+1 visits. Both sides of the former physical boundary remain accepted. The portable models are also evaluated during the Lean build. No new axiom or `native_decide` is introduced.
 
-Raw capsule `f4-wide-binary-b135e329b277.tar.xz`: SHA-256 `b4e7d02be620aa7f3baf946cf04e7d4a9cdb62723636f19e7881c35710303f22`. Source and check manifests, compiler inputs, collector programs, full logs, outputs and raw samples have individual SHA-256 bindings.
+Raw capsule `f4-wide-binary-b135e329b277.tar.xz`: SHA-256 `95d2bba8ddb46a8be0b8f40a58101f9171ff22a551da544702ec397a8b4f60a0`. Source and check manifests, compiler inputs, collector programs, full logs, outputs and raw samples have individual SHA-256 bindings.
 
 ```bash
 python3 scripts/bench/groebner_wide_report.py \

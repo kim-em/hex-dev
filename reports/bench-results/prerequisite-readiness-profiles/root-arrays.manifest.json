@@ -70,7 +70,7 @@
         "env",
         "LEAN_BENCH_PROFILE_KERNEL=1",
         "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/issue-10577-perf/root-arrays/timed-%p.jsonl",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "profile",
         "Hex.RealAlgebraicBench.runMembership",
         "--param",
@@ -90,7 +90,7 @@
   "samply_version": "samply 0.13.1",
   "perf_version": "perf version 7.2.8",
   "status": "failed",
-  "error": "Command '['perf', 'record', '--clockid', 'mono', '-e', 'cycles:u', '-F', '999', '--call-graph', 'dwarf', '-o', '/tmp/issue-10577-perf/root-arrays/perf.data', '--', 'env', 'LEAN_BENCH_PROFILE_KERNEL=1', 'LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/issue-10577-perf/root-arrays/timed-%p.jsonl', '/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench', 'profile', 'Hex.RealAlgebraicBench.runMembership', '--param', '256', '--target-inner-nanos', '2000000000', '--profiler', 'env']' returned non-zero exit status 1.",
+  "error": "Command '['perf', 'record', '--clockid', 'mono', '-e', 'cycles:u', '-F', '999', '--call-graph', 'dwarf', '-o', '/tmp/issue-10577-perf/root-arrays/perf.data', '--', 'env', 'LEAN_BENCH_PROFILE_KERNEL=1', 'LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/issue-10577-perf/root-arrays/timed-%p.jsonl', '~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench', 'profile', 'Hex.RealAlgebraicBench.runMembership', '--param', '256', '--target-inner-nanos', '2000000000', '--profiler', 'env']' returned non-zero exit status 1.",
   "artifacts": {
     "0.stdout": "5e3c47b09e005a4ef054d69862c487f90993f0272921226a4e61065557b61532",
     "0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

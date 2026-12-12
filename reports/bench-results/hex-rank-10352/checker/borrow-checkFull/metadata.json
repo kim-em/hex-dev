@@ -40,17 +40,17 @@
     "--out",
     ".cache/issue-10352/borrow-checkFull"
   ],
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10352",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-10352",
   "python": ".venv-rank/bin/python",
   "schedule": [
     [
       "checkFull",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/bin/after",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/bin/after",
         "run",
         "Hex.RankBench.Quotient.checkFull",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-checkFull/checkFull.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-checkFull/checkFull.json"
       ]
     ]
   ],

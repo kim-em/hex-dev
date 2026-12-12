@@ -164,7 +164,7 @@ allocation/free, 20.47% GMP, 28.43% Lean runtime, 5.32% Lean own code and
 `Replay.check` (53.25%) and `buildTreeFrom` (42.78%); these overlap and must
 not be summed. This is allocation **time**, not allocated-byte evidence.
 The raw files are retained locally at
-`/home/kim/.local/share/hex-bench/sign-det-sparse-profile-current-9f4b091ad`;
+`~/.local/share/hex-bench/sign-det-sparse-profile-current-9f4b091ad`;
 all 35 files match the committed manifest hashes.
 
 ## Earlier sparse-support profile
@@ -181,7 +181,7 @@ The filtering script came from
 [`lean-bench-samply`](https://github.com/kim-em/lean-bench-samply) at commit
 `9356baa2f5757ee40320a897bd284914d5bb9f5e`; the committed manifest hashes
 the locally retained raw files, which are not part of this repository.
-A copy at `/home/kim/.local/share/hex-bench/sign-det-sparse-profile-b8166e5f1`
+A copy at `~/.local/share/hex-bench/sign-det-sparse-profile-b8166e5f1`
 was checked against all 33 manifest hashes. The raw profile is local evidence,
 not a portable part of this PR.
 This earlier profile uses a different binary and source revision; its

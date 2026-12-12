@@ -1,19 +1,19 @@
 Running as unit: hex-sparse-cactus-memory-sweep.service
-warning: mathlib: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/mathlib' has local changes
-warning: lean-bench: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/lean-bench' has local changes
-warning: NautyFFI: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/NautyFFI' has local changes
-warning: verso: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/verso' has local changes
-warning: plausible: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
-warning: LeanSearchClient: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
-warning: importGraph: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
-warning: proofwidgets: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
-warning: aesop: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
-warning: Qq: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
-warning: batteries: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
-warning: Cli: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
-warning: illuminate: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
-warning: MD4Lean: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
-warning: subverso: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
+warning: mathlib: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/mathlib' has local changes
+warning: lean-bench: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/lean-bench' has local changes
+warning: NautyFFI: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/NautyFFI' has local changes
+warning: verso: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/verso' has local changes
+warning: plausible: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
+warning: LeanSearchClient: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
+warning: importGraph: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
+warning: proofwidgets: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
+warning: aesop: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
+warning: Qq: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
+warning: batteries: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
+warning: Cli: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
+warning: illuminate: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
+warning: MD4Lean: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
+warning: subverso: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
 Build completed successfully (1252 jobs).
 timing graph_iso on pos-circulant8 ...
 timing graph_iso on pos-circulant12 ...
@@ -49,17 +49,17 @@ timing graph_iso on neg-paley25-vs-latin5 ...
 timing graph_iso on neg-circ48-vs-2circ24 ...
 tactic failed on neg-circ48-vs-2circ24:
 dev/hex-dev-sparse-nauty/.lake/packages/verso' has local changes
-warning: plausible: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
-warning: LeanSearchClient: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
-warning: importGraph: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
-warning: proofwidgets: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
-warning: aesop: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
-warning: Qq: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
-warning: batteries: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
-warning: Cli: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
-warning: illuminate: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
-warning: MD4Lean: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
-warning: subverso: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
+warning: plausible: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
+warning: LeanSearchClient: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
+warning: importGraph: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
+warning: proofwidgets: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
+warning: aesop: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
+warning: Qq: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
+warning: batteries: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
+warning: Cli: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
+warning: illuminate: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
+warning: MD4Lean: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
+warning: subverso: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
 import took 509ms
 cumulative profiling times:
 	attribute application 0.0171ms
@@ -86,17 +86,17 @@ cumulative profiling times:
 timing graph_iso on neg-circ96-vs-2circ48 ...
 tactic failed on neg-circ96-vs-2circ48:
 s/hex-dev/hex-dev-sparse-nauty/.lake/packages/verso' has local changes
-warning: plausible: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
-warning: LeanSearchClient: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
-warning: importGraph: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
-warning: proofwidgets: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
-warning: aesop: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
-warning: Qq: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
-warning: batteries: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
-warning: Cli: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
-warning: illuminate: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
-warning: MD4Lean: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
-warning: subverso: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
+warning: plausible: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
+warning: LeanSearchClient: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
+warning: importGraph: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
+warning: proofwidgets: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
+warning: aesop: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
+warning: Qq: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
+warning: batteries: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
+warning: Cli: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
+warning: illuminate: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
+warning: MD4Lean: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
+warning: subverso: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
 import took 509ms
 cumulative profiling times:
 	attribute application 0.0205ms
@@ -123,17 +123,17 @@ cumulative profiling times:
 timing graph_iso on neg-paley61-vs-circulant61 ...
 tactic failed on neg-paley61-vs-circulant61:
 s/hex-dev/hex-dev-sparse-nauty/.lake/packages/verso' has local changes
-warning: plausible: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
-warning: LeanSearchClient: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
-warning: importGraph: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
-warning: proofwidgets: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
-warning: aesop: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
-warning: Qq: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
-warning: batteries: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
-warning: Cli: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
-warning: illuminate: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
-warning: MD4Lean: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
-warning: subverso: repository '/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
+warning: plausible: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/plausible' has local changes
+warning: LeanSearchClient: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/LeanSearchClient' has local changes
+warning: importGraph: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/importGraph' has local changes
+warning: proofwidgets: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/proofwidgets' has local changes
+warning: aesop: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/aesop' has local changes
+warning: Qq: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Qq' has local changes
+warning: batteries: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/batteries' has local changes
+warning: Cli: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/Cli' has local changes
+warning: illuminate: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/illuminate' has local changes
+warning: MD4Lean: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/MD4Lean' has local changes
+warning: subverso: repository '~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/packages/subverso' has local changes
 import took 509ms
 cumulative profiling times:
 	attribute application 0.0183ms
@@ -157,8 +157,8 @@ cumulative profiling times:
 	type checking 10.6s
 	typeclass inference 1.1ms
 
-/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/reports/figures/hexgraphiso-canon-cactus.svg
-/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/reports/figures/hexgraphiso-pairs-cactus.svg
+~/worktrees/hex-dev/hex-dev-sparse-nauty/reports/figures/hexgraphiso-canon-cactus.svg
+~/worktrees/hex-dev/hex-dev-sparse-nauty/reports/figures/hexgraphiso-pairs-cactus.svg
 per-node cost fit from hexgraphiso-cactus-1e5c5738764f-chungus2.jsonl
 
 | family | sizes | n range | hex n^e | nauty n^e | diff | X (n ≤ 64) | X (n > 64) |

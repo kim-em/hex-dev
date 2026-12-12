@@ -34,4 +34,4 @@ Hex.SignDetBench.MaximalMatrix.runTensorCheck    expected complexity: r^3    [wa
       729  6/6     984.929 ms  980.717 ms    1.367 s   39.205%
     2_187  6/6      22.864 s    22.786 s    22.944 s   0.693% 
     6_561  6/6     600.741 s   578.510 s   606.471 s   4.654% 
-exported to /home/kim/.local/state/hex/issue-10377-session-progress/matrix-wide-timing-rerun/timings.json
+exported to ~/.local/state/hex/issue-10377-session-progress/matrix-wide-timing-rerun/timings.json

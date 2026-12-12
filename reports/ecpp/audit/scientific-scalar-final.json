@@ -28,13 +28,13 @@
   "commands": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "run",
         "Hex.ECPPBench.runReplay",
         "--export-file",
         "reports/ecpp/audit/scientific-scalar-final.artifacts/runReplay.json"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "Hex.ECPPBench.runReplay    expected complexity: k * k    [warm cache]\n  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=524f5eb-dirty, 2026-10-02T07:15:43Z, host=chungus2\n      param  per-call    repeats  C\n    262_144  442.753 ms  \u00d72^3     C=0.011 [trial 1/3]\n    524_288    1.889 s   \u00d72^1     C=0.009 [trial 1/3]\n  1_048_576    6.490 s   \u00d72^0     C=0.007 [trial 1/3]\n  2_097_152   29.262 s   \u00d72^0     C=0.007 [trial 1/3]\n  4_194_304    \u2014         \u2014        C=\u2014     [killed at cap] [trial 1/3]\n    262_144  740.262 ms  \u00d72^2     C=0.011 [trial 2/3]\n    262_144  743.211 ms  \u00d72^2     C=0.011 [trial 3/3]\n    524_288    2.590 s   \u00d72^0     C=0.009 [trial 2/3]\n    524_288    2.572 s   \u00d72^1     C=0.009 [trial 3/3]\n  1_048_576    8.868 s   \u00d72^0     C=0.007 [trial 2/3]\n  1_048_576    7.711 s   \u00d72^0     C=0.007 [trial 3/3]\n  2_097_152   28.420 s   \u00d72^0     C=0.007 [trial 2/3]\n  2_097_152   32.376 s   \u00d72^0     C=0.007 [trial 3/3]\n  verdict: inconclusive (cMin=0.007, cMax=0.011, \u03b2=-0.250, looks faster than declared by ~n^0.250)\n  per-spawn floor (harness self-measurement): 27.149 ms\n  peak RSS: 75_424 kB..184_628 kB (across 12 ok row(s))\n  trial summaries (3 trials per param; spread = (max-min)/median):\n        param  trials  median      min         max         spread \n      262_144  3/3     740.262 ms  442.753 ms  743.211 ms  40.588%\n      524_288  3/3       2.572 s     1.889 s     2.590 s   27.273%\n    1_048_576  3/3       7.711 s     6.490 s     8.868 s   30.835%\n    2_097_152  3/3      29.262 s    28.420 s    32.376 s   13.521%\n  \u203c ladder stopped at param=4194304 after hitting the wallclock cap (`maxSecondsPerCall = 240.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.\nexported to reports/ecpp/audit/scientific-scalar-final.artifacts/runReplay.json\n",
       "stderr": "",
@@ -46,13 +46,13 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "run",
         "Hex.ECPPBench.runProposal",
         "--export-file",
         "reports/ecpp/audit/scientific-scalar-final.artifacts/runProposal.json"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "Hex.ECPPBench.runProposal    expected complexity: k * k    [warm cache]\n  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=524f5eb-dirty, 2026-10-02T07:24:15Z, host=chungus2\n      param  per-call    repeats  C\n    262_144  589.107 ms  \u00d72^3     C=0.007 [trial 1/3] \u2020\n    524_288    2.300 s   \u00d72^1     C=0.006 [trial 1/3]\n  1_048_576    6.919 s   \u00d72^0     C=0.006 [trial 1/3]\n  2_097_152   24.929 s   \u00d72^0     C=0.006 [trial 1/3]\n  4_194_304  100.380 s   \u00d72^0     C=0.006 [trial 1/3]\n    262_144  482.881 ms  \u00d72^3     C=0.007 [trial 2/3] \u2020\n    262_144  475.167 ms  \u00d72^3     C=0.007 [trial 3/3] \u2020\n    524_288    1.686 s   \u00d72^1     C=0.006 [trial 2/3]\n    524_288    1.691 s   \u00d72^1     C=0.006 [trial 3/3]\n  1_048_576    6.280 s   \u00d72^0     C=0.006 [trial 2/3]\n  1_048_576    6.257 s   \u00d72^0     C=0.006 [trial 3/3]\n  2_097_152   24.468 s   \u00d72^0     C=0.006 [trial 2/3]\n  2_097_152   24.516 s   \u00d72^0     C=0.006 [trial 3/3]\n  4_194_304  100.041 s   \u00d72^0     C=0.006 [trial 2/3]\n  4_194_304  100.883 s   \u00d72^0     C=0.006 [trial 3/3]\n  verdict: consistent with declared complexity (cMin=0.006, cMax=0.006, \u03b2=-0.036)\n  per-spawn floor (harness self-measurement): 75.691 ms\n  peak RSS: 93_904 kB..488_976 kB (across 15 ok row(s))\n  trial summaries (3 trials per param; spread = (max-min)/median):\n        param  trials  median      min         max         spread \n      262_144  3/3     482.881 ms  475.167 ms  589.107 ms  23.596%\n      524_288  3/3       1.691 s     1.686 s     2.300 s   36.286%\n    1_048_576  3/3       6.280 s     6.257 s     6.919 s   10.542%\n    2_097_152  3/3      24.516 s    24.468 s    24.929 s   1.883% \n    4_194_304  3/3     100.380 s   100.041 s   100.883 s   0.839% \nexported to reports/ecpp/audit/scientific-scalar-final.artifacts/runProposal.json\n",
       "stderr": "",

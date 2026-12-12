@@ -18,7 +18,7 @@
         "run",
         "Hex.SturmBench.runReplay",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-replay-iterations-wide/replay-bits.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-replay-iterations-wide/replay-bits.json"
       ],
       "exit_code": 0
     }

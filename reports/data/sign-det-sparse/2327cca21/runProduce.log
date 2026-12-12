@@ -48,4 +48,4 @@ Hex.SignDetBench.runProduce    expected complexity: s * (Nat.log2 s + 1)    [war
       512  6/6     117.540 ms  116.414 ms  118.228 ms  1.544%
     1_024  6/6     239.832 ms  238.752 ms  245.002 ms  2.606%
     2_048  6/6     508.593 ms  501.593 ms  514.827 ms  2.602%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runProduce.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runProduce.json

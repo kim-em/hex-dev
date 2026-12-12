@@ -99,7 +99,7 @@
       "stdout": "{\"attempts\":4,\"certificate\":\"Hex.Nat.PrimeCert.pock 2147483647 [(3, 0, Hex.Nat.PrimeCert.small 151), (3, 0, Hex.Nat.PrimeCert.small 331)]\",\"check_nanos\":1942,\"nanos\":157844,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "2147483647"
       ],
@@ -132,7 +132,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -168,7 +168,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -202,7 +202,7 @@
       "stdout": "{\"attempts\":3,\"certificate\":\"Hex.Nat.PrimeCert.pock 1945555039024054273 [(5, 55, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":1512,\"nanos\":147589,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "1945555039024054273"
       ],
@@ -235,7 +235,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -271,7 +271,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -305,7 +305,7 @@
       "stdout": "{\"attempts\":2,\"certificate\":\"Hex.Nat.PrimeCert.pock 9304595970494411110326649421962412033 [(3, 119, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":81811,\"nanos\":1033092,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "9304595970494411110326649421962412033"
       ],
@@ -338,7 +338,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -374,7 +374,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -408,7 +408,7 @@
       "stdout": "{\"attempts\":3,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  93628759656736142393278101159368737990730026663232799828780155818898507169793\\n  [(5, 247, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":128801,\"nanos\":1756795,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "93628759656736142393278101159368737990730026663232799828780155818898507169793"
       ],
@@ -441,7 +441,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -477,7 +477,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -511,7 +511,7 @@
       "stdout": "{\"attempts\":2,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  6651529715244960279866801463953681477304216637559507652230048059971343874294298695522804827606237247330601742147202064290729465301239118684363568061612033\\n  [(3, 503, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":348697,\"nanos\":4896360,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "6651529715244960279866801463953681477304216637559507652230048059971343874294298695522804827606237247330601742147202064290729465301239118684363568061612033"
       ],
@@ -544,7 +544,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -580,7 +580,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -614,7 +614,7 @@
       "stdout": "{\"attempts\":66,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  9521691625768090263084389838561930764813603239089634545416648725957969250257409112878363599328138633827640729385461401574761860536478435114675541614002177\\n  [(2, 21, Hex.Nat.PrimeCert.pock 100297 [(2, 0, Hex.Nat.PrimeCert.small 7), (2, 0, Hex.Nat.PrimeCert.small 199)])]\",\"check_nanos\":476947,\"nanos\":15653059,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "9521691625768090263084389838561930764813603239089634545416648725957969250257409112878363599328138633827640729385461401574761860536478435114675541614002177"
       ],
@@ -647,7 +647,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -683,7 +683,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -717,7 +717,7 @@
       "stdout": "{\"attempts\":29,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  57896044618658097711785492504343953926634992332820282019728792003956564819949\\n  [(2,\\n    0,\\n    Hex.Nat.PrimeCert.pock3\\n      74058212732561358302231226437062788676166966415465897661863160754340907\\n      2028478494862525422475607\\n      22304740449229861598212\\n      2028478494862525422475606\\n      [(2, 0, Hex.Nat.PrimeCert.small 2),\\n       (2, 0, Hex.Nat.PrimeCert.small 353),\\n       (2, 0, Hex.Nat.PrimeCert.small 57467),\\n       (2,\\n        0,\\n        Hex.Nat.PrimeCert.pock3\\n          31757755568855353\\n          4028945\\n          289\\n          4028944\\n          [(5, 2, Hex.Nat.PrimeCert.small 2),\\n           (2, 0, Hex.Nat.PrimeCert.small 223),\\n           (2, 0, Hex.Nat.PrimeCert.small 4153)])])]\",\"check_nanos\":545379,\"nanos\":448991715,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "57896044618658097711785492504343953926634992332820282019728792003956564819949"
       ],
@@ -750,7 +750,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -786,7 +786,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -820,7 +820,7 @@
       "stdout": "{\"attempts\":272,\"nanos\":14207406389,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663"
       ],
@@ -851,7 +851,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -887,7 +887,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -921,7 +921,7 @@
       "stdout": "{\"attempts\":18,\"certificate\":\"Hex.Nat.PrimeCert.pock3\\n  115792089210356248762697446949407573530086143415290314195533631308867097853951\\n  128721914928032094605845043\\n  4905315401961533613775432\\n  128721914928032094605845042\\n  [(3, 0, Hex.Nat.PrimeCert.small 2),\\n   (2, 0, Hex.Nat.PrimeCert.small 257),\\n   (2, 0, Hex.Nat.PrimeCert.small 641),\\n   (2, 0, Hex.Nat.PrimeCert.small 1531),\\n   (2, 0, Hex.Nat.PrimeCert.small 65537),\\n   (2, 0, Hex.Nat.PrimeCert.pock 490463 [(2, 0, Hex.Nat.PrimeCert.small 53), (2, 0, Hex.Nat.PrimeCert.small 661)]),\\n   (2, 0, Hex.Nat.PrimeCert.pock 6700417 [(3, 0, Hex.Nat.PrimeCert.small 17449)])]\",\"check_nanos\":906084,\"nanos\":13065023,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "115792089210356248762697446949407573530086143415290314195533631308867097853951"
       ],
@@ -954,7 +954,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -990,7 +990,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1024,7 +1024,7 @@
       "stdout": "{\"attempts\":14,\"nanos\":1105075241,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
       ],
@@ -1055,7 +1055,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1091,7 +1091,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1125,7 +1125,7 @@
       "stdout": "{\"attempts\":67,\"nanos\":2088746021,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439"
       ],
@@ -1156,7 +1156,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1192,7 +1192,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1226,7 +1226,7 @@
       "stdout": "{\"attempts\":0,\"nanos\":2934,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151"
       ],
@@ -1257,7 +1257,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1293,7 +1293,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1328,7 +1328,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1363,7 +1363,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1398,7 +1398,7 @@
       "stdout": "{\"attempts\":4,\"certificate\":\"Hex.Nat.PrimeCert.pock 2147483647 [(3, 0, Hex.Nat.PrimeCert.small 151), (3, 0, Hex.Nat.PrimeCert.small 331)]\",\"check_nanos\":2063,\"nanos\":172786,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "2147483647"
       ],
@@ -1431,7 +1431,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1466,7 +1466,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1501,7 +1501,7 @@
       "stdout": "{\"attempts\":3,\"certificate\":\"Hex.Nat.PrimeCert.pock 1945555039024054273 [(5, 55, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":2714,\"nanos\":312142,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "1945555039024054273"
       ],
@@ -1534,7 +1534,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1569,7 +1569,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1604,7 +1604,7 @@
       "stdout": "{\"attempts\":2,\"certificate\":\"Hex.Nat.PrimeCert.pock 9304595970494411110326649421962412033 [(3, 119, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":108571,\"nanos\":1319086,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "9304595970494411110326649421962412033"
       ],
@@ -1637,7 +1637,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1672,7 +1672,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1707,7 +1707,7 @@
       "stdout": "{\"attempts\":3,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  93628759656736142393278101159368737990730026663232799828780155818898507169793\\n  [(5, 247, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":146347,\"nanos\":2118982,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "93628759656736142393278101159368737990730026663232799828780155818898507169793"
       ],
@@ -1740,7 +1740,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1775,7 +1775,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1810,7 +1810,7 @@
       "stdout": "{\"attempts\":2,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  6651529715244960279866801463953681477304216637559507652230048059971343874294298695522804827606237247330601742147202064290729465301239118684363568061612033\\n  [(3, 503, Hex.Nat.PrimeCert.small 2)]\",\"check_nanos\":543566,\"nanos\":5820130,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "6651529715244960279866801463953681477304216637559507652230048059971343874294298695522804827606237247330601742147202064290729465301239118684363568061612033"
       ],
@@ -1843,7 +1843,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1878,7 +1878,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -1913,7 +1913,7 @@
       "stdout": "{\"attempts\":66,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  9521691625768090263084389838561930764813603239089634545416648725957969250257409112878363599328138633827640729385461401574761860536478435114675541614002177\\n  [(2, 21, Hex.Nat.PrimeCert.pock 100297 [(2, 0, Hex.Nat.PrimeCert.small 7), (2, 0, Hex.Nat.PrimeCert.small 199)])]\",\"check_nanos\":696864,\"nanos\":21447511,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "9521691625768090263084389838561930764813603239089634545416648725957969250257409112878363599328138633827640729385461401574761860536478435114675541614002177"
       ],
@@ -1946,7 +1946,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -1981,7 +1981,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -2016,7 +2016,7 @@
       "stdout": "{\"attempts\":29,\"certificate\":\"Hex.Nat.PrimeCert.pock\\n  57896044618658097711785492504343953926634992332820282019728792003956564819949\\n  [(2,\\n    0,\\n    Hex.Nat.PrimeCert.pock3\\n      74058212732561358302231226437062788676166966415465897661863160754340907\\n      2028478494862525422475607\\n      22304740449229861598212\\n      2028478494862525422475606\\n      [(2, 0, Hex.Nat.PrimeCert.small 2),\\n       (2, 0, Hex.Nat.PrimeCert.small 353),\\n       (2, 0, Hex.Nat.PrimeCert.small 57467),\\n       (2,\\n        0,\\n        Hex.Nat.PrimeCert.pock3\\n          31757755568855353\\n          4028945\\n          289\\n          4028944\\n          [(5, 2, Hex.Nat.PrimeCert.small 2),\\n           (2, 0, Hex.Nat.PrimeCert.small 223),\\n           (2, 0, Hex.Nat.PrimeCert.small 4153)])])]\",\"check_nanos\":965933,\"nanos\":696433214,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "57896044618658097711785492504343953926634992332820282019728792003956564819949"
       ],
@@ -2049,7 +2049,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -2084,7 +2084,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -2119,7 +2119,7 @@
       "stdout": "{\"attempts\":272,\"nanos\":15914320876,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "115792089237316195423570985008687907853269984665640564039457584007908834671663"
       ],
@@ -2150,7 +2150,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -2185,7 +2185,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -2220,7 +2220,7 @@
       "stdout": "{\"attempts\":18,\"certificate\":\"Hex.Nat.PrimeCert.pock3\\n  115792089210356248762697446949407573530086143415290314195533631308867097853951\\n  128721914928032094605845043\\n  4905315401961533613775432\\n  128721914928032094605845042\\n  [(3, 0, Hex.Nat.PrimeCert.small 2),\\n   (2, 0, Hex.Nat.PrimeCert.small 257),\\n   (2, 0, Hex.Nat.PrimeCert.small 641),\\n   (2, 0, Hex.Nat.PrimeCert.small 1531),\\n   (2, 0, Hex.Nat.PrimeCert.small 65537),\\n   (2, 0, Hex.Nat.PrimeCert.pock 490463 [(2, 0, Hex.Nat.PrimeCert.small 53), (2, 0, Hex.Nat.PrimeCert.small 661)]),\\n   (2, 0, Hex.Nat.PrimeCert.pock 6700417 [(3, 0, Hex.Nat.PrimeCert.small 17449)])]\",\"check_nanos\":1779869,\"nanos\":15278524,\"status\":\"ok\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "115792089210356248762697446949407573530086143415290314195533631308867097853951"
       ],
@@ -2253,7 +2253,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -2288,7 +2288,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -2323,7 +2323,7 @@
       "stdout": "{\"attempts\":14,\"nanos\":964767351,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
       ],
@@ -2354,7 +2354,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -2389,7 +2389,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -2424,7 +2424,7 @@
       "stdout": "{\"attempts\":67,\"nanos\":1456120367,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439"
       ],
@@ -2455,7 +2455,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "pari",
         "--n",
@@ -2490,7 +2490,7 @@
       "stderr": "",
       "command": [
         "/nix/store/y4yaf8izx6pb8vqjc6dbfmjxmz5cv883-python3-3.12.13-env/bin/python3",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/scripts/bench/primality_cactus.py",
         "--worker",
         "flint",
         "--n",
@@ -2525,7 +2525,7 @@
       "stdout": "{\"attempts\":0,\"nanos\":1753,\"status\":\"exhausted\"}\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
+        "~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/bin/hexprimality_policy_probe",
         "construction",
         "6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151"
       ],
@@ -4757,7 +4757,7 @@
         26.22607421875,
         37.25537109375
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (14s)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:116: primality?: certificate construction for 115792089237316195423570985008687907853269984665640564039457584007908834671663 exhausted after 272 attempts (seed 115792089237316195423570985008687907853269984665640564039457584007908834671663; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (14s)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:116: primality?: certificate construction for 115792089237316195423570985008687907853269984665640564039457584007908834671663 exhausted after 272 attempts (seed 115792089237316195423570985008687907853269984665640564039457584007908834671663; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",
@@ -4873,7 +4873,7 @@
         25.93994140625,
         37.103515625
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (1.9s)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:154: primality?: certificate construction for 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 exhausted after 14 attempts (seed 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (1.9s)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:154: primality?: certificate construction for 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 exhausted after 14 attempts (seed 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",
@@ -4931,7 +4931,7 @@
         25.67529296875,
         36.95751953125
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (2.0s)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:173: primality?: certificate construction for 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439 exhausted after 67 attempts (seed 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (2.0s)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:173: primality?: certificate construction for 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439 exhausted after 67 attempts (seed 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",
@@ -4989,7 +4989,7 @@
         25.4150390625,
         36.8125
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (567ms)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:195: primality?: input has 521 bits; construction limit is 512 bits\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (567ms)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:195: primality?: input has 521 bits; construction limit is 512 bits\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",
@@ -5424,7 +5424,7 @@
         24.15869140625,
         36.0283203125
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (15s)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:116: primality?: certificate construction for 115792089237316195423570985008687907853269984665640564039457584007908834671663 exhausted after 272 attempts (seed 115792089237316195423570985008687907853269984665640564039457584007908834671663; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (15s)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:116: primality?: certificate construction for 115792089237316195423570985008687907853269984665640564039457584007908834671663 exhausted after 272 attempts (seed 115792089237316195423570985008687907853269984665640564039457584007908834671663; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",
@@ -5540,7 +5540,7 @@
         23.93994140625,
         35.8935546875
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (1.5s)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:154: primality?: certificate construction for 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 exhausted after 14 attempts (seed 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (1.5s)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:154: primality?: certificate construction for 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 exhausted after 14 attempts (seed 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",
@@ -5598,7 +5598,7 @@
         24.0078125,
         35.85107421875
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (2.7s)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:173: primality?: certificate construction for 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439 exhausted after 67 attempts (seed 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (2.7s)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:173: primality?: certificate construction for 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439 exhausted after 67 attempts (seed 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439; maximum 512 bits, recursive depth 32, total attempts 1024, factor fuel 1024, p-minus-one bounds [64, 512, 4096, 32768, 262144, 524288] at bases [2, 3], 2 rho restarts with 32768 steps, ECM bounds [] and 0 curves, witness bases [2, 3, 5, 7, 11, 13, 17] then 32 random candidates, at most 12 factors and 4096 subsets)\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",
@@ -5656,7 +5656,7 @@
         24.0078125,
         35.85107421875
       ],
-      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (593ms)\ntrace: .> LEAN_PATH=/home/kim/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/verso/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:/home/kim/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:/home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean /home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean /home/kim/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup /home/kim/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:195: primality?: input has 521 bits; construction limit is 512 bits\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
+      "stdout": "\u2716 [76/76] Building HexPrimality.ProofProbe.Curve25519.EndToEnd (593ms)\ntrace: .> LEAN_PATH=~/hex-dev/.lake/packages/subverso/.lake/build/lib/lean:~/hex-dev/.lake/packages/MD4Lean/.lake/build/lib/lean:~/hex-dev/.lake/packages/illuminate/.lake/build/lib/lean:~/hex-dev/.lake/packages/Cli/.lake/build/lib/lean:~/hex-dev/.lake/packages/batteries/.lake/build/lib/lean:~/hex-dev/.lake/packages/Qq/.lake/build/lib/lean:~/hex-dev/.lake/packages/aesop/.lake/build/lib/lean:~/hex-dev/.lake/packages/proofwidgets/.lake/build/lib/lean:~/hex-dev/.lake/packages/importGraph/.lake/build/lib/lean:~/hex-dev/.lake/packages/LeanSearchClient/.lake/build/lib/lean:~/hex-dev/.lake/packages/plausible/.lake/build/lib/lean:~/hex-dev/.lake/packages/verso/.lake/build/lib/lean:~/hex-dev/.lake/packages/NautyFFI/.lake/build/lib/lean:~/hex-dev/.lake/packages/lean-bench/.lake/build/lib/lean:~/hex-dev/.lake/packages/mathlib/.lake/build/lib/lean:~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean ~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean ~/worktrees/hex-dev/hex-dev-issue-10268/bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean -o ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.olean -i ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/lib/lean/HexPrimality/ProofProbe/Curve25519/EndToEnd.ilean -c ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.c --setup ~/worktrees/hex-dev/hex-dev-issue-10268/.lake/build/ir/HexPrimality/ProofProbe/Curve25519/EndToEnd.setup.json --json\nerror: bench/HexPrimality/ProofProbe/Curve25519/EndToEnd.lean:5:195: primality?: input has 521 bits; construction limit is 512 bits\nSome required targets logged failures:\n- HexPrimality.ProofProbe.Curve25519.EndToEnd\n",
       "stderr": "error: build failed\n",
       "command": [
         "lake",

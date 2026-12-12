@@ -59,8 +59,8 @@ comparison run or substitute performance verdict.
 
 Raw `perf.data`, samply JSON, filtered profiles, symbol tables and replay artifacts
 remain locally under
-`/home/kim/.codex/tasks/hex-10575/orderedfn-perf-profiles` and
-`/home/kim/.codex/tasks/hex-10575/orderedfn-profile-findings`.
+`~/.codex/tasks/hex-10575/orderedfn-perf-profiles` and
+`~/.codex/tasks/hex-10575/orderedfn-profile-findings`.
 They are omitted from git as required by `SPEC/profiling.md`; manifests record
 artifact hashes. [capture.py.txt](capture.py.txt) retains the driver using the
 existing sampler and repository postprocessors. [tooling.json](tooling.json)

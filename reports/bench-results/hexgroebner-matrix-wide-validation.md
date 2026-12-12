@@ -67,4 +67,4 @@ and saturated limits, immutable borrowed records/buffers and public portable
 F4 routing. ASan is limited by mimalloc; leak detection is disabled.
 
 [Raw capsule](raw/matrix-wide-validation-c15c7075d207.tar.gz), SHA256
-`71a9a0444594ba58575f05a90414c1cd23dd7c2f00fac58ef7211165d3e7fb0d`; 158 source blobs and 206 payload digests verified.
+`d4d0bb28a3d4c78fe61271455f5b809229f8b8c647fb0343b40cd08d83bb9977`; 158 source blobs and 206 payload digests verified.

@@ -2,7 +2,7 @@
   "source": "5408295214a3fea3a3b6d47525b9f8aeba59ff09",
   "source_status_after": "",
   "command": [
-    "/home/kim/.codex/tasks/hex-10378/sort-diagnostic-v1/hexrealclosure_trivial_bench",
+    "~/.codex/tasks/hex-10378/sort-diagnostic-v1/hexrealclosure_trivial_bench",
     "emit-sort"
   ],
   "executable_sha256": "3bd48180234d51ca91a3c8e08fae7a595389486e61c5558e14c3fdbc27fc2df4",

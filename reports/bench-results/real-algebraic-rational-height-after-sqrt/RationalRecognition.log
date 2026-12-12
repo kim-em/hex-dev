@@ -26,4 +26,4 @@ Hex.RealAlgebraicBench.runRationalRecognition    expected complexity: b    [warm
       524_288  4/4     13.691 µs  13.623 µs  13.787 µs  1.203% 
     1_048_576  4/4     29.930 µs  29.772 µs  30.167 µs  1.319% 
     2_097_152  4/4     57.990 µs  57.570 µs  65.492 µs  13.660%
-exported to /home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalRecognition.json
+exported to ~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalRecognition.json

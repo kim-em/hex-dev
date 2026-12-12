@@ -10,12 +10,12 @@
   ],
   "commands": [
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
       "run",
       "Hex.SturmFrontendBench.runPreparedHigh",
       "Hex.SturmFrontendBench.runPreparedCertificateHigh",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-prepared-query-degree/prepared-query.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-prepared-query-degree/prepared-query.json"
     ]
   ],
   "hashes": {

@@ -246,17 +246,17 @@
   "scope": "Existing workflow dispatched with all libraries on final PR source. Every benchmark executable completes result checks; the unchanged total cap fails. The additional run was cancelled after this completed failure while the remaining all-library oracle step was still running, to obtain the diagnostic log promptly. No full-oracle success is claimed. Required filtered PR CI separately passes all required gates. No scientific measurement was rerun. Owned oracles pass separately in the filtered required run. No completed same-base main breakdown establishes causal attribution for the recurring cap failures.",
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-ci.log",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-full-ci.log",
       "bytes": 6711109,
       "sha256": "8d57d0badfe767c40c125f8334bee906593523c50fe3a265a2466ef7c10ad5df"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-ci-final-jobs.json",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-full-ci-final-jobs.json",
       "bytes": 9941,
       "sha256": "6d4f7e6c1697a5b9fdfe9f6f6af7157bf295558e1ad9acd4f2ccb6852a4429a5"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-ci-watch.log",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-full-ci-watch.log",
       "bytes": 97405,
       "sha256": "3a214037a3fca6911398aa55f91d52932f85bad056bba18e2a550d8357dd1c99"
     }

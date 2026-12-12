@@ -45,7 +45,7 @@ The first diagnostic command/schema mistakes are retained separately. Timing
 fields in those raw outputs are not scientific performance samples.
 
 [Raw capsule](raw/matrix-primitives-review-1e1015abfc77.tar.gz), SHA256
-`1f3fdd19e40bf9bb9447554331f18a0b85c5517fde3b2d43913d9744134a0091`; 150 source blobs and 355 payload digests verified.
+`d7b19e64bbc5ed5536edfd820cfbba0da4414d93de44f141662fbb91e65bc413`; 150 source blobs and 355 payload digests verified.
 The source overlays are self-contained; local build/snapshot identifiers need
 not resolve as public GitHub commits after rebasing. The fastest-open-source
 milestone remains open.
@@ -66,6 +66,6 @@ These counts belong to this validation source; the older counts above retain
 their original source scope. No implementation or timing claim is transferred.
 
 [Final coverage capsule](raw/matrix-primitives-seed-coverage.tar.gz), SHA256
-`218392b095efb3ab4106b299b43542513e1912555d91d15afbd2e1ff0e0c2467`; 150 source blobs and 189 payload digests verified.
+`38704361297ea69fcbfd166f2170c3eef5cbf9dc63de5d590cbef44658ed7aba`; 150 source blobs and 189 payload digests verified.
 Local commit identifiers can become capsule-only identifiers after squash
 merging. Original environment failures and their successful retries remain.

@@ -48,5 +48,5 @@ A fresh driver build is byte-identical to this measured source; the new kernel
 benchmark executable has separate timing evidence.
 
 [Raw capsule](raw/matrix-primitives-portable-16c437c35eac.tar.gz), SHA256
-`0344e56ba8b9873e70c17f993e9f8962958169ecee3c8c148c40f3ae043dd231`;
+`1cc34e63bf744fdd1468c408b09f59cd0e331c52d4ae5f9eae9e146e1c01d718`;
 158 verified Git source blobs and 591 verified payload digests.

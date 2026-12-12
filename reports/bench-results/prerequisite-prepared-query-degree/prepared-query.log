@@ -56,4 +56,4 @@ Hex.SturmFrontendBench.runPreparedCertificateHigh    expected complexity: m ^ 2 
       524_288  4/4     25.030 s  24.956 s  25.458 s  2.005%
     1_048_576  4/4     99.533 s  99.030 s  99.902 s  0.876%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-prepared-query-degree/prepared-query.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-prepared-query-degree/prepared-query.json

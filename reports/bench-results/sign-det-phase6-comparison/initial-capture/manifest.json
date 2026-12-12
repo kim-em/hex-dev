@@ -1,5 +1,5 @@
 {
-  "source_output": "/home/kim/.codex/tasks/hex-10575/sign-det-phase6-regression/integrated-primary-comparison-v1",
+  "source_output": "~/.codex/tasks/hex-10575/sign-det-phase6-regression/integrated-primary-comparison-v1",
   "files": [
     {
       "path": "0-0-baseline.json.gz",
@@ -15,9 +15,9 @@
     },
     {
       "path": "0-0-baseline.stdout.gz",
-      "raw_sha256": "cc207dfcc7705a05dbc3e1d883e7796c4b04fe5bba2f59eaf39ea6612c2dad1c",
-      "gzip_sha256": "251d600221144c1cd33141bc43331da8970867141fc6987c3db39b650fefe0e6",
-      "raw_bytes": 1083
+      "raw_sha256": "169c9d36880dc1e495da1704c14968865d299df9982690232f15103027ef9392",
+      "gzip_sha256": "e1d5c46d06fdf17f48447f8da89c13a5779529879818fefabe2f04e4ed68e37a",
+      "raw_bytes": 1075
     },
     {
       "path": "0-0-candidate.json.gz",
@@ -33,9 +33,9 @@
     },
     {
       "path": "0-0-candidate.stdout.gz",
-      "raw_sha256": "10aa448b93ec82045b84f218f7c9d711cb6351dddae0598e7810d1626c20f901",
-      "gzip_sha256": "03795bcf079874de6574840ce433de9f1bd48a35ee902bcd9bd5694990a0340b",
-      "raw_bytes": 1439
+      "raw_sha256": "3aded007faf7d803e8bbc8e42bc72afbbbf8f359b708ab077b2fd2efde9eff37",
+      "gzip_sha256": "d854c4da985ba563f32f21d5b717be6992496348ee1d4ce3beefd0c549278dc2",
+      "raw_bytes": 1431
     },
     {
       "path": "baseline-list.stderr.gz",
@@ -51,9 +51,9 @@
     },
     {
       "path": "baseline-source.json.gz",
-      "raw_sha256": "f305aa8279e2e4be58e93de346395e0116c88fb441d23f5725343a1204d48c24",
-      "gzip_sha256": "89b76d59af9a6c36833c4dca304fe1538055745028c59ff214de1d5470d60c75",
-      "raw_bytes": 574119
+      "raw_sha256": "780d8f24157b645a411a604ed4e17a8374da41351c486fdb396ab67472a2d05f",
+      "gzip_sha256": "074a28c5857fc74f30abadfa73355bd2b018dbc88796c8ccc125a8b37c3a9de5",
+      "raw_bytes": 574103
     },
     {
       "path": "baseline-verify.stderr.gz",
@@ -81,9 +81,9 @@
     },
     {
       "path": "candidate-source.json.gz",
-      "raw_sha256": "291fb1d1e0ac98d371ec46d2159bb73a32d64f67c0a108b708e9d81139269f23",
-      "gzip_sha256": "d5240ed241d1b700b021fd058573481d18e4b2151b35a7455804ac878ac2ed6a",
-      "raw_bytes": 614128
+      "raw_sha256": "4d997310d7ee8b9fe4f8cba5e47cfb00b75b5d83511ffc896fcf95a807091471",
+      "gzip_sha256": "c9d7c3d743d7ea5f0ed3515a483463f2b3c3c88a230ad5051f3c8488d742554b",
+      "raw_bytes": 614112
     },
     {
       "path": "candidate-verify.stderr.gz",
@@ -99,15 +99,15 @@
     },
     {
       "path": "context.json.gz",
-      "raw_sha256": "f29cac98d5a4b8500520c0e003b7dfe45d43ab89ab959dd0fdd1089b20e5c506",
-      "gzip_sha256": "2179df88527b18765a68524ff990b2a56d57531602e368a91d485ce09636bf22",
-      "raw_bytes": 1250265
+      "raw_sha256": "86db374a13c950cbc2e8a8b7420699d29de3058073d3689319923ad6e38ad7ca",
+      "gzip_sha256": "03031df989a6180abb5fe4b4c4beeaea6af7ef88b5627b10d81e5c568832cec4",
+      "raw_bytes": 1250137
     },
     {
       "path": "decision.json.gz",
-      "raw_sha256": "10c3e79bb68af0ee14880526d72c8227130abff1181efe9cfe22df415aa06bc8",
-      "gzip_sha256": "16f66cd4105b2c261f659b36692134135533d89b57f2a8d5b632fb430b46f8e2",
-      "raw_bytes": 5872
+      "raw_sha256": "13162b9e8fa74e18b257a534336232ec3b28e20ac62f5fc7c2e62856a2596bc9",
+      "gzip_sha256": "ed693f6751be9389e669a282b77f62a289c727c3a036b0baa592ddb29d3191fb",
+      "raw_bytes": 5864
     }
   ]
 }

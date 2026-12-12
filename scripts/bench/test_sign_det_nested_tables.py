@@ -208,7 +208,7 @@ class NestedTablesTests(unittest.TestCase):
         import shutil
         directory = Path(__file__).resolve().parents[2]/"reports/data/sign-det-nested-tables/39066b34e1"
         self.assertEqual(validate_sources(directory),
-                         ("eca74829a44b000b0eb2a955dae64633d373d34e", 305))
+                         ("ac506b1788f35e16177482a51b52e164ebe32d6d", 305))
         target = Path(self.tmp.name)/"source-check"
         shutil.copytree(directory, target)
         manifest = json.loads((target/"archive.json").read_text())

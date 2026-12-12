@@ -112,7 +112,7 @@
     "taskset",
     "-c",
     "81",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-phase4/.lake/build/bin/hexrealclosure_phase4",
+    "~/worktrees/hex-dev/hex-dev-issue-10378-phase4/.lake/build/bin/hexrealclosure_phase4",
     "metitarski",
     "native"
   ],

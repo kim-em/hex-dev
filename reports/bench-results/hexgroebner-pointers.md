@@ -50,7 +50,7 @@ All 192 processes completed, with all 96 paired complete bases and every logical
 
 All twelve Clang/GCC ASan/UBSan variants and all nine project checks passed. The checks include 567 unique SymPy and 567 Singular reduced-basis comparisons, malformed inputs/certificates, overflow, work exhaustion, native/portable comparisons, downstream kernel replay and axiom audits. The native harness checks full product-table snapshots, aliases, collisions and refusal at the 4096-work boundary. The committed sources, check manifests, complete logs, inputs, raw samples and collector programs are bound by per-file SHA-256 hashes.
 
-Raw capsule `f4-product-pointers-8fbb55cf8788.tar.xz`: SHA-256 `ef211422fe9142644b5411e737c0042c98ecb459ec509875c3cf34cceaa59203`.
+Raw capsule `f4-product-pointers-8fbb55cf8788.tar.xz`: SHA-256 `b91da3c91e6969eb86f63a720d8e802d23ba13e0082a753e05af45e533ee9d94`.
 
 ```bash
 python3 scripts/bench/groebner_pointer_report.py \

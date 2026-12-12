@@ -4601,7 +4601,7 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
           "sha256": "6d0cfa7dd90c78fb869808b725304bb6006e44d7503680b3ea97045577e57ae0"
         }
       }
@@ -9207,7 +9207,7 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
           "sha256": "79bbfde0bee9c017a1b98dfcb814011bb5c84a72143339a1e27b81a53b166c8b"
         }
       }
@@ -9246,7 +9246,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -9254,7 +9254,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-0-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4442288979989826,
@@ -9270,7 +9270,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -9278,7 +9278,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-0-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4443210960016586,
@@ -9294,7 +9294,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -9302,7 +9302,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5216972109992639,
@@ -9318,7 +9318,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -9326,7 +9326,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-0-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4521618469952955,
@@ -9342,7 +9342,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -9350,7 +9350,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-0-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.744820660998812,
@@ -9366,7 +9366,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -9374,7 +9374,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-0-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8462948470041738,
@@ -9390,7 +9390,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -9398,7 +9398,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-0-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.42083970900421264,
@@ -9414,7 +9414,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -9422,7 +9422,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-0-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4187770310018095,
@@ -9438,7 +9438,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -9446,7 +9446,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-0-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3690909099968849,
@@ -9462,7 +9462,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -9470,7 +9470,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-0-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.391392598998209,
@@ -9486,7 +9486,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -9494,7 +9494,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7979421440031729,
@@ -9510,7 +9510,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -9518,7 +9518,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-0-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1908933439990506,
@@ -9534,7 +9534,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -9542,7 +9542,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-1-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.44487448599829804,
@@ -9558,7 +9558,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -9566,7 +9566,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-1-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.44230013999913353,
@@ -9582,7 +9582,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -9590,7 +9590,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-1-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.45208329100569244,
@@ -9606,7 +9606,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -9614,7 +9614,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5200577020004857,
@@ -9630,7 +9630,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -9638,7 +9638,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-1-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8481400949967792,
@@ -9654,7 +9654,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -9662,7 +9662,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-1-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7442433769974741,
@@ -9678,7 +9678,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -9686,7 +9686,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-1-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41779146100452635,
@@ -9702,7 +9702,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -9710,7 +9710,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-1-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4164164429967059,
@@ -9726,7 +9726,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -9734,7 +9734,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-1-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.36736777699843515,
@@ -9750,7 +9750,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -9758,7 +9758,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-1-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3911799549969146,
@@ -9774,7 +9774,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -9782,7 +9782,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-1-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1441360669996357,
@@ -9798,7 +9798,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -9806,7 +9806,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7722807980026118,
@@ -9822,7 +9822,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -9830,7 +9830,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-2-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.44557224200252676,
@@ -9846,7 +9846,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -9854,7 +9854,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-2-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4713422900022124,
@@ -9870,7 +9870,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -9878,7 +9878,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-2-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5463454899945646,
@@ -9894,7 +9894,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -9902,7 +9902,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-2-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4485432250003214,
@@ -9918,7 +9918,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -9926,7 +9926,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-2-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.771964781000861,
@@ -9942,7 +9942,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -9950,7 +9950,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-2-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.873315017001005,
@@ -9966,7 +9966,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -9974,7 +9974,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-2-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4800644999995711,
@@ -9990,7 +9990,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -9998,7 +9998,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-2-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.528937164999661,
@@ -10014,7 +10014,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -10022,7 +10022,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-2-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4173048110023956,
@@ -10038,7 +10038,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -10046,7 +10046,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-2-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.39601276900066296,
@@ -10062,7 +10062,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -10070,7 +10070,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-2-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.797827178001171,
@@ -10086,7 +10086,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -10094,7 +10094,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-2-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1225896909963922,
@@ -10110,7 +10110,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -10118,7 +10118,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-3-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4449580020009307,
@@ -10134,7 +10134,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -10142,7 +10142,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-3-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-2-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4450852399968426,
@@ -10158,7 +10158,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -10166,7 +10166,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-3-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.44237509300000966,
@@ -10182,7 +10182,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -10190,7 +10190,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-3-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-4-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5173048230062705,
@@ -10206,7 +10206,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -10214,7 +10214,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-3-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8485455639965949,
@@ -10230,7 +10230,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -10238,7 +10238,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-3-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/RationalRoots-8-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7448700289969565,
@@ -10254,7 +10254,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -10262,7 +10262,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-3-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41938551500061294,
@@ -10278,7 +10278,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -10286,7 +10286,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-3-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-1-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41904296700522536,
@@ -10302,7 +10302,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -10310,7 +10310,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-3-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3679043240044848,
@@ -10326,7 +10326,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -10334,7 +10334,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-3-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-2-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3697949460038217,
@@ -10350,7 +10350,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -10358,7 +10358,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-3-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1200543649974861,
@@ -10374,7 +10374,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -10382,7 +10382,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-3-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/pairs/QuadraticRoots-4-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7702245239997865,
@@ -10411,101 +10411,101 @@
     "After-lake-manifest.json.txt": "fd2dc4df30cd44e4d30568489d616e7bcc8a78747500139134be56f35ae746a4",
     "After-freeze.py.txt": "97c7746ee38e876bc7aec2423061b0e74b0c6e087418fb8ba4cdc4d18feb8b75",
     "collector.py": "5fbd343cde2dd1503912ce2306c5c59a2017ad2feb47dc60d097e224f189d901",
-    "RationalRoots-2-0-Before.log": "0c2ce57c8f3cb617b7a2b3a16eb982de0e3c5071214e9bef4ecadded75a81b79",
+    "RationalRoots-2-0-Before.log": "86f95cac0f9701152b0c7c056eae3468d1370bd3a25a5ea28cecf955b3b9ec1d",
     "RationalRoots-2-0-Before.json": "5acef5c81d4e7c8d16eb13df2b94873a4998a08fda0014ea0467f99efdd8bb2c",
-    "RationalRoots-2-0-After.log": "495dda3bd6c811c9038674514ab5f9fe726a78d027748b9e221f498890c811a7",
+    "RationalRoots-2-0-After.log": "67c11168e26fd53c985674a9e24b4ae07174f60849711b8e5dfe650036ecd514",
     "RationalRoots-2-0-After.json": "5f1a36fef8fa324ed312b8da3d66948829a89aa42eb74f5755a1d8ef6e534956",
-    "RationalRoots-4-0-Before.log": "f6b26ce1d726a15c492d0460d1c71b59d936fc6ca17833eda994839a5a2f0a74",
+    "RationalRoots-4-0-Before.log": "11e0ba94499fb62306c12186aea1261e1bc7a3c4adbcb4b918156b742cb016fc",
     "RationalRoots-4-0-Before.json": "8507c564a896aef869dfc26d3a1bc63e13260ac3d96b763e30c833fd40772b54",
-    "RationalRoots-4-0-After.log": "e479186ac4755df06430ea4553644bd5d5fd79a07b7c780a031324697ecb7024",
+    "RationalRoots-4-0-After.log": "8574ad419c66076788842b2964a7f5afdb8af2510b6d1944bb7efbf5fb35239b",
     "RationalRoots-4-0-After.json": "ea2c1a64a7c3a04e621a6e3b5325e1f898252b2bfd4839d6940beddb22e11cc7",
-    "RationalRoots-8-0-Before.log": "c34d5cd9be9951d4ec1c58920fb0b7d2910d4dd63fbea81910a50cbf7a5024c0",
+    "RationalRoots-8-0-Before.log": "2b2bb9ba8f9650e9415478e4f27be1f6799acb817b365b77863978493acccd10",
     "RationalRoots-8-0-Before.json": "e675c04babb62eb53aeae8252177e53d71cef0028aa4731b7b0ee05ad39fe84e",
-    "RationalRoots-8-0-After.log": "1064912c4bff7ae75c3f7ffc103ea384f33ab68de07f0a4176973199d6d5b556",
+    "RationalRoots-8-0-After.log": "1416bff0427d3c1b1fc7dc158cee03268c0b7bfecb5b78487b735495c477a817",
     "RationalRoots-8-0-After.json": "eb929dc8ae3fda3f0deaffbf740f1da401264e48734ea6afdc64e55d1f468b0a",
-    "QuadraticRoots-1-0-Before.log": "26f68077fcfd162d58737f94c5ac65dcadbea0a075fbd109f7e140079c9df9f0",
+    "QuadraticRoots-1-0-Before.log": "f1ab8685e8b408496e17a8e915294d8fc3aeeee38a7501cfb3a2c1345dca3849",
     "QuadraticRoots-1-0-Before.json": "9939a29990cf91ec4547dddfcd98c8e08d60e515a5426b07ebd7656e4e7c579a",
-    "QuadraticRoots-1-0-After.log": "c5091f65dee7988cc4b26ac5ab9867665e6e250d24caaab4335d0b8e058bc0e1",
+    "QuadraticRoots-1-0-After.log": "bc5325bc7628c7456e7df30f73978be69dd3a2dbea5417cab8c93070bcafa714",
     "QuadraticRoots-1-0-After.json": "bf8e70415b8dfeef984764682fdd03bcb47055d9448c4f8c0cdc9f14d6813a48",
-    "QuadraticRoots-2-0-Before.log": "abb4a7d49f1dbcd9513708bdfd93dd858e54661fb549f6042ba2064b9e9ba110",
+    "QuadraticRoots-2-0-Before.log": "2f70e6d594f7be71a01ec8882b8668c49b5aa2ecf97d0dd421ad06ad6db765fd",
     "QuadraticRoots-2-0-Before.json": "8bd75372c48dffaa92920b693d1db2d2fd6249eb340570bb256a1c5cacc3153b",
-    "QuadraticRoots-2-0-After.log": "372a84d083e48d48a0a2dc03db2e8f05043fc78adeb7a2160a97ad64fa7017d1",
+    "QuadraticRoots-2-0-After.log": "e86c1f6801a463d4d823cac4d3bee446ef709cb6b2f42c29fc927bed2a057b40",
     "QuadraticRoots-2-0-After.json": "82fbf8529f4351098565a9a0d9d366be0c151a15c2e79451a1c102797605f583",
-    "QuadraticRoots-4-0-Before.log": "edcf3ee7d42b8dbd90be49eb03b850885b73625f84148940ba4ec7b85dddf3cb",
+    "QuadraticRoots-4-0-Before.log": "1ecaf0d330dbf3e7ea989dc1fb1493115f25c9cf5ec5bc635ded4e29abbd566e",
     "QuadraticRoots-4-0-Before.json": "df75d8847201896e9761216fd13b1435017edb4aa93fd82efb25859a268b96e7",
-    "QuadraticRoots-4-0-After.log": "1dd2483f5843aba328525b104f2489f325e5620cc853a5e1494fd36790f5b187",
+    "QuadraticRoots-4-0-After.log": "3296b3e604aacd9f64ffe8f6b686c261083d04c3f8f170cfdbd615829c0a35dd",
     "QuadraticRoots-4-0-After.json": "e1b5c36ba83678326a46aac921a2112f6f01d7a54dc159e5861ddad32a43463c",
-    "RationalRoots-2-1-After.log": "8ac2cbdcc98fa8e2383ca0766a252c9615cc7ea1e8ab3213eb883da528e5b0bd",
+    "RationalRoots-2-1-After.log": "57c9bf32c42053e9aee5b11ce2ad1c1b1fcfddab95445ed461188a127f9d7d12",
     "RationalRoots-2-1-After.json": "77af4c9bcf236d4d79ef2e195352b5104f5cc0fe9510d165e15f1e695f9a6807",
-    "RationalRoots-2-1-Before.log": "6508bd4c27b725bae73b4572573af3b1b19578056c9cde24f01f1805a843e776",
+    "RationalRoots-2-1-Before.log": "665f5677ca1c7d14b77b54939dbcb0fbf9c42428f00e402b0c3d50ec7e1d16ec",
     "RationalRoots-2-1-Before.json": "41fd251ad651210419c16c8d78a07c1cce5707727cf8cde67a04c3f1fe386a83",
-    "RationalRoots-4-1-After.log": "a8eaef894837149e56fcee4a71f75e0b2902237d725b52a6567c6fe5d9d25b5c",
+    "RationalRoots-4-1-After.log": "0bf2e7d9295740b1b4777052652d77b969c75f65b45f8e4afbb8174825e0e8c7",
     "RationalRoots-4-1-After.json": "72440d38b5469decce8c33e8e61b96bae7311a2b47f61013cbfbed4170d38bef",
-    "RationalRoots-4-1-Before.log": "069ab119dc5d584227dcaec4ad0f8dc774307eec847fad63d4688a915ec5ccfa",
+    "RationalRoots-4-1-Before.log": "a4a2202be50089ae6272cfd6662370ddc5a44719667971b0dd49b5a9c8126777",
     "RationalRoots-4-1-Before.json": "604d8fccf25e66ce4c382fcecd205a5aba5937c7b9e08776a2b59486793fe023",
-    "RationalRoots-8-1-After.log": "3a2594c871d06790ab4b3c2ff60101378884706553125251637a531761997e0f",
+    "RationalRoots-8-1-After.log": "e448485381b2c4a766ed7a54aee1f30d93c31e455ed11711cc648da9aef4a76e",
     "RationalRoots-8-1-After.json": "3ddf30ff79f9c2a1f48d4765033a2a94dbcb667106f4f4715e281537a0f1146e",
-    "RationalRoots-8-1-Before.log": "abac567aa8c4a4232157bb1fad02244c9747bba1978394902c0fda09641cb73e",
+    "RationalRoots-8-1-Before.log": "e519f3e170beaf686703fef4d7ee5dcef4665533a052a1363c20a738a352b132",
     "RationalRoots-8-1-Before.json": "da4f96959a600a4fb66c80d9fb09b984139dc2da44ae14ae26fecc7f1b5ad1ea",
-    "QuadraticRoots-1-1-After.log": "c781707d6156a055c28d60807e5506e23d815155cf6d36c0046f5e254650cae7",
+    "QuadraticRoots-1-1-After.log": "48848e04326d32119fe645f61df1f47f1baed9d8f3d4edaa70bea448e5aae798",
     "QuadraticRoots-1-1-After.json": "e29f936d9ef591f40af48778245fa13c25fa731fdb8780037728665a284bd6e6",
-    "QuadraticRoots-1-1-Before.log": "1092348cf18115d6ba4d7ebf5d9c2dab1b7bbbb3533c996a31093825224614be",
+    "QuadraticRoots-1-1-Before.log": "7aa55704bcae0d8f8a3693ab420cba6ee28a2adfa5bb808e444b3147fc5afd26",
     "QuadraticRoots-1-1-Before.json": "f99dc2e8a2178182b3451dcc17f8c8a031532b9900d21ef25b75fa10bffaa358",
-    "QuadraticRoots-2-1-After.log": "aeaac0b55e8bca225d5400ffe1c6cbff01d226fa5e34229090d3d5e8b3f2546e",
+    "QuadraticRoots-2-1-After.log": "e94019eebad3a87cb09c734ced1280fe97b31bd39c80729d5cd20f7a799ca308",
     "QuadraticRoots-2-1-After.json": "80cbdbceede6a38d906a7af4450ee92df8c03f5cbe57072fbd2f61ba287be213",
-    "QuadraticRoots-2-1-Before.log": "a0c3f89ea991d165b37011e3fac1f3d7394d0d019b357fddc969cb6b9bc439d5",
+    "QuadraticRoots-2-1-Before.log": "2b32e3f90f10dd3d4760307dc3e5f67c055c5fbb3f58b249b94429c0faa77b7a",
     "QuadraticRoots-2-1-Before.json": "5e3c25348852a11549ff3cb7001021d2229c6e34eb5b50f9b541ff401eb335c4",
-    "QuadraticRoots-4-1-After.log": "acc7337f9276999dad85a71f12b65aeb7e90d3d347608f8a56f855861d042b5c",
+    "QuadraticRoots-4-1-After.log": "15234bd5f1f50dfc64565b30192455ab2c3516d8d9c5e88ca8b70c7938e248ce",
     "QuadraticRoots-4-1-After.json": "b5541399a067eca665a0b7dd01377f89abdee2d00265ab3a2712e3a012b1105a",
-    "QuadraticRoots-4-1-Before.log": "0411757053eb1a793172c2477f6c5757e322a14d1e60426cf6b9b99d7416efc6",
+    "QuadraticRoots-4-1-Before.log": "cbe71f92d6fa50b51629fed72ee6a2a0db890d7d7a28ce94746392af6095b434",
     "QuadraticRoots-4-1-Before.json": "4d0bb20790f474a0cb5829f47b376b8c4924e2c0c88bdaf2e74ae8d60c9e022e",
-    "RationalRoots-2-2-Before.log": "b279a9e19ba6a1f3358140fd3453b0bad22a6edf824d6efd9efb219cc453231b",
+    "RationalRoots-2-2-Before.log": "53c43f1ed38c301793eb2eca3c1e1493bac9a870cc5971d6300ba92eda59769b",
     "RationalRoots-2-2-Before.json": "cbab4f2b72714067c466c790cd77727854767fb8f9978b3dd961d89920c719f2",
-    "RationalRoots-2-2-After.log": "c664afbdf73072fbb99df7b3a56de6a4c238bbb42d2f949afe1ada83e0c688ff",
+    "RationalRoots-2-2-After.log": "3925d51fbd818ca7ee4ec3f837438d33d458887d8ca1bad6b262eed1a86bdd44",
     "RationalRoots-2-2-After.json": "48f6be438776a54531c1b0d37252f88f28a61be137a4efef90af2345cfd2ec54",
-    "RationalRoots-4-2-Before.log": "8a0da2197a67f754ef5b189984444e3b79ae71242dc1e9feab48bf02cee021ab",
+    "RationalRoots-4-2-Before.log": "ea8e62fdc364b3cbf82cfd0bdfaf4608b74e2d5be19c6793de88b2b3b90a17e0",
     "RationalRoots-4-2-Before.json": "f2ff91fec01a618a77953307b98e63eb6c49b05bc445000746c66406de181c98",
-    "RationalRoots-4-2-After.log": "a82e522e83512ca8c45b969016356ca3378509984ba1930024fdf920b7c6477f",
+    "RationalRoots-4-2-After.log": "d714d99c06e02ad500b484abfd35f88b7f5e6007335070c919ac82f2ea61b82b",
     "RationalRoots-4-2-After.json": "581cdcf3c30a1cf56a483eaddd99307c5380690a2346633653e3c6a23ddac3d0",
-    "RationalRoots-8-2-Before.log": "c077dd3f74f3891129c5e7d135844b9b031d521832b863779719352be6d46c8e",
+    "RationalRoots-8-2-Before.log": "6506fd5053395427484fee1668039ee997483e6579e995c2b774f48d624e7957",
     "RationalRoots-8-2-Before.json": "69b1e84e04f64cd99d58a11ac1662d968b41049a3f38c8eb18f5f59688f2333c",
-    "RationalRoots-8-2-After.log": "c574103b63a1fee9ee1502039dcaf4414e0728c45fdba329c0e849ed1c23f10d",
+    "RationalRoots-8-2-After.log": "0ad0b78e2834b2a807b4fd48a07a7a93e72f7ab1c24230002d214c543db1ed33",
     "RationalRoots-8-2-After.json": "2e61ab2b855b0f65993806e177fa9278849cb06c4fb288b6805325517a668bb6",
-    "QuadraticRoots-1-2-Before.log": "1ebe56301f691df35e9a62bbdf57f28ff0bb5ed8ed10aeea6260754979986047",
+    "QuadraticRoots-1-2-Before.log": "2f6deb84b6571fd3375021e574d67825d41cddca9f1fe999ad67e3f4c8f4c4d1",
     "QuadraticRoots-1-2-Before.json": "361da7432ae8bcbb8a9f5472c41ca6c9cd7ce7fa059d8148ed7ada42f1026a4c",
-    "QuadraticRoots-1-2-After.log": "93684f177649f7c53f8a57d02db94e529f7206edbfba839814f9a1729c2a5d85",
+    "QuadraticRoots-1-2-After.log": "9e2a865298d33101fb1ef6055023b0f64db7e37f975835b3aabd62376c0bcdd4",
     "QuadraticRoots-1-2-After.json": "dcf972b86177400159285aacd9b228fe71cf2a2ca938bf59143f5977598a7a56",
-    "QuadraticRoots-2-2-Before.log": "38445c82116f1f62a6910fab5c98bdf43bd07133557d55687cf802e8fd163899",
+    "QuadraticRoots-2-2-Before.log": "b96158d2f6a1db8cafd9c9b8fb9bfe9aa741f701890d1ca19697b74bcd0b82c8",
     "QuadraticRoots-2-2-Before.json": "9ec564665d98b803c22dc34b29b76427cc2a68e4c1031546c542533dc35018c6",
-    "QuadraticRoots-2-2-After.log": "f064268ef8851bd1f9bbb1aa92bfb838d9b364f5d10336548fc191378f949f61",
+    "QuadraticRoots-2-2-After.log": "92fb67b566f76629070e132ad8a306e86fba1add9b90e0606a4849d693233fa7",
     "QuadraticRoots-2-2-After.json": "4c57ae22fa35d02836ca38a8ecc70db1895f26d4a2fb1e653ae7650f41ecd318",
-    "QuadraticRoots-4-2-Before.log": "05311de00d4867c06ee0e6a13933210f0206b4f051ea2004b9532cf49c719634",
+    "QuadraticRoots-4-2-Before.log": "d285efb1f60bb2394803dd1da0e203198e4d7208b4ffa7fb39486784acd51892",
     "QuadraticRoots-4-2-Before.json": "ff00d28d99204a7646ac8b0150a4fbd06a3fbbae8b9006a3d1586bd328f53973",
-    "QuadraticRoots-4-2-After.log": "85b4eb497a974519c9fc6b90de482b92b53e9afd463985666a095adeeb98eaa6",
+    "QuadraticRoots-4-2-After.log": "0ce5ec71c038459fb3198097395a3c353728cef55fdc61102ac762394934a693",
     "QuadraticRoots-4-2-After.json": "54725e55f351d64f0533297deb2000936ecc21b6731e5a6f276fe2226ed8db5c",
-    "RationalRoots-2-3-After.log": "77ea5ba62698ddcd169ae57de30a9bbafcf4d56962eb1c3966394e6446abf353",
+    "RationalRoots-2-3-After.log": "3349fbb67746231e09ac16738ad2b0a0a9cff30f4a4b6db4bfb1707ab5cad1b9",
     "RationalRoots-2-3-After.json": "e2139b7765a31cfa759d659fb6038b405498e1b416e72c928b3b392a893f3910",
-    "RationalRoots-2-3-Before.log": "5d7d29487377933136a940b47a2524c31051a849be63bc1255223177825adefd",
+    "RationalRoots-2-3-Before.log": "92ee5c25fb9c0594920a9d0877f851aad28103652166f7bb8976f5988ae451de",
     "RationalRoots-2-3-Before.json": "bfb998db7f2a5a139dc45b8afb0a38bad3754a05c279ff40e2414cd8ba34fabb",
-    "RationalRoots-4-3-After.log": "79825fac66fd07f8c9947d7c797b9818a26ee6fd07e65b70a9209c722db47da8",
+    "RationalRoots-4-3-After.log": "f2bec5fd6c2bb89adb5dddc6f5a1883934d66482a800f051c975e22ed4c8d9b7",
     "RationalRoots-4-3-After.json": "3d71cd0773ef56e8d8d45db7397cadf83ee1ecedb416cc16dc29844ba587928a",
-    "RationalRoots-4-3-Before.log": "c1e53c9a63d723fd70ee328056c31947835f2ded59d13a0cd6a5b5e7f59c831c",
+    "RationalRoots-4-3-Before.log": "6b8b8a263c0ec79dbd0c7fa781fe3654249658145af7e2f650ce26c74fa593d4",
     "RationalRoots-4-3-Before.json": "ded47b4954ef11bf19d739c09dc8d7bfae0328e98602f21a90b5a0bde0f0ec0d",
-    "RationalRoots-8-3-After.log": "262358930b60482b2d6371c29c2ec8d1a15059638768475d68e52386a98bce19",
+    "RationalRoots-8-3-After.log": "4698d2d73dbbe2be9f1fa9f32259ea6ea147b624baacd97056d38d8aa763aa05",
     "RationalRoots-8-3-After.json": "ec3061fe4833f3b7eda00a3d6516be4d6fdefee48cbd4b6ff0e19075009fdd8c",
-    "RationalRoots-8-3-Before.log": "bffe65f2e28ba6a6fb476628210a065718a078f843c9d73c2df54e7b2b4e7ba7",
+    "RationalRoots-8-3-Before.log": "c1aa1e52acc8cc8a0d67a67951d3274579ccec8f0dc35f7c9d038ea7884cb36f",
     "RationalRoots-8-3-Before.json": "e979fbe89bca6ab243b7ef77587dc3b31d47cb0d4403e3f240bb7584a0092411",
-    "QuadraticRoots-1-3-After.log": "f3248c6aa7bbdd246b10c069d7ff487bc0abfdecc2e464e30c63369c97663a41",
+    "QuadraticRoots-1-3-After.log": "d030c2b361c412e6dafd3f279494c04bd38559452b0698bd0fb10d427577386e",
     "QuadraticRoots-1-3-After.json": "67a6de4cdfa3aedec3552a9ef967f9bd3d38c9bc60caf7ec57776a5e6b429b90",
-    "QuadraticRoots-1-3-Before.log": "87a14359b140555a81c7555475044bb576dc12a93c59efd083e35edd9b01f6a2",
+    "QuadraticRoots-1-3-Before.log": "5fe9a7052a51d522e8aea3aa7c64ca8b12a252f78bfb1d9ee40b5c64f58913c5",
     "QuadraticRoots-1-3-Before.json": "2a8f9cadaec2233a06d62129a1b3184093ec429d5871342965d66a37cf42a8c4",
-    "QuadraticRoots-2-3-After.log": "6d08aa1236d0827449f0c500d62f3e794072ae21d8b6fdfda01968e2597e9ffd",
+    "QuadraticRoots-2-3-After.log": "35db30a73e7c36e20e36fea97384d74f83405f56af412e64b7d1e2e7d3fd162c",
     "QuadraticRoots-2-3-After.json": "c717ba627c1ef2f12937a829c33f3c8ebab0e1242dbb54bef3ae062099aa21cd",
-    "QuadraticRoots-2-3-Before.log": "b12c6312fd0c8b8c67b168c492c234e18d61aeb3911e592d1b4c368ac342c485",
+    "QuadraticRoots-2-3-Before.log": "1025aceb4b77d0337455e7ddf6bd51eefb886c7c87ca90bc35c34a5610bcd5cc",
     "QuadraticRoots-2-3-Before.json": "5c22e422d9079bc678b25ebf0d473fc0e93eb90a3f2031dc357486e8f8d9bf5c",
-    "QuadraticRoots-4-3-After.log": "729aeb62495dbee1950bebf1d9c5734191396c0d2830e36272c346fb45a4932c",
+    "QuadraticRoots-4-3-After.log": "943dd3559e12c9a0ee05b7eb6c5dbbdcfe7d5a41ade3c7b1034dddfde53daa67",
     "QuadraticRoots-4-3-After.json": "77a366fc44adafb56d149ce23c06b75c41a0424e231b2ff92f9eed08b9389ef5",
-    "QuadraticRoots-4-3-Before.log": "a22422f652415d7131f522cd806cf626e6af3125fe4fe35520a09e4b4e079ebb",
+    "QuadraticRoots-4-3-Before.log": "111a141e9b48b22b0c3bb226c6eba90b03679951cc6627627e3cc9402f43538f",
     "QuadraticRoots-4-3-Before.json": "909f1f595796b9516d2039af8cb6249dc8776b330af27f208b00a1478e7f6767"
   }
 }

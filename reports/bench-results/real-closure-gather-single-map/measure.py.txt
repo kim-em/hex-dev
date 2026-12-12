@@ -1,7 +1,7 @@
 import hashlib, json, os, subprocess, sys, time
 from pathlib import Path
-root=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse')
-baseline=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline')
+root=Path('~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse')
+baseline=Path('~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline')
 sys.path.insert(0,str(root/'scripts/bench'))
 from cpu_lease import cpu_lease
 cpu,lease=cpu_lease()

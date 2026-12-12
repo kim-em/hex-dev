@@ -8,4 +8,4 @@ Hex.SturmFrontendBench.runSparseQuery    expected complexity: n    [warm cache]
   verdict: consistent with declared complexity (cMin=4287.625, cMax=4381.659, β=+0.008)
   per-spawn floor (harness self-measurement): 22.367 ms
   peak RSS: 94_136 kB..173_984 kB (across 4 ok row(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-0-Query.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-0-Query.json

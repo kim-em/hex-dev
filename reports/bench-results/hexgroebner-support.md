@@ -133,7 +133,7 @@ A separate non-timed Clang ASan/UBSan diagnostic runs the same public-route test
 | Certificate producer | 10/3/0 | 10/3/3 | 0/0 |
 
 The control detects the original deterministic and producer copies. The sampled small case was already copy-free, so its control is retained as zero. This checks the queue-call ownership; the in-place sorting conclusion additionally comes from inspection of the generated C. An initial standalone run used different leak-check settings and reported 320 bytes with an allocation frame in the runtime loader; its output is retained. A later diagnostic assertion incorrectly expected copies on every restored route; the successful CSV is retained and the final check validates the observed deterministic/producer regression without rerunning completed executions.
-Control capsule [f4-support-owner-controls-e7360335bbe2.tar.xz](raw/f4-support-owner-controls-e7360335bbe2.tar.xz), SHA-256 `dcfa4f12e4f9a830fa5f3b36aa40810be7bdaece68159b7c5c457159834a576a`.
+Control capsule [f4-support-owner-controls-e7360335bbe2.tar.xz](raw/f4-support-owner-controls-e7360335bbe2.tar.xz), SHA-256 `d220dc6695bbc7eea8a1857e8c4dadd58d464e0546a491a0f4c38ce6fadebf59`.
 
 
 ## Current queue versus HashSet
@@ -159,15 +159,15 @@ Measurements use the shared host `chungus2`, an AMD EPYC 9455 48-Core Processor,
 Each stage has twelve passing ASan/UBSan variants: Clang 23.1.3 and GCC 16.2.0, automatic/AVX2/scalar paths with wide-product and remainder implementations. The native batch stages assert actual instrumented calls and check malformed slices, duplicate IDs, byte boundaries, shared and exclusive ownership, borrowed aliases and marked-linear buffers. The selected, reused and owned stages also pass the library/theory build, independent SymPy and Singular oracles (567 bases each), driver checks, benchmark verification, DAG, phase, release-manifest, copyright and line-count gates. Kernel replay and axiom audits remain separate from native verification.
 
 - bitmap: runtime `1778a37c808c`, checks `ce04179984dd`; native compiler clang version 21.1.8; generated Lean C compiler clang version 23.1.0 (https://github.com/llvm/llvm-project ea7d852a70e8bdfaf601d6626a760f9771b2c4b4).
-  Capsule [f4-symbolic-bitmap-1778a37c808c.tar.xz](raw/f4-symbolic-bitmap-1778a37c808c.tar.xz), SHA-256 `3d1c777609ca30c9ada3b60955164ff247e999d96138fceb75ac01dbdd848d43`.
+  Capsule [f4-symbolic-bitmap-1778a37c808c.tar.xz](raw/f4-symbolic-bitmap-1778a37c808c.tar.xz), SHA-256 `5eb5239e6579d2393befb2d474bff01bcfddecff37f185ecb0e2e002ec676083`.
 - prototype: runtime `531625070811`, checks `db7440bd4148`; native compiler clang version 21.1.8; generated Lean C compiler clang version 23.1.0 (https://github.com/llvm/llvm-project ea7d852a70e8bdfaf601d6626a760f9771b2c4b4).
-  Capsule [f4-support-native-531625070811.tar.xz](raw/f4-support-native-531625070811.tar.xz), SHA-256 `9fe99522eb2b51db231ab107efd568179e987fd5a50d25bb027f9fb8c160fd23`.
+  Capsule [f4-support-native-531625070811.tar.xz](raw/f4-support-native-531625070811.tar.xz), SHA-256 `772dd2d942928234900ef8290c75745f64662634ff680aa487988368e5618767`.
 - selected: runtime `f2430e4fd007`, checks `4ffcccb59166`; native compiler clang version 21.1.8; generated Lean C compiler clang version 23.1.0 (https://github.com/llvm/llvm-project ea7d852a70e8bdfaf601d6626a760f9771b2c4b4).
-  Capsule [f4-support-integration-f2430e4fd007.tar.xz](raw/f4-support-integration-f2430e4fd007.tar.xz), SHA-256 `22bc2936860916bddcf8940c78dc43f30880b77d03355a86b27a146aaf4e98da`.
+  Capsule [f4-support-integration-f2430e4fd007.tar.xz](raw/f4-support-integration-f2430e4fd007.tar.xz), SHA-256 `1b0e41f132d21b404d226e24363227bba0d30ad4bc6a0df33930b52f237f1fa3`.
 - reused: runtime `0a8df82a5c94`, checks `29f795cdd154`; native compiler clang version 21.1.8; generated Lean C compiler clang version 23.1.0 (https://github.com/llvm/llvm-project ea7d852a70e8bdfaf601d6626a760f9771b2c4b4).
-  Capsule [f4-support-reuse-0a8df82a5c94.tar.xz](raw/f4-support-reuse-0a8df82a5c94.tar.xz), SHA-256 `29d61d074f4d3b0fdb1514fe7b19a64c4f5d4197cd20670af15a330a0a282971`.
+  Capsule [f4-support-reuse-0a8df82a5c94.tar.xz](raw/f4-support-reuse-0a8df82a5c94.tar.xz), SHA-256 `16da2b1d14af045887f205fc67c84b65755752339b792a251ca32bf2dbd1ac88`.
 - owned: runtime `e7360335bbe2`, checks `5b6ffbe2bcb2`; native compiler clang version 21.1.8; generated Lean C compiler clang version 23.1.0 (https://github.com/llvm/llvm-project ea7d852a70e8bdfaf601d6626a760f9771b2c4b4).
-  Capsule [f4-support-owner-e7360335bbe2.tar.xz](raw/f4-support-owner-e7360335bbe2.tar.xz), SHA-256 `7ac48258349029597cad414037d969725868da80f01e77da632979c55940ddee`.
+  Capsule [f4-support-owner-e7360335bbe2.tar.xz](raw/f4-support-owner-e7360335bbe2.tar.xz), SHA-256 `ccae4fb62c26ad51526a5ab1f90f222630bbe263056cbb4f812978844dbc42d4`.
 
 Regenerate and validate every source blob, check snapshot, output, counter, input hash, compiler manifest, timing ratio and kernel hash:
 

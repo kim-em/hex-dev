@@ -3,7 +3,7 @@
   "argv": [
     "scripts/bench/primality_factor_experiment.py",
     "--output",
-    "/home/kim/tmp/hex-issue-10586/factor-experiment/coverage-v1.json",
+    "~/tmp/hex-issue-10586/factor-experiment/coverage-v1.json",
     "--profiles",
     "random",
     "--mode",
@@ -52,7 +52,7 @@
         "taskset",
         "-c",
         "11",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "12655077169514309177840953837335225568096061334897322610772679501937608896257370675750838605329022124937902809437637812352386386288931562255682923262789457"
@@ -92,7 +92,7 @@
         "taskset",
         "-c",
         "12",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "9986469477461227236297032357576770205187594166721571008639276947291337800911954408382969654722958411779797278459797122393484324627666956953110783660534527"
@@ -132,7 +132,7 @@
         "taskset",
         "-c",
         "13",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "8571264759555315372348010082442274194069867427746201433997814545265837907876981978907042538426162976951961603333589030343749146132783046574809026374417799"
@@ -172,7 +172,7 @@
         "taskset",
         "-c",
         "14",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "7065189838482317911507479868798535730570068332444669726683537376311597879857917999853299197262244131953963424316801120147570853989595570812519051510818097"
@@ -212,7 +212,7 @@
         "taskset",
         "-c",
         "14",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "8303243761314623153536298383293640890258824928930362945199766069795505229347391151296947598482864968712933522433529495861410413812952831043952026306423823"
@@ -252,7 +252,7 @@
         "taskset",
         "-c",
         "12",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "8032821287539556212074164696549123017250509133319140340031237667965920416426063738961807763024706672875406191540699841025469370062473964579267558803022279"
@@ -283,7 +283,7 @@
         "taskset",
         "-c",
         "11",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114163"
@@ -323,7 +323,7 @@
         "taskset",
         "-c",
         "11",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "construct",
         "random",
         "6902938387248156607571525707275206579648570861651265506361592516565329769454220188224773412767665279269278013639395044635675156490121157546093849105028791"

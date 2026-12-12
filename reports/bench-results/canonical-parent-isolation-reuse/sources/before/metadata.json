@@ -17,11 +17,11 @@
   },
   "binaries": {
     "hexrealalgebraic_bench": {
-      "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+      "path": "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
       "sha256": "9beaa01bfe01cbc075557e325826a6e820777f1439dddfa2798056d6ca483f5c"
     },
     "hexnumberfield_bench": {
-      "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+      "path": "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
       "sha256": "b0045791b5bbd73eb4ffbbccf4c330e9beaff5d14212cc36efe7fb0ac072a7bd"
     }
   }

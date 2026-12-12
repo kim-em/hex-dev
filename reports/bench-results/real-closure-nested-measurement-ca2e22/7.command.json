@@ -1,6 +1,6 @@
 {
   "argv": [
-    "/home/kim/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
+    "~/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
     "-c",
     "from importlib.metadata import version; print(version(\"python-flint\"))"
   ],

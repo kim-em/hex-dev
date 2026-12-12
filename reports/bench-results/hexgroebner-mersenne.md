@@ -124,7 +124,7 @@ SHA-256:
 - [mersenne-contiguous-production-bench-3b7fe1f161ed-repeat.tar.gz](raw/mersenne-contiguous-production-bench-3b7fe1f161ed-repeat.tar.gz): `37ca3c4b71ba2400afc178b90a1e85bf1a43e80f7ed658e9e7a36e8296a2a9df`
 - [mersenne-contiguous-production-records-3b7fe1f161ed.tar.gz](raw/mersenne-contiguous-production-records-3b7fe1f161ed.tar.gz): `78075f84209c7202a59df3adfa2b99a6b20d240711b86cdec126e062ea04dc08`
 - [mersenne-contiguous-production-records-3b7fe1f161ed-repeat.tar.gz](raw/mersenne-contiguous-production-records-3b7fe1f161ed-repeat.tar.gz): `438bbeb46bdceb47a07b50e98f8f463db78822732eddc93ee291ee6131db922b`
-- [mersenne-contiguous-validation.tar.gz](raw/mersenne-contiguous-validation.tar.gz): `79e6ea3ec4602a49ed47210997fae13fa8491cae1b875fbc5f56ac196a9b7e61`
+- [mersenne-contiguous-validation.tar.gz](raw/mersenne-contiguous-validation.tar.gz): `e5800fbe2f688933d6516a2aa6c1b657f8c4671cbceca0a75edfd7da6c641bca`
 
 ## Diagnostic results by field
 
@@ -225,4 +225,4 @@ The supplement includes the final complete source family and verification
 script. Earlier records sometimes reference a separately archived baseline;
 the final matched dispatch records include both complete source families.
 
-[mersenne-dispatch-coverage-validation.tar.gz](raw/mersenne-dispatch-coverage-validation.tar.gz), SHA-256 `569670364821b62b8b49d0f5d0033c85c6f3c45f028494c885efc32106295c2d`.
+[mersenne-dispatch-coverage-validation.tar.gz](raw/mersenne-dispatch-coverage-validation.tar.gz), SHA-256 `19a37a9ca136fcbed1f61b507337eb895ae565da6a6b2dfa4afd2bb72a4237d7`.

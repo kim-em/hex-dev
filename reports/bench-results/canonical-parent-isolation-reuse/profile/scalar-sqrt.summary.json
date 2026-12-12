@@ -397,9 +397,9 @@
     "lean-runtime": 30.67,
     "other": 5.79
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-parent-isolation/profile-raw-fixed/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-parent-isolation/profile-raw-fixed/filtered.json.gz",
   "samples": 812,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-parent-isolation/profile-raw-fixed/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-parent-isolation/profile-raw-fixed/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

@@ -1,5 +1,5 @@
 {
-  "root": "/home/kim/worktrees/hex-dev/hex-dev-issue-10575-sign-det-integrated-candidate",
+  "root": "~/worktrees/hex-dev/hex-dev-issue-10575-sign-det-integrated-candidate",
   "base": "5a08ebf27cd2d46383dfa510957f83867119222d",
   "head": "560daa57dc04d54e59faaaf60327733194bfbc92",
   "applied_reviewed_commits": [

@@ -10,4 +10,4 @@ Hex.SturmBench.runRationalHigh    expected complexity: m    [warm cache]
   verdict: consistent with declared complexity (cMin=1909.299, cMax=2234.086, β=-0.109)
   per-spawn floor (harness self-measurement): 21.320 ms
   peak RSS: 68_024 kB..68_324 kB (across 6 ok row(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-0-rational.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-ec8f7c14f914/paired-query-degree-0-rational.json

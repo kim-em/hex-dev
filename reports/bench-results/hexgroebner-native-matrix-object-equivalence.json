@@ -11,20 +11,20 @@
     "outputs": "34104e65d547dc13.o",
     "log": [
       {
-        "message": ".> cc -c -o /home/kim/worktrees/hex-dev/hex-dev-issue-10987/.lake/build/HexGroebner/ffi/matrix_scan.o /home/kim/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_scan.c -I /home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/include -O3 -Wall -Wextra -fPIC -DLEAN_EXPORTING",
+        "message": ".> cc -c -o ~/worktrees/hex-dev/hex-dev-issue-10987/.lake/build/HexGroebner/ffi/matrix_scan.o ~/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_scan.c -I ~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/include -O3 -Wall -Wextra -fPIC -DLEAN_EXPORTING",
         "level": "trace"
       }
     ],
     "inputs": [
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_scan.c",
+        "~/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_scan.c",
         [
           [
-            "/home/kim/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_simd.h",
+            "~/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_simd.h",
             "09de64463d5758c6"
           ],
           [
-            "/home/kim/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_scan_impl.h",
+            "~/worktrees/hex-dev/hex-dev-issue-10987/HexGroebner/ffi/matrix_scan_impl.h",
             "c519036a58b7f613"
           ]
         ]

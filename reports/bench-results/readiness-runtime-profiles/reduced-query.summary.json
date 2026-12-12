@@ -188,9 +188,9 @@
     "lean-runtime": 0.25,
     "other": 0.23
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/reduced-query-current/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/reduced-query-current/filtered.json.gz",
   "samples": 4333,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/reduced-query-current/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/reduced-query-current/symbols.json",
   "top_inclusive": [
     {
       "function": "lean-bench.LeanBench.Cli.runChildCmd",

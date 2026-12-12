@@ -27,8 +27,8 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 3667948,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/0.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/0.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/0.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/0.stderr"
     },
     {
       "argv": [
@@ -38,8 +38,8 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 31580164,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/1.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/1.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/1.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/1.stderr"
     },
     {
       "argv": [
@@ -50,8 +50,8 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1215233363,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/2.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/2.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/2.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/2.stderr"
     },
     {
       "argv": [
@@ -60,34 +60,34 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 15912489,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/3.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/3.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/3.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/3.stderr"
     },
     {
       "argv": [
         "git",
         "-C",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-normalization/.lake/packages/lean-bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-normalization/.lake/packages/lean-bench",
         "rev-parse",
         "HEAD"
       ],
       "exit_code": 0,
       "elapsed_ns": 1405684,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/4.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/4.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/4.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/4.stderr"
     },
     {
       "argv": [
         "git",
         "-C",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-normalization/.lake/packages/lean-bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-normalization/.lake/packages/lean-bench",
         "status",
         "--porcelain"
       ],
       "exit_code": 0,
       "elapsed_ns": 3354112,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/5.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/5.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/5.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/5.stderr"
     },
     {
       "argv": [
@@ -97,121 +97,121 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1454770509,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/6.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/6.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/6.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/6.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
+        "~/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
         "-c",
         "import z3; from importlib.metadata import version; print(version(\"python-flint\"), z3.get_version_string())"
       ],
       "exit_code": 0,
       "elapsed_ns": 63748310,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/7.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/7.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/7.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/7.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "storage",
         "2"
       ],
       "exit_code": 0,
       "elapsed_ns": 35715104,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/8.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/8.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/8.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/8.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
+        "~/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
         "scripts/oracle/real_closure_normalization.py",
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/8.stdout"
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/8.stdout"
       ],
       "exit_code": 0,
       "elapsed_ns": 113857461,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/9.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/9.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/9.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/9.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "storage",
         "4"
       ],
       "exit_code": 0,
       "elapsed_ns": 35146210,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/10.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/10.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/10.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/10.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
+        "~/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
         "scripts/oracle/real_closure_normalization.py",
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/10.stdout"
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/10.stdout"
       ],
       "exit_code": 0,
       "elapsed_ns": 115734593,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/11.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/11.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/11.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/11.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "storage",
         "8"
       ],
       "exit_code": 0,
       "elapsed_ns": 65380609,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/12.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/12.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/12.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/12.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
+        "~/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
         "scripts/oracle/real_closure_normalization.py",
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/12.stdout"
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/12.stdout"
       ],
       "exit_code": 0,
       "elapsed_ns": 115822654,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/13.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/13.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/13.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/13.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "storage",
         "16"
       ],
       "exit_code": 0,
       "elapsed_ns": 467821672,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/14.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/14.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/14.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/14.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
+        "~/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
         "scripts/oracle/real_closure_normalization.py",
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/14.stdout"
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/14.stdout"
       ],
       "exit_code": 0,
       "elapsed_ns": 115169766,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/15.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/15.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/15.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/15.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "verify"
       ],
       "exit_code": 0,
       "elapsed_ns": 65339258,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/16.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/16.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/16.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/16.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean2",
@@ -221,12 +221,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1169076392,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/17.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/17.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/17.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/17.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager2",
@@ -236,12 +236,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1419455241,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/18.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/18.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/18.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/18.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean4",
@@ -251,12 +251,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1119040712,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/19.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/19.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/19.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/19.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager4",
@@ -266,12 +266,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1970190205,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/20.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/20.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/20.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/20.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean8",
@@ -281,12 +281,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 2020290886,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/21.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/21.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/21.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/21.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager8",
@@ -296,12 +296,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1819611622,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/22.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/22.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/22.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/22.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean16",
@@ -311,12 +311,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1268812224,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/23.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/23.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/23.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/23.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager16",
@@ -326,12 +326,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1168840198,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/24.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/24.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/24.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/24.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager2",
@@ -341,12 +341,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1419290603,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/25.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/25.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/25.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/25.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean2",
@@ -356,12 +356,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1218889701,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/26.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/26.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/26.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/26.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager4",
@@ -371,12 +371,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1969800837,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/27.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/27.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/27.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/27.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean4",
@@ -386,12 +386,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1118778919,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/28.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/28.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/28.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/28.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager8",
@@ -401,12 +401,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1819936151,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/29.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/29.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/29.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/29.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean8",
@@ -416,12 +416,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1969282933,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/30.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/30.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/30.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/30.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager16",
@@ -431,12 +431,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1168718041,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/31.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/31.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/31.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/31.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean16",
@@ -446,12 +446,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1268110771,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/32.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/32.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/32.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/32.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean2",
@@ -461,12 +461,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1168481211,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/33.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/33.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/33.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/33.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager2",
@@ -476,12 +476,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1419307946,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/34.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/34.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/34.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/34.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean4",
@@ -491,12 +491,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1116515157,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/35.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/35.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/35.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/35.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager4",
@@ -506,12 +506,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1967684178,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/36.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/36.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/36.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/36.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean8",
@@ -521,12 +521,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 2020012111,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/37.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/37.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/37.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/37.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager8",
@@ -536,12 +536,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1819651098,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/38.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/38.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/38.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/38.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean16",
@@ -551,12 +551,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1216850968,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/39.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/39.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/39.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/39.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager16",
@@ -566,12 +566,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1168687912,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/40.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/40.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/40.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/40.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager2",
@@ -581,12 +581,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1418112090,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/41.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/41.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/41.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/41.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean2",
@@ -596,12 +596,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1169398236,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/42.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/42.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/42.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/42.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager4",
@@ -611,12 +611,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1920099958,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/43.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/43.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/43.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/43.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean4",
@@ -626,12 +626,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1119382735,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/44.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/44.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/44.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/44.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager8",
@@ -641,12 +641,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1819435234,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/45.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/45.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/45.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/45.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean8",
@@ -656,12 +656,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 2020111038,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/46.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/46.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/46.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/46.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager16",
@@ -671,12 +671,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1168525336,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/47.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/47.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/47.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/47.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean16",
@@ -686,12 +686,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1265873546,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/48.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/48.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/48.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/48.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean2",
@@ -701,12 +701,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1168788197,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/49.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/49.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/49.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/49.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager2",
@@ -716,12 +716,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1418795129,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/50.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/50.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/50.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/50.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean4",
@@ -731,12 +731,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1119238004,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/51.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/51.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/51.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/51.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager4",
@@ -746,12 +746,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1969785991,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/52.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/52.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/52.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/52.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean8",
@@ -761,12 +761,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 2019806494,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/53.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/53.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/53.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/53.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager8",
@@ -776,12 +776,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1870426183,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/54.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/54.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/54.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/54.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean16",
@@ -791,12 +791,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1269627035,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/55.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/55.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/55.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/55.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager16",
@@ -806,12 +806,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1169086243,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/56.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/56.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/56.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/56.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager2",
@@ -821,12 +821,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1419901123,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/57.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/57.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/57.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/57.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean2",
@@ -836,12 +836,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1169008990,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/58.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/58.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/58.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/58.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager4",
@@ -851,12 +851,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1969664941,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/59.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/59.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/59.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/59.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean4",
@@ -866,12 +866,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1116846825,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/60.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/60.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/60.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/60.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager8",
@@ -881,12 +881,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1819992587,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/61.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/61.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/61.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/61.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean8",
@@ -896,12 +896,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 2020119759,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/62.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/62.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/62.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/62.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.eager16",
@@ -911,12 +911,12 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1169159616,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/63.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/63.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/63.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/63.stderr"
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+        "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
         "_child",
         "--bench",
         "Hex.RealClosure.Normalization.clean16",
@@ -926,8 +926,8 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 1269294448,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/64.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/64.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/64.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/64.stderr"
     },
     {
       "argv": [
@@ -937,8 +937,8 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 5268110,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/65.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/65.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/65.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/65.stderr"
     },
     {
       "argv": [
@@ -948,8 +948,8 @@
       ],
       "exit_code": 0,
       "elapsed_ns": 66373332,
-      "stdout": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/66.stdout",
-      "stderr": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/66.stderr"
+      "stdout": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/66.stdout",
+      "stderr": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/66.stderr"
     }
   ],
   "measurements": [
@@ -963,7 +963,7 @@
         2.66162109375,
         3.64892578125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/17.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/17.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1007,7 +1007,7 @@
         2.66162109375,
         3.64892578125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/18.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/18.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1051,7 +1051,7 @@
         2.650390625,
         3.6396484375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/19.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/19.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1095,7 +1095,7 @@
         2.650390625,
         3.6396484375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/20.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/20.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1139,7 +1139,7 @@
         2.650390625,
         3.6396484375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/21.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/21.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1183,7 +1183,7 @@
         2.63916015625,
         3.63037109375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/22.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/22.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1227,7 +1227,7 @@
         2.63916015625,
         3.63037109375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/23.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/23.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1271,7 +1271,7 @@
         2.63916015625,
         3.63037109375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/24.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/24.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1315,7 +1315,7 @@
         2.62841796875,
         3.62158203125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/25.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/25.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1359,7 +1359,7 @@
         2.62841796875,
         3.62158203125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/26.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/26.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1403,7 +1403,7 @@
         2.62841796875,
         3.62158203125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/27.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/27.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1447,7 +1447,7 @@
         2.62841796875,
         3.62158203125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/28.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/28.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1491,7 +1491,7 @@
         2.701171875,
         3.64013671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/29.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/29.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1535,7 +1535,7 @@
         2.701171875,
         3.64013671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/30.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/30.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1579,7 +1579,7 @@
         2.701171875,
         3.64013671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/31.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/31.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1623,7 +1623,7 @@
         2.689453125,
         3.630859375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/32.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/32.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1667,7 +1667,7 @@
         2.689453125,
         3.630859375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/33.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/33.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1711,7 +1711,7 @@
         2.689453125,
         3.630859375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/34.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/34.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1755,7 +1755,7 @@
         2.689453125,
         3.630859375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/35.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/35.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1799,7 +1799,7 @@
         2.72802734375,
         3.638671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/36.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/36.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1843,7 +1843,7 @@
         2.72802734375,
         3.638671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/37.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/37.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1887,7 +1887,7 @@
         2.74951171875,
         3.640625
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/38.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/38.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1931,7 +1931,7 @@
         2.74951171875,
         3.640625
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/39.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/39.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -1975,7 +1975,7 @@
         2.74951171875,
         3.640625
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/40.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/40.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2019,7 +2019,7 @@
         2.74951171875,
         3.640625
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/41.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/41.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2063,7 +2063,7 @@
         2.787109375,
         3.64794921875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/42.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/42.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2107,7 +2107,7 @@
         2.787109375,
         3.64794921875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/43.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/43.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2151,7 +2151,7 @@
         2.787109375,
         3.64794921875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/44.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/44.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2195,7 +2195,7 @@
         2.787109375,
         3.64794921875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/45.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/45.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2239,7 +2239,7 @@
         2.791015625,
         3.64404296875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/46.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/46.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2283,7 +2283,7 @@
         2.791015625,
         3.64404296875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/47.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/47.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2327,7 +2327,7 @@
         2.791015625,
         3.64404296875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/48.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/48.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2371,7 +2371,7 @@
         2.794921875,
         3.64013671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/49.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/49.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2415,7 +2415,7 @@
         2.794921875,
         3.64013671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/50.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/50.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2459,7 +2459,7 @@
         2.794921875,
         3.64013671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/51.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/51.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2503,7 +2503,7 @@
         2.794921875,
         3.64013671875
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/52.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/52.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2547,7 +2547,7 @@
         2.81494140625,
         3.64208984375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/53.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/53.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2591,7 +2591,7 @@
         2.81494140625,
         3.64208984375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/54.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/54.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2635,7 +2635,7 @@
         2.818359375,
         3.63818359375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/55.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/55.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2679,7 +2679,7 @@
         2.818359375,
         3.63818359375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/56.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/56.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2723,7 +2723,7 @@
         2.818359375,
         3.63818359375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/57.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/57.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2767,7 +2767,7 @@
         2.818359375,
         3.63818359375
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/58.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/58.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2811,7 +2811,7 @@
         2.93798828125,
         3.67236328125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/59.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/59.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2855,7 +2855,7 @@
         2.93798828125,
         3.67236328125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/60.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/60.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2899,7 +2899,7 @@
         2.93798828125,
         3.67236328125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/61.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/61.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2943,7 +2943,7 @@
         2.939453125,
         3.66845703125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/62.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/62.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -2987,7 +2987,7 @@
         2.939453125,
         3.66845703125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/63.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/63.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -3031,7 +3031,7 @@
         2.939453125,
         3.66845703125
       ],
-      "output": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/64.stdout",
+      "output": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/64.stdout",
       "exit_code": 0,
       "rows": [
         {
@@ -3099,7 +3099,7 @@
     "subverso": "d047cb484b2f3598187450935dbcc84d078cb581"
   },
   "executable_sha256": "a3897599b1607c9fdef3830e4b77e843ec84f7a5bc83b89c25afcf188d6cb739",
-  "oracle_python": "/home/kim/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
+  "oracle_python": "~/.codex/tasks/hex-10378/phase4-oracles-env/bin/python",
   "oracle_version": "0.9.0 4.15.4",
   "cpu": 48,
   "affinity": [
@@ -3142,7 +3142,7 @@
     "4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "5.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "5.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "6.stdout": "0ea40e6481dd839913b9ee7a1bdb69188d3347e9fa5da626a93f39a5fb28cf7a",
+    "6.stdout": "70d1cf429abf2f80424b1369096d7fc4e7f3b40e07c85ea646765b07d206ccb9",
     "6.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "hexrealclosure_normalization_bench": "a3897599b1607c9fdef3830e4b77e843ec84f7a5bc83b89c25afcf188d6cb739",
     "7.stdout": "8fa23a2fc38385521190e36f4dcab223408fdbb3fa2503e60296bfa4ca5d1861",

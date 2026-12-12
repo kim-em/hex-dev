@@ -28,13 +28,13 @@
   "commands": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "run",
         "Hex.ECPPBench.runReplay",
         "--export-file",
         "reports/ecpp/audit/scientific-final.artifacts/runReplay.json"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 2,
       "stdout": "Hex.ECPPBench.runReplay    expected complexity: k    [warm cache]\n  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=bf0d605-dirty, 2026-10-02T06:54:17Z, host=chungus2\n  param  per-call    repeats  C\n     64   10.460 \u00b5s  \u00d72^14    C=\u2014 [<floor] [trial 1/3]\n    128   23.595 \u00b5s  \u00d72^13    C=\u2014 [<floor] [trial 1/3]\n    256   49.118 \u00b5s  \u00d72^12    C=\u2014 [<floor] [trial 1/3]\n    512  101.472 \u00b5s  \u00d72^11    C=\u2014 [<floor] [trial 1/3]\n  1_024  211.045 \u00b5s  \u00d72^10    C=\u2014 [<floor] [trial 1/3]\n  2_048  440.988 \u00b5s  \u00d72^9     C=\u2014 [<floor] [trial 1/3]\n  4_096  917.678 \u00b5s  \u00d72^8     C=\u2014 [<floor] [trial 1/3]\n     64   10.332 \u00b5s  \u00d72^14    C=\u2014 [<floor] [trial 2/3]\n     64   10.417 \u00b5s  \u00d72^14    C=\u2014 [<floor] [trial 3/3]\n    128   24.481 \u00b5s  \u00d72^13    C=\u2014 [<floor] [trial 2/3]\n    128   23.475 \u00b5s  \u00d72^13    C=\u2014 [<floor] [trial 3/3]\n    256   49.600 \u00b5s  \u00d72^12    C=\u2014 [<floor] [trial 2/3]\n    256   51.300 \u00b5s  \u00d72^12    C=\u2014 [<floor] [trial 3/3]\n    512  101.978 \u00b5s  \u00d72^11    C=\u2014 [<floor] [trial 2/3]\n    512  105.326 \u00b5s  \u00d72^11    C=\u2014 [<floor] [trial 3/3]\n  1_024  208.100 \u00b5s  \u00d72^10    C=\u2014 [<floor] [trial 2/3]\n  1_024  206.702 \u00b5s  \u00d72^10    C=\u2014 [<floor] [trial 3/3]\n  2_048  430.981 \u00b5s  \u00d72^9     C=\u2014 [<floor] [trial 2/3]\n  2_048  433.838 \u00b5s  \u00d72^9     C=\u2014 [<floor] [trial 3/3]\n  4_096  901.943 \u00b5s  \u00d72^8     C=\u2014 [<floor] [trial 2/3]\n  4_096  904.309 \u00b5s  \u00d72^8     C=\u2014 [<floor] [trial 3/3]\n  verdict: inconclusive (cMin=\u2014, cMax=\u2014, \u03b2=\u2014)\n  per-spawn floor (harness self-measurement): 25.675 ms\n  peak RSS: 67_432 kB..71_060 kB (across 21 ok row(s))\n  \u203c every measurement was below 10.000\u00d7 the per-spawn floor (per-spawn floor \u2248 25.675 ms); the function is too fast for child-process measurement at the configured params. Try the following: raise `--param-ceiling`, wrap the function in a hot inner loop, or use `setup_fixed_benchmark` for a single-shot reading.\n  \u203c only 0 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, raise `--param-ceiling`, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.\nexported to reports/ecpp/audit/scientific-final.artifacts/runReplay.json\n",
       "stderr": "run: 1 benchmark(s) produced zero verdict-eligible rows: Hex.ECPPBench.runReplay\n",

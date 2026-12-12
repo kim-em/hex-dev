@@ -36,4 +36,4 @@ Hex.PolyBench.runPseudoGcd    expected complexity: n * n    [warm cache]
        48  4/4      94.222 µs   85.635 µs  106.668 µs  22.322%
        64  4/4     156.478 µs  151.403 µs  174.899 µs  15.015%
        96  4/4     344.295 µs  312.613 µs  375.927 µs  18.389%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-repeat-ff2086080/poly.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-repeat-ff2086080/poly.json

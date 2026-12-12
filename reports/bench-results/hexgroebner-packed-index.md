@@ -58,10 +58,10 @@ Archives retain exact staged source blobs, manifests, frozen executable hashes,
 commands, all samples and validation failures. Overlay root-sources on the
 baseline and build the archived driver. SHA-256:
 
-- [packed-index-production-bench-d5467b9f1aa8.tar.gz](raw/packed-index-production-bench-d5467b9f1aa8.tar.gz): `f04c674ffecbd8ab821c67e50d3f626b176c1cc1178bde40752482795a8562f7`
-- [packed-index-production-records-d5467b9f1aa8.tar.gz](raw/packed-index-production-records-d5467b9f1aa8.tar.gz): `4093ab52f05f091f17169577a0d6a39779eaf0b50987ee6475a644c374c82b92`
-- [packed-index-production-validation.tar.gz](raw/packed-index-production-validation.tar.gz): `7b30df7f2131fcf0c42e1ba554b217d26aff26fafeb6247f4d5dc6e3e2623a31`
-- [packed-index-profile.tar.gz](raw/packed-index-profile.tar.gz): `5d5bdbffe2345f141937f7ce711635cde9bc8f587e9deff20793dc3d6e5e36b1`
+- [packed-index-production-bench-d5467b9f1aa8.tar.gz](raw/packed-index-production-bench-d5467b9f1aa8.tar.gz): `4556053e76e9f4cbb8614097851b2ede833f84af79bc377ea6d9facfbdaa2c7e`
+- [packed-index-production-records-d5467b9f1aa8.tar.gz](raw/packed-index-production-records-d5467b9f1aa8.tar.gz): `719bad3d7e13180fca11ca88cf4fb7d7866443e7428292598478718c34466ee8`
+- [packed-index-production-validation.tar.gz](raw/packed-index-production-validation.tar.gz): `39d3ea47477aa676a2e26967e9bdc9ea014d32f56d0f4420f4563a11cc3efea0`
+- [packed-index-profile.tar.gz](raw/packed-index-profile.tar.gz): `d7835a2c2b2c272355d97bb1d0723e44afac67b5a6d3e70f4796e178c52790a0`
 
 ## Fused lookup and validation snapshots
 
@@ -140,17 +140,17 @@ a language limitation is established by these observations.
 Additional archives retain source blobs/manifests, frozen executable hashes,
 exact commands, all raw samples and validation logs. SHA-256:
 
-- [monomial-hit-production-bench-e6dfbee3f2fc.tar.gz](raw/monomial-hit-production-bench-e6dfbee3f2fc.tar.gz): `1ece145eb9a6fcb0afe091e7488bd5c7864a6a40319bd70894e5f4149fc1be23`
-- [monomial-hit-production-records-e6dfbee3f2fc.tar.gz](raw/monomial-hit-production-records-e6dfbee3f2fc.tar.gz): `3017066950fec15c7ed305f369aa3df2b6895c7e91de492a7429266209b5a843`
-- [monomial-hit-production-validation.tar.gz](raw/monomial-hit-production-validation.tar.gz): `c86db676a8e03491dd41f421d53fb9af232d5fbbbb04e4e46e55b45fb65cb55b`
-- [monomial-owned-production-bench-fda88fabd49f.tar.gz](raw/monomial-owned-production-bench-fda88fabd49f.tar.gz): `3189a02dc845b3d2a52c4b8bfff1364ebd087c8e017b23cd3a36aa9f36d70b21`
-- [monomial-owned-production-records-fda88fabd49f.tar.gz](raw/monomial-owned-production-records-fda88fabd49f.tar.gz): `328d90f00be3b998c92655ae7b090c44e17172f927da7e0c138f0bde02ddd150`
-- [monomial-owned-production-validation.tar.gz](raw/monomial-owned-production-validation.tar.gz): `306bef3f42e6897d2fc30e93ca3533e2d6690000d57fa646c39b0a57cc8bb2f2`
-- [monomial-append-production-bench-e5a66b00cdff.tar.gz](raw/monomial-append-production-bench-e5a66b00cdff.tar.gz): `9b4b7b304384be1a075fa5f9ca135e6d355044b26120943a432a6ccfe972bd22`
-- [monomial-append-production-bench-e5a66b00cdff-repeat.tar.gz](raw/monomial-append-production-bench-e5a66b00cdff-repeat.tar.gz): `0cbc3cf5fbd94985f09a9521c778e0c962c17902628448e2c3a43ef5c100aab6`
-- [monomial-append-production-records-e5a66b00cdff.tar.gz](raw/monomial-append-production-records-e5a66b00cdff.tar.gz): `126847956243cde4be4eba89a5526230980fff21245e68dd1a5042b328b96770`
-- [monomial-append-production-records-e5a66b00cdff-repeat.tar.gz](raw/monomial-append-production-records-e5a66b00cdff-repeat.tar.gz): `51986cb9a039f7cdb3ef0ab092e4fc1a355c10e9447d191952c496bc4205e7e7`
-- [monomial-append-production-validation.tar.gz](raw/monomial-append-production-validation.tar.gz): `c74e9d202cb3d2e18fe17f0cc38969937de9f1a605dc6f5eb642addbca88d3c1`
+- [monomial-hit-production-bench-e6dfbee3f2fc.tar.gz](raw/monomial-hit-production-bench-e6dfbee3f2fc.tar.gz): `57a3c2acd986ea95fff74ef52d19f2919d5523c9927d2aec4ad74f459d029758`
+- [monomial-hit-production-records-e6dfbee3f2fc.tar.gz](raw/monomial-hit-production-records-e6dfbee3f2fc.tar.gz): `186ecdffee9f162f46222900f7ede78b4adca67e1fd4da7136a972a0fabcc0fb`
+- [monomial-hit-production-validation.tar.gz](raw/monomial-hit-production-validation.tar.gz): `5a2afa37654ea0de97443c8df8d240f9ed619333ba2d65bf15b8456e34ef248f`
+- [monomial-owned-production-bench-fda88fabd49f.tar.gz](raw/monomial-owned-production-bench-fda88fabd49f.tar.gz): `1bfc4ca824ec78674b77703c1809f7fc475c2489a010c8beca836d14ae6d6409`
+- [monomial-owned-production-records-fda88fabd49f.tar.gz](raw/monomial-owned-production-records-fda88fabd49f.tar.gz): `1b7c84396fd4c2dbbc82e8dca342fb321d611c40ffb55e9bdf22c0c743eae4c8`
+- [monomial-owned-production-validation.tar.gz](raw/monomial-owned-production-validation.tar.gz): `ab8378b19fe061a126f55b8b4de6da31cf57db1149032667bfa8093e92bc7934`
+- [monomial-append-production-bench-e5a66b00cdff.tar.gz](raw/monomial-append-production-bench-e5a66b00cdff.tar.gz): `8ad3c6d382edb23295722c24663b5e04fed9950978df8b803535956f4d743b51`
+- [monomial-append-production-bench-e5a66b00cdff-repeat.tar.gz](raw/monomial-append-production-bench-e5a66b00cdff-repeat.tar.gz): `44cf9fd803f17eadca9e30fc4e31942ffc991cb6aa3043ea3f08b8a508e93a36`
+- [monomial-append-production-records-e5a66b00cdff.tar.gz](raw/monomial-append-production-records-e5a66b00cdff.tar.gz): `266266798b87136ca41891d97e04d25bbd34b4aa743b5b9a3641f6d4344127b3`
+- [monomial-append-production-records-e5a66b00cdff-repeat.tar.gz](raw/monomial-append-production-records-e5a66b00cdff-repeat.tar.gz): `c58a132e170a13d52462ce92c307eeca945f13fa4fc57795bacded78133a7821`
+- [monomial-append-production-validation.tar.gz](raw/monomial-append-production-validation.tar.gz): `7d53c3b976fcf63d0ff74cdb09e5185dcfeb193c046d292eb70599bf64c49b23`
 
 ## Bounded native interning
 
@@ -201,11 +201,11 @@ protocol corrections. The corrections identify stale inherited arm descriptions;
 the actual command, binary hash and source manifest were already correct.
 SHA-256:
 
-- [monomial-attempt-production-bench-3b564edb2ec7.tar.gz](raw/monomial-attempt-production-bench-3b564edb2ec7.tar.gz): `da091731cf4c28c580bfda28466580372cc6364523ef5a9bd92d4142aefe7487`
-- [monomial-attempt-production-bench-3b564edb2ec7-repeat.tar.gz](raw/monomial-attempt-production-bench-3b564edb2ec7-repeat.tar.gz): `c4167a1a3e7707cd2a83955f04484b8075a8e559e29b88c2ce097d0815dbbb48`
-- [monomial-attempt-production-records-3b564edb2ec7.tar.gz](raw/monomial-attempt-production-records-3b564edb2ec7.tar.gz): `ea82ab74eb40c62807ee0c56fbba5a889d1d991d8e2d542478d7e748c3422423`
-- [monomial-attempt-production-records-3b564edb2ec7-repeat.tar.gz](raw/monomial-attempt-production-records-3b564edb2ec7-repeat.tar.gz): `1a035e2b682321ebdad9ae675c69370b52f7f63b6520c0c0d43b2d2190f5a073`
-- [monomial-attempt-production-validation.tar.gz](raw/monomial-attempt-production-validation.tar.gz): `a81b5fecae9cc470395634850a6fbcf6d2190880a8111263d0adb14775bd2f9b`
+- [monomial-attempt-production-bench-3b564edb2ec7.tar.gz](raw/monomial-attempt-production-bench-3b564edb2ec7.tar.gz): `b8b06e52c6ae852fcd3fb00026bdfa21e4f1aeb3812dbb25b1ab1591d4de2e27`
+- [monomial-attempt-production-bench-3b564edb2ec7-repeat.tar.gz](raw/monomial-attempt-production-bench-3b564edb2ec7-repeat.tar.gz): `1d9c7815f6bd356bb9f6f6139e23c675b0fce1f747764a2a1f92a68fb6cff0b1`
+- [monomial-attempt-production-records-3b564edb2ec7.tar.gz](raw/monomial-attempt-production-records-3b564edb2ec7.tar.gz): `23ed7111995cac4c4bbcbcda2a353a10a3a15485e6713f80399a813ba9eecab4`
+- [monomial-attempt-production-records-3b564edb2ec7-repeat.tar.gz](raw/monomial-attempt-production-records-3b564edb2ec7-repeat.tar.gz): `bf6119a09f107db5ee71cccf7844b58783406182b7967487aa4d120f1601e71e`
+- [monomial-attempt-production-validation.tar.gz](raw/monomial-attempt-production-validation.tar.gz): `73e5eefdfb258db0e1d4c39644248ebae0a5f78c7a9dd561a5ab3e0fcfb88616`
 - [monomial-attempt-malformed-validation.tar.gz](raw/monomial-attempt-malformed-validation.tar.gz): `982bde9327935d2d2f30dd9ca5b194f4b6a51786ee9a0bccf5dd046ef94c9f2d`
 
 ## Comparison with the final multiplied-row baseline
@@ -241,7 +241,7 @@ compiler/runtime limitation.
 
 SHA-256:
 
-- [intern-final-eco-profile.tar.gz](raw/intern-final-eco-profile.tar.gz): `d974bf958da18c7812d07b8ca8f0186912e2820d158996a59bf2cb35352a6a52`
+- [intern-final-eco-profile.tar.gz](raw/intern-final-eco-profile.tar.gz): `d4b631bd994a6705ca20f68ba5dd65a079a192944f7b6d1a9a535d911fb4427c`
 - [intern-final-production-bench-973dc8e4e614-repeat.tar.gz](raw/intern-final-production-bench-973dc8e4e614-repeat.tar.gz): `09d8a7573c4f567ec51df68bac19e16a0edf6627c2a4fc9cdd8cb547d5c43a28`
 - [intern-final-production-bench-973dc8e4e614.tar.gz](raw/intern-final-production-bench-973dc8e4e614.tar.gz): `c3271c11361d880542c6772e48dd4dd3140dae533d1e5ca75a9ba39dc3376ae1`
 - [intern-final-production-records-973dc8e4e614-repeat.tar.gz](raw/intern-final-production-records-973dc8e4e614-repeat.tar.gz): `b953a9555bedd4e85949e7e99226b7a1f89e762cf22b00c42a191550f9bd57d8`

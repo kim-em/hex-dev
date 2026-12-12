@@ -15,336 +15,336 @@
   "commands": [
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanInverse8",
         "Hex.RowReduceBench.Field.flintInverse8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-0.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-0.json"
       ],
       "exit_code": 0,
       "seconds": 4.097509520011954
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintInverse8",
         "Hex.RowReduceBench.Field.leanInverse8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-1.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-1.json"
       ],
       "exit_code": 0,
       "seconds": 2.9534697700000834
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanInverse8",
         "Hex.RowReduceBench.Field.flintInverse8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-2.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-2.json"
       ],
       "exit_code": 0,
       "seconds": 2.9374430819880217
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintInverse8",
         "Hex.RowReduceBench.Field.leanInverse8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-8-3.json"
       ],
       "exit_code": 0,
       "seconds": 2.999880801013205
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanSolve8",
         "Hex.RowReduceBench.Field.flintSolve8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-0.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-0.json"
       ],
       "exit_code": 0,
       "seconds": 3.496334283001488
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintSolve8",
         "Hex.RowReduceBench.Field.leanSolve8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-1.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-1.json"
       ],
       "exit_code": 0,
       "seconds": 4.072129937005229
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanSolve8",
         "Hex.RowReduceBench.Field.flintSolve8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-2.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-2.json"
       ],
       "exit_code": 0,
       "seconds": 2.9513614090101328
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintSolve8",
         "Hex.RowReduceBench.Field.leanSolve8",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-8-3.json"
       ],
       "exit_code": 0,
       "seconds": 3.396941681014141
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanInverse16",
         "Hex.RowReduceBench.Field.flintInverse16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-0.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-0.json"
       ],
       "exit_code": 0,
       "seconds": 3.552608392026741
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintInverse16",
         "Hex.RowReduceBench.Field.leanInverse16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-1.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-1.json"
       ],
       "exit_code": 0,
       "seconds": 3.09502048799186
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanInverse16",
         "Hex.RowReduceBench.Field.flintInverse16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-2.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-2.json"
       ],
       "exit_code": 0,
       "seconds": 3.5636521650012583
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintInverse16",
         "Hex.RowReduceBench.Field.leanInverse16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-16-3.json"
       ],
       "exit_code": 0,
       "seconds": 3.3334508819971234
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanSolve16",
         "Hex.RowReduceBench.Field.flintSolve16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-0.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-0.json"
       ],
       "exit_code": 0,
       "seconds": 3.7429392359917983
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintSolve16",
         "Hex.RowReduceBench.Field.leanSolve16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-1.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-1.json"
       ],
       "exit_code": 0,
       "seconds": 3.976708218018757
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanSolve16",
         "Hex.RowReduceBench.Field.flintSolve16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-2.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-2.json"
       ],
       "exit_code": 0,
       "seconds": 3.7825702099944465
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintSolve16",
         "Hex.RowReduceBench.Field.leanSolve16",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-16-3.json"
       ],
       "exit_code": 0,
       "seconds": 3.0625845990143716
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanInverse32",
         "Hex.RowReduceBench.Field.flintInverse32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-0.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-0.json"
       ],
       "exit_code": 0,
       "seconds": 3.0360002540110145
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintInverse32",
         "Hex.RowReduceBench.Field.leanInverse32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-1.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-1.json"
       ],
       "exit_code": 0,
       "seconds": 4.555780187016353
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanInverse32",
         "Hex.RowReduceBench.Field.flintInverse32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-2.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-2.json"
       ],
       "exit_code": 0,
       "seconds": 3.4027852150029503
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintInverse32",
         "Hex.RowReduceBench.Field.leanInverse32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-inverse-32-3.json"
       ],
       "exit_code": 0,
       "seconds": 3.386589094006922
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanSolve32",
         "Hex.RowReduceBench.Field.flintSolve32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-0.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-0.json"
       ],
       "exit_code": 0,
       "seconds": 4.121655622991966
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintSolve32",
         "Hex.RowReduceBench.Field.leanSolve32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-1.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-1.json"
       ],
       "exit_code": 0,
       "seconds": 4.447287810995476
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.leanSolve32",
         "Hex.RowReduceBench.Field.flintSolve32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-2.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-2.json"
       ],
       "exit_code": 0,
       "seconds": 4.473715700994944
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "compare",
         "Hex.RowReduceBench.Field.flintSolve32",
         "Hex.RowReduceBench.Field.leanSolve32",
         "--repeats",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-3.json"
       ],
       "exit_code": 0,
       "seconds": 3.8700363419775385

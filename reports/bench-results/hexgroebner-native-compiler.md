@@ -30,7 +30,7 @@ All twelve Clang/GCC ASan/UBSan variants cover the identical runtime/check sourc
 
 An initial audit caught downstream builds reverting to the host compiler. Its failed object stamp check and complete logs are retained. The successful audit routes the five Groebner kernel sources through Clang 23 even when a downstream project selects the dependency’s default `cc`; other native sources keep Clang 21. Both routing wrappers, the Lake configuration, their hashes and all object/executable identity records are retained. No timing is inferred from these correctness runs.
 
-Raw capsule `f4-pointers-clang23-audit-8fbb55cf8788.tar.xz`: SHA-256 `ab880170f515f6eb035dcb07d7dc1d533a2adf2d92bb6ea4da46bc603b1b2ec1`.
+Raw capsule `f4-pointers-clang23-audit-8fbb55cf8788.tar.xz`: SHA-256 `f1b63b706d37f0bdbe07425b70d35577e578fccdf734f7473422739f9a7bd737`.
 
 ```bash
 python3 scripts/bench/groebner_native_compiler_report.py \

@@ -199,22 +199,22 @@ rebuild its A binary at the recorded baseline and B from the measured overlay.
 
 Archive SHA-256 values:
 
-- `dispatched-simd-control-records-713fef617e44.tar.gz`: `aab380ade9cab314e365b6a2b38cf3ac91185bd09614bbaa1710b4b693c78d31`
-- `lean-bench-records-8be04f0b8bd6.tar.gz`: `30731d31bdfa20c8bd9dbe0c29aca7e012a5f1816ec0c026efda534f33f5e514`
-- `native-production-records-8be04f0b8bd6.tar.gz`: `fbc04ba0a52cfd4ea222b5f0cba7a6c33f7e28190e385bd8aced5597a7c7ea6d`
-- `native-scan-chunk-records-595f7362f1a1.tar.gz`: `4dc4f4e2aee3b3f38bb556ca318d0f018431e11cafd2c6d9e82f36a2b29c2a93`
-- `native-scan-gather-records-595f7362f1a1.tar.gz`: `f5ef23fa942c3b0470e8ee552251a70e97f3df780ed05e65715956bb71123914`
-- `native-scan-owned-records-595f7362f1a1.tar.gz`: `c0d89c40a924a0e0b84bde1fa803b82530af2f642b9c0774eee589bcc99885a5`
-- `native-scan-records-595f7362f1a1.tar.gz`: `572bfd9bf17eadcd918d8ee50e757db1d0a579a131ae7610751a5b4691628d79`
-- `native-scan-simd-records-713fef617e44.tar.gz`: `ef90dacb01da12659416022c738ee9e97ad7be72c3ca737698d03beb8285d53c`
-- `native-width-inline-records-713fef617e44.tar.gz`: `5e075035a5336855394ff221574cec9e284dd46ee4cf50b4e829441d6d374111`
-- `simd-control-records-713fef617e44.tar.gz`: `6eb7c991d0d81398e224e761b8b9b4730c125fcc0dcb67316c357faa78d07a81`
+- `dispatched-simd-control-records-713fef617e44.tar.gz`: `0ad879859073a8c5556eaa5fa72621ce934cafee2283f2f796072c64c178013c`
+- `lean-bench-records-8be04f0b8bd6.tar.gz`: `5b1ecdce8cf2e9722aa5d915bd7aacf7845bd51e70e41151e4274bfaef37c544`
+- `native-production-records-8be04f0b8bd6.tar.gz`: `0e6c91ec91b4e357e9151de233e96b3aeb0a76aeee62c3c9e952b8f0a8908741`
+- `native-scan-chunk-records-595f7362f1a1.tar.gz`: `d3b068f8eb0733847b10ecc205e8d4ee1fd563ee1f507be8fb7258b80a609f0c`
+- `native-scan-gather-records-595f7362f1a1.tar.gz`: `ff633c8370342b04c71f8ad118b512127a7e6c7deab6e49e7dee04a2cd9964ff`
+- `native-scan-owned-records-595f7362f1a1.tar.gz`: `10db0b635980326e9b3f6736d754054bf813ac270a003a3b1e43ca966b7fcee8`
+- `native-scan-records-595f7362f1a1.tar.gz`: `7cb228e7863f2f80742120751dc79f1b121ba170cd8c06fda81658b6a6bdb2a4`
+- `native-scan-simd-records-713fef617e44.tar.gz`: `ca103129d933ba219e52148597f5abdf58d9788d69478825b2e5deb36e6deffd`
+- `native-width-inline-records-713fef617e44.tar.gz`: `b246fcf497e9b30cf4994802a0b79c41a53065bad77d9cf03fe45addeaf82208`
+- `simd-control-records-713fef617e44.tar.gz`: `4b5ea7d32e553bcd5ff7483d3f725684e01cb23b31f27a4713458a3475c2c7fb`
 
 The incomplete refreshed attempt is [retained separately](raw/reviewed-native-production-records-a21473499ab9.tar.gz).
 
-- `reviewed-lean-bench-records-a21473499ab9.tar.gz`: `45c0734a5ec6d6fa6c4b2f73c20393eeaf2443234985e886791cd0db50789098`
-- `reviewed-native-production-records-a21473499ab9-repeat.tar.gz`: `609de087b56622f3b8b834377309a6badc0341e484911b6d26d04aec4dd0e6b7`
-- `reviewed-native-production-records-a21473499ab9.tar.gz`: `dbbbb9594c84834eefe0b5dda0cb2a3575ec3f268be22a9c7b83bd950ebe41ae`
+- `reviewed-lean-bench-records-a21473499ab9.tar.gz`: `ba22803c519cc3821065e906f21cddf51cc8f68bb2108aab29a1bf8e39f9e64f`
+- `reviewed-native-production-records-a21473499ab9-repeat.tar.gz`: `32439643b246cca265eb6be3ac4fa8d6823a3c7089b6a077d7dab4f52656fc28`
+- `reviewed-native-production-records-a21473499ab9.tar.gz`: `177cc8c4991a25b3c85909b2e134f0ba4f0bdb0a2d5ef97d79ca2003c39de111`
 
 The submitted family fingerprint is `3f146af557b8`. It differs from measured
 `a21473499ab9` only in the standalone C selftest; the benchmark executable hash

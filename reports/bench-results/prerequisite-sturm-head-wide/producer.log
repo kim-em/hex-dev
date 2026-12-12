@@ -230,4 +230,4 @@ Hex.SturmBench.runClearing    expected complexity: n ^ 2    [warm cache]
       512  4/4     254.587 µs  249.158 µs  259.950 µs  4.239%
     1_024  4/4     736.732 µs  727.476 µs  748.545 µs  2.860%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/producer.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/producer.json

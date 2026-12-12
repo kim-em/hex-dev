@@ -113,11 +113,11 @@
   ],
   "binaries": {
     "A": {
-      "path": "/home/kim/.local/state/hex/issue-10377-session-progress/interacting-fixed-baseline-exe",
+      "path": "~/.local/state/hex/issue-10377-session-progress/interacting-fixed-baseline-exe",
       "sha256": "4a2f879272c55f27d3145c7d06e451799c8e53a797e07cd563003b7c25db6104"
     },
     "B": {
-      "path": "/home/kim/.local/state/hex/issue-10377-session-progress/interacting-fixed-candidate-exe",
+      "path": "~/.local/state/hex/issue-10377-session-progress/interacting-fixed-candidate-exe",
       "sha256": "2ec62ddfa28c19b70fde558b773b9dea6980e7bdecbbf8ab809b97233952380c"
     }
   },

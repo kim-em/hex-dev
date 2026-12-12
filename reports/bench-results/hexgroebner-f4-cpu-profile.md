@@ -32,5 +32,5 @@ are retained but are not scientific timing evidence. Certificate generation,
 independent verification and kernel checking are not measured.
 
 [Profile capsule](raw/f4-cpu-profile-1e1015abfc77.tar.gz), SHA256
-`8c9a50a89d74bfd9e47cfdd6da9674940d8f2abad7e50ca69c2b349fae52ef7f`; 75 verified payload digests. No external leadership claim
+`d6ffa6006c7f4aaf5880940e06243b7da28e852dd59d891e557a52a888658338`; 75 verified payload digests. No external leadership claim
 or fastest-open-source milestone follows from these profiles.

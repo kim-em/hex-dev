@@ -6,4 +6,4 @@ Hex.RealClosure.NestedNormalization.Measure.Depth2.monic4    [fixed] repeats=1
   observed hash: 0xba69f215fcd43836
   expected hash: matches
   peak RSS: 67_108 kB (across 1 ok repeat(s))
-exported to /home/kim/.codex/tasks/hex-10378/monic-normalization-4a80db-capture/00-Depth2.monic4.json
+exported to ~/.codex/tasks/hex-10378/monic-normalization-4a80db-capture/00-Depth2.monic4.json

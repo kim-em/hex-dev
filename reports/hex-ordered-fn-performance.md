@@ -605,7 +605,7 @@ profile at n=8192 and does not justify reusing its quadratic limb-cost model.
 Filtering retains 5762 samples over 4111 operation regions (5.775 s), with
 1.201 ms alignment residual and a passing ±5 ms sensitivity check. All raw
 perf/imported/filtered data, sidecars, and symbol tables are retained at
-`/home/kim/bench-results/issue-10376-scalar-profile`; the committed context and
+`~/bench-results/issue-10376-scalar-profile`; the committed context and
 summary identify the commands and source. Both measurements and the profile
 use source `6b751bcaad0c7a4cc88c5cd5196e8f86827eb3af`. Each context records
 matching executable hashes before and after execution. Host load is retained
