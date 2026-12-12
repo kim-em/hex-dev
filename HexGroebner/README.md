@@ -105,7 +105,7 @@ reuse, and the complete base payload identifies the basis polynomial. A cache
 hit checks the complete base polynomial, comparing at most 4096 bytes per native
 call; basis changes cannot silently reuse a different row. Sugar and certificate
 derivations are rebuilt from the current basis. The private cache retains at most
-131072 entries, charges eight logical key bytes per insertion and all comparison
+65536 entries, charges eight logical key bytes per insertion and all comparison
 work to the parent allowance, and shares already charged polynomial buffers.
 When key storage would not fit, multiplication continues without caching that
 product. Every hit also validates all product exponents against the current
