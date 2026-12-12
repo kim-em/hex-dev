@@ -16,8 +16,9 @@ with the handover policy (`Route.auto`), route dispatch and rejection, the
 handover gate, budgets, exhaustion and resumption.
 Covered properties: the complete reduced basis equals plain F4's on every F4
 fixture in degree reverse lexicographic order over three primes, with and without
-a batch cap, and on cyclic-5; signature runs produce new labelled elements and
-exercise the syzygy, coprime, singular-pair, 1-singular, rewrite,
+a batch cap, and on cyclic-5 and cyclic-6; signature runs produce new labelled
+elements and exercise the syzygy, coprime, singular-pair, 1-singular, deferred
+1-singular, rewrite,
 duplicate-row, signature-bound and zero-reduction paths; the indexed generators
 are in increasing leading-monomial order; a batch cap counts distinct
 signatures; every
@@ -144,6 +145,29 @@ private def cyclicFive : Bool :=
   | _, _, _ => false
 
 #guard cyclicFive
+
+/-- On cyclic-6 a new element of a round regularly top-reduces a signature the
+1-singular rule set aside, which returns to the pending signatures, without and
+with a batch cap of 2 (a cap of 1 leaves no retained row beside a set-aside
+one). The signature basis still equals plain F4's, also with a cap of 1.
+Without a cap, every round budget exhausts at a checkpoint that resumes to it,
+including the rounds that return signatures. -/
+private def cyclicSix : Bool := Id.run do
+  let context : Context := ⟨prime32003, 6, .grevlex⟩
+  let some (plain, _) := basis (computeWith context { route := .f4 } (cyclic 6)) | return false
+  for batchSize in [1024, 2, 1] do
+    let limits : Limits := { route := .signature, batchSize }
+    let some (a, s) := basis (computeWith context limits (cyclic 6)) | return false
+    if a != plain || (batchSize > 1 && s.signature.deferred == 0) then return false
+    if batchSize == 1024 then
+      for rounds in [:s.rounds] do
+        let .exhausted .rounds state := computeWith context { limits with rounds } (cyclic 6) |
+          return false
+        let .candidate resumed _ := resumeWith limits state | return false
+        if resumed.polynomials != plain then return false
+  return true
+
+#guard cyclicSix
 
 private def katsura : Option F4Fixtures.Case := (F4Fixtures.cases prime32003).find? (·.name == "katsura-2")
 

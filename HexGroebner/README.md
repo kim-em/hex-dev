@@ -1099,8 +1099,9 @@ A new element is divisible when an element older than its class has a leading
 monomial dividing its own. Three points differ from msolve:
 - the counters span a degree class, not a round;
 - Hex elimination work units stand in for multiply-adds, so msolve's least
-  stopped round of `2^27` multiply-adds becomes `2^30` units, the factor that
-  makes the stops on kat12 (none) and cyclic9 agree with msolve's;
+  stopped round of `2^27` multiply-adds becomes `2^29` units, the factor that
+  makes the stops on kat12, kat14 (none), kat16 and kat17 (degree 5) agree
+  with msolve's;
 - the `divisible` test is Hex's own. On the corpus inputs, each traced to
   completion or for 60 s, it hands over cyclic and reimer systems some degree
   classes before msolve's tests do, and it does not fire on kat,
@@ -1138,14 +1139,20 @@ reduced by the pivots of earlier rows. A reducer row repeating an earlier row's
 signature is only a pivot. A reducer row whose leading column was free gives no
 new element; a selected row keeping a
 leading monomial that no element of smaller ratio than its rewriter divides is
-consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+consumed by the 1-singular rule (see `Signature.F4.classify`). Such rows above
+every retained selected row of the round get no row at all. msolve drops every
+such row before preprocessing. After the round, each one is consumed unless a
+new element of the round regularly top-reduces its leading monomial. In that
+case it and the set-aside signatures above it return to the pending signatures
+(`Signature.F4.settle`), so a degree class can take extra rounds even without a
+batch cap. The labelled
 basis then goes through plain F4's final minimisation and interreduction.
 
 The result is an unchecked candidate. Signatures are untrusted producer data:
 `certifyWith` checks the candidate without reading them. No termination or
 completeness claim is made for the route. `Statistics.route` and
 `Statistics.signature` record the route and the counts of pairs, signatures,
-syzygies, rewritten and 1-singular signatures, rows and zero reductions.
+syzygies, rewritten, 1-singular and deferred signatures, rows and zero reductions.
 `scripts/bench/groebner_signature_check.py` compares complete bases with plain
 F4 and Singular on driver inputs. The
 [first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
