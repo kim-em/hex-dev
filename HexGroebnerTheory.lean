@@ -84,3 +84,6 @@ public import HexGroebnerTheory.Refines.MatrixPhaseScan
 public import HexGroebnerTheory.Refines.MatrixPhaseGather
 public import HexGroebnerTheory.Refines.Matrix
 public import HexGroebnerTheory.Refines.MatrixEchelon
+public import HexGroebnerTheory.Refines.Support
+public import HexGroebnerTheory.Refines.ColumnIndex
+public import HexGroebnerTheory.Refines.Columns
