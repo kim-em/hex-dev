@@ -145,8 +145,8 @@ structure Limits where
   within the parent work/memory bounds. Certificate and sampled routes retain
   their existing sparse pivots. -/
   densePivots : Bool := false
-  /-- Optional private packed F2 pivots in bounded untraced matrix frames. -/
-  binaryPivots : Bool := false
+  /-- Private packed F2 pivots in bounded untraced matrix frames. -/
+  binaryPivots : Bool := true
   /-- Exact delayed reduction, with grouped known-pivot reduction, for untraced
   prime-field matrices whose shape passes `Elimination.prefersDelayed`. Traced and
   certificate-producing matrices keep the immediate route; both produce the same
