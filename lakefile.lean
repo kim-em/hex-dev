@@ -3817,6 +3817,10 @@ lean_exe hexrealclosure_trivial_bench where
   srcDir := "bench"
   root := `HexRealClosure.TrivialMeasurements
 
+lean_exe hexrealclosure_tables where
+  srcDir := "bench"
+  root := `HexRealClosure.Tables
+
 lean_exe hexgroebner_emit_division where
   srcDir := "conformance"
   root := `HexGroebner.EmitDivision
