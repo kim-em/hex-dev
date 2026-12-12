@@ -16,7 +16,7 @@ public meta import HexRealFormulaTheory.Reify
 `cad` proves a first-order goal over `ℝ` by cylindrical algebraic decomposition. Quantifiers
 may alternate. The real variables of the local context are free parameters.
 
-* A goal `P ↔ R` with `R` quantifier-free is a quantifier elimination: `P` is reified as a
+* A goal `P ↔ R` whose right-hand side reifies quantifier-free is a quantifier elimination: `P` is reified as a
   prenex formula over the parameters, `R` as its answer, and a certificate shows that they
   agree at every value of the parameters.
 * Any other goal is proved true at every value of the parameters, with the answer `True`.
@@ -28,11 +28,13 @@ which is equivalent to `H → (P ↔ R)` pointwise (both sides are true where `H
 case changes what is asked. Other hypotheses are ignored. The answer's atoms must be
 products of projection factors; when they are not, export fails and the goal is refused.
 
-Elimination runs as compiled code (`Hex.CAD.Cert.qeRun` under Collins' operator), its
-certificate is quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE`, and
+Elimination runs as compiled code (`Hex.CAD.qeRun` under `Hex.CAD.Cert.certOptions`:
+Collins' operator, refusing projection levels above the kernel's determinant budget before
+expanding them). Its free cells decide whether the stated answer is right, so a goal that is
+false somewhere is reported, never proved. The exported certificate is vetted by the compiled
+checker, quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE`, and
 `HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the formulas and
-their equivalence with the goal; the certificate syntax shares `nra`'s quoting. A goal that is
-false somewhere is reported, never proved.
+their equivalence with the goal; the certificate syntax shares `nra`'s quoting.
 -/
 
 public meta section
@@ -86,23 +88,27 @@ private unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
 private opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
 
 /-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run,
-checked by the compiled checker before it is quoted. -/
+checked by the compiled checker before it is quoted. With `truth` the answer `ψ` is `True`. -/
 def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool) :
     MetaM Hex.CAD.Cert.QECert := do
   let v := φ.toView
-  let run ← match Hex.CAD.qeRun n v.prefix.toArray v.matrix { operator := .collins } with
+  let run ← match Hex.CAD.qeRun n v.prefix.toArray v.matrix (Hex.CAD.Cert.certOptions) with
     | .ok run => pure run
     | .error e => throwError "cad: failed: {e}"
   let answer := run.result.formula
-  if truth then
-    if answer matches .ff then throwError "cad: the goal is false"
+  if truth && answer matches .ff then throwError "cad: the goal is false"
+  -- The run's free cells decide whether `ψ` is the answer, independently of the certificate.
+  let cells := Hex.CAD.freeCells n run.tree (Hex.Coverings.holdsAt #[] answer)
+  unless cells.all fun c => Hex.Coverings.holdsAt c.sample ψ == c.truth do
+    if truth then throwError "cad: the goal is false for some value of the parameters"
+    else throwError "cad: the stated answer disagrees with the elimination"
   let S : Hex.CAD.Cert.Statement :=
     { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody }
   let some cert := Hex.CAD.Cert.exportCert run.problem ψ run.tree
-    | throwError "cad: certificate export failed (export fuel, degree or determinant budget)"
+    | throwError "cad: certificate export failed: the answer's atoms must be products of \
+        projection factors, within the export fuel and the degree and determinant budgets"
   unless Hex.CAD.Cert.checkQE S cert do
-    if truth then throwError "cad: the goal is false for some value of the parameters"
-    else throwError "cad: the stated answer disagrees with the elimination"
+    throwError "cad: internal error: the checker rejects the exported certificate"
   return cert
 
 /-- The kernel-checked equivalence `∀ ρ, φ.toProp ρ ↔ ψ.toProp ρ` of the quoted prenex formula
@@ -126,14 +132,13 @@ def contextHyps (params : Array Expr) : MetaM (Array Expr) := do
       if r.qf?.isSome then hyps := hyps.push d.toExpr
   return hyps
 
-/-- Prove `P ↔ R` with `R` quantifier-free over the real parameters `params`, under the
-antecedents `hyps`, by eliminating `hyps → P` with the answer `hyps → R`. -/
-def proveIff (goal : MVarId) (params hyps : Array Expr) (p r : Expr) : MetaM Unit := do
+/-- Prove `P ↔ R` over the real parameters `params`, under the antecedents `hyps`, by
+eliminating `hyps → P` with the answer `ψE`, the quantifier-free reification of `hyps → R`
+with equivalence proof `hψ`. -/
+def proveIff (goal : MVarId) (params hyps : Array Expr) (p : Expr) (ψE hψ : Expr) :
+    MetaM Unit := do
   let n := params.size
   let rp ← Reify.reify! p params hyps
-  let rr ← Reify.reify! r params hyps
-  let some ψE := rr.qf? | throwError "cad: the right-hand side is not quantifier-free"
-  let some hψ := rr.qfProof? | throwError "cad: the right-hand side is not quantifier-free"
   let cert ← certificate (← evalPrenex n rp.formula) (← evalQF n ψE) false
   let sound ← soundness n rp.formula ψE cert
   let ρ ← Reify.valuation params
@@ -164,7 +169,8 @@ def proveTrue (goal : MVarId) (params hyps : Array Expr) (target : Expr) : MetaM
 
 /-- Prove a first-order goal over `ℝ`, with alternating quantifiers, by a kernel-checked
 cylindrical algebraic decomposition. A goal `P ↔ R` with `R` quantifier-free is checked as the
-quantifier elimination of `P`. -/
+quantifier elimination of `P`; any other goal, including an equivalence with a quantified
+right-hand side, is proved true. -/
 syntax (name := cadTac) "cad" : tactic
 
 @[tactic cadTac] def evalCad : Tactic := fun _ ↦ do
@@ -173,8 +179,15 @@ syntax (name := cadTac) "cad" : tactic
     let target ← instantiateMVars (← goal.getType)
     let params ← localReals
     let hyps ← contextHyps params
-    match target.iff? with
-    | some (p, r) => proveIff goal params hyps p r
+    let qe? ← match target.iff? with
+      | some (p, r) => do
+        let rr ← Reify.reify! r params hyps
+        pure <| match rr.qf?, rr.qfProof? with
+          | some ψE, some hψ => some (p, ψE, hψ)
+          | _, _ => none
+      | none => pure none
+    match qe? with
+    | some (p, ψE, hψ) => proveIff goal params hyps p ψE hψ
     | none => proveTrue goal params hyps target
   replaceMainGoal []
 

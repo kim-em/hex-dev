@@ -42,7 +42,8 @@ type arguments: inferring them with `mkAppM` dominates the quoting time of a lar
 
 /-- A list literal of type `List ty`. -/
 def listExpr (ty : Expr) (xs : List Expr) : Expr :=
-  xs.foldr (mkApp3 (mkConst ``List.cons [0]) ty) (mkApp (mkConst ``List.nil [0]) ty)
+  let cons := mkApp (mkConst ``List.cons [0]) ty
+  xs.foldr (mkApp2 cons) (mkApp (mkConst ``List.nil [0]) ty)
 
 /-- An array literal of type `Array ty`. -/
 def arrayExpr (ty : Expr) (xs : List Expr) : Expr :=

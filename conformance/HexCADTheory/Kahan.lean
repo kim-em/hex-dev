@@ -8,9 +8,10 @@ module
 public import HexCADTheory.Tactic
 
 /-! Kahan's ellipse problem by the `cad` tactic. A manual target outside CI: the kernel
-evaluation of its certificate takes several minutes. -/
+evaluation of its certificate takes several minutes, far past the default heartbeat
+budget. -/
 
-set_option profiler true in
+set_option maxHeartbeats 0 in
 /-- Kahan's ellipse with centre `(c, 0)` and semi-axes `1/4`, `1/8` lies in the unit circle
 exactly when `|c| ≤ 3/4`. -/
 theorem kahan_centre (c : ℝ) :

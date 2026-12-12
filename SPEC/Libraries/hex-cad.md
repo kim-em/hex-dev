@@ -155,6 +155,34 @@ the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
 `φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`. The
 proof reuses the per-level glue of refutation soundness.
 
+**Determinant budget.** The kernel replays each level's Collins projection
+through Laplace determinants of Sylvester matrices, whose cost grows
+factorially in the size. Export and the checker both refuse a family with a
+member of degree above 4 in the lifted coordinate (`detBounded`, matrices of
+size at most `replayDetSize = 8`). Certificate runs (`certOptions`, through
+`Options.maxDegree`) refuse such a projection level before expanding its
+determinants, since the producer computes the projection with the same
+Laplace determinant. A refused goal is reported, never proved.
+
+**Tactic** (`HexCADTheory/Tactic.lean`). `cad` proves a first-order goal
+over `ℝ` with alternating quantifiers; the real variables of the local
+context are parameters. A goal `P ↔ R` with `R` quantifier-free is checked
+as the elimination of `P` with answer `R`; any other goal `G` is eliminated
+with answer `True`. Hypotheses of the local context that reify
+quantifier-free over the parameters are used: `G` is proved as `H → G`, and
+an equivalence as `(H → P) ↔ (H → R)`, which is pointwise equivalent to
+`H → (P ↔ R)`, so no hypothesis changes what is asked. The elimination and
+export run compiled (HexCoverings and HexCAD are precompiled), the compiled
+checker vets the certificate before it is quoted, and the kernel evaluates
+`checkQE`. The run's free cells decide whether the stated answer is right,
+so a false goal, a goal false at some parameter value, or a wrong answer is
+reported by name, separately from a certificate the checker rejects. The
+answer's atoms must be products of projection factors of the left side;
+otherwise export fails and the goal is refused. An equivalence whose
+right-hand side is not quantifier-free is proved true. Kahan's ellipse problem with a free centre
+checks in the kernel in several minutes, so it is the manual target
+`HexCADTheoryKahan`, outside CI.
+
 Encodings are chosen by measurement among the candidates of
 [hex-coverings](hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
 

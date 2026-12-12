@@ -26,6 +26,17 @@ example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by cad
 /-- Hypotheses are used in an elimination too: under `a ≥ 0` the answer is `True`. -/
 example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ (0 : ℝ) ≤ 0 := by cad
 
+/-- An equivalence with a quantified right-hand side is proved true, not eliminated. -/
+example : (∃ x : ℝ, x * x = 2) ↔ ∃ y : ℝ, y > 0 := by cad
+
+/-- error: cad: certificate export failed: the answer's atoms must be products of projection factors, within the export fuel and the degree and determinant budgets -/
+#guard_msgs in
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
+
+/-- error: cad: failed: projection exceeds the degree budget -/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
+
 /-- error: cad: the goal is false -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 := by cad

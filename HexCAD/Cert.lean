@@ -112,6 +112,11 @@ def degIn (k : Nat) (f : KPoly) : Nat := f.foldl (fun d t => max d (t.1.getD k 0
 def detBounded (k : Nat) (fam : List KPoly) : Bool :=
   fam.all fun f => 2 * degIn k f ≤ replayDetSize
 
+/-- The options of a run whose decomposition is exported: Collins' operator, with projection
+levels refused above the replay bound before their determinants are expanded. -/
+def certOptions (opts : Options := {}) : Options :=
+  { opts with operator := .collins, maxDegree := some (replayDetSize / 2) }
+
 /-- Number of coordinates of the matrix. -/
 def Statement.arity (S : Statement) : Nat := S.n + S.qs.length
 
@@ -266,7 +271,7 @@ certificate for the answer. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
   let v := φ.toView
-  let run ← qeRun n v.prefix.toArray v.matrix { opts with operator := .collins }
+  let run ← qeRun n v.prefix.toArray v.matrix (certOptions opts)
   let r := run.result
   let S : Statement := { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := r.formula.kernelBody }
   match exportCert run.problem r.formula run.tree budget with

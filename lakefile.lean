@@ -523,9 +523,12 @@ lean_lib HexSturm where
 
 @[default_target]
 lean_lib HexCoverings where
+  -- `nra` and `cad` run the search and the export as compiled code at elaboration time.
+  precompileModules := true
 
 @[default_target]
 lean_lib HexCAD where
+  precompileModules := true
 
 @[default_target]
 lean_lib HexCADTheory where
