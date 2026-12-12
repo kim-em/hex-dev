@@ -1251,9 +1251,11 @@ compare this route's native frames with the first slice and msolve.
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `470d5ce1400764999581fd26d5d72b00d990b0f4`, when present.
-Other compiler revisions or missing archives use ordinary initialization. CI
-checks the actual linked initializer as well as complete output agreement.
+pinned compiler revision `eb6cafb7290e8bd5f2937522d8d804f58f02bafc`, when present.
+Other compiler revisions or missing archives use ordinary initialization, which
+links all of libLean into the driver and costs tens of milliseconds of startup.
+CI checks the actual linked initializer as well as complete output agreement,
+and fails on any other compiler revision until the pin is reviewed and moved.
 The dedicated driver never elaborates Lean source or invokes its interpreter.
 Its import closure must also initialize every module reachable through
 extern/export calls; ordinary imports alone do not guarantee that condition.
