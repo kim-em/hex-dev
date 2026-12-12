@@ -157,7 +157,7 @@ theorem step_input (s : State) (hphase : s.phase = .input) (hshape : Shape s) :
   unfold step work install zeroRow completeRow isTarget takeDense
   mvcgen
   all_goals subst_vars
-  all_goals simp_all
+  all_goals try (simp only [hphase, reduceCtorEq] at *; done)
   · intro _; simp [Fuel]
   · simp only [liftPre]
     split
@@ -180,6 +180,7 @@ theorem step_input (s : State) (hphase : s.phase = .input) (hshape : Shape s) :
       · simp only [liftPre]
         split
         · rename_i u st2 hr2
+          simp only [Std.Legacy.Range.forIn_eq_forIn_range', List.forIn_pure_yield_eq_foldl]
           mvcgen
           intro hI
           exact fuel_scan_entry _ (by simp +zetaDelta) hI (by simp +zetaDelta)
