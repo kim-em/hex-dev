@@ -74,11 +74,6 @@ private def Indexed (context : Context) (F : List (Solve.Poly context)) (cp : F4
   Round.Inv context F { table := T, support := U } cp ∧
     Index.Indexes index T context.variables cp.basis
 
-private theorem inv_frame {F : List (Solve.Poly context)} {cp : F4.Checkpoint} {s s' : Workspace}
-    (h : Round.Inv context F s cp) (ht : s'.table = s.table) (hs : s'.support = s.support) :
-    Round.Inv context F s' cp :=
-  h.frame ht hs
-
 private theorem pairsIn {F : List (Solve.Poly context)} {cp : F4.Checkpoint} {s : Workspace}
     {pairs : Array CriticalPair} (h : Round.Inv context F s cp)
     (hp : ∀ p ∈ pairs, p ∈ PairHeap.toMultiset cp.queue.heap) : PairsIn cp.basis pairs := by
@@ -153,11 +148,11 @@ private theorem selection_stable (F : List (Solve.Poly context)) (cp : F4.Checkp
     Stable f (fun s => Round.Inv context F s cp) (fun L => F4.select context L cp)
       (Selected context) := by
   unfold F4.select
-  refine Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun hne => ?_
+  refine Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => ?_
   refine Stable.guard (fun _ => { rounds := 1 })
     (y := fun L => (_root_.modify fun s : Workspace =>
-      { s with statistics.rounds := s.statistics.rounds + 1 } : Hex.Groebner.Computation Unit) >>= fun _ =>
-        selectRest context L cp) ?_ fun s L _ _ hc => ?_
+      { s with statistics.rounds := s.statistics.rounds + 1 } : Hex.Groebner.Computation Unit) >>=
+        fun _ => selectRest context L cp) ?_ fun s L _ _ hc => ?_
   · refine Stable.bind (Q := fun _ s => Round.Inv context F s cp)
       (Stable.modify _ id (fun _ => { rounds := 1 }) (fun _ _ => rfl)
         (fun s _ => ⟨by simp, by simp [packedUsage], by simp, by simp, by simp, by simp⟩)
@@ -204,7 +199,7 @@ private theorem commit_stable (cp : F4.Checkpoint) (Q : PairQueue) (pairs : Arra
         fun _ => Stable.pure _ fun _ _ => trivial
 
 /-- **The round is stable** from the round invariant. -/
-private theorem round_body (F : List (Solve.Poly context)) (cp : F4.Checkpoint) :
+private theorem round_body_stable (F : List (Solve.Poly context)) (cp : F4.Checkpoint) :
     Stable f (fun s => Round.Inv context F s cp) (fun L => F4.round context L cp)
       (fun _ _ => True) := by
   unfold F4.round
@@ -231,7 +226,8 @@ theorem round_stable (generators : Array RawPolynomial) (f : Flags) (cp : F4.Che
       ?_ fun L _ => by unfold F4.step; rw [hp]
     refine Stable.bind (Q := fun _ s =>
         Round.Inv context (generators.toList.map (denoteRaw context)) s cp)
-      (Stable.spend _ fun s h => (Driver.Inv.to_at hp h).frame rfl rfl) fun _ => round_body _ cp
+      (Stable.spend _ fun s h => (Driver.Inv.to_at hp h).frame rfl rfl)
+      fun _ => round_body_stable _ cp
   refine (Stable.and_post base fun s L cp' s' hs _ hrun => ?_).weaken (fun _ h => h)
     fun _ _ h => h.2
   rcases Round.step_pairs hp (Driver.Inv.to_at hp hs) hrun with ⟨hp', hI⟩ | ⟨hp', hR⟩ | ⟨hp', hU⟩
