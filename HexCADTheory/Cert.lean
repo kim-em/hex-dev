@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCAD.Cert
-public import HexCoveringsTheory.Cover
+public import HexCADTheory.Link
 
 /-!
 # Soundness of quantifier-elimination certificates
@@ -18,7 +18,8 @@ The proof is the induction of refutation soundness (`HexCoveringsTheory.checkCov
 values in place of conflicts. Over a good path of `k` levels:
 
 * a checked child cell is a stack cell over the whole base (`child_good`), so it meets the
-  fibre over every base point (`child_nonempty`);
+  fibre over every base point (`child_nonempty`); its point, linked to the parent's, lies in the
+  path (`sampleIn_of_linked`);
 * the assigned children cover the cylinder (`exists_assigned`);
 * a leaf's Kleene value holds on its whole cell (`evalAt_sound`), and so does the quantified
   matrix, which does not depend on the coordinates beyond the leaf (`holds_of_const`);
@@ -114,20 +115,21 @@ variable {S : Hex.CAD.Cert.Statement}
 
 /-- Soundness of coverings checked with fuel `fuel`. -/
 def CoverOK (S : Hex.CAD.Cert.Statement) (fuel : ℕ) : Prop :=
-  ∀ path k cover v, PathGood path k → k + 1 ≤ S.arity →
-    Hex.CAD.Cert.checkCover S fuel path k cover = some v →
+  ∀ path k parent cover v, PathGood path k → k + 1 ≤ S.arity → ParentOK path k parent →
+    Hex.CAD.Cert.checkCover S fuel path k parent cover = some v →
     (S.n ≤ k → ∀ x, x.length = k → InPath path x → (Value S x ↔ v = true)) ∧
     (k < S.n → ∀ x, x.length = S.n → InPath path x → Agrees S x)
 
 /-- Soundness of children checked with fuel `fuel`. -/
 def NodeOK (S : Hex.CAD.Cert.Statement) (fuel : ℕ) : Prop :=
   ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (pts : List (Cert.Boundary × Cert.Counts))
-    (node : Hex.CAD.Cert.Node) (v : Bool), PathGood path k → k + 1 ≤ S.arity →
+    (parent : Option LiteralSample) (link : Option Hex.CAD.Cert.Link) (node : Hex.CAD.Cert.Node)
+    (v : Bool), PathGood path k → k + 1 ≤ S.arity → ParentOK path k parent →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
     (∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
       SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k)) →
     ∀ D : Delineation (onBase fam (pathSet path k)), (∀ p ∈ pts, ∃ i, IdxOK D p i) →
-    Hex.CAD.Cert.checkNode S fuel path k fam pts node = some v →
+    Hex.CAD.Cert.checkNode S fuel path k fam pts parent link node = some v →
     (S.n ≤ k + 1 → ∀ x, x.length = k + 1 →
       InPath (path ++ [⟨node.head.1, fam, node.head.2.1⟩]) x → (Value S x ↔ v = true)) ∧
     (k + 1 ≤ S.n → ∀ x, x.length = S.n →
@@ -187,20 +189,33 @@ theorem answer_check {k : ℕ} {e : Option Bool} {value v : Bool}
     simp only [pure, Option.some.injEq, beq_iff_eq] at h hk
     exact ⟨h.symm, fun h ↦ absurd h hk⟩
 
+/-- The guard of a child: the checks common to every child, and its link to the parent. -/
+theorem childCore_of_guard {k : ℕ} {fam : List KPoly} {pts : List (Cert.Boundary × Cert.Counts)}
+    {cell : Cert.Cell} {members : List ℕ} {point : Cert.Point} {cs : Cert.Counts}
+    {parent : Option LiteralSample} {link : Option Hex.CAD.Cert.Link}
+    (h : (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
+      cell.bounds.all members.contains && Hex.CAD.Cert.linked parent point.sample link &&
+      cell.mem cs (k + 1) fam && Cert.checkSector cs (k + 1) fam pts members cell) = true) :
+    ChildCore k fam pts cell members point cs ∧
+      Hex.CAD.Cert.linked parent point.sample link = true := by
+  simp only [ChildCore, Bool.and_eq_true] at h ⊢
+  exact ⟨by tauto, by tauto⟩
+
 theorem node_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) {fuel : ℕ}
     (ih : CoverOK S fuel) : NodeOK S (fuel + 1) := by
-  intro path k fam pts node v hgood hkn hfam hproj D hpts h
+  intro path k fam pts parent link node v hgood hkn hP hfam hproj D hpts h
   have hN : S.arity = S.n + S.qs.length := rfl
   cases node with
   | leaf cell members point atoms value answer =>
     dsimp only [Hex.CAD.Cert.checkNode, Hex.CAD.Cert.Node.head, Hex.CAD.Cert.Node.answer] at h ⊢
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hleaf, hans⟩ := h
-    replace hc := of_guard hc
+    obtain ⟨hcore, hl⟩ := childCore_of_guard (of_guard hc)
+    have hin := sampleIn_of_linked hgood.length hP hpc hl
     replace hleaf := of_guard hleaf
     rw [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hleaf
     obtain ⟨hnk, heval⟩ := hleaf
-    obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hc
+    obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hcore hin
     set y := samplePoint point.sample.coords θ
     have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
     have hpt := take_ofFn_getD hkn hylen
@@ -222,20 +237,21 @@ theorem node_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) {fuel : ℕ
     cases he
     obtain ⟨rfl, hans⟩ := answer_check hans
     refine ⟨fun _ ↦ hval, fun hkn' ↦ ?_,
-      fun z hz hzp ↦ child_nonempty hgood hfam hproj D hpts hpc hc hz hzp⟩
+      fun z hz hzp ↦ child_nonempty hgood hfam hproj D hpts hpc hcore hin hz hzp⟩
     have hkn' : k + 1 = S.n := by omega
     exact agrees_of_answer hψ hgood' hkn' hI hθ hcs hlen hy (hans hkn') hval
   | split cell members point cover answer =>
     dsimp only [Hex.CAD.Cert.checkNode, Hex.CAD.Cert.Node.head, Hex.CAD.Cert.Node.answer] at h ⊢
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hk2, value, hcov, hans⟩ := h
-    replace hc := of_guard hc
+    obtain ⟨hcore, hl⟩ := childCore_of_guard (of_guard hc)
+    have hin := sampleIn_of_linked hgood.length hP hpc hl
     replace hk2 := of_guard hk2
-    obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hc
-    have ih' := ih _ (k + 1) cover value hgood' hk2 hcov
+    obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hcore hin
+    have ih' := ih _ (k + 1) (some point.sample) cover value hgood' hk2 ⟨hlen, hcs, I, θ, hI, hθ, hy⟩ hcov
     obtain ⟨rfl, hans⟩ := answer_check hans
     refine ⟨ih'.1, fun hkn' ↦ ?_,
-      fun z hz hzp ↦ child_nonempty hgood hfam hproj D hpts hpc hc hz hzp⟩
+      fun z hz hzp ↦ child_nonempty hgood hfam hproj D hpts hpc hcore hin hz hzp⟩
     rcases Nat.lt_or_ge (k + 1) S.n with hlt | hge
     · exact ih'.2 hlt
     · have hkn' : k + 1 = S.n := by omega
@@ -260,6 +276,40 @@ theorem exists_of_mapM {α β : Type*} {g : α → Option β} :
     · obtain ⟨b, hb, h'⟩ := exists_of_mapM hl₀ a' ha'
       exact ⟨b, List.mem_cons_of_mem _ hb, h'⟩
 
+theorem length_of_mapM {α β : Type*} {g : α → Option β} :
+    ∀ {l : List α} {l' : List β}, l.mapM g = some l' → l'.length = l.length
+  | [], _, h => by simp at h; subst h; rfl
+  | a :: l, l', h => by
+    rw [List.mapM_cons] at h
+    cases hb₀ : g a with
+    | none => simp [hb₀] at h
+    | some b₀ =>
+    cases hl₀ : l.mapM g with
+    | none => simp [hb₀, hl₀] at h
+    | some l₀ =>
+    have h' : b₀ :: l₀ = l' := by simpa [hb₀, hl₀] using h
+    subst h'
+    simp [length_of_mapM hl₀]
+
+theorem exists_mem_zip {α β : Type*} {l : List α} {l' : List β} (h : l'.length = l.length)
+    {a : α} (ha : a ∈ l) : ∃ b, (a, b) ∈ l.zip l' := by
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
+  exact ⟨l'[i], List.mem_iff_getElem.2 ⟨i, by simp; omega, by simp⟩⟩
+
+theorem linksFor_length {parent : Option LiteralSample} {n : ℕ} {ls : List Hex.CAD.Cert.Link}
+    {r : List (Option Hex.CAD.Cert.Link)} (h : Hex.CAD.Cert.linksFor parent n ls = some r) :
+    r.length = n := by
+  unfold Hex.CAD.Cert.linksFor at h
+  split at h
+  · split at h
+    · cases h; simp
+    · cases h
+  · split at h
+    · rename_i hn
+      cases h
+      simpa using hn
+    · cases h
+
 /-- One quantifier of the prefix: the quantified matrix at a point of a bound level is the
 quantifier applied over the next coordinate. -/
 theorem value_cons {k : ℕ} {q : Quantifier} (hk : S.n ≤ k) (hq : S.qs[k - S.n]? = some q)
@@ -275,11 +325,11 @@ theorem value_cons {k : ℕ} {q : Quantifier} (hk : S.n ≤ k) (hq : S.qs[k - S.
   cases q <;> rfl
 
 theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := by
-  intro path k cover v hgood hkn h
-  obtain ⟨fam, proj, chain, children, assign⟩ := cover
+  intro path k parent cover v hgood hkn hP h
+  obtain ⟨fam, proj, chain, chainLinks, children, childLinks, assign⟩ := cover
   dsimp only [Hex.CAD.Cert.checkCover] at h
   simp only [bind, Option.bind_eq_some_iff, pure] at h
-  obtain ⟨u₁, hA, pts, hmapM, u₂, hB, vs, hvs, hm⟩ := h
+  obtain ⟨cl, hcl, nl, hnl, u₁, hA, pts, hmapM, u₂, hB, vs, hvs, hm⟩ := h
   replace hA := of_guard hA
   replace hB := of_guard hB
   simp only [Bool.and_eq_true, beq_iff_eq] at hA hB
@@ -288,42 +338,55 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb
   have hproj := projection_signInvariant hgood (by simpa using hprojc)
+  -- the chain points are linked to the parent, so lie in the path
+  have hok : ∀ p ∈ pts, ChainOK path k fam p := by
+    intro p hp
+    obtain ⟨l, hpl⟩ := exists_mem_zip (by rw [linksFor_length hcl, length_of_mapM hmapM]) hp
+    obtain ⟨b, -, hbp⟩ := mem_of_mapM hmapM p hp
+    simp only [Option.map_eq_some_iff] at hbp
+    obtain ⟨cs, hcs, rfl⟩ := hbp
+    have hc := List.all_eq_true.1 hptsc _ hpl
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', List.isEmpty_eq_false_iff,
+      List.all_eq_true] at hc
+    obtain ⟨⟨⟨hlen, hlk⟩, hne⟩, hal⟩ := hc
+    exact ⟨hlen, sampleIn_of_linked hgood.length hP hcs hlk, hne, fun β hβ ↦ hal β hβ⟩
   -- the children's invariants, over a nonempty base
-  have key : ∀ y : List ℝ, k ≤ y.length → InPath path y → ∀ child ∈ children, ∀ vc,
-      Hex.CAD.Cert.checkNode S fuel path k fam pts child = some vc →
+  have key : ∀ y : List ℝ, k ≤ y.length → InPath path y → ∀ child l vc,
+      Hex.CAD.Cert.checkNode S fuel path k fam pts parent l child = some vc →
       (S.n ≤ k + 1 → ∀ x, x.length = k + 1 →
         InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) x → (Value S x ↔ vc = true)) ∧
       (k + 1 ≤ S.n → ∀ x, x.length = S.n →
         InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) x → Agrees S x) ∧
       (∀ z : List ℝ, z.length = k → InPath path z →
         ∃ t, InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) (z ++ [t])) := by
-    intro y hy hyp child _ vc hvc
+    intro y hy hyp child l vc hvc
     have : Nonempty (pathSet path k) := ⟨⟨bx k y, bx_mem hgood.length hy hyp⟩⟩
     obtain ⟨D⟩ : Nonempty (Delineation (onBase fam (pathSet path k))) := by
       have := nonempty_delineation hgood.conn hfam hproj fun _ ↦ True
       simpa using this
-    exact ih path k fam pts child vc hgood hkn hfam hproj D (idxOK_of_check hgood D hmapM hptsc)
-      hvc
+    exact ih path k fam pts parent l child vc hgood hkn hP hfam hproj D
+      (idxOK_of_check hgood D hmapM hok) hvc
   -- coverage by the assigned children
   have cover : (assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) ↦ match children[c]? with
         | some child => Cert.contains (k + 1) fam pts i child.head.1
         | none => false) = true →
-      ∀ y : List ℝ, k < y.length → InPath path y → ∃ child ∈ children, ∃ vc,
-        Hex.CAD.Cert.checkNode S fuel path k fam pts child = some vc ∧
+      ∀ y : List ℝ, k < y.length → InPath path y → ∃ child l, ∃ vc ∈ vs,
+        Hex.CAD.Cert.checkNode S fuel path k fam pts parent l child = some vc ∧
         InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) y := by
     intro hcov y hy hyp
     simp only [Bool.and_eq_true, beq_iff_eq] at hcov
     obtain ⟨hlen, hassign⟩ := hcov
-    obtain ⟨child, hmem, hin⟩ := exists_assigned hgood hfam hproj hmapM hptsc hpairs
+    obtain ⟨child, hmem, hin⟩ := exists_assigned hgood hfam hproj hmapM hok hpairs
       (fun c : Hex.CAD.Cert.Node ↦ c.head.1) hlen (fun c i hci ↦ by
         have := List.all_eq_true.1 hassign _ hci
         simp only at this
         split at this
         · exact ⟨_, ‹_›, this⟩
         · contradiction) hy hyp
-    obtain ⟨vc, -, hvc⟩ := exists_of_mapM hvs child hmem
-    exact ⟨child, hmem, vc, hvc, hin _⟩
+    obtain ⟨l, hcl'⟩ := exists_mem_zip (by rw [linksFor_length hnl]) hmem
+    obtain ⟨vc, hvc', hvc⟩ := exists_of_mapM hvs _ hcl'
+    exact ⟨child, l, vc, hvc', hvc, hin _⟩
   split at hm
   · -- a free coordinate
     rename_i hlt
@@ -331,8 +394,8 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
     obtain ⟨u₃, hcov, -⟩ := hm
     replace hcov := of_guard hcov
     refine ⟨fun hk ↦ absurd hk (by omega), fun _ x hx hxp ↦ ?_⟩
-    obtain ⟨child, hmem, vc, hvc, hin⟩ := cover hcov x (by omega) hxp
-    exact (key x (by omega) hxp child hmem vc hvc).2.1 (by omega) x hx hin
+    obtain ⟨child, l, vc, -, hvc, hin⟩ := cover hcov x (by omega) hxp
+    exact (key x (by omega) hxp child l vc hvc).2.1 (by omega) x hx hin
   · -- a bound coordinate
     rename_i hge
     refine ⟨fun _ x hx hxp ↦ ?_, fun hk ↦ absurd hk hge⟩
@@ -344,8 +407,8 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
     -- a child of value `b`, which is nonempty over `x`
     have witness : ∀ b, b ∈ vs → ∃ t, (Value S (x ++ [t]) ↔ b = true) := by
       intro b hb
-      obtain ⟨child, hmem, hvc⟩ := mem_of_mapM hvs b hb
-      have hc := key x (by omega) hxp child hmem b hvc
+      obtain ⟨⟨child, l⟩, -, hvc⟩ := mem_of_mapM hvs b hb
+      have hc := key x (by omega) hxp child l b hvc
       obtain ⟨t, ht⟩ := hc.2.2 x hx hxp
       exact ⟨t, hc.1 (by omega) _ (hxt' t) ht⟩
     -- with coverage, every point over `x` lies in a child, of value `b` there
@@ -355,10 +418,8 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
           | none => false) = true →
         ∀ t, ∃ b ∈ vs, (Value S (x ++ [t]) ↔ b = true) := by
       intro hcov t
-      obtain ⟨child, hmem, vc, hvc, hin⟩ := cover hcov (x ++ [t]) (by simp [hx]) (hxt t)
-      obtain ⟨b, hb, hvb⟩ := exists_of_mapM hvs child hmem
-      obtain rfl : b = vc := Option.some.inj (hvb.symm.trans hvc)
-      exact ⟨b, hb, (key x (by omega) hxp child hmem b hvb).1 (by omega) _ (hxt' t) hin⟩
+      obtain ⟨child, l, vc, hvc', hvc, hin⟩ := cover hcov (x ++ [t]) (by simp [hx]) (hxt t)
+      exact ⟨vc, hvc', (key x (by omega) hxp child l vc hvc).1 (by omega) _ (hxt' t) hin⟩
     split at hm
     · rename_i hq
       rw [value_cons hk hq hx]
@@ -406,8 +467,8 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
 
 theorem checkCover_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) :
     ∀ fuel, NodeOK S fuel ∧ CoverOK S fuel
-  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
-      fun _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkCover] at h⟩
+  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
+      fun _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkCover] at h⟩
   | fuel + 1 =>
     have ih := checkCover_sound hφ hψ fuel
     ⟨node_sound hφ hψ ih.2, cover_sound ih.1⟩
@@ -458,7 +519,7 @@ theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true
         have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
         rw [this]
         exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
-      have hc := (checkCover_sound hφ hψ _).2 [] 0 cert v hgood (by omega) hv
+      have hc := (checkCover_sound hφ hψ _).2 [] 0 none cert v hgood (by omega) rfl hv
       rcases Nat.eq_zero_or_pos S.n with hn | hn
       · have hx : List.ofFn x = [] := List.eq_nil_of_length_eq_zero (by simp [hn])
         have hval := hc.1 (by omega) [] rfl (fun j hj ↦ by simp at hj)
