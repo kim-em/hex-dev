@@ -12,7 +12,7 @@ package Hex where
   leanOptions := #[⟨`doc.verso, true⟩, ⟨`doc.verso.suggestions, false⟩]
 
 require verso from git
-  "https://github.com/leanprover/verso.git" @ "v4.35.0-rc3"
+  "https://github.com/leanprover/verso.git" @ "v4.35.0"
 
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "1c497c347f615b3087cb605f8cf743e591376105"
+    "1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "6b7abb3c7686292736be2955bd3eb9ebf63b456a"
+    "074063781836922cb02701cd12943c9f51731afa"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
@@ -1069,7 +1069,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.LocalSigns, `HexRealClosureTheory.LocalSignsTests,
     `HexRealClosureTheory.SpecializeSelected,
     `HexRealClosureTheory.SpecializeDescriptor,
-    `HexRealClosureTheory.Algebraic, `HexRealClosureTheory.AlgebraicClean,
+    `HexRealClosureTheory.ExceptDecidableEq, `HexRealClosureTheory.Algebraic, `HexRealClosureTheory.AlgebraicClean,
     `HexRealClosureTheory.TowerModel, `HexRealClosureTheory.TowerModelTests,
     `HexRealClosureTheory.BaseModel,
     `HexRealClosureTheory.BaseOrder,
