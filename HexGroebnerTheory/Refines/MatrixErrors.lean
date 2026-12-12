@@ -14,22 +14,24 @@ public section
 
 /-! The elimination kernel reports no internal error on admissible input.
 
-This is the "no internal error" clause of `EliminationSpec`. On `Admissible`
-input (at most `2^32 - 1` columns and input rows, an addressable dense
-workspace, sugar labels that are absent or one per input row, and valid input
-rows), the portable reference `Elimination.reference` (`reference_exhausted`),
-the untraced dispatch `Elimination.run` on both its native and scalar routes
-(`dispatch_exhausted`), and the public entry points `eliminateWith` and
-`reduceRowsWith` without provenance return no `MatrixError` other than
-`exhausted`, for all limits.
+This is the "no internal error" clause of the elimination contract in
+`PLAN-refines.md` (the Lean `EliminationSpec` describes successful results).
+On `Admissible` input (at most `2^32 - 1` columns and input rows, an
+addressable dense workspace, sugar labels that are absent or one per input
+row, and valid input rows), the portable reference `Elimination.reference`
+(`reference_exhausted`), the untraced dispatch `Elimination.run` on both its
+native and scalar routes (`dispatch_exhausted`), and the public entry points
+`eliminateWith` and `reduceRowsWith` without provenance return no
+`MatrixError` other than `exhausted`, for all limits.
 
-The `dimensions` failures are exactly what `Admissible` excludes:
-`run_columns` and `run_rows` show that more than `2^32 - 1` columns or input
-rows fail with `dimensions` under every limit, and `run_sugars` that a
-mismatched nonempty sugar array does once the column and row limits admit the
-shape. The workspace bound holds automatically for columns below `2^29`
-(`workspace_of_columns`), and on 64-bit platforms for every admissible column
-count (`workspace_of_size`). The `rowUpdate` fallbacks of the bounded
+The shape conditions of `Admissible` are needed: `run_dimensions_of_columns`
+and `run_dimensions_of_rows` show that more than `2^32 - 1` columns or input
+rows fail with `dimensions` under every limit, and `run_dimensions_of_sugars`
+that a mismatched nonempty sugar array does once the column and row limits
+admit the shape. Invalid rows fail with `rowLength`, `column` or
+`coefficient`. The workspace bound holds automatically for fewer than `2^29`
+columns (`workspace_of_columns`), and on 64-bit platforms for every admissible
+column count (`workspace_of_size`). The `rowUpdate` fallbacks of the bounded
 continuation are unreachable because the completion quanta suffice for every
 scan and gather (see `MatrixErrors.Step`). -/
 
@@ -140,9 +142,11 @@ info: 'HexGroebnerTheory.Refines.MatrixErrors.reduceRowsWith_exhausted' depends 
 #print axioms reduceRowsWith_exhausted
 
 /--
-info: 'HexGroebnerTheory.Refines.MatrixErrors.run_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'HexGroebnerTheory.Refines.MatrixErrors.run_dimensions_of_columns' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs in
-#print axioms run_columns
+#print axioms run_dimensions_of_columns
 
 end HexGroebnerTheory.Refines.MatrixErrors

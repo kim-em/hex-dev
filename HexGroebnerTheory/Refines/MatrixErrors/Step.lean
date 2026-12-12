@@ -60,7 +60,7 @@ the semantic invariant, and every failure is an exhaustion. -/
 abbrev Safe : Post PUnit :=
   (fun _ st => ⌜Inv st → Fuel st⌝, fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
 
-theorem lift_error {α : Type} {a : Matrix.Work α} (ha : Exhausting a) {st : MatrixStats}
+theorem lift_error {α : Type} {a : Matrix.Work α} (ha : OnlyExhaustion a) {st : MatrixStats}
     {e : MatrixError} {st' : MatrixStats} (h : a.run st = (.error e, st')) :
     ∃ r, e = .exhausted r := ha st e st' h
 
@@ -91,7 +91,7 @@ theorem step_validate (s : State) (hphase : s.phase = .validate) (hshape : Shape
     mvcgen
     simp +zetaDelta [Fuel, hphase]
   · rename_i e st hr
-    exact lift_error (validate_exhausting _ _ _ _ _ (hshape.valid _ (by simpa [total] using ‹_›))) hr
+    exact lift_error (OnlyExhaustion.validate _ _ _ _ _ (hshape.valid _ (by simpa [total] using ‹_›))) hr
 
 set_option linter.deprecated.syntax false in
 theorem step_workspace (s : State) (hphase : s.phase = .workspace) (hshape : Shape s) :
@@ -113,9 +113,9 @@ theorem step_workspace (s : State) (hphase : s.phase = .workspace) (hshape : Sha
         mvcgen
         simp +zetaDelta [Fuel]
       · rename_i e st' hr'
-        exact lift_error (work_exhausting _ _) hr'
+        exact lift_error (OnlyExhaustion.work _ _) hr'
     · rename_i e st hr
-      exact lift_error (packedBytes_exhausting _ _) hr
+      exact lift_error (OnlyExhaustion.packedBytes _ _) hr
 
 set_option linter.deprecated.syntax false in
 theorem step_order (s : State) (hphase : s.phase = .order) :
@@ -132,7 +132,7 @@ theorem step_order (s : State) (hphase : s.phase = .order) :
       mvcgen
       simp +zetaDelta [Fuel]
     · rename_i e st hr
-      exact lift_error (work_exhausting _ _) hr
+      exact lift_error (OnlyExhaustion.work _ _) hr
   · simp +zetaDelta [Fuel]
 
 theorem fuel_entry (C f : Nat) :
@@ -174,9 +174,9 @@ theorem step_input (s : State) (hphase : s.phase = .input) (hshape : Shape s) :
             mvcgen
             all_goals (intro _; simp +zetaDelta [Fuel])
           · rename_i e st3 hr3
-            exact lift_error (scaleSparse_exhausting _ _ _ _) hr3
+            exact lift_error (OnlyExhaustion.scaleSparse _ _ _ _) hr3
         · rename_i e st2 hr2
-          exact lift_error (inverse_exhausting _ _ _) hr2
+          exact lift_error (OnlyExhaustion.inverse _ _ _) hr2
       · simp only [liftPre]
         split
         · rename_i u st2 hr2
@@ -185,9 +185,9 @@ theorem step_input (s : State) (hphase : s.phase = .input) (hshape : Shape s) :
           exact fuel_scan_entry _ (by simp +zetaDelta) hI (by simp +zetaDelta)
             (by simp +zetaDelta) (by simp +zetaDelta) (by simp +zetaDelta)
         · rename_i e st2 hr2
-          exact lift_error (work_exhausting _ _) hr2
+          exact lift_error (OnlyExhaustion.work _ _) hr2
     · rename_i e st hr
-      exact lift_error (work_exhausting _ _) hr
+      exact lift_error (OnlyExhaustion.work _ _) hr
 
 /-- A scan suspended at a quantum boundary keeps enough fuel. -/
 theorem fuel_scan_step (st : State) (hph : st.phase = .scan) {q c0 : Nat}
@@ -273,7 +273,7 @@ theorem step_scan (s : State) (hphase : s.phase = .scan) (hinv : Inv s) (hfuel :
           intro hI
           exact fuel_gather_entry _ (by simp +zetaDelta) hI (by simp +zetaDelta) (by simp +zetaDelta)
         · rename_i e st2 hr2
-          exact lift_error (work_exhausting _ _) hr2
+          exact lift_error (OnlyExhaustion.work _ _) hr2
       case vc7.h_1.isFalse.isFalse.isFalse.isFalse.isTrue.isFalse.isFalse =>
         simp only [liftPre]
         split
@@ -286,11 +286,11 @@ theorem step_scan (s : State) (hphase : s.phase = .scan) (hinv : Inv s) (hfuel :
             intro hI
             exact fuel_gather_entry _ (by simp +zetaDelta) hI (by simp +zetaDelta) (by simp +zetaDelta)
           · rename_i e st3 hr3
-            exact lift_error (work_exhausting _ _) hr3
+            exact lift_error (OnlyExhaustion.work _ _) hr3
         · rename_i e st2 hr2
-          exact lift_error (inverse_exhausting _ _ _) hr2
+          exact lift_error (OnlyExhaustion.inverse _ _ _) hr2
     · rename_i e st hr
-      exact lift_error (work_exhausting _ _) hr
+      exact lift_error (OnlyExhaustion.work _ _) hr
 
 /-- A gather suspended at a quantum boundary keeps enough fuel. -/
 theorem fuel_gather_step (st : State) (hph : st.phase = .gather) {q c stop : Nat}
@@ -371,11 +371,11 @@ theorem step_gather (s : State) (hphase : s.phase = .gather) (hinv : Inv s) (hfu
               (by simp +zetaDelta) hrem
           all_goals (intro _; simp +zetaDelta [Fuel])
         · rename_i e st3 hr3
-          exact lift_error (work_exhausting _ _) hr3
+          exact lift_error (OnlyExhaustion.work _ _) hr3
       · rename_i e st2 hr2
-        exact lift_error (packedBytes_exhausting _ _) hr2
+        exact lift_error (OnlyExhaustion.packedBytes _ _) hr2
     · rename_i e st1 hr1
-      exact lift_error (charge_exhausting _ _ _ _ _) hr1
+      exact lift_error (OnlyExhaustion.charge _ _ _ _ _) hr1
 
 /-- Every phase of a continuation with valid input in shape fails only by
 exhaustion, and a successful phase keeps enough fuel. -/

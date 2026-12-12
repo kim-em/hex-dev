@@ -153,7 +153,7 @@ theorem scalar_triple (field : PrimeField) (limits : MatrixLimits) (columns : Na
   apply pre_intro
   rotate_left
   · intro e s' h
-    refine validateRows_exhausting field limits columns reducers targets false ?_ _ e s' h
+    refine OnlyExhaustion.validateRows field limits columns reducers targets false ?_ _ e s' h
     intro i hi
     by_cases h : i < reducers.size
     · rw [if_pos h, getElem!_pos reducers i h]; exact hred _ (Array.getElem_mem h)
@@ -191,17 +191,17 @@ theorem scalar_triple (field : PrimeField) (limits : MatrixLimits) (columns : Na
          (by simpa using ‹(Packed.read _ _ _ != 0) = true›) (by simpa using ‹(_ || _) = true›))
     | skip
   case vc7 =>
-    refine pre_intro _ _ _ (fun a s1 hinv => ?_) (fun e s' h => inverse_exhausting _ _ _ _ e s' h)
+    refine pre_intro _ _ _ (fun a s1 hinv => ?_) (fun e s' h => OnlyExhaustion.inverse _ _ _ _ e s' h)
     mvcgen
     refine pre_intro _ _ _ (fun out s2 hsc => ?_)
-      (fun e s' h => scaleSparse_exhausting _ _ _ _ _ e s' h)
+      (fun e s' h => OnlyExhaustion.scaleSparse _ _ _ _ _ e s' h)
     mvcgen
     all_goals try dsimp only at *
     all_goals try (simp only [SPred.down_pure] at *)
     all_goals try exact ⟨_, rfl⟩
     all_goals try (simp_all; done)
   case vc63 =>
-    refine pre_intro _ _ _ (fun a s1 hinv => ?_) (fun e s' h => inverse_exhausting _ _ _ _ e s' h)
+    refine pre_intro _ _ _ (fun a s1 hinv => ?_) (fun e s' h => OnlyExhaustion.inverse _ _ _ _ e s' h)
     mvcgen
     all_goals first
       | exact (fun ⟨c, p⟩ _ => ⌜GatherSize columns field.width c.prefix p.1 p.2⌝,
@@ -288,7 +288,7 @@ theorem run_result (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
 
 /-- More than `2^32 - 1` columns are rejected with `dimensions` before any
 limit is consulted. -/
-public theorem run_columns (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+public theorem run_dimensions_of_columns (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) (native independent : Bool)
     (h : 4294967295 < columns) :
     (Hex.Groebner.Elimination.run field limits columns reducers targets false sugars native
@@ -297,7 +297,7 @@ public theorem run_columns (field : PrimeField) (limits : MatrixLimits) (columns
 
 /-- More than `2^32 - 1` input rows are rejected with `dimensions` before any
 limit is consulted. -/
-public theorem run_rows (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+public theorem run_dimensions_of_rows (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) (native independent : Bool)
     (h : 4294967295 < reducers.size + targets.size) :
     (Hex.Groebner.Elimination.run field limits columns reducers targets false sugars native
@@ -306,7 +306,7 @@ public theorem run_rows (field : PrimeField) (limits : MatrixLimits) (columns : 
 
 /-- A nonempty sugar array whose length differs from the number of input rows
 is rejected with `dimensions` once the column and row limits admit the shape. -/
-public theorem run_sugars (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
+public theorem run_dimensions_of_sugars (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) (native independent : Bool)
     (hcols : columns ≤ 4294967295) (hrows : reducers.size + targets.size ≤ 4294967295)
     (hc : columns ≤ limits.columns) (hr : reducers.size + targets.size ≤ limits.rows)
