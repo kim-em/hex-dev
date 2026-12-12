@@ -85,7 +85,7 @@ primes `2 < p < 2^31`.
   contexts reject it with `ComputeError.route`.
 - `auto`: signature-based F4 with the handover policy of
   `Signature.F4.handover`, which restarts plain F4 from the indexed generators;
-  other contexts run plain F4 at once. -/
+  other contexts run plain F4 at once. The default `Limits.route`. -/
 inductive Route where
   | f4 | signature | auto
   deriving BEq, DecidableEq, Repr, Inhabited
@@ -138,7 +138,7 @@ structure Limits where
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree
   /-- Fixed when a computation starts; resumption retains the original route. -/
-  route : Route := .f4
+  route : Route := .auto
   /-- Use bounded native row translation and elimination; false selects Lean models. -/
   nativeRows : Bool := true
   /-- Prepare checked dense M31 pivots in deterministic untraced matrices,

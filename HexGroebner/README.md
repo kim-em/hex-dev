@@ -1069,7 +1069,7 @@ Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 `2 < p < 2^31` without handover, for testing; other contexts return
 `.invalid .route`. `Limits.route := .auto` runs the same route under a handover
 policy, and runs plain F4 at once on other contexts (handover `.context`). The
-default route is plain F4. The route and the labelled phase's batch size are
+default route is `.auto`. The route and the labelled phase's batch size are
 fixed when a computation starts: resuming with a different route is
 `ComputeError.route`, and the resuming limits' batch size is ignored in the
 labelled phase.
@@ -1198,7 +1198,7 @@ states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
-`--route f4` is the default; `--route signature` selects signature-based F4 without handover and `--route auto` with handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
+`--route auto`, signature-based F4 with handover, is the default; `--route f4` selects plain F4 and `--route signature` signature-based F4 without handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
