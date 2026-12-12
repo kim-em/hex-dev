@@ -14,6 +14,10 @@ public import HexGroebnerTheory.Refines.Settle.Prims.Table
 public import HexGroebnerTheory.Refines.Settle.Prims.Products
 public import HexGroebnerTheory.Refines.Settle.Prims.Arith
 public import HexGroebnerTheory.Refines.Settle.Prims.Sort
+public import HexGroebnerTheory.Refines.Settle.Prims.Multiply
+public import HexGroebnerTheory.Refines.Settle.Prims.Cache
+public import HexGroebnerTheory.Refines.Settle.Prims.Subtract
+public import HexGroebnerTheory.Refines.Settle.Prims.Normalize
 
 /-! Stability (`Settle.Stable`) of the monomial-arena primitives of `Computation`.
 
@@ -29,7 +33,11 @@ public import HexGroebnerTheory.Refines.Settle.Prims.Sort
   coefficient operations are stable, with the results of `inverse_ok`,
   `scale_ok` and `monic_ok`.
 * `Settle.Stable.sort`: `Computation.sort` is stable, with a permutation in
-  non-increasing order as result. -/
+  non-increasing order as result.
+* `Settle.Stable.multiply`, `Settle.Stable.cachedMultiply`,
+  `Settle.Stable.subtract`, `Settle.Stable.normalize`: the polynomial
+  operations are stable, with the contracts of `Multiply.multiply_spec`,
+  `Cache.multiply_spec`, `Subtract.subtract_spec` and `normalize_ok`. -/
 
 /--
 info: 'HexGroebnerTheory.Refines.Settle.Stable.intern' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -72,3 +80,27 @@ info: 'HexGroebnerTheory.Refines.Settle.Stable.sort' depends on axioms: [propext
 -/
 #guard_msgs in
 #print axioms HexGroebnerTheory.Refines.Settle.Stable.sort
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Stable.multiply' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms HexGroebnerTheory.Refines.Settle.Stable.multiply
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Stable.cachedMultiply' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms HexGroebnerTheory.Refines.Settle.Stable.cachedMultiply
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Stable.subtract' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms HexGroebnerTheory.Refines.Settle.Stable.subtract
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Stable.normalize' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms HexGroebnerTheory.Refines.Settle.Stable.normalize
