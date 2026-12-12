@@ -225,7 +225,9 @@ def hybridChecks : Bool := Id.run do
   for c in (F4Fixtures.cases field).extract 0 5 do
     let context : Context := ⟨field,c.variables,.grevlex⟩
     let limits : Limits := {}
-    let .candidate expected expectedStats := Hex.Groebner.computeWith context limits c.generators | return false
+    -- Sampled F4 is plain F4 with sampled elimination.
+    let .candidate expected expectedStats :=
+      Hex.Groebner.computeWith context { limits with route := .f4 } c.generators | return false
     for cutoff in [0,1,8,1000000] do
       let direct := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 10987)
         (minimumTargets := cutoff)

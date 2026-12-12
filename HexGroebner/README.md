@@ -384,7 +384,7 @@ unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-gr
 retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
-in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
+in untraced ordinary F₂ matrix frames. It defaults to `true`; the deterministic
 driver accepts `--binary-pivots true|false` and records the requested policy.
 This preserves ordinary polynomial semantics, including distinct monomials
 `x` and `x²`. Other fields retain their existing route. Packed admission permits at
@@ -521,9 +521,11 @@ Outputs are monic echelon rows in the original column order. `fromTarget`
 identifies added row-space dimension. The retained reducer rows span the input
 reducer space. Pivot metadata retains the normalization scalar and propagated
 sugar, allowing ordinary remainders to preserve their original coefficients.
-Untraced native elimination first tries a complete matrix frame on the 64-bit
+Untraced native elimination over odd primes, and over F₂ when
+`Limits.binaryPivots` is off, first tries a complete matrix frame on the 64-bit
 ABI, with at most 4096 columns, 1024 known reducers, 64 targets and a conservative
-`2^20` work quantum. Unsupported shapes continue outside the native frame.
+`2^20` work quantum; F₂ frames under the default `binaryPivots` follow the
+packed admission rules of `Limits.binaryPivots`. Unsupported shapes continue outside the native frame.
 Cancellation is observed between these bounded calls; the whole-matrix quantum
 is coarser than a scan or gather chunk. Native scan and row-extraction calls
 within this frame or the ordinary route process at most 4096 transitions or
@@ -1074,9 +1076,11 @@ labelled phase.
 
 The handover policy follows msolve's `sg_hand_over` (`src/neogb/sigf4.c`,
 037477e3). A handover discards the labelled state and, as msolve does, restarts
-plain F4 from the input generators within the remaining allowances, charging the
-abandoned work; plain F4 repeats the input echelonization rather than starting
-from the indexed generators.
+plain F4 from the input in reduced row echelon form, as the signature route
+computed it before sorting it into the indexed generators, within the remaining
+allowances, charging the abandoned work. The handover
+checkpoint carries the indexed generators until plain F4 has installed their
+pairs, in one atomic step, so the input elimination is not repeated.
 `Signature.F4.handover` states the gate; its counters are summed over a degree
 class (the rounds that take one selection degree's pending signatures, a single
 round unless the batch size caps it):
@@ -1088,14 +1092,22 @@ round unless the batch size caps it):
 | `early` | first class with Schreyer-minus-lead degree 2: at least 25 new elements and zero reductions under 25% of them, or over 60% divisible |
 | `gap` | first class with degree gap 4: zero reductions under half the new elements, or over 60% divisible |
 | `outgrown` | at least 5 new elements, at least 80% divisible |
+| `divisible` | at least 50 new elements, zero reductions under 25% of them, at least 30% divisible (Hex only) |
 | `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for elimination work `w` |
 
 A new element is divisible when an element older than its class has a leading
-monomial dividing its own. Two points differ from msolve:
+monomial dividing its own. Three points differ from msolve:
 - the counters span a degree class, not a round;
 - Hex elimination work units stand in for multiply-adds, so msolve's least
   stopped round of `2^27` multiply-adds becomes `2^30` units, the factor that
-  makes the stops on kat12 (none) and cyclic9 agree with msolve's.
+  makes the stops on kat12 (none) and cyclic9 agree with msolve's;
+- the `divisible` test is Hex's own. On the corpus inputs, each traced to
+  completion or for 60 s, it hands over cyclic and reimer systems some degree
+  classes before msolve's tests do, and it does not fire on kat,
+  dense-quadratic, noon or minrank, which msolve keeps in signature mode. The
+  signature rounds it saves cost more in Hex than in msolve.
+  `scripts/ci/check_groebner_handover.py` checks that it does not fire on the
+  held-out kat16 and kat17, where msolve hands over on `work`.
 
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
@@ -1139,7 +1151,9 @@ F4 and Singular on driver inputs. The
 [first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
 compare zero reductions, matrix sizes and candidate time with plain F4 and
 default msolve; the [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
-compare `auto` with plain and signature-only F4 over the corpus.
+compare `auto` with plain and signature-only F4 over the corpus; the
+[restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
+cover the restart, the `divisible` test, the batch limit and F₂ pivots.
 
 ## Standalone candidate computation
 

@@ -86,6 +86,13 @@ private def inputBasis (context : Context) (limits : Limits) (raw : Array RawPol
     Computation Checkpoint := do
   start context limits (← reduceInput context limits raw).2
 
+/-- Start plain F4 from an autoreduced basis that signature-based F4 hands
+over: the input in reduced row echelon form, so the input elimination is not
+repeated. -/
+def restart (context : Context) (limits : Limits) (basis : Array BasisElement) :
+    Computation Checkpoint :=
+  start context limits basis
+
 private structure Batch where
   pairs : Array CriticalPair
   queue : PairQueue
@@ -313,6 +320,15 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.r
         state := { state with workspace, signature, checkpoint }
       | .error error => return fail { state with workspace } error
       continue
+    if state.checkpoint.phase == .input && state.signature.phase == .handover &&
+        !state.signature.echelon.isEmpty then
+      -- Plain F4 starts from the reduced generators the handover supplies.
+      let (result, workspace) :=
+        (F4.restart state.context limits state.signature.echelon).run workspace
+      match result with
+      | .ok checkpoint => state := { state with workspace, checkpoint, signature := { phase := .handover } }
+      | .error error => return fail { state with workspace } error
+      continue
     let (result, workspace) := (F4.step state.context limits state.generators state.checkpoint).run workspace
     match result with
     | .ok checkpoint => state := { state with workspace, checkpoint }
@@ -326,7 +342,8 @@ interreduction. `limits.route = .signature` selects signature-based F4
 unsupported contexts with `ComputeError.route`. `limits.route = .auto` runs
 signature-based F4 under its handover policy where supported, and plain F4
 otherwise, recorded as handover `.context` before the first round. A handover
-restarts plain F4 from `generators`. Success is explicitly an unchecked candidate. Deterministic
+restarts plain F4 from the reduced row echelon form of `generators` that the
+signature route computed, and a `.context` handover starts from `generators`. Success is explicitly an unchecked candidate. Deterministic
 execution consumes no random samples and returns the supplied state unchanged. -/
 def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=

@@ -53,7 +53,7 @@ private def survey : Option (Bool × SignatureStatistics) := Id.run do
   for field in [prime7, prime32003, prime31] do
     for c in F4Fixtures.cases field do
       let context : Context := ⟨field, c.variables, .grevlex⟩
-      let some (plain, _) := basis (computeWith context {} c.generators) | return none
+      let some (plain, _) := basis (computeWith context { route := .f4 } c.generators) | return none
       for batchSize in [1024, 1] do
         let some (signature, stats) :=
           basis (computeWith context { route := .signature, batchSize } c.generators) | return none
@@ -135,7 +135,7 @@ cap, and the run exercises the 1-singular rule, duplicate rows and the
 signature bound on reducer rows. -/
 private def cyclicFive : Bool :=
   let context : Context := ⟨prime32003, 5, .grevlex⟩
-  match basis (computeWith context {} (cyclic 5)),
+  match basis (computeWith context { route := .f4 } (cyclic 5)),
       basis (computeWith context { route := .signature } (cyclic 5)),
       basis (computeWith context { route := .signature, batchSize := 1 } (cyclic 5)) with
   | some (plain, _), some (a, s), some (b, _) =>
@@ -192,11 +192,11 @@ private def automatic : Bool := Id.run do
   for field in [prime7, prime32003, prime31] do
     for c in F4Fixtures.cases field do
       let context : Context := ⟨field, c.variables, .grevlex⟩
-      let some (plain, _) := basis (computeWith context {} c.generators) | return false
+      let some (plain, _) := basis (computeWith context { route := .f4 } c.generators) | return false
       let some (auto, stats) := basis (computeWith context { route := .auto } c.generators) | return false
       if auto != plain || stats.route != .auto then return false
   let context : Context := ⟨prime32003, 5, .grevlex⟩
-  let some (plain, _) := basis (computeWith context {} (cyclic 5)) | return false
+  let some (plain, _) := basis (computeWith context { route := .f4 } (cyclic 5)) | return false
   let some (auto, a) := basis (computeWith context { route := .auto } (cyclic 5)) | return false
   let some (_, s) := basis (computeWith context { route := .signature } (cyclic 5)) | return false
   return auto == plain && a.signature.handover == some .gap && a.signature.handoverRound > 0 &&
@@ -211,7 +211,7 @@ private def contexts : Bool := Id.run do
   for (field, order) in [(prime2, TermOrder.grevlex), (prime7, .lex), (prime7, .grlex)] do
     let some c := (F4Fixtures.cases field)[4]? | return false
     let context : Context := ⟨field, c.variables, order⟩
-    let some (plain, p) := basis (computeWith context {} c.generators) | return false
+    let some (plain, p) := basis (computeWith context { route := .f4 } c.generators) | return false
     let some (auto, s) := basis (computeWith context { route := .auto } c.generators) | return false
     if auto != plain || s.signature.handover != some .context ||
         { s with route := .f4, signature := {} } != p then return false
@@ -237,6 +237,19 @@ private def gates : Bool :=
   -- outgrown: from 5 new elements, at least 80% divisible
   test { fresh := 5, zero := 5, divisible := 4, work := w } 100 == some .outgrown &&
   test { fresh := 4, zero := 5, divisible := 4, work := w } 100 == none &&
+  -- divisible: from 50 new elements, under 25% zero reductions and at least
+  -- 30% divisible
+  test { fresh := 50, zero := 12, divisible := 15, work := w } 1000 == some .divisible &&
+  test { fresh := 50, zero := 13, divisible := 15, work := w } 1000 == none &&
+  test { fresh := 50, zero := 12, divisible := 14, work := w } 1000 == none &&
+  test { fresh := 49, zero := 12, divisible := 15, work := w } 1000 == none &&
+  test { fresh := 52, zero := 13, divisible := 16, work := w } 1000 == none &&
+  -- earlier tests take precedence, and `divisible` precedes `pairs`
+  test { fresh := 50, zero := 0, divisible := 15, gap := 2, work := w } 1000 == some .early &&
+  test { fresh := 50, zero := 20, divisible := 15, gap := 4, early := true, work := w } 1000 ==
+    some .gap &&
+  test { fresh := 50, zero := 0, divisible := 40, work := w } 1000 == some .outgrown &&
+  test { fresh := 50, zero := 0, divisible := 15, work := 0 } 1000 == some .divisible &&
   -- pairs: n·old + n(n-1)/2 ≥ 1000 and ≥ ⌊3w/2⌋
   test { fresh := 10, zero := 10, work := 670 } 106 == some .pairs &&
   test { fresh := 10, zero := 10, work := 671 } 106 == none &&
@@ -254,23 +267,52 @@ cap. Resuming completes with the reference basis, the same handover reason and
 the same handover round, and rejects the signature route. -/
 private def handoverResumes : Bool := Id.run do
   let context : Context := ⟨prime32003, 5, .grevlex⟩
+  -- The autoreduced input plain F4 starts from.
+  let .exhausted .rounds plain := computeWith context { route := .f4, rounds := 0 } (cyclic 5) | return false
+  if plain.checkpoint.phase != .pairs then return false
+  let raw := fun (state : ResumeState) (basis : Array BasisElement) =>
+    basis.map (Polynomial.toRaw context.field state.workspace.table ·.polynomial)
+  let echelon := raw plain plain.checkpoint.basis
   let mut before := false
   let mut after := false
+  let mut restarted := false
   for batchSize in [1024, 1] do
     let limits : Limits := { route := .auto, batchSize }
     let some (expected, total) := basis (computeWith context limits (cyclic 5)) | return false
-    for rounds in [:total.rounds + 1] do
-      match computeWith context { limits with rounds } (cyclic 5) with
+    let mut budgets := (List.range (total.rounds + 1)).map fun rounds => { limits with rounds }
+    -- The least pair budgets that stop plain F4 while it installs the
+    -- restart's pairs.
+    for pairs in [:if batchSize == 1024 then total.pairs + 1 else 0] do
+      let .exhausted reason state := computeWith context { limits with pairs } (cyclic 5) | break
+      if state.signature.phase == .handover then
+        if state.checkpoint.phase != .input then break
+        if reason != .pairs then return false
+        -- The restart installs the pairs without eliminating again.
+        let calls := state.workspace.statistics.matrixCalls
+        let .exhausted .rounds started :=
+          resumeWith { limits with rounds := state.workspace.statistics.rounds } state | return false
+        if started.checkpoint.phase != .pairs || !started.signature.echelon.isEmpty ||
+            started.workspace.statistics.matrixCalls != calls then return false
+        budgets := { limits with pairs } :: budgets
+    for budget in budgets do
+      match computeWith context budget (cyclic 5) with
       | .candidate actual _ => if actual.polynomials != expected then return false
       | .exhausted _ state =>
-        if state.signature.phase == .handover then after := true
+        if state.signature.phase == .handover then
+          after := true
+          -- Plain F4 restarts from the reduced input, which the handover
+          -- carries until plain F4 has started.
+          if (state.checkpoint.phase == .input) == state.signature.echelon.isEmpty then return false
+          if state.checkpoint.phase == .input then
+            restarted := true
+            if raw state state.signature.echelon != echelon then return false
         if state.signature.phase == .rounds then before := true
         let some (actual, statistics) := basis (resumeWith limits state) | return false
         if actual != expected || statistics.signature.handover != total.signature.handover ||
             statistics.signature.handoverRound != total.signature.handoverRound then return false
         let .invalid .route _ := resumeWith { limits with route := .signature } state | return false
       | _ => return false
-  return before && after
+  return before && after && restarted
 
 #guard handoverResumes
 

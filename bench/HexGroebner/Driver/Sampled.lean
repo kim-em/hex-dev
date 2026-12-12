@@ -87,6 +87,7 @@ def run (args : List String) : IO UInt32 := do
         ("blockRows",toJson value.config.blockRows),("minimumTargets",toJson value.minimumTargets),("totalZeroTests",toJson value.config.zeroTests),
         ("samplingModel",toJson "SplitMix64 full-field rejection draws; no probability bound"),
         ("candidateNanos",toJson (stop-start)),("batchSize",toJson value.batchSize),
+        ("binaryPivots",toJson limits.binaryPivots),
         ("scheduling",toJson (match value.scheduling with | .degree => "degree" | .sugar => "sugar"))]).compress
       let output := Driver.appendBasis (metadata.dropEnd 1 |>.toString |>.append ",\"basis\":") value.polynomials
       pure (0,output.push '}')
