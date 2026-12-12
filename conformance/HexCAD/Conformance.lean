@@ -274,3 +274,9 @@ private def checksWithoutCoverage {n : Nat} (φ : Prenex n) : Option Bool :=
 #guard checksWithoutCoverage disc.formula == some false
 #guard checksWithoutCoverage inverseExists.formula == some true
 
+
+-- Export and the checker refuse a family whose projection replay would exceed the
+-- determinant budget: degree 4 in the lifted coordinate is within it, degree 5 is not.
+#guard Cert.detBounded 0 [[([4], 1)]] && !Cert.detBounded 0 [[([5], 1)]]
+#guard (Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq))).toOption.isNone
+#guard (Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 - K 2) .eq))).toOption.isSome

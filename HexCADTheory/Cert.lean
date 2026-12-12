@@ -283,7 +283,7 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
   replace hA := of_guard hA
   replace hB := of_guard hB
   simp only [Bool.and_eq_true, beq_iff_eq] at hA hB
-  obtain ⟨⟨-, hfamb⟩, hprojc⟩ := hA
+  obtain ⟨⟨⟨-, -⟩, hfamb⟩, hprojc⟩ := hA
   obtain ⟨hptsc, hpairs⟩ := hB
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb
@@ -517,5 +517,10 @@ theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {cert : QECer
     (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody⟩ cert = true)
     (ρ : Fin n → ℝ) : φ.toProp ρ ↔ ψ.toProp ρ :=
   (toProp_iff_holds φ ρ).trans ((checkQE_sound h ρ).trans (QF.kernel_correct ψ ρ))
+
+/-- An equivalence under a hypothesis, from the equivalence of the two implications. The `cad`
+tactic proves `H → (P ↔ R)` this way, eliminating `H → P` with the answer `H → R`. -/
+theorem iff_of_imp_iff {H P R : Prop} (h : (H → P) ↔ (H → R)) (hH : H) : P ↔ R :=
+  ⟨fun p ↦ h.1 (fun _ ↦ p) hH, fun r ↦ h.2 (fun _ ↦ r) hH⟩
 
 end HexCADTheory

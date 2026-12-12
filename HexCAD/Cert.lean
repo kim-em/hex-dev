@@ -99,6 +99,19 @@ structure Statement where
   φ : Kernel.Body
   ψ : Kernel.Body
 
+/-- Largest determinant replayed by the checker. A level's projection is computed with the
+Laplace determinant of Sylvester matrices of size at most twice the family's degree in the main
+variable, so a family above this bound is refused before any determinant is expanded. The
+default `Budget.detSize` of the exporter is the same bound. -/
+def replayDetSize : Nat := 8
+
+/-- Degree of a kernel polynomial in coordinate `k`. -/
+def degIn (k : Nat) (f : KPoly) : Nat := f.foldl (fun d t => max d (t.1.getD k 0)) 0
+
+/-- The family's Sylvester matrices fit the replay bound. -/
+def detBounded (k : Nat) (fam : List KPoly) : Bool :=
+  fam.all fun f => 2 * degIn k f ≤ replayDetSize
+
 /-- Number of coordinates of the matrix. -/
 def Statement.arity (S : Statement) : Nat := S.n + S.qs.length
 
@@ -131,7 +144,8 @@ the fold of its children's values (`true` at free coordinates). -/
 def checkCover (S : Statement) : Nat → Path → Nat → Cover → Option Bool
   | 0, _, _, _ => none
   | fuel + 1, path, k, .mk fam proj chain children assign => do
-    guard (path.length == k && fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
+    guard (path.length == k && detBounded k fam &&
+      fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
       (let qs := projection k fam
        qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q))
     let pts ← chain.mapM fun b => b.point.counts.map (b, ·)
@@ -187,6 +201,7 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
     -- Replay recomputes this projection with the Laplace determinant.
     guard (budget.detSizeOk k fam)
     let famK := fam.map (toK (k + 1))
+    guard (detBounded k famK)
     let members := List.range fam.length
     let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=

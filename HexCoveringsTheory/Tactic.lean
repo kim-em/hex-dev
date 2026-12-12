@@ -34,126 +34,151 @@ namespace Hex.Coverings.Tactic
 
 open Lean Meta Elab Lean.Elab.Tactic Qq Hex Hex.RealFormula
 
-/-! ## Quoting certificates -/
+/-! ## Quoting certificates
 
-/-- A list literal of quoted elements. -/
-def listExpr {α : Type} (ty : Expr) (f : α → MetaM Expr) (xs : List α) : MetaM Expr := do
-  mkListLit ty (← xs.mapM f)
+Certificates are quoted by direct constant applications with explicit universe levels and
+type arguments: inferring them with `mkAppM` dominates the quoting time of a large certificate.
+-/
 
-/-- An array literal of quoted elements. -/
-def arrayExpr {α : Type} (ty : Expr) (f : α → MetaM Expr) (xs : Array α) : MetaM Expr := do
-  mkArrayLit ty (← xs.toList.mapM f)
+/-- A list literal of type `List ty`. -/
+def listExpr (ty : Expr) (xs : List Expr) : Expr :=
+  xs.foldr (mkApp3 (mkConst ``List.cons [0]) ty) (mkApp (mkConst ``List.nil [0]) ty)
 
-def intExpr (z : Int) : MetaM Expr := pure (toExpr z)
+/-- An array literal of type `Array ty`. -/
+def arrayExpr (ty : Expr) (xs : List Expr) : Expr :=
+  mkApp2 (mkConst ``List.toArray [0]) ty (listExpr ty xs)
+
+/-- The pair `(a, b) : α × β`. -/
+def pairExpr (α β a b : Expr) : Expr := mkApp4 (mkConst ``Prod.mk [0, 0]) α β a b
+
+/-- `some a : Option α`. -/
+def someExpr (α a : Expr) : Expr := mkApp2 (mkConst ``Option.some [0]) α a
+
+/-- `none : Option α`. -/
+def noneExpr (α : Expr) : Expr := mkApp (mkConst ``Option.none [0]) α
 
 /-- The coefficient type and instance arguments `[Zero R] [DecidableEq R]` of the dense
-polynomial abbreviation `name`. Quoting reuses them: instance search in this Mathlib context
-finds Mathlib's instances, which are definitionally equal but block kernel replay. -/
-def polyArgs (name : Name) : MetaM (Array (Option Expr)) := do
-  let ty ← whnfR (mkConst name)
-  unless ty.isAppOfArity ``DensePoly 3 do throwError "nra: unexpected {name}"
-  return ty.getAppArgs.map some
+polynomial abbreviations `ZPoly` and `BPoly`. Quoting reuses them: instance search in this
+Mathlib context finds Mathlib's instances, which are definitionally equal but block kernel
+replay. -/
+structure Quote where
+  zArgs : Array Expr
+  bArgs : Array Expr
 
-def ofCoeffsExpr (name : Name) (coeffs : Expr) : MetaM Expr := do
-  mkAppOptM ``DensePoly.ofCoeffs ((← polyArgs name).push coeffs)
+/-- Read the dense polynomial arguments once per certificate. -/
+def Quote.make : MetaM Quote := do
+  let args (name : Name) : MetaM (Array Expr) := do
+    let ty ← whnfR (mkConst name)
+    unless ty.isAppOfArity ``DensePoly 3 do throwError "nra: unexpected {name}"
+    return ty.getAppArgs
+  return { zArgs := ← args ``ZPoly, bArgs := ← args ``BPoly }
 
-def zpolyExpr (p : ZPoly) : MetaM Expr := do
-  ofCoeffsExpr ``ZPoly (← arrayExpr q(Int) intExpr p.toArray)
+namespace Quote
 
-def bpolyExpr (p : BPoly) : MetaM Expr := do
-  ofCoeffsExpr ``BPoly (← arrayExpr q(ZPoly) zpolyExpr p.toArray)
+variable (Q : Quote)
 
-def dyadicExpr (d : Dyadic) : MetaM Expr := do
+def zpoly (p : ZPoly) : Expr :=
+  mkAppN (mkConst ``DensePoly.ofCoeffs [0])
+    (Q.zArgs.push (arrayExpr q(Int) (p.toArray.toList.map toExpr)))
+
+def bpoly (p : BPoly) : Expr :=
+  mkAppN (mkConst ``DensePoly.ofCoeffs [0])
+    (Q.bArgs.push (arrayExpr q(ZPoly) (p.toArray.toList.map Q.zpoly)))
+
+def dyadic (d : Dyadic) : Expr :=
   let q := d.toRat
-  pure (mkApp2 (mkConst ``Dyadic.ofIntWithPrec) (toExpr q.num) (toExpr (q.den.log2 : Int)))
+  mkApp2 (mkConst ``Dyadic.ofIntWithPrec) (toExpr q.num) (toExpr (q.den.log2 : Int))
 
-def endpointExpr : Endpoint Dyadic → MetaM Expr
-  | .negInf => mkAppOptM ``Endpoint.negInf #[q(Dyadic)]
-  | .posInf => mkAppOptM ``Endpoint.posInf #[q(Dyadic)]
-  | .finite d => do mkAppM ``Endpoint.finite #[← dyadicExpr d]
+def endpoint : Endpoint Dyadic → Expr
+  | .negInf => mkApp (mkConst ``Endpoint.negInf [0]) q(Dyadic)
+  | .posInf => mkApp (mkConst ``Endpoint.posInf [0]) q(Dyadic)
+  | .finite d => mkApp2 (mkConst ``Endpoint.finite [0]) q(Dyadic) (dyadic d)
 
-def stepExpr (s : RemainderStep Int) : MetaM Expr := do
-  mkAppOptM ``RemainderStep.mk ((← polyArgs ``ZPoly) ++
-    #[some (toExpr s.leftScale), some (← zpolyExpr s.quotient), some (toExpr s.rightScale)])
+def step (s : RemainderStep Int) : Expr :=
+  mkAppN (mkConst ``RemainderStep.mk [0])
+    (Q.zArgs ++ #[toExpr s.leftScale, Q.zpoly s.quotient, toExpr s.rightScale])
 
-def chainExpr (c : SignedRemainderChain Int) : MetaM Expr := do
-  let terminal ← match c.terminal with
-    | none => mkAppOptM ``Option.none #[q(Int × ZPoly)]
-    | some (a, p) => do mkAppM ``Option.some #[← mkAppM ``Prod.mk #[toExpr a, ← zpolyExpr p]]
-  let args ← polyArgs ``ZPoly
-  let stepTy ← mkAppOptM ``RemainderStep args
-  let fields := #[← arrayExpr q(ZPoly) zpolyExpr c.chain, toExpr c.degrees, ← stepExpr c.initial,
-    ← arrayExpr stepTy stepExpr c.steps, terminal]
-  mkAppOptM ``SignedRemainderChain.mk (args ++ fields.map some)
+def chain (c : SignedRemainderChain Int) : Expr :=
+  let terminal := match c.terminal with
+    | none => noneExpr q(Int × ZPoly)
+    | some (a, p) => someExpr q(Int × ZPoly) (pairExpr q(Int) q(ZPoly) (toExpr a) (Q.zpoly p))
+  let stepTy := mkAppN (mkConst ``RemainderStep [0]) Q.zArgs
+  mkAppN (mkConst ``SignedRemainderChain.mk [0]) (Q.zArgs ++
+    #[arrayExpr q(ZPoly) (c.chain.toList.map Q.zpoly), toExpr c.degrees, Q.step c.initial,
+      arrayExpr stepTy (c.steps.toList.map Q.step), terminal])
 
-def tarskiExpr (c : IntTarskiCertificate) : MetaM Expr := do
-  let args ← polyArgs ``ZPoly
-  mkAppOptM ``TarskiCertificate.mk #[q(Int), q(Dyadic), q(Unit), args[1]!, args[2]!, q(()),
-    ← zpolyExpr c.head, ← zpolyExpr c.queryPoly, ← endpointExpr c.lower, ← endpointExpr c.upper,
-    ← chainExpr c.squarefree, ← chainExpr c.remainders, toExpr c.lowerSigns,
+def tarski (c : IntTarskiCertificate) : Expr :=
+  mkAppN (mkConst ``TarskiCertificate.mk [0, 0, 0]) #[q(Int), q(Dyadic), q(Unit), Q.zArgs[1]!,
+    Q.zArgs[2]!, q(()), Q.zpoly c.head, Q.zpoly c.queryPoly, endpoint c.lower,
+    endpoint c.upper, Q.chain c.squarefree, Q.chain c.remainders, toExpr c.lowerSigns,
     toExpr c.upperSigns, toExpr c.lowerVariations, toExpr c.upperVariations, toExpr c.value]
 
-def sampleExpr (s : LiteralSample) : MetaM Expr := do
-  let coord (c : ZPoly × Nat) : MetaM Expr := do mkAppM ``Prod.mk #[← zpolyExpr c.1, toExpr c.2]
-  mkAppM ``LiteralSample.mk #[← zpolyExpr s.m, ← dyadicExpr s.lo, ← dyadicExpr s.hi,
-    ← listExpr q(ZPoly × Nat) coord s.coords, ← tarskiExpr s.count]
+def sample (s : LiteralSample) : Expr :=
+  let coord (c : ZPoly × Nat) := pairExpr q(ZPoly) q(Nat) (Q.zpoly c.1) (toExpr c.2)
+  mkAppN (mkConst ``LiteralSample.mk) #[Q.zpoly s.m, dyadic s.lo, dyadic s.hi,
+    listExpr q(ZPoly × Nat) (s.coords.map coord), Q.tarski s.count]
 
-def witnessExpr (w : SignWitness) : MetaM Expr := do
-  mkAppM ``SignWitness.mk #[toExpr w.scale, ← zpolyExpr w.quotient, ← zpolyExpr w.remainder,
-    toExpr w.sign, ← tarskiExpr w.cert]
+def witness (w : SignWitness) : Expr :=
+  mkAppN (mkConst ``SignWitness.mk) #[toExpr w.scale, Q.zpoly w.quotient,
+    Q.zpoly w.remainder, toExpr w.sign, Q.tarski w.cert]
 
-def modelExpr (c : ModelCert) : MetaM Expr := do
-  mkAppM ``ModelCert.mk #[← sampleExpr c.sample, ← listExpr q(SignWitness) witnessExpr c.signs]
+def model (c : ModelCert) : Expr :=
+  mkApp2 (mkConst ``ModelCert.mk) (Q.sample c.sample)
+    (listExpr q(SignWitness) (c.signs.map Q.witness))
 
-def rstepExpr (s : Step) : MetaM Expr := do
-  mkAppM ``Step.mk #[toExpr s.scale, ← bpolyExpr s.quotient, ← bpolyExpr s.next,
-    toExpr s.nextScale, ← bpolyExpr s.carry, ← witnessExpr s.nextLead]
+def rstep (s : Step) : Expr :=
+  mkAppN (mkConst ``Step.mk) #[toExpr s.scale, Q.bpoly s.quotient, Q.bpoly s.next,
+    toExpr s.nextScale, Q.bpoly s.carry, Q.witness s.nextLead]
 
-def rchainExpr (c : Chain) : MetaM Expr := do
-  mkAppM ``Chain.mk #[toExpr c.scale, ← bpolyExpr c.head, ← bpolyExpr c.carry,
-    ← witnessExpr c.headLead, ← listExpr q(Step) rstepExpr c.steps]
+def rchain (c : Chain) : Expr :=
+  mkAppN (mkConst ``Chain.mk) #[toExpr c.scale, Q.bpoly c.head, Q.bpoly c.carry,
+    Q.witness c.headLead, listExpr q(Step) (c.steps.map Q.rstep)]
 
-def factExpr (f : Fact) : MetaM Expr := do
-  mkAppM ``Fact.mk #[← rchainExpr f.chain, ← dyadicExpr f.lo, ← dyadicExpr f.hi,
-    ← witnessExpr f.loSide, ← witnessExpr f.hiSide, ← listExpr q(SignWitness) witnessExpr f.loSigns,
-    ← listExpr q(SignWitness) witnessExpr f.hiSigns, ← witnessExpr f.atPoint]
+def fact (f : Fact) : Expr :=
+  mkAppN (mkConst ``Fact.mk) #[Q.rchain f.chain, dyadic f.lo, dyadic f.hi,
+    Q.witness f.loSide, Q.witness f.hiSide, listExpr q(SignWitness) (f.loSigns.map Q.witness),
+    listExpr q(SignWitness) (f.hiSigns.map Q.witness), Q.witness f.atPoint]
 
-def pointExpr (p : Cert.Point) : MetaM Expr := do
-  let entry (e : Nat × KPoly × Fact) : MetaM Expr := do
-    mkAppM ``Prod.mk #[toExpr e.1, ← mkAppM ``Prod.mk #[toExpr e.2.1, ← factExpr e.2.2]]
-  mkAppM ``Cert.Point.mk #[← sampleExpr p.sample, ← listExpr q(ℕ × KPoly × Fact) entry p.facts]
+def point (p : Cert.Point) : Expr :=
+  let entry (e : Nat × KPoly × Fact) :=
+    pairExpr q(Nat) q(KPoly × Fact) (toExpr e.1)
+      (pairExpr q(KPoly) q(Fact) (toExpr e.2.1) (Q.fact e.2.2))
+  mkApp2 (mkConst ``Cert.Point.mk) (Q.sample p.sample)
+    (listExpr q(Nat × KPoly × Fact) (p.facts.map entry))
 
-def cellExpr : Cert.Cell → MetaM Expr
-  | .root k a => pure (mkApp2 (mkConst ``Cert.Cell.root) (toExpr k) (toExpr a))
-  | .sector lo hi => pure (mkApp2 (mkConst ``Cert.Cell.sector) (toExpr lo) (toExpr hi))
+def cell : Cert.Cell → Expr
+  | .root k a => mkApp2 (mkConst ``Cert.Cell.root) (toExpr k) (toExpr a)
+  | .sector lo hi => mkApp2 (mkConst ``Cert.Cell.sector) (toExpr lo) (toExpr hi)
 
-def prodExpr (p : Cert.Prod) : MetaM Expr :=
-  pure (mkApp3 (mkConst ``Cert.Prod.mk) (toExpr p.c) (toExpr p.d) (toExpr p.factors))
+def prod (p : Cert.Prod) : Expr :=
+  mkApp3 (mkConst ``Cert.Prod.mk) (toExpr p.c) (toExpr p.d) (toExpr p.factors)
 
-def knownExpr (k : Cert.Known) : MetaM Expr := do
-  mkAppM ``Cert.Known.mk #[← witnessExpr k.sign, ← prodExpr k.factors]
+def known (k : Cert.Known) : Expr :=
+  mkApp2 (mkConst ``Cert.Known.mk) (Q.witness k.sign) (prod k.factors)
 
-def optKnownExpr : Option Cert.Known → MetaM Expr
-  | none => mkAppOptM ``Option.none #[q(Cert.Known)]
-  | some k => do mkAppM ``Option.some #[← knownExpr k]
+def optKnown : Option Cert.Known → Expr
+  | none => noneExpr q(Cert.Known)
+  | some k => someExpr q(Cert.Known) (Q.known k)
 
-def boundaryExpr (b : Cert.Boundary) : MetaM Expr := do
-  mkAppM ``Cert.Boundary.mk #[toExpr b.aliases, ← pointExpr b.point]
+def boundary (b : Cert.Boundary) : Expr :=
+  mkApp2 (mkConst ``Cert.Boundary.mk) (toExpr b.aliases) (Q.point b.point)
 
 mutual
-partial def nodeExpr : Cert.Node → MetaM Expr
-  | .conflict c m p a => do
-    mkAppM ``Cert.Node.conflict #[← cellExpr c, toExpr m, ← pointExpr p,
-      ← listExpr q(Option Cert.Known) optKnownExpr a]
-  | .split c m p s => do
-    mkAppM ``Cert.Node.split #[← cellExpr c, toExpr m, ← pointExpr p, ← coverExpr s]
+partial def node : Cert.Node → Expr
+  | .conflict c m p a =>
+    mkAppN (mkConst ``Cert.Node.conflict) #[cell c, toExpr m, Q.point p,
+      listExpr q(Option Cert.Known) (a.map Q.optKnown)]
+  | .split c m p s =>
+    mkAppN (mkConst ``Cert.Node.split) #[cell c, toExpr m, Q.point p, cover s]
 
-partial def coverExpr : Cert.Cover → MetaM Expr
-  | .mk fam proj chain children assign => do
-    mkAppM ``Cert.Cover.mk #[toExpr fam, ← listExpr q(Cert.Prod) prodExpr proj,
-      ← listExpr q(Cert.Boundary) boundaryExpr chain, ← listExpr q(Cert.Node) nodeExpr children,
+partial def cover : Cert.Cover → Expr
+  | .mk fam proj chain children assign =>
+    mkAppN (mkConst ``Cert.Cover.mk) #[toExpr fam, listExpr q(Cert.Prod) (proj.map prod),
+      listExpr q(Cert.Boundary) (chain.map Q.boundary), listExpr q(Cert.Node) (children.map node),
       toExpr assign]
 end
+
+end Quote
 
 /-! ## Running the procedure -/
 
@@ -208,7 +233,7 @@ def proveForall (goal : MVarId) : MetaM Unit := do
     let n := params.size
     match solve (QF.not φ) with
     | .unsat cert =>
-      let certE ← coverExpr cert
+      let certE := (← Quote.make).cover cert
       let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
       let check := mkApp3 (mkConst ``Cert.checkRefutation) (toExpr n) body certE
       let checked ← kernelCheck check
@@ -241,7 +266,7 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) : MetaM Unit := d
   let n := xs.size
   match solve φ with
   | .sat cert =>
-    let certE ← modelExpr cert
+    let certE := (← Quote.make).model cert
     let check := mkApp3 (mkConst ``checkModel) (toExpr n) (← mkAppM ``QF.kernelBody #[qf]) certE
     let checked ← kernelCheck check
     let ex ← mkAppM ``HexCoveringsTheory.checkModel_sound_qf #[checked]

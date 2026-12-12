@@ -530,6 +530,12 @@ lean_lib HexCAD where
 @[default_target]
 lean_lib HexCADTheory where
 
+-- Kahan's ellipse problem by `cad`: a manual build outside CI, since the kernel check of its
+-- certificate takes several minutes.
+lean_lib HexCADTheoryKahan where
+  srcDir := "conformance"
+  globs := #[.one `HexCADTheory.Kahan]
+
 @[default_target]
 lean_lib HexSignDet where
 

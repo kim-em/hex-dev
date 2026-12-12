@@ -1,0 +1,181 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexCADTheory.Cert
+public import HexCoveringsTheory.Tactic
+public meta import HexCAD.Cert
+public meta import HexRealFormulaTheory.Reify
+
+/-!
+# The `cad` tactic
+
+`cad` proves a first-order goal over `ℝ` by cylindrical algebraic decomposition. Quantifiers
+may alternate. The real variables of the local context are free parameters.
+
+* A goal `P ↔ R` with `R` quantifier-free is a quantifier elimination: `P` is reified as a
+  prenex formula over the parameters, `R` as its answer, and a certificate shows that they
+  agree at every value of the parameters.
+* Any other goal is proved true at every value of the parameters, with the answer `True`.
+
+In both modes the hypotheses of the local context that reify quantifier-free over the
+parameters are used, as with `nra`. A goal `G` under hypotheses `H` is proved as `H → G`. For
+an equivalence the hypotheses are reverted into both sides: `(H → P) ↔ (H → R)` is eliminated,
+which is equivalent to `H → (P ↔ R)` pointwise (both sides are true where `H` fails), so no
+case changes what is asked. Other hypotheses are ignored. The answer's atoms must be
+products of projection factors; when they are not, export fails and the goal is refused.
+
+Elimination runs as compiled code (`Hex.CAD.Cert.qeRun` under Collins' operator), its
+certificate is quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE`, and
+`HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the formulas and
+their equivalence with the goal; the certificate syntax shares `nra`'s quoting. A goal that is
+false somewhere is reported, never proved.
+-/
+
+public meta section
+
+namespace Hex.CAD.Tactic
+
+open Lean Meta Elab Lean.Elab.Tactic Qq Hex Hex.RealFormula
+open Hex.Coverings.Tactic (kernelCheck localReals)
+
+/-! ## Quoting certificates -/
+
+namespace Quote
+open Hex.Coverings.Tactic Hex.Coverings.Tactic.Quote
+
+variable (Q : Hex.Coverings.Tactic.Quote)
+
+mutual
+/-- Quote a child of a covering. -/
+partial def node : Hex.CAD.Cert.Node → Expr
+  | .leaf c m p a v ans =>
+    mkAppN (mkConst ``Hex.CAD.Cert.Node.leaf) #[cell c, toExpr m, Q.point p,
+      listExpr q(Option Hex.Coverings.Cert.Known) (a.map Q.optKnown), toExpr v,
+      listExpr q(Hex.Coverings.Cert.Known) (ans.map Q.known)]
+  | .split c m p s ans =>
+    mkAppN (mkConst ``Hex.CAD.Cert.Node.split) #[cell c, toExpr m, Q.point p, cover s,
+      listExpr q(Hex.Coverings.Cert.Known) (ans.map Q.known)]
+
+/-- Quote a covering. -/
+partial def cover : Hex.CAD.Cert.Cover → Expr
+  | .mk fam proj chain children assign =>
+    mkAppN (mkConst ``Hex.CAD.Cert.Cover.mk) #[toExpr fam,
+      listExpr q(Hex.Coverings.Cert.Prod) (proj.map prod),
+      listExpr q(Hex.Coverings.Cert.Boundary) (chain.map Q.boundary),
+      listExpr q(Hex.CAD.Cert.Node) (children.map node), toExpr assign]
+end
+
+end Quote
+
+/-! ## Running the procedure -/
+
+private unsafe def evalPrenexUnsafe (n : Nat) (e : Expr) : MetaM (Prenex n) :=
+  evalExpr (Prenex n) (mkApp (mkConst ``Prenex) (toExpr n)) e
+
+@[implemented_by evalPrenexUnsafe]
+private opaque evalPrenex (n : Nat) (e : Expr) : MetaM (Prenex n)
+
+private unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
+  evalExpr (QF n) (mkApp (mkConst ``QF) (toExpr n)) e
+
+@[implemented_by evalQFUnsafe]
+private opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
+
+/-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run,
+checked by the compiled checker before it is quoted. -/
+def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool) :
+    MetaM Hex.CAD.Cert.QECert := do
+  let v := φ.toView
+  let run ← match Hex.CAD.qeRun n v.prefix.toArray v.matrix { operator := .collins } with
+    | .ok run => pure run
+    | .error e => throwError "cad: failed: {e}"
+  let answer := run.result.formula
+  if truth then
+    if answer matches .ff then throwError "cad: the goal is false"
+  let S : Hex.CAD.Cert.Statement :=
+    { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody }
+  let some cert := Hex.CAD.Cert.exportCert run.problem ψ run.tree
+    | throwError "cad: certificate export failed (export fuel, degree or determinant budget)"
+  unless Hex.CAD.Cert.checkQE S cert do
+    if truth then throwError "cad: the goal is false for some value of the parameters"
+    else throwError "cad: the stated answer disagrees with the elimination"
+  return cert
+
+/-- The kernel-checked equivalence `∀ ρ, φ.toProp ρ ↔ ψ.toProp ρ` of the quoted prenex formula
+`φ` and quantifier-free formula `ψ` of arity `n`. -/
+def soundness (n : Nat) (φ ψ : Expr) (cert : Hex.CAD.Cert.QECert) : MetaM Expr := do
+  let certE := Quote.cover (← Hex.Coverings.Tactic.Quote.make) cert
+  let nE := toExpr n
+  let view ← mkAppOptM ``Prenex.toView #[nE, φ]
+  let S ← mkAppM ``Hex.CAD.Cert.Statement.mk #[nE, ← mkAppM ``Prenex.View.prefix #[view],
+    ← mkAppOptM ``QF.kernelBody #[none, ← mkAppM ``Prenex.View.matrix #[view]],
+    ← mkAppOptM ``QF.kernelBody #[nE, ψ]]
+  let checked ← kernelCheck (mkApp2 (mkConst ``Hex.CAD.Cert.checkQE) S certE)
+  return mkAppN (mkConst ``HexCADTheory.checkQE_sound_prenex) #[nE, φ, ψ, certE, checked]
+
+/-- The hypotheses of the local context that reify quantifier-free over `params`. -/
+def contextHyps (params : Array Expr) : MetaM (Array Expr) := do
+  let mut hyps := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail || d.isLet || !(← isProp d.type) then continue
+    if let .ok r ← Reify.reify (← instantiateMVars d.type) params then
+      if r.qf?.isSome then hyps := hyps.push d.toExpr
+  return hyps
+
+/-- Prove `P ↔ R` with `R` quantifier-free over the real parameters `params`, under the
+antecedents `hyps`, by eliminating `hyps → P` with the answer `hyps → R`. -/
+def proveIff (goal : MVarId) (params hyps : Array Expr) (p r : Expr) : MetaM Unit := do
+  let n := params.size
+  let rp ← Reify.reify! p params hyps
+  let rr ← Reify.reify! r params hyps
+  let some ψE := rr.qf? | throwError "cad: the right-hand side is not quantifier-free"
+  let some hψ := rr.qfProof? | throwError "cad: the right-hand side is not quantifier-free"
+  let cert ← certificate (← evalPrenex n rp.formula) (← evalQF n ψE) false
+  let sound ← soundness n rp.formula ψE cert
+  let ρ ← Reify.valuation params
+  -- `(H → P) ↔ φ ↔ ψ ↔ (H → R)` at the valuation of the parameters, then discharge `H`
+  let mut proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
+    ← mkAppM ``Iff.trans #[mkApp sound ρ, mkApp hψ ρ]]
+  for h in hyps do
+    proof ← mkAppM ``HexCADTheory.iff_of_imp_iff #[proof, h]
+  let target ← instantiateMVars (← goal.getType)
+  unless ← isDefEq (← inferType proof) target do
+    throwError "cad: internal error: the proof does not match the goal"
+  goal.assign proof
+
+/-- Prove `target` at every value of the real parameters `params`, under the antecedents
+`hyps`. -/
+def proveTrue (goal : MVarId) (params hyps : Array Expr) (target : Expr) : MetaM Unit := do
+  let n := params.size
+  let r ← Reify.reify! target params hyps
+  let ψE ← mkAppOptM ``QF.tt #[toExpr n]
+  let cert ← certificate (← evalPrenex n r.formula) .tt true
+  let sound ← soundness n r.formula ψE cert
+  let ρ ← Reify.valuation params
+  let holds ← mkAppM ``Iff.mpr #[mkApp sound ρ, mkConst ``True.intro]
+  let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp r.proof ρ, holds]) hyps
+  unless ← isDefEq (← inferType proof) target do
+    throwError "cad: internal error: the proof does not match the goal"
+  goal.assign proof
+
+/-- Prove a first-order goal over `ℝ`, with alternating quantifiers, by a kernel-checked
+cylindrical algebraic decomposition. A goal `P ↔ R` with `R` quantifier-free is checked as the
+quantifier elimination of `P`. -/
+syntax (name := cadTac) "cad" : tactic
+
+@[tactic cadTac] def evalCad : Tactic := fun _ ↦ do
+  let goal ← getMainGoal
+  goal.withContext do
+    let target ← instantiateMVars (← goal.getType)
+    let params ← localReals
+    let hyps ← contextHyps params
+    match target.iff? with
+    | some (p, r) => proveIff goal params hyps p r
+    | none => proveTrue goal params hyps target
+  replaceMainGoal []
+
+end Hex.CAD.Tactic
