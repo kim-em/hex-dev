@@ -145,7 +145,7 @@ def rowOp (op : MonomialTable.Operation) (source : ByteArray) (w n left right : 
 
 theorem rowRead_lt {source : ByteArray} {w : Nat} (hw : w ≤ 4) (n row i : Nat) :
     rowRead source w n row i < 2 ^ 32 :=
-  Nat.lt_of_lt_of_le (Bytes.read_lt _ _ _)
+  Nat.lt_of_lt_of_le (Raw.read_lt _ _ _)
     (by rw [show (2 : Nat) ^ 32 = 256 ^ 4 by norm_num]; exact Nat.pow_le_pow_right (by decide) hw)
 
 theorem toNat_mod64 (x : UInt64) : x.toNat % 256 ^ 8 = x.toNat :=
@@ -210,14 +210,14 @@ theorem fill_spec (op : MonomialTable.Operation) (w n left right : Nat) (source 
     have hmax := rawMax_lt (by norm_num) hf
     refine ⟨fun i hi => Or.inr hi, hf, by simp, fun i hi => ?_, ?_, ?_, ?_, ?_⟩
     · rw [ite_eq_left hi]
-      repeat rw [Bytes.read_write_other _ _ _ _ _ _ (by omega)]
-    · repeat rw [Bytes.read_write_other _ _ _ _ _ _ (by omega)]
-      rw [Bytes.read_write_same _ _ _ _ (by omega), toNat_mod64, hd]
-    · repeat rw [Bytes.read_write_other _ _ _ _ _ _ (by omega)]
-      rw [Bytes.read_write_same _ _ _ _ (by simp; omega), toNat_mod64, hm]
-    · repeat rw [Bytes.read_write_other _ _ _ _ _ _ (by omega)]
-      rw [Bytes.read_write_same _ _ _ _ (by simp; omega), toNat_mod64, hh]
-    · rw [Bytes.read_write_same _ _ _ _ (by simp; omega), hl, toNat_toUInt64 (by omega),
+      repeat rw [Raw.read_write_other _ _ _ _ _ _ (by omega)]
+    · repeat rw [Raw.read_write_other _ _ _ _ _ _ (by omega)]
+      rw [Raw.read_write_same _ _ _ _ (by omega), toNat_mod64, hd]
+    · repeat rw [Raw.read_write_other _ _ _ _ _ _ (by omega)]
+      rw [Raw.read_write_same _ _ _ _ (by simp; omega), toNat_mod64, hm]
+    · repeat rw [Raw.read_write_other _ _ _ _ _ _ (by omega)]
+      rw [Raw.read_write_same _ _ _ _ (by simp; omega), toNat_mod64, hh]
+    · rw [Raw.read_write_same _ _ _ _ (by simp; omega), hl, toNat_toUInt64 (by omega),
         Nat.mod_eq_of_lt (by norm_num; omega)]
   | succ k ih =>
     intro index degree mask hash largest ws ws' hk hs hd hm hh hl hf hfill
@@ -267,10 +267,10 @@ theorem fill_spec (op : MonomialTable.Operation) (w n left right : Nat) (source 
     · rw [i4 i hi]
       by_cases e : i < index
       · rw [ite_eq_left (by omega), ite_eq_left e,
-          Bytes.read_write_other _ _ _ _ _ _ (by omega)]
+          Raw.read_write_other _ _ _ _ _ _ (by omega)]
       · by_cases e' : i = index
         · subst e'
-          rw [ite_eq_left (by omega), ite_eq_right e, Bytes.read_write_same _ _ _ _ (by omega),
+          rw [ite_eq_left (by omega), ite_eq_right e, Raw.read_write_same _ _ _ _ (by omega),
             toNat_toUInt64 hF64, Nat.mod_eq_of_lt (by norm_num; omega)]
         · rw [ite_eq_right (by omega), ite_eq_right e]
 
@@ -344,7 +344,7 @@ theorem Chain.le {T : MonomialTable} {n : Nat} {v : Hex.Mono n} {link : Nat}
 
 theorem next_eq (T : MonomialTable) (id : Nat) :
     Native.read T.index.links 4 (id * 4) = T.index.next id := by
-  simp only [MonomialIndex.next, Bytes.toNat_read]; rfl
+  simp only [MonomialIndex.next, Raw.toNat_read]; rfl
 
 theorem read_hash (T : MonomialTable) (id : Nat) :
     (Native.read T.metadata 8 (id * 24 + 16)).toUInt64 = T.hashAt id := by
@@ -590,7 +590,7 @@ structure Prepared (T : MonomialTable) (n : Nat) (op : MonomialTable.Operation) 
 
 theorem read64_eq {P : ByteArray} {off : Nat} {x : UInt64} (h : Native.read P 8 off = x.toNat) :
     Packed.read64 P off = x :=
-  UInt64.toNat_inj.mp (by rw [Bytes.toNat_read64, h])
+  UInt64.toNat_inj.mp (by rw [Raw.toNat_read64, h])
 
 theorem vec_lt {T : MonomialTable} (n id i : Nat) (hi : i < n) : (vec T n id)[i] < 2 ^ 32 := by
   rw [getElem_vec _ _ _ _ hi]
@@ -627,7 +627,7 @@ theorem prepared_fill {T : MonomialTable} (h : TableValid T T.arity) (op : Monom
     fun i hi => ?_⟩
   · have := adm i i.2
     rwa [rowRead_eq h _ _ i.2, rowRead_eq h _ _ i.2] at this
-  · rw [Bytes.toNat_read64, deg, sum_eq_rawSum, rawSum_congr hF]
+  · rw [Raw.toNat_read64, deg, sum_eq_rawSum, rawSum_congr hF]
     apply toNat_toUInt64
     have := rawSum_le (f := rowOp op T.exponents T.width.bytes T.arity a b) (k := T.arity)
       (B := 2 ^ 32) fun i hi => Nat.le_of_lt (lt32 i hi)
@@ -637,22 +637,22 @@ theorem prepared_fill {T : MonomialTable} (h : TableValid T T.arity) (op : Monom
       rawMask_congr hF]
   · rw [read64_eq (by rw [show (T.arity + 4) * 4 = T.arity * 4 + 16 by ring]; exact hsh), hashOf,
       rawHash_congr hF]
-  · rw [Bytes.toNat_read, Width.bytes, show (T.arity + 6) * 4 = T.arity * 4 + 24 by ring, lrg,
+  · rw [Raw.toNat_read, Width.bytes, show (T.arity + 6) * 4 = T.arity * 4 + 24 by ring, lrg,
       ← rowOp_eq h _ _ _ _ hi]
     exact le_rawMax hi
 
 theorem read64_write_other (d : ByteArray) (k off v off' : Nat) (h : off + k ≤ off' ∨ off' + 8 ≤ off) :
     Packed.read64 (Native.write d k off v) off' = Packed.read64 d off' :=
-  UInt64.toNat_inj.mp (by rw [Bytes.toNat_read64, Bytes.toNat_read64, Bytes.read_write_other _ _ _ _ _ _ h])
+  UInt64.toNat_inj.mp (by rw [Raw.toNat_read64, Raw.toNat_read64, Raw.read_write_other _ _ _ _ _ _ h])
 
 theorem read32_write_other (d : ByteArray) (k off v j : Nat) (h : off + k ≤ j * 4 ∨ j * 4 + 4 ≤ off) :
     Packed.read .u32 (Native.write d k off v) j = Packed.read .u32 d j :=
   UInt64.toNat_inj.mp (by
-    rw [Bytes.toNat_read, Bytes.toNat_read]; exact Bytes.read_write_other _ _ _ _ _ _ h)
+    rw [Raw.toNat_read, Raw.toNat_read]; exact Raw.read_write_other _ _ _ _ _ _ h)
 
 theorem read64_write_same (d : ByteArray) (off : Nat) (x : UInt64) (h : off + 8 ≤ d.size) :
     Packed.read64 (Native.write d 8 off x.toNat) off = x :=
-  read64_eq (by rw [Bytes.read_write_same _ _ _ _ h, toNat_mod64])
+  read64_eq (by rw [Raw.read_write_same _ _ _ _ h, toNat_mod64])
 
 private theorem off2 (n : Nat) : (n + 2) * 4 = n * 4 + 8 := by ring
 private theorem off4 (n : Nat) : (n + 4) * 4 = n * 4 + 16 := by ring
@@ -664,7 +664,7 @@ theorem Prepared.write_degree {T : MonomialTable} {n a b : Nat} {op : MonomialTa
     Prepared T n op a b (Native.write P 8 (n * 4) x.toNat) := by
   have hs := hp.size
   refine ⟨by rw [Native.size_write, hs], fun i hi => ?_, hp.admits, ?_, ?_, ?_, fun i hi => ?_⟩
-  · rw [Bytes.read_write_other _ _ _ _ _ _ (by omega), hp.coord i hi]
+  · rw [Raw.read_write_other _ _ _ _ _ _ (by omega), hp.coord i hi]
   · rw [read64_write_same _ _ _ (by omega), hx]
   · rw [read64_write_other _ _ _ _ _ (by rw [off2]; omega), hp.mask]
   · rw [read64_write_other _ _ _ _ _ (by rw [off4]; omega), hp.hash]
@@ -677,7 +677,7 @@ theorem Prepared.write_mask {T : MonomialTable} {n a b : Nat} {op : MonomialTabl
     Prepared T n op a b (Native.write P 8 (n * 4 + 8) x.toNat) := by
   have hs := hp.size
   refine ⟨by rw [Native.size_write, hs], fun i hi => ?_, hp.admits, ?_, ?_, ?_, fun i hi => ?_⟩
-  · rw [Bytes.read_write_other _ _ _ _ _ _ (by omega), hp.coord i hi]
+  · rw [Raw.read_write_other _ _ _ _ _ _ (by omega), hp.coord i hi]
   · rw [read64_write_other _ _ _ _ _ (by omega), hp.degree]
   · rw [off2, read64_write_same _ _ _ (by omega), hx]
   · rw [read64_write_other _ _ _ _ _ (by rw [off4]; omega), hp.hash]
@@ -690,7 +690,7 @@ theorem Prepared.write_hash {T : MonomialTable} {n a b : Nat} {op : MonomialTabl
     Prepared T n op a b (Native.write P 8 (n * 4 + 16) x.toNat) := by
   have hs := hp.size
   refine ⟨by rw [Native.size_write, hs], fun i hi => ?_, hp.admits, ?_, ?_, ?_, fun i hi => ?_⟩
-  · rw [Bytes.read_write_other _ _ _ _ _ _ (by omega), hp.coord i hi]
+  · rw [Raw.read_write_other _ _ _ _ _ _ (by omega), hp.coord i hi]
   · rw [read64_write_other _ _ _ _ _ (by omega), hp.degree]
   · rw [read64_write_other _ _ _ _ _ (by rw [off2]; omega), hp.mask]
   · rw [off4, read64_write_same _ _ _ (by omega), hx]
@@ -764,7 +764,7 @@ private theorem combined_append {T T' : MonomialTable} {n : Nat} {op : MonomialT
   have hspec := append_spec h' (combineVec op (vec T n a) (vec T n b)) width hw hfit
     (Packed.read64 P (n * 4)) (Packed.read64 P ((n + 2) * 4))
     hash hp.degree hp.mask (by rw [hs.hashBits, hh]) (fun i => Packed.read .u32 P i)
-    (fun i => by rw [Bytes.toNat_read]; exact hp.coord i i.2)
+    (fun i => by rw [Raw.toNat_read]; exact hp.coord i i.2)
     (fun j hj => by rw [hv']; exact fresh j (hs.count ▸ hj)) work maxCount maxBytes maxWork
   dsimp only at hspec
   rcases hspec with ⟨ht, e, he⟩ | ⟨hr, hc, hv, hx, hvec, hbits⟩
@@ -844,7 +844,7 @@ private theorem packed_triple {T : MonomialTable} {n : Nat} (h : TableValid T n)
   have hc64 : T.count.toUInt64.toNat = T.count := toNat_toUInt64 (by omega)
   have hsame : Same T { T with workspace := P, work := work } := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   have hL32 : (Packed.read .u32 P (T.arity + 6)).toNat < 2 ^ 32 := by
-    rw [Bytes.toNat_read]; exact Bytes.read_lt _ _ _
+    rw [Raw.toNat_read]; exact Raw.read_lt _ _ _
   have hfit := width_fit (v := combineVec op (vec T T.arity a) (vec T T.arity b)) T.width _ hp.largest hL32
   dsimp only at hfit
   generalize hsearch : Native.Monomial.search = search
@@ -1177,13 +1177,13 @@ theorem ProductAt.of_extends {T T' : MonomialTable} {n : Nat} {support output : 
 
 theorem slot_push_old (output : ByteArray) (v : UInt64) {j : Nat} (hj : j * 4 + 4 ≤ output.size) :
     slot (Packed.push .u32 output v) j = slot output j := by
-  simp only [slot, Bytes.toNat_read, Width.bytes]
-  exact Bytes.read_push_old _ _ _ hj
+  simp only [slot, Raw.toNat_read, Width.bytes]
+  exact Raw.read_push_old _ _ _ hj
 
 theorem slot_push_new (output : ByteArray) {k id : Nat} (hs : output.size = 4 * k) (hid : id < 2 ^ 32) :
     slot (Packed.push .u32 output id.toUInt64) k = id := by
-  simp only [slot, Bytes.toNat_read, Width.bytes]
-  have := Bytes.read_push_new .u32 output id.toUInt64
+  simp only [slot, Raw.toNat_read, Width.bytes]
+  have := Raw.read_push_new .u32 output id.toUInt64
   simp only [Width.bytes] at this
   rw [show k * 4 = output.size by omega, this, toNat_toUInt64 (by omega),
     Nat.mod_eq_of_lt (by norm_num; omega)]
@@ -1204,7 +1204,7 @@ theorem products_step {T T₁ : MonomialTable} {n : Nat} {support output : ByteA
   obtain ⟨v₂, x₂, b₂, -, ha, hb, hid, hvec, hadm, -⟩ := combine_ok h₁ (T' := T₂) (by
     rw [← hr])
   have hc₂ := v₂.count
-  refine ⟨v₂, hx.trans x₂, b₂.trans hbits, by rw [Bytes.size_push, hs]; rfl, fun j hj => ?_⟩
+  refine ⟨v₂, hx.trans x₂, b₂.trans hbits, by rw [Raw.size_push, hs]; rfl, fun j hj => ?_⟩
   rcases Nat.lt_or_ge j k with e | e
   · have := ProductAt.of_extends (hk j e) h₁ x₂
     obtain ⟨p1, p2, p3, p4, p5⟩ := this

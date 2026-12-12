@@ -196,11 +196,11 @@ private theorem read_setHead (heads : ByteArray) (key : UInt64) (id s : Nat) (hs
   rw [setHead_eq]
   split
   · rename_i e
-    rw [← e, Bytes.read_set4 _ _ _ hs, Bytes.word_bytes]
+    rw [← e, Raw.read_set4 _ _ _ hs, Raw.word_bytes]
     rw [Nat.toUInt64_eq, UInt64.toNat_ofNat', Nat.mod_mod_of_dvd _ (by decide)]
   · simp only [List.foldl]
-    rw [Bytes.read_set _ _ _ (by omega), Bytes.read_set _ _ _ (by omega),
-      Bytes.read_set _ _ _ (by omega), Bytes.read_set _ _ _ (by omega)]
+    rw [Raw.read_set _ _ _ (by omega), Raw.read_set _ _ _ (by omega),
+      Raw.read_set _ _ _ (by omega), Raw.read_set _ _ _ (by omega)]
 
 
 theorem Chains.head_eq {index : MonomialIndex} {count : Nat} {hash : Nat → UInt64}
@@ -222,13 +222,13 @@ private theorem Chains.push {heads links : ByteArray} {k : Nat} {hash : Nat → 
     rw [size_setHead]
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [MonomialIndex.capacity, size_setHead]; exact hh
-  · simp only [Bytes.size_push, Width.bytes]; omega
+  · simp only [Raw.size_push, Width.bytes]; omega
   · intro s hs
     simp only [MonomialIndex.capacity, cap'] at hs ⊢
-    rw [Bytes.toNat_read, Width.bytes, Nat.mul_comm s 4, read_setHead _ _ _ _ (by omega)]
+    rw [Raw.toNat_read, Width.bytes, Nat.mul_comm s 4, read_setHead _ _ _ _ (by omega)]
     have hold := h.head s hs
     simp only [MonomialIndex.capacity] at hold
-    rw [Bytes.toNat_read, Width.bytes, Nat.mul_comm s 4] at hold
+    rw [Raw.toNat_read, Width.bytes, Nat.mul_comm s 4] at hold
     split
     · rename_i e
       subst e
@@ -240,17 +240,17 @@ private theorem Chains.push {heads links : ByteArray} {k : Nat} {hash : Nat → 
       rw [ite_eq_right (by simpa using fun e' => e e'.symm)]
   · intro id hid
     simp only [MonomialIndex.capacity, cap']
-    rw [Bytes.toNat_read, Width.bytes]
+    rw [Raw.toNat_read, Width.bytes]
     by_cases e : id < k
-    · rw [Bytes.read_push_old _ _ _ (by omega)]
+    · rw [Raw.read_push_old _ _ _ (by omega)]
       have := h.next id e
       simp only [MonomialIndex.capacity] at this
-      rw [Bytes.toNat_read, Width.bytes] at this
+      rw [Raw.toNat_read, Width.bytes] at this
       exact this
     · have : id = k := by omega
       subst this
       rw [show id * 4 = links.size by omega]
-      have := Bytes.read_push_new .u32 links (MonomialIndex.head ⟨heads, links⟩ (hash id)).toUInt64
+      have := Raw.read_push_new .u32 links (MonomialIndex.head ⟨heads, links⟩ (hash id)).toUInt64
       simp only [Width.bytes] at this
       rw [this, h.head_eq (by simpa [MonomialIndex.capacity] using cap) (hash id)]
       simp only [MonomialIndex.capacity]
@@ -283,7 +283,7 @@ private theorem rebuild_spec (heads : ByteArray) (cap : Nat) (hcap : 0 < cap)
     refine ⟨⟨by simp [MonomialIndex.capacity, hs], hl, ?_, fun id hid => by omega⟩, hs⟩
     intro s hsc
     simp only [List.range'_zero, List.foldl, top]
-    rw [Bytes.toNat_read]
+    rw [Raw.toNat_read]
     have : ∀ k off, Native.read heads k off = 0 := by
       intro k; induction k with
       | zero => intro; rfl

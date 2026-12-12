@@ -17,7 +17,7 @@ public section
 `Native.read` after `ByteArray.push`, `ByteArray.set!`, `Native.write` and
 `Packed.push`, and the `UInt64` values of `Packed.read`/`Packed.read64`. -/
 
-namespace HexGroebnerTheory.Refines.Bytes
+namespace HexGroebnerTheory.Refines.Raw
 open Hex.Groebner
 
 theorem read_congr {d₁ d₂ : ByteArray} {k off : Nat}
@@ -231,4 +231,4 @@ theorem push64 (d : ByteArray) (v : UInt64) :
     have := v.toNat_lt
     omega
 
-end HexGroebnerTheory.Refines.Bytes
+end HexGroebnerTheory.Refines.Raw

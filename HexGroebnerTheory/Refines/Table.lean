@@ -119,24 +119,24 @@ theorem slot_le {id i a k b : Nat} (hid : id < k) (hi : i < a) : (id * a + i) * 
 
 theorem toNat_exponent (T : MonomialTable) (id i : Nat) :
     (T.exponent id i).toNat = Native.read T.exponents T.width.bytes ((id * T.arity + i) * T.width.bytes) :=
-  Bytes.toNat_read _ _ _
+  Raw.toNat_read _ _ _
 
 theorem exponent_lt (T : MonomialTable) (id i : Nat) : (T.exponent id i).toNat < 256 ^ T.width.bytes := by
-  rw [toNat_exponent]; exact Bytes.read_lt _ _ _
+  rw [toNat_exponent]; exact Raw.read_lt _ _ _
 
 theorem degree_eq (T : MonomialTable) (id : Nat) :
     T.degree id = Native.read T.metadata 8 (id * 24) := by
-  simp only [MonomialTable.degree, MonomialTable.metaWord, Bytes.toNat_read64]
+  simp only [MonomialTable.degree, MonomialTable.metaWord, Raw.toNat_read64]
   congr 1; omega
 
 theorem mask_eq (T : MonomialTable) (id : Nat) :
     (T.mask id).toNat = Native.read T.metadata 8 (id * 24 + 8) := by
-  simp only [MonomialTable.mask, MonomialTable.metaWord, Bytes.toNat_read64]
+  simp only [MonomialTable.mask, MonomialTable.metaWord, Raw.toNat_read64]
   congr 1; omega
 
 theorem hashAt_eq (T : MonomialTable) (id : Nat) :
     (T.hashAt id).toNat = Native.read T.metadata 8 (id * 24 + 16) := by
-  simp only [MonomialTable.hashAt, MonomialTable.metaWord, Bytes.toNat_read64]
+  simp only [MonomialTable.hashAt, MonomialTable.metaWord, Raw.toNat_read64]
   congr 1; omega
 
 @[simp] theorem getElem_vec (T : MonomialTable) (n id i : Nat) (hi : i < n) :
@@ -169,7 +169,7 @@ private theorem widen_loop (T : MonomialTable) (w : Width) (k : Nat)
     rw [List.range'_1_concat, List.foldl_append]
     simp only [List.foldl, Nat.zero_add]
     generalize List.foldl _ E0 (List.range' 0 k) = e at h1 h2
-    obtain ⟨p1, p2, p3⟩ := Bytes.pushes w (T.exponent k) T.arity e
+    obtain ⟨p1, p2, p3⟩ := Raw.pushes w (T.exponent k) T.arity e
     refine ⟨by rw [p1, h1]; ring, ?_⟩
     intro id hid i hi
     by_cases e' : id < k
@@ -200,7 +200,7 @@ private theorem meta3 (md : ByteArray) (a b c : UInt64) :
   intro M
   have P : ∀ d v, (MonomialTable.push64 d v).size = d.size + 8 ∧
       (∀ len off, off + len ≤ d.size → Native.read (MonomialTable.push64 d v) len off = Native.read d len off) ∧
-      Native.read (MonomialTable.push64 d v) 8 d.size = v.toNat := fun d v => Bytes.push64 d v
+      Native.read (MonomialTable.push64 d v) 8 d.size = v.toNat := fun d v => Raw.push64 d v
   obtain ⟨a1, a2, a3⟩ := P md a
   obtain ⟨b1, b2, b3⟩ := P (MonomialTable.push64 md a) b
   obtain ⟨c1, c2, c3⟩ := P (MonomialTable.push64 (MonomialTable.push64 md a) b) c
@@ -235,7 +235,7 @@ private theorem grow {T : MonomialTable} {n : Nat} (h : TableValid T n) (v : Hex
   intro T'
   have ha := h.arity
   subst ha
-  obtain ⟨x1, x2, x3⟩ := Bytes.pushes width coordinate T.arity E
+  obtain ⟨x1, x2, x3⟩ := Raw.pushes width coordinate T.arity E
   obtain ⟨m1, m2, m3, m4, m5⟩ := meta3 T.metadata degree mask hash
   have hmd := h.metadata
   -- old identifiers keep their exponents
