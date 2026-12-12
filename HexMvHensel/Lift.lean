@@ -1425,6 +1425,120 @@ theorem liftStage_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
       exact hall delta hdelta
   · simp at hsettled
 
+/-! # Updating the stage product
+
+Each step of a stage recomputes the full product of the current factors to
+form the box error, although a correction changes each factor by one slice.
+For two factors `liftStageInc` carries the product along and updates it by
+`(f + a)(g + b) = fg + a·g + (f + a)·b`, which multiplies slices by factors
+instead of factors by factors; longer tuples recompute the product.
+`liftStageFast_eq_inc` makes it the compiled stage. -/
+
+/-- The product of `next`, given the product `p` of `current`. -/
+def productUpdate {k : Nat} {order : Mono k → Mono k → Ordering}
+    [IsMonomialOrder order] (current next : List (MvPoly k Int order))
+    (p : MvPoly k Int order) : MvPoly k Int order :=
+  match current, next with
+  | [f, g], [f', g'] => p + (f' - f) * g + f' * (g' - g)
+  | _, _ => mvProduct next
+
+theorem productUpdate_eq {k : Nat} {order : Mono k → Mono k → Ordering}
+    [IsMonomialOrder order] (current next : List (MvPoly k Int order)) :
+    productUpdate current next (mvProduct current) = mvProduct next := by
+  unfold productUpdate
+  split
+  · simp only [mvProduct, List.foldl_cons, List.foldl_nil]
+    grind
+  · rfl
+
+theorem foldlMUntil_map {α β γ δ : Type} (g : α → δ)
+    (pre : α → γ) (stop : α → γ → Bool) (next : α → γ → β → Option α)
+    (pre' : α × δ → γ) (stop' : α × δ → γ → Bool)
+    (next' : α × δ → γ → β → Option (α × δ))
+    (hpre : ∀ x, pre' (x, g x) = pre x)
+    (hstop : ∀ x e, stop' (x, g x) e = stop x e)
+    (hnext : ∀ x e b, next' (x, g x) e b = (next x e b).map fun y => (y, g y)) :
+    ∀ (l : List β) (x : α),
+      Frame.foldlMUntil pre' stop' next' l (x, g x) =
+        (Frame.foldlMUntil pre stop next l x).map fun y => (y, g y)
+  | [], _ => rfl
+  | b :: l, x => by
+      simp only [Frame.foldlMUntil, hpre, hstop]
+      split
+      · rfl
+      · rw [hnext]
+        cases next x (pre x) b with
+        | none => rfl
+        | some y =>
+            simp only [Option.map_some, Option.bind_some]
+            exact foldlMUntil_map g pre stop next pre' stop' next' hpre hstop hnext l y
+
+theorem bind_map_fst {α δ : Type} (o : Option α) (g : α → δ) :
+    ((o.map fun y => (y, g y)) >>= fun final => pure final.1) = o := by
+  cases o <;> rfl
+
+/-- `liftStageFast`, carrying the product of the current factors. -/
+def liftStageInc (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly)
+    (shiftedTarget : MvPoly (n + 1) Int cmp)
+    (shiftedLeading : List (MvPoly n Int cmp'))
+    (y : Fin n) (factors : List (MvPoly (n + 1) Int cmp)) :
+    Option (List (MvPoly (n + 1) Int cmp)) := do
+  let installed ← installLeading? i cmp' (y.val + 1) factors shiftedLeading
+  let selected := remainingVar i y
+  let bases := mvComplements (installed.map (sliceVar selected 0))
+  let stageTarget := prefixNonMain i (y.val + 1) shiftedTarget
+  let final ← Frame.foldlMUntil
+    (fun (state : List (MvPoly (n + 1) Int cmp) × MvPoly (n + 1) Int cmp) =>
+      reduceMod q (truncate i d (stageTarget - state.2)))
+    (fun state error =>
+      error == 0 && stageSettled q i cmp' d images witness bases y state.1)
+    (fun state error k => do
+      let rhs := sliceVar selected (k + 1) error
+      let deltas ←
+        diophantinePrefix q i cmp' y.val d bases images witness rhs
+      let next ← applyCorrections? q i d selected (k + 1) state.1 deltas
+      pure (next, productUpdate state.1 next state.2))
+    (List.range (d y)) (installed, mvProduct installed)
+  pure final.1
+
+@[csimp] theorem liftStageFast_eq_inc :
+    @liftStageFast = @liftStageInc := by
+  funext n cmp _ q i cmp' _ d images witness shiftedTarget shiftedLeading y factors
+  unfold liftStageFast liftStageInc
+  congr 1
+  funext installed
+  dsimp only
+  rw [foldlMUntil_map mvProduct
+    (fun current => reduceMod q (truncate i d
+      (prefixNonMain i (y.val + 1) shiftedTarget - mvProduct current)))
+    (fun current error => error == 0 && stageSettled q i cmp' d images witness
+      (mvComplements (installed.map (sliceVar (remainingVar i y) 0))) y current)
+    (fun current error k => do
+      let deltas ← diophantinePrefix q i cmp' y.val d
+        (mvComplements (installed.map (sliceVar (remainingVar i y) 0))) images witness
+        (sliceVar (remainingVar i y) (k + 1) error)
+      applyCorrections? q i d (remainingVar i y) (k + 1) current deltas)]
+  · exact (bind_map_fst _ _).symm
+  · intro x
+    rfl
+  · intro x e
+    rfl
+  · intro x e b
+    dsimp only
+    cases diophantinePrefix q i cmp' y.val d
+        (mvComplements (installed.map (sliceVar (remainingVar i y) 0))) images witness
+        (sliceVar (remainingVar i y) (b + 1) e) with
+    | none => rfl
+    | some deltas =>
+        simp only [Option.bind_eq_bind, Option.bind_some]
+        cases applyCorrections? q i d (remainingVar i y) (b + 1) x deltas with
+        | none => rfl
+        | some next =>
+            simp only [Option.bind_some, Option.map_some, productUpdate_eq]
+            rfl
+
 /-- `liftShifted?` with the early-stopping stages. -/
 def liftShiftedFast? (inp : Input n cmp cmp') :
     Option (List (MvPoly (n + 1) Int cmp)) := do

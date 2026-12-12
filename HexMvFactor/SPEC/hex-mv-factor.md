@@ -630,7 +630,10 @@ variable.
 
 ### 1. Squarefree decomposition
 
-Call `sqfDecomp` from [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md). It returns
+Call `sqfDecomp` from [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md). The
+compiled driver runs its integer form `intSqfDecomp`, proved equal
+(`factorStep_eq_fast`), and step 2 runs `intContentIn` and `intQuotient`
+likewise (`factorSquarefree_eq_fast`). It returns
 `⟨c, [(s_k, k)]⟩` with the `s_k` squarefree, primitive, nonconstant,
 pairwise coprime, and of distinct multiplicities; `c` is `±1` here,
 because step 0 already removed the content, and it multiplies into
