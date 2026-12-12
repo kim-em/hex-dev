@@ -85,6 +85,36 @@ theorem Frozen.realized {parent : Context registry} (replay : Frozen parent)
       (agreement.mono fun _ inside => List.mem_append_left _ inside)) accepted _
     (SignTable.count_mem _ row)
 
+/-- Obligations reached by an accepted run in one context: values whose native
+signs it consulted, and the frozen selected-sign replays it accepted. -/
+structure Obligations (parent : Context registry) where
+  guards : List parent.Value := []
+  replays : List (Frozen parent) := []
+
+/-- The guards followed by every coefficient reached by the replays. -/
+@[expose] def Obligations.inventory {parent : Context registry} (obligations : Obligations parent) :
+    List parent.Value :=
+  obligations.guards ++ obligations.replays.flatMap Frozen.inventory
+
+/-- A reader satisfies the obligations: it agrees with the native signs and
+zero tests on their inventory and realizes every replay. -/
+@[expose] noncomputable def Obligations.Satisfied {parent : Context registry}
+    (obligations : Obligations parent) (read : parent.Value → G) (domain : parent.Value → Prop) :
+    Prop :=
+  Transport.Inventory.Agreement read domain parent.sign (fun x : G => (SignType.sign x : Int))
+      obligations.inventory ∧
+    ∀ replay ∈ obligations.replays, replay.Realized read
+
+/-- Agreement on the inventory of closed reader satisfies the obligations. -/
+theorem Obligations.satisfied {parent : Context registry} (obligations : Obligations parent)
+    {read : parent.Value → G} {domain : parent.Value → Prop}
+    (closed : Transport.Closed read domain)
+    (agreement : Transport.Inventory.Agreement read domain parent.sign
+      (fun x : G => (SignType.sign x : Int)) obligations.inventory) :
+    obligations.Satisfied read domain :=
+  ⟨agreement, fun replay member => replay.realized closed (agreement.mono fun _ inside =>
+    List.mem_append_right _ (List.mem_flatMap.mpr ⟨replay, member, inside⟩))⟩
+
 /-- A checked descriptor's root condition: exactly one real root of the
 interpreted head in the interpreted interval has the recorded signs on the
 mapped derivative queries. -/

@@ -166,11 +166,15 @@ an enlargement, the predecessor and parameter laws of `Enlargement.Realized`.
 The same reader realizes the refreshed and original descriptors and reads each
 selected root's carried generator as a root of its refreshed descriptor. It
 also realizes each owner's selected-sign replays through that owner's
-inclusion, and the target's own replays and packing records. Still open:
-packing records at the owners' own levels, and completeness of the submitted
-family against what a consumer reached. No native record of reached
-obligations exists yet, so completeness waits for the nested exporter/checker
-fixture.
+inclusion, and the target's own replays and packing records. The nested
+exporter/checker in
+[SampleExport](../adapters/HexRealClosureTheory/SampleExport.lean) supplies the
+record of reached obligations. `Sample.check?` checks sign and selected-sign
+claims natively and returns the guards and replays it reached.
+`Live.Collection.realizeClaims` submits exactly those obligations, so every
+accepted final-context and owner claim holds at one reader by construction.
+Still open: packing records at the owners' own levels, and a consumer's reached
+packing records through the same record.
 Delivered `Specialize.realizeReplay` and `Specialize.selected_near` are one-step
 ingredients with a supplied ordered real embedding of the predecessor; they are
 not the recursive theorem. Relative realization chooses a new ordinary reader

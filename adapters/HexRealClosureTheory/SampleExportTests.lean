@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexRealClosureTheory.SampleExport
+public meta import HexRealClosureTheory.SampleExport
+
+/-!
+An actual nested exporter/checker fixture: `α = √2` over ℚ, `β = √α` over
+`ℚ(α)`, and an owner `ℚ(ε)` with one infinitesimal. Original owners make sign
+and selected-sign claims, the request is gathered over the infinitesimal base,
+and the final context checks its own claims about the carried `β`, `α` and `ε`.
+`Live.Collection.realizeClaims` then gives one ordinary reader for exactly the
+obligations this run reached.
+-/
+
+public section
+
+namespace Hex.RealClosure.Tower.Live.SampleExportTests
+
+private def registry : BaseContext.Registry := fun _ => none
+private abbrev rational := BaseContext.rational registry
+
+private def require (test : Bool) (message : String) : IO Unit :=
+  unless test do throw (IO.userError message)
+
+def run : IO Unit := do
+  let base := Context.base rational
+  let x : base.Poly := DensePoly.ofCoeffs #[0, 1]
+  let some descriptor := SignDet.Descriptor.validate base.sign base.signature
+      { context := base.signature, head := x*x - DensePoly.C (1+1),
+        lower := .finite 1, upper := .finite (1+1), indices := [], signs := [] }
+    | throw (IO.userError "alpha descriptor failed")
+  let alphaRoot := Root.ofSelection base (.selected descriptor)
+  let parent := alphaRoot.context
+  let alpha := alphaRoot.value
+  let y : parent.Poly := DensePoly.ofCoeffs #[0, 1]
+  let some dependent := SignDet.Descriptor.validate parent.sign parent.signature
+      { context := parent.signature, head := y*y - DensePoly.C alpha,
+        lower := .finite 0, upper := .finite (1+1), indices := [], signs := [] }
+    | throw (IO.userError "beta descriptor failed")
+  let betaRoot := Root.ofSelection parent (.selected dependent)
+  let child := betaRoot.context
+  let beta := betaRoot.value
+  let small := Context.base rational.infinitesimal
+  let epsilon : small.Value := BaseContext.Element.infinitesimal rational
+  let nested : Nested registry :=
+    [⟨parent, ({ descriptors := [dependent] },
+        [.selected dependent [y - DensePoly.C (1 : parent.Value), y - DensePoly.C alpha] [1, -1]])⟩,
+      ⟨child, ({ values := [beta] }, [.sign (beta - 1) 1, .sign (beta * beta - betaRoot.embed alpha) 0])⟩,
+      ⟨base, ({ descriptors := [descriptor] }, [.selected descriptor [x - DensePoly.C (1 : base.Value)] [1]])⟩,
+      ⟨parent, ({ values := [alpha] }, [.sign (alpha - 1) 1, .sign (alpha * alpha - (1+1)) 0])⟩,
+      ⟨small, ({ values := [epsilon] }, [.sign epsilon 1, .sign (1 - epsilon) 1])⟩]
+  let some (collection, owned) := Nested.export? (.pack rational.infinitesimal) nested
+    | throw (IO.userError "nested export rejected accepted claims")
+  require ((List.finRange nested.request.length).all fun index =>
+      ((owned index).guards.length + (owned index).replays.length ==
+        (Nested.claims nested index).length))
+    "owner obligations do not record one entry per checked claim"
+  let target := collection.shared.input.context
+  let some betaFrame := collection.frames[1]? | throw (IO.userError "missing beta frame")
+  let some carried := betaFrame.values[0]? | throw (IO.userError "missing carried beta")
+  let some alphaFrame := collection.frames[3]? | throw (IO.userError "missing alpha frame")
+  let some carriedAlpha := alphaFrame.values[0]? | throw (IO.userError "missing carried alpha")
+  let some epsilonFrame := collection.frames[4]? | throw (IO.userError "missing epsilon frame")
+  let some carriedEpsilon := epsilonFrame.values[0]? | throw (IO.userError "missing epsilon")
+  let claims : List (Sample.Claim target) :=
+    [.sign (carried * carried - carriedAlpha) 0, .sign (carried - carriedEpsilon) 1]
+  let some reached := Sample.check? claims
+    | throw (IO.userError "final-context claims rejected")
+  require (reached.guards.length == 2 && reached.replays.isEmpty)
+    "final-context obligations do not match the checked claims"
+  let refuted : Nested registry :=
+    [⟨child, ({ values := [beta] }, [.sign (beta - 1) (-1)])⟩]
+  require (Nested.export? (.pack rational) refuted).isNone
+    "nested export accepted a false owner sign claim"
+  let wrong : Nested registry :=
+    [⟨parent, ({ descriptors := [dependent] },
+        [.selected dependent [y - DensePoly.C (1 : parent.Value)] [-1]])⟩]
+  require (Nested.export? (.pack rational) wrong).isNone
+    "nested export accepted a false selected-sign claim"
+
+#eval run
+
+/-- The fixture's completeness consumer: any successful export of a nested
+input, together with accepted final-context claims, has one ordinary reader
+at which every owner claim and every final-context claim holds. -/
+theorem export_holds {reg : BaseContext.Registry} {base : BaseContext.PackedContext reg}
+    {nested : Nested reg}
+    {collection : Collection base nested.request} {owned : nested.request.Obligations}
+    (exported : Nested.export? base nested = some (collection, owned))
+    (following : base.Realization)
+    (claims : List (Sample.Claim collection.shared.input.context))
+    {reached : Sample.Obligations collection.shared.input.context}
+    (checked : Sample.check? claims = some reached) :
+    ∃ read : collection.shared.input.context.Value → ℝ,
+      (∀ claim ∈ claims, claim.Holds read) ∧
+      ∀ index : Fin nested.request.length, ∀ claim ∈ Nested.claims nested index,
+        claim.Holds fun a =>
+          read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
+  obtain ⟨gathered, ownerChecked⟩ := Nested.export?_spec exported
+  obtain ⟨read, -, -, -, -, -, -, -, -, -, final, owners⟩ :=
+    collection.realizeClaims following gathered (.none _) claims checked _ ownerChecked
+  exact ⟨read, final, owners⟩
+
+end Hex.RealClosure.Tower.Live.SampleExportTests
+
+/-- info: 'Hex.RealClosure.Tower.Live.SampleExportTests.export_holds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Live.SampleExportTests.export_holds

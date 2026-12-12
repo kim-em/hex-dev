@@ -361,47 +361,43 @@ theorem Collection.selected (collection : Collection base request)
       exact inside⟩))
     (Sample.descriptor_realized fresh (model.target.closed interpretation) described)
 
-/-- Selected-sign replays recorded in each original owner, at its request
-position. -/
-abbrev Request.Replays (request : Request registry) : Type :=
+/-- Obligations reached in each original owner, at its request position. -/
+abbrev Request.Obligations (request : Request registry) : Type :=
   (index : Fin request.length) →
-    List (Sample.Frozen (request.owners[index.val]'(by simp [Request.owners])))
+    Sample.Obligations (request.owners[index.val]'(by simp [Request.owners]))
 
-/-- Every coefficient reached by the owners' replays, mapped into the target
-through each owner's retained inclusion. -/
-@[expose] def Collection.owned (collection : Collection base request) (replays : request.Replays) :
-    List collection.shared.input.context.Value :=
+/-- Every owner guard and every coefficient reached by the owners' replays,
+mapped into the target through each owner's retained inclusion. -/
+@[expose] def Collection.owned (collection : Collection base request)
+    (obligations : request.Obligations) : List collection.shared.input.context.Value :=
   (List.finRange request.length).flatMap fun index =>
-    ((replays index).flatMap Sample.Frozen.inventory).map
+    (obligations index).inventory.map
       (collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value
 
 /-- Pulled back through each owner's retained inclusion, the reader agrees with
-that owner's native signs and zero tests on the reached inventory of each of its
-replays, and realizes the replay. -/
+that owner's native signs and zero tests on its guards and on the reached
+inventory of each of its replays, and realizes every replay. -/
 @[expose] def Collection.OwnerRealized (collection : Collection base request)
-    (replays : request.Replays) (read : collection.shared.input.context.Value → ℝ)
+    (obligations : request.Obligations) (read : collection.shared.input.context.Value → ℝ)
     (domain : collection.shared.input.context.Value → Prop) : Prop :=
-  ∀ index : Fin request.length, ∀ replay ∈ replays index,
+  ∀ index : Fin request.length,
     let inclusion := collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩
-    Transport.Inventory.Agreement (fun a => read (inclusion.value a))
+    (obligations index).Satisfied (fun a => read (inclusion.value a))
       (fun a => domain (inclusion.value a))
-      (request.owners[index.val]'(by simp [Request.owners])).sign
-      (fun x : ℝ => (SignType.sign x : Int)) replay.inventory ∧
-    replay.Realized fun a => read (inclusion.value a)
 
 /-- Agreement with the native target signs on `owned` at an interpretation of
-any canonical shared model realizes every owner's replay. -/
+any canonical shared model satisfies every owner's obligations. -/
 theorem Collection.ownerRealized (collection : Collection base request)
     {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
     {reader : OwnerReader registry K}
     (model : Shared.Model (reader := reader) collection.shared following reference)
-    (interpretation : CoefficientMap model.target.field ℝ) (replays : request.Replays)
+    (interpretation : CoefficientMap model.target.field ℝ) (obligations : request.Obligations)
     (agree : Transport.Inventory.Agreement (model.target.read interpretation)
       (model.target.domain interpretation) collection.shared.input.context.sign
-      (fun x : ℝ => (SignType.sign x : Int)) (collection.owned replays)) :
-    collection.OwnerRealized replays (model.target.read interpretation)
+      (fun x : ℝ => (SignType.sign x : Int)) (collection.owned obligations)) :
+    collection.OwnerRealized obligations (model.target.read interpretation)
       (model.target.domain interpretation) := by
-  intro index replay member
+  intro index
   let owner : Fin request.owners.length := ⟨index.val, by simp [Request.owners]⟩
   have closed : Transport.Closed
       (fun a => model.target.read interpretation (collection.shared.value owner a))
@@ -414,12 +410,9 @@ theorem Collection.ownerRealized (collection : Collection base request)
       funext fun a => propext (model.ownerDomain_iff interpretation owner a)
     rw [← reads, ← domains]
     exact model.owner_closed interpretation owner
-  have owned := model.owner_agreement interpretation owner replay.inventory
-    (agree.mono fun a inside => by
-      obtain ⟨b, found, rfl⟩ := List.mem_map.mp inside
-      exact List.mem_flatMap.mpr ⟨index, List.mem_finRange index,
-        List.mem_map.mpr ⟨b, List.mem_flatMap.mpr ⟨replay, member, found⟩, rfl⟩⟩)
-  exact ⟨owned, replay.realized closed owned⟩
+  have owned := model.owner_agreement interpretation owner (obligations index).inventory
+    (agree.mono fun a inside => List.mem_flatMap.mpr ⟨index, List.mem_finRange index, inside⟩)
+  exact (obligations index).satisfied closed owned
 
 /-- Interleaved export of an actual live collection at a lawful canonical model
 of its shared target, ordered or reconciled. One ordinary reader on the shared
@@ -441,30 +434,30 @@ theorem Collection.realizeReplayWith (collection : Collection base request)
     (lawful : model.Lawful request.inventory)
     (packings : collection.shared.input.context.origin.Packings)
     (replays : List (Sample.Frozen collection.shared.input.context))
-    (ownerReplays : request.Replays) (values : List collection.shared.input.context.Value) :
+    (obligations : request.Obligations) (values : List collection.shared.input.context.Value) :
     ∃ read : collection.shared.input.context.Value → ℝ,
       ∃ domain : collection.shared.input.context.Value → Prop,
       let target := collection.shared.input.context
       let agree := Transport.Inventory.Agreement read domain target.sign
         (fun x : ℝ => (SignType.sign x : Int))
       collection.shared.Realized following request.inventory
-        (values ++ (collection.carried ++ collection.owned ownerReplays)) read domain ∧
+        (values ++ (collection.carried ++ collection.owned obligations)) read domain ∧
       (∀ a, target.origin.Parameter (collection.shared.base_eq.symm ▸ following) a →
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       collection.Exported read domain ∧ collection.Selected read ∧
-      collection.OwnerRealized ownerReplays read domain ∧
+      collection.OwnerRealized obligations read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   obtain ⟨interpretation, data, parameters, levels, packed, -, frozen⟩ :=
     model.realizeReplay request.inventory lawful packings [] replays
-      (values ++ (collection.carried ++ collection.owned ownerReplays))
+      (values ++ (collection.carried ++ collection.owned obligations))
   have realized := data.toShared
   exact ⟨_, _, realized, parameters, levels, packed,
     collection.exported realized fun a inside => List.mem_append_right _
       (List.mem_append_left _ (List.mem_append_left _ inside)),
     collection.selected model interpretation fun a inside =>
       realized.additional a (List.mem_append_right _ (List.mem_append_left _ inside)),
-    collection.ownerRealized model interpretation ownerReplays fun a inside =>
+    collection.ownerRealized model interpretation obligations fun a inside =>
       realized.additional a (List.mem_append_right _ (List.mem_append_right _ inside)),
     frozen⟩
 
@@ -474,24 +467,24 @@ theorem Collection.realizeReplay (collection : Collection base request)
     (following : base.Realization) (produced : request.gather? base = some collection)
     (packings : collection.shared.input.context.origin.Packings)
     (replays : List (Sample.Frozen collection.shared.input.context))
-    (ownerReplays : request.Replays) (values : List collection.shared.input.context.Value) :
+    (obligations : request.Obligations) (values : List collection.shared.input.context.Value) :
     ∃ read : collection.shared.input.context.Value → ℝ,
       ∃ domain : collection.shared.input.context.Value → Prop,
       let target := collection.shared.input.context
       let agree := Transport.Inventory.Agreement read domain target.sign
         (fun x : ℝ => (SignType.sign x : Int))
       collection.shared.Realized following request.inventory
-        (values ++ (collection.carried ++ collection.owned ownerReplays)) read domain ∧
+        (values ++ (collection.carried ++ collection.owned obligations)) read domain ∧
       (∀ a, target.origin.Parameter (collection.shared.base_eq.symm ▸ following) a →
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       collection.Exported read domain ∧ collection.Selected read ∧
-      collection.OwnerRealized ownerReplays read domain ∧
+      collection.OwnerRealized obligations read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let model := collection.model following following.reference.model produced
   exact collection.realizeReplayWith model (model.lawful request.inventory) packings replays
-    ownerReplays values
+    obligations values
 
 /-- Interleaved export after an enlargement, at a lawful canonical model
 `returned` of the enlarged target whose parameter is the ambient infinitesimal
@@ -516,7 +509,7 @@ theorem Enlargement.realizeReplayWith {original : Collection base request}
     (aligned : previous.target = returned.target) (lawful : returned.Lawful request.inventory)
     (packings : result.collection.shared.input.context.origin.Packings)
     (replays : List (Sample.Frozen result.collection.shared.input.context))
-    (ownerReplays : request.Replays) (values : List original.shared.input.context.Value)
+    (obligations : request.Obligations) (values : List original.shared.input.context.Value)
     (fresh : List result.collection.shared.input.context.Value) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
@@ -524,15 +517,15 @@ theorem Enlargement.realizeReplayWith {original : Collection base request}
       let agree := Transport.Inventory.Agreement read domain target.sign
         (fun x : ℝ => (SignType.sign x : Int))
       result.ModelRealized old values
-        (fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)) read domain ∧
+        (fresh ++ (result.collection.carried ++ result.collection.owned obligations)) read domain ∧
       (∀ a, target.origin.Parameter
           (result.collection.shared.base_eq.symm ▸ following.infinitesimal) a →
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
-      result.collection.OwnerRealized ownerReplays read domain ∧
+      result.collection.OwnerRealized obligations read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
-  let extra := fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)
+  let extra := fresh ++ (result.collection.carried ++ result.collection.owned obligations)
   obtain ⟨interpretation, data, parameters, levels, packed, -, frozen⟩ :=
     returned.realizeReplay request.inventory lawful packings [] replays
       (values.map result.previous.value ++ result.parameter :: extra)
@@ -543,7 +536,7 @@ theorem Enlargement.realizeReplayWith {original : Collection base request}
       (List.mem_append_left _ (List.mem_append_left _ inside)),
     result.collection.selected returned interpretation fun a inside =>
       realized.toShared.additional a (List.mem_append_right _ (List.mem_append_left _ inside)),
-    result.collection.ownerRealized returned interpretation ownerReplays fun a inside =>
+    result.collection.ownerRealized returned interpretation obligations fun a inside =>
       realized.toShared.additional a (List.mem_append_right _ (List.mem_append_right _ inside)),
     frozen⟩
 
@@ -555,7 +548,7 @@ theorem Enlargement.realizeReplay_model {original : Collection base request}
     (produced : original.enlarge? = some result)
     (packings : result.collection.shared.input.context.origin.Packings)
     (replays : List (Sample.Frozen result.collection.shared.input.context))
-    (ownerReplays : request.Replays) (values : List original.shared.input.context.Value)
+    (obligations : request.Obligations) (values : List original.shared.input.context.Value)
     (fresh : List result.collection.shared.input.context.Value) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
@@ -563,20 +556,20 @@ theorem Enlargement.realizeReplay_model {original : Collection base request}
       let agree := Transport.Inventory.Agreement read domain target.sign
         (fun x : ℝ => (SignType.sign x : Int))
       result.ModelRealized old values
-        (fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)) read domain ∧
+        (fresh ++ (result.collection.carried ++ result.collection.owned obligations)) read domain ∧
       (∀ a, target.origin.Parameter
           (result.collection.shared.base_eq.symm ▸ following.infinitesimal) a →
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
-      result.collection.OwnerRealized ownerReplays read domain ∧
+      result.collection.OwnerRealized obligations read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let ambient := Ambient.ofField (Hex.RationalFn K)
   let returned := result.model old ambient produced
   obtain ⟨previous, aligned⟩ := result.model_previous old ambient produced
   exact result.realizeReplayWith old ambient returned (result.model_parameter old ambient produced)
-    previous aligned (returned.lawful request.inventory) packings replays ownerReplays values fresh
+    previous aligned (returned.lawful request.inventory) packings replays obligations values fresh
 
 /-- `Enlargement.realizeReplay_model` for a first enlargement of an actual
 ordered gather, with the canonical predecessor model constructed from the
@@ -587,7 +580,7 @@ theorem Enlargement.realizeReplay {original : Collection base request}
     (produced : original.enlarge? = some result)
     (packings : result.collection.shared.input.context.origin.Packings)
     (replays : List (Sample.Frozen result.collection.shared.input.context))
-    (ownerReplays : request.Replays) (values : List original.shared.input.context.Value)
+    (obligations : request.Obligations) (values : List original.shared.input.context.Value)
     (fresh : List result.collection.shared.input.context.Value) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
@@ -595,18 +588,18 @@ theorem Enlargement.realizeReplay {original : Collection base request}
       let agree := Transport.Inventory.Agreement read domain target.sign
         (fun x : ℝ => (SignType.sign x : Int))
       result.Realized following values
-        (fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)) read domain ∧
+        (fresh ++ (result.collection.carried ++ result.collection.owned obligations)) read domain ∧
       (∀ a, target.origin.Parameter
           (result.collection.shared.base_eq.symm ▸ following.infinitesimal) a →
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
-      result.collection.OwnerRealized ownerReplays read domain ∧
+      result.collection.OwnerRealized obligations read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let old := original.model following following.reference.model gathered
   obtain ⟨read, domain, realized, rest⟩ :=
-    result.realizeReplay_model old produced packings replays ownerReplays values fresh
+    result.realizeReplay_model old produced packings replays obligations values fresh
   exact ⟨read, domain, realized.toRealized, rest⟩
 
 end Live

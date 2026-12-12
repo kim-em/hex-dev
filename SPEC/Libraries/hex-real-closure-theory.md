@@ -915,10 +915,27 @@ provider coefficients, and a positive returned parameter.
 lawful canonical model (`Shared.Model.Lawful`), so reconciled gathers use the
 same exporter through `Collection.realizeReconciledReplay` and
 `Enlargement.realizeReconciledReplay_model`.
-Still required: packing records at the owners' own levels, and proving that
-the submitted family covers every root condition, guard, packing record and
-sign a consumer reached. The latter needs the nested exporter/checker fixture
-as the record of those obligations. These theorems specialize finite sign
+Owner obligations (`Request.Obligations`, a `Sample.Obligations` of guards and
+selected-sign replays per request position) are realized through each owner's
+inclusion.
+
+The nested exporter/checker (`adapters/HexRealClosureTheory/SampleExport.lean`)
+supplies the record of reached obligations. A `Sample.Claim` is either the
+sign of a value or the signs of further queries at a checked descriptor's
+selected root. `Sample.check?` checks claims natively. It returns the
+`Sample.Obligations` it reached: every value whose native sign it consulted,
+and the `Sample.Frozen` replay built by `Descriptor.buildSigns` for every
+selected claim. `Nested.export?` checks every owner's claims and gathers the
+owners. `Live.Collection.realizeClaims` submits exactly the reached
+obligations to the exporter, so coverage holds by construction: one reader
+satisfies every exporter law, every final-context claim, and every owner's
+claims pulled back through its inclusion. `Sample.holds` is the checker's
+soundness: a reader satisfying the reached obligations satisfies every
+accepted claim. `SampleExportTests` runs the checker on nested `√2`, `√√2`
+and infinitesimal owners, rejects false sign and selected-sign claims, and
+derives the joint conclusion from an accepted export. Still required: packing
+records at the owners' own levels, and export of a consumer's reached
+packings through the same record. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

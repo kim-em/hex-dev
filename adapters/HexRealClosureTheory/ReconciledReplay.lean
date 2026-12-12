@@ -32,24 +32,24 @@ theorem Collection.realizeReconciledReplay (collection : Collection base request
     (following : base.Realization) (produced : request.gatherReconciled? base = some collection)
     (packings : collection.shared.input.context.origin.Packings)
     (replays : List (Sample.Frozen collection.shared.input.context))
-    (ownerReplays : request.Replays) (values : List collection.shared.input.context.Value) :
+    (obligations : request.Obligations) (values : List collection.shared.input.context.Value) :
     ∃ read : collection.shared.input.context.Value → ℝ,
       ∃ domain : collection.shared.input.context.Value → Prop,
       let target := collection.shared.input.context
       let agree := Transport.Inventory.Agreement read domain target.sign
         (fun x : ℝ => (SignType.sign x : Int))
       collection.shared.Realized following request.inventory
-        (values ++ (collection.carried ++ collection.owned ownerReplays)) read domain ∧
+        (values ++ (collection.carried ++ collection.owned obligations)) read domain ∧
       (∀ a, target.origin.Parameter (collection.shared.base_eq.symm ▸ following) a →
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       collection.Exported read domain ∧ collection.Selected read ∧
-      collection.OwnerRealized ownerReplays read domain ∧
+      collection.OwnerRealized obligations read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let model := collection.reconciledModel following following.reference.model produced
   exact collection.realizeReplayWith model (model.lawfulReconciled request.inventory) packings
-    replays ownerReplays values
+    replays obligations values
 
 /-- `Enlargement.realizeReplayWith` from a reconciled canonical predecessor
 model, which may come from a reconciled gather or any earlier enlargement. -/
@@ -61,7 +61,7 @@ theorem Enlargement.realizeReconciledReplay_model {original : Collection base re
     (produced : original.enlarge? = some result)
     (packings : result.collection.shared.input.context.origin.Packings)
     (replays : List (Sample.Frozen result.collection.shared.input.context))
-    (ownerReplays : request.Replays) (values : List original.shared.input.context.Value)
+    (obligations : request.Obligations) (values : List original.shared.input.context.Value)
     (fresh : List result.collection.shared.input.context.Value) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
@@ -69,13 +69,13 @@ theorem Enlargement.realizeReconciledReplay_model {original : Collection base re
       let agree := Transport.Inventory.Agreement read domain target.sign
         (fun x : ℝ => (SignType.sign x : Int))
       result.ModelRealized old values
-        (fresh ++ (result.collection.carried ++ result.collection.owned ownerReplays)) read domain ∧
+        (fresh ++ (result.collection.carried ++ result.collection.owned obligations)) read domain ∧
       (∀ a, target.origin.Parameter
           (result.collection.shared.base_eq.symm ▸ following.infinitesimal) a →
         domain a ∧ 0 < read a) ∧
       target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
-      result.collection.OwnerRealized ownerReplays read domain ∧
+      result.collection.OwnerRealized obligations read domain ∧
       ∀ replay ∈ replays, agree replay.inventory ∧ replay.Realized read := by
   classical
   let ambient := Ambient.ofField (Hex.RationalFn K)
@@ -83,7 +83,7 @@ theorem Enlargement.realizeReconciledReplay_model {original : Collection base re
   obtain ⟨previous, aligned⟩ := result.reconciled_previous old ambient produced
   exact result.realizeReplayWith old ambient returned
     (result.reconciled_parameter old ambient produced) previous aligned
-    (returned.lawfulReconciled request.inventory) packings replays ownerReplays values fresh
+    (returned.lawfulReconciled request.inventory) packings replays obligations values fresh
 
 end Live
 end Hex.RealClosure.Tower

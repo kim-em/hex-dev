@@ -33,7 +33,7 @@ theorem selected_unique (collection : Collection base request) (following : base
       ∀ x, x ∈ Transport.roots read fresh.raw.head fresh.raw.lower fresh.raw.upper
           fresh.raw.queries fresh.raw.signs ↔ x = read value := by
   obtain ⟨read, domain, -, -, -, -, exported, chosen, -, -⟩ :=
-    collection.realizeReplay following produced (.none _) [] (fun _ => []) []
+    collection.realizeReplay following produced (.none _) [] (fun _ => {}) []
   obtain ⟨predecessor, child, fresh, value, first, -, only, -, member⟩ :=
     chosen root descriptor selected split
   have index : pre.length < request.length := by
@@ -63,7 +63,7 @@ theorem enlarge_twice (first : Enlargement original) (next : Enlargement first.c
   let ambient := Ambient.ofField (Hex.RationalFn reference.Carrier)
   let previous := first.model initial ambient built
   obtain ⟨read, domain, data, -, -, -, exported, chosen, -, -⟩ :=
-    next.realizeReplay_model previous produced (.none _) [] (fun _ => []) [first.parameter] []
+    next.realizeReplay_model previous produced (.none _) [] (fun _ => {}) [first.parameter] []
   have old := data.previous first.parameter (by simp)
   have sign : first.collection.shared.input.context.sign first.parameter = 1 := by
     rw [(first.model initial ambient built).target.sign, first.model_parameter initial ambient built,
