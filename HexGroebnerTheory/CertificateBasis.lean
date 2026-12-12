@@ -41,6 +41,7 @@ theorem checkBasis_sound (s : Hex.Groebner.Setting) (L : Presentation s.coeffici
   let n := s.variables
   let order := s.order
   simp only [Hex.Groebner.Setting.checkBasis, Hex.Groebner.Certificate.containment_eq,
+    Hex.Groebner.Certificate.pairs_eq,
     Bool.and_eq_true] at h
   have forward := Certificate.checkContainment_sound L n (cmp := order.cmp n)
     generators basis certificate.forward h.1.1.1

@@ -225,12 +225,14 @@ replays them with the same checker as prime fields. Digitwise addition of
 codes below `p^k` is the group `(ℤ/p)^k` whatever the product, so compiled
 replay of digit codes is native: `Certificate.containment` evaluates shared
 derivations (`ffi/containment_digits.c`, carrier
-`HexGroebnerContainmentNative`) and `Certificate.combination` accumulates the
-sparse quotient rows (`ffi/combination_digits.c`). Both form every product
-with the adapter's multiplication, return `none` when one is not a code or an
-exponent leaves their range, and then the portable check runs;
-`containment_eq` and `combination_eq` state that the dispatch is the
-specification.
+`HexGroebnerContainmentNative`), `Certificate.combination` accumulates
+sparse quotient rows (`ffi/combination_digits.c`) and `Certificate.pairs`
+replays the whole S-pair list, parsing the basis once
+(`ffi/pairs_digits.c`, carrier `HexGroebnerPairsNative`). Each forms every
+product with the adapter's multiplication, memoized, returns `none` when one
+is not a code or an exponent leaves its range, and then the portable check
+runs; `containment_eq`, `combination_eq` and `pairs_eq` state that the
+dispatch is the specification.
 `Adapter.computeWith` returns an unchecked candidate only and records no
 derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
 `memberWith` carries an accepted certificate, a `certifyWith` success is
