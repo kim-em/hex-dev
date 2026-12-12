@@ -52,17 +52,17 @@ def Fuel (s : State) : Prop :=
       s.scan.chargedUntil ≤ s.columns ∧ s.scan.factor.toNat < s.field.modulus.toNat
   | .gather => 1 ≤ s.quanta ∧ s.gather.cursor ≤ s.scan.last + 1 ∧
       s.scan.last + 1 - s.gather.cursor ≤ 4096 * (s.quanta - 1)
-  | .done => ∀ e, s.result = some (.error e) → ∃ r, e = .exhausted r
+  | .done => ∀ e, s.result = some (.error e) → ∃ r, e = .exhausted r ∧ r ≠ .traceNodes
   | _ => True
 
 /-- Postcondition of a phase: the successor keeps its fuel whenever it satisfies
 the semantic invariant, and every failure is an exhaustion. -/
 abbrev Safe : Post PUnit :=
-  (fun _ st => ⌜Inv st → Fuel st⌝, fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
+  (fun _ st => ⌜Inv st → Fuel st⌝, fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit)
 
 theorem lift_error {α : Type} {a : Matrix.Work α} (ha : OnlyExhaustion a) {st : MatrixStats}
     {e : MatrixError} {st' : MatrixStats} (h : a.run st = (.error e, st')) :
-    ∃ r, e = .exhausted r := ha st e st' h
+    ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := ha st e st' h
 
 set_option linter.deprecated.syntax false in
 theorem step_check (s : State) (hphase : s.phase = .check) (hshape : Shape s) :
@@ -247,7 +247,11 @@ theorem step_scan (s : State) (hphase : s.phase = .scan) (hinv : Inv s) (hfuel :
     split
     · rename_i r st hr
       mvcgen
-      all_goals try exact ⟨_, rfl⟩
+      all_goals try (refine ⟨_, rfl, ?_⟩; simp; done)
+      case vc2.h_1.isFalse.isTrue =>
+        exfalso
+        simp +zetaDelta only [beq_iff_eq, bne_iff_ne, Bool.and_eq_true, ne_eq, decide_eq_true_eq] at *
+        rcases hprog.1 with h | h | h <;> simp_all
       case vc3.h_1.isFalse.isFalse.isTrue =>
         exfalso
         simp +zetaDelta only [beq_iff_eq, bne_iff_ne, Bool.and_eq_true, ne_eq, decide_eq_true_eq] at *
@@ -350,7 +354,7 @@ theorem step_gather (s : State) (hphase : s.phase = .gather) (hinv : Inv s) (hfu
         split
         · rename_i r3 st3 hr3
           mvcgen
-          all_goals try exact ⟨_, rfl⟩
+          all_goals try (refine ⟨_, rfl, ?_⟩; simp; done)
           all_goals simp +zetaDelta only [beq_iff_eq, bne_iff_ne, Bool.and_eq_true, ne_eq,
             decide_eq_true_eq, Bool.false_eq_true, ite_false] at *
           case vc4.h_1.isFalse.isFalse.isFalse.isTrue =>
@@ -376,7 +380,7 @@ theorem step_gather (s : State) (hphase : s.phase = .gather) (hinv : Inv s) (hfu
       · rename_i e st2 hr2
         exact lift_error (OnlyExhaustion.packedBytes _ _) hr2
     · rename_i e st1 hr1
-      exact lift_error (OnlyExhaustion.charge _ _ _ _ _) hr1
+      exact lift_error (OnlyExhaustion.charge .outputEntries _ _ _ _ nofun) hr1
 
 /-- Every phase of a continuation with valid input in shape fails only by
 exhaustion, and a successful phase keeps enough fuel. -/
@@ -384,7 +388,7 @@ theorem step_safe (s : State) (hinv : Elimination.Inv s) (hfuel : Fuel s) (hshap
     (hphase : s.phase ≠ .done) :
     match (step false).run s with
     | (.ok _, out) => Elimination.Inv out → Fuel out
-    | (.error e, _) => ∃ r, e = .exhausted r := by
+    | (.error e, _) => ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := by
   have h : Triple (m := M) (ps := .except MatrixError (.arg State .pure)) (step false)
       (fun st => ⌜st = s⌝) Safe := by
     cases hp : s.phase
@@ -502,7 +506,7 @@ public theorem finish_exhausted (field : PrimeField) (limits : MatrixLimits) (co
     (quantum : Nat) (e : MatrixError)
     (h : (finishWith quantum (start field limits columns reducers targets sugars independent)
       false).1 = .error e) :
-    ∃ r, e = .exhausted r := by
+    ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := by
   have hgood : Good (start field limits columns reducers targets sugars independent) :=
     ⟨Elimination.start_inv .., by simp [Fuel, start], start_shape hinput⟩
   have hfin := (finish_good_spec _ quantum hgood) True.intro

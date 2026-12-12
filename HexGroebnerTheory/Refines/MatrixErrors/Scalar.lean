@@ -135,7 +135,7 @@ theorem scalar_triple (field : PrimeField) (limits : MatrixLimits) (columns : Na
     Triple (m := Matrix.Work) (ps := .except MatrixError (.arg MatrixStats .pure))
       (eliminate field limits columns reducers targets false sugars false independent)
       (fun _ => ⌜True⌝)
-      (fun _ _ => ⌜True⌝, fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit) := by
+      (fun _ _ => ⌜True⌝, fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit) := by
   unfold eliminate
   simp only [record_untraced, scatter_loop, order_loop, Bool.false_eq_true, ite_false]
   simp only [Matrix.work, Matrix.packedBytes, Matrix.charge, Std.Legacy.Range.forIn_eq_forIn_range',
@@ -148,7 +148,7 @@ theorem scalar_triple (field : PrimeField) (limits : MatrixLimits) (columns : Na
     exfalso; rename_i h _
     simp at h
     rcases hlabels with h' | h' <;> simp_all
-  all_goals try exact ⟨_, rfl⟩
+  all_goals try (refine ⟨_, rfl, ?_⟩; simp; done)
   rename_i hdims hc hr hsugars stats
   apply pre_intro
   rotate_left
@@ -163,19 +163,19 @@ theorem scalar_triple (field : PrimeField) (limits : MatrixLimits) (columns : Na
   mvcgen
   case inv1 =>
     exact (fun ⟨_, b⟩ _ => ⌜b.1.size = columns * field.width.bytes⌝,
-      fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
+      fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit)
   case inv2 =>
     exact (fun ⟨_, sc⟩ _ => ⌜sc.dense.size = columns * field.width.bytes⌝,
-      fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
+      fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit)
   case inv3 => exact (fun ⟨c, p⟩ _ => ⌜GatherSize columns field.width c.prefix p.1 p.2⌝,
-      fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
+      fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit)
   case inv4 => exact (fun ⟨c, p⟩ _ => ⌜GatherSize columns field.width c.prefix p.1 p.2⌝,
-      fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
+      fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit)
   case inv5 => exact (fun ⟨c, p⟩ _ => ⌜GatherSize columns field.width c.prefix p.1 p.2⌝,
-      fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
+      fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit)
   all_goals try dsimp only at *
   all_goals try (simp only [SPred.down_pure] at *)
-  all_goals try exact ⟨_, rfl⟩
+  all_goals try (refine ⟨_, rfl, ?_⟩; simp; done)
   all_goals try exact ExceptConds.entails.refl _
   all_goals try (exfalso; omega)
   all_goals try (simp_all; done)
@@ -198,18 +198,18 @@ theorem scalar_triple (field : PrimeField) (limits : MatrixLimits) (columns : Na
     mvcgen
     all_goals try dsimp only at *
     all_goals try (simp only [SPred.down_pure] at *)
-    all_goals try exact ⟨_, rfl⟩
+    all_goals try (refine ⟨_, rfl, ?_⟩; simp; done)
     all_goals try (simp_all; done)
   case vc63 =>
     refine pre_intro _ _ _ (fun a s1 hinv => ?_) (fun e s' h => OnlyExhaustion.inverse _ _ _ _ e s' h)
     mvcgen
     all_goals first
       | exact (fun ⟨c, p⟩ _ => ⌜GatherSize columns field.width c.prefix p.1 p.2⌝,
-          fun e _ => ⌜∃ r, e = .exhausted r⌝, PUnit.unit)
+          fun e _ => ⌜∃ r, e = .exhausted r ∧ r ≠ .traceNodes⌝, PUnit.unit)
       | skip
     all_goals try dsimp only at *
     all_goals try (simp only [SPred.down_pure] at *)
-    all_goals try exact ⟨_, rfl⟩
+    all_goals try (refine ⟨_, rfl, ?_⟩; simp; done)
     all_goals try exact ExceptConds.entails.refl _
     all_goals try (simp_all; done)
     all_goals first
@@ -232,7 +232,7 @@ public theorem scalar_exhausted (field : PrimeField) (limits : MatrixLimits) (co
     (hinput : Admissible field columns reducers targets sugars) (e : MatrixError)
     (h : (Hex.Groebner.Elimination.run field limits columns reducers targets false sugars false
       independent).result = .error e) :
-    ∃ r, e = .exhausted r := by
+    ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := by
   simp only [Hex.Groebner.Elimination.run, Bool.false_and, Bool.false_eq_true, ite_false] at h
   generalize hr : (eliminate field limits columns reducers targets false sugars false
     independent).run {} = r at h

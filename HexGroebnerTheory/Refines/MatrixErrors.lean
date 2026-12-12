@@ -22,7 +22,7 @@ row, and valid input rows), the portable reference `Elimination.reference`
 (`reference_exhausted`), the untraced dispatch `Elimination.run` on both its
 native and scalar routes (`dispatch_exhausted`), and the public entry points
 `eliminateWith` and `reduceRowsWith` without provenance return no
-`MatrixError` other than `exhausted`, for all limits.
+`MatrixError` other than `exhausted r` with `r ≠ .traceNodes`, for all limits.
 
 The shape conditions of `Admissible` are needed: `run_dimensions_of_columns`
 and `run_dimensions_of_rows` show that more than `2^32 - 1` columns or input
@@ -61,7 +61,7 @@ theorem reference_exhausted (field : PrimeField) (limits : MatrixLimits) (column
     (hinput : Admissible field columns reducers targets sugars) (e : MatrixError)
     (h : (Hex.Groebner.Elimination.reference field limits columns reducers targets sugars
       independent).result = .error e) :
-    ∃ r, e = .exhausted r := by
+    ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := by
   have hfin := MatrixState.finish_reference field limits columns reducers targets sugars
     independent 64 false
   apply finish_exhausted field limits columns reducers targets sugars independent hinput 64 e
@@ -75,7 +75,7 @@ theorem dispatch_exhausted (field : PrimeField) (limits : MatrixLimits) (columns
     (hinput : Admissible field columns reducers targets sugars) (e : MatrixError)
     (h : (Hex.Groebner.Elimination.run field limits columns reducers targets false sugars native
       independent).result = .error e) :
-    ∃ r, e = .exhausted r := by
+    ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := by
   cases native with
   | true =>
     rw [Hex.Groebner.Elimination.run_spec] at h
@@ -90,7 +90,7 @@ theorem eliminateWith_exhausted (field : PrimeField) (limits : MatrixLimits) (co
     (hinput : Admissible field columns reducers targets sugars) (e : MatrixError)
     (h : (eliminateWith field limits columns reducers targets false sugars native).result =
       .error e) :
-    ∃ r, e = .exhausted r := by
+    ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := by
   apply dispatch_exhausted field limits columns reducers targets sugars native false hinput e
   simp only [eliminateWith] at h
   cases hr : (Hex.Groebner.Elimination.run field limits columns reducers targets false sugars
@@ -105,7 +105,7 @@ theorem reduceRowsWith_exhausted (field : PrimeField) (limits : MatrixLimits) (c
     (hinput : Admissible field columns reducers targets sugars) (e : MatrixError)
     (h : (reduceRowsWith field limits columns reducers targets false sugars native).result =
       .error e) :
-    ∃ r, e = .exhausted r := by
+    ∃ r, e = .exhausted r ∧ r ≠ .traceNodes := by
   apply dispatch_exhausted field limits columns reducers targets sugars native true hinput e
   simp only [reduceRowsWith] at h
   cases hr : (Hex.Groebner.Elimination.run field limits columns reducers targets false sugars
