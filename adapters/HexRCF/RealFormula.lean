@@ -9,6 +9,7 @@ module
 public import HexRealFormulaTheory.ReifyProof
 public import HexRealFormulaTheory.Variables
 public import HexRCF.Decision
+public import HexVirtualSubstTheory.Residue
 
 public section
 
@@ -16,17 +17,13 @@ public section
 
 namespace Hex.RCF.RealFormula
 
-open Hex.RealFormula
+open Hex.RealFormula Hex.VirtualSubst.RCF
 open scoped HexMvPolyTheory
 
 /-- Expand the dense integer coefficient array in the shared coordinate. -/
 @[expose] def ofPoly (p : ZPoly) : Poly 1 :=
   ((List.range p.size).map fun i =>
     MvPoly.C (p.coeff i) * (MvPoly.X 0 : Poly 1) ^ i).sum
-
-/-- Collapse a one-coordinate sparse polynomial to a dense integer polynomial. -/
-@[expose] def toPoly (p : Poly 1) : ZPoly :=
-  (p.termsList.map fun t => DensePoly.monomial (t.1.get 0) t.2).sum
 
 theorem ofPoly_correct (p : ZPoly) (ρ : Fin 1 → ℝ) :
     (ofPoly p).eval ρ = Polynomial.aeval (ρ 0) (HexPolyZTheory.toPolynomial p) := by
@@ -39,44 +36,13 @@ theorem ofPoly_correct (p : ZPoly) (ρ : Fin 1 → ℝ) :
   ext i
   simp
 
-theorem toPoly_correct (p : Poly 1) (x : ℝ) :
-    Polynomial.aeval x (HexPolyZTheory.toPolynomial (toPoly p)) =
-      p.eval (fun _ => x) := by
-  have hm (i : Nat) (c : Int) :
-      HexPolyTheory.toPolynomial (DensePoly.monomial i c) =
-        Polynomial.monomial i c := by
-    ext j
-    simp [Polynomial.coeff_monomial]
-  have hs (ts : List (Mono 1 × Int)) :
-      Polynomial.aeval x (HexPolyTheory.toPolynomial
-        (ts.map fun t => DensePoly.monomial (t.1.get 0) t.2).sum) =
-      (ts.map fun t => (t.2 : ℝ) * x ^ t.1.get 0).sum := by
-    induction ts with
-    | nil => simp
-    | cons t ts ih => simp [HexPolyTheory.toPolynomial_add, hm, ih]
-  rw [toPoly, hs, Poly.eval, MvPoly.eval₂_eq,
-    ← List.foldl_map, ← List.sum_eq_foldl]
-  congr 1
-  apply List.map_congr_left
-  intro t _
-  simp only [HexMvPolyTheory.monoProd_eq_prod, Fin.prod_univ_one,
-    HexMvPolyTheory.monoEquiv_apply]
-  rfl
-
 /-- Preserve the six comparison operators. -/
 @[expose] def ofCmp : Hex.RCF.Cmp → Hex.RealFormula.Cmp
   | .eq => .eq | .ne => .ne | .lt => .lt
   | .le => .le | .gt => .gt | .ge => .ge
 
-@[expose] def toCmp : Hex.RealFormula.Cmp → Hex.RCF.Cmp
-  | .eq => .eq | .ne => .ne | .lt => .lt
-  | .le => .le | .gt => .gt | .ge => .ge
-
 theorem ofCmp_correct (c : Hex.RCF.Cmp) (x : ℝ) :
     (ofCmp c).toProp x ↔ c.toProp x 0 := by cases c <;> rfl
-
-theorem toCmp_correct (c : Hex.RealFormula.Cmp) (x : ℝ) :
-    (toCmp c).toProp x 0 ↔ c.toProp x := by cases c <;> rfl
 
 /-- Translate RCF Boolean syntax, expanding implication. -/
 @[expose] def ofFormula : Formula → QF 1
@@ -86,14 +52,6 @@ theorem toCmp_correct (c : Hex.RealFormula.Cmp) (x : ℝ) :
   | .and p q => .and (ofFormula p) (ofFormula q)
   | .or p q => .or (ofFormula p) (ofFormula q)
   | .imp p q => (ofFormula p).imp (ofFormula q)
-
-/-- Every quantifier-free formula with one coordinate is an RCF formula. -/
-@[expose] def toFormula : QF 1 → Formula
-  | .atom a => .atom ⟨toPoly a.p, toCmp a.cmp⟩
-  | .tt => .tt | .ff => .ff
-  | .not p => .not (toFormula p)
-  | .and p q => .and (toFormula p) (toFormula q)
-  | .or p q => .or (toFormula p) (toFormula q)
 
 theorem ofFormula_correct (p : Formula) (ρ : Fin 1 → ℝ) :
     (ofFormula p).toProp ρ ↔ p.toProp (ρ 0) := by
@@ -105,18 +63,6 @@ theorem ofFormula_correct (p : Formula) (ρ : Fin 1 → ℝ) :
   | or p q ihp ihq => exact or_congr ihp ihq
   | imp p q ihp ihq =>
     exact (QF.imp_correct _ _ _).trans (imp_congr ihp ihq)
-
-theorem toFormula_correct (p : QF 1) (x : ℝ) :
-    (toFormula p).toProp x ↔ p.toProp (fun _ => x) := by
-  induction p with
-  | atom a =>
-    change (toCmp a.cmp).toProp _ 0 ↔ _
-    rw [toPoly_correct]
-    exact toCmp_correct _ _
-  | tt | ff => rfl
-  | not p ih => exact not_congr ih
-  | and p q ihp ihq => exact and_congr ihp ihq
-  | or p q ihp ihq => exact or_congr ihp ihq
 
 /-- Positive-denominator polynomial for `x - q`. -/
 @[expose] def bound (q : Rat) : Poly 1 :=
@@ -176,55 +122,6 @@ theorem toSentence_correct {s : Hex.RealFormula.Sentence} {t : Hex.RCF.Sentence}
       all_goals
         simp only [Hex.RCF.Sentence.toProp, Prenex.toProp, toFormula_correct]
         rfl
-
-/-- Remove only parameters proved absent, retaining the final coordinate. -/
-@[expose] def univariate? : {n : Nat} → QF (n + 1) → Option (QF 1)
-  | 0, p => some p
-  | n + 1, p => (p.drop? 0).bind (univariate? (n := n))
-
-theorem univariate_correct {n : Nat} {p : QF (n + 1)} {u : QF 1}
-    (h : univariate? p = some u) (ρ : Fin (n + 1) → ℝ) :
-    u.toProp (fun _ => ρ ⟨n, Nat.lt_succ_self n⟩) ↔ p.toProp ρ := by
-  induction n with
-  | zero =>
-    simp only [univariate?, Option.some.injEq] at h
-    subst u
-    have hv : (fun _ : Fin 1 => ρ ⟨0, Nat.lt_succ_self 0⟩) = ρ := by
-      funext i
-      apply congrArg ρ
-      apply Fin.ext
-      omega
-    rw [hv]
-  | succ n ih =>
-    obtain ⟨v, hv, hu⟩ := Option.bind_eq_some_iff.mp h
-    unfold QF.drop? at hv
-    split at hv
-    next hd =>
-      simp only [Option.some.injEq] at hv
-      subst v
-      have hi := ih hu (ρ ∘ (0 : Fin (n + 2)).succAbove)
-      have he : (0 : Fin (n + 2)).succAbove ⟨n, Nat.lt_succ_self n⟩ =
-          ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := by ext; simp
-      simpa only [Function.comp_apply, he] using hi.trans (QF.drop_correct 0 p hd ρ)
-    next hd => simp at hv
-
-/-- An innermost residue is eligible only after every symbolic parameter is absent. -/
-@[expose] def residue? (q : Quantifier) (p : QF (n + 1)) : Option Hex.RCF.Sentence :=
-  (univariate? p).map fun u => match q with
-    | .existsReal => .existsReal (toFormula u)
-    | .forallReal => .forallReal (toFormula u)
-
-theorem residue_correct {q : Quantifier} {p : QF (n + 1)} {s : Hex.RCF.Sentence}
-    (h : residue? q p = some s) (ρ : Fin n → ℝ) :
-    s.toProp ↔ (Prenex.quant q (.matrix p)).toProp ρ := by
-  obtain ⟨u, hu, hs⟩ := Option.map_eq_some_iff.mp h
-  cases q <;> subst s
-  · apply exists_congr
-    intro x
-    exact (toFormula_correct u x).trans (by simpa [append, Prenex.toProp] using univariate_correct hu (append ρ x))
-  · apply forall_congr'
-    intro x
-    exact (toFormula_correct u x).trans (by simpa [append, Prenex.toProp] using univariate_correct hu (append ρ x))
 
 /-- Certificate checking composes directly with the shared semantics. -/
 theorem check_sound {s : Hex.RealFormula.Sentence} {t : Hex.RCF.Sentence}

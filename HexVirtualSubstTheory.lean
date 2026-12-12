@@ -15,6 +15,7 @@ public import HexVirtualSubstTheory.Soundness
 public import HexVirtualSubstTheory.Arity
 public import HexVirtualSubstTheory.Certificate
 public import HexVirtualSubstTheory.Refute
+public import HexVirtualSubstTheory.Residue
 public import HexVirtualSubstTheory.Meta
 public import HexVirtualSubstTheory.Tactic
 

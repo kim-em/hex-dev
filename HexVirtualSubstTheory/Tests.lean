@@ -61,12 +61,45 @@ info: 'Hex.VirtualSubst.Tests.amGm' depends on axioms: [propext, Classical.choic
 #guard_msgs in
 #print axioms amGm
 
--- SPEC example 4: degree three is refused with its residual.
+-- SPEC example 4: a one-quantifier residual without parameters goes to `rcf`;
+-- with the symbolic parameter `y` it is refused.
+theorem cubeRoot : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst
 /--
-error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 3, above the quadratic bound 2. No fallback backend is available for this residual.
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 1 binder(s), 1 node(s)
 -/
 #guard_msgs in
-example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst
+example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst?
+/--
+error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
+-/
+#guard_msgs in
+example : ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y := by virtual_subst
+-- Inner quadratic quantifiers are eliminated first; the cubic residual goes to `rcf`.
+example : ∃ x : ℝ, (∀ y : ℝ, y ^ 2 + x * y + 1 > 0) ∧ x ^ 3 = 2 := by virtual_subst
+example : ∀ x : ℝ, (∃ y : ℝ, y ^ 2 = x) → x ^ 3 + x ≥ 0 := by virtual_subst
+example : ∀ x : ℝ, (∃ y : ℝ, x * y ^ 2 + y + 1 = 0) ∨ x ^ 3 > 0 := by virtual_subst
+example : ∃ x : ℝ, (∀ y : ℝ, y ^ 2 + x * y + 1 > 0) ∧ x ^ 5 - x - 1 = 0 := by virtual_subst
+example (h : (2 : ℝ) > 1) : ∃ x : ℝ, x ^ 3 - 3 * x + 1 = 0 ∧ x > 1 := by virtual_subst [h]
+-- A residual above `maxDegree` is not translated.
+/--
+error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 3, above the quadratic bound 2. The rcf fallback declined: the residual has degree 3, above maxDegree = 2.
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst (maxDegree := 2)
+-- A false residual is reported by `rcf`'s verdict, not proved.
+/--
+error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 3 = 2 ∧ x < 0 := by virtual_subst
+/--
+info: 'Hex.VirtualSubst.Tests.cubeRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms cubeRoot
 
 -- A false goal is reported, not proved.
 /--
@@ -83,7 +116,7 @@ error: virtual_subst: the closed computation is false; the goal is not proved (a
 example (y : ℝ) (_h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by virtual_subst
 
 /--
-error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual prefix `∀ ∀`. The nested route also declined: stepBudget: more than maxSteps = 1 test points. No fallback backend is available for this residual.
+error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual prefix `∀ ∀`. The nested route also declined: stepBudget: more than maxSteps = 1 test points. The rcf fallback declined: it needs exactly one remaining quantifier.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (maxSteps := 1)

@@ -14,8 +14,10 @@ on `HexRealFormula` and `HexMvPoly`. It owns coefficient extraction, guarded
 test points, substitution tables, elimination, and certificate checking.
 `HexVirtualSubstTheory` depends on that core, `HexRealFormulaTheory`,
 `HexMvPolyTheory`, `HexRCF`, and Mathlib. It proves the elimination-set and
-local sign theorems over `ℝ`, connects executable formulas to `toProp`, uses
-the shared adapter in `HexRCF.RealFormula`, and implements the tactic.
+local sign theorems over `ℝ`, connects executable formulas to `toProp`, owns
+the reverse translation of a residual into RCF's sentence language
+(`HexVirtualSubstTheory.Residue`, which the development adapter
+`HexRCF.RealFormula` imports), and implements the tactic.
 Generalization to an ordered field with `IsRealClosed` is a later theorem extension; arbitrary ordered
 fields do not suffice for quadratic root existence.
 
@@ -373,8 +375,23 @@ The tactic reconstructs this equivalence (from reflection or accepted step
 certificates), retaining the parameter map; it does not label a residual a
 quantifier-free answer. Degree above two after substitution is expected.
 Hand a single remaining quantified coordinate with no symbolic parameters to
-RCF, even above degree two; the adapter and sentence-equivalence obligations
+RCF, even above degree two; the translation and sentence-equivalence obligations
 are specified in [hex-real-formula](hex-real-formula.md#relation-to-hex-rcf).
+The implemented hand-off is one Boolean computation, `RCF.check qs φ budget
+maxDegree cert`: it runs the prenex eliminator on a sentence, requires a
+residual with exactly one quantifier (so no symbolic parameter remains; the
+tactic closes parameters universally), no exponent above `maxDegree` (the
+translation allocates one dense coefficient per power; tactic default `1024`),
+and a decodable matrix, and checks the `rcf` certificate `cert` for the
+resulting sentence (`RCF.sentence`). `RCF.check_sound`
+composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so the
+kernel checks the elimination and the certificate in one auxiliary lemma. The
+tactic takes this route when the prenex eliminator leaves such a residual,
+reporting the route `reflect (prenex) + rcf`; any other residual is reported
+with the reason the hand-off declined. Composing proofs this way measured the
+same kernel time as leaving the residual as a goal, unfolding it and running
+`rcf`, and about 0.3–1.4 s less elaboration per goal, without depending on the
+unfolded syntax being accepted by `rcf`.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
@@ -455,9 +472,9 @@ rules, not claims of tactic support already present.
    from the real bound variable `ε`; no fixed rational choice for it is sound.
 4. `∀ y : ℝ, ∃ x : ℝ, x³=y`. The innermost atom has degree three in `x`
    with a remaining symbolic parameter `y`. Return `degreeExceeded`
-   (`variable=x`, `degree=3`, `bound=2`); the RCF adapter is ineligible.
+   (`variable=x`, `degree=3`, `bound=2`); the RCF hand-off is ineligible.
    Report `backendUnavailable` if the caller requests a CAD fallback.
-   Contrast `∃ x : ℝ, x³=2`, which may take the univariate RCF path.
+   Contrast `∃ x : ℝ, x³=2`, which takes the univariate RCF path.
 
 ## Complexity and Phase 4
 

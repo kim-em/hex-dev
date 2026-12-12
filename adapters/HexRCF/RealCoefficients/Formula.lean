@@ -18,7 +18,7 @@ namespace Hex.RealFormula.QF
 open Hex.RCF
 
 @[simp] private theorem evalSign_eq (cmp : Hex.RealFormula.Cmp) (sign : Sign) :
-    cmp.evalRat (sign.toInt : Rat) = (Hex.RCF.RealFormula.toCmp cmp).evalSign sign := by
+    cmp.evalRat (sign.toInt : Rat) = (Hex.VirtualSubst.RCF.toCmp cmp).evalSign sign := by
   cases cmp <;> cases sign <;> decide
 
 /-- Finite agreement on every original atom preserves strict Boolean evaluation. -/
@@ -49,11 +49,11 @@ theorem evalSigns_spec {formula : Hex.RealFormula.QF n}
   induction formula with
   | atom a =>
       obtain ⟨sign, hs, hsign⟩ := hlookup a.p (by simp)
-      refine ⟨(Hex.RCF.RealFormula.toCmp a.cmp).evalSign sign,
+      refine ⟨(Hex.VirtualSubst.RCF.toCmp a.cmp).evalSign sign,
         by simp [evalSigns, hs], ?_⟩
       rw [Hex.RealFormula.QF.toProp, Hex.RealFormula.Atom.toProp]
       exact (Hex.RCF.Cmp.evalSign_iff hsign).trans
-        (Hex.RCF.RealFormula.toCmp_correct a.cmp (a.p.eval ρ))
+        (Hex.VirtualSubst.RCF.toCmp_correct a.cmp (a.p.eval ρ))
   | tt => exact ⟨true, rfl, by simp [Hex.RealFormula.QF.toProp]⟩
   | ff => exact ⟨false, rfl, by simp [Hex.RealFormula.QF.toProp]⟩
   | not p ih =>

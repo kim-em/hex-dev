@@ -25,14 +25,22 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
   `Kernel.checkPrefix_correct` and `decideCert_correct`.
 - `Refute`: `Kernel.refute_sound`, `Kernel.checkRefute_sound`,
   `Kernel.proveForall_sound` and `refuteSentence_correct`.
+- `Residue`: the reverse translation of a parameter-free one-quantifier
+  residual into RCF's sentence language (`toPoly`, `toCmp`, `toFormula`,
+  `univariate?`, `residue?`, `sentence` and their equivalences, namespace
+  `Hex.VirtualSubst.RCF`), and `RCF.check`, which runs the prenex eliminator
+  and checks an `rcf` certificate for its one-quantifier residual, below a
+  degree cap, with `RCF.check_sound`.
 - `Meta`: `eliminate`, the meta-level QE API, returns the output formula (or
   residual) with a kernel-checked equivalence to the reified source.
 - `Tactic`: `virtual_subst` and `virtual_subst?`. The goal, with its free real
   locals and any listed hypotheses universally closed, is reified by the shared
   `HexRealFormula` reifier; the kernel reduces `Kernel.decideTree` on its scoped
   form (or, failing that, `Kernel.decide?` on its prenex form) and
-  `decideScoped_correct` (or `decide_correct`) transports the result. A residual or a false closed
-  result is reported and leaves the goal open. `(mode := certificate)` instead
+  `decideScoped_correct` (or `decide_correct`) transports the result. A prenex
+  residual with one quantifier (hence no symbolic parameter) is handed to `rcf`
+  (`RCF.check_sound`); any other residual, or a false closed result, is
+  reported and leaves the goal open. `(mode := certificate)` instead
   has the kernel reduce `Kernel.decideCert` on produced certificates, and
   `(mode := refute)` has it reduce `Kernel.refuteSentence` on a produced
   refutation. Examples

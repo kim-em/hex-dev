@@ -179,7 +179,12 @@ conversion of `ZPoly` to `Poly 1` commutes with evaluation; translate bounded
 `Sentence` constructors by their `(a,b]` guards and positive denominator
 clearing. Prove both formula and sentence interpretation equivalences.
 
-The reverse adapter is partial: it accepts a single remaining quantified
+The reverse translation (`toPoly`, `toCmp`, `toFormula`, `univariate?`,
+`residue?` and their equivalences) lives in `HexVirtualSubstTheory.Residue`
+(namespace `Hex.VirtualSubst.RCF`), its only proof consumer being the
+`virtual_subst` hand-off; the adapter keeps the forward translations and builds
+`toSentence?`, `decide?` and `check_sound` on it. The reverse translation is
+partial: it accepts a single remaining quantified
 coordinate with **no free symbolic parameters** (unused coordinates may be
 proved absent and removed). Convert the integer polynomials to `ZPoly` and
 invoke RCF's existing certificate/proof API. A degree-three or higher
