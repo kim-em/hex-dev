@@ -497,6 +497,28 @@ try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
 retain every sample.
 
+Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
+consecutive targets, one bit per target in each column's cell of one to eight
+UInt64 words (the fewest that hold every target of the frame). A known pivot
+whose head cell is nonzero applies to every target of the job with one XOR of
+that cell into each of its tail cells (AVX-512F, AVX2 or scalar), so each pivot
+is read once per job instead of once per target. The calling thread finishes
+every remainder on a bit vector over the frame's free columns, those without a
+known leading column: it applies the earlier target pivots, kept as bit vectors
+over the same columns, in column order, and gathers and installs the result.
+Remainders and target pivots vanish at every known column, so this visits
+exactly the columns where the sparse scan can apply a pivot or find the leading
+column; it applies the same pivots and charges the same scan, update and gather
+totals, so rows and counters equal the sequential frame's and any failure takes
+the sequential restart above. Besides the shared known-pivot copies, each job
+buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
+the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
+bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
+scan, and when the jobs do not fit the frame runs sequentially.
+[Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
+retain every sample.
+
 `Limits.binaryPivots` optionally uses specialized private workspaces
 in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
 driver accepts `--binary-pivots true|false` and records the requested policy.

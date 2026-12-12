@@ -850,7 +850,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
         lean_object *cs=lean_ctor_get(row,0),*vs=lean_ctor_get(row,1);
         size_t n=lean_sarray_size(cs)/4;
         uint64_t sugar=ns?lean_unbox(lean_array_cptr(sugars)[i]):0;
-        if(!matrix_work(&c,1)) goto defer;
+        if(!matrix_work(&c,1)) TARGET_FAIL();
         if(!n) {
 #ifdef HEX_GROEBNER_PARALLEL
             if(concurrent && target) {parallel_wait(&parallel,i-nr);parallel_finish(&parallel,i-nr);}
@@ -887,6 +887,36 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
                 group_job *job=group_wait(&group,i-nr);
                 if(job->failed) TARGET_FAIL();
                 const group_lane *lane=&job->lanes[job->taken];
+                if(group.dense) {
+                    /* Finish the F2 remainder on the dense free-column vector. */
+                    uint64_t lead=group_take_dense(&group,job);
+                    last=lane->last;sugar=lane->sugar;
+                    if(!matrix_work(&c,(lead?group.free[lead-1]:last+1)-first) ||
+                       !matrix_work(&c,lane->updates)) TARGET_FAIL();
+                    c.stats[6]+=lane->reductions;
+                    if(lead && !group_scan_dense(&group,&c,lead-1,&last,&leading,&sugar)) TARGET_FAIL();
+                    if(leading) {
+                        uint64_t col=leading-1;
+                        if(col>=c.columns || last>=c.columns || col>last) TARGET_FAIL();
+                        lean_object *output=group_gather_dense(&group,&c,col,last);
+                        if(!output) TARGET_FAIL();
+                        const uint8_t *ids=lean_sarray_cptr(lean_ctor_get(output,0));
+                        uint64_t size=lean_sarray_size(lean_ctor_get(output,0))/4;
+                        uint64_t end=matrix_read(ids+(size-1)*4,4);
+                        if(independent) matrix_remainder(&c,output,sugar);
+                        else {
+                            if(!matrix_install(&c,output,col,1,sugar,1)) TARGET_FAIL();
+                            group_store_dense(&group,ids,col,size,end,sugar);
+                        }
+                    } else {
+                        if(independent)
+                            matrix_remainder(&c,matrix_row(matrix_zeros(0),matrix_zeros(0)),sugar);
+                        ++c.stats[7];
+                    }
+                    group_clear_dense(&group);
+                    ++c.stats[5];
+                    continue;
+                }
                 uint64_t lead=group_take(&group,job,&c);
                 last=lane->last;sugar=lane->sugar;
                 if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,lane->updates))
