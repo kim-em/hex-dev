@@ -394,13 +394,22 @@ containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-Before either pass, every closed algebraic subterm without a registered subject
-whose minimal polynomial is linear is replaced by its rational value
-(`AlgebraicBounds.rational?`), with the equality proved by the exact algebraic
-frontend. The search descends through ring operations and through subterms with
-registered subjects, and takes only the outermost such subterm. So in
-`π * (√2 * √2 - 2)` and `(√2 * √3 - √6) * π` the algebraic factor is exactly zero
-rather than enclosed.
+When the original target fails without a final verdict, the handler tries a
+reduced target once. A replayed false verdict and a zero divisor are final
+verdicts. The reduced target replaces each closed algebraic subterm whose
+minimal polynomial is linear by its rational value (`AlgebraicBounds.rational?`),
+with the equality proved by the exact algebraic frontend and the proof
+transported back.
+
+A candidate subterm contains no registered subject and no divisor other than a
+rational literal. The search descends through ring operations, through subterms
+containing registered subjects and into numerators. It stops at whole
+registered subjects and at every other leaf, and takes the outermost candidate.
+
+So in `π * (√2 * √2 - 2)` and `(√2 * √3 - √6) * π` the algebraic factor is
+exactly zero rather than enclosed. If the reduced target also fails, the
+original failure is reported, so every goal and diagnostic of the original
+target is unchanged.
 
 The tactic refines the request until the proof settles: it tries `δ = 2⁻⁴, 2⁻⁸,
 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing, building and checking
@@ -416,7 +425,7 @@ registered non-algebraic radicands are enclosed, and universal tangents go to
 cells, as described below. The first pass is exactly the procedure without these
 three extensions, so every goal it proves keeps its proof. The extended pass
 runs only when one of the extensions applies. When it applies but cannot help,
-as for `√2 · √2 - 2` beside a shared `π`, the failure is reported only after a
+as for `π · √2 · √2 - 2 · π`, the failure is reported only after a
 second request schedule. A false verdict or zero divisor from either pass is
 reported at once; otherwise, if the extended pass also fails, the last failure
 of the first pass is reported.

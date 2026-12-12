@@ -175,6 +175,20 @@ example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 
+-- A broad whole-subject provider for `2 * π` does not displace the original
+-- route: the factors of `(√2 * √2) * π` are enclosed separately before any
+-- rational reduction would turn it into `2 * π`. Registered last, so earlier
+-- goals do not see it.
+@[expose] def doubleBounds : Bounds := ⟨-10, 10, by decide⟩
+@[rcf_constant, expose] def doubleRegistration : Registration (2 * Real.pi) where
+  version := 1
+  approximation _ := doubleBounds
+  containment _ _ := by
+    norm_num only [Contains, doubleBounds, Rat.cast_neg, Rat.cast_ofNat]
+    constructor <;> linarith [Real.pi_gt_three, Real.pi_lt_four]
+
+theorem originalFirst : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 * Real.sqrt 2) * Real.pi > 0 := by rcf
+
 #print axioms root
 #print axioms repeated
 #print axioms interval
@@ -194,6 +208,7 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms rationalCancel
 #print axioms rationalZero
 #print axioms algebraicTangent
+#print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative
 #print axioms below

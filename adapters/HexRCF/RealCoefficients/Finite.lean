@@ -824,6 +824,8 @@ private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
     let abstracted ← kabstract current e
     unless abstracted.hasLooseBVars do continue
     let motive := Lean.mkLambda `value .default (mkConst ``Real) abstracted
+    -- An occurrence in a dependent position would give an ill-typed motive.
+    unless ← isTypeCorrect motive do continue
     let reduced := abstracted.instantiate1 value
     -- `congrArg motive equality : current = reduced`.
     let step ← mkCongrArg motive equality
@@ -901,17 +903,41 @@ private def handleCore : Hex.RCF.Handler := fun target => do
   -- Report the maximal coordinates' failure, as before splitting existed.
   | .error _ => throw firstError
 
-/-- Registered-constant entry point. Closed algebraic subterms with a rational
-value are first reduced to that value (`reduceRational`), so `√2 * √2 - 2` is
-exactly zero in both passes. -/
+/-- Registered-constant entry point. The original target is tried first, so
+every goal it proves keeps its proof and every final verdict stands. After any
+other failure, closed algebraic subterms with a rational value are reduced to
+that value (`reduceRational`), so `√2 * √2 - 2` is exactly zero, and the
+reduced target is tried once. If that also fails, the original failure is
+reported. -/
 def handle : Hex.RCF.Handler := fun target => do
-  let entries ← Registration.candidates
-  -- Without a registered subject the handler declines; do not evaluate anything.
-  if (← Registration.matching entries #[target]).isEmpty then return ← handleCore target
-  let (reduced, back) ← reduceRational entries target
-  match ← handleCore reduced with
-  | .proved proof => return .proved (← back proof)
-  | other => return other
+  let saved ← saveState
+  let original : Except Exception Hex.RCF.HandlerResult ← try
+      pure (.ok (← handleCore target))
+    catch error =>
+      if error.isInterrupt || error.isRuntime then throw error
+      -- A replayed false verdict or a zero divisor is final.
+      if #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
+          (← error.toMessageData.toString) then throw error
+      pure (.error error)
+  match original with
+  | .ok (.proved proof) => return .proved proof
+  | .ok .declined => return .declined
+  | _ => pure ()
+  let report : MetaM Hex.RCF.HandlerResult := do
+    saved.restore
+    match original with
+    | .ok result => return result
+    | .error error => throw error
+  saved.restore
+  let (reduced, back) ← reduceRational (← Registration.candidates) target
+  if reduced == target then return ← report
+  try
+    match ← handleCore reduced with
+    | .proved proof => return .proved (← back proof)
+    | _ => report
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    report
 
 end Hex.RCF.RealCoefficients.Finite
 

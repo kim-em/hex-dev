@@ -133,13 +133,16 @@ private meta def literal (q : Rat) : MetaM Expr := do
   mkAppM ``HDiv.hDiv #[numerator, ← natural q.den]
 
 /-- The rational value of a closed algebraic source, when its minimal polynomial
-is linear, with a proof of `source = q` for the literal `q`. Every failure,
-including an irrational value, restores the complete state and returns `none`. -/
+is linear, with a proof of `source = q` for the literal `q`. Transactional like
+`enclose`: successful proof auxiliaries survive, caller metavariables do not
+change, and every failure restores the complete state. An irrational value, or
+any ordinary failure, gives `none`; interruption and resource exhaustion remain
+terminal. -/
 meta def rational? (source : Expr) : MetaM (Option (Expr × Expr)) := do
   let saved ← saveState
-  try
-    let some q := (← value source).toRat? | saved.restore; return none
-    withNewMCtxDepth do
+  let (result, _) ← tryFinally' (withNewMCtxDepth do
+    try
+      let some q := (← value source).toRat? | return none
       let rhs ← literal q
       let x : Q(ℝ) := source
       let v : Q(ℝ) := rhs
@@ -147,10 +150,15 @@ meta def rational? (source : Expr) : MetaM (Option (Expr × Expr)) := do
       let proof ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.AlgebraicBounds
         q($x = $v) (mkApp proof q((0 : ℝ)))
       return some (rhs, proof)
-  catch error =>
-    -- Interruption and resource exhaustion remain terminal.
-    if error.isInterrupt || error.isRuntime then throw error
-    saved.restore
-    return none
+    catch error =>
+      if error.isInterrupt || error.isRuntime then throw error
+      return none)
+    (fun result => do
+      match result with
+      | some (some _) => modify fun state => {state with
+          mctx := saved.meta.mctx, postponed := saved.meta.postponed,
+          zetaDeltaFVarIds := saved.meta.zetaDeltaFVarIds}
+      | _ => saved.restore)
+  return result
 
 end Hex.RCF.RealCoefficients.AlgebraicBounds
