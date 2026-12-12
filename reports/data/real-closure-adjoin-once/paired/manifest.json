@@ -1,0 +1,5252 @@
+{
+  "schema": 1,
+  "kind": "paired",
+  "rounds": 6,
+  "cases": [
+    "distinct10",
+    "distinct12",
+    "algebraic2",
+    "algebraic4",
+    "depth1",
+    "depth2",
+    "depth3"
+  ],
+  "stages": [
+    "child",
+    "complete"
+  ],
+  "cpu": 26,
+  "min_total_seconds": "0.2",
+  "binaries": {
+    "before": {
+      "path": "$HOME/rcfk-scratch/ab/before",
+      "sha256": "8753ce4929715dde2cf3c0fc78970917457df367545fd7f642a6f256b0705024",
+      "source": "669a80a35a56004b152892ff302111667a3ca9fa"
+    },
+    "after": {
+      "path": "$HOME/rcfk-scratch/ab/after",
+      "sha256": "8d1842a5273e526447441638d1939416b3fdd34b60baff7ff4b4a12bae4edc18",
+      "source": "3d7f371bf"
+    }
+  },
+  "schedule": "trial-major; before/after order reversed on odd rounds",
+  "source": "53eaf9a5747c52f3d58b216da2419ef1ed12332b",
+  "dirty": false,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "binary_sha256": "8d1842a5273e526447441638d1939416b3fdd34b60baff7ff4b4a12bae4edc18",
+  "started_utc": "2026-12-12T05:45:37.157963+00:00",
+  "commands": [
+    {
+      "name": "00-distinct10-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct10-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:45:37.158568+00:00",
+      "load_before": [
+        43.06,
+        63.0,
+        90.82
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:45:56.807080+00:00",
+      "load_after": [
+        43.45,
+        61.79,
+        89.82
+      ],
+      "trial": 0,
+      "case": "distinct10.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-distinct10-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct10-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:45:56.808097+00:00",
+      "load_before": [
+        43.45,
+        61.79,
+        89.82
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:46:16.787665+00:00",
+      "load_after": [
+        56.05,
+        63.43,
+        89.76
+      ],
+      "trial": 0,
+      "case": "distinct10.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-distinct10-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct10-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:46:16.788516+00:00",
+      "load_before": [
+        56.05,
+        63.43,
+        89.76
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:46:38.491169+00:00",
+      "load_after": [
+        90.39,
+        70.65,
+        91.57
+      ],
+      "trial": 0,
+      "case": "distinct10.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-distinct10-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct10-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:46:38.492063+00:00",
+      "load_before": [
+        90.39,
+        70.65,
+        91.57
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:47:00.844865+00:00",
+      "load_after": [
+        108.7,
+        76.6,
+        92.99
+      ],
+      "trial": 0,
+      "case": "distinct10.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-distinct12-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct12-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:47:00.845916+00:00",
+      "load_before": [
+        108.7,
+        76.6,
+        92.99
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:48:09.983596+00:00",
+      "load_after": [
+        90.89,
+        78.48,
+        92.49
+      ],
+      "trial": 0,
+      "case": "distinct12.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-distinct12-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct12-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:48:09.984559+00:00",
+      "load_before": [
+        90.89,
+        78.48,
+        92.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:49:20.265663+00:00",
+      "load_after": [
+        86.77,
+        80.89,
+        92.38
+      ],
+      "trial": 0,
+      "case": "distinct12.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-distinct12-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct12-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:49:20.266533+00:00",
+      "load_before": [
+        86.77,
+        80.89,
+        92.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:50:33.435350+00:00",
+      "load_after": [
+        78.98,
+        79.75,
+        91.15
+      ],
+      "trial": 0,
+      "case": "distinct12.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-distinct12-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-distinct12-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:50:33.436499+00:00",
+      "load_before": [
+        78.98,
+        79.75,
+        91.15
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:51:43.524464+00:00",
+      "load_after": [
+        86.22,
+        82.24,
+        91.21
+      ],
+      "trial": 0,
+      "case": "distinct12.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-algebraic2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:51:43.525564+00:00",
+      "load_before": [
+        86.22,
+        82.24,
+        91.21
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:51:45.054394+00:00",
+      "load_after": [
+        86.22,
+        82.24,
+        91.21
+      ],
+      "trial": 0,
+      "case": "algebraic2.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:51:45.055462+00:00",
+      "load_before": [
+        86.22,
+        82.24,
+        91.21
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:51:46.734572+00:00",
+      "load_after": [
+        85.4,
+        82.13,
+        91.12
+      ],
+      "trial": 0,
+      "case": "algebraic2.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-algebraic2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:51:46.735616+00:00",
+      "load_before": [
+        85.4,
+        82.13,
+        91.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:51:48.566176+00:00",
+      "load_after": [
+        85.4,
+        82.13,
+        91.12
+      ],
+      "trial": 0,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:51:48.567228+00:00",
+      "load_before": [
+        85.4,
+        82.13,
+        91.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:51:50.248088+00:00",
+      "load_after": [
+        85.4,
+        82.13,
+        91.12
+      ],
+      "trial": 0,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-algebraic4-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic4-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:51:50.249281+00:00",
+      "load_before": [
+        85.4,
+        82.13,
+        91.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:51:53.688390+00:00",
+      "load_after": [
+        84.01,
+        81.9,
+        91.0
+      ],
+      "trial": 0,
+      "case": "algebraic4.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic4-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic4-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:51:53.689476+00:00",
+      "load_before": [
+        84.01,
+        81.9,
+        91.0
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:51:57.427188+00:00",
+      "load_after": [
+        82.4,
+        81.6,
+        90.85
+      ],
+      "trial": 0,
+      "case": "algebraic4.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-algebraic4-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:51:57.428369+00:00",
+      "load_before": [
+        82.4,
+        81.6,
+        90.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:00.767524+00:00",
+      "load_after": [
+        82.13,
+        81.56,
+        90.79
+      ],
+      "trial": 0,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic4-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:00.768637+00:00",
+      "load_before": [
+        82.13,
+        81.56,
+        90.79
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:03.946760+00:00",
+      "load_after": [
+        82.13,
+        81.56,
+        90.79
+      ],
+      "trial": 0,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth1-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth1-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:52:03.947976+00:00",
+      "load_before": [
+        82.13,
+        81.56,
+        90.79
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:05.567440+00:00",
+      "load_after": [
+        80.44,
+        81.21,
+        90.63
+      ],
+      "trial": 0,
+      "case": "depth1.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth1-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth1-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:05.568633+00:00",
+      "load_before": [
+        80.44,
+        81.21,
+        90.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:07.585836+00:00",
+      "load_after": [
+        80.44,
+        81.21,
+        90.63
+      ],
+      "trial": 0,
+      "case": "depth1.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth1-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:52:07.587050+00:00",
+      "load_before": [
+        80.44,
+        81.21,
+        90.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:09.326360+00:00",
+      "load_after": [
+        80.44,
+        81.21,
+        90.63
+      ],
+      "trial": 0,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth1-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:09.327606+00:00",
+      "load_before": [
+        80.44,
+        81.21,
+        90.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:10.871622+00:00",
+      "load_after": [
+        78.56,
+        80.81,
+        90.45
+      ],
+      "trial": 0,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:52:10.873503+00:00",
+      "load_before": [
+        78.56,
+        80.81,
+        90.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:12.606509+00:00",
+      "load_after": [
+        78.56,
+        80.81,
+        90.45
+      ],
+      "trial": 0,
+      "case": "depth2.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:12.607854+00:00",
+      "load_before": [
+        78.56,
+        80.81,
+        90.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:14.004566+00:00",
+      "load_after": [
+        78.56,
+        80.81,
+        90.45
+      ],
+      "trial": 0,
+      "case": "depth2.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:52:14.005923+00:00",
+      "load_before": [
+        78.56,
+        80.81,
+        90.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:15.886973+00:00",
+      "load_after": [
+        77.24,
+        80.5,
+        90.3
+      ],
+      "trial": 0,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:15.888306+00:00",
+      "load_before": [
+        77.24,
+        80.5,
+        90.3
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:17.524807+00:00",
+      "load_after": [
+        77.24,
+        80.5,
+        90.3
+      ],
+      "trial": 0,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth3-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth3-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:52:17.526214+00:00",
+      "load_before": [
+        77.24,
+        80.5,
+        90.3
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:20.136046+00:00",
+      "load_after": [
+        77.24,
+        80.5,
+        90.3
+      ],
+      "trial": 0,
+      "case": "depth3.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth3-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth3-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:20.137424+00:00",
+      "load_before": [
+        77.24,
+        80.5,
+        90.3
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:22.800609+00:00",
+      "load_after": [
+        84.82,
+        82.02,
+        90.74
+      ],
+      "trial": 0,
+      "case": "depth3.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth3-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:52:22.802329+00:00",
+      "load_before": [
+        84.82,
+        82.02,
+        90.74
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:25.268270+00:00",
+      "load_after": [
+        84.82,
+        82.02,
+        90.74
+      ],
+      "trial": 0,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth3-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/00-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:25.270579+00:00",
+      "load_before": [
+        84.82,
+        82.02,
+        90.74
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:27.346625+00:00",
+      "load_after": [
+        83.72,
+        81.84,
+        90.63
+      ],
+      "trial": 0,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "01-distinct10-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct10-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:52:27.348438+00:00",
+      "load_before": [
+        83.72,
+        81.84,
+        90.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:52:46.830226+00:00",
+      "load_after": [
+        82.0,
+        81.58,
+        90.36
+      ],
+      "trial": 1,
+      "case": "distinct10.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-distinct10-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct10-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:52:46.831704+00:00",
+      "load_before": [
+        82.0,
+        81.58,
+        90.36
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:53:06.469907+00:00",
+      "load_after": [
+        78.31,
+        80.78,
+        89.91
+      ],
+      "trial": 1,
+      "case": "distinct10.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-distinct10-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct10-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:53:06.471443+00:00",
+      "load_before": [
+        78.31,
+        80.78,
+        89.91
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:53:26.313721+00:00",
+      "load_after": [
+        71.05,
+        78.98,
+        89.12
+      ],
+      "trial": 1,
+      "case": "distinct10.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-distinct10-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct10-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:53:26.316067+00:00",
+      "load_before": [
+        71.05,
+        78.98,
+        89.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:53:46.484512+00:00",
+      "load_after": [
+        66.29,
+        77.37,
+        88.38
+      ],
+      "trial": 1,
+      "case": "distinct10.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-distinct12-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct12-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:53:46.486180+00:00",
+      "load_before": [
+        66.29,
+        77.37,
+        88.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:54:55.450248+00:00",
+      "load_after": [
+        57.29,
+        72.53,
+        85.95
+      ],
+      "trial": 1,
+      "case": "distinct12.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-distinct12-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct12-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:54:55.451862+00:00",
+      "load_before": [
+        57.29,
+        72.53,
+        85.95
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:56:03.606384+00:00",
+      "load_after": [
+        58.68,
+        69.98,
+        84.11
+      ],
+      "trial": 1,
+      "case": "distinct12.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-distinct12-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct12-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:56:03.608073+00:00",
+      "load_before": [
+        58.68,
+        69.98,
+        84.11
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:57:14.323466+00:00",
+      "load_after": [
+        67.92,
+        70.81,
+        83.4
+      ],
+      "trial": 1,
+      "case": "distinct12.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-distinct12-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-distinct12-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:57:14.325174+00:00",
+      "load_before": [
+        67.92,
+        70.81,
+        83.4
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:21.913959+00:00",
+      "load_after": [
+        56.64,
+        66.78,
+        81.08
+      ],
+      "trial": 1,
+      "case": "distinct12.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:21.916034+00:00",
+      "load_before": [
+        56.64,
+        66.78,
+        81.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:23.497791+00:00",
+      "load_after": [
+        56.64,
+        66.78,
+        81.08
+      ],
+      "trial": 1,
+      "case": "algebraic2.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:23.499787+00:00",
+      "load_before": [
+        56.64,
+        66.78,
+        81.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:25.029036+00:00",
+      "load_after": [
+        56.64,
+        66.78,
+        81.08
+      ],
+      "trial": 1,
+      "case": "algebraic2.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:25.030777+00:00",
+      "load_before": [
+        56.64,
+        66.78,
+        81.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:26.805173+00:00",
+      "load_after": [
+        56.11,
+        66.5,
+        80.91
+      ],
+      "trial": 1,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:26.806954+00:00",
+      "load_before": [
+        56.11,
+        66.5,
+        80.91
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:28.628580+00:00",
+      "load_after": [
+        56.11,
+        66.5,
+        80.91
+      ],
+      "trial": 1,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic4-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic4-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:28.630301+00:00",
+      "load_before": [
+        56.11,
+        66.5,
+        80.91
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:32.368164+00:00",
+      "load_after": [
+        54.98,
+        66.09,
+        80.7
+      ],
+      "trial": 1,
+      "case": "algebraic4.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic4-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic4-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:32.369957+00:00",
+      "load_before": [
+        54.98,
+        66.09,
+        80.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:35.807153+00:00",
+      "load_after": [
+        54.98,
+        66.09,
+        80.7
+      ],
+      "trial": 1,
+      "case": "algebraic4.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic4-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:35.808883+00:00",
+      "load_before": [
+        54.98,
+        66.09,
+        80.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:38.977001+00:00",
+      "load_after": [
+        54.02,
+        65.71,
+        80.5
+      ],
+      "trial": 1,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic4-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:38.978893+00:00",
+      "load_before": [
+        54.02,
+        65.71,
+        80.5
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:42.209758+00:00",
+      "load_after": [
+        53.21,
+        65.35,
+        80.31
+      ],
+      "trial": 1,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth1-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth1-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:42.211608+00:00",
+      "load_before": [
+        53.21,
+        65.35,
+        80.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:43.614420+00:00",
+      "load_after": [
+        53.21,
+        65.35,
+        80.31
+      ],
+      "trial": 1,
+      "case": "depth1.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth1-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth1-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:43.616382+00:00",
+      "load_before": [
+        53.21,
+        65.35,
+        80.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:44.896337+00:00",
+      "load_after": [
+        53.21,
+        65.35,
+        80.31
+      ],
+      "trial": 1,
+      "case": "depth1.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth1-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:44.898197+00:00",
+      "load_before": [
+        53.21,
+        65.35,
+        80.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:46.504347+00:00",
+      "load_after": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "trial": 1,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth1-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:46.506316+00:00",
+      "load_before": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:48.206770+00:00",
+      "load_after": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "trial": 1,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:48.208708+00:00",
+      "load_before": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:49.535346+00:00",
+      "load_after": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "trial": 1,
+      "case": "depth2.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:49.537380+00:00",
+      "load_before": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:50.865327+00:00",
+      "load_after": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "trial": 1,
+      "case": "depth2.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:50.867631+00:00",
+      "load_before": [
+        52.56,
+        65.01,
+        80.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:52.538097+00:00",
+      "load_after": [
+        51.95,
+        64.68,
+        79.93
+      ],
+      "trial": 1,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:52.540193+00:00",
+      "load_before": [
+        51.95,
+        64.68,
+        79.93
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:54.465743+00:00",
+      "load_after": [
+        51.95,
+        64.68,
+        79.93
+      ],
+      "trial": 1,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth3-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth3-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:54.467822+00:00",
+      "load_before": [
+        51.95,
+        64.68,
+        79.93
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:57.276320+00:00",
+      "load_after": [
+        51.63,
+        64.4,
+        79.75
+      ],
+      "trial": 1,
+      "case": "depth3.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth3-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth3-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:58:57.278411+00:00",
+      "load_before": [
+        51.63,
+        64.4,
+        79.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:58:59.886191+00:00",
+      "load_after": [
+        51.63,
+        64.4,
+        79.75
+      ],
+      "trial": 1,
+      "case": "depth3.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth3-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T05:58:59.888297+00:00",
+      "load_before": [
+        51.63,
+        64.4,
+        79.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:59:02.005605+00:00",
+      "load_after": [
+        56.55,
+        65.21,
+        79.93
+      ],
+      "trial": 1,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth3-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/01-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:59:02.007682+00:00",
+      "load_before": [
+        56.55,
+        65.21,
+        79.93
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:59:04.283424+00:00",
+      "load_after": [
+        56.55,
+        65.21,
+        79.93
+      ],
+      "trial": 1,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "02-distinct10-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct10-child-before.json"
+      ],
+      "started_utc": "2026-12-12T05:59:04.285525+00:00",
+      "load_before": [
+        56.55,
+        65.21,
+        79.93
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:59:24.412700+00:00",
+      "load_after": [
+        80.64,
+        70.15,
+        81.25
+      ],
+      "trial": 2,
+      "case": "distinct10.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-distinct10-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct10-child-after.json"
+      ],
+      "started_utc": "2026-12-12T05:59:24.415039+00:00",
+      "load_before": [
+        80.64,
+        70.15,
+        81.25
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T05:59:45.616969+00:00",
+      "load_after": [
+        91.0,
+        73.11,
+        81.98
+      ],
+      "trial": 2,
+      "case": "distinct10.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-distinct10-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct10-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T05:59:45.619858+00:00",
+      "load_before": [
+        91.0,
+        73.11,
+        81.98
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:00:07.153336+00:00",
+      "load_after": [
+        95.37,
+        75.57,
+        82.56
+      ],
+      "trial": 2,
+      "case": "distinct10.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-distinct10-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct10-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:00:07.156072+00:00",
+      "load_before": [
+        95.37,
+        75.57,
+        82.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:00:29.756029+00:00",
+      "load_after": [
+        101.8,
+        78.26,
+        83.29
+      ],
+      "trial": 2,
+      "case": "distinct10.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-distinct12-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct12-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:00:29.758462+00:00",
+      "load_before": [
+        101.8,
+        78.26,
+        83.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:01:55.017026+00:00",
+      "load_after": [
+        180.68,
+        109.08,
+        93.65
+      ],
+      "trial": 2,
+      "case": "distinct12.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-distinct12-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct12-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:01:55.020094+00:00",
+      "load_before": [
+        180.68,
+        109.08,
+        93.65
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:03:16.840377+00:00",
+      "load_after": [
+        233.54,
+        144.72,
+        107.62
+      ],
+      "trial": 2,
+      "case": "distinct12.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-distinct12-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct12-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:03:16.844179+00:00",
+      "load_before": [
+        233.54,
+        144.72,
+        107.62
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:04:40.758857+00:00",
+      "load_after": [
+        169.51,
+        151.06,
+        113.3
+      ],
+      "trial": 2,
+      "case": "distinct12.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-distinct12-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-distinct12-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:04:40.763035+00:00",
+      "load_before": [
+        169.51,
+        151.06,
+        113.3
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:05.679896+00:00",
+      "load_after": [
+        122.25,
+        141.45,
+        113.29
+      ],
+      "trial": 2,
+      "case": "distinct12.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:05.682242+00:00",
+      "load_before": [
+        122.25,
+        141.45,
+        113.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:07.277999+00:00",
+      "load_after": [
+        117.51,
+        140.15,
+        113.02
+      ],
+      "trial": 2,
+      "case": "algebraic2.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:07.280424+00:00",
+      "load_before": [
+        117.51,
+        140.15,
+        113.02
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:08.905227+00:00",
+      "load_after": [
+        117.51,
+        140.15,
+        113.02
+      ],
+      "trial": 2,
+      "case": "algebraic2.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:08.907690+00:00",
+      "load_before": [
+        117.51,
+        140.15,
+        113.02
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:10.699801+00:00",
+      "load_after": [
+        117.51,
+        140.15,
+        113.02
+      ],
+      "trial": 2,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:10.702363+00:00",
+      "load_before": [
+        117.51,
+        140.15,
+        113.02
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:12.428163+00:00",
+      "load_after": [
+        114.66,
+        139.18,
+        112.85
+      ],
+      "trial": 2,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic4-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic4-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:12.430588+00:00",
+      "load_before": [
+        114.66,
+        139.18,
+        112.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:15.917762+00:00",
+      "load_after": [
+        114.66,
+        139.18,
+        112.85
+      ],
+      "trial": 2,
+      "case": "algebraic4.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic4-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic4-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:15.920428+00:00",
+      "load_before": [
+        114.66,
+        139.18,
+        112.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:19.660873+00:00",
+      "load_after": [
+        111.17,
+        138.05,
+        112.63
+      ],
+      "trial": 2,
+      "case": "algebraic4.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic4-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:19.663370+00:00",
+      "load_before": [
+        111.17,
+        138.05,
+        112.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:23.058706+00:00",
+      "load_after": [
+        107.95,
+        136.94,
+        112.4
+      ],
+      "trial": 2,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic4-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:23.061170+00:00",
+      "load_before": [
+        107.95,
+        136.94,
+        112.4
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:26.259815+00:00",
+      "load_after": [
+        107.95,
+        136.94,
+        112.4
+      ],
+      "trial": 2,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth1-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth1-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:26.262338+00:00",
+      "load_before": [
+        107.95,
+        136.94,
+        112.4
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:27.867724+00:00",
+      "load_after": [
+        103.87,
+        135.61,
+        112.11
+      ],
+      "trial": 2,
+      "case": "depth1.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth1-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth1-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:27.870492+00:00",
+      "load_before": [
+        103.87,
+        135.61,
+        112.11
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:29.224577+00:00",
+      "load_after": [
+        103.87,
+        135.61,
+        112.11
+      ],
+      "trial": 2,
+      "case": "depth1.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth1-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:29.227180+00:00",
+      "load_before": [
+        103.87,
+        135.61,
+        112.11
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:30.898696+00:00",
+      "load_after": [
+        103.87,
+        135.61,
+        112.11
+      ],
+      "trial": 2,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth1-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:30.901215+00:00",
+      "load_before": [
+        103.87,
+        135.61,
+        112.11
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:32.555616+00:00",
+      "load_after": [
+        102.2,
+        134.74,
+        111.95
+      ],
+      "trial": 2,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:32.558555+00:00",
+      "load_before": [
+        102.2,
+        134.74,
+        111.95
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:33.971602+00:00",
+      "load_after": [
+        102.2,
+        134.74,
+        111.95
+      ],
+      "trial": 2,
+      "case": "depth2.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:33.974657+00:00",
+      "load_before": [
+        102.2,
+        134.74,
+        111.95
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:35.456722+00:00",
+      "load_after": [
+        102.2,
+        134.74,
+        111.95
+      ],
+      "trial": 2,
+      "case": "depth2.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:35.459745+00:00",
+      "load_before": [
+        102.2,
+        134.74,
+        111.95
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:37.370142+00:00",
+      "load_after": [
+        101.7,
+        134.09,
+        111.86
+      ],
+      "trial": 2,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:37.373247+00:00",
+      "load_before": [
+        101.7,
+        134.09,
+        111.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:39.166377+00:00",
+      "load_after": [
+        101.7,
+        134.09,
+        111.86
+      ],
+      "trial": 2,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth3-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth3-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:39.169391+00:00",
+      "load_before": [
+        101.7,
+        134.09,
+        111.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:41.928784+00:00",
+      "load_after": [
+        101.7,
+        134.09,
+        111.86
+      ],
+      "trial": 2,
+      "case": "depth3.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth3-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth3-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:41.932083+00:00",
+      "load_before": [
+        101.7,
+        134.09,
+        111.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:44.834255+00:00",
+      "load_after": [
+        100.44,
+        133.3,
+        111.72
+      ],
+      "trial": 2,
+      "case": "depth3.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth3-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:06:44.837580+00:00",
+      "load_before": [
+        100.44,
+        133.3,
+        111.72
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:47.209344+00:00",
+      "load_after": [
+        100.49,
+        132.76,
+        111.67
+      ],
+      "trial": 2,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth3-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/02-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:47.212788+00:00",
+      "load_before": [
+        100.49,
+        132.76,
+        111.67
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:06:49.595690+00:00",
+      "load_after": [
+        100.49,
+        132.76,
+        111.67
+      ],
+      "trial": 2,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "03-distinct10-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct10-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:06:49.599067+00:00",
+      "load_before": [
+        100.49,
+        132.76,
+        111.67
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:07:10.358236+00:00",
+      "load_after": [
+        98.89,
+        130.34,
+        111.32
+      ],
+      "trial": 3,
+      "case": "distinct10.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-distinct10-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct10-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:07:10.361467+00:00",
+      "load_before": [
+        98.89,
+        130.34,
+        111.32
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:07:30.298854+00:00",
+      "load_after": [
+        95.73,
+        127.64,
+        110.84
+      ],
+      "trial": 3,
+      "case": "distinct10.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-distinct10-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct10-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:07:30.301896+00:00",
+      "load_before": [
+        95.73,
+        127.64,
+        110.84
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:07:50.839353+00:00",
+      "load_after": [
+        89.73,
+        124.13,
+        110.04
+      ],
+      "trial": 3,
+      "case": "distinct10.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-distinct10-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct10-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:07:50.842271+00:00",
+      "load_before": [
+        89.73,
+        124.13,
+        110.04
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:08:11.599232+00:00",
+      "load_after": [
+        98.25,
+        123.96,
+        110.29
+      ],
+      "trial": 3,
+      "case": "distinct10.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-distinct12-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct12-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:08:11.602658+00:00",
+      "load_before": [
+        98.25,
+        123.96,
+        110.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:09:38.365140+00:00",
+      "load_after": [
+        85.8,
+        112.06,
+        107.27
+      ],
+      "trial": 3,
+      "case": "distinct12.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-distinct12-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct12-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:09:38.368225+00:00",
+      "load_before": [
+        85.8,
+        112.06,
+        107.27
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:10:48.444689+00:00",
+      "load_after": [
+        71.43,
+        103.38,
+        104.67
+      ],
+      "trial": 3,
+      "case": "distinct12.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-distinct12-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct12-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:10:48.447794+00:00",
+      "load_before": [
+        71.43,
+        103.38,
+        104.67
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:12:00.947630+00:00",
+      "load_after": [
+        52.52,
+        91.38,
+        100.43
+      ],
+      "trial": 3,
+      "case": "distinct12.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-distinct12-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-distinct12-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:12:00.950672+00:00",
+      "load_before": [
+        52.52,
+        91.38,
+        100.43
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:13.620802+00:00",
+      "load_after": [
+        68.02,
+        86.79,
+        98.06
+      ],
+      "trial": 3,
+      "case": "distinct12.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:13.623875+00:00",
+      "load_before": [
+        68.02,
+        86.79,
+        98.06
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:15.287933+00:00",
+      "load_after": [
+        68.02,
+        86.79,
+        98.06
+      ],
+      "trial": 3,
+      "case": "algebraic2.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:15.290915+00:00",
+      "load_before": [
+        68.02,
+        86.79,
+        98.06
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:16.864775+00:00",
+      "load_after": [
+        68.02,
+        86.79,
+        98.06
+      ],
+      "trial": 3,
+      "case": "algebraic2.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:16.867940+00:00",
+      "load_before": [
+        68.02,
+        86.79,
+        98.06
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:18.544724+00:00",
+      "load_after": [
+        66.18,
+        86.1,
+        97.78
+      ],
+      "trial": 3,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:18.547805+00:00",
+      "load_before": [
+        66.18,
+        86.1,
+        97.78
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:20.375246+00:00",
+      "load_after": [
+        66.18,
+        86.1,
+        97.78
+      ],
+      "trial": 3,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic4-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic4-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:20.378677+00:00",
+      "load_before": [
+        66.18,
+        86.1,
+        97.78
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:24.147512+00:00",
+      "load_after": [
+        64.32,
+        85.38,
+        97.48
+      ],
+      "trial": 3,
+      "case": "algebraic4.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic4-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic4-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:24.150926+00:00",
+      "load_before": [
+        64.32,
+        85.38,
+        97.48
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:27.546540+00:00",
+      "load_after": [
+        64.32,
+        85.38,
+        97.48
+      ],
+      "trial": 3,
+      "case": "algebraic4.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic4-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:27.549683+00:00",
+      "load_before": [
+        64.32,
+        85.38,
+        97.48
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:30.726582+00:00",
+      "load_after": [
+        62.54,
+        84.66,
+        97.18
+      ],
+      "trial": 3,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic4-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:30.729947+00:00",
+      "load_before": [
+        62.54,
+        84.66,
+        97.18
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:34.006924+00:00",
+      "load_after": [
+        63.77,
+        84.55,
+        97.08
+      ],
+      "trial": 3,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth1-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth1-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:34.010217+00:00",
+      "load_before": [
+        63.77,
+        84.55,
+        97.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:35.407664+00:00",
+      "load_after": [
+        63.77,
+        84.55,
+        97.08
+      ],
+      "trial": 3,
+      "case": "depth1.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth1-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth1-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:35.411118+00:00",
+      "load_before": [
+        63.77,
+        84.55,
+        97.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:36.985083+00:00",
+      "load_after": [
+        63.77,
+        84.55,
+        97.08
+      ],
+      "trial": 3,
+      "case": "depth1.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth1-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:36.988443+00:00",
+      "load_before": [
+        63.77,
+        84.55,
+        97.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:38.537906+00:00",
+      "load_after": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "trial": 3,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth1-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:38.541346+00:00",
+      "load_before": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:40.295238+00:00",
+      "load_after": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "trial": 3,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:40.298793+00:00",
+      "load_before": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:41.629623+00:00",
+      "load_after": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "trial": 3,
+      "case": "depth2.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:41.633005+00:00",
+      "load_before": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:42.954603+00:00",
+      "load_after": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "trial": 3,
+      "case": "depth2.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:42.958044+00:00",
+      "load_before": [
+        62.19,
+        83.88,
+        96.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:44.625050+00:00",
+      "load_after": [
+        61.37,
+        83.35,
+        96.56
+      ],
+      "trial": 3,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:44.628563+00:00",
+      "load_before": [
+        61.37,
+        83.35,
+        96.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:46.455786+00:00",
+      "load_after": [
+        61.37,
+        83.35,
+        96.56
+      ],
+      "trial": 3,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth3-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth3-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:46.459294+00:00",
+      "load_before": [
+        61.37,
+        83.35,
+        96.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:49.209413+00:00",
+      "load_after": [
+        60.14,
+        82.73,
+        96.28
+      ],
+      "trial": 3,
+      "case": "depth3.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth3-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth3-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:49.212810+00:00",
+      "load_before": [
+        60.14,
+        82.73,
+        96.28
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:51.815988+00:00",
+      "load_after": [
+        60.14,
+        82.73,
+        96.28
+      ],
+      "trial": 3,
+      "case": "depth3.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth3-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:13:51.819411+00:00",
+      "load_before": [
+        60.14,
+        82.73,
+        96.28
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:53.975035+00:00",
+      "load_after": [
+        59.09,
+        82.13,
+        96.02
+      ],
+      "trial": 3,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth3-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/03-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:53.978562+00:00",
+      "load_before": [
+        59.09,
+        82.13,
+        96.02
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:13:56.335865+00:00",
+      "load_after": [
+        59.09,
+        82.13,
+        96.02
+      ],
+      "trial": 3,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "04-distinct10-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct10-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:13:56.339481+00:00",
+      "load_before": [
+        59.09,
+        82.13,
+        96.02
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:14:15.777296+00:00",
+      "load_after": [
+        53.94,
+        79.44,
+        94.83
+      ],
+      "trial": 4,
+      "case": "distinct10.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-distinct10-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct10-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:14:15.780772+00:00",
+      "load_before": [
+        53.94,
+        79.44,
+        94.83
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:14:35.300833+00:00",
+      "load_after": [
+        50.82,
+        77.09,
+        93.73
+      ],
+      "trial": 4,
+      "case": "distinct10.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-distinct10-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct10-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:14:35.304498+00:00",
+      "load_before": [
+        50.82,
+        77.09,
+        93.73
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:14:55.660459+00:00",
+      "load_after": [
+        45.79,
+        74.22,
+        92.43
+      ],
+      "trial": 4,
+      "case": "distinct10.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-distinct10-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct10-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:14:55.664110+00:00",
+      "load_before": [
+        45.79,
+        74.22,
+        92.43
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:15:15.984957+00:00",
+      "load_after": [
+        41.32,
+        71.36,
+        91.1
+      ],
+      "trial": 4,
+      "case": "distinct10.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-distinct12-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct12-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:15:15.988569+00:00",
+      "load_before": [
+        41.32,
+        71.36,
+        91.1
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:16:24.244409+00:00",
+      "load_after": [
+        58.39,
+        69.06,
+        88.79
+      ],
+      "trial": 4,
+      "case": "distinct12.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-distinct12-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct12-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:16:24.248322+00:00",
+      "load_before": [
+        58.39,
+        69.06,
+        88.79
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:17:36.040684+00:00",
+      "load_after": [
+        109.86,
+        81.01,
+        91.43
+      ],
+      "trial": 4,
+      "case": "distinct12.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-distinct12-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct12-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:17:36.045682+00:00",
+      "load_before": [
+        109.86,
+        81.01,
+        91.43
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:19:03.100706+00:00",
+      "load_after": [
+        154.85,
+        104.08,
+        98.77
+      ],
+      "trial": 4,
+      "case": "distinct12.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-distinct12-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-distinct12-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:19:03.107038+00:00",
+      "load_before": [
+        154.85,
+        104.08,
+        98.77
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:25.894697+00:00",
+      "load_after": [
+        149.32,
+        116.72,
+        103.81
+      ],
+      "trial": 4,
+      "case": "distinct12.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:25.899207+00:00",
+      "load_before": [
+        149.32,
+        116.72,
+        103.81
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:27.517607+00:00",
+      "load_after": [
+        149.32,
+        116.72,
+        103.81
+      ],
+      "trial": 4,
+      "case": "algebraic2.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:27.522960+00:00",
+      "load_before": [
+        149.32,
+        116.72,
+        103.81
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:29.297538+00:00",
+      "load_after": [
+        146.25,
+        116.62,
+        103.85
+      ],
+      "trial": 4,
+      "case": "algebraic2.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:29.302004+00:00",
+      "load_before": [
+        146.25,
+        116.62,
+        103.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:31.236538+00:00",
+      "load_after": [
+        146.25,
+        116.62,
+        103.85
+      ],
+      "trial": 4,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:31.240877+00:00",
+      "load_before": [
+        146.25,
+        116.62,
+        103.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:32.985963+00:00",
+      "load_after": [
+        146.25,
+        116.62,
+        103.85
+      ],
+      "trial": 4,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic4-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic4-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:32.990080+00:00",
+      "load_before": [
+        146.25,
+        116.62,
+        103.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:36.578495+00:00",
+      "load_after": [
+        145.19,
+        116.89,
+        104.01
+      ],
+      "trial": 4,
+      "case": "algebraic4.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic4-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic4-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:36.582372+00:00",
+      "load_before": [
+        145.19,
+        116.89,
+        104.01
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:40.429178+00:00",
+      "load_after": [
+        144.14,
+        117.14,
+        104.16
+      ],
+      "trial": 4,
+      "case": "algebraic4.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic4-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:40.432979+00:00",
+      "load_before": [
+        144.14,
+        117.14,
+        104.16
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:43.800664+00:00",
+      "load_after": [
+        144.14,
+        117.14,
+        104.16
+      ],
+      "trial": 4,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic4-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:43.804982+00:00",
+      "load_before": [
+        144.14,
+        117.14,
+        104.16
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:47.163564+00:00",
+      "load_after": [
+        141.48,
+        117.04,
+        104.19
+      ],
+      "trial": 4,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth1-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth1-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:47.168225+00:00",
+      "load_before": [
+        141.48,
+        117.04,
+        104.19
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:48.526720+00:00",
+      "load_after": [
+        141.48,
+        117.04,
+        104.19
+      ],
+      "trial": 4,
+      "case": "depth1.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth1-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth1-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:48.531289+00:00",
+      "load_before": [
+        141.48,
+        117.04,
+        104.19
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:49.825199+00:00",
+      "load_after": [
+        139.92,
+        117.12,
+        104.29
+      ],
+      "trial": 4,
+      "case": "depth1.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth1-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:49.829308+00:00",
+      "load_before": [
+        139.92,
+        117.12,
+        104.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:51.746023+00:00",
+      "load_after": [
+        139.92,
+        117.12,
+        104.29
+      ],
+      "trial": 4,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth1-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:51.750380+00:00",
+      "load_before": [
+        139.92,
+        117.12,
+        104.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:53.326708+00:00",
+      "load_after": [
+        139.92,
+        117.12,
+        104.29
+      ],
+      "trial": 4,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:53.330784+00:00",
+      "load_before": [
+        139.92,
+        117.12,
+        104.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:54.664135+00:00",
+      "load_after": [
+        139.29,
+        117.37,
+        104.44
+      ],
+      "trial": 4,
+      "case": "depth2.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:54.668368+00:00",
+      "load_before": [
+        139.29,
+        117.37,
+        104.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:56.105167+00:00",
+      "load_after": [
+        139.29,
+        117.37,
+        104.44
+      ],
+      "trial": 4,
+      "case": "depth2.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:56.109773+00:00",
+      "load_before": [
+        139.29,
+        117.37,
+        104.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:58.127515+00:00",
+      "load_after": [
+        139.29,
+        117.37,
+        104.44
+      ],
+      "trial": 4,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:20:58.132117+00:00",
+      "load_before": [
+        139.29,
+        117.37,
+        104.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:20:59.824979+00:00",
+      "load_after": [
+        136.7,
+        117.2,
+        104.45
+      ],
+      "trial": 4,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth3-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth3-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:20:59.829344+00:00",
+      "load_before": [
+        136.7,
+        117.2,
+        104.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:21:02.457341+00:00",
+      "load_after": [
+        136.7,
+        117.2,
+        104.45
+      ],
+      "trial": 4,
+      "case": "depth3.child",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth3-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth3-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:21:02.462001+00:00",
+      "load_before": [
+        136.7,
+        117.2,
+        104.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:21:05.160841+00:00",
+      "load_after": [
+        134.64,
+        117.1,
+        104.49
+      ],
+      "trial": 4,
+      "case": "depth3.child",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth3-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:21:05.165289+00:00",
+      "load_before": [
+        134.64,
+        117.1,
+        104.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:21:07.759506+00:00",
+      "load_after": [
+        134.64,
+        117.1,
+        104.49
+      ],
+      "trial": 4,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth3-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/04-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:21:07.765008+00:00",
+      "load_before": [
+        134.64,
+        117.1,
+        104.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:21:10.196393+00:00",
+      "load_after": [
+        134.03,
+        117.26,
+        104.61
+      ],
+      "trial": 4,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "05-distinct10-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct10-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:21:10.201190+00:00",
+      "load_before": [
+        134.03,
+        117.26,
+        104.61
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:21:32.010909+00:00",
+      "load_after": [
+        125.48,
+        116.47,
+        104.62
+      ],
+      "trial": 5,
+      "case": "distinct10.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-distinct10-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct10-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:21:32.016449+00:00",
+      "load_before": [
+        125.48,
+        116.47,
+        104.62
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:21:52.065001+00:00",
+      "load_after": [
+        115.11,
+        114.7,
+        104.29
+      ],
+      "trial": 5,
+      "case": "distinct10.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-distinct10-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct10-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:21:52.070015+00:00",
+      "load_before": [
+        115.11,
+        114.7,
+        104.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:22:14.304557+00:00",
+      "load_after": [
+        120.64,
+        115.7,
+        104.88
+      ],
+      "trial": 5,
+      "case": "distinct10.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-distinct10-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct10-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:22:14.312989+00:00",
+      "load_before": [
+        120.64,
+        115.7,
+        104.88
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:22:37.976628+00:00",
+      "load_after": [
+        121.67,
+        116.27,
+        105.3
+      ],
+      "trial": 5,
+      "case": "distinct10.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-distinct12-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct12-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:22:37.981541+00:00",
+      "load_before": [
+        121.67,
+        116.27,
+        105.3
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:23:56.584564+00:00",
+      "load_after": [
+        151.81,
+        126.76,
+        109.87
+      ],
+      "trial": 5,
+      "case": "distinct12.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-distinct12-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct12-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:23:56.589705+00:00",
+      "load_before": [
+        151.81,
+        126.76,
+        109.87
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:25:08.198458+00:00",
+      "load_after": [
+        115.36,
+        121.49,
+        109.3
+      ],
+      "trial": 5,
+      "case": "distinct12.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-distinct12-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct12-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:25:08.203067+00:00",
+      "load_before": [
+        115.36,
+        121.49,
+        109.3
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:26:18.531036+00:00",
+      "load_after": [
+        91.09,
+        112.88,
+        107.19
+      ],
+      "trial": 5,
+      "case": "distinct12.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-distinct12-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.distinct12.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-distinct12-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:26:18.535682+00:00",
+      "load_before": [
+        91.09,
+        112.88,
+        107.19
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:30.606800+00:00",
+      "load_after": [
+        103.61,
+        111.24,
+        107.0
+      ],
+      "trial": 5,
+      "case": "distinct12.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:27:30.611394+00:00",
+      "load_before": [
+        103.61,
+        111.24,
+        107.0
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:32.295055+00:00",
+      "load_after": [
+        103.61,
+        111.24,
+        107.0
+      ],
+      "trial": 5,
+      "case": "algebraic2.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:27:32.299750+00:00",
+      "load_before": [
+        103.61,
+        111.24,
+        107.0
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:33.825855+00:00",
+      "load_after": [
+        103.61,
+        111.24,
+        107.0
+      ],
+      "trial": 5,
+      "case": "algebraic2.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:27:33.830635+00:00",
+      "load_before": [
+        103.61,
+        111.24,
+        107.0
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:35.564955+00:00",
+      "load_after": [
+        101.8,
+        110.74,
+        106.86
+      ],
+      "trial": 5,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:27:35.569950+00:00",
+      "load_before": [
+        101.8,
+        110.74,
+        106.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:37.395847+00:00",
+      "load_after": [
+        101.8,
+        110.74,
+        106.86
+      ],
+      "trial": 5,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic4-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic4-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:27:37.400487+00:00",
+      "load_before": [
+        101.8,
+        110.74,
+        106.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:41.190134+00:00",
+      "load_after": [
+        100.85,
+        110.39,
+        106.77
+      ],
+      "trial": 5,
+      "case": "algebraic4.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic4-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic4-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:27:41.194736+00:00",
+      "load_before": [
+        100.85,
+        110.39,
+        106.77
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:44.678411+00:00",
+      "load_after": [
+        100.85,
+        110.39,
+        106.77
+      ],
+      "trial": 5,
+      "case": "algebraic4.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic4-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:27:44.683169+00:00",
+      "load_before": [
+        100.85,
+        110.39,
+        106.77
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:47.870572+00:00",
+      "load_after": [
+        99.42,
+        109.94,
+        106.64
+      ],
+      "trial": 5,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic4-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:27:47.875261+00:00",
+      "load_before": [
+        99.42,
+        109.94,
+        106.64
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:51.171721+00:00",
+      "load_after": [
+        96.99,
+        109.26,
+        106.44
+      ],
+      "trial": 5,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth1-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth1-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:27:51.176400+00:00",
+      "load_before": [
+        96.99,
+        109.26,
+        106.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:52.849482+00:00",
+      "load_after": [
+        96.99,
+        109.26,
+        106.44
+      ],
+      "trial": 5,
+      "case": "depth1.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth1-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth1-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:27:52.854107+00:00",
+      "load_before": [
+        96.99,
+        109.26,
+        106.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:54.157527+00:00",
+      "load_after": [
+        96.99,
+        109.26,
+        106.44
+      ],
+      "trial": 5,
+      "case": "depth1.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth1-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:27:54.162256+00:00",
+      "load_before": [
+        96.99,
+        109.26,
+        106.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:55.714688+00:00",
+      "load_after": [
+        97.07,
+        109.07,
+        106.39
+      ],
+      "trial": 5,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth1-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:27:55.719512+00:00",
+      "load_before": [
+        97.07,
+        109.07,
+        106.39
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:57.475599+00:00",
+      "load_after": [
+        97.07,
+        109.07,
+        106.39
+      ],
+      "trial": 5,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth2-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth2-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:27:57.480380+00:00",
+      "load_before": [
+        97.07,
+        109.07,
+        106.39
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:27:58.845615+00:00",
+      "load_after": [
+        97.07,
+        109.07,
+        106.39
+      ],
+      "trial": 5,
+      "case": "depth2.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth2-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth2-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:27:58.850861+00:00",
+      "load_before": [
+        97.07,
+        109.07,
+        106.39
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:28:00.135080+00:00",
+      "load_after": [
+        97.62,
+        108.99,
+        106.38
+      ],
+      "trial": 5,
+      "case": "depth2.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth2-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:28:00.140263+00:00",
+      "load_before": [
+        97.62,
+        108.99,
+        106.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:28:01.775287+00:00",
+      "load_after": [
+        97.62,
+        108.99,
+        106.38
+      ],
+      "trial": 5,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth2-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:28:01.780677+00:00",
+      "load_before": [
+        97.62,
+        108.99,
+        106.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:28:03.615090+00:00",
+      "load_after": [
+        97.62,
+        108.99,
+        106.38
+      ],
+      "trial": 5,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth3-child-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth3-child-after.json"
+      ],
+      "started_utc": "2026-12-12T06:28:03.620070+00:00",
+      "load_before": [
+        97.62,
+        108.99,
+        106.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:28:06.308938+00:00",
+      "load_after": [
+        100.38,
+        109.37,
+        106.52
+      ],
+      "trial": 5,
+      "case": "depth3.child",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth3-child-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth3-child-before.json"
+      ],
+      "started_utc": "2026-12-12T06:28:06.314935+00:00",
+      "load_before": [
+        100.38,
+        109.37,
+        106.52
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:28:08.886367+00:00",
+      "load_after": [
+        100.38,
+        109.37,
+        106.52
+      ],
+      "trial": 5,
+      "case": "depth3.child",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth3-complete-after",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/after",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-12T06:28:08.891906+00:00",
+      "load_before": [
+        100.38,
+        109.37,
+        106.52
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:28:11.228942+00:00",
+      "load_after": [
+        100.59,
+        109.26,
+        106.5
+      ],
+      "trial": 5,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth3-complete-before",
+      "argv": [
+        "$HOME/rcfk-scratch/ab/before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/paired/05-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-12T06:28:11.234639+00:00",
+      "load_before": [
+        100.59,
+        109.26,
+        106.5
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T06:28:13.581493+00:00",
+      "load_after": [
+        100.59,
+        109.26,
+        106.5
+      ],
+      "trial": 5,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 1
+    }
+  ],
+  "status": "completed",
+  "ended_utc": "2026-12-12T06:28:13.586954+00:00"
+}

@@ -498,9 +498,13 @@ largest separated costs. BKR linear solving stays at or below 3% of
 grows with depth, `yun` most (0.118 to 8.77 ms), while BKR solving stays
 constant.
 
-`child` includes `Tower.rootData` serialization and parsing it back as the
-level literal, so it exceeds `serialize`. On `distinct10` that round trip of
-ten 1.1 MB descriptors (2133 ms) approaches `complete` itself.
+`child` on `distinct10` (2133 ms) approaches `complete` itself. A sampling
+profile (§Single native child preparation) attributes almost all of it to
+constructing the generator `X` as a child element. `Element.ofPoly` keeps
+the canonical-zero invariant by determining the sign of `X` at the new root.
+That uses a fresh BKR sign determination plus a full replay check of the
+resulting tree. Building and serializing the root literal is about 2% of
+the samples, and `serialize` is dominated by its byte writer.
 
 Replay through `rational_root%` was measured separately, in fresh
 `lake env lean` processes elaborating it. Each process rebuilds the selected
@@ -526,6 +530,71 @@ which calls `Kernel.Environment.addDecl` directly). "Type checking" is the
 final declaration's kernel check only, so neither column is the whole kernel
 replay cost. That column grows 1.7×, 2.6× and 3.9× per doubling of degree over
 this range. These are finite-family observations, not a fitted model.
+
+### Single native child preparation
+
+`Tower.Context.adjoin?` (`HexRealClosure/TowerContext.lean`) built the child's
+native `Algebraic.Context` twice per root.
+
+- **Cause.** Its `let native` took its instances from the descriptor's
+  `Context.Value` wrappers, while the packed child used the chain's own
+  instances. The compiler kept two specializations, so each root prepared
+  its queries twice.
+- **Fix.** `native` now passes the chain's instances explicitly. This is a
+  definitional change only: no theorem statement or proof changes. The
+  generated C makes one call per child.
+- **Counts.** On `distinct10`, native child constructions fall from 20 to 10,
+  Sturm preparations from 22 to 12 and count queries from 20 to 10. On
+  `depth3`, Sturm preparations fall from 5 to 3.
+- **Same results.** For all 18 cases, the two executables print identical
+  records and counted-result fingerprints.
+
+The collector's `paired` subcommand ran the frozen before and after
+executables adjacently, six rounds, alternating `AB`/`BA`, on one leased CPU.
+All 168 runs completed, and every expected-hash check matched. The host's
+1-minute load average ranged from 41 to 234. Values are median ms with full
+ranges; ratios are medians of within-round after/before ratios.
+
+| Case and stage | Before ms | After ms | After/before |
+| --- | ---: | ---: | ---: |
+| `distinct10` `child` | 2122 (2108–2218) | 2193 (2087–2259) | 1.021 (0.985–1.045) |
+| `distinct10` `complete` | 2378 (2266–2555) | 2296 (2236–2755) | 1.001 (0.929–1.078) |
+| `distinct12` `child` | 6683 (6605–8084) | 7036 (6505–7596) | 0.993 (0.925–1.114) |
+| `distinct12` `complete` | 7181 (6975–9094) | 7018 (6915–7703) | 0.972 (0.847–1.007) |
+| `algebraic2` `child` | 6.95 (6.63–7.28) | 3.94 (3.75–4.04) | 0.560 (0.539–0.597) |
+| `algebraic2` `complete` | 36.4 (35.5–38.9) | 32.7 (32.2–33.4) | 0.891 (0.840–0.942) |
+| `algebraic4` `child` | 35.9 (35.3–37.2) | 22.7 (22.4–23.1) | 0.633 (0.622–0.639) |
+| `algebraic4` `complete` | 264 (235–269) | 219 (217–228) | 0.845 (0.818–0.929) |
+| `depth1` `child` | 0.413 (0.351–0.423) | 0.199 (0.191–0.237) | 0.514 (0.462–0.653) |
+| `depth1` `complete` | 1.20 (1.18–1.28) | 1.11 (1.05–1.26) | 0.923 (0.843–1.063) |
+| `depth2` `child` | 1.59 (1.56–1.79) | 0.854 (0.804–0.971) | 0.520 (0.493–0.603) |
+| `depth2` `complete` | 5.28 (5.16–5.69) | 4.55 (4.33–4.89) | 0.834 (0.795–0.920) |
+| `depth3` `child` | 10.6 (10.1–11.0) | 5.31 (5.10–5.47) | 0.503 (0.467–0.526) |
+| `depth3` `complete` | 32.9 (31.4–35.9) | 28.3 (27.2–31.4) | 0.864 (0.840–0.941) |
+
+On the algebraic and depth families, child construction fell to 0.50–0.63 of
+its previous time, and every pair improved. Complete roots fell to 0.83–0.92,
+with every pair improved except one `depth1` pair. On `distinct10`/`12` the
+ratios straddle 1. There, preparing a degree-10 or 12 rational head costs
+about 1 ms, and the generator's sign determination dominates. The data are
+in [data/real-closure-adjoin-once/](data/real-closure-adjoin-once/).
+
+The `distinct10` `child` profile was taken on the after executable. It has
+284 `eu-stack` snapshots of the timed thread, 50 ms apart; `perf` is
+unavailable on this host. Inclusive shares by declared name:
+
+| Declaration | Samples |
+| --- | ---: |
+| `Tower.Context.adjoin?` | 280 |
+| `Algebraic.Element.ofPoly` (the generator `X`) | 275 |
+| `Algebraic.Context.signQuery` | 275 |
+| `SignDet.Descriptor.buildSignsPrepared` | 273 |
+| `SignDet.Replay.check` (replay of the new tree) | 184 |
+| `SignDet.buildTree` | 89 |
+| `Tower.rootData` | 5 |
+
+These are diagnostic samples, not timings. `profile-summary.json` and the
+compressed raw stacks are retained.
 
 ### Operation counters
 
@@ -595,7 +664,8 @@ Against the SPEC's outer bounds:
 - The whole-line fallback (`distinct10`/`12`) runs one BKR enumeration over
   the whole line: 1844 and 3270 Tarski queries for 10 and 12 roots.
 
-Child adjoins equal twice the descriptor count in every case. Over the
+Child adjoins equal twice the descriptor count in every case, because each
+child built its native context twice (§Single native child preparation). Over the
 tower, inversions and their gcd splits grow from 24 to 220 to 1802, about
 eight times per level. These counts bracket the whole complete-roots
 computation, so they do not attribute that growth to individual stages.
