@@ -15,6 +15,7 @@ set_option maxHeartbeats 8000000
 -- Check actual theorem bodies and their full project dependencies. Arithmetic
 -- auxiliaries were kernel-checked when emitted and are not recomputed here.
 run_meta withoutExporting do
+  let classes ← Hex.RCF.FiniteEvidence.Cache.new
   let roots := #[``Hex.RCF.FiniteDefault.positive, ``Hex.RCF.FiniteDefault.betweenRoots,
     ``Hex.RCF.FiniteDefault.nested, ``Hex.RCF.FiniteNestedSources.octicBase,
     ``Hex.RCF.FiniteNestedSources.guardedBase]
@@ -40,7 +41,7 @@ run_meta withoutExporting do
         root == ``Hex.RCF.FiniteDefault.betweenRoots then #[8]
       else if root == ``Hex.RCF.FiniteNestedSources.guardedBase then #[4]
       else #[8,16]
-    presentations := presentations + (← Hex.RCF.FiniteEvidence.checkClasses root sources required)
+    presentations := presentations + (← Hex.RCF.FiniteEvidence.checkClasses root sources required (cache := classes))
   let mut bodies : Nat := 0
   for root in roots do
     let axioms ← collectAxioms root

@@ -106,8 +106,10 @@ meta def publishWith (quoted : RootQuote.Result) : Hex.RealFormula.Reify.ReifyM 
 
 run_meta do
   withoutExporting do
+    let quoteNodes ← IO.mkRef 0
     let result ← match ← RootQuote.runWith (do
         let quoted ← quoteWith 1
+        quoteNodes.set quoted.usage.proofNodes
         publishWith quoted) config with
       | .ok result => pure result
       | .error error => throwError "retained original packet: {Hex.RealFormula.Reify.Error.toMessageData error}"
@@ -118,6 +120,11 @@ run_meta do
     withExporting (isExporting := true) do
       addDecl (.thmDecl {
         name := `Hex.RCF.RootPreparePacket.read_checked,levelParams := [],type := kind,value := result.proof})
+      -- The controls replay the packet at exactly this request budget.
+      let declaration := Declaration.defnDecl {
+        name := `Hex.RCF.RootPreparePacket.quoteNodes,levelParams := [],type := mkConst ``Nat,
+        value := mkRawNatLit (← quoteNodes.get),hints := .abbrev,safety := .safe}
+      addDecl declaration (forceExpose := true)
     logInfo m!"original anonymous packet, full request proof budget={result.usage.proofNodes}; axioms={axioms}"
 
 end Hex.RCF.RootPreparePacket

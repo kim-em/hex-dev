@@ -113,23 +113,13 @@ def controls : Bool :=
 
 elab "#algebraic_packet_refusals" : command => liftTermElabM do
   let type ← mkEq (Lean.mkConst ``controls) (Lean.mkConst ``Bool.true)
-  let decision ← mkDecide type
-  let mut rules ← RowTools.rules
-  for name in #[``controls, ``conjugates, ``sameSigns, ``contextDecoded, ``rightBoundary,
-      ``readSection, ``read, ``readAt, ``hasError, ``Read.readAll, ``Sections.readAll,
-      ``rootList, ``Inputs.tableAt, ``Inputs.queriesAt, ``Inputs.polynomialAt,
-      ``RootTable.read, ``RootTable.extract, ``Schema.values, ``Schema.atom, ``Schema.formula,
-      ``RowOperations.read, ``CellPacketRead.read, ``CellRead.collect,
-      ``Algebraic.RootReplay.readDescriptor, ``Descriptor.ofChecked] do
-    rules ← rules.addDeclToUnfold name
-  let context ← Simp.mkContext (simpTheorems := #[rules]) (congrTheorems := ← getSimpCongrTheorems)
-  let (outcome, _) ← Algebraic.KernelReplay.assemble decision context
-  match outcome with
-  | .checked true proof _ =>
-    let proof ← mkAppM ``of_decide_eq_true #[proof]
-    KernelCheck.addChecked `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Refusals.accepted
-      type proof #[``Descriptor.ofReplay?] #[``CellPacketRead.read]
-  | .checked false .. => throwError "algebraic packet controls failed"
-  | .missing request => throwError "algebraic packet controls lack {request}"
+  -- The kernel decides the controls directly under the producer diagnostic
+  -- guard; staged simplification replay is exercised by the collection
+  -- modules, and repeating it here only re-checked the same decision.
+  let dictionary ← synthInstance (mkApp (Lean.mkConst ``Decidable) type)
+  let reflexive ← mkEqRefl (Lean.mkConst ``Bool.true)
+  let proof := mkAppN (Lean.mkConst ``of_decide_eq_true) #[type, dictionary, reflexive]
+  KernelCheck.addChecked `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Refusals.accepted
+    type proof #[``Descriptor.ofReplay?] #[``CellPacketRead.read]
 #algebraic_packet_refusals
 end Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Refusals
