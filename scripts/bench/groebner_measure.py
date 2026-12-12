@@ -82,6 +82,7 @@ def main():
         metadata.update(returncode=result.returncode, elapsed_seconds=time.monotonic() - start,
                         load_end=os.getloadavg(),
                         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+        # lean-bench prints the absolute export path into the log.
         neutral_file(base.with_suffix(".log"))
         base.with_suffix(".measurement.json").write_text(json.dumps(neutral(metadata), indent=2) + "\n")
         print(base.relative_to(ROOT))
