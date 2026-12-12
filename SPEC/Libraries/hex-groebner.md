@@ -311,14 +311,48 @@ Each round proceeds as follows.
 3. Apply the rewrite criterion: a signature `s` yields at most one row,
    `a·g` for the basis element `(u, g)` of largest ratio with `sig(u)`
    dividing `s`. Among equal ratios the reference prefers the larger `sig(u)`,
-   then the earlier element. When no basis element whose leading monomial
-   divides `lm(a·g)` has strictly smaller ratio, `a·g` admits no regular top
-   reduction. The signature `s` is then already represented by that multiple
-   of an existing element, which is what the signature Gröbner-basis
-   criterion requires at `s` when the basis is a signature Gröbner basis
-   below `s`. Consume `s` without a row only under a documented invariant
-   establishing that condition, including for smaller signatures of the same
-   round; otherwise keep the row.
+   then the earlier element. When no element of the basis at the start of
+   the round whose leading monomial divides `lm(a·g)` has strictly smaller
+   ratio than `g`, `a·g` admits no regular top reduction by that basis, and
+   `s` may be consumed without a row. This does not make the basis a
+   signature Gröbner basis below `s`: a pair installed later can yield an
+   element of smaller signature that regularly top-reduces `a·g`. A rule that
+   keeps the row more often, for example when a new element of the round
+   regularly top-reduces `a·g`, is an optimization.
+
+   The argument for a completed labelled phase is the cover criterion of
+   Gao–Volny–Wang. A regular pair of signature `T` and leading monomial
+   `L = lcm` is covered by `G` when some `(v, h)` in `G` with `sig(v)`
+   dividing `T` has `lm((T/sig(v))·h) < L`. A finite `G` containing the
+   indexed generators is a signature Gröbner basis when every regular pair
+   of `G` is covered or has a signature divisible by a syzygy signature.
+   When no pending signature remains, take a regular pair of the final basis
+   whose signature `T` the syzygy criterion did not discard at installation,
+   and the last selection of `T`. Every pair of signature `T` was installed
+   in an earlier round, since a later one would make `T` pending again, so
+   both its elements are in the basis at the start of the round of that
+   selection. For each such pair `(x, y)`, with `x` the element of larger
+   ratio, the rewriter has ratio at least that of `x`, so `lm(a·g) ≤ L`. At
+   that selection:
+   - a syzygy discard or a zero reduction leaves `T` divisible by a syzygy
+     signature;
+   - a new element `h` of signature `T` covers the pair when `lm(h) < L`.
+     When `lm(h) = L`, `h` and `y` form a regular pair of signature `T`,
+     installed later, so this is not the last selection unless the syzygy
+     criterion discards it;
+   - a signature consumed without a row has `lm(a·g) < L`. Equality would
+     give `g` the ratio of `x`, and then `y`, of strictly smaller ratio
+     with `lm(y)` dividing `L`, would regularly top-reduce `a·g`. So `g`
+     covers the pair.
+
+   A pair discarded at installation has a signature divisible by a syzygy
+   signature. Hence a completed labelled phase is a signature Gröbner basis,
+   and its images form a Gröbner basis of the ideal.
+
+   The argument needs every regular pair formed, and kept pending until it is
+   selected or discarded by a syzygy signature. It does not need signatures
+   selected in increasing order or each selected only once. It is not a
+   proof, and it says nothing about termination.
 4. Symbolic preprocessing adds, for each support monomial, at most one reducer
    row: a multiple of a basis element of least ratio whose leading monomial
    divides it, with a documented tie-break. A reducer row whose signature is
