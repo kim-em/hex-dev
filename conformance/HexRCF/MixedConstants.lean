@@ -514,10 +514,8 @@ open Lean Meta Qq
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2400000
 
-/-- error: rcf: no selected-field environment
-  √Real.pi -/
-#guard_msgs in
-example : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi > 0 := by rcf
+-- `√π` has no selected-field presentation; it is enclosed from `π`'s bounds.
+theorem sqrtPi : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi > 0 := by rcf
 
 @[rcf_constant] def outerRegistration : Registration (Real.sqrt (Real.sqrt 2)) where
   version := 1

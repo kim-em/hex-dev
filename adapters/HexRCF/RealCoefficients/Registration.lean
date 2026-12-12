@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexOrderedFnTheory.Oracle
+public import Mathlib.Analysis.Real.Sqrt
 public meta import Lean
 public meta import HexRCF.Reify
 public meta import HexReflect.Budget
@@ -15,6 +16,29 @@ public section
 namespace Hex.RCF.RealCoefficients
 
 open Hex.OrderedFn.Oracle
+
+/-- Rational bounds for a square root from bounds for its radicand. The side
+conditions are decidable rational facts. -/
+theorem Contains.sqrt {a : Bounds} {x : ℝ} (h : Contains a x) (b : Bounds)
+    (lower : b.lower ≤ 0 ∨ b.lower * b.lower ≤ a.lower)
+    (upper : 0 ≤ b.upper ∧ a.upper ≤ b.upper * b.upper) :
+    Contains b (Real.sqrt x) := by
+  obtain ⟨hlo, hhi⟩ := h
+  constructor
+  · rcases lower with hl | hl
+    · exact le_trans (by exact_mod_cast hl) (Real.sqrt_nonneg x)
+    · rcases le_or_gt (b.lower : ℝ) 0 with h0 | h0
+      · exact le_trans h0 (Real.sqrt_nonneg x)
+      · have hsq : (b.lower : ℝ) ^ 2 ≤ x :=
+          calc (b.lower : ℝ) ^ 2 = ((b.lower * b.lower : ℚ) : ℝ) := by push_cast; ring
+            _ ≤ a.lower := by exact_mod_cast hl
+            _ ≤ x := hlo
+        rw [Real.le_sqrt h0.le (le_trans (sq_nonneg _) hsq)]
+        exact hsq
+  · rw [Real.sqrt_le_iff]
+    refine ⟨by exact_mod_cast upper.1, le_trans hhi ?_⟩
+    calc (a.upper : ℝ) ≤ ((b.upper * b.upper : ℚ) : ℝ) := by exact_mod_cast upper.2
+      _ = (b.upper : ℝ) ^ 2 := by push_cast; ring
 
 /-- A caller's finite bounds for one exact closed real subject. Containment is
 required; requested-width and progress proofs remain separate. A fixed wide
@@ -147,7 +171,8 @@ private def exactLiteral (value : Expr) : MetaM Bool := do
   return value.num.natAbs.log2 + 1 + value.den.log2 + 1 ≤
     (Hex.Reflect.Budget.default).coefficientBits
 
-private partial def exactSyntax (e : Expr) : MetaM Bool := do
+/-- Whether `e` is syntax the exact algebraic handlers parse themselves. -/
+partial def exactSyntax (e : Expr) : MetaM Bool := do
   let e := e.consumeMData
   let (op, args) := e.getAppFnArgs
   if e.isAppOfArity `Hex.RealAlgebraicNumber.toReal 1 then return true

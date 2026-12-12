@@ -145,6 +145,21 @@ private def rational (source : Expr) : MetaM Enclosure := do
 -- subject/embedding identity; the local cache never enters a certificate.
 private abbrev Cache := IO.Ref (ExprMap Enclosure)
 
+/-- Dyadic bounds for `√x` from bounds for `x`, rounded outward to at least
+`2⁻⁶⁵`, finer when needed to keep a positive lower bound positive; exact at
+dyadic squares. -/
+private def sqrtBounds (a : Bounds) : Bounds :=
+  -- A positive lower bound below `2⁻⁶⁴` needs a finer scale to stay positive.
+  let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
+  let scale : Nat := 2 ^ (64 + small / 2 + 1)
+  let lower : Rat := if a.lower ≤ 0 then 0 else
+    (Nat.sqrt (a.lower * (scale * scale : Nat)).floor.toNat : Rat) / scale
+  -- `√x = 0` for `x ≤ 0`; a radicand bound at most zero gives exactly zero.
+  let n := (a.upper * (scale * scale : Nat)).ceil.toNat
+  let root := Nat.sqrt n
+  let upper : Rat := (if root * root == n then root else root + 1 : Nat) / scale
+  if h : lower ≤ upper then ⟨lower, upper, h⟩ else .singleton upper
+
 mutual
 private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
@@ -167,6 +182,25 @@ private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (
     (source : Expr) : MetaM Enclosure := do
   let (bounds, proof) ← AlgebraicBounds.enclose source request
   observed cache entries request (← checked source bounds proof)
+
+/-- Bounds for `√x` from bounds for `x`, rounded outward to `2⁻⁶⁴`. -/
+private partial def sqrt (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
+    (source radicand : Expr) : MetaM Enclosure := do
+  let inner ← enclose cache entries request radicand
+  let bounds := sqrtBounds inner.bounds
+  let literal ← boundsExpr bounds
+  let lower ← mkAppM ``Bounds.lower #[literal]
+  let upper ← mkAppM ``Bounds.upper #[literal]
+  let lowerSide ← mkDecideProof (← mkAppM ``Or
+    #[← mkAppM ``LE.le #[lower, ← ratExpr 0],
+      ← mkAppM ``LE.le #[← mkAppM ``HMul.hMul #[lower, lower],
+        ← mkAppM ``Bounds.lower #[inner.literal]]])
+  let upperSide ← mkDecideProof (← mkAppM ``And
+    #[← mkAppM ``LE.le #[← ratExpr 0, upper],
+      ← mkAppM ``LE.le #[← mkAppM ``Bounds.upper #[inner.literal],
+        ← mkAppM ``HMul.hMul #[upper, upper]]])
+  checked source bounds
+    (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
 
 private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
@@ -196,6 +230,15 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 || realPower then
     if RationalRoot.isNotation source || realPower then
       unless ← RationalRoot.hasSyntax source do
+        -- The square root of a radicand that mentions a registered subject and
+        -- is outside the exact algebraic syntax, such as `√π`, has no
+        -- selected-field presentation: enclose it from the radicand's bounds
+        -- as one more coordinate. As for `deferExact`, the goal's syntax
+        -- decides, so a registered algebraic alias keeps the exact route.
+        if e.isAppOfArity ``Real.sqrt 1 then
+          if !(← Registration.used entries #[e.appArg!]).isEmpty &&
+              !(← Registration.exactSyntax e.appArg!) then
+            return ← sqrt cache entries request source e.appArg!
         -- General algebraic bases need checked source authentication before
         -- whole-root rational normalization, even when their value is rational.
         return ← algebraic cache entries request source
@@ -516,6 +559,20 @@ private def witnessFails (prepared : Prepared)
         (Bounds.singleton 0)
   return formulaTruth (fun a => atomTruth (value a.p) a.cmp) formula == some false
 
+/-- A quadratic atom with a rational leading coefficient, a constant term in
+the coordinates and a formally zero discriminant touches the axis at a double
+root, as in
+`x ^ 2 - 2 * π * x + π ^ 2` once `π` is one coordinate. Bounds cannot certify
+the tangency; exact cells can. -/
+private def tangent {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
+  formula.polys.any fun atom =>
+    let q := PolynomialBuild.query atom
+    q.natDegree == 2 && q.coeff 1 * q.coeff 1 - 4 * q.coeff 0 * q.coeff 2 == 0 &&
+      -- A rational tangent such as `x ^ 2`, or an explicit square with a
+      -- coordinate leading coefficient such as `(x * c) ^ 2`, is a square
+      -- that direct bounds prove.
+      (q.coeff 2).totalDegree == 0 && (q.coeff 0).totalDegree != 0
+
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
 private def buildCore (prepared : Prepared) : MetaM Certificate := do
@@ -542,7 +599,8 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   -- use cells.
   let cells := !explicitWitness && (2 < degree ||
     (quantifier == .existsReal && 1 < equations && rootEquation) ||
-    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)))
+    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)) ||
+    (quantifier == .forallReal && tangent formula))
   if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
@@ -683,30 +741,42 @@ def handle : Hex.RCF.Handler := fun target => do
   -- binds the request it was built at, and is checked at that request. Each
   -- attempt is one transaction, so a failed attempt leaves no auxiliaries.
   let terminal := #[PolynomialLiteral.falseVerdict, zeroDivisor]
-  let tried ← IO.mkRef (none : Option (Array Bounds))
-  let mut failure : Option Exception := none
-  for request in requests do
-    let attempt : MetaM (Option Expr) := transaction do
-      let prepared ← prepareCore target request (some source)
-      let bounds := frozenBounds prepared
-      -- A provider may return the same bounds for a finer request; the
-      -- certificate would not change, so skip it but keep refining.
-      if (← tried.get) == some bounds then return none
-      tried.set (some bounds)
-      let certificate ← build prepared
-      return some (← check prepared.source certificate prepared.request)
-    let saved ← saveState
-    try
-      match ← attempt with
-      | some proof => return .proved proof
-      | none => saved.restore
-    catch error =>
-      -- A replayed false verdict or a zero divisor is final.
-      if terminal.contains (← error.toMessageData.toString) then throw error
-      failure := some error
-  match failure with
-  | some error => throw error
-  | none => throwError "rcf: no provider request was attempted"
+  let refine (source : Reify.Source) : MetaM (Except Exception Expr) := do
+    let tried ← IO.mkRef (none : Option (Array Bounds))
+    let mut failure : Option Exception := none
+    for request in requests do
+      let attempt : MetaM (Option Expr) := transaction do
+        let prepared ← prepareCore target request (some source)
+        let bounds := frozenBounds prepared
+        -- A provider may return the same bounds for a finer request; the
+        -- certificate would not change, so skip it but keep refining.
+        if (← tried.get) == some bounds then return none
+        tried.set (some bounds)
+        let certificate ← build prepared
+        return some (← check prepared.source certificate prepared.request)
+      let saved ← saveState
+      try
+        match ← attempt with
+        | some proof => return .ok proof
+        | none => saved.restore
+      catch error =>
+        -- A replayed false verdict or a zero divisor is final.
+        if terminal.contains (← error.toMessageData.toString) then throw error
+        failure := some error
+    return .error (failure.getD (.error .missing m!"rcf: no provider request was attempted"))
+  -- Maximal coordinates first, so every goal they prove keeps its proof. Only
+  -- then split shared registered subjects, which exposes exact identities such
+  -- as `(2 * π) ^ 2 = 4 * π ^ 2` but loses the bounds of the whole subterms.
+  let firstError ← match ← refine source with
+    | .ok proof => return .proved proof
+    | .error error => pure error
+  let .ok split ← Reify.prepare target {} (entries.map Prod.snd) (split := true) |
+    throw firstError
+  if split.coefficients == source.coefficients then throw firstError
+  match ← refine split with
+  | .ok proof => return .proved proof
+  -- Report the maximal coordinates' failure, as before splitting existed.
+  | .error _ => throw firstError
 
 end Hex.RCF.RealCoefficients.Finite
 

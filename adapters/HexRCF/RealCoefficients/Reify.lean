@@ -395,18 +395,71 @@ private def normalize (registered : Array Expr) (source : Expr) : MetaM Expr := 
       return .continue (some q($a * ((1 : ℝ) / $b)))
     return .continue) (skipInstances := true)
 
-/-- Abstract maximal closed coefficients containing named or registered
-inputs. Purely rational arithmetic remains in the shared polynomial reifier;
-the coefficient interpreter retains arithmetic within each abstracted subject. -/
-private def collect (registered : Array Expr) (source : Expr) : MetaM (Array Expr) := do
+/-- A closed ring operation the shared polynomial reifier interprets itself:
+`+`, `-`, `*`, negation and a literal natural power within the exponent
+budget. -/
+private def ringNode (exponent : Nat) (e : Expr) : MetaM Bool := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``HAdd.hAdd 6 || e.isAppOfArity ``HSub.hSub 6 ||
+      e.isAppOfArity ``HMul.hMul 6 || e.isAppOfArity ``Neg.neg 3 then return true
+  if e.isAppOfArity ``HPow.hPow 6 then
+    let power := e.getAppArgs[5]!
+    unless (← inferType power).isConstOf ``Nat do return false
+    let some n ← getNatValue? power | return false
+    return n ≤ exponent
+  return false
+
+/-- The registered-subject occurrences reachable from `e` through ring
+operations, stopping at each whole registered subject. Occurrences under any
+other operation, such as a root or an inverse, are not reachable: splitting
+cannot expose them as polynomial coordinates. -/
+private partial def reachable (registered : Array Expr) (exponent : Nat) (e : Expr) :
+    MetaM (Array Expr) := do
+  let e := e.consumeMData
+  if ← registered.anyM (fun subject => liftM (Registration.sameSubject e subject)) then
+    return #[e]
+  unless ← ringNode exponent e do return #[]
+  let args := e.getAppArgs
+  let operands := if e.isAppOfArity ``Neg.neg 3 then #[args[2]!]
+    else if e.isAppOfArity ``HPow.hPow 6 then #[args[4]!] else #[args[4]!, args[5]!]
+  operands.foldlM (fun found operand => return found ++ (← reachable registered exponent operand)) #[]
+
+/-- Abstract closed coefficients containing named or registered inputs. By
+default each maximal such subterm is one coordinate. A registered-subject
+occurrence reachable through ring operations from two or more of those
+subterms is *shared*. Subterms reaching a shared occurrence are split through
+ring operations, so the occurrence becomes one coordinate and `2 * π` and
+`π ^ 2` are polynomials in it. A registered subject is never split. Sharing is
+structural, matching coordinate substitution. Purely rational arithmetic
+remains in the shared polynomial reifier; the coefficient interpreter retains
+arithmetic within each abstracted subject. Splitting is opt-in (`split`):
+`Finite.handle` uses it only after the maximal coordinates fail. -/
+private def collect (registered : Array Expr) (exponent : Nat) (split : Bool)
+    (source : Expr) : MetaM (Array Expr) := do
   let cache ← IO.mkRef ({} : ExprMap Bool)
-  let (_, (values, _)) ← (Meta.transformWithCache (m := StateRefT (Array Expr × ExprSet) MetaM) source {} (pre := fun e => do
-    if isClosed e && (← isReal e) && (← hasNamedSource cache registered e) then
-      let (values, seen) ← get
-      unless seen.contains e do set (values.push e, seen.insert e)
-      return .done e
-    return .continue) (skipInstances := true)).run (#[], ({} : ExprSet))
-  return values
+  let pass (split : Expr → MetaM Bool) : MetaM (Array Expr) := do
+    let (_, (values, _)) ← (Meta.transformWithCache
+        (m := StateRefT (Array Expr × ExprSet) MetaM) source {} (pre := fun e => do
+      if isClosed e && (← isReal e) && (← hasNamedSource cache registered e) then
+        if ← split e then return .continue
+        let (values, seen) ← get
+        unless seen.contains e do set (values.push e, seen.insert e)
+        return .done e
+      return .continue) (skipInstances := true)).run (#[], ({} : ExprSet))
+    return values
+  let maximal ← pass fun _ => pure false
+  unless split do return maximal
+  let mut counts : ExprMap Nat := {}
+  for value in maximal do
+    for occurrence in (← reachable registered exponent value).toList.eraseDups do
+      counts := counts.insert occurrence (counts.getD occurrence 0 + 1)
+  let shared := counts.toList.filterMap fun (e, k) => if 2 ≤ k then some e else none
+  if shared.isEmpty then return maximal
+  pass fun e => do
+    unless ← ringNode exponent e do return false
+    if ← registered.anyM (fun subject => liftM (Registration.sameSubject e.consumeMData subject)) then
+      return false
+    return (← reachable registered exponent e).any shared.contains
 
 private def withParameters (values : Array Expr) (i : Nat) (parameters : Array Expr)
     (k : Array Expr → MetaM α) : MetaM α := do
@@ -438,7 +491,8 @@ private def closeSource (source : Expr) : FrontendM (Expr × Expr) := do
   checkWithKernel result.2
   return result
 
-private def prepareCore (registered : Array Expr) (original : Expr) (config : Hex.RealFormula.Reify.Config) : FrontendM Source := do
+private def prepareCore (registered : Array Expr) (original : Expr) (config : Hex.RealFormula.Reify.Config)
+    (split : Bool := false) : FrontendM Source := do
   let cap := (← get).budget.remaining.sourceNodes
   Hex.RealFormula.Reify.charge .sourceNodes (Hex.Reflect.sourceNodeCount original (cap + 1))
   checkDomains original
@@ -481,7 +535,7 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
     return match e with
     | .mdata _ body => .visit body
     | _ => .continue)
-  let coefficients ← collect registered normalized
+  let coefficients ← collect registered config.ring.budget.exponent split normalized
   let state ← get
   let outcome ← liftM <| withParameters coefficients 0 #[] fun parameters =>
     ((do
@@ -609,6 +663,10 @@ authenticated coefficient interpretation and decision replay are still required.
 No optional tactic handler is installed by this module. Callers must synthesize
 and instantiate source metavariables first (as the base tactic does).
 
+Coordinates are the maximal closed coefficient subterms. With `split`, maximal
+subterms that reach a shared registered subject through ring operations are
+split down to it (see `collect`).
+
 Additive budgets bound cumulative charged work: original, alias-substituted and
 shared-reifier source views are charged separately, as are the shared proof and
 the final composed proof. They are not just bounds on the initial input size.
@@ -621,12 +679,13 @@ construction. Unexpected elaboration/kernel errors and
 Lean runtime failures remain terminal exceptions, with state restored; callers
 must not reclassify them as solver declines. -/
 def prepare (source : Expr) (config : Hex.RealFormula.Reify.Config := {})
-    (registered : Array Expr := #[]) : MetaM (Except Hex.RealFormula.Reify.Error Source) := do
+    (registered : Array Expr := #[]) (split : Bool := false) :
+    MetaM (Except Hex.RealFormula.Reify.Error Source) := do
   profileitM Exception "rcf source preparation" (← getOptions) do
     let saved ← saveState
     let (result, _) ← tryFinally'
       (do
-        let outcome ← ((prepareCore registered source config).run
+        let outcome ← ((prepareCore registered source config split).run
           { config, budget := .ofBudget config.ring.budget }).run
         return outcome.map Prod.fst)
       (fun result => do
