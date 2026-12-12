@@ -12,7 +12,7 @@ package Hex where
   leanOptions := #[⟨`doc.verso, true⟩, ⟨`doc.verso.suggestions, false⟩]
 
 require verso from git
-  "https://github.com/leanprover/verso.git" @ "v4.37.0-rc1"
+  "https://github.com/leanprover/verso.git" @ "v4.37.0-rc2"
 
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "1ecb9b509a56896eaedec5eaeb327d43ce3bf9b4"
+    "c7c4564a2d2b8569c6b0b754ab2de02515355909"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+    "a7bad5ae42e320dcf36ebf887120108d5239c727"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"

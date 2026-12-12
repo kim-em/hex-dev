@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexPolyFast
-import Batteries.Tactic.Lint
+import Batteries.Linter
 import Mathlib.Tactic.Linter.Lint
 import Mathlib.Tactic.Linter.Style
 
@@ -16,9 +16,9 @@ check using recorded projection names, so private fields remain encapsulated.
 The explicit list covers the default Batteries/Mathlib checks plus theorem docs.
 -/
 
-open Lean Meta Batteries.Tactic.Lint in
+open Lean Meta Batteries.Linter in
 /-- Check structure fields through their recorded projection names, including private fields. -/
-@[env_linter disabled] def structureInType' : Batteries.Tactic.Lint.Linter :=
+@[env_linter disabled] def structureInType' : Batteries.Linter :=
   { structureInType with
     test := fun declName => do
       unless isStructure (← getEnv) declName do return none

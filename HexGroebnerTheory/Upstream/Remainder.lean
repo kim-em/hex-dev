@@ -320,9 +320,8 @@ theorem isRemainder_range {ι : Type*} (f : MvPolynomial σ R)
         rw [eq_comm, Finset.sum_subset (s₂ := b'_range) (by simp) (by simp_intro ..)]
         unfold b'_range g'
         apply Finset.sum_image'
-        simp? [Finset.sum_mul] says
-          simp only [Finsupp.mem_support_iff, ne_eq, Set.rangeFactorization_coe, Finset.sum_mul,
-            Set.rangeFactorization_eq_rangeFactorization_iff]
+        simp only [Finsupp.mem_support_iff, ne_eq, Set.subtypeVal_rangeFactorization,
+          Finset.sum_mul, Set.rangeFactorization_eq_rangeFactorization_iff]
         intro _ _
         apply Finset.sum_congr rfl
         intro x hx

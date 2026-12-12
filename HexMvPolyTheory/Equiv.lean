@@ -685,7 +685,7 @@ construction. -/
 `R`-algebras. -/
 noncomputable def algEquiv [CommSemiring R] [DecidableEq R] :
     MvPoly n R cmp ≃ₐ[R] MvPolynomial (Fin n) R :=
-  AlgEquiv.ofRingEquiv (f := equiv) fun r => by
+  AlgEquiv.ofCommutes equiv fun r => by
     rw [algebraMap_apply, MvPolynomial.algebraMap_eq,
       equiv_apply, toMvPolynomial_C]
 

@@ -187,11 +187,12 @@ theorem mem_zeroLocus_iff_rank_lt (A : Hex.Matrix (Hex.MvPoly k F cmp) n m) (p :
     exact hq
   · intro h q hq
     have hle : Ideal.span (HexMvPolyTheory.equiv '' {M | M ∈ Hex.Matrix.minors r A}) ≤
-        RingHom.ker (MvPolynomial.aeval p : MvPolynomial (Fin k) F →ₐ[F] F) := by
+        RingHom.ker (MvPolynomial.aeval p : MvPolynomial (Fin k) F →ₐ[F] F).toRingHom := by
       rw [Ideal.span_le]
       rintro _ ⟨M, hM, rfl⟩
-      rw [SetLike.mem_coe, RingHom.mem_ker, HexMvPolyTheory.equiv_apply,
-        ← HexMvPolyTheory.aeval_apply]
+      rw [SetLike.mem_coe, RingHom.mem_ker]
+      change MvPolynomial.aeval p _ = 0
+      rw [HexMvPolyTheory.equiv_apply, ← HexMvPolyTheory.aeval_apply]
       exact h M hM
     exact RingHom.mem_ker.mp (hle hq)
 
