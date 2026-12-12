@@ -53,6 +53,10 @@ structure Prepared where
   named source. Universal and explicit-equality goals use `none`. A hand-built
   default-witness preparation must supply this checked enclosure. -/
   witness : Option Enclosure := none
+  /-- The second pass of `handle`: split coordinates, square-root enclosures
+  of registered non-algebraic radicands and the tangent routing rule. The
+  first pass, with this `false`, is the method selection without them. -/
+  extended : Bool := false
   guards : Array (Expr × Expr)
   guardBounds : Array Enclosure
 
@@ -143,11 +147,14 @@ private def rational (source : Expr) : MetaM Enclosure := do
 
 -- One preparation fixes the registry and request. Exact source keys preserve
 -- subject/embedding identity; the local cache never enters a certificate.
-private abbrev Cache := IO.Ref (ExprMap Enclosure)
+private structure Cache where
+  map : IO.Ref (ExprMap Enclosure)
+  /-- Whether the extensions of the second, split pass apply (`Prepared.extended`). -/
+  extended : Bool
 
-/-- Dyadic bounds for `√x` from bounds for `x`, rounded outward to at least
-`2⁻⁶⁵`, finer when needed to keep a positive lower bound positive; exact at
-dyadic squares. -/
+/-- Dyadic bounds for `√x` from bounds for `x`, rounded outward to a grid of
+width at most `2⁻⁶⁵`, finer when needed to keep a positive lower bound
+positive. An endpoint is exact only when its root lies on the grid. -/
 private def sqrtBounds (a : Bounds) : Bounds :=
   -- A positive lower bound below `2⁻⁶⁴` needs a finer scale to stay positive.
   let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
@@ -163,9 +170,9 @@ private def sqrtBounds (a : Bounds) : Bounds :=
 mutual
 private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
-  if let some evidence := (← cache.get)[source]? then return evidence
+  if let some evidence := (← cache.map.get)[source]? then return evidence
   let evidence ← encloseCore cache entries request source
-  cache.modify (·.insert source evidence)
+  cache.map.modify (·.insert source evidence)
   return evidence
 
 private partial def observed (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
@@ -183,7 +190,7 @@ private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (
   let (bounds, proof) ← AlgebraicBounds.enclose source request
   observed cache entries request (← checked source bounds proof)
 
-/-- Bounds for `√x` from bounds for `x`, rounded outward to `2⁻⁶⁴`. -/
+/-- Bounds for `√x` from bounds for `x`, rounded outward by `sqrtBounds`. -/
 private partial def sqrt (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source radicand : Expr) : MetaM Enclosure := do
   let inner ← enclose cache entries request radicand
@@ -235,7 +242,7 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
         -- selected-field presentation: enclose it from the radicand's bounds
         -- as one more coordinate. As for `deferExact`, the goal's syntax
         -- decides, so a registered algebraic alias keeps the exact route.
-        if e.isAppOfArity ``Real.sqrt 1 then
+        if cache.extended && e.isAppOfArity ``Real.sqrt 1 then
           if !(← Registration.used entries #[e.appArg!]).isEmpty &&
               !(← Registration.exactSyntax e.appArg!) then
             return ← sqrt cache entries request source e.appArg!
@@ -403,7 +410,7 @@ private def zeroDivisor : String := "rcf: original closed divisor is zero"
 /-- Freeze supplied bounds and discharge every source guard before proof search.
 An exact zero is invalid; a nonseparating bound is unresolved. -/
 private def prepareCore (target : Expr) (request : Rat := 1 / 16)
-    (source? : Option Reify.Source := none) : MetaM Prepared := do
+    (source? : Option Reify.Source := none) (extended : Bool := false) : MetaM Prepared := do
   unless 0 < request do throwError "rcf: bound request must be positive"
   let candidates ← Registration.candidates
   let source ← match source? with
@@ -412,7 +419,7 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
       | .ok source => pure source
       | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
   let entries ← Registration.used candidates (source.coefficients ++ source.divisors)
-  let cache ← IO.mkRef ({} : ExprMap Enclosure)
+  let cache : Cache := { map := ← IO.mkRef {}, extended }
   let mut guards := #[]
   let mut guardBounds := #[]
   for divisor in source.divisors do
@@ -432,7 +439,7 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
     | none => pure none
   let registry ← entries.mapM fun (name, _) => do
     return (name, mkNatLit (← evalNat (← mkAppM ``Registration.version #[mkConst name])))
-  return { source, registry, request, coefficients, witness, guards, guardBounds }
+  return { source, registry, request, coefficients, witness, guards, guardBounds, extended }
 
 /-- Prepare transactionally, preserving caller metavariables on success and
 restoring the complete saved state on every failure or interruption. -/
@@ -600,7 +607,7 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   let cells := !explicitWitness && (2 < degree ||
     (quantifier == .existsReal && 1 < equations && rootEquation) ||
     (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)) ||
-    (quantifier == .forallReal && tangent formula))
+    (prepared.extended && quantifier == .forallReal && tangent formula))
   if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
@@ -629,6 +636,25 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
 
 /-- Construct a finite proof transactionally from checked preparation data. -/
 def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore prepared)
+
+/-- Whether the extended pass of `handle` could build a different certificate
+from the same coordinates: a universal tangent the routing rule sends to cells,
+or a square root that `enclose` would treat as one coordinate. -/
+private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) :
+    MetaM Bool := do
+  let sourceFormula ← FieldRuntime.evalFormula source.coefficients.size source.formula
+  if let .quant .forallReal (.matrix formula) := sourceFormula then
+    if tangent formula then return true
+  (source.coefficients ++ source.divisors).anyM fun coefficient => do
+    let found ← IO.mkRef false
+    discard <| Meta.transform coefficient (pre := fun e => do
+      if e.isAppOfArity ``Real.sqrt 1 then
+        if !(← Registration.used entries #[e.appArg!]).isEmpty &&
+            !(← Registration.exactSyntax e.appArg!) then
+          found.set true
+          return .done e
+      return .continue)
+    found.get
 
 private def checkEnclosure (entries : Array (Name × Expr)) (request : Rat)
     (evidence : Enclosure) : MetaM Unit := do
@@ -741,12 +767,13 @@ def handle : Hex.RCF.Handler := fun target => do
   -- binds the request it was built at, and is checked at that request. Each
   -- attempt is one transaction, so a failed attempt leaves no auxiliaries.
   let terminal := #[PolynomialLiteral.falseVerdict, zeroDivisor]
-  let refine (source : Reify.Source) : MetaM (Except Exception Expr) := do
+  let refine (source : Reify.Source) (extended := false) :
+      MetaM (Except Exception Expr) := do
     let tried ← IO.mkRef (none : Option (Array Bounds))
     let mut failure : Option Exception := none
     for request in requests do
       let attempt : MetaM (Option Expr) := transaction do
-        let prepared ← prepareCore target request (some source)
+        let prepared ← prepareCore target request (some source) extended
         let bounds := frozenBounds prepared
         -- A provider may return the same bounds for a finer request; the
         -- certificate would not change, so skip it but keep refining.
@@ -770,10 +797,14 @@ def handle : Hex.RCF.Handler := fun target => do
   let firstError ← match ← refine source with
     | .ok proof => return .proved proof
     | .error error => pure error
-  let .ok split ← Reify.prepare target {} (entries.map Prod.snd) (split := true) |
+  -- The extended pass: shared subjects split, square roots of registered
+  -- non-algebraic radicands enclosed, and universal tangents sent to cells.
+  let split ← match ← Reify.prepare target {} (entries.map Prod.snd) (split := true) with
+    | .ok split => pure split
+    | .error _ => pure source
+  unless split.coefficients != source.coefficients || (← extensible entries split) do
     throw firstError
-  if split.coefficients == source.coefficients then throw firstError
-  match ← refine split with
+  match ← refine split (extended := true) with
   | .ok proof => return .proved proof
   -- Report the maximal coordinates' failure, as before splitting existed.
   | .error _ => throw firstError

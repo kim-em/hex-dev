@@ -402,23 +402,29 @@ but refinement continues, since a provider may improve only at a later request.
 Unresolved signs, guards and failed proof searches are retried at the next
 request. A replayed false verdict and an exactly zero original divisor are
 final, since finer bounds cannot change them. When every request fails with the
-maximal coordinates, the whole schedule is repeated once with shared registered
-subjects split (see [Frontend](#frontend)); if that also fails, the last
-failure of the maximal coordinates is reported.
+maximal coordinates, the whole schedule is repeated once in an *extended pass*:
+shared registered subjects are split (see [Frontend](#frontend)), square roots
+of registered non-algebraic radicands are enclosed, and universal tangents go
+to cells, as described below. The first pass is exactly the procedure without
+these three extensions, so every goal it proves keeps its proof. The extended
+pass runs only when one of the extensions applies. A false verdict or zero
+divisor from either pass is reported at once; otherwise, if the extended pass
+also fails, the last failure of the first pass is reported.
 
-Enclosures prove strict signs (a positive lower or negative upper bound),
-never zero. A zero sign needs an algebraic identity, as in `π - π`. If the
-enclosures leave a needed sign undetermined, the tactic fails with that
-diagnostic rather than reporting a false sentence. Registered constants
-combine with algebraic coefficients, whose enclosures come from selected-root
-replay at the same request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
-request finer than `2⁻⁴` for `√2`. A square root whose radicand mentions a
-registered subject and is outside the exact algebraic syntax, such as `√π`, has
-no selected-field presentation. It is one more coordinate, enclosed from the
-radicand's bounds (`Contains.sqrt`), rounded outward to at least `2⁻⁶⁵` and
-finer when a positive radicand bound needs it; the identity `(√π) ^ 2 = π` is
-not used. As for exact-handler deferral, the goal's syntax decides, so a
-registered algebraic alias under a root keeps the exact algebraic route.
+Enclosures prove strict signs (a positive lower or negative upper bound), never
+zero. A zero sign needs an algebraic identity, as in `π - π`. If the enclosures
+leave a needed sign undetermined, the tactic fails with that diagnostic rather
+than reporting a false sentence. Registered constants combine with algebraic
+coefficients, whose enclosures come from selected-root replay at the same
+request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a request finer than `2⁻⁴`
+for `√2`. A square root whose radicand mentions a registered subject and is
+outside the exact algebraic syntax, such as `√π`, has no selected-field
+presentation. In the extended pass it is one more coordinate, enclosed from the
+radicand's bounds (`Contains.sqrt`), rounded outward to a dyadic grid of width
+at most `2⁻⁶⁵`, finer when a positive radicand bound needs it; the identity
+`(√π) ^ 2 = π` is not used. As for exact-handler deferral, the goal's syntax
+decides, so a registered algebraic alias under a root keeps the exact algebraic
+route.
 
 ```lean
 example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
@@ -443,19 +449,19 @@ example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 
 These need raised `maxHeartbeats` and `maxRecDepth`
 (`conformance/HexRCF/PolynomialTactic.lean`). The method is chosen from the
-syntax and the registered bounds before any search. An explicit equality
-witness always keeps direct containment. Otherwise cells are used for an atom
-of degree above two, a quadratic existential with a nonlinear equation that
-does not hold definitionally at its designated registered witness, and a
-quadratic existential refuted at that witness, either by the bounds
-(`∃ x, x ^ 2 < π - 3`) or by a strict inequality whose sides agree
-definitionally there (`∃ x, x ^ 2 < π ^ 2`), and a universal goal with a
-quadratic atom that has a coefficient in the coordinates and a formally zero
-discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is shared); every
-other goal keeps direct containment, including a rational tangent such as
-`x ^ 2 ≥ 0`. A witness that is a source coefficient is substituted exactly, so
-`x - π` at `x = π` is zero. A witness the bounds leave undecided is not
-refuted, since direct bounds may still prove it. Neither method retries the
+syntax and the registered bounds before any search. An explicit equality witness
+always keeps direct containment. Otherwise cells are used for an atom of degree
+above two, a quadratic existential with a nonlinear equation that does not hold
+definitionally at its designated registered witness, and a quadratic existential
+refuted at that witness, either by the bounds (`∃ x, x ^ 2 < π - 3`) or by a
+strict inequality whose sides agree definitionally there (`∃ x, x ^ 2 < π ^ 2`),
+and a universal goal with a quadratic atom with a rational leading coefficient,
+a constant term in the coordinates and a formally zero discriminant (`∀ x, x ^ 2
+- 2 * π * x + π ^ 2 ≥ 0`, once `π` is shared), the last only in the extended
+pass; every other goal keeps direct containment, including a rational tangent
+such as `x ^ 2 ≥ 0`. A witness that is a source coefficient is substituted
+exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
+not refuted, since direct bounds may still prove it. Neither method retries the
 other after a false verdict, replay failure or exhausted isolation depth.
 
 With finite enclosures the procedure is incomplete: it cannot decide a

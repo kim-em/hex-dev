@@ -103,6 +103,20 @@ theorem explicitSquare : ∀ x : ℝ, (x * late) ^ 2 ≥ 0 ∧ late ≤ 4 := by 
 
 -- `√tiny = 2⁻⁶⁵` keeps a positive lower bound, so the divisor guard holds.
 theorem tinyRoot : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt tiny > 0 := by rcf
+@[irreducible] noncomputable def large : ℝ := 2 ^ 32
+
+@[expose] def largeBounds (_ : Rat) : Bounds := .singleton (2 ^ 32)
+
+@[rcf_constant] def largeRegistration : Registration large where
+  version := 1
+  approximation := largeBounds
+  containment _ _ := by
+    unfold largeBounds
+    norm_num [Contains, Bounds.singleton, large]
+
+-- A tangent the maximal pass proves directly keeps that route: the tangent
+-- rule applies only to the extended pass.
+theorem largeSquare : ∀ x : ℝ, (x - large) ^ 2 ≥ 0 := by rcf
 -- `√(π - 4) = 0`: the root of a nonpositive radicand bound is exactly zero.
 /-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
@@ -164,6 +178,7 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms wholeSign
 #print axioms explicitSquare
 #print axioms tinyRoot
+#print axioms largeSquare
 #print axioms implication
 #print axioms nonnegative
 #print axioms below

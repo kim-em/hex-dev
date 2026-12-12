@@ -412,17 +412,23 @@ private def ringNode (exponent : Nat) (e : Expr) : MetaM Bool := do
 /-- The registered-subject occurrences reachable from `e` through ring
 operations, stopping at each whole registered subject. Occurrences under any
 other operation, such as a root or an inverse, are not reachable: splitting
-cannot expose them as polynomial coordinates. -/
-private partial def reachable (registered : Array Expr) (exponent : Nat) (e : Expr) :
-    MetaM (Array Expr) := do
+cannot expose them as polynomial coordinates. Results are memoized in `memo`. -/
+private partial def reachable (memo : IO.Ref (ExprMap (Array Expr))) (registered : Array Expr)
+    (exponent : Nat) (e : Expr) : MetaM (Array Expr) := do
   let e := e.consumeMData
-  if ← registered.anyM (fun subject => liftM (Registration.sameSubject e subject)) then
-    return #[e]
-  unless ← ringNode exponent e do return #[]
-  let args := e.getAppArgs
-  let operands := if e.isAppOfArity ``Neg.neg 3 then #[args[2]!]
-    else if e.isAppOfArity ``HPow.hPow 6 then #[args[4]!] else #[args[4]!, args[5]!]
-  operands.foldlM (fun found operand => return found ++ (← reachable registered exponent operand)) #[]
+  if let some found := (← memo.get)[e]? then return found
+  let found ← do
+    if ← registered.anyM (fun subject => liftM (Registration.sameSubject e subject)) then
+      pure #[e]
+    else if !(← ringNode exponent e) then pure #[]
+    else
+      let args := e.getAppArgs
+      let operands := if e.isAppOfArity ``Neg.neg 3 then #[args[2]!]
+        else if e.isAppOfArity ``HPow.hPow 6 then #[args[4]!] else #[args[4]!, args[5]!]
+      operands.foldlM (fun found operand => return found ++
+        (← reachable memo registered exponent operand)) #[]
+  memo.modify (·.insert e found)
+  return found
 
 /-- Abstract closed coefficients containing named or registered inputs. By
 default each maximal such subterm is one coordinate. A registered-subject
@@ -449,9 +455,10 @@ private def collect (registered : Array Expr) (exponent : Nat) (split : Bool)
     return values
   let maximal ← pass fun _ => pure false
   unless split do return maximal
+  let memo ← IO.mkRef ({} : ExprMap (Array Expr))
   let mut counts : ExprMap Nat := {}
   for value in maximal do
-    for occurrence in (← reachable registered exponent value).toList.eraseDups do
+    for occurrence in (← reachable memo registered exponent value).toList.eraseDups do
       counts := counts.insert occurrence (counts.getD occurrence 0 + 1)
   let shared := counts.toList.filterMap fun (e, k) => if 2 ≤ k then some e else none
   if shared.isEmpty then return maximal
@@ -459,7 +466,7 @@ private def collect (registered : Array Expr) (exponent : Nat) (split : Bool)
     unless ← ringNode exponent e do return false
     if ← registered.anyM (fun subject => liftM (Registration.sameSubject e.consumeMData subject)) then
       return false
-    return (← reachable registered exponent e).any shared.contains
+    return (← reachable memo registered exponent e).any shared.contains
 
 private def withParameters (values : Array Expr) (i : Nat) (parameters : Array Expr)
     (k : Array Expr → MetaM α) : MetaM α := do
