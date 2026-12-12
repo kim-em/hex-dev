@@ -187,7 +187,8 @@ theorem Descriptor.checkSigns_accept {sign : E → Int} {context : Ctx}
 
 /-- Joint selected-root signs from a supplied prepared domain. The ordinary
 selected-sign checker retains the descriptor's literal bindings; a mismatched
-domain remains an internal diagnostic. This is the same producer as buildSigns. -/
+domain remains an internal diagnostic. On the descriptor's own preparation it
+returns what `buildSigns` returns (`buildSigns_prepared`). -/
 def Descriptor.buildSignsPrepared {sign : E → Int} {context : Ctx}
     (d : Descriptor E Ctx sign context) (domain : Sturm.PreparedDomain E)
     (qs : List (DensePoly E)) : Except BuildError (SelectedSigns d qs) :=

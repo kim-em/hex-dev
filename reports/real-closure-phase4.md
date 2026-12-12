@@ -608,18 +608,22 @@ compressed raw stacks are retained.
 
 ### Single selected-sign replay
 
-`Descriptor.buildSignsPrepared` (`HexSignDet/SelectedSigns.lean`) replayed each
-joint sign-determination tree twice. `buildPrepared` returns the tree only
-after `Replay.check` accepts it on the prepared domain. `Descriptor.checkSigns`
-then ran the same `Replay.check` on the same tree and query list, against the
-descriptor's head and endpoints. Those are the prepared domain's fields
-whenever the domain comes from preparing the descriptor.
+`Descriptor.buildSignsPrepared` (`HexSignDet/SelectedSigns.lean`) replayed
+every successfully built joint sign-determination tree twice.
+`buildPrepared` returns the tree only after `Replay.check` accepts it on the
+prepared domain. After row selection and the dimension check,
+`Descriptor.checkSigns` then checked the descriptor's shape and context, ran
+the same `Replay.check` on the same tree and query list against the
+descriptor's head and endpoints, and repeated the row filter. Those are the
+prepared domain's fields whenever the domain comes from preparing the
+descriptor.
 
 - **Fix.** `Descriptor.buildSigns` and `QueryHandle.buildSigns` now call
   `Descriptor.buildSignsFrom`, which also takes the preparation equation.
+  On the successful path the `checkSigns` call is replaced by a proof:
   `Sturm.prepare_eq_some` turns `buildPrepared`'s acceptance proof into the
-  replay conjunct of `checkSigns`. The row filter's singleton result gives
-  the remaining conjunct, so nothing is checked a second time.
+  replay conjunct, and the row filter's singleton result gives the row
+  conjunct.
   `buildSignsPrepared` keeps its runtime check for an arbitrary domain, and
   `buildSignsFrom_eq` proves the two producers return the same result. No
   theorem statement changes. The generated C for `buildSignsFrom` makes no
@@ -627,7 +631,8 @@ whenever the domain comes from preparing the descriptor.
 - **Same results.** For all 18 cases, the two executables exit successfully and
   print identical records and counted-result fingerprints (`fingerprints/`,
   with the comparison script and its log).
-- **Profile.** On the after executable, the `distinct10` `child` profile has
+- **Profile.** On the after executable (`after2` in the paired manifest,
+  SHA-256 prefix `91691f1e7a904baf`), the `distinct10` `child` profile has
   271 snapshots. `Replay.check` appears in 132, all under `buildPrepared`;
   `checkSigns` appears in none.
 
@@ -680,23 +685,28 @@ within-round after/before ratios.
 On `distinct10`/`12`, `child` fell to 0.66–0.68 of its previous time and
 `complete` to 0.69–0.70, with every pair improved. `complete` on `realcount2`
 through `realcount8` fell to 0.80–0.89, with one `realcount2` pair at 1.004.
-The change only removes a replay from selected-sign queries, so those
-completions make such queries; that is an inference, as no counter records
-them. The remaining medians lie between 0.95 and 1.05. In three rows every
-pair is above 1: `algebraic1` `child` and `complete`, and `depth3` `child`, at
-1.03–1.05. Removing work does not explain a slowdown. Code layout in the
-relinked executable is a possible cause, but it was not profiled or rerun.
+Those cases return both points and descriptors, and `Root.compare`
+(`HexRealClosure/RootOrder.lean`) sorts mixed pairs with
+`d.buildSigns [pointQuery x]`; `child` does no such sort. This capture does
+not measure that sort's share of the change. The remaining medians lie
+between 0.951 and 1.052. In five rows every pair is above 1: `realcount4`
+`child` (1.033), `nondyadic8` `complete` (1.021), `algebraic1` `child` and
+`complete` (1.039, 1.032), and `depth3` `child` (1.052). Removing work does
+not explain a slowdown, and the cause is unresolved; these rows were neither
+profiled nor rerun.
 The data are in
 [data/real-closure-replay-once/](data/real-closure-replay-once/).
 
 `distinct10` and `distinct12` reach BKR because their roots have whole-line
-descriptors. The `Bounds.find?` policy tries `2^j` for `1 ≤ j ≤ 2(n+1)`, and
-the strict Cauchy test needs a bound above the largest coefficient
-(1.28e7 for `distinct10`, 1.93e9 for `distinct12`). That needs `j = 24` and
-`j = 31`, beyond the caps of 22 and 26. Without finite endpoints,
-`Context.intervalSign?`, which already reads the sign of a linear query such as
-`X` from finite descriptor endpoints, cannot apply. `singleSign?` cannot apply
-either, because each whole-line domain holds all the roots.
+descriptors. The `Bounds.find?` policy tries `B = 2^j` for `1 ≤ j ≤ 2(n+1)`.
+The strict Cauchy test is `(B - 1)·|aₙ| > |aᵢ|` for every `i < n`, so these
+monic inputs need `B > 1 + max |aᵢ|`. The maxima are 12,753,576 for
+`distinct10` and 1,931,559,552 for `distinct12`, which need `j = 24` and
+`j = 31`, beyond the caps of 22 and 26. The child generator's sign therefore
+goes to BKR. `Context.intervalSign?` reads the sign of a linear query such as
+`X` from two finite descriptor endpoints, so it cannot apply. `singleSign?`
+needs a prepared domain with exactly one root, and each whole-line domain
+holds all of them.
 
 ### Operation counters
 
