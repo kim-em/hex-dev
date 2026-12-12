@@ -109,3 +109,5 @@ public import HexGroebnerTheory.Refines.Final.Join
 public import HexGroebnerTheory.Refines.Final.Order
 public import HexGroebnerTheory.Refines.Final.Basis
 public import HexGroebnerTheory.Refines.Final
+public import HexGroebnerTheory.Refines.Driver.Trace
+public import HexGroebnerTheory.Refines.Driver.Candidate
