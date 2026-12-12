@@ -199,6 +199,8 @@ class Translator:
                 raise Gap('define-fun')
             elif cmd[0] == 'assert':
                 self.asserts.append(cmd[1])
+            elif cmd[0] not in ('set-info', 'set-logic', 'set-option', 'check-sat', 'exit'):
+                raise Gap(f'command {cmd[0]}')
 
     def term(self, e, env, assign):
         if isinstance(e, str):
@@ -233,7 +235,10 @@ class Translator:
                 f = mk_nary('or', [mk_not(a), f])
             return f
         if head == 'xor':
-            return mk_not(mk_iff(xs[0], xs[1]))
+            f = xs[0]
+            for g in xs[1:]:
+                f = mk_not(mk_iff(f, g))
+            return f
         if head == 'ite':
             c, a, b = xs
             if is_real(a):
@@ -409,8 +414,9 @@ def prepare(inst, work: Path):
 
 def bounded(cmd, timeout, cwd=ROOT):
     """Run `cmd` in its own session; on timeout kill that session's process
-    group (its recorded id), so no descendant survives. Returns `(stdout,
-    stderr, timed_out)`, with the output produced before any kill."""
+    group (its recorded id), which holds the measured process and any
+    descendant that stays in the group. Returns `(stdout, stderr, timed_out)`,
+    with the output produced before the kill."""
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                          cwd=cwd, start_new_session=True)
     try:
@@ -418,7 +424,10 @@ def bounded(cmd, timeout, cwd=ROOT):
         return out, err, False
     except subprocess.TimeoutExpired:
         os.killpg(p.pid, 9)
-        out, err = p.communicate()
+        try:
+            out, err = p.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            out, err = '', 'output pipe still open after the kill'
         return out, err, True
 
 
@@ -443,8 +452,13 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
     t0 = time.monotonic()
     stdout, stderr, timed_out = bounded(cmd, timeout, cwd=tree)
     wall = time.monotonic() - t0
-    res = [json.loads(l) for l in stdout.splitlines() if l.startswith('{')]
-    agg = {'wall_s': wall, 'cases_done': len(res),
+    res = []
+    for line in stdout.splitlines():
+        try:
+            res.append(json.loads(line))
+        except json.JSONDecodeError:
+            pass  # not a result, or a line cut short by the kill
+    agg = {'wall_s': wall, 'cases_done': len(res), 'timed_out': timed_out,
            'elab_ns': sum(r['elab_ns'] for r in res),
            'kernel_ns': sum(r['kernel_ns'] for r in res)}
     try:
@@ -623,8 +637,10 @@ def summarize(args):
         print(fam, sum(c.values()), dict(c.most_common()))
     print('all', sum(total.values()), dict(total.most_common()))
     bad = [r['name'] for r in rows
-           if (r['outcome'] == 'proved' and r['z3'] == 'sat')
+           if (r['outcome'] in ('proved', 'folded') and r['z3'] == 'sat')
            or (r['outcome'] == 'counterexample' and r['z3'] == 'unsat')]
+    partial = [r['name'] for r in rows if r.get('timed_out') and r['outcome'] != 'timeout']
+    print('decided or declined before the budget ran out on other cases:', partial)
     print('disagreements with z3:', bad)
 
 

@@ -427,17 +427,22 @@ With a 300 s budget per instance, 299 of the 343 are decided: 182 refuted by a
 counterexample, 67 proved, and 50 hycomp instances false on their Boolean
 structure alone. The rest are, by frequency: the reifier's node budget or
 recursion depth (27, zankl matrix problems and hycomp with 6–18 variables),
-search not finishing (14, kissing and zankl with 9 or more variables), goals
-too large for the translation (2) and a failed refutation export (1). No
-instance reached the determinant, degree, cell or sample budgets.
+not finishing within the budget, which covers elaboration, search and kernel
+checking (14: kissing 8 and zankl 5 with 9 or more variables, and one
+hycomp instance), goals too large for the translation (2) and a failed refutation
+export (1). One further hycomp instance, counted under the
+reifier, declined some Boolean cases and ran out of time on the rest. No instance reached the determinant, degree, cell or sample
+budgets.
 
-Kernel replay dominated the cost of proved goals. `hexcoverings_replay_profile`
-splits a refutation's kernel check into its parts: on `zankl/gen-15`
-(`x² = 2 ∧ y² = 3 ∧ x = y`) most of the time was Tarski checks of constant
-remainders inside root-count facts. Signing those directly gives, over the 63
-proved instances in paired AB/BA trials, 0.66 times the kernel time and 0.85
+Rechecking a proved goal in the kernel took a median 37% of its elaboration
+time. `hexcoverings_replay_profile` splits a refutation's kernel check into its
+parts: on `zankl/gen-15`
+(`x² = 2 ∧ y² = 3 ∧ x = y`) root-count facts took most of the component time,
+and 440 of their 620 value checks had constant remainders, each signed through
+a Tarski certificate. Signing those directly gives, over the 63 instances the
+baseline proved, in paired AB/BA trials, 0.66 times the kernel time and 0.85
 times the elaboration time (medians), and up to 2.2 GB less peak memory. The
-remaining replay cost is Tarski checks of nonconstant remainders.
+remaining replay cost includes Tarski checks of nonconstant remainders.
 
 ## Conformance and manual
 

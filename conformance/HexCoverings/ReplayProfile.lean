@@ -15,7 +15,8 @@ kernel checks, each as its own closed `… = true` theorem: the whole
 `Cert.checkRefutation`, and separately every sample root count, every
 root-count fact, every conflict sign and every projection in the
 certificate. Separate checks share no kernel cache, so their sum can exceed
-the whole.
+the whole. A fact's value at the sample point is timed even where the checker
+skips it, so the parts of a fact can also exceed the fact.
 
 Usage: `hexcoverings_replay_profile <proposition file>`; prints one line per
 component (`kind,level,detail,ns`) and a total.
