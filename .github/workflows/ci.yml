@@ -406,9 +406,18 @@ jobs:
       - name: Restore hex-dev oleans from the Lake cache (anonymous; non-fatal)
         if: ${{ steps.classify.outputs.docs_only != 'true' && steps.hex-build-cache.outputs.cache-matched-key == '' && env.HEX_CACHE_ENABLED == '1' }}
         run: |
-          # The fetch can hang rather than fail; bound it so a stalled endpoint
-          # costs a source build instead of the whole job.
-          timeout 20m lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
+          # Lake downloads every artifact in one parallel `curl` run with
+          # retries but no stall timeout, so one stalled transfer used to hold
+          # the step until its outer timeout. curl still reads `.curlrc`
+          # (Lake does not pass `-q`), so abort a transfer that is slower than
+          # 1 KB/s for 60 s; `--retry 3` then retries it. The outer bound
+          # sits far above a healthy restore (hundreds of artifacts in about
+          # 5 s).
+          export CURL_HOME="$RUNNER_TEMP/r2-curl"
+          mkdir -p "$CURL_HOME"
+          printf '%s\n' 'connect-timeout = 30' 'speed-limit = 1024' 'speed-time = 60' \
+            > "$CURL_HOME/.curlrc"
+          timeout 10m lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
             || echo "::warning::lake cache miss or timeout for this revision; building from source"
       - name: Disable implicit Lake cache restores during build
         if: steps.classify.outputs.docs_only != 'true'
