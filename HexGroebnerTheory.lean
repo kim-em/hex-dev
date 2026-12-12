@@ -96,3 +96,7 @@ public import HexGroebnerTheory.Refines.Solve.Back
 public import HexGroebnerTheory.Refines.Solve.Pivots
 public import HexGroebnerTheory.Refines.Solve.Run
 public import HexGroebnerTheory.Refines.Solve
+public import HexGroebnerTheory.Refines.Coverage.Basic
+public import HexGroebnerTheory.Refines.Coverage.Select
+public import HexGroebnerTheory.Refines.Coverage.Run
+public import HexGroebnerTheory.Refines.Coverage.Install
