@@ -46,8 +46,8 @@ Opt-in source: baseline `13a33eb6a851`, candidate `13a33eb6a851`; instrumented s
 
 Verified runtime `13a33eb6a851`, checks `7abfc10437ea`. The report reads the committed harness’s raw `usage-results/*-false` outputs directly, with the dense setting and exact input hashes checked. Both compiler replays agree. Both the production object and retained probe objects track the new header; an unchanged probe is cached, a header edit rebuilds it, and restoring the header rebuilds the identical original object. Capsules include exact source blobs, native build options, external compiler inputs, raw samples, RSS and verification logs. Measurement, cache and other collection scripts are retained inside the capsules with recorded host paths; replay requires adapting those paths. The mutation collector is also committed in `scripts/bench/groebner_avx512_mutants.py`. The original capsule retains the failed recursion-depth build under diagnostics.
 
-Original capsule: `f4-avx512-067f2508234c.tar.xz`, SHA-256 `6bd4451a1705c715e46ab8990ee1b5346f29b80b8ae2cef80e16025f0fcd62c6`.
-Revised capsule: `f4-avx512-optin-13a33eb6a851.tar.xz`, SHA-256 `a1c5b0c694934e6a9d36c36b8184abc1e3e27929db7f6a3d1aebd2bda0280ba5`.
-Audit capsule: `f4-avx512-audit-13a33eb6a851.tar.xz`, SHA-256 `ac763e216557e2566e7d1333d130cbf140e0ef12caa8cda037ac51d56a4d7e59`.
+Original capsule: `f4-avx512-067f2508234c.tar.xz`, SHA-256 `414dd264612ab361baff5ea59b27a7b7ed3bd28e2bf0fc1b7a1ab4bea69b1844`.
+Revised capsule: `f4-avx512-optin-13a33eb6a851.tar.xz`, SHA-256 `bf7f16dda52125cd7c8ed35f5b826d34d5dafd99798a5d93129335917f62d855`.
+Audit capsule: `f4-avx512-audit-13a33eb6a851.tar.xz`, SHA-256 `b1bb2cf1c7489671bf7f8e721bd8200eb0dd1bd53b7d6c0d7c842454ffa2f535`.
 
 Regenerate with `python3 scripts/bench/groebner_avx512_report.py --archive reports/bench-results/raw/f4-avx512-067f2508234c.tar.xz --review reports/bench-results/raw/f4-avx512-optin-13a33eb6a851.tar.xz --audit reports/bench-results/raw/f4-avx512-audit-13a33eb6a851.tar.xz --report reports/bench-results/hexgroebner-avx512.md --check --current`.

@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -21,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import corpus
 from scripts.bench.primality_kernel_direct import SUFFIX
+from scripts.bench import neutral  # noqa: E402
 
 PROBE = ROOT / '.lake/build/bin/hexprimality_field_probe'
 MODULE = 'HexPrimality.ProofProbe.Curve25519.FieldDiagnostic'
@@ -95,7 +95,7 @@ def main() -> None:
                'HexPrimality/Elab.lean', 'HexPrimality/Search.lean',
                'HexPrimality/PMinusOne.lean', 'HexIntFactor/Ecm.lean',
                'bench/HexPrimality/FieldProbe.lean', 'scripts/bench/primality_field_sweep.py']
-    record = dict(host=platform.node(), cpu=cpu, affinity=sorted(os.sched_getaffinity(0)),
+    record = dict(host=neutral.host(), cpu=cpu, affinity=sorted(os.sched_getaffinity(0)),
                   toolchain=(ROOT/'lean-toolchain').read_text().strip(),
                   commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                   source_sha256={p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in sources},

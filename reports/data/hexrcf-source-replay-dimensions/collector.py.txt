@@ -1,7 +1,7 @@
 from pathlib import Path
 import hashlib,importlib.util,json,os,platform,subprocess,time
-repo=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10358')
-task=Path('/home/kim/.codex/tasks/hex-10358');project=task/'manual-render';data=task/'source-replay-matrix'
+repo=Path('~/worktrees/hex-dev/hex-dev-issue-10358')
+task=Path('~/.codex/tasks/hex-10358');project=task/'manual-render';data=task/'source-replay-matrix'
 exe=project/'.lake/build/bin/source_replay_bench';out=task/'source-replay-samples-1'
 assert 'code=exited, status=0/SUCCESS' in (task/'source-replay-controls-4.log').read_text()
 setup=json.loads((project/'.lake/build/ir/SourceReplayBench.setup.json').read_text());modules=sorted(setup['importArts']);assert not any(m=='Mathlib' or m.startswith('Mathlib.') for m in modules)

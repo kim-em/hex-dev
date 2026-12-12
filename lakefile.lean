@@ -97,8 +97,10 @@ target hexgroebnerRowsO pkg : FilePath := do
   let trie ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "trie_lookup.h"
   let hash ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "monomial_hash.h"
   let install ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "pair_install.h"
+  let signature ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "signature.h"
   let inputs := (source.zipWith (fun source _ => source) trie).zipWith (fun source _ => source) hash
   let inputs := inputs.zipWith (fun source _ => source) install
+  let inputs := inputs.zipWith (fun source _ => source) signature
   buildO oFile inputs #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-fPIC", "-DLEAN_EXPORTING"] (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
@@ -130,7 +132,9 @@ target hexgroebnerCombinationO pkg : FilePath := do
 target hexgroebnerCombinationDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "combination_digits.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination_digits.o") source
+  let cache ← inputTextFile (directory / "code_mul.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -139,7 +143,20 @@ target hexgroebnerCombinationDigitsO pkg : FilePath := do
 target hexgroebnerContainmentDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "containment_digits.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "containment_digits.o") source
+  let cache ← inputTextFile (directory / "code_mul.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "containment_digits.o") inputs
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+target hexgroebnerPairsDigitsO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "pairs_digits.c")
+  let cache ← inputTextFile (directory / "code_mul.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "pairs_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -149,6 +166,15 @@ target hexgroebnerDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "digits.c")
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "digits.o") source
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+target hexgroebnerExtensionEliminateO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "extension_eliminate.c")
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "extension_eliminate.o") source
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -390,6 +416,24 @@ lean_lib HexGroebnerContainmentNative where
   precompileModules := true
   moreLinkObjs := #[hexgroebnerContainmentDigitsO, hexgroebnerReplayO]
 
+-- Batched S-pair replay over digit codes; the C calls only the Lean runtime.
+lean_lib HexGroebnerPairsNative where
+  roots := #[`HexGroebnerPairsNative]
+  globs := #[.one `HexGroebnerPairsNative, .one `HexGroebner.CertificateOrder,
+    .one `HexGroebner.CertificatePair, .one `HexGroebner.CertificateReduction,
+    .one `HexGroebner.PairsDigits]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerPairsDigitsO]
+
+-- Macaulay-matrix elimination over extension-field codes; the C calls only
+-- the Lean runtime.
+lean_lib HexGroebnerExtensionNative where
+  roots := #[`HexGroebnerExtensionNative]
+  globs := #[.one `HexGroebnerExtensionNative, .one `HexGroebner.ExtensionMatrix,
+    .one `HexGroebner.FieldTable]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerExtensionEliminateO]
+
 -- Extension-field code arithmetic; the C calls back into the exported
 -- portable definitions outside its fast range.
 lean_lib HexGroebnerFieldNative where
@@ -424,6 +468,12 @@ lean_lib HexGroebnerTrieNative where
 lean_lib HexGroebnerInstallNative where
   roots := #[`HexGroebnerInstallNative]
   globs := #[.one `HexGroebnerInstallNative, .one `HexGroebner.NativeInstall]
+  precompileModules := true
+
+-- Signature-F4 frames also take their C symbols from the row carrier.
+lean_lib HexGroebnerSignatureNative where
+  roots := #[`HexGroebnerSignatureNative]
+  globs := #[.one `HexGroebnerSignatureNative, .one `HexGroebner.NativeSignature]
   precompileModules := true
 
 @[default_target]
@@ -640,6 +690,13 @@ lean_lib HexGroebnerTheory where
 
 @[default_target]
 lean_lib HexMvPolyTheory where
+
+@[default_target]
+lean_lib HexMvHenselTheory where
+
+@[default_target]
+lean_lib HexMvFactorTheory where
+  roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests]
 
 @[default_target]
 lean_lib HexSparsePolyTheory where
@@ -1125,6 +1182,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.RootCollection, `HexRealClosureTheory.RootList,
     `HexRealClosureTheory.Sample, `HexRealClosureTheory.LocalSample,
     `HexRealClosureTheory.LocalSampleTests, `HexRealClosureTheory.SampleSigns,
+    `HexRealClosureTheory.ReplayRealization,
     `HexRealClosureTheory.SampleTests,
     `HexRealClosureTheory.TowerCoverage, `HexRealClosureTheory.Presentation,
     `HexRealClosureTheory.PresentationTests,
@@ -1602,7 +1660,7 @@ def isParkedGlob : Glob → Bool
 lean_lib HexConformance where
   srcDir := "conformance"
   globs := Array.filter (fun g => !isParkedGlob g) <| #[
-`HexPosDef.Conformance, `HexArith.Conformance, `HexArith.CrossCheck, `HexBerlekamp.Conformance, `HexBerlekampZassenhaus.Conformance, `HexBerlekampZassenhaus.CrossCheck, `HexBerlekampZassenhausTheory.Conformance, `HexConway.Conformance, `HexGF2.Conformance, `HexGF2.CrossCheck, `HexGF2.FastCheck, `HexGFq.Conformance, `HexGFq.CrossCheck, `HexGFqField.Conformance, `HexGFqRing.Conformance, `HexGramSchmidt.Conformance, `HexGraphIso.Conformance, `HexHensel.Conformance, `HexHensel.CrossCheck, `HexInterval.Conformance, `HexIntervalTheory.IntervalConformance, `HexInterval.CenterConformance, `HexInterval.ScaleConformance, `HexInterval.PropagatorConformance, `HexInterval.ScopeConformance, `HexInterval.StructuralMatcherConformance, `HexInterval.MatcherSchedulerConformance, `HexInterval.NestedBranchConformance, `HexInterval.StructureViewConformance, `HexInterval.PolicyConformance, `HexInterval.PolicyFrontierConformance, `HexInterval.PolicyDriverConformance, `HexInterval.PackageRegistryConformance, `HexInterval.DyadicIntervalConformance, `HexInterval.DyadicRulesConformance, `HexInterval.PayloadArenaConformance, `HexInterval.PayloadSessionConformance, `HexInterval.PolicySessionConformance, `HexInterval.PolicyFunctionConformance, `HexInterval.SemanticReplayConformance, `HexInterval.ChronologicalReplayConformance, `HexInterval.GenericInstanceReconstructionConformance, `HexInterval.ProofEmitterConformance, `HexInterval.TraceReplayConformance, `HexInterval.SinTenIntervalConformance, `HexIntervalTheory.DyadicIntervalConformance, `HexIntervalTheory.CenteredConformance, `HexIntervalTheory.SineSignConformance, `HexIntervalTheory.SineProofConformance, `HexIntervalTheory.SineTacticConformance, `HexIntervalTheory.ProofRegistryConformance, `HexIntervalTheory.ExpSignConformance, `HexIntervalTheory.ReluConformance, `HexIntervalTheory.RefuteConformance, `HexIntervalTheory.PntLogTableConformance, `HexIntervalTheory.PntNestedLogConformance, `HexIntervalTheory.PntExpTailConformance, `HexIntervalTheory.PntTable12Conformance, `HexIntervalTheory.PntTable12OrdinaryConformance, `HexIntervalAlgebraic.PolynomialDispatchConformance, `HexIntervalTheory.PntTable12LogConformance, `HexIntervalTheory.PntFks2ShardConformance, `HexIntervalTheory.LogTablePrecisionConformance, `HexIntervalTheory.IntegralCanaryConformance, `HexIntervalTheory.PntBKLNWExpConformance, `HexIntervalTheory.PntBKLNWPowConformance, `HexIntervalTheory.PntPrimeLogSmallConformance, `HexIntervalTheory.PntDusartExpConformance, `HexIntervalTheory.SinTenConformance, `HexIntervalTheory.SinTenIntervalConformance, `HexIntervalTheory.CosBillionConformance, `HexHermite.Conformance, `HexLLL.Conformance, `HexMatrix.Conformance, `HexRealFormula.Conformance, `HexRealFormulaTheory.Conformance, `HexRealFormulaTheory.Arithmetic, `HexMvPolyFixtures, `HexMvPoly.Conformance, `HexGroebner.Conformance, `HexGroebner.CertificateConformance, `HexGroebner.ExtensionFixtures, `HexGroebner.ExtensionConformance, `HexGroebner.CombinationConformance, `HexGroebner.ReplayNativeConformance, `HexGroebner.DivisionConformance, `HexGroebner.DivisionAPIConformance, `HexGroebner.MembershipConformance, `HexGroebner.BasisReplayConformance, `HexGroebner.TraceConformance, `HexGroebner.CertificateProducerConformance, `HexGroebner.ProducerConformance, `HexGroebner.BasisConformance, `HexGroebner.NormalFormConformance, `HexGroebner.DivisionFixtures, `HexGroebner.MonomialConformance, `HexGroebner.SearchConformance, `HexGroebner.HitConformance, `HexGroebner.EliminationConformance, `HexGroebner.DelayedConformance, `HexGroebner.ParallelConformance, `HexGroebner.SparseBinaryConformance, `HexGroebner.ColumnMapConformance, `HexGroebner.PackedWordConformance, `HexGroebner.ByteConformance, `HexGroebner.MonomialCompareConformance, `HexGroebner.ProductConformance, `HexGroebner.ProductBatchConformance, `HexGroebner.PolynomialBatchConformance, `HexGroebner.ReducerCacheConformance, `HexGroebner.ReducerConformance, `HexGroebner.NativeConformance, `HexGroebner.DenseMatrixConformance, `HexGroebner.DenseConformance, `HexGroebner.TrieConformance, `HexGroebner.ScanConformance, `HexGroebner.GatherConformance, `HexGroebner.MatrixPrimitiveConformance, `HexGroebner.MatrixLayout, `HexGroebner.MatrixStateReplay, `HexGroebner.EliminationReplay, `HexGroebner.MatrixStateConformance, `HexGroebner.MatrixNativeConformance, `HexGroebner.NativeChecks, `HexGroebner.SupportConformance, `HexGroebner.PairRowsConformance, `HexGroebner.SchedulingResumeConformance, `HexGroebner.SignatureConformance, `HexGroebner.SchedulingConformance, `HexGroebner.SamplingConformance, `HexGroebner.SampledConformance, `HexGroebner.LasVegasConformance, `HexGroebner.ReuseConformance, `HexGroebner.F4Conformance, `HexGroebner.InstallConformance, `HexGroebner.F4Fixtures, `HexGroebner.Fixtures, `HexMvPolyTheory.Conformance, `HexSparsePolyFixtures, `HexSparsePoly.Conformance, `HexRowReduce.Conformance, `HexDeterminant.Conformance, `HexDeterminantalIdealFixtures, `HexDeterminantalIdeal.Conformance, `HexDeterminant.Carriers, `HexBareiss.Fixtures, `HexBareiss.Conformance, `HexModularMatrix.Fixtures, `HexModularMatrix.Conformance, `HexDet.Conformance, `HexDet.Carriers, `HexCharPoly.Fixtures, `HexCharPoly.Carriers, `HexCharPoly.Conformance, `HexModArith.Conformance, `HexModArith.FastCheck, `HexModular.Conformance, `HexPolyZGcd.Conformance, `HexMvGcd.Conformance, `HexNumberField.Conformance, `HexNumberFieldTower.Conformance, `HexPoly.Conformance, `HexPrimality.CertificateProducer, `HexPrimality.ConstructionConformance, `HexPrimality.ConstructionRetry, `HexPrimality.ConstructionRegistration, `HexPrimality.Curve25519Replay, `HexPrimality.Curve448Replay, `HexPrimality.SqufofConformance, `HexPrimality.Conformance, `HexECPP.NativeConformance, `HexECPP.Conformance, `HexECPP.Fixture17, `HexECPP.PolicyProbe, `HexECPP.Fixture65, `HexECPP.Fixture256, `HexECPP.Fixture512, `HexECPP.PariFixtures, `HexECPP.ImportConformance, `HexECPPTheory.NativeConformance, `HexECPPTheory.NativeFixtures, `HexECPPTheory.Conformance, `HexECPPTheory.CompactFixtures, `HexECPPTheory.CompactReject, `HexECPPTheory.PariProcess, `HexECPPTheory.Reject, `HexECPPTheory.HasseAudit, `HexECPPTheory.SoundnessAudit, `HexPrimalityTheory.Conformance, `HexPrimalityTheoryConformance.OptIn, `HexPolyFp.Conformance, `HexPolyZ.Conformance, `HexRCF.Conformance, `HexRealRoots.Conformance, `HexRealRootsTheory.Conformance, `HexResultant.Conformance, `HexRoots.Conformance].map Glob.one ++
+`HexPosDef.Conformance, `HexArith.Conformance, `HexArith.CrossCheck, `HexBerlekamp.Conformance, `HexBerlekampZassenhaus.Conformance, `HexBerlekampZassenhaus.CrossCheck, `HexBerlekampZassenhausTheory.Conformance, `HexConway.Conformance, `HexGF2.Conformance, `HexGF2.CrossCheck, `HexGF2.FastCheck, `HexGFq.Conformance, `HexGFq.CrossCheck, `HexGFqField.Conformance, `HexGFqRing.Conformance, `HexGramSchmidt.Conformance, `HexGraphIso.Conformance, `HexHensel.Conformance, `HexHensel.CrossCheck, `HexInterval.Conformance, `HexIntervalTheory.IntervalConformance, `HexInterval.CenterConformance, `HexInterval.ScaleConformance, `HexInterval.PropagatorConformance, `HexInterval.ScopeConformance, `HexInterval.StructuralMatcherConformance, `HexInterval.MatcherSchedulerConformance, `HexInterval.NestedBranchConformance, `HexInterval.StructureViewConformance, `HexInterval.PolicyConformance, `HexInterval.PolicyFrontierConformance, `HexInterval.PolicyDriverConformance, `HexInterval.PackageRegistryConformance, `HexInterval.DyadicIntervalConformance, `HexInterval.DyadicRulesConformance, `HexInterval.PayloadArenaConformance, `HexInterval.PayloadSessionConformance, `HexInterval.PolicySessionConformance, `HexInterval.PolicyFunctionConformance, `HexInterval.SemanticReplayConformance, `HexInterval.ChronologicalReplayConformance, `HexInterval.GenericInstanceReconstructionConformance, `HexInterval.ProofEmitterConformance, `HexInterval.TraceReplayConformance, `HexInterval.SinTenIntervalConformance, `HexIntervalTheory.DyadicIntervalConformance, `HexIntervalTheory.CenteredConformance, `HexIntervalTheory.SineSignConformance, `HexIntervalTheory.SineProofConformance, `HexIntervalTheory.SineTacticConformance, `HexIntervalTheory.ProofRegistryConformance, `HexIntervalTheory.ExpSignConformance, `HexIntervalTheory.ReluConformance, `HexIntervalTheory.RefuteConformance, `HexIntervalTheory.PntLogTableConformance, `HexIntervalTheory.PntNestedLogConformance, `HexIntervalTheory.PntExpTailConformance, `HexIntervalTheory.PntTable12Conformance, `HexIntervalTheory.PntTable12OrdinaryConformance, `HexIntervalAlgebraic.PolynomialDispatchConformance, `HexIntervalTheory.PntTable12LogConformance, `HexIntervalTheory.PntFks2ShardConformance, `HexIntervalTheory.LogTablePrecisionConformance, `HexIntervalTheory.IntegralCanaryConformance, `HexIntervalTheory.PntBKLNWExpConformance, `HexIntervalTheory.PntBKLNWPowConformance, `HexIntervalTheory.PntPrimeLogSmallConformance, `HexIntervalTheory.PntDusartExpConformance, `HexIntervalTheory.SinTenConformance, `HexIntervalTheory.SinTenIntervalConformance, `HexIntervalTheory.CosBillionConformance, `HexHermite.Conformance, `HexLLL.Conformance, `HexMatrix.Conformance, `HexRealFormula.Conformance, `HexRealFormulaTheory.Conformance, `HexRealFormulaTheory.Arithmetic, `HexMvPolyFixtures, `HexMvPoly.Conformance, `HexGroebner.Conformance, `HexGroebner.CertificateConformance, `HexGroebner.ExtensionFixtures, `HexGroebner.ExtensionConformance, `HexGroebner.CombinationConformance, `HexGroebner.ReplayNativeConformance, `HexGroebner.DivisionConformance, `HexGroebner.DivisionAPIConformance, `HexGroebner.MembershipConformance, `HexGroebner.BasisReplayConformance, `HexGroebner.TraceConformance, `HexGroebner.CertificateProducerConformance, `HexGroebner.ProducerConformance, `HexGroebner.BasisConformance, `HexGroebner.NormalFormConformance, `HexGroebner.DivisionFixtures, `HexGroebner.MonomialConformance, `HexGroebner.SearchConformance, `HexGroebner.HitConformance, `HexGroebner.EliminationConformance, `HexGroebner.DelayedConformance, `HexGroebner.ParallelConformance, `HexGroebner.SparseBinaryConformance, `HexGroebner.ColumnMapConformance, `HexGroebner.PackedWordConformance, `HexGroebner.ByteConformance, `HexGroebner.MonomialCompareConformance, `HexGroebner.ProductConformance, `HexGroebner.ProductBatchConformance, `HexGroebner.PolynomialBatchConformance, `HexGroebner.ReducerCacheConformance, `HexGroebner.ReducerConformance, `HexGroebner.NativeConformance, `HexGroebner.DenseMatrixConformance, `HexGroebner.DenseConformance, `HexGroebner.TrieConformance, `HexGroebner.ScanConformance, `HexGroebner.GatherConformance, `HexGroebner.MatrixPrimitiveConformance, `HexGroebner.MatrixLayout, `HexGroebner.MatrixStateReplay, `HexGroebner.EliminationReplay, `HexGroebner.MatrixStateConformance, `HexGroebner.MatrixNativeConformance, `HexGroebner.NativeChecks, `HexGroebner.SupportConformance, `HexGroebner.PairRowsConformance, `HexGroebner.SchedulingResumeConformance, `HexGroebner.SignatureConformance, `HexGroebner.SignatureNativeConformance, `HexGroebner.SchedulingConformance, `HexGroebner.SamplingConformance, `HexGroebner.SampledConformance, `HexGroebner.LasVegasConformance, `HexGroebner.ReuseConformance, `HexGroebner.F4Conformance, `HexGroebner.InstallConformance, `HexGroebner.F4Fixtures, `HexGroebner.Fixtures, `HexMvPolyTheory.Conformance, `HexSparsePolyFixtures, `HexSparsePoly.Conformance, `HexRowReduce.Conformance, `HexDeterminant.Conformance, `HexDeterminantalIdealFixtures, `HexDeterminantalIdeal.Conformance, `HexDeterminant.Carriers, `HexBareiss.Fixtures, `HexBareiss.Conformance, `HexModularMatrix.Fixtures, `HexModularMatrix.Conformance, `HexDet.Conformance, `HexDet.Carriers, `HexCharPoly.Fixtures, `HexCharPoly.Carriers, `HexCharPoly.Conformance, `HexModArith.Conformance, `HexModArith.FastCheck, `HexModular.Conformance, `HexPolyZGcd.Conformance, `HexMvGcd.Conformance, `HexNumberField.Conformance, `HexNumberFieldTower.Conformance, `HexPoly.Conformance, `HexPrimality.CertificateProducer, `HexPrimality.ConstructionConformance, `HexPrimality.ConstructionRetry, `HexPrimality.ConstructionRegistration, `HexPrimality.Curve25519Replay, `HexPrimality.Curve448Replay, `HexPrimality.SqufofConformance, `HexPrimality.Conformance, `HexECPP.NativeConformance, `HexECPP.Conformance, `HexECPP.Fixture17, `HexECPP.PolicyProbe, `HexECPP.Fixture65, `HexECPP.Fixture256, `HexECPP.Fixture512, `HexECPP.PariFixtures, `HexECPP.ImportConformance, `HexECPPTheory.NativeConformance, `HexECPPTheory.NativeFixtures, `HexECPPTheory.Conformance, `HexECPPTheory.CompactFixtures, `HexECPPTheory.CompactReject, `HexECPPTheory.PariProcess, `HexECPPTheory.Reject, `HexECPPTheory.HasseAudit, `HexECPPTheory.SoundnessAudit, `HexPrimalityTheory.Conformance, `HexPrimalityTheoryConformance.OptIn, `HexPolyFp.Conformance, `HexPolyZ.Conformance, `HexRCF.Conformance, `HexRealRoots.Conformance, `HexRealRootsTheory.Conformance, `HexResultant.Conformance, `HexRoots.Conformance].map Glob.one ++
     #[`HexRCF.DependentQuoteData, `HexRCF.DependentQuote, `HexRCF.DependentQuoteProofs,
       `HexRCF.DependentScalarQuote, `HexRCF.DependentScalarProofs,
       `HexRCF.PublicSignPacket, `HexRCF.PublicSignPacketValues, `HexRCF.PublicSignPacketControls, `HexRCF.PublicSignPacketProofs,
@@ -2137,10 +2195,12 @@ lean_lib HexGroebnerBenchSupport where
 -- This dedicated driver never elaborates Lean source or invokes the interpreter.
 -- The pinned SDK's internal archive also requires that extern/export calls
 -- reach only initialized modules. Other compiler revisions use ordinary init
--- until their internal archive contract has been checked explicitly.
+-- until their internal archive contract has been checked explicitly;
+-- CI's `scripts/ci/check_groebner_initialization.py --require-pinned` fails
+-- until this pin (v4.35.0) is reviewed and moved with the toolchain.
 target hexgroebnerInitialize pkg : FilePath := do
   let archive := (← getLeanLibDir) / nameToStaticLib "initialize_minimal"
-  if Lean.githash == "470d5ce1400764999581fd26d5d72b00d990b0f4" && (← archive.pathExists) then
+  if Lean.githash == "eb6cafb7290e8bd5f2937522d8d804f58f02bafc" && (← archive.pathExists) then
     inputBinFile archive
   else
     let source ← inputTextFile (pkg.dir / "HexGroebner" / "ffi" / "initialization_fallback.c")

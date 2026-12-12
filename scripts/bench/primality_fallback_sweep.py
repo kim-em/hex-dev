@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -15,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_field_sweep import FAILURE, proof_source
+from scripts.bench import neutral  # noqa: E402
 
 MODULE = 'HexPrimality.ProofProbe.Curve25519.FallbackSample'
 SOURCE = ROOT / 'bench' / (MODULE.replace('.', '/') + '.lean')
@@ -56,7 +56,7 @@ def main():
              'bench/HexPrimality/ProofProbe/Curve25519/Fallback.lean',
              'HexPrimality/Construction.lean', 'HexIntFactor/Construction.lean',
              'HexIntFactor/EcmStage2.lean', 'lakefile.lean', 'scripts/bench/primality_fallback_sweep.py']
-    record = dict(host=platform.node(), cpu=cpu, toolchain=(ROOT/'lean-toolchain').read_text(),
+    record = dict(host=neutral.host(), cpu=cpu, toolchain=(ROOT/'lean-toolchain').read_text(),
                   commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
                   sources={p:(ROOT/p).read_text() for p in paths},
                   source_sha256={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in paths},

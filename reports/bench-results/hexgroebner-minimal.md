@@ -36,7 +36,7 @@ All twelve Clang/GCC ASan/UBSan variants and all nine project checks passed. The
 
 A hand-worked basis `[x²y,x,x²y,y]` requires eleven charged comparisons, costing 33 work units, and retains `x,y`. Conformance covers every exhaustion cut, nonzero initial work, duplicate ties, arbitrary carried labels, empty bases and unchanged monomial/scratch payloads. The same checks execute in the compiled native harness. The source/check manifests, full logs, collector programs and every raw sample are bound by per-file SHA-256 hashes. An initial freeze attempted before the commit completed was rejected before building; that diagnostic and the successful committed freeze are both retained.
 
-Raw capsule `f4-minimal-work-7812aa2db75b.tar.xz`: SHA-256 `84c92da55aa96dc4d5e61b983507e3476d4424e8ccdab5bf2d8217cfb6d09e88`.
+Raw capsule `f4-minimal-work-7812aa2db75b.tar.xz`: SHA-256 `4a482e837570c764541dc1ce9e1b9833eaa3d68f723150397cf4d32c518c7058`.
 
 ```bash
 python3 scripts/bench/groebner_minimal_report.py \

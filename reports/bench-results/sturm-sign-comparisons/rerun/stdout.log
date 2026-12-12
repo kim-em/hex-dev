@@ -26,4 +26,4 @@ Hex.SturmBench.runSigns    expected complexity: n ^ 2    [warm cache]
       256  4/4     225.496 µs  223.034 µs  226.853 µs  1.694%  
       512  4/4     975.147 µs  929.402 µs    3.376 ms  250.943%
     1_024  4/4       5.191 ms    5.091 ms   10.152 ms  97.505% 
-exported to /home/kim/.local/state/hex/issue-10577-sign-fix/rerun/results.json
+exported to ~/.local/state/hex/issue-10577-sign-fix/rerun/results.json

@@ -6,4 +6,4 @@ Hex.SturmExternalBench.runFlintProtocol32    [fixed] repeats=1
   observed hash: 0xcbe00da77fb06541
   expected hash: matches
   peak RSS: 67_704 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Flint-protocol.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Flint-protocol.json

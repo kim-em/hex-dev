@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Check bounded monomial operations, pair-installation plans, modular reduction
-# and exact optional SIMD.
+# Check bounded monomial operations, pair-installation plans, modular reduction,
+# signature elimination bands and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -62,6 +62,13 @@ fi
 "$row_probe_dir/trie"
 "$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/pair_install_selftest.c -o "$row_probe_dir/install"
 "$row_probe_dir/install"
+# Signature elimination bands (AVX-512 where available, scalar always) and
+# masked syzygy sets, in native and bytewise byte order.
+"$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/signature_selftest.c -o "$row_probe_dir/signature"
+"$row_probe_dir/signature"
+"$row_probe_cc" "${trie_probe_flags[@]}" -U__BYTE_ORDER__ HexGroebner/ffi/signature_selftest.c \
+  -o "$row_probe_dir/signature-portable"
+"$row_probe_dir/signature-portable"
 
 # Multithreaded matrix frames against the sequential frame, linked to the Lean
 # runtime. HEX_GROEBNER_TSAN=1 adds a ThreadSanitizer build.

@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import subprocess
 import sys
 
@@ -20,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import corpus
 from scripts.bench.primality_field_sweep import RESIDUALS
+from scripts.bench import neutral  # noqa: E402
 
 REVISION = 'af894cbb8fa86164ad8da113d9b26c5bc8bff76d'
 PROBE = 'bench/HexPrimality/FieldProbe.lean'
@@ -67,7 +67,7 @@ def main():
     subprocess.run(['lake', 'build', 'hexprimality_field_probe'], cwd=checkout, check=True)
     exe = checkout / '.lake/build/bin/hexprimality_field_probe'
     cpu = pick()
-    record = dict(revision=revision, pull_request=10364, host=platform.node(), cpu=cpu,
+    record = dict(revision=revision, pull_request=10364, host=neutral.host(), cpu=cpu,
                   probe_source=source, driver_source=Path(__file__).read_text(),
                   probe_sha256=hashlib.sha256(source.encode()).hexdigest(),
                   executable_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(),

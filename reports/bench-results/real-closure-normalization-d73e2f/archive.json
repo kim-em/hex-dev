@@ -4,7 +4,7 @@
   "omitted_artifacts": {
     "hexrealclosure_normalization_bench": {
       "reason": "120365952-byte retained executable snapshot; hash bound in original manifest",
-      "path": "/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
+      "path": "~/.codex/tasks/hex-10378/normalization-capture-d73e2f/hexrealclosure_normalization_bench",
       "sha256": "a3897599b1607c9fdef3830e4b77e843ec84f7a5bc83b89c25afcf188d6cb739"
     }
   },
@@ -21,7 +21,7 @@
     "4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "5.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "5.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "6.stdout": "0ea40e6481dd839913b9ee7a1bdb69188d3347e9fa5da626a93f39a5fb28cf7a",
+    "6.stdout": "70d1cf429abf2f80424b1369096d7fc4e7f3b40e07c85ea646765b07d206ccb9",
     "6.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "7.stdout": "8fa23a2fc38385521190e36f4dcab223408fdbb3fa2503e60296bfa4ca5d1861",
     "7.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -143,7 +143,7 @@
     "65.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "66.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "66.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "manifest.json": "7f0165f9b5ad25d65f0209100b5e24ef83d29545b21de4288c5b0b27f562ccd1",
+    "manifest.json": "b346a275e660fd63e44072a16b8c5849a187ebfd316879e7249ec0d5b5011b38",
     "analysis.json": "b01b896f007970a021eb6e8419ff8f2816e9f5ce84b1e41e76b85fb957441ddd"
   },
   "analyzer_sha256": "cb0b2eace0eca496bd0b7fe27618a996b97d75c49cc90763b199b3489f0ecb60"

@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 TASK = Path(__file__).resolve().parent
-WORK = Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10378-public-main')
+WORK = Path('~/worktrees/hex-dev/hex-dev-issue-10378-public-main')
 
 
 def require(condition, message):

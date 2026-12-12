@@ -27,10 +27,11 @@ import platform
 from pathlib import Path
 import shlex
 import signal
-import socket
 import statistics
 import subprocess
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 try:
     import idle_core
@@ -240,7 +241,7 @@ def main() -> int:
         "measurement": "warm MR-filtered-trial versus certificate wall time; counterbalanced process order",
         "oracle": "deterministic Miller-Rabin bases for unsigned 64-bit integers",
         "environment": {
-            "hostname": socket.gethostname(), "platform": platform.platform(),
+            "hostname": neutral.host(), "platform": platform.platform(),
             "python": platform.python_version(), "commit": git(["rev-parse", "HEAD"]),
             "dirty": bool(dirty), "dirty_status": dirty,
             "lean": lean_version(), "command": shlex.join(sys.argv),

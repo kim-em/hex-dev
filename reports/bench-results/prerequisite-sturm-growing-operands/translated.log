@@ -338,4 +338,4 @@ Hex.SturmFrontendBench.runInfiniteBits    expected complexity: bits ^ 2    [warm
     16_384  4/4       4.228 ms    4.220 ms    4.242 ms  0.518%
     32_768  4/4       9.254 ms    9.247 ms    9.262 ms  0.165%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/translated.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/translated.json

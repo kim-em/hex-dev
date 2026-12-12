@@ -74,7 +74,7 @@ private theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
     (fun g ↦ m.leadingTerm (f g) * g) (by simp_intro .. [degFgEqA, Finset.mem_filter]) <| by
       simp only [← sub_eq_iff_eq_add.mpr hp]
       apply lt_of_le_of_lt m.degree_sub_le
-      simp? [ha] says simp only [sup_lt_iff, ha, true_and]
+      simp? [ha] says simp only [max_lt_iff, ha, true_and]
       apply lt_of_le_of_lt m.degree_sum_le
       simp only [Finset.sup_lt_iff h_a_gt_zero, lt']
       intro g hg
@@ -131,7 +131,7 @@ private theorem isGroebnerBasis_of_repBelow (G : Set (MvPolynomial σ k))
     exact le_trans (Finset.le_sup (f := fun g ↦ m.toSyn <| m.degree <| ?f' g * g) g) le_sup_right
   clear hp h_sum_sPoly
   simp? [ha, Finset.sup_lt_iff h_a_gt_zero, add_mul] says
-    simp only [Finset.univ_eq_attach, add_mul, sup_lt_iff, ha, Finset.sup_lt_iff h_a_gt_zero,
+    simp only [Finset.univ_eq_attach, add_mul, max_lt_iff, ha, Finset.sup_lt_iff h_a_gt_zero,
       true_and]
   intro g hg'
   apply lt_of_le_of_lt degree_add_le

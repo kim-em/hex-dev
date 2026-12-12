@@ -13,82 +13,82 @@
   "load_before": "389.72 408.29 372.40 336/10591 568853",
   "phase": "overhead",
   "schedule": "four fixed repeats per identical-payload calibration",
-  "driver_override": "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/scripts/oracle/row_reduce_overhead.py",
+  "driver_override": "~/worktrees/hex-dev/hex-dev-issue-10222/scripts/oracle/row_reduce_overhead.py",
   "commands": [
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "run",
         "Hex.RowReduceBench.Field.flintInverse8",
         "--repeats",
         "4",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-8.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-8.json"
       ],
       "exit_code": 0,
       "seconds": 5.244636043993523
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "run",
         "Hex.RowReduceBench.Field.flintSolve8",
         "--repeats",
         "4",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-solve-8.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-solve-8.json"
       ],
       "exit_code": 0,
       "seconds": 5.560975450993283
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "run",
         "Hex.RowReduceBench.Field.flintInverse16",
         "--repeats",
         "4",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-16.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-16.json"
       ],
       "exit_code": 0,
       "seconds": 5.370669268013444
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "run",
         "Hex.RowReduceBench.Field.flintSolve16",
         "--repeats",
         "4",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-solve-16.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-solve-16.json"
       ],
       "exit_code": 0,
       "seconds": 6.318279788974905
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "run",
         "Hex.RowReduceBench.Field.flintInverse32",
         "--repeats",
         "4",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-32.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-inverse-32.json"
       ],
       "exit_code": 0,
       "seconds": 4.9521449049934745
     },
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10222/.lake/build/bin/hexrowreduce_bench",
         "run",
         "Hex.RowReduceBench.Field.flintSolve32",
         "--repeats",
         "4",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-solve-32.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-payload-solve-32.json"
       ],
       "exit_code": 0,
       "seconds": 6.185279405995971

@@ -368,11 +368,11 @@ run_tuple() {
   if [ "$oracle" = "scripts/oracle/groebner_sympy.py" ]; then
     if ! .lake/build/bin/hexgroebner_sampling_checks ||
         ! python3 scripts/ci/check_groebner_sampling.py ||
-        ! python3 scripts/ci/check_groebner_initialization.py --default .lake/build/bin/hexgroebner_sample --reference .lake/build/bin/hexgroebner_sample_full; then
+        ! python3 scripts/ci/check_groebner_initialization.py --require-pinned --default .lake/build/bin/hexgroebner_sample --reference .lake/build/bin/hexgroebner_sample_full; then
       echo "FAIL: HexGroebner :: sampled candidate/certification conformance"
       return 1
     fi
-    if ! python3 scripts/ci/check_groebner_initialization.py ||
+    if ! python3 scripts/ci/check_groebner_initialization.py --require-pinned ||
         ! python3 scripts/ci/check_groebner_driver.py; then
       echo "FAIL: HexGroebner :: standalone candidate driver conformance"
       return 1

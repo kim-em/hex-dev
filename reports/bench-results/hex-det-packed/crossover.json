@@ -1,5 +1,5 @@
 {
-  "forced_sha256": "a1a71d29b8a84509d8b93d3144c5abb5d0940a83e4ff5d7fdf46a05d715cd4c8",
+  "forced_sha256": "8c738c5e65ffc2464c4e8b3b2c4da9d1ef5c7818cf81ef5643b022a6e626556d",
   "rule": "six completed samples in both arms; 0 < packed median < term-list median",
   "winning_cases": [
     "N4K1D4S4",

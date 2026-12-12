@@ -40,9 +40,9 @@
       "-DSIGN_DET_CHECK",
       "-DSIGN_DET_RESULT=void*",
       "-DSIGN_DET_CHECK_VALUE=0x12345678u",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/self-check-0"
+      "~/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/self-check-0"
     ],
     [
       "cc",
@@ -53,9 +53,9 @@
       "-DSIGN_DET_CHECK",
       "-DSIGN_DET_RESULT=uint8_t",
       "-DSIGN_DET_CHECK_VALUE=0xabu",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/self-check-1"
+      "~/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/self-check-1"
     ],
     [
       "cc",
@@ -66,9 +66,9 @@
       "-DSIGN_DET_CHECK",
       "-DSIGN_DET_RESULT=uint64_t",
       "-DSIGN_DET_CHECK_VALUE=0xfedcba9876543210ULL",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/self-check-2"
+      "~/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/self-check-2"
     ],
     [
       "cc",
@@ -81,9 +81,9 @@
       "-I/nix/store/hwg6p9q1wnnqa0vf06lqf4ic0fm3mzdv-valgrind-3.27.1-dev/include",
       "-DSIGN_DET_CALLBACK=lp_Hex_Hex_SignDetBench_MaximalMatrix_runSolveDimension",
       "-DSIGN_DET_RESULT=void*",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/wrapper-0.so"
+      "~/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/wrapper-0.so"
     ],
     [
       "cc",
@@ -96,9 +96,9 @@
       "-I/nix/store/hwg6p9q1wnnqa0vf06lqf4ic0fm3mzdv-valgrind-3.27.1-dev/include",
       "-DSIGN_DET_CALLBACK=lp_Hex_Hex_SignDetBench_MaximalMatrix_runCheckDimension",
       "-DSIGN_DET_RESULT=uint8_t",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/wrapper-1.so"
+      "~/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/wrapper-1.so"
     ]
   ],
   "self_checks": [
@@ -115,8 +115,8 @@
         "gmp_requests": 2,
         "gmp_bytes": 160
       },
-      "log_sha256": "353175f0e0fe7519b994ce9dbd477543dd2e37c4041942930ff9fc11e4ed59e7",
-      "dhat_sha256": "30a14848780b349756a54dc4320299c885692edf97b0d26e8f605371384228dd"
+      "log_sha256": "e5df822c4751be49f1d67bb4c4186e510368059c3baabe796f9d9ced8b0d02be",
+      "dhat_sha256": "2f7cc8d9a51b60198f1197ebd42cf438dc75350595d0e5dc9fdc067ca5114520"
     },
     {
       "result_type": "uint8_t",
@@ -131,8 +131,8 @@
         "gmp_requests": 2,
         "gmp_bytes": 160
       },
-      "log_sha256": "5c50731b94e1daa5441c874799d35d310044e35d72d606c92d7708f4aa19ef97",
-      "dhat_sha256": "281b58015b1f12490d527e0520b791635527901d81baece800de02fa4a5adedc"
+      "log_sha256": "83ac10074916366efc2f14dbc6efb58c2a6b4d3d6c8694673b767eb45653ed1f",
+      "dhat_sha256": "29ba6cc37e1adb0eac747bc8b1ec9d9b6e8ba70eda70378f81820bdba5ffe6b5"
     },
     {
       "result_type": "uint64_t",
@@ -147,8 +147,8 @@
         "gmp_requests": 2,
         "gmp_bytes": 160
       },
-      "log_sha256": "6efcb8debb70df1f4c98e9b331f6b8b41fef86566ecdfd1993078d319248b043",
-      "dhat_sha256": "67ab5dc8d169d2f1f3c70dcf3871ea3d2650beb47e4cfc1116ab05196db2634b"
+      "log_sha256": "6d60778bb9dc998a5afe74c181117e78c7d9b3798f80f52dbfcd718fe78b1311",
+      "dhat_sha256": "092f165ebec0ba9042c068e81c48f9119762a94d88b94601d15d0e14c3ecf91b"
     }
   ],
   "source_sha256": {
@@ -661,7 +661,7 @@
       "parameter": 3,
       "state": "running",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.MaximalMatrix.runSolveDimension",
         "--param",
@@ -669,10 +669,10 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "env LD_PRELOAD=/home/kim/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/wrapper-0.so /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=dhat --mode=ad-hoc --dhat-out-file=/home/kim/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/000.dhat.json --"
+        "env LD_PRELOAD=~/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/wrapper-0.so /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=dhat --mode=ad-hoc --dhat-out-file=~/.local/state/hex/issue-10377-profiles/allocation-matrices-25b179f5c/000.dhat.json --"
       ],
       "exit_code": 0,
-      "log_sha256": "272f6ae0db61e58cc54cf990b41cd416571d2e8746ec8c165a1a986240f9eeb1"
+      "log_sha256": "11861e52d460d83f5dcc7e2237856f78958b47dff1ae4153f94c25ad8706ee6f"
     }
   ],
   "load_after": [

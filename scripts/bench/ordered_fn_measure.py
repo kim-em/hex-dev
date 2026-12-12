@@ -16,6 +16,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease as acquire_cpu
+from scripts.bench import neutral  # noqa: E402
 
 
 def paired_arithmetic(exe, output):
@@ -71,7 +72,7 @@ def main():
         exe = ROOT / ".lake/build/bin/hexorderedfn_bench"
         command = [str(exe), "run", "--filter", args.filter,
                    "--export-file", str(args.output / "runtime.json"), *args.names]
-        context = {"command": command, "cpu": cpu, "host": platform.node(),
+        context = {"command": command, "cpu": cpu, "host": neutral.host(),
                    "platform": platform.platform(), "load_before": os.getloadavg(),
                    "lean_num_threads": os.environ["LEAN_NUM_THREADS"],
                    "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),

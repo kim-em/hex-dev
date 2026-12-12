@@ -482,6 +482,22 @@ run_meta do
     | .declined d _ => logInfo d.toMessageData
     | o => throwError (o.toMessageData fun _ => m!"?")
 
+-- Proof nodes are distinct nodes across a batch: a repeated entry shares every
+-- node of the first one's proof and is charged nothing more.
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
+    let e ← add (← mul x y) x
+    let .success one _ ← reflectRingBatch #[e] .lex | throwError "the batch failed"
+    let .success two _ ← reflectRingBatch #[e, e] .lex | throwError "the batch failed"
+    expect (0 < one.usage.proofNodes) "a batch charged no proof nodes"
+    expect (two.usage.proofNodes == one.usage.proofNodes) "a repeated entry was charged again"
+    let f ← mul (← add x y) y
+    let .success both _ ← reflectRingBatch #[e, f] .lex | throwError "the batch failed"
+    let nodes := both.entries.flatMap fun entry => #[entry.result.proof, entry.result.value]
+    expect (both.usage.proofNodes == proofNodeCount nodes 1000000)
+      "a batch was not charged the distinct nodes of its proofs and values"
+
 -- A batch mixing two carriers declines before sealing, and reports the
 -- reification usage.
 /--

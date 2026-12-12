@@ -8,4 +8,4 @@ HS kernel 2.58s  producer 0.974ms
 Rubik kernel 4.09s  producer 1.58ms  
 Rubik_reassembly kernel 7.83s  producer 2.72ms  
 McL kernel 21.3s  producer 2.53ms  
-Co3 kernel 26.8s  producer 2.67ms  /home/kim/scratch/cube/cmp/K_Co3.lean:7:2: error: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached
+Co3 kernel 26.8s  producer 2.67ms  ~/scratch/cube/cmp/K_Co3.lean:7:2: error: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached

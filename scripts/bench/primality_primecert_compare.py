@@ -9,11 +9,13 @@ import json
 import os
 import platform
 import shutil
-import socket
 import statistics
 import subprocess
 import time
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -185,7 +187,7 @@ def main() -> int:
         "measurement": "rotated-fresh-module-olean-wall-v1",
         "samples": args.samples,
         "cpu": args.cpu,
-        "hostname": socket.gethostname(),
+        "hostname": neutral.host(),
         "platform": platform.platform(),
         "hex_commit": hex_head,
         "hex_toolchain": (ROOT / "lean-toolchain").read_text().strip(),

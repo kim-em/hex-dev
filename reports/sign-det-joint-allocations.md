@@ -122,7 +122,7 @@ python3 scripts/bench/sign_det_allocations.py \
 ```
 
 The original capture directories are retained under
-`/home/kim/.local/state/hex/issue-10377-profiles/` as
+`~/.local/state/hex/issue-10377-profiles/` as
 `allocation-joint-scaling-25b179f5c`, `allocation-joint-production-25b179f5c`
 and `allocation-comparison-31-25b179f5c`. To reproduce the supplementary
 schedules, use the same command with `runReduced runDirect` and degrees

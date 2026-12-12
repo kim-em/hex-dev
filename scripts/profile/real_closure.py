@@ -19,6 +19,8 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/bench"))
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 CASES = {
     "first": ("runMetiFirst", None, 15_000_000_000),
     "second": ("runMetiSecond", 3, 3_000_000_000),
@@ -136,7 +138,7 @@ def main():
     else:
         args.raw.mkdir(parents=True, exist_ok=False)
     args.output.mkdir(parents=True, exist_ok=True)
-    record = dict(stage=args.stage, host=platform.node(), platform=platform.platform(),
+    record = dict(stage=args.stage, host=neutral.host(), platform=platform.platform(),
                   raw=str(args.raw), commands=[], status="running", sample_frequency_hz=1000)
     manifest = args.output / (f"{args.stage}.postprocess.manifest.json" if args.postprocess else f"{args.stage}.manifest.json")
     if manifest.exists() or (args.output / f"{args.stage}.summary.json").exists():

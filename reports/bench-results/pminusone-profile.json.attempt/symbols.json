@@ -697,7 +697,7 @@
         "-S",
         "-n",
         "--defined-only",
-        "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench"
+        "~/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench"
       ],
       "stderr": "",
       "binary_sha256": "b6b86bc7379d4a3ffd13c429095266fb13cf10af67df57e7709a2abe066569ca"
@@ -709,13 +709,13 @@
         "-S",
         "-n",
         "--defined-only",
-        "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench"
+        "~/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench"
       ],
       "stderr": "",
       "binary_sha256": "b6b86bc7379d4a3ffd13c429095266fb13cf10af67df57e7709a2abe066569ca"
     },
     {
-      "path": "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench",
+      "path": "~/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench",
       "status": "symbolized",
       "resolved_addresses": 963,
       "unresolved_addresses": 2

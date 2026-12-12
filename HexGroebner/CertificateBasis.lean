@@ -7,7 +7,8 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.ContainmentDigits
-public import HexGroebner.CertificateReduction
+public import HexGroebner.Certificate
+public import HexGroebner.PairsDigits
 
 @[expose] public section
 
@@ -52,7 +53,7 @@ def Setting.checkBasis (s : Setting) (generators basis : Array Certificate.Polyn
   Certificate.containment C n generators basis certificate.forward &&
     Certificate.containment C n basis generators certificate.backward &&
     Certificate.checkShape s.order basis &&
-    Certificate.checkPairs C n s.order basis certificate.pairs
+    Certificate.pairs C n s.order basis certificate.pairs
 
 /-- Complete basis replay over the context's prime field. -/
 def checkBasis (context : Context) (generators basis : Array Certificate.Polynomial)
@@ -79,6 +80,7 @@ theorem checkBasis_eq_from {context : Context} {generators basis : Array Certifi
     checkBasis context generators basis certificate =
       checkBasisFrom context generators basis certificate forward backward := by
   simp only [checkBasis, Setting.checkBasis, Context.setting, checkBasisFrom, Certificate.containment_eq,
+    Certificate.pairs_eq,
     Certificate.checkContainment_eq_from hf,
     Certificate.checkContainment_eq_from hb]
 

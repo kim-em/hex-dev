@@ -23,4 +23,4 @@ diagnostics and all raw checksums. [retention.json](retention.json) checks every
 raw artifact and records the exact persistent executable for symbolization.
 Raw perf data, normalized and filtered profiles, sidecars, symbols, source
 snapshots and command logs remain under
-`/home/kim/.local/state/hex/issue-10577-profiles/` at the recorded paths.
+`~/.local/state/hex/issue-10577-profiles/` at the recorded paths.

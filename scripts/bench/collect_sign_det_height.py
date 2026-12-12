@@ -18,6 +18,7 @@ from scripts.bench.sign_det_compare import archive_sources
 from scripts.bench.sign_det_height import FUNCTIONS, validate, validate_phases, validate_export
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.cpu_lease import cpu_lease as acquire_cpu
+from scripts.bench import neutral  # noqa: E402
 
 
 def digest(path):
@@ -89,7 +90,7 @@ def main():
         "checksum": "coefficient bit lengths included",
         "binary_path": str(executable), "binary_resolved_path": str(executable.resolve()),
         "freshness_check": "lake build --no-build hexsigndet_bench",
-        "host": platform.node(), "platform": platform.platform(), "cpu": cpu,
+        "host": neutral.host(), "platform": platform.platform(), "cpu": cpu,
         "affinity": sorted(os.sched_getaffinity(0)), "load_before": os.getloadavg(),
         "cpu_cache": [{name: (entry / name).read_text().strip()
                        for name in ("level", "type", "size")}

@@ -15,6 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def digest(path: Path) -> str:
@@ -38,7 +40,7 @@ def main() -> None:
     cpu, lease = cpu_lease()
     os.sched_setaffinity(0, {cpu})
     context = dict(
-        type="context", host=platform.node(), platform=platform.platform(),
+        type="context", host=neutral.host(), platform=platform.platform(),
         processor=platform.processor(), cpu=cpu, affinity=sorted(os.sched_getaffinity(0)),
         load_start=os.getloadavg(), started=datetime.now(timezone.utc).isoformat(),
         git=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),

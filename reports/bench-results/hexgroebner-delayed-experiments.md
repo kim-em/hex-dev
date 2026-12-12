@@ -132,17 +132,17 @@ over the declared baseline and rebuild the archived driver; fixed cases use
 `hexgroebner_bench`. Source identities are independent of invoking-checkout
 commit/dirty fields in benchmark exports. SHA-256:
 
-- [delayed-kernels-bca52b174b5d.tar.gz](raw/delayed-kernels-bca52b174b5d.tar.gz): `f302b49b3830336376d607629fa5d4b2bb14971dbf2a9542893bab29d3761803`
-- [delayed-production-bench-bca52b174b5d.tar.gz](raw/delayed-production-bench-bca52b174b5d.tar.gz): `281a61530982796b27ec783fbd213c341278fa803cf4e0e43b00c6d9b33f80e8`
-- [delayed-production-bench-bca52b174b5d-repeat.tar.gz](raw/delayed-production-bench-bca52b174b5d-repeat.tar.gz): `b6e2a5c54a10e03e5847a38d13b71b0b5bda5f39b00fe8f812256ce7631cbe81`
-- [delayed-production-records-bca52b174b5d.tar.gz](raw/delayed-production-records-bca52b174b5d.tar.gz): `5fe693a34d6179913dc8d262d5989e9ad94534ef12159bb28f36e699d8fe2dd1`
-- [delayed-production-records-bca52b174b5d-repeat.tar.gz](raw/delayed-production-records-bca52b174b5d-repeat.tar.gz): `09e9f00e613f4adddc000bd5da1e567d378b945d47ed6bf6b6e87e3b5d83382b`
-- [delayed-scalar-validation.tar.gz](raw/delayed-scalar-validation.tar.gz): `0d984751b55ee3dd1daef83757515f21280e3ba67a30b9b91480e9ed6e9ba5f3`
-- [delayed-simd-kernels-89a5bdc1fd9b.tar.gz](raw/delayed-simd-kernels-89a5bdc1fd9b.tar.gz): `27d90f1c929b35a596d1b8376fa3d28755e533d9281a39b0fed02914e5540a91`
-- [delayed-simd-production-bench-89a5bdc1fd9b.tar.gz](raw/delayed-simd-production-bench-89a5bdc1fd9b.tar.gz): `ff1069f9f85577a3cb08ae6fdec7c0c3030284687e6283e419dd92a2e7692767`
-- [delayed-simd-production-records-89a5bdc1fd9b.tar.gz](raw/delayed-simd-production-records-89a5bdc1fd9b.tar.gz): `f631f773c51f87ba7a790b181c57c3bf87b584fa5defb5814e22188a9096e8b3`
-- [delayed-simd-validation.tar.gz](raw/delayed-simd-validation.tar.gz): `e388ac5b5601d018541512d5906f1da40c68ac42e971870d088ba81afcdc6273`
-- [delayed-simd-profile.tar.gz](raw/delayed-simd-profile.tar.gz): `ad9c7eb91b3b27a43148d572dce415ef740e302f1f01a49ece901c805e79a959`
+- [delayed-kernels-bca52b174b5d.tar.gz](raw/delayed-kernels-bca52b174b5d.tar.gz): `f786a847605fbaabed944715cb385716b0238909e897a21950ee615384105265`
+- [delayed-production-bench-bca52b174b5d.tar.gz](raw/delayed-production-bench-bca52b174b5d.tar.gz): `d66dc16c10126962b9e1617bae3ab9408797b890e459aaef7060de2046d2fb31`
+- [delayed-production-bench-bca52b174b5d-repeat.tar.gz](raw/delayed-production-bench-bca52b174b5d-repeat.tar.gz): `e9cb273617a068c7239c9e278c606c11c016bdf843701817e2a2180a4955f62f`
+- [delayed-production-records-bca52b174b5d.tar.gz](raw/delayed-production-records-bca52b174b5d.tar.gz): `82d1ddae83f14d9ecd66d263eb9c86131f1816abe0a981fc7edf7017a65b582f`
+- [delayed-production-records-bca52b174b5d-repeat.tar.gz](raw/delayed-production-records-bca52b174b5d-repeat.tar.gz): `593b8b2c9539652f04bf874955f2c6d2ab56b588b982be6a576d290b409d6cde`
+- [delayed-scalar-validation.tar.gz](raw/delayed-scalar-validation.tar.gz): `5db34a61a25ed813ec4131b4c6a4354e0c9c95fd758935a275df933129d627c6`
+- [delayed-simd-kernels-89a5bdc1fd9b.tar.gz](raw/delayed-simd-kernels-89a5bdc1fd9b.tar.gz): `9b2d5f58a6d20c1872932328a09442052e83294e1000a9c70167d9b30c55bb3e`
+- [delayed-simd-production-bench-89a5bdc1fd9b.tar.gz](raw/delayed-simd-production-bench-89a5bdc1fd9b.tar.gz): `733c7efb5bb4ff7cb1e048283d6569e51cd30f471d3addd3305baa813ba05c13`
+- [delayed-simd-production-records-89a5bdc1fd9b.tar.gz](raw/delayed-simd-production-records-89a5bdc1fd9b.tar.gz): `92f0ec2801781afb0d2a28e91daf7bf384e842886ceef4dd2c272ec5c386553b`
+- [delayed-simd-validation.tar.gz](raw/delayed-simd-validation.tar.gz): `8614552a7e1ae63db25738e8c26b78b4ba2be009a4492aa723160d86f9e28d5f`
+- [delayed-simd-profile.tar.gz](raw/delayed-simd-profile.tar.gz): `0c375673252321fd24253ce3296a24c8866151b9b9df2f78557fbd1fa1a24428`
 - [word-production-bench-58b8615b2967.tar.gz](raw/word-production-bench-58b8615b2967.tar.gz): `57673569b4e975716c191f22265222d5b635ca5b8725e42e0b0399fdd96ddceb`
 - [word-production-records-58b8615b2967.tar.gz](raw/word-production-records-58b8615b2967.tar.gz): `95d3c21bb49801f8ebb9deadbd8e929985e8befbc017de5cbc89fdc27da8d92e`
 - [word-production-validation.tar.gz](raw/word-production-validation.tar.gz): `52454f1fc469d7f02eb93f186707832d608ffecdd84ff9239d2fe9cefe9f97b8`
@@ -181,7 +181,7 @@ the recorded actual commands and binary/source hashes were already correct.
 ## Eco10 profiles
 
 [Raw Eco10 profiles](raw/pair-rows-eco-profile.tar.gz), SHA-256
-`537244c0f26e8fc1f049d472b1c9328e6a3b5814b847970926447bc5e7b69012`,
+`63059c7b4059a9a16ff42d5f47bb66aed0b0607f455a22bb6287ef4ec0496309`,
 use frozen engine `70aacca874da` on leased CPU 55. The archive records exact
 inputs and binary hashes, load context, all eight process outputs per field,
 1999 Hz DWARF recordings and reports. There are no lost samples. All eight full
@@ -228,7 +228,7 @@ SHA-256:
 - [delayed32-block-kernels-160542b663af.tar.gz](raw/delayed32-block-kernels-160542b663af.tar.gz): `d0fdaa35fa94469da65883d907745ddfb329be776d5b8c85e401b7827e2487cb`
 - [delayed32-block-production-bench-160542b663af.tar.gz](raw/delayed32-block-production-bench-160542b663af.tar.gz): `ff274d2c08882319d44ffc525dcea20f20bbd17abd4741e8ef09f9f3a607ce20`
 - [delayed32-block-production-records-160542b663af.tar.gz](raw/delayed32-block-production-records-160542b663af.tar.gz): `2cc540e06b807ca31753eece803f07bd8387d5fe75cb17513e0ac83fa958196b`
-- [delayed32-validation.tar.gz](raw/delayed32-validation.tar.gz): `61c288dfadde89ae4b97c249c46d71cfa0ffc9b7242e53fc59a0ac872910fbd4`
+- [delayed32-validation.tar.gz](raw/delayed32-validation.tar.gz): `4751b4d45ad1627d224254e047968bad657ebf049da894795e5572c8ed7ba557`
 
 ## Accumulators bounded by the square of a wide modulus
 

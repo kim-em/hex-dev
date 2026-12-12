@@ -1,0 +1,6 @@
+{
+  "path": "scripts/bench/factor_sweep.py",
+  "baseline_blob": "eea8558779362cc28c65934d3108328622933a32",
+  "current_blob": "cf4551ca0e5afd7aa4a3104334ac15f655ad4715",
+  "reason": "Records the neutral host label of scripts/bench/neutral.py instead of the machine hostname in the report environment block. The executable comparator sweep, inputs, timing boundaries, and result processing are unchanged."
+}

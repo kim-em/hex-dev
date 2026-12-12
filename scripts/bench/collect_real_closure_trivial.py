@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 from scripts.bench.real_closure_trivial_suites import configuration, SUITES, RESOURCE_FORMAT
+from scripts.bench import neutral  # noqa: E402
 
 CASES = ("Zero", "Constant", "Multiplicity1", "Multiplicity2", "Multiplicity4", "Multiplicity8")
 PAIRS = (('generic', 'canonical'),)
@@ -65,7 +66,7 @@ def main():
     destination.mkdir(parents=True, exist_ok=False)
     environment = dict(os.environ, LEAN_ABORT_ON_PANIC='1')
     record = dict(status='preparing', source=git('rev-parse', 'HEAD'),
-                  host=platform.node(), platform=platform.platform(), started_utc=utc(),
+                  host=neutral.host(), platform=platform.platform(), started_utc=utc(),
                   cases=suite.cases, pairs=PAIRS, rounds=6, observations=[], suite=args.suite,
                   schedule='trial-major in registered case order; adjacent pair alternates AB/BA',
                   process_timeout_seconds=3600,

@@ -370,14 +370,26 @@ Hex supplies no providers. `conformance/HexRCF/NamedConstants.lean` registers
 `Real.pi` and `Real.exp 1` using Mathlib's bounds. The tactic evaluates the
 procedure, freezes the enclosures as literals, and the kernel checks the
 containment proofs at those literals. The certificate binds each used
-registration's subject and version.
+registration's subject and version, and the request `δ` it was built at;
+`Finite.check` replays it at that request.
+
+The tactic refines the request until the proof settles: it tries
+`δ = 2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing,
+building and checking a certificate at each, one transaction per request. A
+request whose frozen enclosures all equal the previous attempt's is not rebuilt,
+but refinement continues, since a provider may improve only at a later request.
+Unresolved signs, guards and failed proof searches are retried at the next
+request. A replayed false verdict and an exactly zero original divisor are
+final, since finer bounds cannot change them. When every request fails, the
+last failure is reported.
 
 Enclosures prove strict signs (a positive lower or negative upper bound),
 never zero. A zero sign needs an algebraic identity, as in `π - π`. If the
 enclosures leave a needed sign undetermined, the tactic fails with that
 diagnostic rather than reporting a false sentence. Registered constants
 combine with algebraic coefficients, whose enclosures come from selected-root
-replay.
+replay at the same request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
+request finer than `2⁻⁴` for `√2`.
 
 ```lean
 example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
@@ -402,11 +414,17 @@ example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 
 These need raised `maxHeartbeats` and `maxRecDepth`
 (`conformance/HexRCF/PolynomialTactic.lean`). The method is chosen from the
-syntax before any search: an explicit equality witness, or a quadratic
-existential whose equations hold definitionally at its designated registered
-witness, keeps direct containment; a nontrivial nonlinear equation, or an atom
-of degree above two without such a witness, uses cells. Neither method retries
-the other after a false verdict, replay failure or exhausted isolation depth.
+syntax and the registered bounds before any search. An explicit equality
+witness always keeps direct containment. Otherwise cells are used for an atom
+of degree above two, a quadratic existential with a nonlinear equation that
+does not hold definitionally at its designated registered witness, and a
+quadratic existential refuted at that witness, either by the bounds
+(`∃ x, x ^ 2 < π - 3`) or by a strict inequality whose sides agree
+definitionally there (`∃ x, x ^ 2 < π ^ 2`); every other goal keeps direct
+containment. A witness that is a source coefficient is substituted exactly, so
+`x - π` at `x = π` is zero. A witness the bounds leave undecided is not
+refuted, since direct bounds may still prove it. Neither method retries the
+other after a false verdict, replay failure or exhausted isolation depth.
 
 With finite enclosures the procedure is incomplete: it cannot decide a
 relation that needs an exact identity between constants. A complete mode would

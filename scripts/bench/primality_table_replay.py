@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import platform
 import subprocess
 import sys
 
@@ -12,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import run
+from scripts.bench import neutral  # noqa: E402
 
 HEADER = '''module
 public import HexPrimality.Cert
@@ -44,7 +44,7 @@ def main():
     source = ROOT/'bench'/Path(module.replace('.', '/')+'.lean')
     artifact = ROOT/'.lake/build/lib/lean'/Path(module.replace('.', '/')+'.olean')
     output = args.output
-    record = {'cpu': cpu, 'host': platform.node(), 'samples': [],
+    record = {'cpu': cpu, 'host': neutral.host(), 'samples': [],
               'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
               'diff_sha256': hashlib.sha256(subprocess.check_output(['git', 'diff', 'HEAD'], cwd=ROOT)).hexdigest(),
               'toolchain': (ROOT/'lean-toolchain').read_text().strip(),

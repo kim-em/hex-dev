@@ -1,6 +1,6 @@
 """Neutral host and path labels for committed benchmark records.
 
-Records under `reports/bench-results` are public. They name the measuring
+Records under `reports/` are public. They name the measuring
 machine by a neutral label (`dev-desktop`, or `$HEX_BENCH_HOST` when set),
 never by its hostname, and name files relative to the repository root or
 as `~/...`, never by an absolute path under the account's home directory.

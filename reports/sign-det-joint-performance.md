@@ -405,7 +405,7 @@ A separate heaptrack capture runs one cold degree-31 comparison at source
 executable hash is unchanged before and after the capture. The manifest, commands,
 summaries and original analysis outputs are in [data/sign-det-joint-timing/allocation-394c3c548](data/sign-det-joint-timing/allocation-394c3c548). Raw
 compressed events and folded stacks are retained under
-`/home/kim/.local/state/hex/issue-10377-profiles/issue-10377-joint-allocation-394c3c548`. The original `/tmp` path is a symlink to this durable directory.
+`~/.local/state/hex/issue-10377-profiles/issue-10377-joint-allocation-394c3c548`. The original `/tmp` path is a symlink to this durable directory.
 The [analysis addendum](data/sign-det-joint-timing/allocation-394c3c548/analysis-addendum.json) records corrected analysis commands and binary-path bindings; original
 records are unchanged. The CPU capture is retained in the corresponding durable
 `issue-10377-joint-profile-394c3c548` directory.

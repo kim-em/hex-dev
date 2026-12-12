@@ -784,7 +784,7 @@ metadata:
   `$HEX_BENCH_HOST`), never its hostname, and give paths relative to the
   repository or as `~/...`; recorders apply `scripts/bench/neutral.py`, and
   `scripts/ci/check_bench_records.py` rejects internal hostnames and
-  home-directory paths anywhere under `reports/bench-results`, including
+  home-directory paths anywhere under `reports/`, including
   inside committed archives.
 - Failures, timeouts, and budget skips are recorded explicitly via
   the `status` field rather than silently dropped.

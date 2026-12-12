@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -23,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_kernel_direct import SUFFIX
 from scripts.bench.primality_primecert_compare import fresh_build
+from scripts.bench import neutral  # noqa: E402
 
 PIN = '0803c2f6bd289c09704c7d352bb8fcf770cbb9b2'
 TEMPLATES = ROOT / 'scripts/bench/certificate_language'
@@ -63,7 +63,7 @@ def main() -> None:
         if path.exists():
             raise RuntimeError(f'refusing to overwrite {path}')
         path.parent.mkdir(parents=True, exist_ok=True)
-    record = dict(schema='hex-primality-language/1', cpu=cpu, host=platform.node(),
+    record = dict(schema='hex-primality-language/1', cpu=cpu, host=neutral.host(),
                   protocol='fixed trial-major schedule, reverse adjacent arms in odd blocks; retain all samples',
                   fresh_timing='Lake build of fresh module including imports and elaboration; no direct-kernel instrumentation',
                   kernel_timing='warm Kernel.check of fully expanded local proof against its goal, with negative controls',
