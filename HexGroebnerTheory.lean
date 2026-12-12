@@ -44,4 +44,4 @@ public import HexGroebnerTheory.Refines.Packed
 public import HexGroebnerTheory.Refines.Scale
 public import HexGroebnerTheory.Refines.Heap
 public import HexGroebnerTheory.Refines.Queue
-public import HexGroebnerTheory.Refines.Install
+public import HexGroebnerTheory.Refines.Buchberger

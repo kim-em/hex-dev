@@ -32,7 +32,7 @@ Statements are about a successful run `x.run.run s = (.ok a, s')` of a
   grown only by the earlier pruned pairs; the final resolved set is the initial
   one plus the keys of `.resolved` prunes.
 
-Buchberger installation is in `HexGroebnerTheory.Refines.Install`. -/
+Buchberger installation is in `HexGroebnerTheory.Refines.Buchberger`. -/
 
 namespace HexGroebnerTheory.Refines
 open Hex.Groebner Hex.Groebner.PairQueue
