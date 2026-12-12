@@ -145,6 +145,15 @@ target hexgroebnerContainmentDigitsO pkg : FilePath := do
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
+target hexgroebnerDigitsO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "digits.c")
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "digits.o") source
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
 target hexgroebnerFieldCodesO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "field_codes.c")
@@ -357,9 +366,9 @@ lean_lib HexGroebnerEliminationNative where
 lean_lib HexGroebnerCombinationNative where
   roots := #[`HexGroebnerCombinationNative]
   globs := #[.one `HexGroebnerCombinationNative, .one `HexGroebner.CertificateCombination,
-    .one `HexGroebner.Coefficients]
+    .one `HexGroebner.Coefficients, .one `HexGroebner.Digits]
   precompileModules := true
-  moreLinkObjs := #[hexgroebnerCombinationO, hexgroebnerCombinationDigitsO]
+  moreLinkObjs := #[hexgroebnerCombinationO, hexgroebnerCombinationDigitsO, hexgroebnerDigitsO]
 
 -- Digit-code replay of shared derivations; the C calls only the Lean runtime.
 lean_lib HexGroebnerContainmentNative where
@@ -373,7 +382,7 @@ lean_lib HexGroebnerContainmentNative where
 -- portable definitions outside its fast range.
 lean_lib HexGroebnerFieldNative where
   roots := #[`HexGroebnerFieldNative]
-  globs := #[.one `HexGroebnerFieldNative, .one `HexGroebner.FieldCodes, .one `HexGroebner.Digits]
+  globs := #[.one `HexGroebnerFieldNative, .one `HexGroebner.FieldCodes]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerFieldCodesO]
 
