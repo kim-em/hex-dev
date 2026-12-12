@@ -1,0 +1,359 @@
+# Proving `computeWith_refines`
+
+This is the proof plan for deliverable (a) of
+[SPEC/Libraries/hex-groebner.md](../SPEC/Libraries/hex-groebner.md),
+§Reference F4 and executable refinement. The statement is
+`HexGroebnerTheory.Refines.computeWith_refines` in
+[`Refines/Statement.lean`](Refines/Statement.lean), and the shared denotations
+are in [`Refines/Basic.lean`](Refines/Basic.lean).
+
+## Target
+
+For a context, valid raw generators `F` and any random state, with
+`m := toMonomialOrder (context.order.cmp n)`:
+
+1. **Output.** If `computeWith context limits generators randomState` returns
+   `.candidate c _`, then `{g | g ∈ c.polynomials.toList.map ⟦·⟧}` equals
+   `{g | g ∈ f4 m F}`, and the leading monomials of `c.polynomials` strictly
+   decrease.
+2. **Settling.** There is an `L₀` such that every `limits` dominating `L₀` on
+   all `Nat` fields (`Dominates`) settles. That is, with any scheduling and
+   Boolean flags, on a supported route, the result is `.candidate` or a
+   `.representation` hard cap (`HardCap`: index, exponent, degree, address).
+
+Part 1 is reduced to `CandidateSpec`, already proved through `output_of_spec`.
+`CandidateSpec` says the denoted candidate is a reduced Gröbner basis of
+`Ideal.span F`, in strictly decreasing order; `f4_eq` then identifies it with
+the reference output. The two open obligations are `candidate_spec`
+(executable soundness) and `eventually_settled` (executable termination). This
+file decomposes them.
+
+## Architecture
+
+The proof has three layers and a separate termination part.
+
+- **Representation layer.** Packed bytes, the monomial arena and packed
+  polynomials. These get denotations in `MvPolynomial (Fin n) (ZMod p)`, with
+  invariants that later computation steps preserve.
+- **Kernel contracts.** Each executable kernel gets a relational contract, a
+  `Prop` stated in denotations. Each contract is proved once against the
+  kernel's portable reference body, never against its optimized variants.
+- **Driver invariant.** This is an invariant of the F4 checkpoint, preserved
+  by input normalization, by each round and by finalization. It is proved
+  using only the kernel contracts.
+- **Termination (part 2).** Termination of the executable's own rounds, the
+  settling bounds, and proofs that the internal checks never fire.
+
+### Representation invariants (`Refines/Basic.lean`)
+
+- `vec T n id` and `mono T n id` give the exponent vector of an arena
+  identifier.
+- `Coherent T n` holds the arity, the arena sizes, identifiers below `2^32`,
+  cached degree and mask agreement, and injectivity (hash-consing).
+  `TableValid` (in `Refines/Table`) is the full arena invariant including the
+  hash index, and implies `Coherent`.
+- `Extends T T'` says identifiers keep their exponents as the arena grows,
+  which covers widening. Every successful `Computation` step extends the
+  table, so earlier denotations remain valid.
+- `denotePoly context T p := denoteRaw context (p.toRaw field T)`. The final
+  `decodeBasis` applies exactly this decoding, so the candidate's denotation is
+  the denotation of the final packed basis.
+- `Canonical context T p` covers payload sizes, valid identifiers, nonzero
+  canonical residues, and support strictly decreasing in `order context`. For a
+  canonical polynomial, the leading monomial and coefficient are those of
+  term 0.
+
+## Module decomposition
+
+Each row names a proof module under `HexGroebnerTheory/Refines/`, the
+executable code it covers, the contract it establishes, and its stability.
+"Stable" code is not being changed by current performance work. "Moving"
+code is being rewritten. Its contract is fixed now, and its proof waits until
+the rewrite lands.
+
+| Proof module | Executable code | Contract | Stability |
+|---|---|---|---|
+| `Basic` | none | the definitions above | done |
+| `Packed` | `Packed`, `PackedWord`, `Polynomial.append`/`scale`/`monic`/`toRaw`, `Computation.inverse` | byte read/push/extract laws; `denotePoly` as a sum; stability under `Extends`; leading term of a canonical polynomial; scaling and monic normalization denote nonzero scalar multiples; Fermat inverse | stable |
+| `Table` | `MonomialTable.internOwned`/`combineOwned`/`productsWith`, `MonomialIndex`, `Native.Monomial` bodies, `Computation.intern`/`combine`/`products` | `TableValid → Coherent`; hash-consing (an existing vector returns its identifier); LCM, product and quotient are coordinatewise max, sum and difference; extension on success and failure | stable (narrow-products changes C only) |
+| `Compare` | `MonomialTable.compare`/`divides`/`exponentsAt`, `Pairs.coprime`, `Computation.sort`/`sortSupport` | packed comparison equals `order.cmp` and the transported Mathlib order; `divides ↔ ≤`; `coprime ↔` disjoint supports (product criterion hypothesis); stable sort is a decreasing permutation | stable |
+| `Queue` | `PairHeap`, `PairQueue.resolve`/`push`/`pop`/`chain`/`select`, `installBuchberger` | heap multiset semantics; `chain` soundness for resolved and proper-LCM chains; `select` partitions the popped pairs into selected, resolved-chain and proper-chain pairs; Buchberger installation resolves product pairs and queues the rest | stable |
+| `Index` | `ReducerIndex.build`/`find`/`divisors`, `Native.Trie` bodies, `Computation.minimal` | reducer lookup is sound and complete (a divisor exists exactly when `find` returns one); `divisors` is sound; `minimal` keeps one element per minimal leading monomial | stable |
+| `Install` | `Native.Install.planWith`/`plan`, Gebauer–Möller `PairQueue.install` | plan semantics (product, equal-LCM group, criterion M, retirement by B_k); each omitted pair cites a middle member under the coverage measure of `Coverage` | stable |
+| `Multiply` | `Polynomial.multiply`, `ReducerCache.multiply` | `⟦multiply p u⟧ = X^u · ⟦p⟧`, canonical; cache hits return the exact product | stable |
+| `Normalize` | `Polynomial.normalize` | canonical, and `⟦normalize r⟧ = denoteRaw r` for valid `r` (repeated monomials summed) | stable |
+| `Rows` | `PairRows.prepare` | every row is a monomial multiple of a basis member; one known reducer per LCM; each selected S-polynomial is a difference of two rows with the same LCM | stable |
+| `Columns` | `ColumnMap`, support queue and bitmap (`queueSupport`, `resetSupport`, `sortSupport`, `Native.Support`/`Columns` bodies) | the support queue holds each queued identifier once; columns are the queued identifiers in strictly decreasing order; `encode` maps a support to increasing column indices | stable apart from `Symbolic` |
+| `Preprocess` | `SymbolicMatrix.prepareWith` | **symbolic preprocessing closure**: the columns contain every support monomial; every column divisible by a basis leading monomial has exactly one reducer, whose leading monomial is that column; reducers are monomial multiples of basis members with pairwise distinct leading monomials | moving (signature slice 3, frames) |
+| `Matrix` | `Elimination.reference` (`EliminationKernel`, `Matrix`, `MatrixValidation`, `MatrixState`) | `EliminationSpec`, see below | reference stable |
+| `Dispatch` | `Elimination.run`, `eliminateWith`, `reduceRowsWith` | equal to `reference` (existing `run_spec`, `finish_reference`, and native-flag agreement) | moving (frames #11122, grouped and threaded) |
+| `Solve` | `SymbolicMatrix.translate`/`solve`/`decode`/`interreduce`/`eliminate`/`reduce`, `Polynomial.remainderWith` | lifts `EliminationSpec` to denotations (below) | moving |
+| `Round` | `F4.reduceInput`/`start`/`select`/`commit`/`round` | preserves the driver invariant | moving (handover touches `F4.lean`) |
+| `Final` | `F4.interreduce`, `decodeBasis`, `decode` | from a Gröbner basis: minimal, fully tail-reduced, monic, sorted strictly decreasing | moving (small) |
+| `Driver` | `resumeWith`, `computeWith` | loop invariant gives `candidate_spec` | moving |
+| `Signature` | `Signature/*` | see §Signature route | moving, deferred |
+| `Settle` | all | `eventually_settled`; see §Termination | after the rest |
+
+### `EliminationSpec`
+
+Columns are indices into a strictly decreasing monomial list, so the leading
+entry of a row is its smallest column. Rows denote polynomials through the
+column list. Take valid input: canonical rows in increasing columns, with
+reducers whose leading columns are pairwise distinct. A successful result has
+these properties.
+
+- **Row-space preservation.** The `K`-span of the reducers together with the
+  new target rows equals the span of the reducers together with the targets.
+- **Echelon form.** New target rows are nonzero and monic. Their leading
+  columns are pairwise distinct and distinct from every reducer leading column.
+- **Pivot coverage.** No new target row has a nonzero entry in a reducer's
+  leading column. After back-substitution, which is on by default, no new row
+  has a nonzero entry in another new row's leading column.
+- **Independent reduction** (`reduce`). Each output is its target minus a
+  combination of reducers, keeps its position and scalar, and has no entry in
+  any reducer leading column.
+- **No internal error.** Valid input never yields a `MatrixError` other than
+  exhaustion. Part 2 needs this.
+
+Through `Solve`, these become the hypotheses of `Reference.repBelow_of_mem`.
+
+- `R` is the reducers together with the targets.
+- `E` is the reducers together with the new rows. `E` is echelon and spans the
+  same space as `R`.
+- `N` is the new rows.
+
+Every member of the span of `R`, and in particular every selected
+S-polynomial, then has a standard representation over the basis together with
+`N`, strictly below its pair LCM.
+
+### Driver invariant
+
+Write `B` for the basis array, `T` for the arena, `Q` for the queue, and `⟦·⟧`
+for `denotePoly context T`. At a `.pairs` checkpoint the following hold.
+
+1. `TableValid T n`. Every basis polynomial is canonical, nonzero and monic.
+   Every queued pair's LCM identifier denotes the LCM of its two leading
+   monomials.
+2. **Ideal preservation.** `Ideal.span ⟦B⟧ = Ideal.span F`.
+3. **Resolved pairs.** For every `key i j ∈ Q.resolved`, the S-polynomial of
+   `⟦B[i]⟧` and `⟦B[j]⟧` has a representation over `⟦B⟧` strictly below its
+   LCM (`RepBelow`).
+4. **Pair-criterion soundness and coverage.** There is a ghost level function
+   `lev`, fixed when the larger index is installed. With
+   `μ(i,j) = (lcm, max i j, lev i j)`, every pair `i < j < B.size` satisfies
+   one of the following.
+   - It is queued.
+   - It is resolved, as in item 3.
+   - It cites a middle member `k`, whose leading monomial divides the pair LCM,
+     with `μ(i,k) < μ(i,j)` and `μ(k,j) < μ(i,j)`. This covers proper-LCM
+     chains and Gebauer–Möller omissions (M, F, B_k retirement).
+5. **Gebauer–Möller frontier.** `Q.active` is ascending and below
+   `Q.frontier`, and every index below the frontier has been installed. This
+   is the eligibility metadata described in the `PairQueue.install` docstring.
+   The invariant also records a retirement witness for every index below the
+   frontier that is not active. That witness is a replacement `k > i` whose
+   leading monomial divides that of `i`, and the chain of replacements reaches
+   an active index. An ascending `active` array alone does not justify
+   skipping a retired index.
+6. **Pair metadata.** Heap pairs and resolved keys have endpoints in range,
+   with `left < right`.
+
+At `.interreduce` the invariant keeps items 1 and 2, together with
+`IsGroebnerBasis`. At `.complete` it is `CandidateSpec` for the decoded basis.
+Only `computeWith` is in scope. It returns at the first failure, so the
+invariant is needed only on successful steps. A theorem about `resumeWith`
+would also need table validity and extension on failure prefixes.
+
+On an empty queue, items 3 and 4 give the hypothesis of `groebner_of_cover`,
+so `⟦B⟧` is a Gröbner basis of `Ideal.span F`. Each step preserves the
+invariant as follows.
+
+- **Input normalization** (`reduceInput`, `start`). `Normalize` gives
+  canonical inputs with the raw denotations. Elimination with no reducers
+  gives an echelon basis with the same `K`-span, hence the same ideal.
+  Installing every index starts the coverage.
+- **A round** (`select`, then `round`, then `commit`).
+  - `Queue.select` removes popped pairs. A resolved-chain pair is covered by
+    `RepBelow.chain` from two resolved pairs. A proper-chain pair is covered
+    by citing `k`, since both of its cited LCMs strictly decrease.
+  - Each selected (kept) pair gets `RepBelow` over `B ++ N` from
+    `repBelow_of_mem`, using `Rows`, `Preprocess` and `Solve`.
+  - `RepBelow.subset` keeps old resolved pairs valid as the basis grows.
+  - `commit` then resolves the selected pairs and installs the new indices,
+    using `Queue` (Buchberger) or `Install` (Gebauer–Möller).
+- **Unit exit.** A monic element of degree zero is `1 ∈ Ideal.span F`, so
+  `{1}` is the reduced basis. Unit detection skips back-substitution, so the
+  other pivots may be unreduced. This is harmless, since only the unit is
+  kept. It requires recording `N ⊆ span R`, so that the unit lies in the
+  ideal.
+- **Finalization** (`Final`). For each input tail `t` with output `r`, each
+  tail path proves three things. First, `t − r ∈ Ideal.span minimal`. Second,
+  no term of `r` is divisible by a leading monomial. Third, every term of `r`
+  is below the original lead, which justifies prepending the lead without
+  merging. The batch path gives one output per nonzero input tail, in order,
+  including zero outputs. `remainderWith` gives at most one target pivot, and
+  undoing its normalization multiplier gives the unscaled residual.
+  - `Index.minimal` gives a minimal Gröbner basis.
+  - Every tail reduction is a full reduction. Its symbolic closure is complete
+    (`Index` completeness through `Preprocess`). Every reducible column has a
+    pivot, and independent reduction clears every pivot column, so no tail
+    term is divisible by a leading monomial.
+  - The lead term plus the reduced tail has the same leading monomial and
+    stays in the ideal.
+  - `monic` and `sort` give `IsReduced` and strictly decreasing order.
+
+Part 1 needs neither closure completeness in the rounds nor termination. A
+round's correctness only needs its rows to be monomial multiples of basis
+members (`repBelow_of_mem`). Closure completeness is needed only for the final
+full reduction and for termination.
+
+## Termination (part 2)
+
+This part has five components.
+
+1. **Value and cost separation.** The values of a run are the basis, the queue
+   contents and the arena exponents. Define an executable-shaped trajectory:
+   soft limits removed, hard checks kept, and batches uncapped within each
+   selected priority class. Prove that it reaches a candidate or a genuine
+   cap. Then replay its finite prefix under one dominating allowance vector.
+   Each module proves that its values do not depend on `Limits` beyond
+   explicit thresholds:
+   - `batchSize` is at least the queue size;
+   - the install `fit` covers all active indices;
+   - the closure fuel `limits.monomials` exceeds the closure size;
+   - the cache only changes counters.
+   Optional preparations become enabled as allowances rise, adding charges
+   absent from a smaller run. These are trie encoding, reducer-cache
+   insertion and dense-pivot materialization. Cost lemmas bound every case.
+   Each module also proves cost lemmas: every charge to every counter is
+   bounded by a function of that step's input and output values, and peak
+   requirements are bounded as well as cumulative ones.
+2. **Round termination.** In a round with new rows, each new leading monomial
+   lies outside the leading monomial ideal of the basis. A divisible column
+   would have a reducer with that leading monomial (`Preprocess` closure
+   through `Index` completeness), contradicting echelon distinctness. This is
+   an `Extends` step, well-founded by `extends_wf`. A round without new rows
+   strictly shrinks the queue (`Queue.select`), even when it keeps no pair.
+   The lexicographic product of the two is well-founded. Symbolic closure
+   terminates by König's lemma: it is finitely branching, and the monomial
+   order strictly decreases along every path. The column being processed is
+   excluded from the descent, since it is the reducer's own leading
+   monomial. The driver's `rounds + 4` loop must also absorb the input step,
+   the empty-heap transition, finalization and decoding.
+3. **No internal failure.** Every `.matrix`, `.storage`, `.arity`, `.invalid`
+   and internal `.representation .index` check is refuted from the driver
+   invariant. Examples are `plan.status`, `ColumnMap.encode`, missing LCM
+   groups, and validation of canonical rows.
+4. **Assembly.** Take the trajectory reached once the thresholds hold. `L₀`
+   is the sum of its cost bounds. Take the maximum of that over the finitely
+   many value-relevant flag choices: scheduling, `gebauerMoller` and
+   `batchInterreduce`. `threads` is clamped to 255 and does not affect values.
+   Native flags do not affect values by the agreement theorems.
+5. **Exits.** The only remaining exits are success and hard caps.
+
+## Signature route
+
+`computeWith` dispatches to signature F4 when `limits.route = .signature`.
+Both parts quantify over that choice. The labelled phase states "no
+termination or completeness claim is made", so the route needs its own
+argument. There are two options.
+
+Today an empty signature queue yields `.interreduce`, which `resumeWith`
+copies into the plain checkpoint without installing any plain pairs. The
+labelled basis must therefore already be a Gröbner basis.
+
+- **Handover.** If signature slice 2 ends every labelled phase by handing the
+  labelled basis to plain F4 with full pair installation, then the plain
+  driver invariant holds at the handover. The route then needs only ideal
+  preservation and canonicity of the labelled basis, plus a bound on
+  reaching the handover, plus plain-F4 termination.
+- **Signature criterion.** Otherwise it needs the signature Gröbner basis
+  criterion (Eder–Faugère survey: a signature basis with every regular
+  S-pair processed, under sound syzygy, rewrite and 1-singular criteria, is a
+  Gröbner basis) and termination of the labelled rounds.
+
+Two concrete facts constrain the second option. Codex ran both cases with
+portable flags, over 𝔽₇ in grevlex with `x > y > z`.
+
+- **Pivot rule.** With input `(2yz²+3y³+4xyz, 3x³, 4yz+3+5x²z)`, round 6 has
+  a selected row and a duplicate reducer with the same signature and lead
+  `xz⁵`. The duplicate is reduced by the selected row's pivot without a
+  signature comparison. This violates the SPEC's requirement that pivots
+  apply only from strictly smaller signatures. The output was still correct.
+- **Termination measure.** With input `(x³+3y²z+y², 6xz+2x+4xy, 6z+6xz²+2xy)`,
+  round 2 appends one row with lead `y²z³`, which is already divisible by the
+  old lead `yz`, and leaves the pending count at two. The plain
+  leading-ideal-growth and queue measure therefore does not apply to labelled
+  rounds.
+
+The `Signature` module is deferred until slices 2 and 3 land.
+
+## Coping with performance work
+
+1. **Prove against the portable reference once.** Every optimized kernel
+   already has an agreement theorem with a portable body. Examples are
+   `Packed.read_eq`, `combineOwned_spec`, `productsWith_spec`,
+   `attemptPortable_spec`, `Elimination.run_spec` and
+   `MatrixState.finish_reference`. Performance PRs already maintain these
+   theorems. Semantic contracts are proved only for the portable body (for
+   example `Elimination.reference`), so a native, grouped, threaded or
+   pausable change re-proves agreement and never touches the semantic proof.
+2. **Relational contracts at module boundaries.** `Round`, `Final` and
+   `Driver` use contract lemmas, never unfoldings of kernel internals. A
+   rewrite of `Symbolic` (signature slice 3) or `F4.lean` (handover) re-proves
+   only that module's contract lemma.
+3. **Counter-agnostic correctness.** Part 1 lemmas are stated "on `.ok`", with
+   frame conditions on the arena and support scratch only. Cost lemmas for
+   part 2 are separate (`charges ≤ f(sizes)`), so changes to the work model
+   touch only them.
+4. **Freeze points.** These signatures are treated as frozen:
+   - `Elimination.reference`;
+   - the `SymbolicMatrix` fields;
+   - the `PairQueue` fields;
+   - `ReducerCache.multiply`'s exactness.
+
+   A change to any of them must state its effect on this plan in its PR.
+5. **Order of work.** Stable modules are proved now. Proofs of moving modules
+   start once their rewrites merge, against the contract statements already
+   fixed here.
+
+## Dependency order and streams
+
+```
+Basic ─┬─ Packed ─┬─ Multiply ─┬─ Rows ──────────────┐
+       ├─ Table ──┤            └─ Normalize          │
+       ├─ Compare ┴─ Index ─┬─ Columns ─ Preprocess ─┼─ Solve ─ Round ─ Driver ─ Settle
+       ├─ Queue ────────────┤                        │      └─ Final ┘
+       ├─ Install ──────────┘          Matrix ─ Dispatch ┘
+       └─ Statement (composition; `candidate_spec`, `eventually_settled` open)
+```
+
+The first wave is Packed, Table, Compare, Queue, Index and Install, run in
+parallel on disjoint files. The second wave is Multiply, Normalize, Rows,
+Columns and Matrix. The third wave is Preprocess, Solve, Round and Final,
+once the moving modules settle, followed by Driver and Settle. The signature
+route comes last, or with its handover.
+
+## Premise findings
+
+1. **An unsupported signature route is `.invalid` under every allowance.**
+   `computeWith` returns `.invalid .route` when
+   `limits.route = .signature` and `!Signature.supports context` (for
+   example lex order), regardless of limits. Part 2 as worded in the SPEC
+   ("any scheduling and Boolean flags") does not constrain `route`, so it is
+   false as written. The statement adds
+   `limits.route = .f4 ∨ Signature.supports context`.
+2. **The signature route has no correctness argument yet.** See
+   §Signature route. The deliverable includes it.
+3. **`.representation .index` is overloaded.** It reports the genuine
+   identifier cap and also internal invariant failures (`plan.status ≠ 1`,
+   `ColumnMap.encode` failure, a missing LCM group, support geometry). Part 2
+   allows hard-cap `.index`, so as stated it would not exclude those internal
+   failures. The same holds for `.exponent` from a nondividing quotient, and
+   for `.address` from a rejected column-buffer provider after
+   addressability was checked. The plan still proves they never fire
+   (§Termination, item 3), but only distinct error codes would make the
+   statement itself exclude them.
+4. **The signature route breaks its own SPEC contracts.** See §Signature
+   route: the pivot rule is violated, and the plain termination measure does
+   not apply to labelled rounds.
