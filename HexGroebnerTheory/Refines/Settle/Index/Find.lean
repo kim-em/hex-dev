@@ -1,0 +1,240 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexGroebnerTheory.Refines.Settle.Index.Basic
+public import HexGroebnerTheory.Refines.Index
+import all HexGroebnerTheory.Refines.Settle.Index.Basic
+import all HexGroebner.Runtime
+import all HexGroebner.Reducer
+import all HexGroebner.Monomial
+import all HexGroebner.NativeTrie
+import all HexGroebnerTheory.Refines.Index
+
+/-! Stability of `ReducerIndex.find`.
+
+With at least `32768` remaining work the native lookup receives the fixed
+allowance `32768`; under that allowance it never reports exhaustion (status 2)
+and charges at most `32768`. When it declines (status 3) the portable traversal
+visits at most `|nodes|` nodes, each charging one unit plus its edge count, so
+`32768 + |nodes| · (edgeCount + 1)` remaining work fixes the result and the
+charge (`find_stable`). The postcondition carries the merged correctness
+`Index.find_answer`. -/
+
+namespace HexGroebnerTheory.Refines.Settle
+open Hex.Groebner Computation Index Index.Lookup
+
+/-- Exit condition of a packed lookup run with the full quantum. -/
+private def Settles (r : Native.Trie.Result) : Prop := r.status ≠ 2 ∧ (r.status ≠ 3 → r.work ≤ 32768)
+
+private theorem lookup_settles (v : Native.Trie.View) (width : UInt8) (count monomial : UInt64)
+    (arena metadata : ByteArray) :
+    Settles (Native.Trie.lookupPortable v width count monomial arena metadata (32768 : Nat).toUInt64) := by
+  have hr : ((32768 : Nat).toUInt64).toNat = 32768 := rfl
+  unfold Native.Trie.lookupPortable
+  dsimp only
+  refine post_ite (P := Settles) (fun _ => ⟨by decide, fun h => absurd rfl h⟩) (fun _ => ?_)
+  rw [Std.Legacy.Range.forIn_eq_forIn_range']
+  apply forIn_bind Settles
+    (I := fun _ b => b.1 = none ∧ b.2.2.1.status = 1 ∧ b.2.2.1.work ≤ 32768)
+    (D := fun b => (b.1 = none ∧ b.2.2.1.status = 1 ∧ b.2.2.1.work ≤ 32768) ∨
+      ∃ r, b.1 = some r ∧ Settles r)
+  · exact ⟨rfl, rfl, by decide⟩
+  · rintro k x ⟨o, P, out, best⟩ ⟨ho, hs, hw⟩
+    dsimp only at ho hs hw
+    subst ho
+    dsimp only
+    rw [hr]
+    repeat' split
+    all_goals simp_all [Step, Id.run, Settles, pure]
+    all_goals first | omega | exact ⟨rfl, rfl, by omega⟩
+  · rintro ⟨o, P, out, best⟩ h
+    rcases h with ⟨ho, hs, hw⟩ | ⟨ho, hs, hw⟩ | ⟨r, ho, hr⟩
+    · dsimp only at ho hs hw; subst ho; exact ⟨by simp only [Id.run, pure, hs]; decide, fun _ => hw⟩
+    · dsimp only at ho hs hw; subst ho; exact ⟨by simp only [Id.run, pure, hs]; decide, fun _ => hw⟩
+    · dsimp only at ho; subst ho; exact hr
+
+open Scan
+
+/-- Shift of an exit value `(result, work)`. -/
+private def shiftWork {β : Type} (w : Nat) (r : β × Nat) : β × Nat := (r.1, w + r.2)
+
+private theorem id_bind {α β : Type} (x : Id α) (g : α → Id β) : x >>= g = g x := rfl
+
+private theorem id_pure {α : Type} (x : α) : (pure x : Id α) = x := rfl
+
+set_option maxHeartbeats 2000000 in
+private theorem findPortable_shift (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
+    (table : MonomialTable) (monomial : Nat) (prune : Bool) (d M : Nat)
+    (hM : d + index.nodes.size * (edgeCount index + 1) ≤ M) :
+    ReducerIndex.findPortable context index basis table monomial d M prune =
+        shiftWork d (ReducerIndex.findPortable context index basis table monomial 0
+          (index.nodes.size * (edgeCount index + 1)) prune) ∧
+      (fun F => (∃ r, F.1 = .ok r) ∧ F.2 ≤ index.nodes.size * (edgeCount index + 1))
+        (ReducerIndex.findPortable context index basis table monomial 0
+          (index.nodes.size * (edgeCount index + 1)) prune) := by
+  unfold ReducerIndex.findPortable
+  dsimp only [Id.run]
+  rw [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.forIn_eq_forIn_range']
+  refine forIn_post shiftWork _ _ (edgeCount index + 1) (index.nodes.size * (edgeCount index + 1)) d
+    (fun p : Except ComputeError (Option Nat) × Nat => (∃ r, p.1 = .ok r) ∧
+      p.2 ≤ index.nodes.size * (edgeCount index + 1)) ?_ _ _ ?_ _ shiftWork
+    (fun F : Except ComputeError (Option Nat) × Nat => (∃ r, F.1 = .ok r) ∧
+      F.2 ≤ index.nodes.size * (edgeCount index + 1)) ?_ ?_
+  · rintro x a ⟨pending, result, best⟩ ha
+    have hE := edges_le_edgeCount index pending.back!
+    dsimp only
+    by_cases hp : pending.isEmpty = true
+    · simp [hp, id_pure, shiftStep, shiftState, Bounded]
+    simp only [hp, show ¬ d + a + 1 > M by omega, show ¬ a + 1 > index.nodes.size * (edgeCount index + 1) by omega,
+      show ¬ d + a + 1 + index.nodes[pending.back!]!.edges.size / 8 > M by omega,
+      show ¬ a + 1 + index.nodes[pending.back!]!.edges.size / 8 > index.nodes.size * (edgeCount index + 1) by omega,
+      ite_false, Bool.false_eq_true]
+    rcases hred : (index.nodes[pending.back!]!).reducer with _ | cand <;>
+      rcases result with _ | old <;> simp only <;> split_ifs <;> refine ⟨?_, ?_⟩
+    all_goals simp only [id_bind, id_pure, shiftStep, shiftState, Option.map_none, Option.map_some,
+      shiftWork, Nat.add_assoc, Bounded]
+    all_goals first | omega | exact ⟨trivial, (by omega), (by omega)⟩ |
+      exact ⟨fun h => (by cases h), fun p hp => by cases hp; exact ⟨⟨_, rfl⟩, show a + 1 ≤ _ by omega⟩⟩
+  · simp [Std.Legacy.Range.size]
+  · rintro ⟨_ | ⟨e, w⟩, w', p, r, b⟩ <;> rfl
+  · rintro ⟨_ | ⟨e, w⟩, w', p, r, b⟩ h1 h2
+    · exact ⟨⟨r, rfl⟩, show w' ≤ _ by simpa [Std.Legacy.Range.size] using h1 rfl⟩
+    · exact h2 _ rfl
+
+private theorem findPortable_work (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
+    (t : MonomialTable) (w : Nat) (monomial i M : Nat) (prune : Bool) :
+    ReducerIndex.findPortable context index basis { t with work := w } monomial i M prune =
+      ReducerIndex.findPortable context index basis t monomial i M prune := by
+  unfold ReducerIndex.findPortable; rfl
+
+variable {f : Flags} {P : Workspace → Prop}
+
+/-- The portable traversal from a workspace with values `v`. -/
+private theorem portable_eq (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
+    (monomial : Nat) (s : Workspace) (M : Nat)
+    (hM : s.statistics.work + index.nodes.size * (edgeCount index + 1) ≤ M) :
+    let F := ReducerIndex.findPortable context index basis (values s).table monomial 0
+      (index.nodes.size * (edgeCount index + 1)) true
+    ReducerIndex.findPortable context index basis s.table monomial s.statistics.work M true =
+      (F.1, s.statistics.work + F.2) ∧ (∃ r, F.1 = .ok r) ∧ F.2 ≤ index.nodes.size * (edgeCount index + 1) := by
+  obtain ⟨h1, h2⟩ := findPortable_shift context index basis s.table monomial true _ M hM
+  simp only [values, findPortable_work]
+  exact ⟨h1, h2⟩
+
+private theorem stable (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
+    (monomial : Nat) :
+    Stable f P (fun L => ReducerIndex.find context L index basis monomial) (fun _ _ => True) := by
+  intro v
+  have close : ∀ (s : Workspace) (x : Option Nat) (k : Nat), k ≤ 32768 + index.nodes.size * (edgeCount index + 1) →
+      Returns s { work := 32768 + index.nodes.size * (edgeCount index + 1) } (fun _ _ => True)
+        (.ok (x, values s)) (.ok x, { s with statistics.work := s.statistics.work + k }) :=
+    fun s x k hk => ⟨rfl, rfl, ⟨by simp; omega, by simp [packedUsage], by simp, by simp, by simp, by simp⟩, trivial⟩
+  obtain ⟨-, ⟨r, hr⟩, hFw⟩ := findPortable_shift context index basis v.table monomial true 0
+    (index.nodes.size * (edgeCount index + 1)) (by omega)
+  have portable : ∀ s : Workspace, values s = v → ∀ L : Limits,
+      Fits L s { work := 32768 + index.nodes.size * (edgeCount index + 1) } →
+      Returns s { work := 32768 + index.nodes.size * (edgeCount index + 1) } (fun _ _ => True) (.ok (r, v))
+        ((ReducerIndex.findPortable context index basis s.table monomial s.statistics.work L.work).1,
+          { s with statistics.work :=
+            (ReducerIndex.findPortable context index basis s.table monomial s.statistics.work L.work).2 }) := by
+    intro s hv L hc
+    subst hv
+    have hw := hc.work
+    simp only at hw
+    obtain ⟨h1, -, h3⟩ := portable_eq context index basis monomial s L.work (by omega)
+    rw [h1]
+    rw [hr]
+    exact close s _ _ (by omega)
+  rcases hp : index.packed with _ | view
+  · refine ⟨{ work := 32768 + index.nodes.size * (edgeCount index + 1) }, .ok (r, v),
+      fun s hv _ L _ hc => ?_⟩
+    rw [Index.find_run]
+    simp only [hp]
+    exact portable s hv L hc
+  · let N : Native.Trie.Result :=
+      if v.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
+        Native.Trie.lookupPortable view v.table.width.bytes.toUInt8 v.table.count.toUInt64
+          monomial.toUInt64 v.table.exponents v.table.metadata (32768 : Nat).toUInt64
+      else { status := 3 }
+    have hN : Settles N := by
+      dsimp only [N]
+      split
+      · exact lookup_settles ..
+      · exact ⟨by decide, fun h => absurd rfl h⟩
+    have native : ∀ s : Workspace, values s = v →
+        (if s.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
+            Native.Trie.lookupPortable view s.table.width.bytes.toUInt8 s.table.count.toUInt64
+              monomial.toUInt64 s.table.exponents s.table.metadata (32768 : Nat).toUInt64
+          else { status := 3 } : Native.Trie.Result) = N := by
+      intro s hv
+      subst hv
+      rfl
+    have hmin : ∀ (s : Workspace) (L : Limits),
+        Fits L s { work := 32768 + index.nodes.size * (edgeCount index + 1) } →
+        min (L.work - s.statistics.work) 32768 = 32768 := fun s L hc => by
+      have hw := hc.work
+      simp only at hw
+      exact Nat.min_eq_right (by omega)
+    by_cases h3 : (N.status == (3 : UInt8)) = true
+    · refine ⟨{ work := 32768 + index.nodes.size * (edgeCount index + 1) }, .ok (r, v),
+        fun s hv _ L _ hc => ?_⟩
+      rw [Index.find_run]
+      dsimp only
+      simp only [hp, hmin s L hc]
+      rw [native s hv]
+      simp only [h3, ite_true]
+      exact portable s hv L hc
+    · have h2 : ¬ (N.status == (2 : UInt8)) = true := by simpa using hN.1
+      have hk : N.work ≤ 32768 := hN.2 (by simpa using h3)
+      refine ⟨{ work := 32768 + index.nodes.size * (edgeCount index + 1) }, .ok (N.reducer, v),
+        fun s hv _ L _ hc => ?_⟩
+      rw [Index.find_run]
+      dsimp only
+      simp only [hp, hmin s L hc]
+      rw [native s hv]
+      simp only [h3, h2, Bool.false_eq_true, ite_false]
+      subst hv
+      exact close s N.reducer N.work (by omega)
+
+@[expose] public section
+
+/-- `find` is stable. It changes only the work counter, and on an index of a
+basis over a table extended by the workspace table it returns a reducer answer
+for the monomial (`Index.find_answer`). -/
+theorem find_stable (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
+    (monomial : Nat) :
+    Stable f P (fun L => ReducerIndex.find context L index basis monomial) (fun x s' => ∃ s, P s ∧
+      s' = { s with statistics.work := s'.statistics.work } ∧
+      ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
+        Coherent T n → Coherent s.table n → Extends T s.table → Leads T basis →
+        monomial < s.table.count →
+        Index.Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
+          Answer s.table n basis monomial x) :=
+  ((stable (P := P) context index basis monomial).and_run (R := fun s x s' =>
+      s' = { s with statistics.work := s'.statistics.work } ∧
+      ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
+        Coherent T n → Coherent s.table n → Extends T s.table → Leads T basis →
+        monomial < s.table.count →
+        Index.Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
+          Answer s.table n basis monomial x)
+    fun L s _ _ _ _ h => ⟨by
+        have h' := h
+        rw [Index.find_run] at h'
+        obtain ⟨-, rfl⟩ := Prod.mk.inj h'
+        rfl, fun {_ _} hidx hn hT hT' hext hL hm =>
+      let ⟨h1, h2, h3⟩ := find_answer hidx hn hT hT' hext hL hm h
+      ⟨h1, h2, h3 _ rfl⟩⟩).weaken (fun _ h => h) fun _ _ h => h.2
+
+end
+
+end HexGroebnerTheory.Refines.Settle
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.find_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.find_stable
