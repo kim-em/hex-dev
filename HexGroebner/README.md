@@ -1214,7 +1214,10 @@ compare `auto` with plain and signature-only F4 over the corpus; the
 [restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
 cover the restart, the `divisible` test, the batch limit and F₂ pivots; the
 [1-singular measurements](../reports/bench-results/hexgroebner-signature-singular.md)
-cover setting aside trailing 1-singular rows and the work floor.
+cover setting aside trailing 1-singular rows and the work floor; the
+[minrank measurements](../reports/bench-results/hexgroebner-signature-minrank.md)
+compare rows per round with msolve and cover the lazily interned pending
+signatures.
 
 ## Standalone candidate computation
 
