@@ -51,10 +51,10 @@ private theorem scatter (field : PrimeField) (columns : Nat) (row : SparseRow)
     have hw (i : Nat) : cell field (Packed.set field.width out (Packed.read .u32 row.columns n).toNat
         (Packed.read field.width row.coefficients n)) i =
         if i = column row n then coeff field row n else cell field out i := by
-      rw [Bytes.packed_set, Nat.mul_comm]
+      rw [MatrixBytes.packed_set, Nat.mul_comm]
       exact cell_write field out _ _ i hb hval
     refine ⟨?_, fun k hk => ?_, fun j hj hne => ?_⟩
-    · rw [Bytes.packed_set, Bytes.size_write']; exact hs
+    · rw [MatrixBytes.packed_set, MatrixBytes.size_write']; exact hs
     · rw [hw]
       rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | hk
       · rw [ite_neg' (Nat.ne_of_lt (hv.increasing k n hk (by omega)))]
@@ -212,7 +212,7 @@ theorem step_input (s : State) (hphase : s.phase = .input) (hinv : Inv s) :
               scaled s.field s.columns (rowOf s) out hv hpos inv hone hinvlt hcols hsz hcoeff
             have hslot0 : slot s.slots (lead (rowOf s)) = 0 := by
               have h := congrArg UInt64.toNat hcond.2
-              rw [Bytes.packed_read] at h
+              rw [MatrixBytes.packed_read] at h
               simpa [slot, lead, column, Width.bytes, Nat.mul_comm] using h
             have hc := core_install hcore hin out (lead (rowOf s)) inv (s.sugars[s.input]?.getD 0)
               (rowVec s.field (rowOf s)) (fun h => absurd h.2 (by omega)) hov hom hol
@@ -244,7 +244,7 @@ theorem step_input (s : State) (hphase : s.phase = .input) (hinv : Inv s) :
           · intro h hz
             apply hne h
             apply UInt64.toNat_inj.mp
-            rw [Bytes.packed_read]
+            rw [MatrixBytes.packed_read]
             simpa [slot, lead, column, Width.bytes, Nat.mul_comm] using hz
           · exact scatter_scan s.field s.columns s.slots s.nativePivots _ (rowOf s) hv hpos s.dense
               hdsize hdzero _

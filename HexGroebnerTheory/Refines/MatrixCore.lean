@@ -90,7 +90,7 @@ theorem core_empty (columns : Nat) (reducers targets : Array SparseRow) (indepen
     valid := by simp
     monic := by simp
     slot_lead := by simp
-    lead_slot := by intro c _ h; simp [slot, Bytes.read_zeros] at h }
+    lead_slot := by intro c _ h; simp [slot, MatrixBytes.read_zeros] at h }
   native_size := by simp
   native := by simp
   size_le := by simp

@@ -359,13 +359,13 @@ theorem read_push (field : PrimeField) (data : ByteArray) (n : Nat)
     (k : Nat) (hk : k ≤ n) :
     (Packed.read field.width (Packed.push field.width data v) k).toNat =
       if k = n then v.toNat else (Packed.read field.width data k).toNat := by
-  rw [Bytes.packed_read, Bytes.packed_push]
+  rw [MatrixBytes.packed_read, MatrixBytes.packed_push]
   split
   · rename_i h
     subst h
-    rw [← hsize, Bytes.read_push_self]
+    rw [← hsize, MatrixBytes.read_push_self]
     exact Nat.mod_eq_of_lt (lt_of_lt_of_le hv (width_bound field))
-  · rw [Bytes.read_push_lt, Bytes.packed_read]
+  · rw [MatrixBytes.read_push_lt, MatrixBytes.packed_read]
     rw [hsize]
     have : k < n := by omega
     have := Nat.mul_le_mul_right field.width.bytes this
@@ -409,7 +409,7 @@ theorem scaleSparse_triple (field : PrimeField) (limits : MatrixLimits) (columns
     have hml := BarrettCtx.mulMod_lt field.barrett _ _ hlt' hinv'
     rw [UInt64.lt_iff_toNat_lt] at hml
     refine ⟨?_, fun k hk' => ?_⟩
-    · rw [Bytes.packed_push, Bytes.size_push, hsz]; ring
+    · rw [MatrixBytes.packed_push, MatrixBytes.size_push, hsz]; ring
     · rw [read_push field _ _ hsz _ hml k (by omega)]
       split
       · rename_i h; subst h; rw [hm]; rfl

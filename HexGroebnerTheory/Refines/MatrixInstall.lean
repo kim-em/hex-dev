@@ -57,14 +57,14 @@ private theorem slot_set (slots : ByteArray) (columns : Nat) (hs : slots.size = 
     (c : Nat) (hc : c < columns) (v : Nat) (hv : v < 4294967296) (c' : Nat) :
     slot (Packed.set .u32 slots c v.toUInt64) c' = if c' = c then v else slot slots c' := by
   have hv' : v.toUInt64.toNat = v := by simp; omega
-  rw [Bytes.packed_set, hv']
+  rw [MatrixBytes.packed_set, hv']
   simp only [Width.bytes, slot]
   split
   · rename_i hcc
     subst hcc
-    rw [Nat.mul_comm 4 c', Bytes.read_write_self _ _ _ _ (by omega)]
+    rw [Nat.mul_comm 4 c', MatrixBytes.read_write_self _ _ _ _ (by omega)]
     exact Nat.mod_eq_of_lt (by norm_num; omega)
-  · exact Bytes.read_write_disjoint _ _ _ _ _ _ (by omega)
+  · exact MatrixBytes.read_write_disjoint _ _ _ _ _ _ (by omega)
 
 variable {field : PrimeField}
 
@@ -294,7 +294,7 @@ theorem core_install
   exact {
   bound := hbound
   table := {
-    slots_size := by rw [Bytes.packed_set, Bytes.size_write']; exact hss
+    slots_size := by rw [MatrixBytes.packed_set, MatrixBytes.size_write']; exact hss
     valid := by
       intro i hi
       simp only [Array.size_push] at hi

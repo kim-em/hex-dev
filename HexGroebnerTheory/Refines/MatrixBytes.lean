@@ -20,7 +20,7 @@ The elimination kernel reads and writes the same buffers through two codecs:
 module proves that both codecs agree, and the read-after-write laws for
 aligned cells. -/
 
-namespace HexGroebnerTheory.Refines.Bytes
+namespace HexGroebnerTheory.Refines.MatrixBytes
 open Hex.Groebner
 
 /-- Every Native scalar of `w` bytes is below `256^w`. -/
@@ -195,4 +195,4 @@ theorem read_zeros (n w o : Nat) : Native.read (Matrix.zeros n) w o = 0 := by
   | zero => rfl
   | succ w ih => simp [Native.read, zeros_get, ih]
 
-end HexGroebnerTheory.Refines.Bytes
+end HexGroebnerTheory.Refines.MatrixBytes

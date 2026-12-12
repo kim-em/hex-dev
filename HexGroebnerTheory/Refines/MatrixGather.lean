@@ -119,26 +119,26 @@ private theorem push_inv (field : PrimeField) (columns : Nat) (d : Nat → Nat) 
       Native.Gather.push 4 g.columns g.cursor,
       Native.Gather.push field.width.bytes g.coefficients (a * factor % p), g.cursor + 1⟩
   have hn' : (outRow g').size = n + 1 := by
-    simp only [outRow, SparseRow.size, g', Bytes.size_push] at hcs ⊢
+    simp only [outRow, SparseRow.size, g', MatrixBytes.size_push] at hcs ⊢
     omega
   have hcol (k : Nat) (hk : k < n) : column (outRow g') k = column (outRow g) k := by
-    simp only [column, Bytes.packed_read, Width.bytes, outRow, g']
-    exact Bytes.read_push_lt _ _ _ _ _ (by simp only [outRow, SparseRow.size] at hcs hn; omega)
+    simp only [column, MatrixBytes.packed_read, Width.bytes, outRow, g']
+    exact MatrixBytes.read_push_lt _ _ _ _ _ (by simp only [outRow, SparseRow.size] at hcs hn; omega)
   have hcoe (k : Nat) (hk : k < n) : coeff field (outRow g') k = coeff field (outRow g) k := by
-    simp only [coeff, Bytes.packed_read, outRow, g']
-    exact Bytes.read_push_lt _ _ _ _ _ (by
+    simp only [coeff, MatrixBytes.packed_read, outRow, g']
+    exact MatrixBytes.read_push_lt _ _ _ _ _ (by
       rw [hks]
       calc k * field.width.bytes + field.width.bytes = (k + 1) * field.width.bytes := by ring
         _ ≤ n * field.width.bytes := Nat.mul_le_mul_right _ hk)
   have hcolN : column (outRow g') n = g.cursor := by
-    simp only [column, Bytes.packed_read, Width.bytes, outRow, g']
+    simp only [column, MatrixBytes.packed_read, Width.bytes, outRow, g']
     have : n * 4 = g.columns.size := by simp only [outRow, SparseRow.size] at hcs hn; omega
-    rw [this, Bytes.read_push_self, Nat.mod_eq_of_lt (by norm_num; omega)]
+    rw [this, MatrixBytes.read_push_self, Nat.mod_eq_of_lt (by norm_num; omega)]
   have hvalue_lt : a * factor % p < p := Nat.mod_lt _ (by have := (prime field).two_le; omega)
   have hcoeN : coeff field (outRow g') n = a * factor % p := by
-    simp only [coeff, Bytes.packed_read, outRow, g']
+    simp only [coeff, MatrixBytes.packed_read, outRow, g']
     have : n * field.width.bytes = g.coefficients.size := by rw [hks]
-    rw [this, Bytes.read_push_self, Nat.mod_eq_of_lt (lt_of_lt_of_le hvalue_lt (modulus_le_width field))]
+    rw [this, MatrixBytes.read_push_self, Nat.mod_eq_of_lt (lt_of_lt_of_le hvalue_lt (modulus_le_width field))]
   have hvalue_pos : 0 < a * factor % p := by
     apply Nat.pos_of_ne_zero
     intro h
@@ -153,13 +153,13 @@ private theorem push_inv (field : PrimeField) (columns : Nat) (d : Nat → Nat) 
     simp only [cell, g']
     by_cases hjc : j = g.cursor
     · subst hjc
-      rw [Nat.mul_comm field.width.bytes g.cursor, Bytes.read_write_self _ _ _ _ (by
+      rw [Nat.mul_comm field.width.bytes g.cursor, MatrixBytes.read_write_self _ _ _ _ (by
         rw [hsize]
         calc g.cursor * field.width.bytes + field.width.bytes
             = (g.cursor + 1) * field.width.bytes := by ring
           _ ≤ columns * field.width.bytes := Nat.mul_le_mul_right _ hj)]
       simp
-    · rw [Bytes.read_write_disjoint _ _ _ _ _ _ (by
+    · rw [MatrixBytes.read_write_disjoint _ _ _ _ _ _ (by
         rw [Nat.mul_comm g.cursor field.width.bytes]
         exact aligned_disjoint field.width.bytes j g.cursor hjc)]
       have := hinv.cells j hj
@@ -168,8 +168,8 @@ private theorem push_inv (field : PrimeField) (columns : Nat) (d : Nat → Nat) 
       by_cases hjl : j < g.cursor
       · simp [hjl, show j < g.cursor + 1 by omega]
       · simp [hjl, show ¬ j < g.cursor + 1 by omega]
-  · rw [hn']; simp only [g', Bytes.size_push]; rw [hcs]; ring
-  · rw [hn']; simp only [g', Bytes.size_push]; rw [hks]; ring
+  · rw [hn']; simp only [g', MatrixBytes.size_push]; rw [hcs]; ring
+  · rw [hn']; simp only [g', MatrixBytes.size_push]; rw [hks]; ring
   · intro k hk
     rw [hn'] at hk
     rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | hk

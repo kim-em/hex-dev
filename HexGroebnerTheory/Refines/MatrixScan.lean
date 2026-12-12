@@ -43,13 +43,13 @@ theorem modulus_le (field : PrimeField) : field.modulus.toNat ≤ 256 ^ field.wi
 
 theorem column_read (q : Native.Scan.Pivot) (k : Nat) :
     Native.read q.columns 4 (4 * k) = column (nativeRow q) k := by
-  rw [column, Bytes.packed_read]
+  rw [column, MatrixBytes.packed_read]
   simp [nativeRow, Width.bytes, Nat.mul_comm]
 
 theorem coeff_read (field : PrimeField) (q : Native.Scan.Pivot) (k : Nat) :
     Native.read q.coefficients field.width.bytes (field.width.bytes * k) =
       coeff field (nativeRow q) k := by
-  rw [coeff, Bytes.packed_read]
+  rw [coeff, MatrixBytes.packed_read]
   simp [nativeRow, Nat.mul_comm]
 
 theorem rowSize_some (w : Nat) (q : Native.Scan.Pivot) (n : Nat)
@@ -69,8 +69,8 @@ theorem cell_write (field : PrimeField) (data : ByteArray) (j v i : Nat)
   unfold cell
   split_ifs with h
   · subst h
-    rw [Bytes.read_write_self _ _ _ _ hj, Nat.mod_eq_of_lt hv]
-  · rw [Bytes.read_write_disjoint]
+    rw [MatrixBytes.read_write_self _ _ _ _ hj, Nat.mod_eq_of_lt hv]
+  · rw [MatrixBytes.read_write_disjoint]
     rcases Nat.lt_or_gt_of_ne h with h | h
     · left; nlinarith
     · right; nlinarith

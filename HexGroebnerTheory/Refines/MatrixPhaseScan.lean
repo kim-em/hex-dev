@@ -81,7 +81,7 @@ theorem step_scan (s : State) (hphase : s.phase = .scan) (hinv : Inv s) :
     (rowVec s.field (rowOf s)) s.scan (s.limits.work - s.stats.work) hcore.table hS hscan.2.2.2 h
   have hread : ∀ (d : ByteArray) (k : Nat),
       (Packed.read s.field.width d k).toNat = cell s.field d k := fun d k => by
-    rw [Bytes.packed_read, cell, Nat.mul_comm]
+    rw [MatrixBytes.packed_read, cell, Nat.mul_comm]
   generalize Native.Scan.portable s.field.modulus s.slots s.nativePivots s.scan 4096
     (s.limits.work - s.stats.work) 0 false = P at hout hsi
   unfold step work zeroRow completeRow isTarget takeScan

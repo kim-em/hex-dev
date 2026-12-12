@@ -24,7 +24,7 @@ open Hex.Groebner Rows
 
 theorem slot_read (slots : ByteArray) (c : Nat) :
     (Packed.read .u32 slots c).toNat = slot slots c := by
-  rw [Bytes.packed_read]
+  rw [MatrixBytes.packed_read]
   simp [slot, Width.bytes, Nat.mul_comm]
 
 private theorem foldl_ordered (slots : ByteArray) (pivots : Array Pivot) (l : List Nat)

@@ -75,7 +75,7 @@ theorem step_workspace (s : State) (hphase : s.phase = .workspace) (hinv : Inv s
       refine ⟨fun _ => hres Phase.noConfusion, hvalid, core_empty _ _ _ _ _ hbound,
         by simp, ?_⟩
       intro j hj
-      simp [cell, Bytes.read_zeros]
+      simp [cell, MatrixBytes.read_zeros]
     · trivial
   · trivial
 
