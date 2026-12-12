@@ -1683,6 +1683,10 @@ gap:
   Yun runs one level at a time.
 - **Cofactor-heavy**, where the gcd is small and the cofactors are large,
   which stresses `divExact?` rather than the interpolation.
+- **Repeated factors**, `gcd(p, ∂₀p)` for `p = ∏ f_j^{m_j}` with dense
+  factors `f_j` in 2 to 4 variables (`f²g`, `f³`, `f·g²·h³`), the first gcd
+  of the squarefree decomposition. It is not coprime. The Hex arm is
+  `intGcd`, the gcd `intSqfDecomp` runs, against FLINT's `fmpz_mpoly.gcd`.
 
 **Comparators.** Every family has two matched endpoints and three arms: Hex,
 FLINT, and Singular. The arms return Hex's ascending canonical term list (or

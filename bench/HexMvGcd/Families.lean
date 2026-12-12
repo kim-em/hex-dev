@@ -187,4 +187,25 @@ def squarefreeStress5 : P 5 Int :=
   (x0 + x4 + 2) ^ 2 * (x1 + 3) ^ 3 *
     (x2 + 5) ^ 5 * (x3 + 7) ^ 7
 
+/-- Deterministic small coefficient in `[-9, 9]`. -/
+def smallCoeff (salt k : Nat) : Int :=
+  Int.ofNat ((k * 7919 + salt * 104729 + 13) % 19) - 9
+
+/-- A dense factor of degree `e` in each of `n + 1` variables: `x₀^e` plus
+every monomial of the `[0, e]` box of `x₀`-degree below `e`, with
+coefficients in `[-9, 9]`. The same factors as hex-mv-factor's bench. -/
+def denseFactor (n e salt : Nat) : P (n + 1) Int :=
+  let box := fun (code : Nat) =>
+    (Hex.Vector.ofFn' fun i => code / (e + 1) ^ i.val % (e + 1) : Mono (n + 1))
+  let lower := (List.range ((e + 1) ^ (n + 1))).filterMap fun code =>
+    let m := box code
+    if m.toList.head? = some e then none else some (m, smallCoeff salt code)
+  ofTerms ((Hex.Vector.ofFn' fun i => if i.val = 0 then e else 0, 1) :: lower)
+
+/-- `∏ f_j ^ m_j` for the dense factors `f_j = denseFactor n e (2j + 1)`, so
+that `gcd(p, ∂₀p)` is the nontrivial `∏ f_j ^ (m_j - 1)`. -/
+def repeated (n e : Nat) (multiplicities : List Nat) : P (n + 1) Int :=
+  multiplicities.zipIdx.foldl
+    (fun acc entry => acc * denseFactor n e (2 * entry.2 + 1) ^ entry.1) 1
+
 end Hex.MvGcdBench.Families
