@@ -13,8 +13,8 @@ public import HexGroebner.Coefficients
 /-! Exact checking of one sparse quotient identity `∑ qₖ·gₖ = target` over
 canonical residue term lists. `combinationPortable` is the kernel-reducible
 specification used by `checkBasis`; compiled replay calls an approved native
-accumulator, for prime residues or for digit codes, on its supported range and
-the portable body everywhere else. -/
+accumulator, for prime residues or for digit codes with closure or table
+products, on its supported range and the portable body everywhere else. -/
 
 namespace Hex.Groebner.Certificate
 
@@ -146,6 +146,40 @@ def combinationDigits (p k : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat
   | some answer => answer
   | none => combinationPortable (.digits p k mul neg) basis quotients target
 
+/-- Pure model of the native attempt over table digit codes: the portable
+answer on the digit-code range with the table product, when the tables fit
+32-bit indices (`Table.fits`), and `none` otherwise. -/
+def combinationLogsAttemptPortable (p k : Nat) (T : Coefficients.Table) (n : Nat)
+    (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
+    (quotients : List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : Hex.MvPoly.Kernel.PolyList Nat) :
+    Option Bool :=
+  if T.fits && combinationDigitsSupported p k T.mul n basis quotients target then
+    some (combinationPortable (.logs p k T) basis quotients target) else none
+
+/-- Native sparse accumulation over table digit codes
+(`lean_hex_groebner_combination_logs`, in `ffi/combination_digits.c`). All
+arguments are borrowed. It is the provider of `combinationDigitsAttempt` with
+every product evaluated as `T.mul` by lookups in copies of the tables instead
+of by closure calls (`ffi/code_mul.h`), which return `none` exactly where
+`Table.fits` fails. The agreement of those lookups with `Table.mul`, including
+its default values outside the arrays, is part of the audited native
+obligation, exercised by `ExtensionConformance`. -/
+@[extern "lean_hex_groebner_combination_logs"]
+def combinationLogsAttempt (p k : @& Nat) (T : @& Coefficients.Table) (n : @& Nat)
+    (basis : @& Array (Hex.MvPoly.Kernel.PolyList Nat))
+    (quotients : @& List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : @& Hex.MvPoly.Kernel.PolyList Nat) :
+    Option Bool :=
+  combinationLogsAttemptPortable p k T n basis quotients target
+
+/-- The checked identity over table digit codes, using the native accumulator
+where supported. -/
+def combinationLogs (p k : Nat) (T : Coefficients.Table) (n : Nat)
+    (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
+    (quotients : List (Nat × Hex.MvPoly.Kernel.PolyList Nat)) (target : Hex.MvPoly.Kernel.PolyList Nat) : Bool :=
+  match combinationLogsAttempt p k T n basis quotients target with
+  | some answer => answer
+  | none => combinationPortable (.logs p k T) basis quotients target
+
 /-- The checked identity: native accumulation for prime residues and digit
 codes on their supported ranges, the portable specification for every other
 code arithmetic. -/
@@ -155,6 +189,7 @@ def combination (C : Coefficients) (n : Nat) (basis : Array (Hex.MvPoly.Kernel.P
   | .prime p => combinationPrime p n basis quotients target
   | C@(.ops ..) => combinationPortable C basis quotients target
   | .digits p k mul neg => combinationDigits p k mul neg n basis quotients target
+  | .logs p k T => combinationLogs p k T n basis quotients target
 
 /-- The dispatching check denotes its portable specification. -/
 theorem combination_eq (C : Coefficients) (n : Nat) (basis : Array (Hex.MvPoly.Kernel.PolyList Nat))
@@ -165,6 +200,10 @@ theorem combination_eq (C : Coefficients) (n : Nat) (basis : Array (Hex.MvPoly.K
   | digits p k mul neg =>
     show combinationDigits p k mul neg n basis quotients target = _
     unfold combinationDigits combinationDigitsAttempt combinationDigitsAttemptPortable
+    split <;> rename_i h <;> split at h <;> simp_all
+  | logs p k T =>
+    show combinationLogs p k T n basis quotients target = _
+    unfold combinationLogs combinationLogsAttempt combinationLogsAttemptPortable
     split <;> rename_i h <;> split at h <;> simp_all
   | prime p =>
     show combinationPrime p n basis quotients target = _

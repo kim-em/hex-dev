@@ -9,15 +9,18 @@
 #include <string.h>
 #include <time.h>
 
-#include "mul_cache.h"
+#include "code_mul.h"
 
 /* Implements Certificate.pairsDigitsAttemptPortable (PairsDigits.lean):
    `checkPairs (Coefficients.digits p k mul neg) n order basis pairs` on the
-   range `pairsDigitsFits && pairsDigitsClosed`, none outside it.
+   range `pairsDigitsFits && pairsDigitsClosed`, none outside it; and
+   Certificate.pairsLogsAttemptPortable, the same for
+   `Coefficients.logs p k T` with `T.mul` and `T.neg`, on tables that fit
+   (`Table.fits`).
 
-   Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat,
-   neg : Nat -> Nat, n : Nat, order : TermOrder, basis : Array Polynomial,
-   pairs : List Pair. Layouts: TermOrder.lex/grlex/grevlex are the scalars
+   Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat
+   and neg : Nat -> Nat, or T : Coefficients.Table, then n : Nat,
+   order : TermOrder, basis : Array Polynomial, pairs : List Pair. Layouts: TermOrder.lex/grlex/grevlex are the scalars
    0/1/2 and `block` an object; Pair.reduce l r qs has tag 0 and Pair.chain
    l r m tag 1, each with three object fields; a quotient entry is a pair
    (index, polynomial); a polynomial is a List of (List Nat × Nat).
@@ -30,9 +33,10 @@
    2. Closure (`pairsDigitsClosed`): for every basis code c, x = mul 1 c < q
       and, when x != 0, neg x < q; for every quotient entry addressing a
       basis member, mul s t < q for every code s of the quotient and t of
-      the member. The closures are applied to the original Lean codes,
-      memoized (`mul_cache.h`) when they are codes, so this file implements
-      no field arithmetic beyond digitwise addition.
+      the member. Products and negations are those of `code_mul.h`: the
+      closures applied to the original Lean codes, memoized when they are
+      codes, or the exact table lookups of `T.mul` and `T.neg`, so this file
+      implements no other field arithmetic beyond digitwise addition.
    3. `checkPairs` itself, all of whose operations are pure: canonical basis
       (length-n exponent lists, codes in [1,q), strictly descending lex),
       leading terms in `order` (the first maximum, unique on canonical lists),
@@ -191,7 +195,9 @@ static uint64_t call_seed(const void *heap) {
 
 /* A parsed polynomial. Exponents and degrees are stored only for terms with
    exactly n exponents; `canonical` is `Coefficients.isCanonical n` with codes
-   below q. `objs` are the borrowed Lean codes. */
+   below q. `objs` are the borrowed Lean codes. The buffers are kept between
+   parses into the same polynomial (`cap` terms, `ecap` exponents) and grow
+   only when a list needs more. */
 typedef struct {
     size_t len;
     int canonical;
@@ -201,15 +207,47 @@ typedef struct {
     uint32_t *codes;     /* len, the code when below q, else NO_CODE */
     b_lean_obj_arg *objs; /* len */
     size_t lead;         /* index of the leading term when canonical and len > 0 */
+    size_t cap, ecap;
 } poly_t;
 
 static void poly_free(poly_t *f) {
     free(f->exps); free(f->degrees); free(f->hashes); free(f->codes); free(f->objs);
+    f->exps = NULL; f->degrees = NULL; f->hashes = NULL; f->codes = NULL; f->objs = NULL;
+    f->cap = 0; f->ecap = 0;
 }
 
 #define NO_CODE UINT32_MAX
+/* No lane form is all ones: lanes keep their top bits clear, and codes are below 2^32. */
+#define NOT_FORM UINT64_MAX
 
-static int apply2(b_lean_obj_arg fn, b_lean_obj_arg a, b_lean_obj_arg b, uint64_t q, uint64_t *out);
+static void *xrealloc(void *p, size_t size) {
+    void *r = realloc(p, size ? size : 1);
+    if (!r) lean_internal_panic_out_of_memory();
+    return r;
+}
+
+/* Room for `len` terms. */
+static void poly_reserve(poly_t *f, size_t len) {
+    if (len <= f->cap) return;
+    size_t cap = f->cap * 2 > len ? f->cap * 2 : len;
+    f->degrees = xrealloc(f->degrees, checked_mul(cap, sizeof(uint64_t)));
+    f->hashes = xrealloc(f->hashes, checked_mul(cap, sizeof(uint64_t)));
+    f->codes = xrealloc(f->codes, checked_mul(cap, sizeof(uint32_t)));
+    f->objs = xrealloc(f->objs, checked_mul(cap, sizeof(b_lean_obj_arg)));
+    f->cap = cap;
+}
+
+/* Room for the exponents of `terms` terms, at most `len` (doubling). The
+   buffer is never NULL afterwards, so that exponent pointers are formed in an
+   object even when n = 0. */
+static void poly_reserve_exps(poly_t *f, size_t terms, size_t len, size_t n) {
+    size_t need = checked_mul(terms, n);
+    if (need <= f->ecap && f->exps) return;
+    size_t want = checked_mul(terms * 2 < len ? terms * 2 : len, n);
+    if (want < need) want = need;
+    f->exps = xrealloc(f->exps, checked_mul(want, sizeof(uint32_t)));
+    f->ecap = want;
+}
 
 /* `pairFits` on a Lean list: every exponent below 2^31. Raises `largest` to
    its largest exponent. */
@@ -224,22 +262,19 @@ static int fits(b_lean_obj_arg list, uint64_t *largest) {
     return 1;
 }
 
-/* Parse a list that `fits`. Codes and their Lean objects are kept for every
-   term; exponents only while the terms read so far are canonical (n
-   exponents, a nonzero code, strictly decreasing): the exponent buffer grows
-   with the terms read and is dropped at the first violation. */
+/* Parse a list that `fits` into `out`, reusing its buffers. Codes and their
+   Lean objects are kept for every term; exponents only while the terms read
+   so far are canonical (n exponents, a nonzero code, strictly decreasing):
+   the exponent buffer grows with the terms read, and exponents are no longer
+   stored after the first violation. */
 static void parse(b_lean_obj_arg list, uint64_t q, size_t n, const uint64_t *weights, poly_t *out) {
     size_t len = 0;
     for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) len++;
     out->len = len;
     out->canonical = 1;
     out->lead = 0;
-    out->degrees = xmalloc(checked_mul(len, sizeof(uint64_t)));
-    out->hashes = xmalloc(checked_mul(len, sizeof(uint64_t)));
-    out->codes = xmalloc(checked_mul(len, sizeof(uint32_t)));
-    out->objs = xmalloc(checked_mul(len, sizeof(b_lean_obj_arg)));
-    size_t capacity = len < 16 ? len : 16;
-    out->exps = xmalloc(checked_mul(checked_mul(capacity, n), sizeof(uint32_t)));
+    poly_reserve(out, len);
+    poly_reserve_exps(out, 0, len, n);
     size_t i = 0;
     for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1), i++) {
         b_lean_obj_arg term = lean_ctor_get(l, 0);
@@ -247,18 +282,9 @@ static void parse(b_lean_obj_arg list, uint64_t q, size_t n, const uint64_t *wei
         out->objs[i] = code;
         uint64_t c;
         out->codes[i] = read_nat(code, q, &c) ? (uint32_t)c : NO_CODE;
-        if (out->codes[i] == NO_CODE || c == 0) {
-            out->canonical = 0;
-            free(out->exps);
-            out->exps = NULL;
-        }
-        if (!out->exps) continue;
-        if (i == capacity) {
-            capacity = 2 * capacity < len ? 2 * capacity : len;
-            uint32_t *grown = realloc(out->exps, checked_mul(checked_mul(capacity, n), sizeof(uint32_t)));
-            if (!grown) lean_internal_panic_out_of_memory();
-            out->exps = grown;
-        }
+        if (out->codes[i] == NO_CODE || c == 0) out->canonical = 0;
+        if (!out->canonical) continue;
+        poly_reserve_exps(out, i + 1, len, n);
         uint32_t *e = out->exps + i * n;
         uint64_t h = 0, d = 0;
         size_t j = 0;
@@ -276,8 +302,6 @@ static void parse(b_lean_obj_arg list, uint64_t q, size_t n, const uint64_t *wei
         }
         if (!shaped) {
             out->canonical = 0;
-            free(out->exps);
-            out->exps = NULL;
             continue;
         }
         out->hashes[i] = h;
@@ -307,33 +331,16 @@ static void find_lead(poly_t *f, int order, size_t n) {
     f->lead = best;
 }
 
-/* `mul a b` below q for borrowed Lean codes, memoized when both are codes. */
-static int product(mul_cache_t *cache, b_lean_obj_arg a, uint32_t ac, b_lean_obj_arg b, uint32_t bc,
+/* `mul a b` below q for borrowed Lean codes (`code_mul.h`). */
+static int product(code_mul_t *cache, b_lean_obj_arg a, uint32_t ac, b_lean_obj_arg b, uint32_t bc,
         uint64_t *out) {
     if (ac != NO_CODE && bc != NO_CODE) {
-        int64_t v = mul_cache_get(cache, ac, bc);
+        int64_t v = code_mul(cache, ac, bc);
         if (v < 0) return 0;
         *out = (uint64_t)v;
         return 1;
     }
-    return apply2(cache->mul, a, b, cache->q, out);
-}
-
-/* Apply a closure to borrowed arguments and read a code below q. */
-static int apply2(b_lean_obj_arg fn, b_lean_obj_arg a, b_lean_obj_arg b, uint64_t q, uint64_t *out) {
-    lean_inc(fn); lean_inc(a); lean_inc(b);
-    lean_object *r = lean_apply_2(fn, (lean_object *)a, (lean_object *)b);
-    int ok = read_nat(r, q, out);
-    lean_dec(r);
-    return ok;
-}
-
-static int apply1(b_lean_obj_arg fn, uint64_t a, uint64_t q, uint64_t *out) {
-    lean_inc(fn);
-    lean_object *r = lean_apply_1(fn, lean_uint64_to_nat(a));
-    int ok = read_nat(r, q, out);
-    lean_dec(r);
-    return ok;
+    return code_mul_objs(cache, a, b, out);
 }
 
 /* Digitwise accumulation keyed by exponent vectors. Records are stored inline
@@ -528,8 +535,10 @@ typedef struct {
     uint64_t q, p;
     size_t k;
     const uint64_t *weights;
-    mul_cache_t cache;
+    code_mul_t cache;
     lanes_t lanes;
+    uint64_t *exl;         /* table mode: lane forms of the exponential copy, or NOT_FORM */
+    uint32_t **mlg;        /* table mode: indices of member codes */
     poly_t *members;
     uint64_t **xs, **ys;   /* forms of -x and -neg(x), 0 where dropped */
     uint64_t **mpacked;    /* packed member exponents, or NULL */
@@ -597,6 +606,34 @@ static int add_products(state_t *S, const poly_t *qp, size_t index) {
     }
     if (S->mpacked)
         for (size_t x = 0; x < qp->len; x++) S->qpacked[x] = pack(qp->exps + x * n, n, S->pb);
+    if (S->exl) {
+        /* Table mode: the lane form of T.mul s t is exl at the sum of indices. */
+        const uint32_t *ml = S->mlg[index];
+        for (size_t x = 0; x < qp->len; x++) {
+            uint32_t lq = code_mul_index_obj(&S->cache, qp->objs[x]);
+            const uint64_t *row = S->exl + lq;
+            if (S->mpacked) {
+                uint64_t qk = S->qpacked[x];
+                const uint64_t *mk = S->mpacked[index];
+                for (size_t y = 0; y < m->len; y++) {
+                    uint64_t form = row[ml[y]];
+                    if (form == NOT_FORM) return 0;
+                    if (form) ptable_add(&S->pacc, qk + mk[y], form);
+                }
+            } else {
+                const uint32_t *qe = qp->exps + x * n;
+                for (size_t y = 0; y < m->len; y++) {
+                    uint64_t form = row[ml[y]];
+                    if (form == NOT_FORM) return 0;
+                    if (!form) continue;
+                    const uint32_t *me = m->exps + y * n;
+                    for (size_t u = 0; u < n; u++) S->key[u] = qe[u] + me[u];
+                    table_add(&S->acc, S->key, qp->hashes[x] + m->hashes[y], form);
+                }
+            }
+        }
+        return 1;
+    }
     for (size_t x = 0; x < qp->len; x++)
         for (size_t y = 0; y < m->len; y++) {
             uint64_t c;
@@ -689,10 +726,13 @@ static inline int coprime(const uint32_t *a, const uint32_t *b, size_t n) {
     return 1;
 }
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
-        b_lean_obj_arg k_arg, b_lean_obj_arg mul, b_lean_obj_arg neg, b_lean_obj_arg n_arg,
-        b_lean_obj_arg order_arg, b_lean_obj_arg basis, b_lean_obj_arg pairs) {
+/* The provider for closures `mul`, `neg` (`tables` NULL) or for the tables
+   `tables`. */
+static lean_obj_res pairs_check(b_lean_obj_arg p_arg, b_lean_obj_arg k_arg, b_lean_obj_arg mul,
+        b_lean_obj_arg neg, b_lean_obj_arg tables, b_lean_obj_arg n_arg, b_lean_obj_arg order_arg,
+        b_lean_obj_arg basis, b_lean_obj_arg pairs) {
     /* Static range. */
+    if (tables && lean_array_size(lean_ctor_get(tables, 1)) >= UINT64_C(2147483648)) return lean_box(0);
     uint64_t p, k64, n64;
     if (!read_nat(p_arg, UINT64_C(4294967296), &p) || p < 2) return lean_box(0);
     /* k >= 64 gives p^k >= 2^64; n > 4096 is outside the range. */
@@ -739,8 +779,19 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
     uint64_t seed = call_seed(weights);
     for (size_t j = 0; j < n; j++) weights[j] = splitmix64(seed + j * UINT64_C(0xd1b54a32d192ed03));
     S.weights = weights;
-    mul_cache_init(&S.cache, mul, q);
+    if (tables) {
+        code_mul_table_init(&S.cache, tables, q);
+    } else {
+        code_mul_closure_init(&S.cache, mul, neg, q);
+    }
     lanes_init(&S.lanes, p, k, q);
+    if (S.cache.table) {
+        size_t E = S.cache.E;
+        S.exl = xmalloc(checked_mul(2 * E + 1, sizeof(uint64_t)));
+        for (size_t i = 0; i <= 2 * E; i++)
+            S.exl[i] = S.cache.ex[i] == NOT_CODE ? NOT_FORM : lanes_of(&S.lanes, S.cache.ex[i]);
+        S.mlg = xcalloc(s, sizeof(uint32_t *));
+    }
     S.members = xcalloc(s, sizeof(poly_t));
     S.xs = xcalloc(s, sizeof(uint64_t *));
     S.ys = xcalloc(s, sizeof(uint64_t *));
@@ -751,6 +802,9 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
     uint32_t *shift_f = xmalloc(checked_mul(n, sizeof(uint32_t)));
     uint32_t *shift_g = xmalloc(checked_mul(n, sizeof(uint32_t)));
     uint8_t *table = xcalloc(checked_mul(s, s), 1);
+    /* Quotient slots of a row: a row has at most s entries. */
+    poly_t *rows = xcalloc(s, sizeof(poly_t));
+    size_t *indices = xmalloc(checked_mul(s, sizeof(size_t)));
 
     /* The basis: closure of `mul 1 c` and its negation for every code. */
     int range = 1;
@@ -759,10 +813,14 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
         parse(lean_array_get_core(basis, i), q, n, weights, f);
         S.xs[i] = xmalloc(checked_mul(f->len, sizeof(uint64_t)));
         S.ys[i] = xmalloc(checked_mul(f->len, sizeof(uint64_t)));
+        if (S.mlg) {
+            S.mlg[i] = xmalloc(checked_mul(f->len, sizeof(uint32_t)));
+            for (size_t t = 0; t < f->len; t++) S.mlg[i][t] = code_mul_index_obj(&S.cache, f->objs[t]);
+        }
         for (size_t t = 0; t < f->len; t++) {
             uint64_t x, y = 0;
             if (!product(&S.cache, lean_box(1), q > 1 ? 1 : NO_CODE, f->objs[t], f->codes[t], &x) ||
-                    (x != 0 && !apply1(neg, x, q, &y))) {
+                    (x != 0 && !code_mul_neg(&S.cache, x, &y))) {
                 range = 0;
                 break;
             }
@@ -831,9 +889,11 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
             size_t count = 0;
             for (b_lean_obj_arg e = qs; !lean_is_scalar(e); e = lean_ctor_get(e, 1)) count++;
             if (count > s) { answer = 0; break; }
-            /* The row is validated before anything is accumulated. */
-            poly_t *row = xmalloc(checked_mul(count, sizeof(poly_t)));
-            size_t *indices = xmalloc(checked_mul(count, sizeof(size_t)));
+            /* The row is validated before anything is accumulated. Its
+               quotients are parsed into the slots of `rows`, whose buffers
+               are reused by later rows, so the storage they hold is at most
+               the largest quotient parsed into each slot. */
+            poly_t *row = rows;
             size_t parsed = 0;
             int live = 1;
             for (b_lean_obj_arg e = qs; live && !lean_is_scalar(e); e = lean_ctor_get(e, 1), parsed++) {
@@ -868,8 +928,6 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
                 int holds = identity_holds(&S);
                 live = live && holds;
             }
-            for (size_t r = 0; r < parsed; r++) poly_free(&row[r]);
-            free(row); free(indices);
             if (!live) { answer = 0; break; }
         }
         table[i * s + j] = 1;
@@ -889,12 +947,28 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
         poly_free(&S.members[i]);
         free(S.xs[i]); free(S.ys[i]);
         if (S.mpacked) free(S.mpacked[i]);
+        if (S.mlg) free(S.mlg[i]);
     }
+    for (size_t r = 0; r < s; r++) poly_free(&rows[r]);
+    free(rows); free(indices);
     free(S.members); free(S.xs); free(S.ys); free(S.mpacked); free(S.qpacked);
+    free(S.mlg); free(S.exl);
     table_free(&S.acc);
     free(S.pacc.records);
     free(S.key); free(bound); free(shift_f); free(shift_g); free(table); free(weights);
-    mul_cache_free(&S.cache);
+    code_mul_free(&S.cache);
     free(S.lanes.form);
     return result;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_digits(b_lean_obj_arg p_arg,
+        b_lean_obj_arg k_arg, b_lean_obj_arg mul, b_lean_obj_arg neg, b_lean_obj_arg n_arg,
+        b_lean_obj_arg order_arg, b_lean_obj_arg basis, b_lean_obj_arg pairs) {
+    return pairs_check(p_arg, k_arg, mul, neg, NULL, n_arg, order_arg, basis, pairs);
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_pairs_logs(b_lean_obj_arg p_arg,
+        b_lean_obj_arg k_arg, b_lean_obj_arg table, b_lean_obj_arg n_arg,
+        b_lean_obj_arg order_arg, b_lean_obj_arg basis, b_lean_obj_arg pairs) {
+    return pairs_check(p_arg, k_arg, NULL, NULL, table, n_arg, order_arg, basis, pairs);
 }

@@ -215,10 +215,12 @@ exponential, logarithm and Zech tables built from that arithmetic and trusted
 only after `Coefficients.Table.valid` checks them;
 `HexGroebnerTheory.Presentation.tabulate` proves the table arithmetic presents
 the same field. Producers use the tables directly (`Adapter.fast`).
-Certificates use `Coefficients.digits`: codes are added digit by digit
-modulo `p` (exclusive or for packed fields), which
-`HexGroebnerTheory.Presentation.digits` proves is the field sum, and
-multiplied by the field's own arithmetic. The route's certificates are the prime route's: shared forward and backward
+Certificates use digit codes: codes are added digit by digit modulo `p`
+(exclusive or for packed fields), which `HexGroebnerTheory.Presentation.digits`
+proves is the field sum, and multiplied by the field's own arithmetic
+(`Coefficients.digits`) or, when the field has validated tables, by those
+tables carried as data (`Coefficients.logs`, chosen by
+`Coefficients.digitCodes`; `HexGroebnerTheory.Presentation.digitCodes`). The route's certificates are the prime route's: shared forward and backward
 derivations and the sparse S-pair witnesses, each a quotient row strictly
 below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
 replays them with the same checker as prime fields. Digitwise addition of
@@ -229,9 +231,9 @@ derivations (`ffi/containment_digits.c`, carrier
 sparse quotient rows (`ffi/combination_digits.c`) and `Certificate.pairs`
 replays the whole S-pair list, parsing the basis once
 (`ffi/pairs_digits.c`, carrier `HexGroebnerPairsNative`). Each forms every
-product with the adapter's multiplication, memoized, returns `none` when one
-is not a code or an exponent leaves its range, and then the portable check
-runs; `containment_eq`, `combination_eq` and `pairs_eq` state that the
+product with the adapter's multiplication, memoized, or for `Coefficients.logs`
+by lookups in copies of the tables, returns `none` when one is not a code or an
+exponent leaves its range, and then the portable check runs; `containment_eq`, `combination_eq` and `pairs_eq` state that the
 dispatch is the specification.
 `Adapter.computeWith` returns an unchecked candidate only and records no
 derivation; every success of `basisWith`, `certifyWith`, `divideWith` and

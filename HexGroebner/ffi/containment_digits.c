@@ -8,15 +8,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "mul_cache.h"
+#include "code_mul.h"
 
 /* Implements Certificate.containmentDigitsAttemptPortable
    (HexGroebner/ContainmentDigits.lean): `checkContainment` over
    `Coefficients.digits p k mul neg`, whose q = p^k codes are base-p digit
-   vectors added digitwise modulo p.
+   vectors added digitwise modulo p; and containmentLogsAttemptPortable, the
+   same over `Coefficients.logs p k T` with the product `T.mul`, on tables
+   that fit (`Table.fits`, otherwise none).
 
-   Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat,
-   neg (unused), n : Nat, generators targets : Array (List (List Nat × Nat)),
+   Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat
+   and neg (unused), or T : Coefficients.Table, then n : Nat,
+   generators targets : Array (List (List Nat × Nat)),
    certificate : Containment (nodes : List Node, roots : Array Nat).
    The result is Option Bool.
 
@@ -39,9 +42,9 @@
    overflows. When n >= 2 and every input exponent is below 2^(b-1) for
    b = 64 / n, a vector is first stored as one word of b-bit fields, which
    compares and adds as the vector does; a product reaching 2^(b-1) in some
-   field restarts the replay with full vectors. Products are memoized calls
-   of `mul` (`mul_cache.h`), and a value is freed once no later node or root
-   reads it. Every value is canonical with codes in [0,q), where digitwise
+   field restarts the replay with full vectors. Products are those of
+   `code_mul.h`, memoized closure calls or exact table lookups, and a value is
+   freed once no later node or root reads it. Every value is canonical with codes in [0,q), where digitwise
    addition is the group (Z/p)^k. A sum merges two descending lists, adding
    codes at equal exponents and dropping zero codes, which is `Kernel.add` on
    canonical lists. A scaling maps the codes through `mul c`, dropping zeros,
@@ -179,11 +182,36 @@ fail:
     return 0;
 }
 
+/* `merge` on packed one-word exponents. */
+static void merge1(const poly_t *a, const poly_t *b, uint64_t p, size_t k, poly_t *out) {
+    const uint64_t *ae = a->exps, *be = b->exps;
+    const uint32_t *ac = a->coeffs, *bc = b->coeffs;
+    uint64_t *oe = out->exps;
+    uint32_t *oc = out->coeffs;
+    size_t i = 0, j = 0, r = 0, na = a->len, nb = b->len;
+    while (i < na && j < nb) {
+        uint64_t x = ae[i], y = be[j];
+        if (x > y) {
+            oe[r] = x; oc[r++] = ac[i++];
+        } else if (x < y) {
+            oe[r] = y; oc[r++] = bc[j++];
+        } else {
+            uint64_t sum = digit_add(p, k, ac[i], bc[j]);
+            if (sum) { oe[r] = x; oc[r++] = (uint32_t)sum; }
+            i++; j++;
+        }
+    }
+    for (; i < na; i++) { oe[r] = ae[i]; oc[r++] = ac[i]; }
+    for (; j < nb; j++) { oe[r] = be[j]; oc[r++] = bc[j]; }
+    out->len = r;
+}
+
 /* Merge two canonical lists, adding codes at equal exponents. */
 static void merge(const poly_t *a, const poly_t *b, uint64_t p, size_t k, size_t w, poly_t *out) {
     size_t len = a->len + b->len;
     if (len < a->len) lean_internal_panic_out_of_memory();
     poly_alloc(out, len, w);
+    if (w == 1) { merge1(a, b, p, k, out); return; }
     size_t i = 0, j = 0, r = 0;
     while (i < a->len || j < b->len) {
         int c;
@@ -221,7 +249,7 @@ static void values_free(values_t *v) {
 
 /* Status of one node: 1 evaluated, 0 rejected, -1 unsupported. */
 static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, values_t *values,
-        mul_cache_t *mul, uint64_t p, size_t k, uint64_t q, size_t n, size_t w, unsigned b,
+        code_mul_t *mul, uint64_t p, size_t k, uint64_t q, size_t n, size_t w, unsigned b,
         uint64_t guard, poly_t *out) {
     size_t count = values->count;
     switch (lean_obj_tag(node)) {
@@ -250,11 +278,13 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
         const poly_t *a = &values->items[lean_unbox(s)];
         poly_alloc(out, a->len, w);
         size_t r = 0;
+        uint32_t ic = mul->table ? code_mul_index(mul, cv) : 0;
         for (size_t i = 0; i < a->len; i++) {
-            int64_t m = mul_cache_get(mul, cv, a->coeffs[i]);
+            int64_t m = code_mul_by(mul, ic, cv, a->coeffs[i]);
             if (m < 0) { poly_free(out); return -1; }
             if (m == 0) continue;
-            if (w) memcpy(out->exps + r * w, a->exps + i * w, w * sizeof(uint64_t));
+            if (w == 1) out->exps[r] = a->exps[i];
+            else if (w) memcpy(out->exps + r * w, a->exps + i * w, w * sizeof(uint64_t));
             out->coeffs[r++] = (uint32_t)m;
         }
         out->len = r;
@@ -274,8 +304,9 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
             poly_alloc(row, a->len, w);
             const uint64_t *fe = f.exps + i * w;
             size_t r = 0;
+            uint32_t ic = mul->table ? code_mul_index(mul, f.coeffs[i]) : 0;
             for (size_t j = 0; j < a->len; j++) {
-                int64_t m = mul_cache_get(mul, f.coeffs[i], a->coeffs[j]);
+                int64_t m = code_mul_by(mul, ic, f.coeffs[i], a->coeffs[j]);
                 if (m < 0) {
                     poly_free(row);
                     for (size_t t = 0; t < built; t++) poly_free(&rows[t]);
@@ -285,7 +316,8 @@ static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, v
                 if (m == 0) continue;
                 const uint64_t *ae = a->exps + j * w;
                 uint64_t *e = row->exps + r * w;
-                for (size_t t = 0; t < w; t++) e[t] = fe[t] + ae[t];
+                if (w == 1) e[0] = fe[0] + ae[0];
+                else for (size_t t = 0; t < w; t++) e[t] = fe[t] + ae[t];
                 if (guard && (e[0] & guard)) {
                     /* A packed exponent reached 2^(b-1): replay unpacked. */
                     row->len = r;
@@ -346,7 +378,7 @@ static lean_obj_res some_bool(int b) {
    (`parse`): 1 or 0 for the answer, -1 unsupported, -2 a packed exponent
    reached 2^(b-1). */
 static int replay_all(b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_obj_arg nodes,
-        b_lean_obj_arg roots, size_t node_count, b_lean_obj_arg mul, uint64_t p, size_t k,
+        b_lean_obj_arg roots, size_t node_count, b_lean_obj_arg mul, b_lean_obj_arg table, uint64_t p, size_t k,
         uint64_t q, size_t n, size_t w, unsigned b, uint64_t guard) {
     size_t gens_size = lean_array_size(generators), targets_size = lean_array_size(targets);
     /* 2. Canonical inputs and the root count. */
@@ -382,8 +414,9 @@ static int replay_all(b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_
             b_lean_obj_arg r = lean_array_get_core(roots, i);
             if (lean_is_scalar(r) && lean_unbox(r) < node_count) last[lean_unbox(r)] = SIZE_MAX;
         }
-        mul_cache_t cache;
-        mul_cache_init(&cache, mul, q);
+        code_mul_t cache = {0};
+        if (table) code_mul_table_init(&cache, table, q);
+        else code_mul_closure_init(&cache, mul, NULL, q);
         int status = 1;
         index = 0;
         for (b_lean_obj_arg l = nodes; !lean_is_scalar(l); l = lean_ctor_get(l, 1), index++) {
@@ -399,7 +432,7 @@ static int replay_all(b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_
             for (int t = 0; t < 2; t++)
                 if (ops[t] < index && last[ops[t]] == index) poly_free(&values.items[ops[t]]);
         }
-        mul_cache_free(&cache);
+        code_mul_free(&cache);
         free(last);
         if (status < 0) {
             result = status;
@@ -427,10 +460,11 @@ static int replay_all(b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_
     return result;
 }
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_containment_digits(b_lean_obj_arg p_arg,
-        b_lean_obj_arg k_arg, b_lean_obj_arg mul, b_lean_obj_arg neg, b_lean_obj_arg n_arg,
+/* The provider for the closure `mul` (`table` NULL) or for the tables `table`. */
+static lean_obj_res containment_check(b_lean_obj_arg p_arg, b_lean_obj_arg k_arg,
+        b_lean_obj_arg mul, b_lean_obj_arg table, b_lean_obj_arg n_arg,
         b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_obj_arg certificate) {
-    (void)neg;
+    if (table && lean_array_size(lean_ctor_get(table, 1)) >= UINT64_C(2147483648)) return lean_box(0);
     /* 1. Static range. */
     uint64_t p;
     if (!read_nat(p_arg, UINT64_C(4294967296), &p) || p < 2) return lean_box(0);
@@ -465,9 +499,22 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_containment_digits(b_lean_obj_arg p_a
     if (b >= 2 && largest < ((uint64_t)1 << (b - 1))) {
         uint64_t guard = 0;
         for (size_t t = 0; t < n; t++) guard |= (uint64_t)1 << (t * b + b - 1);
-        code = replay_all(generators, targets, nodes, roots, node_count, mul, p, k, q, n, 1, b, guard);
+        code = replay_all(generators, targets, nodes, roots, node_count, mul, table, p, k, q, n, 1, b, guard);
     }
     if (code == -2)
-        code = replay_all(generators, targets, nodes, roots, node_count, mul, p, k, q, n, n, 0, 0);
+        code = replay_all(generators, targets, nodes, roots, node_count, mul, table, p, k, q, n, n, 0, 0);
     return code < 0 ? lean_box(0) : some_bool(code);
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_containment_digits(b_lean_obj_arg p_arg,
+        b_lean_obj_arg k_arg, b_lean_obj_arg mul, b_lean_obj_arg neg, b_lean_obj_arg n_arg,
+        b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_obj_arg certificate) {
+    (void)neg;
+    return containment_check(p_arg, k_arg, mul, NULL, n_arg, generators, targets, certificate);
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_containment_logs(b_lean_obj_arg p_arg,
+        b_lean_obj_arg k_arg, b_lean_obj_arg table, b_lean_obj_arg n_arg,
+        b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_obj_arg certificate) {
+    return containment_check(p_arg, k_arg, NULL, table, n_arg, generators, targets, certificate);
 }

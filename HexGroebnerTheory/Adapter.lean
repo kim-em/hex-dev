@@ -153,7 +153,7 @@ quotient field. -/
 @[expose] noncomputable def gfq (f : FpPoly p) (hf : 0 < FpPoly.degree f) (hp : Hex.Nat.Prime p)
     (hirr : FpPoly.Irreducible f) :
     Presentation (Adapter.gfq f hf hp hirr).coefficients (GFqField.FiniteField f hf hp hirr) :=
-  digits (p := p) (k := FpPoly.degree f) (hsize := by rw [size_tabulate]; rfl) (hadd := fun x y => by
+  digitCodes (p := p) (k := FpPoly.degree f) (hsize := rfl) (hadd := fun x y => by
       show Adapter.digits _ (GFqField.repr (x + y)) =
         digitAddPortable p _ (Adapter.digits _ (GFqField.repr x)) (Adapter.digits _ (GFqField.repr y))
       have hx := HexGFqTheory.FpPoly.size_le_degree_succ (GFqField.repr x)
@@ -163,7 +163,7 @@ quotient field. -/
       rw [GFqField.repr_add, GFqRing.reduceMod_eq_self_of_degree_lt f _
           (HexGFqTheory.FpPoly.degree_lt_of_size_le _ _ (size_add_le (by omega) (by omega)) hf),
         digits_eq, digits_eq, digits_eq, coeffIndex_add]) <|
-  tabulate <| codec (K := GFqField.FiniteField f hf hp hirr) (p ^ FpPoly.degree f)
+  codec (K := GFqField.FiniteField f hf hp hirr) (p ^ FpPoly.degree f)
     (fun x => Adapter.digits (FpPoly.degree f) (GFqField.repr x))
     (fun c => GFqField.ofPoly f hf hp hirr (Adapter.undigits (FpPoly.degree f) c))
     (fun x => by
@@ -260,10 +260,10 @@ private theorem add_val (x y : GF2n n irr hn hn64 hirr) : (x + y).val = x.val ^^
 @[expose] noncomputable def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     (hirr : GF2Poly.Irreducible (GF2Poly.ofUInt64Monic irr n)) :
     Presentation (Adapter.gf2n n irr hn hn64 hirr).coefficients (GF2n n irr hn hn64 hirr) :=
-  digits (p := 2) (k := n) (hsize := by rw [size_tabulate]; rfl) (hadd := fun x y => by
+  digitCodes (p := 2) (k := n) (hsize := rfl) (hadd := fun x y => by
       show (x + y).val.toNat = digitAddPortable 2 n x.val.toNat y.val.toNat
       rw [digitAddPortable_two x.val_lt y.val_lt, add_val, UInt64.toNat_xor]) <|
-  tabulate <| codec (K := GF2n n irr hn hn64 hirr) (2 ^ n) (fun x => x.val.toNat) (fun c => ⟨Adapter.word n hn64 c, Adapter.word_lt n hn64 c⟩)
+  codec (K := GF2n n irr hn hn64 hirr) (2 ^ n) (fun x => x.val.toNat) (fun c => ⟨Adapter.word n hn64 c, Adapter.word_lt n hn64 c⟩)
     (fun x => x.val_lt)
     (fun x => by
       apply gf2n_ext

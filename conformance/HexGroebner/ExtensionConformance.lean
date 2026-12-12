@@ -393,22 +393,82 @@ def polys (q n : Nat) : Nat → Nat → List Certificate.Polynomial × Nat
   | 0, s => ([], s)
   | i + 1, s => let (f, s) := poly q n s; let (fs, s) := polys q n i s; (f :: fs, s)
 
+/-- Digit codes below `p^k` with the product `mul`, or with the products and
+negations of `table` when it is given (the table providers). -/
 structure Field where
   p : Nat
   k : Nat
   mul : Nat → Nat → Nat
+  table : Option Coefficients.Table := none
 
-def C (F : Field) : Coefficients := .digits F.p F.k F.mul id
+def C (F : Field) : Coefficients :=
+  match F.table with
+  | some T => .logs F.p F.k T
+  | none => .digits F.p F.k F.mul id
 
-/-- Table, packed, skew and partial products, boundary sizes and `p < 2`. -/
+/-- The tables an adapter's certificates carry. -/
+def tablesOf (F : Adapter) : Coefficients.Table :=
+  match F.coefficients with
+  | .logs _ _ T => T
+  | _ => default
+
+#guard (match A.coefficients with | .logs 5 4 _ => true | _ => false)
+#guard (match B.coefficients with | .logs 2 8 _ => true | _ => false)
+#guard (match (binary 16 0x2D).coefficients with | .digits 2 16 .. => true | _ => false)
+
+/-- Table digit codes, read through the table products. -/
+def tabled (p k : Nat) (T : Coefficients.Table) : Field := ⟨p, k, T.mul, some T⟩
+
+/-- The validated tables of `A` and `B`, and malformed tables that exercise
+every default of `Table.mul` and `Table.neg`: exponential entries at the field
+size and above the scalar range, short exponential and logarithm arrays,
+logarithms and `negOne` past the exponential table or above the scalar range,
+and empty tables. -/
+def tableFields : List Field :=
+  let TA := tablesOf A
+  let TB := tablesOf B
+  [tabled 5 4 TA, tabled 2 8 TB,
+   tabled 5 4 { TA with exp := TA.exp.set! 3 625 },
+   tabled 5 4 { TA with exp := (TA.exp.set! 5 (2 ^ 70)).set! 900 (2 ^ 64) },
+   tabled 5 4 { TA with exp := TA.exp.extract 0 600 },
+   tabled 5 4 { TA with log := TA.log.extract 0 300 },
+   tabled 5 4 { TA with exp := TA.exp.mapIdx (fun i c => if i % 3 == 0 then 625 + i else c) },
+   tabled 5 4 { TA with log := TA.log.extract 0 40 },
+   tabled 5 4 { TA with log := (TA.log.set! 7 (2 ^ 64)).set! 9 5000, negOne := 2 ^ 65 },
+   tabled 2 8 { TB with negOne := 600, log := TB.log.set! 3 509 },
+   tabled 2 8 { TB with exp := TB.exp.map (fun c => if c == 7 then 0 else c) },
+   tabled 5 2 ⟨0, #[], #[], #[], 0⟩,
+   tabled 3 2 ⟨9, #[1, 2, 7, 8], #[0, 0, 1, 2, 3, 0, 1, 2, 3, 3], #[], 1⟩]
+
+/-- Table, packed, skew and partial products, boundary sizes and `p < 2`, with
+closures and with tables. -/
 def fields : List Field :=
-  [⟨5, 4, A.coefficients.mul⟩, ⟨2, 8, B.coefficients.mul⟩,
-   ⟨3, 2, fun a b => (3 * a + b + a * b) % 9⟩,
-   ⟨5, 2, fun a b => if a == 7 && b == 3 then 25 else a * b % 25⟩,
-   ⟨5, 2, fun a b => if a == 2 then 2 ^ 70 else a * b % 25⟩,
-   ⟨65521, 2, fun a b => a * b % (65521 * 65521)⟩,
-   ⟨65537, 2, fun a b => a * b % (65537 * 65537)⟩,
-   ⟨1, 3, fun _ _ => 0⟩]
+  [⟨5, 4, A.coefficients.mul, none⟩, ⟨2, 8, B.coefficients.mul, none⟩,
+   ⟨3, 2, fun a b => (3 * a + b + a * b) % 9, none⟩,
+   ⟨5, 2, fun a b => if a == 7 && b == 3 then 25 else a * b % 25, none⟩,
+   ⟨5, 2, fun a b => if a == 2 then 2 ^ 70 else a * b % 25, none⟩,
+   ⟨65521, 2, fun a b => a * b % (65521 * 65521), none⟩,
+   ⟨65537, 2, fun a b => a * b % (65537 * 65537), none⟩,
+   ⟨1, 3, fun _ _ => 0, none⟩] ++ tableFields
+
+/-- The native and model answers of the combination provider for `F`. -/
+def combinationRun (F : Field) (n : Nat) (basis : Array Certificate.Polynomial)
+    (quotients : List (Nat × Certificate.Polynomial)) (target : Certificate.Polynomial) :
+    Option Bool × Option Bool :=
+  match F.table with
+  | some T => (combinationLogsAttempt F.p F.k T n basis quotients target,
+    combinationLogsAttemptPortable F.p F.k T n basis quotients target)
+  | none => (combinationDigitsAttempt F.p F.k F.mul id n basis quotients target,
+    combinationDigitsAttemptPortable F.p F.k F.mul id n basis quotients target)
+
+/-- The native and model answers of the containment provider for `F`. -/
+def containmentRun (F : Field) (n : Nat) (generators targets : Array Certificate.Polynomial)
+    (certificate : Containment) : Option Bool × Option Bool :=
+  match F.table with
+  | some T => (containmentLogsAttempt F.p F.k T n generators targets certificate,
+    containmentLogsAttemptPortable F.p F.k T n generators targets certificate)
+  | none => (containmentDigitsAttempt F.p F.k F.mul id n generators targets certificate,
+    containmentDigitsAttemptPortable F.p F.k F.mul id n generators targets certificate)
 
 def combinationCase (F : Field) (s : Nat) : Option Bool × Option Bool × Nat :=
   let q := F.p ^ F.k
@@ -432,8 +492,8 @@ def combinationCase (F : Field) (s : Nat) : Option Bool × Option Bool × Nat :=
     | 1 => truth.drop 1
     | _ => truth
   let s := next s
-  (combinationDigitsAttempt F.p F.k F.mul id n basis quotients target,
-   combinationDigitsAttemptPortable F.p F.k F.mul id n basis quotients target, s)
+  let (native, model) := combinationRun F n basis quotients target
+  (native, model, s)
 
 def nodes (q n : Nat) : Nat → Nat → Nat → List Node × Nat
   | 0, _, s => ([], s)
@@ -470,8 +530,8 @@ def containmentCase (F : Field) (s : Nat) : Option Bool × Option Bool × Nat :=
   let roots := if pick s 16 == 0 then roots.push 0 else roots
   let s := next s
   let certificate : Containment := ⟨derivation, roots⟩
-  (containmentDigitsAttempt F.p F.k F.mul id n generators targets certificate,
-   containmentDigitsAttemptPortable F.p F.k F.mul id n generators targets certificate, s)
+  let (native, model) := containmentRun F n generators targets certificate
+  (native, model, s)
 
 /-- Run `cases` cases per field; the counts of `some true`, `some false` and
 `none` answers, or `none` at the first disagreement. -/
@@ -495,7 +555,7 @@ def covered : Option (Nat × Nat × Nat) → Bool
 
 /-- Static range edges: exponents at `2^32` and fields at `2^32` elements. -/
 def edges : Bool :=
-  let F : Field := ⟨5, 4, A.coefficients.mul⟩
+  let F : Field := ⟨5, 4, A.coefficients.mul, none⟩
   let big : Certificate.Polynomial := [([4294967296, 0], 1)]
   let ok : Certificate.Polynomial := [([4294967295, 0], 1)]
   containmentDigitsAttempt 5 4 F.mul id 2 #[big] #[big] ⟨[.generator 0], #[0]⟩ == none &&
@@ -541,8 +601,32 @@ def products : Bool :=
   combinationDigitsAttempt 2 0 (fun a b => a * b) id 2 #[] [] [] == some true &&
   containmentDigitsAttempt 2 0 (fun a b => a * b) id 2 #[] #[] ⟨[], #[]⟩ == some true
 
+/-- Table products outside the field are unsupported, as closure products
+are: `mul 3 3 = exp[2 log 3]` is set to the field size, then above the scalar
+range; and tables past `Table.fits` are declined. -/
+def tableProducts : Bool :=
+  let TA := tablesOf A
+  let three : Certificate.Polynomial := [([0, 0], 3)]
+  let nine : Certificate.Polynomial := [([0, 0], TA.mul 3 3)]
+  let bad (v : Nat) : Coefficients.Table := { TA with exp := TA.exp.set! (2 * TA.log[3]!) v }
+  let comb (T : Coefficients.Table) :=
+    let native := combinationLogsAttempt 5 4 T 2 #[three] [(0, three)] nine
+    if native == combinationLogsAttemptPortable 5 4 T 2 #[three] [(0, three)] nine
+    then native else some false
+  let cont (T : Coefficients.Table) (node : Node) :=
+    let c : Containment := ⟨[.generator 0, node], #[1]⟩
+    let native := containmentLogsAttempt 5 4 T 2 #[three] #[nine] c
+    if native == containmentLogsAttemptPortable 5 4 T 2 #[three] #[nine] c
+    then native else some false
+  comb TA == some true && comb (bad 625) == none && comb (bad (2 ^ 70)) == none &&
+  cont TA (.scale 3 0) == some true && cont TA (.multiply three 0) == some true &&
+  cont (bad 625) (.scale 3 0) == none && cont (bad (2 ^ 70)) (.multiply three 0) == none &&
+  -- `T.mul 3 3 = 0` when the doubled logarithm leaves the exponential table.
+  comb { TA with exp := TA.exp.extract 0 (2 * TA.log[3]!) } == some false
+
 def native : Bool :=
-  covered (corpus combinationCase 60) && covered (corpus containmentCase 60) && edges && products
+  covered (corpus combinationCase 60) && covered (corpus containmentCase 60) && edges && products &&
+    tableProducts
 
 #guard native
 
@@ -560,13 +644,31 @@ namespace Pairs
 open Certificate
 open Replay (next pick poly polys)
 
-/-- The native answer, or `none` at a disagreement with the model. -/
+/-- The model's answer computed without native providers: its quotient rows
+are checked over `.ops` code arithmetic, so the reference shares no product
+lookup with the replay it checks. -/
+def reference (p k : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat) (fits : Bool) (n : Nat)
+    (order : TermOrder) (basis : Array Certificate.Polynomial) (pairs : List Pair) :
+    Option Bool :=
+  if fits && pairsDigitsFits p k n order basis pairs &&
+      pairsDigitsClosed (p ^ k) mul neg basis pairs then
+    some (checkPairs (.ops (p ^ k) (digitAddPortable p k) mul neg) n order basis pairs)
+  else none
+
+/-- The native answer, or `none` at a disagreement with the model or the
+reference. -/
 def agree (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Certificate.Polynomial)
     (pairs : List Pair) : Option (Option Bool) :=
   match C with
   | .digits p k mul neg =>
     let native := pairsDigitsAttempt p k mul neg n order basis pairs
-    if native == pairsDigitsAttemptPortable p k mul neg n order basis pairs then some native
+    if native == pairsDigitsAttemptPortable p k mul neg n order basis pairs &&
+        native == reference p k mul neg true n order basis pairs then some native
+    else none
+  | .logs p k T =>
+    let native := pairsLogsAttempt p k T n order basis pairs
+    if native == pairsLogsAttemptPortable p k T n order basis pairs &&
+        native == reference p k T.mul T.neg T.fits n order basis pairs then some native
     else none
   | _ => some none
 
@@ -635,8 +737,12 @@ def randomCase (F : Replay.Field) (s : Nat) : Option Bool × Option Bool × Nat 
       let (rest, s) := entries i s
       (pair :: rest, s)
   let (pairs, s) := entries (pick s 4) (next s)
-  (pairsDigitsAttempt F.p F.k F.mul neg n .grevlex basis pairs,
-   pairsDigitsAttemptPortable F.p F.k F.mul neg n .grevlex basis pairs, s)
+  let C : Coefficients := match F.table with
+    | some T => .logs F.p F.k T
+    | none => .digits F.p F.k F.mul neg
+  match agree C n .grevlex basis pairs with
+  | some answer => (answer, answer, s)
+  | none => (some true, some false, s)
 
 /-- Live rows past the provider's cap on accumulated bytes: `2100 * 2100`
 products in one variable, alone, before an entry outside the closure, and with
@@ -678,8 +784,24 @@ def edges : Bool :=
   pairsDigitsAttempt 2 1 (fun a b => a * b) id 4097 .grevlex #[] [] == none &&
   pairsDigitsAttempt 2 1 (fun a b => a * b) id 4096 .lex #[] [] == some true
 
+/-- Table lookups inside replay: over `F_25` with `T.mul 2 1 = 25` a constant
+quotient `2` against the member `1` reads an exponential entry outside the
+field, in one variable (packed exponents) and in 65 (exponent vectors); and a
+replay in no variables over the `F_2` table. -/
+def tables : Bool :=
+  let x (n : Nat) : List Nat := (List.replicate n 0).set 0 1
+  let lookup (v n : Nat) :=
+    let basis : Array Certificate.Polynomial := #[[(x n, 1)], [(List.replicate n 0, 1)]]
+    agree (.logs 5 2 ⟨25, #[1, v], #[0, 0, 1], #[], 0⟩) n .grevlex basis
+      [.reduce 0 0 [(1, [(List.replicate n 0, 2)])]]
+  let two : Coefficients.Table := ⟨2, #[1], #[0, 0], #[0], 0⟩
+  -- With the entry `3` inside the field the same row is replayed and fails.
+  lookup 25 1 == some none && lookup 25 65 == some none &&
+    lookup 3 1 == some (some false) && lookup 3 65 == some (some false) &&
+    agree (.logs 2 1 two) 0 .grevlex #[[([], 1)]] [.reduce 0 0 []] == some (some true)
+
 def native : Bool :=
-  Replay.covered certified && Replay.covered (Replay.corpus randomCase 60) && edges
+  Replay.covered certified && Replay.covered (Replay.corpus randomCase 60) && edges && tables
 
 #guard native
 
