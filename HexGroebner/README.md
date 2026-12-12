@@ -1147,7 +1147,9 @@ F4 and Singular on driver inputs. The
 [first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
 compare zero reductions, matrix sizes and candidate time with plain F4 and
 default msolve; the [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
-compare `auto` with plain and signature-only F4 over the corpus.
+compare `auto` with plain and signature-only F4 over the corpus; the
+[restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
+cover the restart, the `divisible` test, the batch limit and F₂ pivots.
 
 ## Standalone candidate computation
 
