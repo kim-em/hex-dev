@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -13,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import HEADER, interpreted_source, run
+from scripts.bench import neutral  # noqa: E402
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -32,7 +32,7 @@ def main():
                'complete': HEADER+'theorem result : Hex.Nat.Prime (2 ^ 255 - 19) := by primality?\n'}
     if args.native_only:
         sources = {'native-executable': ''}
-    record = {'cpu': cpu, 'host': platform.node(), 'samples': [],
+    record = {'cpu': cpu, 'host': neutral.host(), 'samples': [],
               'protocol': 'two trial-major blocks, adjacent old/new arms with reversed order; all completed samples retained',
               'versions': {arm: {'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
                   'toolchain': (root/'lean-toolchain').read_text().strip(),

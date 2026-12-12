@@ -23,6 +23,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease as acquire_cpu
+from scripts.bench import neutral  # noqa: E402
 
 NAMES = ['comparison', 'denominators', 'compareHeight']
 PARAMS = [128, 256, 512, 1024, 2048, 4096, 8192, 16384]
@@ -126,7 +127,7 @@ def main():
         os.environ['LEAN_NUM_THREADS'] = '4'
         sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
         context = {'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-                   'command': sys.argv, 'cpu': cpu, 'host': platform.node(),
+                   'command': sys.argv, 'cpu': cpu, 'host': neutral.host(),
                    'platform': platform.platform(), 'python': sys.version,
                    'z3': version('z3-solver'), 'load_before': os.getloadavg(),
                    'python_executable': sys.executable, 'started_unix_ns': time.time_ns(),

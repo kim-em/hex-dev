@@ -14,6 +14,8 @@ import time
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'scripts' / 'bench'))
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 STAGES = ('runYun', 'runAssembly', 'runRoots', 'runNativeRoots')
 
@@ -33,7 +35,7 @@ def main() -> None:
         if git('status', '--porcelain'):
             raise RuntimeError('protocol source must be committed before collection')
         metadata = {
-            'source': git('rev-parse', 'HEAD'), 'host': platform.node(),
+            'source': git('rev-parse', 'HEAD'), 'host': neutral.host(),
             'platform': platform.platform(), 'cpu': cpu,
             'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
             'lean_toolchain': (REPO / 'lean-toolchain').read_text().strip(),
@@ -44,7 +46,7 @@ def main() -> None:
             'observations': [],
         }
         manifest = destination / 'metadata.json'
-        manifest.write_text(json.dumps(metadata, indent=2) + '\n')
+        manifest.write_text(json.dumps(neutral.neutral(metadata), indent=2) + '\n')
         for trial in range(6):
             for stage in STAGES:
                 name = f'{trial:02d}-{stage}'
@@ -57,13 +59,17 @@ def main() -> None:
                     result = subprocess.run(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
                                             env={**os.environ, 'LEAN_ABORT_ON_PANIC': '1'})
                 observation.update(exit_code=result.returncode, load_after=list(os.getloadavg()))
+                # lean-bench records the hostname; keep the record neutral.
+                for record in (export, destination / f'{name}.log'):
+                    if record.exists():
+                        neutral.neutral_file(record)
                 metadata['observations'].append(observation)
-                manifest.write_text(json.dumps(metadata, indent=2) + '\n')
+                manifest.write_text(json.dumps(neutral.neutral(metadata), indent=2) + '\n')
                 print(f'{name}: exit {result.returncode}', flush=True)
                 if result.returncode:
                     raise RuntimeError(f'failed invocation retained: {name}')
         metadata['completed_utc'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-        manifest.write_text(json.dumps(metadata, indent=2) + '\n')
+        manifest.write_text(json.dumps(neutral.neutral(metadata), indent=2) + '\n')
     finally:
         lease.close()
 

@@ -10,7 +10,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import statistics
 import subprocess
 import sys
@@ -18,6 +17,8 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from graphiso_sweep import run_group
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def sha(path):
@@ -49,7 +50,7 @@ def main():
         def emit(row):
             out.write(json.dumps(row, sort_keys=True) + "\n")
             out.flush()
-        emit(dict(kind="context", host=platform.node(), cpu=cpu,
+        emit(dict(kind="context", host=neutral.host(), cpu=cpu,
                   blocks=args.blocks, cases=cases, toolchain=Path("lean-toolchain").read_text().strip(),
                   binaries={arm: dict(path=str(path), sha256=sha(path))
                             for arm, path in binaries.items()},

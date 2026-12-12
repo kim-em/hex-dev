@@ -9,6 +9,7 @@ module
 public import HexGroebner.Reducer
 public import HexGroebner.ColumnMap
 public import HexGroebner.ReducerCache
+public import HexGroebner.NativeSignature
 
 public section
 
@@ -261,37 +262,86 @@ def reduce (context : Context) (limits : Limits) (matrix : SymbolicMatrix) :
     Computation (Array BasisElement) := solve context limits matrix false true
 
 /-- Ordered elimination for the signature route (F4-RB). The matrix has no
-targets; its reducer rows are processed in the supplied order. A row whose
-leading column is free is installed unreduced; any other row is reduced in
-leading and tail terms by the pivots of earlier rows. Each row's `sugar` slot
-must hold its position. A pivot carries the largest label of the rows it used,
-which under this order is its own row. Each pivot is returned as its row, its
-leading monomial and, when `keep row leading` holds, the decoded monic pivot;
-rows with no pivot reduced to zero. -/
+targets; its rows are processed in the supplied order by
+`Native.Signature.step`, each row with its mode: a reducer or duplicate row
+whose leading column is free is installed unreduced, any other duplicate row is
+skipped, and every other row, including each selected row, is reduced in
+leading and tail terms by the pivots of earlier rows. Each pivot is returned as
+its row, its leading monomial and, when `keep row leading` holds, the decoded
+monic pivot; rows with no pivot reduced to zero or were skipped. Native and
+portable steps return the same rows and counters; each call does at most
+`2^27` units of work plus one band of rows. Frames beyond
+`Native.Signature.admitted` run `stepCore`. -/
 def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
-    (keep : Nat → Nat → Bool) : Computation (Array (Nat × Nat × Option Polynomial)) := do
-  if !matrix.targets.isEmpty then throw (.matrix .dimensions)
+    (modes : ByteArray) (keep : Nat → Nat → Bool) :
+    Computation (Array (Nat × Nat × Option Polynomial)) := do
+  if !matrix.targets.isEmpty || modes.size != matrix.reducers.size then throw (.matrix .dimensions)
   let input ← translate context limits matrix true
+  let ml ← matrixLimits limits matrix.columns.size input.reducers input.entries input.inputBytes
+  let rows := input.reducers.map (·.columns)
+  let values := input.reducers.map (·.coefficients)
+  let columns := matrix.columns.size
+  let mut slots := ByteArray.mk (Array.replicate (4 * columns) 0)
+  let mut pivotColumns : Array ByteArray := #[]
+  let mut pivotValues : Array ByteArray := #[]
+  let mut kinds : ByteArray := {}
+  let mut stats : MatrixStats := { inputEntries := input.entries, packedBytes := input.inputBytes }
+  let mut start := 0
+  let mut failure : Option MatrixError := none
+  for _ in [:rows.size + 1] do
+    if start ≥ rows.size then break
+    let budget := min (2^27) (ml.work - stats.work)
+    let step := if limits.nativeRows && Native.Signature.admitted columns rows.size pivotColumns.size then
+        Native.Signature.step context.field.modulus columns rows values modes start
+          pivotColumns pivotValues slots budget
+      else Native.Signature.stepCore context.field.modulus columns rows values modes start
+          pivotColumns pivotValues slots budget
+    if step.status != 1 || step.next ≤ start then
+      failure := some .dimensions
+      break
+    let entries := step.columns.foldl (fun n c => n + c.size / 4) 0
+    let zeros := (step.kinds.toList.filter (· == Native.Signature.zeroKind)).length
+    stats := { work := stats.work + step.work
+               reductions := stats.reductions + step.reductions
+               processedRows := stats.processedRows + (step.next - start)
+               zeroRows := stats.zeroRows + zeros
+               inputEntries := stats.inputEntries
+               outputEntries := stats.outputEntries + entries
+               packedBytes := stats.packedBytes + entries * (4 + context.field.width.bytes) }
+    if stats.work > ml.work then
+      failure := some (.exhausted .work)
+      break
+    if stats.outputEntries > ml.outputEntries then
+      failure := some (.exhausted .outputEntries)
+      break
+    if stats.packedBytes > ml.packedBytes then
+      failure := some (.exhausted .packedBytes)
+      break
+    for i in [:step.columns.size] do
+      let head := (Packed.read .u32 step.columns[i]! 0).toNat
+      slots := Packed.set .u32 slots head (pivotColumns.size + 1).toUInt64
+      pivotColumns := pivotColumns.push step.columns[i]!
+      pivotValues := pivotValues.push step.values[i]!
+    kinds := kinds ++ step.kinds
+    start := step.next
   let s ← get
-  let outcome := eliminateWith context.field (← matrixLimits limits matrix.columns.size input.reducers
-      input.entries input.inputBytes)
-    matrix.columns.size input.reducers #[] false input.sugars limits.nativeRows
-  set { s with statistics := (s.statistics.recordMatrix outcome.stats
+  set { s with statistics := (s.statistics.recordMatrix stats
     (inputBytes := input.inputBytes) (rows := input.reducers.size) (targets := 0)) }
-  let echelon ← matrixOutcome outcome.result
-  let mut seen := Array.replicate input.reducers.size false
+  if let some e := failure then let _ ← matrixOutcome (α := Unit) (.error e)
   let mut output := #[]
-  spend limits echelon.rows.size
-  for pivot in echelon.rows do
-    if pivot.sugar ≥ seen.size || seen[pivot.sugar]! || pivot.row.size == 0 then
+  let mut pivot := 0
+  spend limits kinds.size
+  for r in [:kinds.size] do
+    let kind := kinds[r]!
+    if kind != Native.Signature.installedKind && kind != Native.Signature.reducedKind then continue
+    let row : SparseRow := ⟨pivotColumns[pivot]!, pivotValues[pivot]!⟩
+    pivot := pivot + 1
+    let some lead := matrix.columns[(Packed.read .u32 row.columns 0).toNat]? |
       throw (.matrix .dimensions)
-    seen := seen.set! pivot.sugar true
-    let some lead := matrix.columns[(Packed.read .u32 pivot.row.columns 0).toNat]? |
-      throw (.matrix .dimensions)
-    let p ← if keep pivot.sugar lead then
-      pure (some (← decode context limits matrix.columns pivot.row 1 pivot.sugar).polynomial)
+    let p ← if keep r lead then
+      pure (some (← decode context limits matrix.columns row 1 r).polynomial)
       else pure none
-    output := output.push (pivot.sugar, lead, p)
+    output := output.push (r, lead, p)
   return output
 
 end SymbolicMatrix

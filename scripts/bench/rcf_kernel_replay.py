@@ -29,7 +29,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import platform
 import statistics
 import subprocess
 import sys
@@ -39,6 +38,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick  # noqa: E402
+from scripts.bench import neutral  # noqa: E402
 
 PRELUDE = ROOT / "scripts" / "bench" / "RcfKernelReplay.lean"
 
@@ -149,7 +149,7 @@ def main() -> None:
     env = dict(os.environ, RCFK_ARMS=args.arms, RCFK_ROUNDS=str(args.rounds),
                RCFK_NEGATIVE="0" if args.no_negative else "1")
     text = source(goals)
-    meta = {"host": platform.node(), "cpu": cpu, "arms": args.arms,
+    meta = {"host": neutral.host(), "cpu": cpu, "arms": args.arms,
             "rounds": args.rounds, "blocks": args.blocks,
             "trees": {label: {"path": path, "revision": revision(Path(path))}
                       for label, path in trees},

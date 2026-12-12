@@ -778,8 +778,14 @@ metadata:
   artefact. Schema (fields per row, `kind` discriminator for
   fixed-mode rows, status enum) is defined by lean-bench; do not
   re-specify it here.
-- Run metadata (git SHA, Lean toolchain, hostname, CPU model) is
-  recorded by the harness or by the script that invokes it.
+- Run metadata (git SHA, Lean toolchain, host, CPU model) is
+  recorded by the harness or by the script that invokes it. Committed
+  records name the host by a neutral label (`dev-desktop`, or
+  `$HEX_BENCH_HOST`), never its hostname, and give paths relative to the
+  repository or as `~/...`; recorders apply `scripts/bench/neutral.py`, and
+  `scripts/ci/check_bench_records.py` rejects internal hostnames and
+  home-directory paths anywhere under `reports/`, including
+  inside committed archives.
 - Failures, timeouts, and budget skips are recorded explicitly via
   the `status` field rather than silently dropped.
 

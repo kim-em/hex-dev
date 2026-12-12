@@ -3,7 +3,7 @@
     "cpus": 192,
     "uname": [
       "Linux",
-      "dev-dsk-kmorrsn-2c-1a53887a.us-west-2.amazon.com",
+      "dev-desktop",
       "6.12.116-143.222.amzn2023.x86_64",
       "#1 SMP PREEMPT_DYNAMIC Tue Dec  1 19:55:30 UTC 2026",
       "x86_64"

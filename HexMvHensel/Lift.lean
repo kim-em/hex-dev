@@ -1338,6 +1338,114 @@ theorem liftShifted_some {inp : Input n cmp cmp'} (h : valid inp = true) :
     exact hshifted
   · simpa using hshiftedStage
 
+/-! # Stopping a stage early
+
+A stage corrects every power of its variable up to the target's degree,
+although the factors usually reach the target's box image sooner.  Once the
+box error is zero, each later step solves a zero equation, and when that
+solve's corrections reduce to zero the remaining steps are the identity.
+`liftStageFast` stops there, after checking that at run time, and
+`liftShifted?` runs it through `@[csimp]`.  FLINT's `fmpz_mpoly_hlift` stops
+on the same zero-error test. -/
+
+/-- The zero equation's corrections reduce to zero, for a tuple of this
+length. -/
+def stageSettled (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly)
+    (bases : List (MvPoly (n + 1) Int cmp)) (y : Fin n)
+    (current : List (MvPoly (n + 1) Int cmp)) : Bool :=
+  match diophantinePrefix q i cmp' y.val d bases images witness 0 with
+  | some deltas => deltas.length == current.length &&
+      deltas.all fun delta => reduceMod q (truncate i d delta) == 0
+  | none => false
+
+theorem zipWith_add_zero (p : MvPoly (n + 1) Int cmp) :
+    ∀ (cs rs : List (MvPoly (n + 1) Int cmp)), cs.length = rs.length →
+      (∀ r ∈ rs, r = 0) → List.zipWith (fun c r => c + r * p) cs rs = cs
+  | [], [], _, _ => rfl
+  | c :: cs, r :: rs, hlen, hr => by
+      rw [List.zipWith_cons_cons, hr r (List.mem_cons_self ..), MvPoly.zero_mul,
+        Lean.Grind.AddCommMonoid.add_zero,
+        zipWith_add_zero p cs rs (by simpa using hlen)
+          (fun x hx => hr x (List.mem_cons_of_mem _ hx))]
+  | [], _ :: _, h, _ => by simp at h
+  | _ :: _, [], h, _ => by simp at h
+
+/-- `liftStage`, stopping once the box error is zero and settled. -/
+def liftStageFast (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly)
+    (shiftedTarget : MvPoly (n + 1) Int cmp)
+    (shiftedLeading : List (MvPoly n Int cmp'))
+    (y : Fin n) (factors : List (MvPoly (n + 1) Int cmp)) :
+    Option (List (MvPoly (n + 1) Int cmp)) := do
+  let installed ← installLeading? i cmp' (y.val + 1) factors shiftedLeading
+  let selected := remainingVar i y
+  let bases := mvComplements (installed.map (sliceVar selected 0))
+  let stageTarget := prefixNonMain i (y.val + 1) shiftedTarget
+  Frame.foldlMUntil
+    (fun current => reduceMod q (truncate i d (stageTarget - mvProduct current)))
+    (fun current error =>
+      error == 0 && stageSettled q i cmp' d images witness bases y current)
+    (fun current error k => do
+      let rhs := sliceVar selected (k + 1) error
+      let deltas ←
+        diophantinePrefix q i cmp' y.val d bases images witness rhs
+      applyCorrections? q i d selected (k + 1) current deltas)
+    (List.range (d y)) installed
+
+theorem liftStage_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
+    (images witness : List ZPoly) (shiftedTarget : MvPoly (n + 1) Int cmp)
+    (shiftedLeading : List (MvPoly n Int cmp')) (y : Fin n)
+    (factors : List (MvPoly (n + 1) Int cmp)) :
+    liftStage q i cmp' d images witness shiftedTarget shiftedLeading y factors =
+      liftStageFast q i cmp' d images witness shiftedTarget shiftedLeading y
+        factors := by
+  unfold liftStage liftStageFast
+  congr 1
+  funext installed
+  rw [Frame.foldlMUntil_eq]
+  intro current hstop k
+  simp only [Bool.and_eq_true, beq_iff_eq] at hstop
+  obtain ⟨hzero, hsettled⟩ := hstop
+  unfold stageSettled at hsettled
+  split at hsettled
+  · rename_i deltas hdeltas
+    simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hsettled
+    obtain ⟨hlen, hall⟩ := hsettled
+    simp only [hzero, sliceVar_zero, hdeltas, Option.bind_eq_bind,
+      Option.bind_some]
+    rw [applyCorrections_eq q i d _ _ current deltas hlen.symm]
+    congr 1
+    apply zipWith_add_zero
+    · rw [List.length_map, hlen]
+    · intro r hr
+      obtain ⟨delta, hdelta, rfl⟩ := List.mem_map.mp hr
+      exact hall delta hdelta
+  · simp at hsettled
+
+/-- `liftShifted?` with the early-stopping stages. -/
+def liftShiftedFast? (inp : Input n cmp cmp') :
+    Option (List (MvPoly (n + 1) Int cmp)) := do
+  let i := inp.setup.main
+  let point := inp.setup.point
+  let shiftedTarget := shift i point inp.target
+  let shiftedLeading := inp.leading.map (shiftAll point)
+  let initial ← seedTuple? i cmp' inp.images shiftedLeading
+  let d : Fin n → Nat := fun j =>
+    MvPoly.degreeOf (remainingVar i j) shiftedTarget
+  (List.finRange n).foldlM
+    (fun factors y =>
+      liftStageFast inp.setup.modulus i cmp' d inp.images inp.witness
+        shiftedTarget shiftedLeading y factors)
+    initial
+
+@[csimp] theorem liftShifted_eq_fast :
+    @liftShifted? = @liftShiftedFast? := by
+  funext n cmp cmp' _ _ inp
+  simp only [liftShifted?, liftShiftedFast?, liftStages, liftStage_eq_fast]
+
 /-- Return from shifted coordinates to the caller's coordinates. -/
 def reconstruct (i : Fin (n + 1)) (point : Fin n → Int)
     (fs : List (MvPoly (n + 1) Int cmp)) :

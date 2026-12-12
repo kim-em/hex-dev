@@ -170,6 +170,8 @@ jobs:
           python3 scripts/check_phase7.py
       - name: Run bench source lints (SPEC/benchmarking.md)
         run: |
+          python3 -m unittest scripts/ci/test_check_bench_records.py
+          python3 scripts/ci/check_bench_records.py
           python3 -m unittest scripts/ci/test_check_benches_mathlib_free.py
           python3 -m unittest scripts/ci/test_check_bench_verify_budget.py
           python3 -m unittest scripts/ci/test_classify_changed_libraries.py scripts/ci/test_oracle_build.py

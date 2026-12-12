@@ -10,6 +10,9 @@ import platform
 import subprocess
 import time
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -37,7 +40,7 @@ def main():
     cpu, lease = cpu_lease()
     report = dict(source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         freeze_sha256=sha(args.freeze), corpus_sha256=sha(corpus_path), split=args.split,
-        cpu=cpu,host=os.uname().nodename,platform=platform.platform(),loadavg=list(os.getloadavg()),
+        cpu=cpu,host=neutral.host(),platform=platform.platform(),loadavg=list(os.getloadavg()),
         protocol='two trial-major trials; adjacent native/construction arms; NC if trial+case index is even, CN otherwise; tuning controls once',
         cases=[],controls=[])
     def retain():

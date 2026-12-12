@@ -17,6 +17,7 @@ from scripts.bench.cpu_lease import cpu_lease
 from scripts.bench.sign_det_compare import archive_sources
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.sign_det_maximal import validate_inventory
+from scripts.bench import neutral  # noqa: E402
 
 CASES = ("maximalOne", "maximalTwo", "maximalThree")
 TRIALS = 6
@@ -75,7 +76,7 @@ def main():
                 "cases": list(CASES), "schedule": "trial-major", "state": "running",
                 "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "source_sha256": sources, "binary_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
-                "host": platform.node(), "platform": platform.platform(), "cpu": cpu,
+                "host": neutral.host(), "platform": platform.platform(), "cpu": cpu,
                 "affinity": sorted(os.sched_getaffinity(0)), "load_start": os.getloadavg()}
     record = out / "metadata.json"
     try:
