@@ -432,7 +432,9 @@ private def buildPolynomial (prepared : Prepared)
       | .ok data => pure data
       | .error .radical => throwError "rcf: proposed polynomial radical failed replay"
       | .error .query => throwError "rcf: polynomial query production remains unresolved"
-      | .error .isolation => throwError "rcf: polynomial root isolation endpoint or depth search exhausted"
+      -- Proposal search reads an unresolved enclosure sign as zero, so search
+      -- limits and coarse bounds both end here: an unresolved search.
+      | .error .isolation => throwError "rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds"
       | .error .signs => throwError "rcf: polynomial coefficient signs remain unresolved in supplied bounds"
       | .error .replay => throwError "rcf: polynomial cell certificate failed replay"
     let proof ← PolynomialLiteral.check bounds formula quantifier data boundsExpr

@@ -53,10 +53,26 @@ theorem nonnegative : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 #guard_msgs in
 example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 < 0 := by rcf
 
-/-- error: rcf: polynomial root isolation endpoint or depth search exhausted -/
+/-- error: rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds -/
 #guard_msgs in
 set_option rcf.algebraic.directDepth 0 in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+
+-- Bounds too wide to sign any bracketing endpoint end in the same diagnostic.
+@[irreducible] noncomputable def wide : ℝ := Real.pi
+@[expose] def wideBounds : Bounds := ⟨1, 2 ^ 62, by decide⟩
+@[rcf_constant, expose] def wideRegistration : Registration wide where
+  version := 1
+  approximation _ := wideBounds
+  containment _ _ := by
+    norm_num only [Contains, wideBounds, wide, Rat.cast_one, Rat.cast_pow, Rat.cast_ofNat]
+    constructor
+    · linarith [Real.pi_gt_three]
+    · linarith [Real.pi_lt_four]
+
+/-- error: rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds -/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 
 /-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
