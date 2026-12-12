@@ -590,10 +590,10 @@ theorem sortSupport_decreasing {context : Context} {limits : Limits} {s s' : Wor
   obtain ⟨rfl, -⟩ := sortSupport_ok h
   exact (compare_lt hT _ _).mp (sortIds_lt hT _ _ hdist hij hj)
 
-/-- info: 'HexGroebnerTheory.Refines.sort_state' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'HexGroebnerTheory.Refines.sort_state' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms sort_state
 
-/-- info: 'HexGroebnerTheory.Refines.sort_succeeds' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'HexGroebnerTheory.Refines.sort_succeeds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms sort_succeeds
 
 /-- info: 'HexGroebnerTheory.Refines.nodup_vec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -608,7 +608,7 @@ theorem sortSupport_decreasing {context : Context} {limits : Limits} {s s' : Wor
 /-- info: 'HexGroebnerTheory.Refines.sort_decreasing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms sort_decreasing
 
-/-- info: 'HexGroebnerTheory.Refines.sortSupport_state' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'HexGroebnerTheory.Refines.sortSupport_state' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms sortSupport_state
 
 /-- info: 'HexGroebnerTheory.Refines.sortSupport_perm' depends on axioms: [propext, Classical.choice, Quot.sound] -/

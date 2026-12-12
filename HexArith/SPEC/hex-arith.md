@@ -525,6 +525,10 @@ Lean core provides `Nat.extendedGcd`
 implementation calls GMP except for zero, equal, and inputs both at most
 `65535`, which use the compiled Lean reference, and returns exactly the
 reference result. HexArith carries no extended-GCD C code or GMP link flag.
+The module `HexArith.Nat.ExtendedGcd`, which held these declarations before
+core did, is kept as a `deprecated_module` that re-exports
+`Init.Data.Nat.ExtendedGcd`. The declaration names are unchanged, so a
+downstream import of the old path keeps compiling with a deprecation warning.
 
 `HexArith.Int.extGcd` still denotes `Hex.pureIntExtGcd`. Its proved
 `@[csimp]` equation uses `Nat.extendedGcd b a` on nonnegative inputs and
