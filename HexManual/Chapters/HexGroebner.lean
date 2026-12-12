@@ -9,6 +9,8 @@ import VersoManual
 import HexGroebnerTheory
 import HexGroebnerTheory.PolynomialExample
 import HexGroebnerTheory.EliminationExample
+import HexGroebnerTheory.ExtensionExample
+import HexGFqField.Example
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -26,8 +28,9 @@ tag := "hex-groebner-intro"
 %%%
 
 `HexGroebner` computes reduced Gröbner bases of polynomial ideals over prime
-fields with Faugère's F4 algorithm, and checks them with independent
-certificates. The executable library is Mathlib-free and builds on
+fields with Faugère's F4 algorithm, and over finite extension fields through
+field adapters ({ref "hex-groebner-extension"}[below]), and checks them with
+independent certificates. The executable library is Mathlib-free and builds on
 {ref "hex-mv-poly"}[HexMvPoly] and {ref "hex-mod-arith"}[HexModArith].
 `HexGroebnerTheory` interprets the certificate data as Mathlib polynomials,
 ideals and monomial orders, and proves that accepted certificates establish
@@ -399,14 +402,109 @@ not one.
 tag := "hex-groebner-extension"
 %%%
 
-TODO: an explicit `GF(p^k)` example. The F4 producer and certificates in this
-chapter work over prime fields only. The adapters for the quotient fields of
-`HexGFqField` and the packed characteristic-two fields of `HexGF2` are not yet
-part of `HexGroebner`, so there is no extension-field computation to show.
-When they are, this section should compute a basis over an explicitly
-presented field such as `𝔽₄ = 𝔽₂[a]/(a² + a + 1)`, record the defining
-polynomial with the result, and check membership and nonmembership as in the
-prime-field example.
+A field other than a prime field is given by an {name}`Hex.Groebner.Adapter`.
+An adapter fixes an exact presentation: the characteristic, the degree, the
+defining polynomial and the natural code of every element. Certificates store
+these codes, and every checker is the prime-field checker run over the
+adapter's code arithmetic. {name}`Hex.Groebner.Adapter.gfq` presents a
+quotient field `𝔽_p[a]/(f)` of `HexGFqField` by the base-`p` digits of reduced
+representatives, so the code of `a` is `p`.
+{name}`Hex.Groebner.Adapter.binary?` admits a packed field
+`𝔽₂[a]/(aⁿ + irr)` of `HexGF2` after the checked Rabin irreducibility test,
+and codes are bit patterns. Two presentations of the same size are different
+fields as far as certificates are concerned: the defining polynomial is part of
+{name}`Hex.Groebner.Adapter.identity`.
+
+These fields use a certified Buchberger engine with the product and chain
+criteria rather than F4. Its certificates have the same sparse S-pair
+witnesses as the prime-field route, and every success of
+{name}`Hex.Groebner.Adapter.basisWith` has passed independent replay.
+
+Over `𝔽₆₂₅ = 𝔽₅[a]/(a⁴ + 2)` with `x > y` in graded reverse lexicographic order,
+take the ideal `(x² + a·y, a²·xy + 1)`. Its reduced basis adds `y² + 3a·x`, and
+the second generator becomes monic: `1/a² = 2a²`, since `a⁴ = -2`.
+
+```lean
+open Hex.Groebner
+
+namespace HexGroebnerChapterExtension
+
+/-- `𝔽₅[a]/(a⁴ + 2)`, with its committed irreducibility certificate. -/
+def F625 : Adapter :=
+  Adapter.gfq Hex.GFqField.Example.modulus
+    Hex.GFqField.Example.modulus_pos_degree
+    Hex.GFqField.Example.prime_five
+    Hex.GFqField.Example.modulus_irreducible
+
+#guard F625.identity = (5, 4, [2, 0, 0, 0, 1], .extension)
+
+-- The codes of `a` and `a²` are `5` and `25`.
+def generators : Array Certificate.Polynomial := #[
+  [([2, 0], 1), ([0, 1], 5)], [([1, 1], 25), ([0, 0], 1)]]
+
+def checked? : Option (F625.Basis 2 .grevlex generators) :=
+  match F625.basisWith 2 .grevlex {} generators with
+  | .success basis _ => some basis
+  | _ => none
+
+-- `x² + a·y`, `x·y + 2a²` and `y² + 3a·x`.
+#guard (checked?.map (·.polynomials)) == some #[
+  [([2, 0], 1), ([0, 1], 5)],
+  [([1, 1], 1), ([0, 0], 50)],
+  [([1, 0], 15), ([0, 2], 1)]]
+
+def classify (target : Certificate.Polynomial) : String :=
+  match checked? with
+  | none => "no basis"
+  | some basis =>
+    match F625.memberWith 2 .grevlex {} basis target with
+    | .ok (.member ..) => "member"
+    | .ok (.nonmember ..) => "nonmember"
+    | .error _ => "undecided"
+
+#guard classify [([1, 0], 15), ([0, 2], 1)] == "member"
+#guard classify [([1, 0], 1)] == "nonmember"
+
+end HexGroebnerChapterExtension
+```
+
+The same computation over the packed field `𝔽₂₅₆ = 𝔽₂[a]/(a⁸ + a⁴ + a³ + a + 1)`
+uses carry-less arithmetic on bytes:
+
+```lean
+open Hex.Groebner
+
+namespace HexGroebnerChapterExtension
+
+def F256 : Option Adapter := Adapter.binary? 8 0x1B
+
+#guard (F256.map (·.identity)) ==
+  some (2, 8, [1, 1, 0, 1, 1, 0, 0, 0, 1], .binary)
+
+-- `x² + a·y` and `a²·xy + 1`; the codes of `a` and `a²` are `2` and `4`.
+#guard (F256.bind fun F =>
+    match F.basisWith 2 .grevlex {} #[
+        [([2, 0], 1), ([0, 1], 2)], [([1, 1], 4), ([0, 0], 1)]] with
+    | .success basis _ => some basis.polynomials
+    | _ => none) == some #[
+  [([2, 0], 1), ([0, 1], 2)],
+  [([1, 1], 1), ([0, 0], 203)],
+  [([1, 0], 232), ([0, 2], 1)]]
+
+end HexGroebnerChapterExtension
+```
+
+{docstring HexGroebnerTheory.Adapter.basisWith_sound}
+
+`HexGroebnerTheory.ExtensionExample` replays a literal certificate over
+`𝔽₄ = 𝔽₂[a]/(a² + a + 1)` by `decide +kernel` and states the results for the
+Mathlib field `GF2n 2 3`: the ideal `(x² + a·y, x·y + (a + 1))` has the reduced
+basis `x² + a·y, x·y + (a + 1), y² + a·x`, the polynomial `y² + a·x` lies in it,
+and `x` does not.
+
+{docstring HexGroebnerTheory.ExtensionExample.reduced}
+
+{docstring HexGroebnerTheory.ExtensionExample.x_not_mem}
 
 # The Mathlib correspondence
 %%%

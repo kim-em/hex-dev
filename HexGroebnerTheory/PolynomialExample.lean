@@ -116,10 +116,10 @@ private theorem thirdIdentity :
 private theorem third :
     @Eq (MvPolynomial (Fin 2) (ZMod 7))
       (denote GeneratedExample.context [([1,0],6),([0,2],1)]) (X 1^2-X 0) := by
-  change HexMvPolyTheory.Kernel.denoteMod 7
+  change (Presentation.prime 7).denote (n := 2)
     (cmp := Hex.Groebner.TermOrder.grevlex.cmp 2) [([1,0],6),([0,2],1)] = _
-  simp only [HexMvPolyTheory.Kernel.denoteMod_cons,
-    HexMvPolyTheory.Kernel.denoteMod_nil,add_zero,exponents]
+  simp only [Presentation.denote_cons,Presentation.denote_nil,add_zero,exponents,
+    Presentation.prime_decode]
   exact thirdIdentity
 
 /-- `y² - x` lies in the ideal, although its leading monomial `y²` is divisible
@@ -146,12 +146,12 @@ theorem not_groebner :
   intro groebner
   let m := toMonomialOrder (Hex.Groebner.TermOrder.grevlex.cmp 2)
   have lead (a : Hex.Groebner.Certificate.Polynomial) (t : List Nat × Nat)
-      (ca : Hex.MvPoly.Kernel.isCanonicalMod 7 2 a = true)
+      (ca : (Hex.Groebner.Coefficients.prime 7).isCanonical 2 a = true)
       (h : Hex.Groebner.Certificate.leading .grevlex a = some t) :
       m.degree (denote GeneratedExample.context a) =
         HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono 2 t.1) :=
-    Certificate.leading_degree (p := 7) (n := 2) .grevlex
-      (Hex.MvPoly.Kernel.isCanonicalMod_iff.mp ca) h
+    Certificate.leading_degree (Presentation.prime 7) .grevlex
+      ((Hex.Groebner.Coefficients.prime 7).isCanonical_iff.mp ca) h
   have member : m.degree (X 1^2-X 0 : MvPolynomial (Fin 2) (ZMod 7)) =
       Finsupp.single 0 0 + Finsupp.single 1 2 := by
     rw [← third,lead _ ([0,2],1) (by decide +kernel) (by decide +kernel),exponents]

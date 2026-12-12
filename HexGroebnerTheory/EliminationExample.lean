@@ -22,7 +22,7 @@ produced by `Hex.Groebner.basisWith`, and replay uses ordinary kernel reduction.
 namespace HexGroebnerTheory.EliminationExample
 open Hex.Groebner
 open MvPolynomial
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
 
 /-- `𝔽₇[t, x, y]` with the block order eliminating `t`. -/
 abbrev context : Context :=
@@ -72,6 +72,7 @@ theorem basis : IsReducedBasis context generators polynomials :=
   checkBasis_sound context generators polynomials certificate (by decide +kernel)
 
 local instance : Hex.ZMod64.Bounds 7 := ⟨by decide, by decide⟩
+local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 private theorem exponents (a b c : Nat) :
     HexMvPolyTheory.monoEquiv (Hex.MvPoly.Kernel.mono 3 [a, b, c]) =
@@ -87,10 +88,11 @@ private theorem expansion (a b c : Nat) (k : ZMod 7) :
 private theorem binomial (a₀ a₁ a₂ b₀ b₁ b₂ u v : Nat) :
     @Eq (MvPolynomial (Fin 3) (ZMod 7)) (denote context [([a₀, a₁, a₂], u), ([b₀, b₁, b₂], v)])
       (C (u : ZMod 7) * X 0^a₀ * X 1^a₁ * X 2^a₂ + C (v : ZMod 7) * X 0^b₀ * X 1^b₁ * X 2^b₂) := by
-  change HexMvPolyTheory.Kernel.denoteMod 7 (cmp := (TermOrder.block [(.grevlex, 1)] .grevlex).cmp 3)
+  change (Presentation.prime 7).denote (n := 3)
+    (cmp := (TermOrder.block [(.grevlex, 1)] .grevlex).cmp 3)
     [([a₀, a₁, a₂], u), ([b₀, b₁, b₂], v)] = _
-  simp only [HexMvPolyTheory.Kernel.denoteMod_cons, HexMvPolyTheory.Kernel.denoteMod_nil,
-    add_zero, exponents, expansion]
+  simp only [Presentation.denote_cons, Presentation.denote_nil,
+    add_zero, exponents, expansion, Presentation.prime_decode]
 
 private theorem six : (C ((6 : Nat) : ZMod 7) : MvPolynomial (Fin 3) (ZMod 7)) = -1 := by
   rw [show ((6 : Nat) : ZMod 7) = -1 from by decide +kernel, map_neg, map_one]
