@@ -45,10 +45,11 @@ structure Round where
 
 /-- Reducer lookup for one immutable labelled basis: one element per leading
 monomial, the one of least ratio, then fewer terms, then the earlier element,
-listed in that priority order with the divisor masks of their leading monomials. -/
+listed in that priority order with their leading monomials as u32 identifiers
+(`Native.Signature.reducers`). -/
 structure Reducers where
   elements : Array Nat
-  masks : Array UInt64
+  leads : ByteArray
 
 namespace Reducers
 
@@ -57,9 +58,6 @@ private def before (state : State) (a b : Nat) : Bool :=
   let rb := state.rank[b]!
   ra < rb || (ra == rb && (state.basis[a]!.polynomial.size < state.basis[b]!.polynomial.size ||
     (state.basis[a]!.polynomial.size == state.basis[b]!.polynomial.size && a < b)))
-
-private def exponents (table : MonomialTable) (m : Nat) : Array UInt64 :=
-  (Array.range table.arity).map fun i => table.exponent m i
 
 def build (context : Context) (limits : Limits) (state : State) : Computation Reducers := do
   let n := state.basis.size
@@ -71,27 +69,30 @@ def build (context : Context) (limits : Limits) (state : State) : Computation Re
     | none => best := best.insert lead k
     | some old => if before state k old then best := best.insert lead k
   let elements := (best.toArray.map (·.2)).qsort (before state)
+  allocate limits (4 * elements.size)
+  let leads := elements.foldl (fun b k => Native.Signature.push32 b (state.leadingAt k)) {}
+  return ⟨elements, leads⟩
+
+/-- For each monomial of `queries` (u32 identifiers), the first element in
+priority order whose leading monomial divides it. -/
+def findAll (context : Context) (limits : Limits) (reducers : Reducers) (queries : ByteArray) :
+    Computation (Array (Option Nat)) := do
   let table := (← get).table
-  allocate limits (12 * elements.size)
-  return ⟨elements, elements.map fun k => divmask (exponents table (state.leadingAt k))⟩
+  let w := table.width.bytes.toUInt8
+  let arity := context.variables
+  let result := if limits.nativeRows && 0 < arity && arity ≤ Native.Signature.maxArity then
+      Native.Signature.reducers w arity table.exponents reducers.leads queries
+    else Native.Signature.reducersCore w arity table.exponents reducers.leads queries
+  let some (found, work) := result | throw (.matrix .dimensions)
+  spend limits work
+  return (Array.range (queries.size / 4)).map fun j =>
+    let k := (Packed.read .u32 found j).toNat
+    if k == 0 then none else some reducers.elements[k - 1]!
 
 /-- The first element in priority order whose leading monomial divides `monomial`. -/
-def find (context : Context) (limits : Limits) (reducers : Reducers) (state : State)
-    (monomial : Nat) : Computation (Option Nat) := do
-  let table := (← get).table
-  let mask := divmask (exponents table monomial)
-  let mut work := context.variables + 1
-  let mut result := none
-  for i in [:reducers.elements.size] do
-    work := work + 1
-    if reducers.masks[i]! &&& mask == reducers.masks[i]! then
-      work := work + context.variables
-      let k := reducers.elements[i]!
-      if table.divides (state.leadingAt k) monomial then
-        result := some k
-        break
-  spend limits work
-  return result
+def find (context : Context) (limits : Limits) (reducers : Reducers) (monomial : Nat) :
+    Computation (Option Nat) := do
+  return (← reducers.findAll context limits (Native.Signature.push32 {} monomial))[0]!
 
 end Reducers
 
@@ -133,7 +134,10 @@ same signature and reducer rows in closure order. A later row repeating a
 signature is a reducer row marked `duplicate`: it still enters the matrix, so a
 free leading column is installed as a pivot exactly as for any reducer, but it
 yields neither an element nor a syzygy signature. Its pivot, of signature at
-most its label, reduces only rows of larger signature. -/
+most its label, reduces only rows of larger signature. A duplicate whose
+leading column already has a pivot is skipped, not reduced: its column is
+served, and as SPEC step 4 admits one row per signature, the earlier row of its
+signature stands for it. -/
 def prepare (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (selected : Array Sig) : Computation Round := do
   let reducers ← Reducers.build context limits state
@@ -144,34 +148,43 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
     let q ← combine limits .quotient s.schreyer (state.labels.schreyerAt k)
     let (p, next) ← multiple context limits state cache k q
     cache := next
-    let some d ← reducers.find context limits state (p.monomial 0) | throw (.matrix .dimensions)
+    let some d ← reducers.find context limits (p.monomial 0) | throw (.matrix .dimensions)
     rows := rows.push ⟨s, p, true, state.rank[d]! ≥ state.rank[k]!, k, q, false⟩
   let some largest := rows.back?.map (·.sig) | return ⟨#[], #[], cache⟩
   resetSupport limits
   for r in rows do
     spend limits r.polynomial.size
     queueSupport limits r.polynomial.support
+  -- Monomials are looked up in waves: the reducer of a monomial does not
+  -- depend on the order of lookup, and rows are built in queue order.
   let mut cursor := 0
-  for _ in [:limits.monomials] do
-    if cursor ≥ (← get).support.queue.size then break
-    let monomial := (← get).support.queue[cursor]!
-    cursor := cursor + 1
-    let some d ← reducers.find context limits state monomial | continue
-    let table := (← get).table
-    let lead := state.leadingAt d
-    let schreyer := values table #[monomial, state.labels.schreyerAt d] #[lead]
-    spend limits (2 * (context.variables + 1))
-    if compareSigValues table context.order (state.labels.indexAt d) schreyer largest != .lt then
-      modify fun s => { s with statistics.signature.droppedReducers :=
-        s.statistics.signature.droppedReducers + 1 }
-      continue
-    let q ← combine limits .quotient monomial lead
-    let sc ← intern limits schreyer
-    let (p, next) ← multiple context limits state cache d q
-    cache := next
-    rows := rows.push ⟨⟨state.labels.indexAt d, sc⟩, p, false, false, d, q, false⟩
-    spend limits p.size
-    queueSupport limits p.support
+  let mut visited := 0
+  for _ in [:limits.monomials + 1] do
+    let queue := (← get).support.queue
+    if cursor ≥ queue.size || visited ≥ limits.monomials then break
+    let stop := min queue.size (cursor + (limits.monomials - visited))
+    let wave := queue.extract cursor stop
+    visited := visited + wave.size
+    cursor := stop
+    let found ← reducers.findAll context limits (wave.foldl Native.Signature.push32 {})
+    for j in [:wave.size] do
+      let monomial := wave[j]!
+      let some d := found[j]! | continue
+      let table := (← get).table
+      let lead := state.leadingAt d
+      let schreyer := values table #[monomial, state.labels.schreyerAt d] #[lead]
+      spend limits (2 * (context.variables + 1))
+      if compareSigValues table context.order (state.labels.indexAt d) schreyer largest != .lt then
+        modify fun s => { s with statistics.signature.droppedReducers :=
+          s.statistics.signature.droppedReducers + 1 }
+        continue
+      let q ← combine limits .quotient monomial lead
+      let sc ← intern limits schreyer
+      let (p, next) ← multiple context limits state cache d q
+      cache := next
+      rows := rows.push ⟨⟨state.labels.indexAt d, sc⟩, p, false, false, d, q, false⟩
+      spend limits p.size
+      queueSupport limits p.support
   if cursor < (← get).support.queue.size then throw (.exhausted .monomials)
   let columns ← sortSupport context limits
   spend limits (rows.size * (rows.size.log2 + 1) * (context.variables + 1))
