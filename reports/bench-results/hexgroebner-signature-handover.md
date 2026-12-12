@@ -4,7 +4,7 @@ Source `7114d911b622` (`hexgroebner_compute`, binary sha256 `06d6e61829f6…`),
 all ceilings at `2^50`, one thread. Raw samples, inputs, scripts and the
 superseded runs are in
 [`raw/hexgroebner-signature-handover-7114d911b622.tar.xz`](raw/hexgroebner-signature-handover-7114d911b622.tar.xz)
-(sha256 `2c2beeb0c431f8b6bcbed5e19bdcaa2bb3a18663acf0b2f9d1c63e183f1019c0`).
+(sha256 `96d7c64a53f4e4e85b7c5217f5e9d18e97f1c68e91b6c0452b9d1368d9de2b4e`).
 
 ## Method
 
