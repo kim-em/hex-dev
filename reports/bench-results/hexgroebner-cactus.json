@@ -134,6 +134,18 @@
       "capsule": "raw/f4-cactus-7f8ec871d-6316d1a59549.tar.xz",
       "capsule_sha256": "c11fc70442b41b4c8a86a526ecebd70f8d50f0dcddaaf830a5ae836ca43e03e8",
       "note": "Current main. #11116 is the last PR that changed the measured source family (it edits lakefile.lean); the F4 performance PRs since the previous frame are #11076, #11075 and #11087."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "9b4aae3804d9178855146993f43394b6b2c0c9fc",
+      "commit": "9b4aae3804d9178855146993f43394b6b2c0c9fc",
+      "pr": 11150,
+      "pr_commit": "9b4aae3804d9178855146993f43394b6b2c0c9fc",
+      "subject": "perf(groebner): native replay of extension-field certificates (#11150)",
+      "date": "2026-12-12",
+      "order": 5417,
+      "capsule": "raw/f4-cactus-9b4aae380-e28400907138.tar.xz",
+      "capsule_sha256": "e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd"
     }
   ],
   "comparators": {
