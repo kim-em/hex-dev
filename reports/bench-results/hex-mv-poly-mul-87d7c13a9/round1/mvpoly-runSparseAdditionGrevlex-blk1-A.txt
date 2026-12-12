@@ -1,0 +1,33 @@
+Hex.MvPolyBench.runSparseAdditionGrevlex    expected complexity: n * Nat.log2 (n + 1)    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=6a7c5e5-dirty, 2026-12-12T07:25:00Z, host=dev-desktop
+  param  per-call    repeats  C
+    128  151.577 µs  ×2^10    C=162.677 [trial 1/3] †
+    256  328.082 µs  ×2^9     C=160.196 [trial 1/3]
+    512  720.885 µs  ×2^8     C=156.442 [trial 1/3]
+  1_024    1.617 ms  ×2^7     C=153.749 [trial 1/3]
+  2_048    3.358 ms  ×2^5     C=158.504 [trial 1/3]
+  4_096    7.663 ms  ×2^4     C=153.964 [trial 1/3]
+    128  145.758 µs  ×2^10    C=162.677 [trial 2/3] †
+    256  307.209 µs  ×2^9     C=160.196 [trial 2/3]
+    512  727.627 µs  ×2^8     C=156.442 [trial 2/3]
+  1_024    1.574 ms  ×2^6     C=153.749 [trial 2/3]
+  2_048    3.571 ms  ×2^5     C=158.504 [trial 2/3]
+  4_096    7.568 ms  ×2^4     C=153.964 [trial 2/3]
+    128  143.036 µs  ×2^10    C=162.677 [trial 3/3] †
+    256  329.908 µs  ×2^9     C=160.196 [trial 3/3]
+    512  682.782 µs  ×2^8     C=156.442 [trial 3/3]
+  1_024    1.523 ms  ×2^7     C=153.749 [trial 3/3]
+  2_048    3.580 ms  ×2^5     C=158.504 [trial 3/3]
+  4_096    7.564 ms  ×2^4     C=153.964 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=153.749, cMax=160.196, β=-0.010)
+  per-spawn floor (harness self-measurement): 31.383 ms
+  peak RSS: 66_292 kB..68_620 kB (across 18 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+      128  3/3     145.758 µs  143.036 µs  151.577 µs  5.859%
+      256  3/3     328.082 µs  307.209 µs  329.908 µs  6.919%
+      512  3/3     720.885 µs  682.782 µs  727.627 µs  6.221%
+    1_024  3/3       1.574 ms    1.523 ms    1.617 ms  5.986%
+    2_048  3/3       3.571 ms    3.358 ms    3.580 ms  6.227%
+    4_096  3/3       7.568 ms    7.564 ms    7.663 ms  1.303%
+exported to /tmp/mvpbench/out/mvpoly-runSparseAdditionGrevlex-blk1-A.json

@@ -212,6 +212,50 @@ distinct-prime-divisor condition rules each such point out, and the search
 reports a point failure after 17 attempts. The registered rung therefore uses
 non-squarefree small images instead.
 
+## MvPoly multiplication
+
+With the lift and `sqfDecomp` fixes in, `MvPoly` multiplication cost about
+1 µs per term product and dominated the lift's certificate check and the
+final `checkDecomp`. Most of that was the term map's `Mono.lex` comparisons,
+which converted both exponent arrays to lists. hex-mv-poly now compiles the
+comparators as in-place array scans and multiplies through a dense array over
+the product's exponent box when that box has fewer cells than there are term
+products (see `reports/hex-mv-poly-performance.md`). On the dense 4, 2, 3
+factors, one product of two 256-term factors went from 74.8 ms to 1.37 ms.
+
+Measured as adjacent arms in the order A B B A, pinned to one leased CPU, with
+5 repeats and a 60 s cap. A is `54b75978a` (main) and B is `87d7c13a9`.
+Records are in `reports/bench-results/hex-mv-poly-mul-87d7c13a9/round2/`; an
+earlier round, on `93a678a89`, is in `round1/`. A and B are each the mean of
+their two arms, and FLINT is the `compare` run on B.
+
+| rung | A | B | Hex/FLINT before → after |
+|---|---:|---:|---:|
+| 2, 2, 2 | 3.75 ms | 3.67 ms | 16× → 16× |
+| 2, 2, 4 | 14.3 ms | 12.8 ms | 30× → 26× |
+| 2, 2, 6 | 35.2 ms | 27.5 ms | 40× → 31× |
+| 2, 3, 4 | 40.9 ms | 32.8 ms | 47× → 37× |
+| 3, 2, 2 | 20.8 ms | 18.3 ms | 32× → 28× |
+| 3, 2, 3 | 54.6 ms | 51.2 ms | 34× → 32× |
+| 3, 2, 4 | 153 ms | 89.8 ms | 59× → 35× |
+| 4, 2, 2 | 112 ms | 78.4 ms | 58× → 41× |
+| 4, 2, 3 | 718 ms | 373 ms | 94× → 49× |
+| `splitAt` 4, 2, 2 | 25.2 ms | 14.6 ms | — |
+| `sqfDecomp` 3, 2, 2 | 11.0 ms | 9.56 ms | — |
+
+The first B arm of 3, 2, 3 took 63.0 ms against 39.5 ms for the second; in
+round 1 the rung was 0.745 of A. Every rung agrees with FLINT by hash. The
+other hex-mv-factor rungs, every fixed hex-mv-hensel rung and the fixed
+hex-mv-gcd rungs ran in the same order. None got slower: rows whose first
+round was inconclusive were rerun once (`rerun*.sh`), and their B arms lie
+between or below the A arms. The `Matrix.runSparseCoprime8` gcd rung hits
+its cap in both arms. The mvpoly, mvgcd, mvhensel, mvfactor and Groebner
+emitted fixtures are byte-identical to A's.
+
+**Next bottleneck.** On 4, 2, 3 at B, `factor?` takes 365 ms, of which
+`sqfDecomp` takes 239 ms and `splitAt` 85 ms. The `sqfDecomp` cost is the
+coprime gcd that #11181 addresses.
+
 ## Kernel replay
 
 `bench/HexMvHensel/Kernel.lean` and `bench/HexMvFactor/Kernel.lean` check the
