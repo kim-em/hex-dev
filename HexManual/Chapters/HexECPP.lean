@@ -152,7 +152,7 @@ prime, its order is exactly `q`. Consequently,
 `q ≤ #E(𝔽_p) ≤ (√p + 1)²`.
 
 The second inequality is Hasse's bound. We use the formal proof
-from the [TauCeti project](https://github.com/TauCetiProject/TauCeti/blob/1f9b4414105d86e487a4ac4c3d3397076a44d0d2/TauCeti/AlgebraicGeometry/EllipticCurve/HasseBound.lean),
+from the [TauCeti project](https://github.com/TauCetiProject/TauCeti/blob/aa3cfad1274c06cff25f2b58848498b3c3f68d0f/TauCeti/AlgebraicGeometry/EllipticCurve/HasseBound.lean),
 imported as {name}`WeierstrassCurve.hasse_bound`.
 If we also require
 

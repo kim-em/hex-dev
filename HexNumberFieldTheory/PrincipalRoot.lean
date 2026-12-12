@@ -104,7 +104,7 @@ theorem eq_of_re {z w : ℂ} {n : Nat} (hn : n ≠ 0) (hw : w ^ n = z)
     have hvim : 0 ≤ v.im := arg_nonneg_iff.mp (by rw [hva]; exact hc.le)
     have hwim : w.im < 0 := arg_neg_iff.mp (by rw [hwa]; linarith)
     exact (not_le_of_gt hwim) (him hreq hvim)
-  have heq := pow_cpow_nat_inv hn hwlo hwsector.2
+  have heq := pow_cpow_nat_inv hwlo hwsector.2
   rw [hw] at heq
   exact heq.symm
 

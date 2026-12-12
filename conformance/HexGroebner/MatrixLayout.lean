@@ -31,6 +31,7 @@ private meta def checkLayout (name : Name) (objects scalars : Nat)
     let actualName := fieldsInfo.fieldNames[i]!.getString!
     let actual := match layout.fieldInfo[i]! with
       | .object slot _ => s!"o{slot}"
+      | .spilled depth slot _ => s!"o{depth}.{slot}"
       | .scalar size offset _ => s!"s{size}@{offset}"
       | .usize slot => s!"u{slot}"
       | .erased => "erased"
@@ -57,6 +58,7 @@ private meta def checkCtor (name : Name) (objects scalars : Nat)
   for i in [:fields.size] do
     let actual := match layout.fieldInfo[i]! with
       | .object slot _ => s!"o{slot}"
+      | .spilled depth slot _ => s!"o{depth}.{slot}"
       | .scalar size offset _ => s!"s{size}@{offset}"
       | .usize slot => s!"u{slot}"
       | .erased => "erased"

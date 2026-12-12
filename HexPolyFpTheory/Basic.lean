@@ -52,7 +52,7 @@ equivalence is assembled. -/
 theorem coeff_fpPolyToPolynomial (f : Hex.FpPoly p) (n : Nat) :
     (fpPolyToPolynomial f).coeff n = HexModArithTheory.ZMod64.toZMod (f.coeff n) := by
   rw [fpPolyToPolynomial, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial]
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply]
   rw [Finset.sum_ite_eq' (Finset.range f.size) n
     (fun i => HexModArithTheory.ZMod64.toZMod (f.coeff i))]
   by_cases hn : n ∈ Finset.range f.size
@@ -405,7 +405,7 @@ theorem toMathlibPolynomial_monomial (m : Nat) (c : Hex.ZMod64 p) :
   apply Polynomial.ext
   intro n
   rw [coeff_toMathlibPolynomial, Hex.DensePoly.coeff_monomial,
-    Polynomial.coeff_monomial]
+    Polynomial.coeff_monomial, Finsupp.single_apply]
   by_cases hn : n = m
   · subst hn
     simp
@@ -605,7 +605,7 @@ theorem polynomialToFpPoly_monomial (n : Nat) (c : ZMod p) :
       Hex.DensePoly.monomial n (HexModArithTheory.ZMod64.ofZMod c) := by
   apply Hex.DensePoly.ext_coeff
   intro i
-  rw [coeff_polynomialToFpPoly, Polynomial.coeff_monomial,
+  rw [coeff_polynomialToFpPoly, Polynomial.coeff_monomial, Finsupp.single_apply,
     Hex.DensePoly.coeff_monomial]
   by_cases hi : i = n
   · subst hi
