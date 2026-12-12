@@ -240,6 +240,74 @@ def capChecks (nonce : Nat) (cap : Nat := 2^36) : Option Nat := do
   targets := targets.set! 29 targets[1]!
   return some (reducers,targets)
 
+/-- Reducers and `count` targets with seeded supports in the last 1536 columns:
+about two thirds of those columns carry a reducer head, targets include empty
+rows, copies of earlier targets and reducer rows, so remainders keep both
+reducer-free columns and earlier target heads. -/
+@[noinline] private def groupedRows (columns count nonce : Nat) :
+    Option (Array SparseRow × Array SparseRow) := Id.run do
+  let window := 1536
+  let base := columns-window
+  let mut state := nonce % 2^32
+  let mut reducers := #[]
+  let mut targets := #[]
+  for h in [:window] do
+    state := (1664525*state+1013904223) % 2^32
+    if state % 3 == 0 then continue
+    let mut support := #[base+h]
+    for _ in [:5] do
+      state := (1664525*state+1013904223) % 2^32
+      let column := base+h+1+state%(window-h)
+      if column < columns && !support.contains column then support := support.push column
+    let some row := SparseRow.ofEntries field columns
+        ((support.qsort (· < ·)).map fun j => (j,(1:UInt64))) | return none
+    reducers := reducers.push row
+  for i in [:count] do
+    state := (1664525*state+1013904223) % 2^32
+    if i%17 == 3 then targets := targets.push {}
+    else if i%13 == 7 then targets := targets.push targets[i/2]!
+    else if i%19 == 11 then targets := targets.push reducers[i%reducers.size]!
+    else
+      let mut support := #[]
+      for _ in [:9] do
+        state := (1664525*state+1013904223) % 2^32
+        let column := base+state%window
+        if !support.contains column then support := support.push column
+      let some row := SparseRow.ofEntries field columns
+          ((support.qsort (· < ·)).map fun j => (j,(1:UInt64))) | return none
+      targets := targets.push row
+  return some (reducers,targets)
+
+/-- Sparse F2 frames with enough targets to reduce them in bit-sliced jobs by
+the known reducers and finish them on dense free-column vectors: one job of
+64 or 256 lanes and several 512-lane jobs. The native frame equals the
+portable sparse frame, including exact and cut budgets. -/
+def checkGrouped (nonce : Nat) : Except String Unit := do
+  if USize.size != 2^64 then return ()
+  let columns := 131073
+  for count in [64,200,1100] do
+    let some (er,et) := groupedRows columns count nonce | throw "grouped reference rows"
+    let some (ar,nativeTargets) := groupedRows columns count nonce | throw "grouped native rows"
+    let sugars := (Array.range (er.size+et.size)).map fun i => 2^40+(i*7+nonce)%53
+    for independent in [false,true] do
+      let some reference := Elimination.attemptSparsePortable field limits columns er et sugars independent
+        | throw s!"grouped portable declined targets={count}"
+      if reference.stats.reductions ≤ count then throw "grouped reducer chains unused"
+      let actual := Elimination.attempt field limits columns ar nativeTargets sugars independent
+      if !sameAttempt actual (some reference) then
+        throw s!"grouped sparse result differs targets={count} independent={independent}"
+      if !sameRows ar er || !sameRows nativeTargets et then throw "grouped sparse inputs mutated"
+      let bytes := reference.stats.packedBytes+Elimination.delayedBytes field columns er.size et.size
+      let tight : MatrixLimits := { limits with work := reference.stats.work,packedBytes := bytes }
+      for budget in ([tight,{ tight with work := reference.stats.work-1 },
+          { tight with work := reference.stats.work/2 },
+          { tight with packedBytes := bytes-1 },
+          { tight with outputEntries := reference.stats.outputEntries-1 }] : List MatrixLimits) do
+        if !sameAttempt (Elimination.attempt field budget columns ar nativeTargets sugars independent)
+            (Elimination.attemptSparsePortable field budget columns er et sugars independent) then
+          throw s!"grouped sparse budget differs targets={count} independent={independent}"
+  return ()
+
 /-- Seeded short supports exercise dozens of known reducers and target pivots,
 including reused target heads, independent remainders and aliased target rows. -/
 def checkRandom (nonce : Nat) : Except String Unit := do

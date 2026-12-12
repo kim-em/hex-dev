@@ -1525,6 +1525,9 @@ private def checkBinaryBuffers : IO Unit := do
     match Hex.Groebner.SparseBinaryConformance.checkRandom (sparseSeed+(if offsets then 7 else 0)) with
     | .error message => throw (IO.userError message)
     | .ok () => pure ()
+    match Hex.Groebner.SparseBinaryConformance.checkGrouped (sparseSeed+(if offsets then 7 else 0)) with
+    | .error message => throw (IO.userError message)
+    | .ok () => pure ()
     match Hex.Groebner.SparseBinaryConformance.checkRuntime (sparseSeed+(if offsets then 7 else 0)) with
     | .error message => throw (IO.userError message)
     | .ok () => pure ()

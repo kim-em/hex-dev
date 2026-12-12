@@ -4,7 +4,8 @@
 #ifndef HEX_GROEBNER_GROUP_H
 #define HEX_GROEBNER_GROUP_H
 
-/* Blocked reduction of delayed prime-field targets by the known pivots.
+/* Blocked reduction of delayed prime-field and sparse F2 targets by the
+   known pivots.
 
    This is the known-pivot phase of msolve's exact F4 elimination
    (`reduce_dense_rows_by_known_pivots` in neogb/la_ff_common.c). The targets
@@ -65,11 +66,32 @@
    never allocate or reference-count Lean objects. Publication uses
    release/acquire atomics. The thread count never changes the result.
 
+   Sparse F2 frames. Jobs use msolve's bit-sliced GF(2) layout
+   (`neogb/la_gf2.c`): up to 64*GROUP_F2_WORDS consecutive targets, one bit
+   per target in each column's cell of `words` UInt64 words. Every nonzero
+   coefficient is one, so a known pivot applies to all lanes set in its head
+   cell by one XOR of that cell into each tail cell; per lane the same counts,
+   sizes, final columns and sugars are recorded, and the same lease charges
+   are reserved, as for a delayed job, plus the width of the job's column
+   range for its column sweep and clear. After the known heads the job lists its
+   nonzero columns, all free (without a known head), and transposes their lane
+   words so a lane's remainder is read from one contiguous word array. The
+   calling thread finishes each remainder either through the sparse
+   accumulator and scan, or, when its payload fits, on a bit vector over the
+   free columns against earlier target pivots kept in the same form (see
+   group_scan_dense below). That scan checks, before each pivot application,
+   that the scan span through the pivot's head plus every update so far fits
+   the remaining work allowance, so it never does more than the work it then
+   charges; a pivot with fewer entries than vector words toggles its entries
+   instead of XORing the word range.
+
    Payload. The known-column map, copied known descriptors and `ring` job
-   buffers (UInt32 accumulator and column byte map) are reserved against the
-   packed-byte allowance in addition to the frame scratch while grouping, like
-   the helper payload of matrix_parallel.h. A frame where it does not fit with
-   helpers tries one job buffer, and otherwise runs sequentially. */
+   buffers (UInt32 accumulator and column byte map, or the F2 cells, their
+   transposed copy and column list) are reserved against the packed-byte
+   allowance in addition to the frame scratch while grouping, like the helper
+   payload of matrix_parallel.h, together with the dense F2 remainder state
+   when it is used. A frame where it does not fit first drops the dense F2
+   remainders, then tries one job buffer, and otherwise runs sequentially. */
 
 #include <stdatomic.h>
 #include <stdint.h>
@@ -77,6 +99,14 @@
 
 #ifndef HEX_GROEBNER_GROUP_USED
 #define HEX_GROEBNER_GROUP_USED(active) ((void)(active))
+#endif
+/* Test hook: counts F2 targets finished on the dense free-column vector. */
+#ifndef HEX_GROEBNER_GROUP_DENSE_USED
+#define HEX_GROEBNER_GROUP_DENSE_USED() ((void)0)
+#endif
+/* Test hook: zero keeps F2 remainders in the ordinary sparse scan. */
+#ifndef HEX_GROEBNER_GROUP_DENSE
+#define HEX_GROEBNER_GROUP_DENSE 1
 #endif
 /* Test hook: zero disables grouping for a reference sequential frame. */
 #ifndef HEX_GROEBNER_GROUP_ENABLED
@@ -99,18 +129,30 @@
 #define HEX_GROEBNER_PARALLEL_STOPPED() ((void)0)
 #endif
 #define GROUP_LANES 16
+/* F2 jobs hold at most 64*GROUP_F2_WORDS targets, one bit each. */
+#ifndef GROUP_F2_WORDS
+#define GROUP_F2_WORDS 8
+#endif
+#if GROUP_F2_WORDS!=1 && GROUP_F2_WORDS!=2 && GROUP_F2_WORDS!=4 && GROUP_F2_WORDS!=8
+#error "GROUP_F2_WORDS must be 1, 2, 4 or 8"
+#endif
 
 typedef struct {
     uint64_t first,last,sugar,reductions,updates;
 } group_lane;
 
+/* Delayed jobs use acc and touched. F2 jobs use bits (words per column) and,
+   after reduction, the sorted nonzero non-known columns nz[0..nnz) with their
+   lane words transposed into packed[w*nnz+i]. */
 typedef struct {
     uint32_t *acc;
+    uint64_t *bits,*packed;
+    uint32_t *nz;
     void *raw;
     uint8_t *touched;
-    uint64_t count,taken,low,high;
+    uint64_t count,taken,low,high,nnz;
     int failed;
-    group_lane lanes[GROUP_LANES];
+    group_lane *lanes;
     _Atomic uint64_t ready;
 } group_job;
 
@@ -125,12 +167,23 @@ typedef struct {
 
 struct group_frame {
     b_lean_obj_arg targets,sugars;
-    uint64_t nr,nt,ns,jobs,ring,bytes,columns,p,pinv,nheads,current;
-    unsigned width,count;
-    int started,hooked;
+    uint64_t nr,nt,ns,jobs,ring,bytes,columns,p,pinv,nheads,current,lanes;
+    unsigned width,count,words;
+    int started,hooked,binary;
     uint8_t *known;
     uint32_t *heads;
     delayed_pivot *pivots;
+    /* F2 remainders as dense bit vectors over the free (non-known) columns:
+       free[k] is the k-th free column and index[col] its position. Target
+       pivots are stored in rows (capacity rows of fwords words) with their
+       descriptor; slot[k] is the row + 1 of the target pivot headed at free
+       column k, 0 if none. vector is the current target's remainder. */
+    int dense;
+    uint64_t nfree,fwords,capacity,stored;
+    uint32_t *free,*index,*slot;
+    uint64_t *rows,*vector;
+    void *rows_raw,*vector_raw;
+    delayed_pivot *stored_pivots;
     group_job *slots;
     group_worker *workers;
     _Atomic uint64_t next,done,budget;
@@ -244,13 +297,144 @@ static uint64_t group_lease(group_frame *f) {
     return l;
 }
 
+/* d ^= m for the words of one F2 column cell. */
+static inline void group_xor_scalar(uint64_t *restrict d,const uint64_t *restrict m,unsigned words) {
+    for(unsigned w=0;w<words;++w) d[w]^=m[w];
+}
+/* XOR the lane mask m into every tail column of the pivot; the caller clears
+   the head cell. Canonical tail columns are distinct, so the cells are too. */
+static void group_xor_pivot(uint64_t *bits,const delayed_pivot *pv,const uint64_t *m,unsigned words) {
+    for(uint64_t j=1;j<pv->size;++j)
+        group_xor_scalar(bits+(size_t)group_column(pv->columns,j)*words,m,words);
+}
+#if HEX_GROEBNER_AVX2
+__attribute__((target("avx2")))
+static void group_xor_pivot_avx2(uint64_t *bits,const delayed_pivot *pv,const uint64_t *m,unsigned words) {
+    __m256i lo=_mm256_loadu_si256((const __m256i_u *)m);
+    __m256i hi=words==8?_mm256_loadu_si256((const __m256i_u *)(m+4)):_mm256_setzero_si256();
+    for(uint64_t j=1;j<pv->size;++j) {
+        __m256i *t=(__m256i *)(bits+(size_t)group_column(pv->columns,j)*words);
+        _mm256_store_si256(t,_mm256_xor_si256(_mm256_load_si256(t),lo));
+        if(words==8) _mm256_store_si256(t+1,_mm256_xor_si256(_mm256_load_si256(t+1),hi));
+    }
+}
+#endif
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+__attribute__((target("avx512f")))
+static void group_xor_pivot_avx512(uint64_t *bits,const delayed_pivot *pv,const uint64_t *m) {
+    __m512i v=_mm512_loadu_si512((const void *)m);
+    for(uint64_t j=1;j<pv->size;++j) {
+        void *t=bits+(size_t)group_column(pv->columns,j)*8;
+        _mm512_store_si512(t,_mm512_xor_si512(_mm512_load_si512(t),v));
+    }
+}
+#endif
+
+/* Reduce F2 job j (targets j*lanes..) by the known pivots and publish it.
+   Lane r of a column cell is bit r%64 of word r/64. Every nonzero coefficient
+   is one, so applying a pivot to all lanes with a set bit at its head is one
+   XOR of the head cell into each tail cell. The same exactness argument and
+   per-lane accounting as the delayed job apply. Afterwards the nonzero
+   non-known columns are listed with their lane words transposed, and the
+   cells are cleared for the next job. */
+static void group_reduce_binary(group_frame *f,uint64_t j) {
+    group_job *g=&f->slots[j%f->ring];
+    unsigned words=f->words;
+    uint64_t low=UINT64_MAX,high=0,used=0,lease=group_lease(f),lanes=f->lanes;
+    g->count=0;g->taken=0;g->nnz=0;g->failed=!lease;
+    for(uint64_t t=lanes*j;!g->failed && t<f->nt && t<lanes*j+lanes;++t) {
+        lean_object *row=lean_array_cptr(f->targets)[t];
+        lean_object *cs=lean_ctor_get(row,0);
+        uint64_t n=lean_sarray_size(cs)/4;
+        if(!n) continue;
+        if(n>lease-used) {g->failed=1;break;}
+        used+=n;
+        const uint8_t *ids=lean_sarray_cptr(cs);
+        group_lane *l=&g->lanes[g->count];
+        l->reductions=0;l->updates=0;
+        l->first=group_column(ids,0);l->last=group_column(ids,n-1);
+        l->sugar=f->ns?lean_unbox(lean_array_cptr(f->sugars)[f->nr+t]):0;
+        if(l->first<low) low=l->first;
+        if(l->last>high) high=l->last;
+        uint64_t word=g->count>>6,bit=UINT64_C(1)<<(g->count&63);
+        for(uint64_t k=0;k<n;++k) g->bits[(size_t)group_column(ids,k)*words+word]|=bit;
+        ++g->count;
+    }
+    g->low=low;g->high=high;
+    if(!g->count) goto publish;
+    /* A failed nonempty job is always reached by the calling thread, which
+       then stops grouping and frees the ring, so its cells need no clear. */
+    if(g->failed) goto publish;
+    uint64_t lo=0,hi=f->nheads;
+    while(lo<hi) {uint64_t mid=(lo+hi)/2;if(f->heads[mid]<low) lo=mid+1;else hi=mid;}
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    int wide=words==8 && delayed_avx512_available();
+#endif
+#if HEX_GROEBNER_AVX2
+    int avx2=words>=4 && hex_avx2_available();
+#endif
+    for(uint64_t h=lo;h<f->nheads && f->heads[h]<=g->high;++h) {
+        if(used==lease) {g->failed=1;goto publish;}
+        ++used;
+        uint32_t k=f->heads[h];
+        uint64_t *v=g->bits+(size_t)k*words,m[GROUP_F2_WORDS] __attribute__((aligned(64)));
+        uint64_t active=0;
+        for(unsigned w=0;w<words;++w) {m[w]=v[w];active+=(uint64_t)__builtin_popcountll(v[w]);}
+        if(!active) continue;
+        const delayed_pivot *pv=&f->pivots[h];
+        if(pv->size>(lease-used)/active) {g->failed=1;goto publish;}
+        used+=active*pv->size;
+        for(unsigned w=0;w<words;++w) {
+            for(uint64_t x=m[w];x;x&=x-1) {
+                group_lane *l=&g->lanes[64*w+(unsigned)__builtin_ctzll(x)];
+                ++l->reductions;l->updates+=pv->size;
+                if(pv->end>l->last) l->last=pv->end;
+                if(pv->sugar>l->sugar) l->sugar=pv->sugar;
+            }
+            v[w]=0;
+        }
+        if(pv->end>g->high) g->high=pv->end;
+        HEX_GROEBNER_GROUP_USED(active);
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+        if(wide) group_xor_pivot_avx512(g->bits,pv,m); else
+#endif
+#if HEX_GROEBNER_AVX2
+        if(avx2) group_xor_pivot_avx2(g->bits,pv,m,words); else
+#endif
+        group_xor_pivot(g->bits,pv,m,words);
+    }
+    for(unsigned r=0;r<g->count;++r) {
+        uint64_t scan=g->lanes[r].last+1-g->lanes[r].first;
+        if(scan>lease-used) {g->failed=1;goto publish;}
+        used+=scan;
+    }
+    /* The column sweep and the clear visit the job's whole column range. */
+    if(g->high+1-g->low>lease-used) {g->failed=1;goto publish;}
+    used+=g->high+1-g->low;
+    /* Known head cells are zero now; list the nonzero remaining columns. */
+    for(uint64_t col=g->low;col<=g->high;++col) {
+        const uint64_t *v=g->bits+(size_t)col*words;
+        uint64_t any=0;
+        for(unsigned w=0;w<words;++w) any|=v[w];
+        if(any) g->nz[g->nnz++]=(uint32_t)col;
+    }
+    for(unsigned w=0;w<words;++w)
+        for(uint64_t i=0;i<g->nnz;++i) g->packed[w*g->nnz+i]=g->bits[(size_t)g->nz[i]*words+w];
+    memset(g->bits+(size_t)g->low*words,0,(size_t)(g->high+1-g->low)*words*8);
+publish:
+    HEX_GROEBNER_PARALLEL_SPENT(used);
+    if(!g->failed) atomic_fetch_add_explicit(&f->budget,lease-used,memory_order_relaxed);
+    atomic_store_explicit(&g->ready,j+1,memory_order_release);
+}
+
 /* Reduce job j (targets 16j..16j+15) by the known pivots and publish it. */
 static void group_reduce(group_frame *f,uint64_t j) {
+    if(f->binary) {group_reduce_binary(f,j);return;}
     group_job *g=&f->slots[j%f->ring];
     uint32_t p=(uint32_t)f->p;unsigned width=f->width;
     uint64_t low=UINT64_MAX,high=0,used=0,lease=group_lease(f);
     g->count=0;g->taken=0;g->failed=!lease;
-    for(uint64_t t=16*j;!g->failed && t<f->nt && t<16*j+16;++t) {
+    for(uint64_t t=GROUP_LANES*j;!g->failed && t<f->nt && t<GROUP_LANES*j+GROUP_LANES;++t) {
         lean_object *row=lean_array_cptr(f->targets)[t];
         lean_object *cs=lean_ctor_get(row,0);
         uint64_t n=lean_sarray_size(cs)/4;
@@ -356,11 +540,17 @@ static void group_stop(group_frame *f,matrix_context *c) {
         free(f->workers);f->workers=NULL;
     }
     if(f->slots) {
-        for(uint64_t k=0;k<f->ring;++k) {free(f->slots[k].raw);free(f->slots[k].touched);}
+        for(uint64_t k=0;k<f->ring;++k) {
+            free(f->slots[k].raw);free(f->slots[k].touched);free(f->slots[k].lanes);
+            free(f->slots[k].packed);free(f->slots[k].nz);
+        }
         free(f->slots);f->slots=NULL;
     }
     free(f->known);free(f->heads);free(f->pivots);
     f->known=NULL;f->heads=NULL;f->pivots=NULL;
+    free(f->free);free(f->index);free(f->slot);free(f->rows_raw);free(f->vector_raw);free(f->stored_pivots);
+    f->free=NULL;f->index=NULL;f->slot=NULL;f->rows_raw=NULL;f->vector_raw=NULL;f->stored_pivots=NULL;
+    f->rows=NULL;f->vector=NULL;f->dense=0;
     if(f->hooked) {HEX_GROEBNER_PARALLEL_STOPPED();f->hooked=0;}
     f->started=0;
     c->scratch-=f->bytes;f->bytes=0;
@@ -371,7 +561,8 @@ static void group_stop(group_frame *f,matrix_context *c) {
 static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads) {
     memset(f,0,sizeof(*f));
-    if(!HEX_GROEBNER_GROUP_ENABLED || !c->delayed || c->sparse_binary || c->binary ||
+    int binary=c->sparse_binary;
+    if(!HEX_GROEBNER_GROUP_ENABLED || !(c->delayed || binary) || c->binary ||
        !c->rank || !c->columns || c->p>=UINT64_C(2147483648)) return 0;
     uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
     if(c->stats[0]>=cap) return 0;
@@ -380,26 +571,42 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     if(nonempty<HEX_GROEBNER_GROUP_MIN_TARGETS) return 0;
     const uint8_t *slots=lean_sarray_cptr(c->slots);
     for(uint64_t col=0;col<cols;++col) nheads+=matrix_read(slots+(size_t)col*4,4)!=0;
-    uint64_t jobs=(nt+15)/16;
+    /* F2 jobs use the fewest words that hold every target, at most GROUP_F2_WORDS. */
+    unsigned words=1;
+    while(binary && words<GROUP_F2_WORDS && 64*(uint64_t)words<nt) words*=2;
+    uint64_t lanes=binary?64*(uint64_t)words:GROUP_LANES;
+    uint64_t jobs=(nt+lanes-1)/lanes;
+    /* Per job: the cells, the lane records and, for F2, the transposed copy
+       and the column list; for delayed jobs, the column byte map. */
+    uint64_t cell=binary?8*(uint64_t)words:4*GROUP_LANES;
+    uint64_t job=cell*cols+63+lanes*sizeof(group_lane)+sizeof(group_job)+
+        (binary?cell*cols+4*cols:cols+8);
 #ifdef HEX_GROEBNER_PARALLEL
     if(threads<1) threads=1;
     if(threads>jobs) threads=(unsigned)jobs;
 #else
     threads=1;
 #endif
+    /* Dense F2 remainders: free-column maps, one row and descriptor per
+       possible target pivot, and the current vector. */
+    uint64_t nfree=cols-nheads,fwords=(nfree+63)/64,capacity=nt<nfree?nt:nfree;
+    uint64_t dbytes=4*cols+8*nfree+(8*fwords+sizeof(delayed_pivot))*capacity+8*fwords+128;
+    int dense=binary && HEX_GROEBNER_GROUP_DENSE && nfree;
     uint64_t bytes;
     for(;;) {
         uint64_t ring=threads>1?2*(uint64_t)threads:1;
         if(ring>jobs) ring=jobs;
-        bytes=(cols+8)+(4+sizeof(delayed_pivot))*nheads+
-            ring*(4*GROUP_LANES*cols+63+cols+8+sizeof(group_job))+threads*sizeof(group_worker);
+        bytes=(cols+8)+(4+sizeof(delayed_pivot))*nheads+ring*job+threads*sizeof(group_worker)+
+            (dense?dbytes:0);
         if(c->scratch<=c->limits[4] && bytes<=c->limits[4]-c->scratch &&
            c->stats[3]<=c->limits[4]-c->scratch-bytes) {f->ring=ring;break;}
+        if(dense) {dense=0;continue;}
         if(threads==1) return 0;
-        threads=1;
+        threads=1;dense=binary && HEX_GROEBNER_GROUP_DENSE && nfree;
     }
     f->targets=targets;f->sugars=sugars;f->nr=nr;f->nt=nt;f->ns=ns;f->jobs=jobs;
     f->columns=cols;f->p=c->p;f->pinv=UINT64_MAX/c->p;f->width=c->width;f->count=threads;
+    f->binary=binary;f->words=words;f->lanes=lanes;
     f->current=UINT64_MAX;
     f->known=calloc(cols+8,1);f->heads=malloc((size_t)(nheads?nheads:1)*4);
     f->pivots=malloc((size_t)(nheads?nheads:1)*sizeof(delayed_pivot));
@@ -407,13 +614,22 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     f->workers=calloc(threads,sizeof(group_worker));
     if(!f->known || !f->heads || !f->pivots || !f->slots || !f->workers) goto fail;
     for(uint64_t k=0;k<f->ring;++k) {
-        atomic_init(&f->slots[k].ready,0);
+        group_job *g=&f->slots[k];
+        atomic_init(&g->ready,0);
         /* 64-byte aligned rows from an ordinary allocation. */
-        f->slots[k].raw=calloc((size_t)cols*GROUP_LANES*4+63,1);
-        if(!f->slots[k].raw) goto fail;
-        f->slots[k].acc=(uint32_t *)(((uintptr_t)f->slots[k].raw+63)&~(uintptr_t)63);
-        f->slots[k].touched=calloc(cols+8,1);
-        if(!f->slots[k].touched) goto fail;
+        g->raw=calloc((size_t)(cell*cols+63),1);
+        g->lanes=malloc((size_t)lanes*sizeof(group_lane));
+        if(!g->raw || !g->lanes) goto fail;
+        uintptr_t aligned=((uintptr_t)g->raw+63)&~(uintptr_t)63;
+        if(binary) {
+            g->bits=(uint64_t *)aligned;
+            g->packed=malloc((size_t)(cell*cols));g->nz=malloc((size_t)cols*4);
+            if(!g->packed || !g->nz) goto fail;
+        } else {
+            g->acc=(uint32_t *)aligned;
+            g->touched=calloc(cols+8,1);
+            if(!g->touched) goto fail;
+        }
     }
     const uint8_t *meta=lean_sarray_cptr(c->delayed_meta);
     for(uint64_t col=0;col<cols;++col) {
@@ -422,6 +638,23 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         f->known[col]=1;f->heads[f->nheads]=(uint32_t)col;
         memcpy(&f->pivots[f->nheads],meta+(size_t)(slot-1)*sizeof(delayed_pivot),sizeof(delayed_pivot));
         ++f->nheads;
+    }
+    if(dense) {
+        f->nfree=nfree;f->fwords=fwords;f->capacity=capacity;
+        f->free=malloc((size_t)nfree*4);f->index=malloc((size_t)cols*4);
+        f->slot=calloc((size_t)nfree,4);
+        f->rows_raw=malloc((size_t)(8*fwords*capacity+64));
+        f->vector_raw=calloc((size_t)(8*fwords+64),1);
+        f->stored_pivots=malloc((size_t)(capacity?capacity:1)*sizeof(delayed_pivot));
+        if(!f->free || !f->index || !f->slot || !f->rows_raw || !f->vector_raw || !f->stored_pivots) goto fail;
+        f->rows=(uint64_t *)(((uintptr_t)f->rows_raw+63)&~(uintptr_t)63);
+        f->vector=(uint64_t *)(((uintptr_t)f->vector_raw+63)&~(uintptr_t)63);
+        uint64_t k=0;
+        for(uint64_t col=0;col<cols;++col) {
+            f->index[col]=(uint32_t)k;
+            if(!f->known[col]) f->free[k++]=(uint32_t)col;
+        }
+        f->dense=1;
     }
     atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
     atomic_init(&f->budget,cap-c->stats[0]);
@@ -464,7 +697,7 @@ static group_job *group_await(group_frame *f) {
    targets is still awaited, so no helper can be writing its slot when a later
    job reuses it. */
 static group_job *group_wait(group_frame *f,uint64_t t) {
-    uint64_t j=t/16;
+    uint64_t j=t/f->lanes;
     while(f->current!=j) {
         f->current=f->current==UINT64_MAX?0:f->current+1;
         atomic_store_explicit(&f->done,f->current,memory_order_release);
@@ -480,6 +713,20 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
     unsigned r=(unsigned)g->taken;
     const group_lane *l=&g->lanes[r];
     uint64_t lead=0;
+    if(f->binary) {
+        /* The lane's columns lie in [first,last]; its bits are one lane word. */
+        const uint64_t *x=g->packed+(size_t)(r>>6)*g->nnz;
+        unsigned b=r&63;
+        uint64_t i=0,hi=g->nnz;
+        while(i<hi) {uint64_t mid=(i+hi)/2;if(g->nz[mid]<l->first) i=mid+1;else hi=mid;}
+        for(;i<g->nnz && g->nz[i]<=l->last;++i) {
+            if(!((x[i]>>b)&1)) continue;
+            delayed_write(c,g->nz[i],1);
+            if(!lead) lead=(uint64_t)g->nz[i]+1;
+        }
+        ++g->taken;
+        return lead;
+    }
     for(uint64_t col=l->first;col<=l->last;) {
         if(!(col&7) && col+8<=l->last+1) {
             uint64_t t,k;memcpy(&t,g->touched+col,8);memcpy(&k,f->known+col,8);
@@ -496,6 +743,152 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
     }
     if(++g->taken==g->count) memset(g->touched+g->low,0,(size_t)(g->high+1-g->low));
     return lead;
+}
+
+/* Dense F2 remainders. The calling thread finishes a grouped F2 target on a
+   bit vector over the free columns instead of the sparse UInt64 accumulator.
+   Remainders and target pivots are zero at every known column, so this is the
+   ordinary scan restricted to the columns where it can find a nonzero entry:
+   visiting the set bits in increasing order applies exactly the target pivots
+   the sparse scan applies, finds the same leading column, and extends the
+   final column and sugar identically. The charges are the sparse scan's and
+   gather's totals, so the counters, and any failure followed by the
+   sequential restart, are the sequential frame's. */
+
+/* Move the job's next lane remainder into the zero dense vector. Returns the
+   free position of its leading column + 1, or 0 for a zero remainder. */
+static uint64_t group_take_dense(group_frame *f,group_job *g) {
+    unsigned r=(unsigned)g->taken;
+    const group_lane *l=&g->lanes[r];
+    const uint64_t *x=g->packed+(size_t)(r>>6)*g->nnz;
+    unsigned b=r&63;
+    uint64_t i=0,hi=g->nnz,lead=0;
+    while(i<hi) {uint64_t mid=(i+hi)/2;if(g->nz[mid]<l->first) i=mid+1;else hi=mid;}
+    for(;i<g->nnz && g->nz[i]<=l->last;++i) {
+        if(!((x[i]>>b)&1)) continue;
+        uint64_t k=f->index[g->nz[i]];
+        f->vector[k>>6]|=UINT64_C(1)<<(k&63);
+        if(!lead) lead=k+1;
+    }
+    ++g->taken;
+    HEX_GROEBNER_GROUP_DENSE_USED();
+    return lead;
+}
+
+static inline uint64_t group_next_bit(const uint64_t *v,uint64_t i,uint64_t n) {
+    if(i>=n) return n;
+    uint64_t w=i>>6,nw=(n+63)>>6,x=v[w]&(~UINT64_C(0)<<(i&63));
+    while(!x) {if(++w==nw) return n;x=v[w];}
+    uint64_t k=(w<<6)+(uint64_t)__builtin_ctzll(x);
+    return k<n?k:n;
+}
+
+static void group_xor_words(uint64_t *restrict d,const uint64_t *restrict s,uint64_t n) {
+    for(uint64_t w=0;w<n;++w) d[w]^=s[w];
+}
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+__attribute__((target("avx512f")))
+static void group_xor_words_avx512(uint64_t *restrict d,const uint64_t *restrict s,uint64_t n) {
+    uint64_t w=0;
+    for(;w+8<=n;w+=8)
+        _mm512_storeu_si512((void *)(d+w),_mm512_xor_si512(_mm512_loadu_si512((const void *)(d+w)),
+            _mm512_loadu_si512((const void *)(s+w))));
+    for(;w<n;++w) d[w]^=s[w];
+}
+#endif
+#if HEX_GROEBNER_AVX2
+__attribute__((target("avx2")))
+static void group_xor_words_avx2(uint64_t *restrict d,const uint64_t *restrict s,uint64_t n) {
+    uint64_t w=0;
+    for(;w+4<=n;w+=4)
+        _mm256_storeu_si256((__m256i_u *)(d+w),_mm256_xor_si256(_mm256_loadu_si256((const __m256i_u *)(d+w)),
+            _mm256_loadu_si256((const __m256i_u *)(s+w))));
+    for(;w<n;++w) d[w]^=s[w];
+}
+#endif
+
+/* The sparse scan of the remainder from its leading free position lead:
+   every set bit with a target pivot applies it, the first without one is the
+   leading column. Charges the scanned span and the applied pivot sizes. */
+static int group_scan_dense(group_frame *f,matrix_context *c,uint64_t lead,uint64_t *last,
+        uint64_t *leading,uint64_t *sugar) {
+    uint64_t *v=f->vector,start=f->free[lead],updates=0,reductions=0;
+    uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
+    uint64_t room=c->stats[0]<cap?cap-c->stats[0]:0;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    int wide=delayed_avx512_available();
+#endif
+#if HEX_GROEBNER_AVX2
+    int avx2=hex_avx2_available();
+#endif
+    for(uint64_t k=group_next_bit(v,lead,f->nfree);k<f->nfree;k=group_next_bit(v,k+1,f->nfree)) {
+        uint32_t row=f->slot[k];
+        if(!row) {if(!*leading) *leading=(uint64_t)f->free[k]+1;continue;}
+        const delayed_pivot *pv=&f->stored_pivots[row-1];
+        /* The sparse scan has charged at least the span through this column
+           and every earlier update before it applies this pivot. */
+        if(f->free[k]+1-start>room || pv->size>room-(f->free[k]+1-start) ||
+           updates>room-(f->free[k]+1-start)-pv->size) return 0;
+        if(pv->end>*last) *last=pv->end;
+        if(pv->sugar>*sugar) *sugar=pv->sugar;
+        updates+=pv->size;++reductions;
+        /* The row is zero below its head word and beyond its final column.
+           Pivots with fewer entries than words toggle their entries, so each
+           application costs at most its charged size. */
+        uint64_t from=k>>6,to=(f->index[pv->end]>>6)+1;
+        if(pv->size<to-from) {
+            for(uint64_t j=0;j<pv->size;++j) {
+                uint64_t x=f->index[group_column(pv->columns,j)];
+                v[x>>6]^=UINT64_C(1)<<(x&63);
+            }
+            continue;
+        }
+        const uint64_t *src=f->rows+(size_t)(row-1)*f->fwords;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+        if(wide) group_xor_words_avx512(v+from,src+from,to-from); else
+#endif
+#if HEX_GROEBNER_AVX2
+        if(avx2) group_xor_words_avx2(v+from,src+from,to-from); else
+#endif
+        group_xor_words(v+from,src+from,to-from);
+    }
+    if(!matrix_work(c,*last+1-start) || !matrix_work(c,updates)) return 0;
+    c->stats[6]+=reductions;
+    return 1;
+}
+
+/* The gather of the reduced vector from free column col through last, with
+   the sparse gather's charges; the vector is left unchanged. */
+static lean_object *group_gather_dense(group_frame *f,matrix_context *c,uint64_t col,uint64_t last) {
+    if(!matrix_work(c,last+1-col)) return NULL;
+    uint64_t from=f->index[col],n=0;
+    for(uint64_t w=from>>6;w<f->fwords;++w) n+=(uint64_t)__builtin_popcountll(f->vector[w]);
+    if(!matrix_charge(&c->stats[2],n,c->limits[3]) || !matrix_bytes(c,n*(4+c->width))) return NULL;
+    lean_object *cs=lean_alloc_sarray(1,(size_t)n*4,(size_t)n*4);
+    lean_object *vs=lean_alloc_sarray(1,(size_t)n,(size_t)n);
+    uint8_t *ids=lean_sarray_cptr(cs);
+    memset(lean_sarray_cptr(vs),1,(size_t)n);
+    uint64_t i=0;
+    for(uint64_t k=group_next_bit(f->vector,from,f->nfree);k<f->nfree;
+            k=group_next_bit(f->vector,k+1,f->nfree))
+        matrix_write(ids+(size_t)(i++)*4,4,f->free[k]);
+    return matrix_row(cs,vs);
+}
+
+/* Keep the vector, now an installed target pivot headed at free column col,
+   for later targets, with its column list (owned by the installed row, which
+   the frame keeps alive). */
+static void group_store_dense(group_frame *f,const uint8_t *columns,uint64_t col,uint64_t size,
+        uint64_t end,uint64_t sugar) {
+    uint64_t row=f->stored++,k=f->index[col];
+    memcpy(f->rows+(size_t)row*f->fwords,f->vector,(size_t)f->fwords*8);
+    delayed_pivot pv={columns,NULL,size,end,sugar};
+    f->stored_pivots[row]=pv;
+    f->slot[k]=(uint32_t)(row+1);
+}
+
+static void group_clear_dense(group_frame *f) {
+    memset(f->vector,0,(size_t)f->fwords*8);
 }
 
 #endif
