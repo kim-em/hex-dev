@@ -135,6 +135,39 @@ suffix embedding. -/
     (domain : suffix.context.Value → Prop) :
     (Origin.pack base suffix rfl).Bound read domain ↔ suffix.Bound read domain := Iff.rfl
 
+/-- `Origin.realize`, additionally reading every stored infinitesimal parameter
+as a positive real and binding every selected level of the origin's suffix and
+every packing record at it, for any interpretation `model` of the context. -/
+theorem Origin.realize_model {K : Type} [Field K] [LinearOrder K] [DecidableEq K]
+    [IsStrictOrderedRing K] [IsRealClosed K]
+    (origin : Origin context) (following : origin.base.Realization)
+    (model : Model context K) (packings : origin.Packings) (values : List context.Value) :
+    ∃ interpretation : CoefficientMap model.field ℝ,
+      (∀ a ∈ values, model.domain interpretation a ∧
+        (SignType.sign (model.read interpretation a) : Int) = context.sign a) ∧
+      (∀ a r, origin.RealValue following a r →
+        model.domain interpretation a ∧ model.read interpretation a = r) ∧
+      (∀ a, origin.Parameter following a →
+        model.domain interpretation a ∧ 0 < model.read interpretation a) ∧
+      origin.Bound (model.read interpretation) (model.domain interpretation) ∧
+      origin.Packed (model.read interpretation) (model.domain interpretation) packings := by
+  cases origin with
+  | pack base suffix same =>
+    cases same
+    let original := suffix.restrict following.reference.model model
+    have same : model = original.extend suffix :=
+      original.extend_unique suffix model (fun _ => rfl)
+    rw [same]
+    obtain ⟨interpretation, finite, real, parameters, levels, packed⟩ :=
+      original.realize_packed base following suffix packings values
+    refine ⟨interpretation, finite, ?_, ?_, levels, packed⟩
+    · intro a r inherited
+      obtain ⟨b, rfl, inherited⟩ := inherited
+      exact real b r inherited
+    · intro a stored
+      obtain ⟨b, rfl, stored⟩ := stored
+      exact parameters b stored
+
 /-- `Origin.realize_values`, additionally reading every stored infinitesimal
 parameter as a positive real and binding every selected level of the origin's
 suffix: each level's generator realizes that level's own descriptor at the
@@ -152,18 +185,11 @@ theorem Origin.realize_packed (origin : Origin context)
   cases origin with
   | pack base suffix same =>
     cases same
-    let model := following.reference.model
+    let model := following.reference.model.extend suffix
     obtain ⟨interpretation, finite, real, parameters, levels, packed⟩ :=
-      model.realize_packed base following suffix packings values
-    refine ⟨(model.extend suffix).read interpretation,
-      (model.extend suffix).domain interpretation,
-      (model.extend suffix).closed interpretation, finite, ?_, ?_, levels, packed⟩
-    · intro a r inherited
-      obtain ⟨b, rfl, inherited⟩ := inherited
-      exact real b r inherited
-    · intro a stored
-      obtain ⟨b, rfl, stored⟩ := stored
-      exact parameters b stored
+      (Origin.pack base suffix rfl).realize_model following model packings values
+    exact ⟨model.read interpretation, model.domain interpretation,
+      model.closed interpretation, finite, real, parameters, levels, packed⟩
 
 end Hex.RealClosure.Tower
 
@@ -174,3 +200,7 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Origin.realize_packed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Origin.realize_packed
+
+/-- info: 'Hex.RealClosure.Tower.Origin.realize_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Origin.realize_model

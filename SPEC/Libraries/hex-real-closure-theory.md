@@ -895,19 +895,25 @@ infinitesimals were added after selected roots. The interleaved exporter
 the shared target of an actual gathered collection. It uses the actual frame
 transports, whose descriptors are checked again against the target's binding
 and whose raw data is each original descriptor mapped through its owner's
-inclusion (`Collection.frame_descriptors`). It submits every carried operand,
-polynomial coefficient and refreshed descriptor, with the caller's target-side
-selected-sign replays and per-level packing records, to `Sample.realizeReplay`.
-A single reader therefore realizes all of them. An enlargement supplies its
-collection through `Enlargement.collection`, so the same theorem covers
-infinitesimals added after selected roots. Its agreement is against the
-native target signs. Still required for the same reader: original-owner sign,
-zero and closed-domain laws pulled back along the retained inclusions;
-previous-context laws and the returned parameter handle after an enlargement;
-and the root law at a root request's carried generator. Assembling the
-target-side selected-sign replays and packing records from the reached
-original records, and proving that the submitted family covers every root
-condition, guard, packing record and sign a consumer reached, also remain. These theorems specialize finite sign
+inclusion (`Collection.frame_descriptors`). Its one reader is an interpretation
+of the gather's canonical target model (`Shared.Model.realizeReplay`, through
+`Sample.realizeModel`), so it satisfies every owner law of `Shared.Realized`.
+It also binds the target's parameters, levels and packing records and realizes
+every refreshed descriptor (`Collection.Exported`). Pulled back through each
+owner's inclusion, it realizes that owner's original descriptors and submitted
+selected-sign replays (`Collection.OwnerRealized`). For every selected root in
+the request it reads the carried child generator as a root of the refreshed
+predecessor descriptor with its Thom signs (`Collection.Selected`, from
+`Model.read_root` on `selectionValues`). `Live.Enlargement.realizeReplay_model`
+gives the same laws after an enlargement from any canonical predecessor
+model, together with every law of `Enlargement.ModelRealized`: the
+predecessor pullback and its signs, fixed predecessor representatives of the
+provider coefficients, and a positive returned parameter.
+`Live.Enlargement.realizeReplay` is the first-enlargement form from a gather.
+Still required: packing records at the owners' own levels, and proving that
+the submitted family covers every root condition, guard, packing record and
+sign a consumer reached. The latter needs the nested exporter/checker fixture
+as the record of those obligations. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

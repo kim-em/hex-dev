@@ -2407,12 +2407,18 @@ generator each packing record's original polynomial equals its representative
 with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
 `Sample.realizeFrozen` are its projections. The interleaved exporter
 `Live.Collection.realizeReplay` (`adapters/HexRealClosureTheory/LiveReplay.lean`)
-follows each owner's retained inclusion into a gathered or enlarged
-collection's shared target and realizes every carried operand and refreshed
-descriptor with the same reader, against the native target signs. Several
-things remain required: owner-side and previous-context laws for that reader,
-assembly of target-side replays and packing records from the reached original
-records, and completeness of the submitted family.
+follows each owner's retained inclusion into a gathered collection's shared
+target. One reader there satisfies every owner law of the gather
+(`Shared.Realized`) and realizes every carried operand and every refreshed and
+original descriptor. It reads each selected root's carried child generator as a
+root of its refreshed descriptor (`Collection.Selected`). It realizes each
+owner's selected-sign replays through that owner's inclusion
+(`Collection.OwnerRealized`), together with the target's own replays and
+packing records. `Live.Enlargement.realizeReplay` and `realizeReplay_model` do
+the same after any number of enlargements, adding the predecessor and
+parameter laws of `Enlargement.Realized`. Packing records at the owners' own
+levels are not realized, and the submitted family is not shown to cover what
+a consumer reached.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,
