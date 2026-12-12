@@ -87,3 +87,4 @@ public import HexGroebnerTheory.Refines.MatrixEchelon
 public import HexGroebnerTheory.Refines.Support
 public import HexGroebnerTheory.Refines.ColumnIndex
 public import HexGroebnerTheory.Refines.Columns
+public import HexGroebnerTheory.Refines.Dispatch
