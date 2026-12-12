@@ -14,6 +14,9 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -34,7 +37,7 @@ def main():
         raise RuntimeError('all CPU leases held')
     os.sched_setaffinity(0, {cpu})
     os.environ['LEAN_NUM_THREADS'] = '1'
-    report = {'cpu': cpu, 'host': os.uname().nodename,
+    report = {'cpu': cpu, 'host': neutral.host(),
               'initial_load': os.getloadavg(), 'samples': []}
     print(json.dumps(report), flush=True)
     artifacts = Path('.lake/build/lib/lean/HexCharPolyTheory/ProofProbe')

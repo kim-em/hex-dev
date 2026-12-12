@@ -36,7 +36,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import platform
 import signal
 import shutil
 import subprocess
@@ -47,6 +46,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 from scripts.bench.graphiso_archive import normalize  # noqa: E402
+from scripts.bench import neutral  # noqa: E402
 
 # (column key, produced fields, how to build the command)
 COLUMNS = [
@@ -231,7 +231,7 @@ def main() -> int:
     raw_path = args.raw_out or args.out.with_suffix(".runs.jsonl")
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     raw = raw_path.open("a", buffering=1)
-    raw.write(json.dumps({"kind": "context", "host": platform.node(), "cpu": args.cpu,
+    raw.write(json.dumps({"kind": "context", "host": neutral.host(), "cpu": args.cpu,
                           "time": time.time(), "load": os.getloadavg(),
                           "arguments": {k: str(v) if isinstance(v, Path) else v
                                         for k, v in vars(args).items()}}) + "\n")

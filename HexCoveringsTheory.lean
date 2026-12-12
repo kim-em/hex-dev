@@ -9,7 +9,12 @@ public import HexCoveringsTheory.RootIndex
 public import HexCoveringsTheory.Cell
 public import HexCoveringsTheory.Coordinates
 public import HexCoveringsTheory.Ambient
+public import HexCoveringsTheory.Model
+public import HexCoveringsTheory.Cover
+public import HexCoveringsTheory.Tactic
+public import HexCoveringsTheory.TacticTests
 
 public section
 
-/-! Glue between Hex covering cells and Tau Ceti's Collins delineability theorem. -/
+/-! Glue between Hex covering cells and Tau Ceti's Collins delineability theorem, and soundness
+of model and refutation certificates, and the `nra` tactic. -/
