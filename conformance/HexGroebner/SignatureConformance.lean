@@ -237,6 +237,12 @@ private def gates : Bool :=
   -- outgrown: from 5 new elements, at least 80% divisible
   test { fresh := 5, zero := 5, divisible := 4, work := w } 100 == some .outgrown &&
   test { fresh := 4, zero := 5, divisible := 4, work := w } 100 == none &&
+  -- divisible: from 50 new elements, under 25% zero reductions and at least
+  -- 30% divisible
+  test { fresh := 50, zero := 12, divisible := 15, work := w } 1000 == some .divisible &&
+  test { fresh := 50, zero := 13, divisible := 15, work := w } 1000 == none &&
+  test { fresh := 50, zero := 12, divisible := 14, work := w } 1000 == none &&
+  test { fresh := 49, zero := 12, divisible := 15, work := w } 1000 == none &&
   -- pairs: n·old + n(n-1)/2 ≥ 1000 and ≥ ⌊3w/2⌋
   test { fresh := 10, zero := 10, work := 670 } 106 == some .pairs &&
   test { fresh := 10, zero := 10, work := 671 } 106 == none &&

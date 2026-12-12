@@ -107,6 +107,9 @@ inductive Handover where
   | gap
   /-- At least 80% of a degree class's new elements have a divisible leading monomial. -/
   | outgrown
+  /-- At least 50 new elements of a degree class, zero reductions under 25% of
+  them and at least 30% divisible: a Hex test, not one of msolve's. -/
+  | divisible
   /-- The pairs of a degree class's new elements outweigh its elimination work. -/
   | pairs
   deriving BEq, DecidableEq, Repr, Inhabited

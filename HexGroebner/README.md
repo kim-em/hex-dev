@@ -1089,14 +1089,20 @@ round unless the batch size caps it):
 | `early` | first class with Schreyer-minus-lead degree 2: at least 25 new elements and zero reductions under 25% of them, or over 60% divisible |
 | `gap` | first class with degree gap 4: zero reductions under half the new elements, or over 60% divisible |
 | `outgrown` | at least 5 new elements, at least 80% divisible |
+| `divisible` | at least 50 new elements, zero reductions under 25% of them, at least 30% divisible (Hex only) |
 | `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for elimination work `w` |
 
 A new element is divisible when an element older than its class has a leading
-monomial dividing its own. Two points differ from msolve:
+monomial dividing its own. Three points differ from msolve:
 - the counters span a degree class, not a round;
 - Hex elimination work units stand in for multiply-adds, so msolve's least
   stopped round of `2^27` multiply-adds becomes `2^30` units, the factor that
-  makes the stops on kat12 (none) and cyclic9 agree with msolve's.
+  makes the stops on kat12 (none) and cyclic9 agree with msolve's;
+- the `divisible` test is Hex's own. On the corpus it hands over cyclic and
+  reimer systems some degree classes before msolve's tests do, and it never
+  fires on an input that msolve keeps in signature mode (kat, dense-quadratic,
+  noon, minrank). The signature rounds it saves cost more in Hex than in
+  msolve.
 
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
