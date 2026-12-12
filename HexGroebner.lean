@@ -44,5 +44,7 @@ public import HexGroebner.LasVegas
 public import HexGroebner.Trace
 public import HexGroebner.TraceBasis
 public import HexGroebner.Coefficients
+public import HexGroebner.FieldCodes
+public import HexGroebner.FieldTable
 public import HexGroebner.Adapter
 public import HexGroebner.Extension

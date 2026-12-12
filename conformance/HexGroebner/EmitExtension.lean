@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 
 import Hex.Conformance.Emit
-import HexGroebner.ExtensionFixtures
+import HexGroebner.ExtensionConformance
 
 /-! Oracle profile: Singular reduced bases and normal forms over explicitly
 presented extension fields, `if_available` by default and `required` with
@@ -17,7 +17,8 @@ tables, which the oracle recomputes from the defining polynomial alone.
 
 Every emitted basis was accepted by complete certificate replay, every
 remainder by the independent division check, and every membership answer by
-the corresponding certificate checker. -/
+the corresponding certificate checker. Before emitting, the compiled native
+code arithmetic is compared with its portable definitions. -/
 
 namespace Hex.Groebner.EmitExtension
 
@@ -109,5 +110,8 @@ private def bench : IO Unit := do
 
 end Hex.Groebner.EmitExtension
 
-def main (args : List String) : IO Unit :=
+def main (args : List String) : IO Unit := do
+  -- Compiled native code arithmetic against the portable definitions.
+  unless Hex.Groebner.ExtensionConformance.fieldCodes do
+    throw (IO.userError "native extension-field code arithmetic mismatch")
   if args == ["--bench"] then Hex.Groebner.EmitExtension.bench else Hex.Groebner.EmitExtension.emit
