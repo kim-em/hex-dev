@@ -152,11 +152,11 @@ F4 theory and the fixed balanced, held-out comparator campaigns remain open.
 
 Retained evidence (SHA-256):
 
-- [packed-read-production-bench-096016b0e9fe-repeat.tar.gz](raw/packed-read-production-bench-096016b0e9fe-repeat.tar.gz): `8cc31860f0b59f0360d04ec4529486e5d7c690bd0221a6c5bd609fd5e370fd72`
-- [packed-read-production-bench-096016b0e9fe.tar.gz](raw/packed-read-production-bench-096016b0e9fe.tar.gz): `3257cafb52c40f7486d6e4e06341fbc5d1117c24db66ea0b9cf61b2c8021ca3d`
-- [packed-read-production-records-096016b0e9fe.tar.gz](raw/packed-read-production-records-096016b0e9fe.tar.gz): `c33d2bf0425d2c23f8dd08c14e96bc21fbd2e624e920b2fdfdbc60cef945982a`
-- [reducer-find-production-bench-cfb2c79989e2.tar.gz](raw/reducer-find-production-bench-cfb2c79989e2.tar.gz): `a36ac5749d39b585e0449b12a10ca689c34845f6d3e9b4d1cd6120d88da64b80`
-- [reducer-find-production-records-cfb2c79989e2-repeat.tar.gz](raw/reducer-find-production-records-cfb2c79989e2-repeat.tar.gz): `abfe2ab2c021f5c03ffb840882f1f4bd6380e996ac2d2bd545bbdb6ade6b415c`
-- [reducer-find-production-records-cfb2c79989e2.tar.gz](raw/reducer-find-production-records-cfb2c79989e2.tar.gz): `9a543ed425b7273da9e1209727dcccdc321158e0380c3a2c0cf547d0a0243dbb`
-- [groebner-access-validation.tar.gz](raw/groebner-access-validation.tar.gz): `b1fd09cbe0e1c46e32d03959dd07d82efa28c8cdfb2be7ec65d0e1062cd5239c`
-- [packed-read-indexed-prototype.tar.gz](raw/packed-read-indexed-prototype.tar.gz): `f73ec0584a2aee2f14f8defc9f5815cfbf1307bf966b1b608ce2609f9dcc04f5`
+- [packed-read-production-bench-096016b0e9fe-repeat.tar.gz](raw/packed-read-production-bench-096016b0e9fe-repeat.tar.gz): `c452de97e3ac0ba2b111e9216fc256449b83f73ed5077b3966dbdaaa2e3e5a33`
+- [packed-read-production-bench-096016b0e9fe.tar.gz](raw/packed-read-production-bench-096016b0e9fe.tar.gz): `c4ba09b30db277967bfa0a86447760858dcac3ccad3c9e3c9d0fcffafbd7db8c`
+- [packed-read-production-records-096016b0e9fe.tar.gz](raw/packed-read-production-records-096016b0e9fe.tar.gz): `54f1d3b5b55e8631c8600c9af253cb0d26c95b01f3b6e3ef8eb785b0d8e890f9`
+- [reducer-find-production-bench-cfb2c79989e2.tar.gz](raw/reducer-find-production-bench-cfb2c79989e2.tar.gz): `0f0ff7066ebbfa78920c1daa76f503838063300ada7cf5a5085844bb8f32b626`
+- [reducer-find-production-records-cfb2c79989e2-repeat.tar.gz](raw/reducer-find-production-records-cfb2c79989e2-repeat.tar.gz): `d6db1315e2dc60906544b00e2419c06eada186eead52f0f9b5a1ac1b9af8cb89`
+- [reducer-find-production-records-cfb2c79989e2.tar.gz](raw/reducer-find-production-records-cfb2c79989e2.tar.gz): `f332b8c19f9240cfe58b06147de3267aa5e02d571553ff40727956c982c9f6be`
+- [groebner-access-validation.tar.gz](raw/groebner-access-validation.tar.gz): `5823b23c33e36a61dcf4d826dc1fbbc1db492efce1fedc1945fad25feb62425f`
+- [packed-read-indexed-prototype.tar.gz](raw/packed-read-indexed-prototype.tar.gz): `ffc68eced114ac9349456c69474d06ce252b914bee146771f05f9cde57d90385`

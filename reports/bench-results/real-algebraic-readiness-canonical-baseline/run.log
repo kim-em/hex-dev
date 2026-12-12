@@ -501,4 +501,4 @@ Hex.RealAlgebraicBench.runProjections    [fixed] repeats=4
   observed hash: 0xdfbe66019bb7c465
   peak RSS: 68_208 kB..68_540 kB (across 4 ok repeat(s))
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-canonical-baseline/results.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-canonical-baseline/results.json

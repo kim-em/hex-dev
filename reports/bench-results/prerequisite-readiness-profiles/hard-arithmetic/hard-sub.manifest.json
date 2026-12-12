@@ -70,7 +70,7 @@
         "env",
         "LEAN_BENCH_PROFILE_KERNEL=1",
         "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/issue-10577-perf/hard-sub/timed-%p.jsonl",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "profile",
         "Hex.RealAlgebraicBench.runHardSub",
         "--param",

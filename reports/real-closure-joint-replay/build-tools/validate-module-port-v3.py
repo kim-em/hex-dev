@@ -11,8 +11,8 @@ import shutil
 import subprocess
 
 TASK = Path(__file__).resolve().parent
-WORK = Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10378-public-main')
-ORIGINAL = Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10378-guard131-capture')
+WORK = Path('~/worktrees/hex-dev/hex-dev-issue-10378-public-main')
+ORIGINAL = Path('~/worktrees/hex-dev/hex-dev-issue-10378-guard131-capture')
 CONFIG_NAMES = {'lakefile.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain'}
 SKIP_DIRS = {'.git', '.lake', '__pycache__', 'node_modules'}
 

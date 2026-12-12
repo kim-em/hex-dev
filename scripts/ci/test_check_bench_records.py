@@ -28,12 +28,13 @@ def tar(members: dict[str, bytes]) -> bytes:
 class PatternTest(unittest.TestCase):
     def test_rejects_private_strings(self):
         for text in [b'"host": "dev-dsk-someone-1a.example"', b"cd /local/home/someone/x",
-                     b"/home/someone/opt/msolve", b"HOME=/home/alice\0"]:
+                     b"/home/someone/opt/msolve", b"HOME=/home/alice\0", b"HOME=/home/kim\0",
+                     b"/home/ki\0"]:
             self.assertTrue(check.findings("f", text), text)
 
     def test_accepts_neutral_and_public_strings(self):
         for text in [b'"host": "dev-desktop"', b"~/opt/msolve", b".lake/build/bin/x",
-                     b"/home/runner/work/hex", b"HOME=/home/kim\0", b"/home/ki\0",
+                     b"/home/runner/work/hex", b"/home/ru\0",
                      b"-fdebug-prefix-map=/home/conda/feedstock_root"]:
             self.assertFalse(check.findings("f", text), text)
 

@@ -146,6 +146,18 @@
       "order": 5417,
       "capsule": "raw/f4-cactus-9b4aae380-e28400907138.tar.xz",
       "capsule_sha256": "e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "6c13000adf46bc643535f090f7a228d57c59fb3c",
+      "commit": "6c13000adf46bc643535f090f7a228d57c59fb3c",
+      "pr": 11143,
+      "pr_commit": "6c13000adf46bc643535f090f7a228d57c59fb3c",
+      "subject": "feat(groebner): native signature F4 frames, slice 3 (#11143)",
+      "date": "2026-12-12",
+      "order": 5453,
+      "capsule": "raw/f4-cactus-6c13000ad-034945f4c909.tar.xz",
+      "capsule_sha256": "aa283a0ce1eb9ce39e80d985fca754f304be33117e1ba142c22fdb702698924d"
     }
   ],
   "comparators": {

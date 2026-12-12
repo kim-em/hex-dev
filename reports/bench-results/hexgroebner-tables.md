@@ -47,7 +47,7 @@ CPU 50, one thread, four-second inner targets, three trial-major complexity tria
 
 The final runtime also passes all twelve sanitized native variants and nine required project checks with reducer-dominated permuted sugar labels, explicit single-pivot extent checks, and seeded mixed sparse/dense 193/1031-column matrices in both modes, with and without labels.
 
-Raw capsule `f4-tables-review-294f219094cd.tar.xz`: SHA-256 `cd3ed02e636d204a942ee39124975a6f10ee0fb2c19bc6ea33dedfcd4610adad`.
+Raw capsule `f4-tables-review-294f219094cd.tar.xz`: SHA-256 `a67d660c422199cb3deeed741977addebf3b57d90c39c7c24941cbbca064f1d8`.
 
 ## Packed versus sparse reference
 
@@ -90,7 +90,7 @@ MQ10 process ratios are 1.083406 / 1.145937; candidate ratios 1.171336 / 1.14120
 
 Only n=512 selects eight-row tables in this kernel. Its modest decrease has two signal flags. No unchanged kernel repeat was taken. Build/oracle check durations are unavailable; success is supported by complete source-bound logs. All nine required project checks have successful complete outputs. Failure diagnostics are retained in the raw capsule.
 
-Raw capsule `f4-eight-gap-bf49419e9294.tar.xz`: SHA-256 `1d3297eaba6a6c928c33de2010d8a0ed3bd36c0def96bc0974981b93cdfaa5b5`.
+Raw capsule `f4-eight-gap-bf49419e9294.tar.xz`: SHA-256 `55cea3fc812b7f2fefb0bb3450a6774f85e97353a2ceebe967e858239c7c25ad`.
 
 ## Verification and reproduction
 
@@ -100,8 +100,8 @@ The runtime snapshot passed all twelve Clang/GCC ASan/UBSan native variants and 
 
 Raw capsules contain source/check blobs, per-file SHA-256 manifests, commands, all samples and retained failures. Frozen executables and perf data stay in the local measurement store; executable hashes are retained in the capsules.
 
-- `f4-table-owned-b1d9393103cf.tar.xz`: SHA-256 `a6ef7d5744733a8861f13c3fe2212a086e271846630476d3335f479a45d42885`.
-- `f4-projection-bench-294f219094cd.tar.xz`: SHA-256 `f625b68ae238aa8f78c23fd055a69f2745a77cc1576796385b1cea2e812d63df`.
+- `f4-table-owned-b1d9393103cf.tar.xz`: SHA-256 `55a5a0e313ab965d8cfc1b1a29d9b3ff67e908e3e8a7285601c761babbb1ff81`.
+- `f4-projection-bench-294f219094cd.tar.xz`: SHA-256 `34244136357f642fcfefd344fc15037364f187f3da2bfcd9d3b0eb53e5001967`.
 
 ```sh
 python3 scripts/bench/groebner_tables_report.py \

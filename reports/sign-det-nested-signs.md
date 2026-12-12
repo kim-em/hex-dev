@@ -88,7 +88,7 @@ calibration call and eight timed calls. It excludes preparation and startup.
 8.35% in polynomial trailing-zero normalization, and 7.93% in small-object
 allocation. These are self samples. Stack unwinding failed inside the timed-region
 intervals, so no inclusive caller attribution is claimed. The raw profile is retained at
-`/home/kim/.local/state/hex/issue-10377-session-progress/nested-signs-profile/perf.data`
+`~/.local/state/hex/issue-10377-session-progress/nested-signs-profile/perf.data`
 on `chungus2`, bound by its archive hash. Decoded samples, boundaries and
 summaries are committed. This diagnosis is not a reproducible profiling
 pipeline or a replacement for the separate required representative attribution.

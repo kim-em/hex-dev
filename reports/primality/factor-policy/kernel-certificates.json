@@ -176,7 +176,7 @@
     "build",
     "+HexPrimalityMathlib.ProofProbe.FactorExperiment:olean"
   ],
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10586",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-10586",
   "hex_commit": "c3be09ec3e53855da247ac61b3bc8cdd1a8447d7",
   "returncode": 0,
   "axioms": [
@@ -184,5 +184,5 @@
     "Classical.choice",
     "Quot.sound"
   ],
-  "build_log_sha256": "d9f63bfe896283eb0f41818a558cb12003d9fabce414b85107af7058fb775aca"
+  "build_log_sha256": "64486cc3f8b0ab0763a35668973b2a9fc20ee33b2bd574e67ac918833c2b69c3"
 }

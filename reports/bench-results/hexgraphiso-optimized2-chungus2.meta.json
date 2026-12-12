@@ -556,7 +556,7 @@
   "postprocessing": "Retain all five other implementation series from the preceding optimized comparison; clear every hex_sparse field before merging. Aggregate successful process minima from this sweep only. Every completed repetition remains in the raw archive.",
   "artifacts": {
     "hexgraphiso-comparison-optimized-chungus2.jsonl": "c52d8a950b2775b5094e3cf373c8ec61f9691c8c583d4ae24ca2cb3f522d2866",
-    "hexgraphiso-optimized-chungus2.meta.json": "ac3e05afd9507d7d01ea5fde8eb18191de9bd777ccd2acdf5e514cf66b2a1cf0",
+    "hexgraphiso-optimized-chungus2.meta.json": "4fbd501ff02790c95590c38c993ed9278ece1b2fcc9e9c2944fc0151bb2758fe",
     "hexgraphiso-comparison-optimized2-chungus2.jsonl": "de50b045343527a7308021d14381c93fb9f49a9e40076342d8e3bfa8bb08ef95",
     "hexgraphiso-optimized2-chungus2.runs.jsonl": "b0daa6143dc32d0db94eae07a68dbc70b6ee1298d50a3a6a5a9f708866fb3f74",
     "hexgraphiso-comparison-optimized2-first-pass-chungus2.jsonl": "729b1b0e8441393d50c492d52ab0ddc34283c899f8859bdeae96c3b78cfc7b4e",

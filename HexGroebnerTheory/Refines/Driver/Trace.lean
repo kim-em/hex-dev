@@ -50,13 +50,20 @@ private theorem fail_ne {state : ResumeState} {e : ComputeError} {c : Candidate}
     fail state e ≠ .candidate c st := by
   cases e <;> simp [fail]
 
-private theorem of_ite {p : Prop} [Decidable p] {state : ResumeState} {e : ComputeError}
-    {x : Id ComputeResult} {c : Candidate} {st : Statistics}
-    (h : (if p then pure (fail state e) else x) = ComputeResult.candidate c st) :
-    x = .candidate c st := by
+/-- What `resumeBasis` returns on the plain F4 route: a complete state reached
+by a chain of steps, or a result that is not a candidate. -/
+private def Done (limits : Limits) (initial : ResumeState) : Except ComputeResult ResumeState → Prop
+  | .ok st => Relation.ReflTransGen (Step initial.context { limits with scheduling := initial.scheduling }
+      initial.generators) (initial.workspace, initial.checkpoint) (st.workspace, st.checkpoint) ∧
+    st.checkpoint.phase = .complete ∧ st.context = initial.context
+  | .error r => ∀ c st, r ≠ .candidate c st
+
+private theorem of_ite {p : Prop} [Decidable p] {D : Except ComputeResult ResumeState → Prop}
+    {r : ComputeResult} {y x : Id (Except ComputeResult ResumeState)}
+    (hr : D (.error r)) (h : (if p then pure (.error r) else y) = x) (hy : y = x → D x) : D x := by
   split at h
-  · exact absurd h fail_ne
-  · exact h
+  · exact h ▸ hr
+  · exact hy h
 
 /-- Invariant rule for a `for` loop in `Id` with early exit. -/
 private theorem loop {α β : Type} (xs : List α) (f : α → β → Id (ForInStep β)) (I P : β → Prop)
@@ -91,40 +98,34 @@ private theorem decode_ok {state : ResumeState} {limits : Limits} {s s' : Worksp
     · rfl
   exact H.ok h
 
-private theorem resume (limits : Limits) (initial : ResumeState) (hl : limits.route = .f4) (hr : initial.route = .f4)
-    {c : Candidate} {st : Statistics}
-    (h : resumeWith limits initial = .candidate c st) :
-    ∃ s cp, Relation.ReflTransGen (Step initial.context { limits with scheduling := initial.scheduling }
-        initial.generators) (initial.workspace, initial.checkpoint) (s, cp) ∧
-      cp.phase = .complete ∧ ∃ s', (F4.decodeBasis initial.context
-        { limits with scheduling := initial.scheduling } cp.basis).run s = (.ok c.polynomials, s') := by
-  delta resumeWith at h
+private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : limits.route = .f4)
+    (hr : initial.route = .f4) : Done limits initial (resumeBasis limits initial) := by
+  generalize hx : resumeBasis limits initial = x
+  delta resumeBasis at hx
+  dsimp only [Id.run] at hx
   have hc : ¬ ((limits.route != initial.route) = true) := by rw [hl, hr]; decide
-  rw [Id.run, ite_eq_right hc] at h
+  rw [ite_eq_right hc] at hx
   -- Peel every allowance check that precedes the loop; each returns `fail`.
-  repeat replace h := of_ite h
-  rw [Std.Legacy.Range.forIn_eq_forIn_range'] at h
-  generalize hf : (forIn (m := Id) (List.range' _ _ _) _ _ : Id (Option ComputeResult × ResumeState)) = r at h
+  repeat refine of_ite (fun _ _ => fail_ne) hx fun hx => ?_
+  rw [Std.Legacy.Range.forIn_eq_forIn_range'] at hx
+  generalize hf : (forIn (m := Id) (List.range' _ _ _) _ _ :
+    Id (Option (Except ComputeResult ResumeState) × ResumeState)) = r at hx
   have key := loop'
-    (fun b : Option ComputeResult × ResumeState => b.1 = none ∧ b.2.context = initial.context ∧
-      b.2.generators = initial.generators ∧ b.2.route = .f4 ∧
+    (fun b : Option (Except ComputeResult ResumeState) × ResumeState => b.1 = none ∧
+      b.2.context = initial.context ∧ b.2.generators = initial.generators ∧ b.2.route = .f4 ∧
       Relation.ReflTransGen (Step initial.context { limits with scheduling := initial.scheduling }
         initial.generators) (initial.workspace, initial.checkpoint) (b.2.workspace, b.2.checkpoint))
-    (fun b => ∀ c st, b.1 = some (.candidate c st) → ∃ s cp, Relation.ReflTransGen (Step initial.context { limits with scheduling := initial.scheduling }
-        initial.generators) (initial.workspace, initial.checkpoint) (s, cp) ∧
-      cp.phase = .complete ∧ ∃ s', (F4.decodeBasis initial.context
-        { limits with scheduling := initial.scheduling } cp.basis).run s = (.ok c.polynomials, s'))
+    (fun b => ∀ v, b.1 = some v → Done limits initial v)
     hf ⟨rfl, rfl, rfl, hr, .refl⟩ ?_ ?_
-  · rcases r with ⟨_ | r, state⟩
-    · exact absurd h fail_ne
-    · rcases key with ⟨⟨⟩, _⟩ | key
-      exact key c st (congrArg some h)
+  · rcases r with ⟨_ | v, state⟩
+    · subst hx; exact fun _ _ => fail_ne
+    · subst hx
+      rcases key with ⟨⟨⟩, _⟩ | key
+      exact key v rfl
   · intro x b b' hI hx
     obtain ⟨hn, hctx, hgen, hroute, htrace⟩ := hI
-    dsimp only at hx
     split at hx
-    · split at hx
-      split at hx <;> cases hx
+    · cases hx
     · split at hx
       · rename_i hs
         exact absurd hs (by rw [hroute]; cases b.2.checkpoint.phase <;> decide)
@@ -136,21 +137,13 @@ private theorem resume (limits : Limits) (initial : ResumeState) (hl : limits.ro
         · cases hx
   · intro x b b' hI hx
     obtain ⟨hn, hctx, hgen, hroute, htrace⟩ := hI
-    dsimp only at hx
     split at hx
     · rename_i hph
-      split at hx
-      split at hx
-      · cases hx
-        rename_i heq
-        intro c st hc
-        cases hc
-        refine ⟨_, _, htrace, ?_, ?_⟩
-        · revert hph; cases b.2.checkpoint.phase <;> intro h <;> first | rfl | exact absurd h (by decide)
-        · exact ⟨_, by rw [← hctx]; exact decode_ok heq⟩
-      · cases hx
-        intro c st hc
-        exact absurd (Option.some.inj hc) fail_ne
+      cases hx
+      intro v hv
+      cases hv
+      refine ⟨htrace, ?_, hctx⟩
+      revert hph; cases b.2.checkpoint.phase <;> intro h <;> first | rfl | exact absurd h (by decide)
     · split at hx
       · rename_i hs
         exact absurd hs (by rw [hroute]; cases b.2.checkpoint.phase <;> decide)
@@ -158,8 +151,35 @@ private theorem resume (limits : Limits) (initial : ResumeState) (hl : limits.ro
         split at hx
         · cases hx
         · cases hx
-          intro c st hc
-          exact absurd (Option.some.inj hc) fail_ne
+          intro v hv
+          cases hv
+          exact fun _ _ => fail_ne
+
+private theorem resume (limits : Limits) (initial : ResumeState) (hl : limits.route = .f4) (hr : initial.route = .f4)
+    {c : Candidate} {st : Statistics}
+    (h : resumeWith limits initial = .candidate c st) :
+    ∃ s cp, Relation.ReflTransGen (Step initial.context { limits with scheduling := initial.scheduling }
+        initial.generators) (initial.workspace, initial.checkpoint) (s, cp) ∧
+      cp.phase = .complete ∧ ∃ s', (F4.decodeBasis initial.context
+        { limits with scheduling := initial.scheduling } cp.basis).run s = (.ok c.polynomials, s') := by
+  have hd := resume_basis limits initial hl hr
+  delta resumeWith at h
+  split at h
+  · rename_i state hs
+    rw [hs] at hd
+    obtain ⟨ht, hp, hctx⟩ := hd
+    delta decodeComplete at h
+    split at h
+    · rename_i cand w heq
+      cases h
+      refine ⟨_, _, ht, hp, w, ?_⟩
+      rw [← hctx]
+      exact decode_ok heq
+    · exact absurd h fail_ne
+  · rename_i r hs
+    rw [hs] at hd
+    exact absurd h (hd c st)
+
 
 /-- **Trace of a candidate.** On the plain F4 route, a candidate of `computeWith`
 is reached by a chain of successful `F4.step` runs from the initial workspace

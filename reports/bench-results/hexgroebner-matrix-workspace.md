@@ -50,7 +50,7 @@ Fresh F4 compute/reference SHA256 values remain `fb8e8c73858b122576cc3fe631a4787
 
 Build-time conformance checks field names, object slots, scalar offsets and phase/resource/error constructor order against the manually mirrored matrix-layout table, including a negative same-kind permutation check. Eight Clang/GCC ASan/UBSan variants pass with loop-schedule instrumentation: maximum 105 loop iterations and a 528,516 cap-arithmetic product, zero loop-count errors. These counters check only loop schedule/cap arithmetic, not actual phase cost. Copy-byte bounds are analytical and supported by alias/snapshot tests; the harness does not instrument every allocator copy. Mimalloc limits sanitizer coverage and leak detection is disabled. Current library/conformance/benchmark builds, all 39 benchmark verifications, DAG, phase, release-manifest, header and line checks pass; independent oracles and both 1,134-case drivers also pass for this source.
 
-[Raw capsule](raw/matrix-workspace-955b7e557f73.tar.gz), SHA256 `e5163ae9c8b7b1607e8c91b47c8ddf0c10fd66848c4246dfd230f3bec08d2d19`; 155 exact Git source blobs and 277 payload digests verified after packing.
+[Raw capsule](raw/matrix-workspace-955b7e557f73.tar.gz), SHA256 `1000a663dd33447bb9499f9aa87f838f28472e734aff38998a769e0884ac5929`; 155 exact Git source blobs and 277 payload digests verified after packing.
 
 [Dense Cauchy measurements](hexgroebner-matrix-state-guarded.md) use their separate source and capsule. The [generated-C comparison](hexgroebner-matrix-state-reviewed.md) records why code-generation neutrality is not asserted.
 

@@ -1,12 +1,12 @@
 from pathlib import Path
 import hashlib,json,os,platform,shutil,subprocess,sys,time
-root=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing')
+root=Path('~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing')
 sys.path.insert(0,str(root))
 from scripts.bench.structural_tactic_sweep import acquire_cpu
 from scripts.bench.sign_det_maximal_matrix import harness_binding
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.sign_det_compare import archive_sources
-out=Path('/home/kim/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3')
+out=Path('~/.local/state/hex/issue-10377-profiles/maximal-solve-4540051d3')
 out.mkdir(exist_ok=False)
 exe=root/'.lake/build/bin/hexsigndet_bench'
 revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()

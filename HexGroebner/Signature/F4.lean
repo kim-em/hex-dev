@@ -175,6 +175,10 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch selected.size }
   if selected.isEmpty then return { checkpoint with state }
   let round ← prepare context limits state checkpoint.cache selected
+  if round.rows.isEmpty then
+    bump fun s => { s with singular := s.singular + selected.size,
+                           inertRounds := s.inertRounds + 1 }
+    return { phase := .rounds, state, cache := round.cache }
   let total := round.rows.size
   let signed := (round.rows.filter (·.selected)).size
   bump fun s => { s with rows := s.rows + total, signatureRows := s.signatureRows + signed }

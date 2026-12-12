@@ -132,7 +132,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block1-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block1-A.json"
       ],
       "load_before": [
         28.07421875,
@@ -156,13 +156,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runKaratsubaMod",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block1-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block1-B.json"
       ],
       "load_before": [
         26.54638671875,
@@ -186,13 +186,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runKaratsubaMod",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block2-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block2-B.json"
       ],
       "load_before": [
         25.54150390625,
@@ -222,7 +222,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block2-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runKaratsubaMod-block2-A.json"
       ],
       "load_before": [
         23.4111328125,
@@ -252,7 +252,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block1-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block1-A.json"
       ],
       "load_before": [
         22.8173828125,
@@ -276,13 +276,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runRepeatedCachedDivision",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block1-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block1-B.json"
       ],
       "load_before": [
         22.11083984375,
@@ -306,13 +306,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runRepeatedCachedDivision",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block2-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block2-B.json"
       ],
       "load_before": [
         21.380859375,
@@ -342,7 +342,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block2-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedCachedDivision-block2-A.json"
       ],
       "load_before": [
         20.2646484375,
@@ -372,7 +372,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block1-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block1-A.json"
       ],
       "load_before": [
         19.8427734375,
@@ -396,13 +396,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runHalfGcd",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block1-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block1-B.json"
       ],
       "load_before": [
         19.21435546875,
@@ -426,13 +426,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runHalfGcd",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block2-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block2-B.json"
       ],
       "load_before": [
         18.0791015625,
@@ -462,7 +462,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block2-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcd-block2-A.json"
       ],
       "load_before": [
         17.67236328125,
@@ -492,7 +492,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block1-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block1-A.json"
       ],
       "load_before": [
         17.2177734375,
@@ -516,13 +516,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runRepeatedMultipointEval",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block1-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block1-B.json"
       ],
       "load_before": [
         16.02783203125,
@@ -546,13 +546,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runRepeatedMultipointEval",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block2-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block2-B.json"
       ],
       "load_before": [
         15.544921875,
@@ -582,7 +582,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block2-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runRepeatedMultipointEval-block2-A.json"
       ],
       "load_before": [
         14.89404296875,
@@ -612,7 +612,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block1-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block1-A.json"
       ],
       "load_before": [
         14.4814453125,
@@ -636,13 +636,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runHalfGcdPade",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block1-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block1-B.json"
       ],
       "load_before": [
         14.20263671875,
@@ -666,13 +666,13 @@
         "taskset",
         "-c",
         "20",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10739/.lake/build/bin/hexpolyfast_bench",
         "run",
         "Hex.PolyFastBench.runHalfGcdPade",
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block2-B.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block2-B.json"
       ],
       "load_before": [
         13.86572265625,
@@ -702,7 +702,7 @@
         "--outer-trials",
         "3",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block2-A.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10739/reports/bench-results/hex-poly-fast-release-regression/runHalfGcdPade-block2-A.json"
       ],
       "load_before": [
         15.4501953125,

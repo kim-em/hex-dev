@@ -331,17 +331,50 @@ end Hex.RCF.MixedConstants
 
 open Hex Hex.RCF.RealCoefficients
 
-private meta def checkRootProof (name : Lean.Name) : Lean.MetaM Unit := do
+/-- Constants reached from a theorem's proof and its local auxiliaries, with
+imported bodies as leaves: the set that `ProofEvidence.contains` would test
+with `isConstOf`, collected once per theorem instead of once per query. -/
+private meta structure Reach where
+  expressions : Std.HashSet Lean.Expr := {}
+  declarations : Lean.NameHashSet := {}
+  constants : Lean.NameHashSet := {}
+
+mutual
+  private meta partial def reachExpr (e : Lean.Expr) : StateT Reach Lean.MetaM Unit := do
+    if (← get).expressions.contains e then return
+    modify fun s => {s with expressions := s.expressions.insert e}
+    match e with
+    | .app f a => reachExpr f; reachExpr a
+    | .lam _ t b _ | .forallE _ t b _ => reachExpr t; reachExpr b
+    | .letE _ t v b _ => reachExpr t; reachExpr v; reachExpr b
+    | .mdata _ b | .proj _ _ b => reachExpr b
+    | .const name _ =>
+      modify fun s => {s with constants := s.constants.insert name}
+      reachDecl name
+    | _ => pure ()
+  private meta partial def reachDecl (name : Lean.Name) : StateT Reach Lean.MetaM Unit := do
+    if (← get).declarations.contains name then return
+    modify fun s => {s with declarations := s.declarations.insert name}
+    if (← Lean.getEnv).getModuleIdxFor? name |>.isSome then return
+    let info ← Lean.getConstInfo name
+    let some body := info.value? (allowOpaque := true) | return
+    reachExpr body
+end
+
+private meta def reached (theoremName : Lean.Name) : Lean.MetaM Lean.NameHashSet :=
+  return (← (reachDecl theoremName).run {}).2.constants
+
+private meta def checkRootProof (name : Lean.Name) (seen : Lean.NameHashSet) : Lean.MetaM Unit := do
   for marker in [``CommonPresentation.checkEntry_sound_of_selected,
       ``CommonPresentation.checkRoot_sound, ``FieldCells.forall_formula] do
-    unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf marker) do
+    unless seen.contains marker do
       throwError "mixed algebraic-base proof omitted ordinary replay {marker}"
   for forbidden in [``rootInterval, ``RealAlgebraicNumber.approxBall, ``Replay.build,
       ``FieldBuild.produceWithin, ``AlgebraicRoot.identify, ``AlgebraicBounds.enclose,
       ``Finite.prepare, ``Finite.build, ``FieldBuild.buildTable, ``Coefficients.root,
       ``Sturm.queryPrepared, ``Sturm.certifyPrepared, ``QAdjoin.common,
       ``RealAlgebraicNumber.ofAlgebraic?, ``PolyQuot.toAlgebraicNumber] do
-    if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf forbidden) then
+    if seen.contains forbidden then
       throwError "mixed algebraic-base quotation includes native production {forbidden}"
   Hex.RCF.checkAxioms name (Lean.mkConst name)
 
@@ -355,31 +388,29 @@ run_meta do
       `Hex.RCF.MixedConstants.pi_nested, `Hex.RCF.MixedConstants.exp_shifted,
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
-    unless ← Hex.RCF.ProofEvidence.contains name
-        (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-          e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
-          e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula ||
-          e.isConstOf ``Hex.RCF.RealCoefficients.Replay.check_sound) do
+    let seen ← reached name
+    unless [``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound,
+        ``Hex.RCF.RealCoefficients.FieldCells.forall_formula,
+        ``Hex.RCF.RealCoefficients.FieldCells.exists_formula,
+        ``Hex.RCF.RealCoefficients.Replay.check_sound].any seen.contains do
       throwError "mixed constant proof did not use algebraic literal replay"
     for forbidden in [``Hex.RCF.RealCoefficients.rootInterval,
         ``Hex.RealAlgebraicNumber.approxBall, ``Hex.RCF.RealCoefficients.Replay.build,
         ``Hex.RCF.RealCoefficients.FieldBuild.produceWithin] do
-      if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf forbidden) then
+      if seen.contains forbidden then
         throwError "mixed constant proof embedded algebraic production"
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.pi_rational_root
-      (fun e => e.isConstOf ``RationalRoot.selected) do
+  unless (← reached `Hex.RCF.MixedConstants.pi_rational_root).contains ``RationalRoot.selected do
     throwError "mixed rational-root proof did not use its checked embedding"
   for name in [`Hex.RCF.MixedConstants.pi_nested, `Hex.RCF.MixedConstants.exp_shifted,
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
-    checkRootProof name
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.pi_inverse_root
-      (fun e => e.isConstOf ``RationalRoot.selected) do
+    checkRootProof name (← reached name)
+  unless (← reached `Hex.RCF.MixedConstants.pi_inverse_root).contains ``RationalRoot.selected do
     throwError "inverse-written root did not use its checked embedding"
   Hex.RCF.checkAxioms `Hex.RCF.MixedConstants.pi_inverse_root
     (Lean.mkConst `Hex.RCF.MixedConstants.pi_inverse_root)
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.pi_other_radical
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula) do
+  unless (← reached `Hex.RCF.MixedConstants.pi_other_radical).contains
+      ``Hex.RCF.RealCoefficients.FieldCells.forall_formula do
     throwError "mixed sqrt3 proof did not use prepared finite replay"
   for (name, marker) in [(`Hex.RCF.MixedConstants.pi_radical, ``SquareTwo.valuation),
       (`Hex.RCF.MixedConstants.pi_positive_divisor, ``SquareTwo.valuation),
@@ -389,12 +420,12 @@ run_meta do
       (`Hex.RCF.MixedConstants.exp_selected, ``Selected.valuation),
       (`Hex.RCF.MixedConstants.exp_field, ``Selected.field_valuation),
       (`Hex.RCF.MixedConstants.pi_negative_field, ``Selected.field_valuation)] do
-    unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf marker) do
+    let seen ← reached name
+    unless seen.contains marker do
       throwError "mixed proof used the wrong exact frontend"
-    if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf ``Replay.check_sound) then
+    if seen.contains ``Replay.check_sound then
       throwError "mixed exact frontend unexpectedly used prepared replay"
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.exp_normalized
-      (fun e => e.isConstOf ``FieldCells.forall_formula) do
+  unless (← reached `Hex.RCF.MixedConstants.exp_normalized).contains ``FieldCells.forall_formula do
     throwError "normalized leaf did not use prepared replay"
 
 /-- info: 'Hex.RCF.MixedConstants.pi_radical' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -506,7 +537,9 @@ end Hex.RCF.MixedConstants
 #guard_msgs in
 #print axioms Hex.RCF.MixedConstants.pi_registered_base
 
-run_meta checkRootProof `Hex.RCF.MixedConstants.pi_registered_base
+run_meta do
+  checkRootProof `Hex.RCF.MixedConstants.pi_registered_base
+    (← reached `Hex.RCF.MixedConstants.pi_registered_base)
 
 namespace Hex.RCF.MixedConstants
 

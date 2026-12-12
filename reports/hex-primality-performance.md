@@ -174,7 +174,7 @@ asymptotic claim about arbitrary large primes.
 The release-quality proof record is
 `reports/bench-results/hex-primality-core-proof-issue-9762-chungus2.json`
 (SHA-256
-`e73b2cc14e37e049f6cfeaf20d619d0858859db235f9253c457e9511c28519f1`).
+`6bce179052144ecdbe7141a956630b31da8b862d427d297843eca374180539f1`).
 It uses six rotated samples per pair, alternates reference/candidate
 orientation, rejects contaminated physical-core windows, records source and
 olean hashes and sizes, and applies a 10 s absolute fresh-module budget.  The

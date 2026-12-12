@@ -19,11 +19,11 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/before/hexrealalgebraic_bench",
           "sha256": "9beaa01bfe01cbc075557e325826a6e820777f1439dddfa2798056d6ca483f5c"
         },
         "hexnumberfield_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
           "sha256": "b0045791b5bbd73eb4ffbbccf4c330e9beaff5d14212cc36efe7fb0ac072a7bd"
         }
       }
@@ -47,11 +47,11 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexrealalgebraic_bench",
           "sha256": "6f97a53819cf2d15418453a0d0c0c2e973ead424a7f8cca91880388d0cc7b152"
         },
         "hexnumberfield_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+          "path": "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
           "sha256": "e4c9093663079556e37bdefc4cfdefcc2d5e90d1e14f8b72061a9b72cac3520a"
         }
       }
@@ -89,7 +89,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -97,7 +97,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4918272650002109,
@@ -113,7 +113,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -121,7 +121,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4901378170006865,
@@ -137,7 +137,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -145,7 +145,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46653394599979947,
@@ -161,7 +161,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -169,7 +169,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46375285899921437,
@@ -185,7 +185,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -193,7 +193,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-0-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.39137707999998383,
@@ -209,7 +209,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -217,7 +217,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-0-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46393802300008247,
@@ -233,7 +233,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -241,7 +241,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.48775819999991654,
@@ -257,7 +257,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -265,7 +265,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49052783400020417,
@@ -281,7 +281,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -289,7 +289,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4648016809996989,
@@ -305,7 +305,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -313,7 +313,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46613205499943433,
@@ -329,7 +329,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -337,7 +337,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-1-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4626736250002068,
@@ -353,7 +353,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -361,7 +361,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-1-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3926598569996713,
@@ -377,7 +377,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -385,7 +385,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-2-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.491448104000483,
@@ -401,7 +401,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -409,7 +409,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-2-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49034042099992803,
@@ -425,7 +425,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -433,7 +433,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-2-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4657926170002611,
@@ -449,7 +449,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -457,7 +457,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-2-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4635952800008454,
@@ -473,7 +473,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -481,7 +481,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-2-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4916759899997487,
@@ -497,7 +497,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -505,7 +505,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-2-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46452338699964457,
@@ -521,7 +521,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -529,7 +529,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-3-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4875946579995798,
@@ -545,7 +545,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicAdd",
         "--repeats",
@@ -553,7 +553,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-3-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49415330000010727,
@@ -569,7 +569,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -577,7 +577,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-3-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46400346199970954,
@@ -593,7 +593,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runAlgebraicMul",
         "--repeats",
@@ -601,7 +601,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-3-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalMul-2-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4657634129998769,
@@ -617,7 +617,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -625,7 +625,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-3-After.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4645076950000657,
@@ -641,7 +641,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/before/hexnumberfield_bench",
         "run",
         "Hex.NumberFieldBench.runCommonPowers",
         "--repeats",
@@ -649,7 +649,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-3-Before.json"
+        "~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CommonPowers-16-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3912879850004174,
@@ -688,53 +688,53 @@
     "After-lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
     "After-lake-manifest.json.txt": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
     "collector.py": "050d9da43ae900c4939c41f66358f6570c1064ffeaadedb89b0bf9fcf35881d6",
-    "CanonicalAdd-4-0-Before.log": "d55690d6803fe51af372c4c6eac76214b77e6a5070fbf9a9f39e56e706be67ba",
+    "CanonicalAdd-4-0-Before.log": "bafdd4b0e1355c780da6f89e30612c9e7c5b7227c73c119b209d1fa496d4baf0",
     "CanonicalAdd-4-0-Before.json": "3d76bf044820598f0f2fce917e1b7b96317a343438d68c442a4558bb42aaa237",
-    "CanonicalAdd-4-0-After.log": "9b4426e7ea717a751f9f40dcb477e958e44adbea2eb42ad3bcaba0f26607dc4c",
+    "CanonicalAdd-4-0-After.log": "31869f2172f2a3cfb6d25268625983f9f8f8a43c07578dd94887f78cee1f9c5f",
     "CanonicalAdd-4-0-After.json": "6ab20543e8375f0a1d219d9f53b71852a9991dd7eba2490b86f01a7188882ea3",
-    "CanonicalMul-2-0-Before.log": "c8eb68bc1e544e4d5c012377ac1a0c592805c6b95e15746778c844daa39d4cca",
+    "CanonicalMul-2-0-Before.log": "cbed2ba340b04d9a1a83382b04d475afdab0203522590bcf8de1dbd2618062dd",
     "CanonicalMul-2-0-Before.json": "fcc7a482a5deecc29ad22ace1da5627d0482d7a34686b2a423a0e8904c3a8078",
-    "CanonicalMul-2-0-After.log": "22b26a88939aab10d47b2f59d48ceb89032873bd1aea12247924f0bf66451e35",
+    "CanonicalMul-2-0-After.log": "93ac38c95741de3fc4c6472e4a2010d8fd5166958b4709f12287ebf2210d23d7",
     "CanonicalMul-2-0-After.json": "09d0963f086d3ac8ea5a13ab8a0b833f0163a14c1f9afa0f74f86876149c62ad",
-    "CommonPowers-16-0-Before.log": "07c62b95c058fce9322e758734d4d29cdcb6ca89177ac190d6cb4f945d384c9b",
+    "CommonPowers-16-0-Before.log": "78f16eba7a79ccce25fc5a044e02e0c6c5ef7d08bb0529e4ee3e0d257d5bb632",
     "CommonPowers-16-0-Before.json": "2ddc20528929856810470fe072b52aef1e5de7f77935fd3d73e2deb6933382eb",
-    "CommonPowers-16-0-After.log": "d4e25bcc9274a21f8dd8acd90db00b339a654b80d281f7f3049335c3ef4d1a95",
+    "CommonPowers-16-0-After.log": "ed96949f6ec9b24b3f35bebc17d23ee69050321e3d0db45da3d3933fe45d88a9",
     "CommonPowers-16-0-After.json": "a6e27595b8a705c35b54a070a9b3a13eba64dd7f50cbc058d559fbfcca44984a",
-    "CanonicalAdd-4-1-After.log": "09f63da9eacf52ff344d160f59bca301dbc5acd1b4e17b4b95e77b4fd06f070b",
+    "CanonicalAdd-4-1-After.log": "27d3c2b54e47824721782775c0d26197febcd324357a9962e17ab7da8d31a110",
     "CanonicalAdd-4-1-After.json": "53385db4e489d4759268b1eccb58dca9337373d005b13b0ba2d83802a3e7b1a8",
-    "CanonicalAdd-4-1-Before.log": "8939079622baa5c64e8ac07064557c6c28677ba48da23eb2b04ad2c5e9268e5c",
+    "CanonicalAdd-4-1-Before.log": "18e8de4c08291b92b1d213369a035bc3842aa1ba8b127295b1e26822dba52d77",
     "CanonicalAdd-4-1-Before.json": "7f0d0560c4ccd963b60bcde32d3ab36f835ffc694cda4c72a52446c3677f9c6f",
-    "CanonicalMul-2-1-After.log": "92eec3e26252cbfd6bb92e07e69a4875fea8f032d195dcb62ed19510d0ec7337",
+    "CanonicalMul-2-1-After.log": "a4255b796e28f4c4fa82f8273e7db4843b8db61654965225563c0ae3e1ecaaf7",
     "CanonicalMul-2-1-After.json": "0172f8ac7625847f0a13477abe3bdad2d80cdb76e19ec39366c2bf2ddbc89f1e",
-    "CanonicalMul-2-1-Before.log": "5e5e2f87c164f8bd91f294ce1ea8ddab5d89e434f21437785a32b4a87b8db359",
+    "CanonicalMul-2-1-Before.log": "70af6e34ffb17937a65f46b448a15e10d978e550aaef1c9d5ef3b711da4646a2",
     "CanonicalMul-2-1-Before.json": "46649a2c9c332c3d0ea791fd117b0e18301ccadd4b9c5e6e2b1a8c460d33bdac",
-    "CommonPowers-16-1-After.log": "217e9b846236628a0f8f8c54ca695ff085d2aad9416f45626f2c5673a5ef9d1b",
+    "CommonPowers-16-1-After.log": "778da219969d13951457950aa452354451a62411d625e82b341f0812e07e51ef",
     "CommonPowers-16-1-After.json": "851c1a1f6fd3723abf2b94dc1b6eeeb28a2f3fb39d6c7c5f1ba7ea354b88ebbb",
-    "CommonPowers-16-1-Before.log": "8ff05019ccf3be2dbc1596b8d097c92248c0456db5d33a32380ac8df6c9265fc",
+    "CommonPowers-16-1-Before.log": "fdd713ab7a477ab45a7b3017288d4a6e3c88a1ae011846a23cae95f7aa27a526",
     "CommonPowers-16-1-Before.json": "6c863659182c6b448961bc642e6b7d92546e42b05c330735efe76fadcb7d7a8b",
-    "CanonicalAdd-4-2-Before.log": "5717fd9f8097e4fe5941ac2e3b21be49a63559815649e4dbece1149153769aa6",
+    "CanonicalAdd-4-2-Before.log": "468be6d34f67e8aa74dcfe7859cf8225599488ff62f3364159d056b8b37c53b9",
     "CanonicalAdd-4-2-Before.json": "7b0be0cf412046e408bec5a0003b3e388fededaa561bdf5384684ffce4e63dd7",
-    "CanonicalAdd-4-2-After.log": "b07fbf76f03da7dbf23f3f52f0c1dfd7c5f9ec064bc30d65340f17237cb4e398",
+    "CanonicalAdd-4-2-After.log": "86706af2d0fabebdf7b069179817f082472c4dbe2f19fda68348902d9d3c1aec",
     "CanonicalAdd-4-2-After.json": "0b0ecafe2a711e570b8d43197f6f3e1d09de700ea888e92ec9e5f149ed5d554a",
-    "CanonicalMul-2-2-Before.log": "6f609118e8bb16fb097444f77125749a7c31b22324e006df30b243093685148e",
+    "CanonicalMul-2-2-Before.log": "b0a0bc7cbd7659360df0541e1f0207d0265006301cf08aee5df5945827f89449",
     "CanonicalMul-2-2-Before.json": "5fcab1be34911bed28417210feb810b03c363c308258a858435996599cc825d8",
-    "CanonicalMul-2-2-After.log": "1826bb3c83a7b88808673e9b3f9aeae52c4baf94f1ad395579ae3e2c9552ec04",
+    "CanonicalMul-2-2-After.log": "0772a88833d8f1e1730aaaf5191b7ae5a5dd65d71decc15cbbf4a5b9bd450b55",
     "CanonicalMul-2-2-After.json": "97cdb4cbbb7aa34c681d2df762ee3929c24662f867e9280869d478203afdae52",
-    "CommonPowers-16-2-Before.log": "0d1cdb61b8f9a37afdb1c55fb200078d81f64ec6bbf796bcfbb0663e553cd9c7",
+    "CommonPowers-16-2-Before.log": "8142d2ad549472bef0bca1da79dbf13597d7bf8af968374256b3c769205d9b26",
     "CommonPowers-16-2-Before.json": "1e6061abcae46a310a796f4a7f1cd865f9d0da73d15712aa47a7b49136854b9d",
-    "CommonPowers-16-2-After.log": "12c492e2e86e7c811d49ff2c610e6bfdb950940c02c9d3c83e99cc10bc03ff84",
+    "CommonPowers-16-2-After.log": "6a1937f0036d60cc6ef8f90c0ea908849e75fbc65948af0f81fd7626fd75dadf",
     "CommonPowers-16-2-After.json": "c19f84d06dbd6e9e829dbcee30e69495bced1528d05e82fbcfa37cac8de475e3",
-    "CanonicalAdd-4-3-After.log": "04b202cecbd6c5b240c89a55660ae7273d2e459d6649c169cc4885ef1a543b71",
+    "CanonicalAdd-4-3-After.log": "25918df999a88b82c9de58d2a967b2652cd63c92445edd931ae4ff0f4b1ac356",
     "CanonicalAdd-4-3-After.json": "cde820255a9d5b45b6aa572b589942be9ad9db927e300418eff4b6c7efb726e0",
-    "CanonicalAdd-4-3-Before.log": "f5aadafa9efdd1ead1ca727b92c7557c5fbabf68ce2a04d7cca442ed78c82a69",
+    "CanonicalAdd-4-3-Before.log": "617c6a3509c48d5e460955e8dcd144b5df2ec41ebff534e789a8cedd957cc890",
     "CanonicalAdd-4-3-Before.json": "d6e44d6e9487c54fb60bbe33fad09230002a811215fa9c314a76f8d10b15ec94",
-    "CanonicalMul-2-3-After.log": "0f776071745b89b0f64d8784c0ff2a9ba76fb2afb334a2c13cfc15667c261fcc",
+    "CanonicalMul-2-3-After.log": "dea74e0ce2f793d41fd4f5cf2018beef299e949df99872cf0aaff5f55bd6e3b4",
     "CanonicalMul-2-3-After.json": "7d2fc79852d39d5f01b99d4072809fb4a412750b010945294373cd7393a3b4ba",
-    "CanonicalMul-2-3-Before.log": "a041b343a1793181a5d85419a975ebe7f3aa2089bb580a55e7c74cdf1fc6c2b7",
+    "CanonicalMul-2-3-Before.log": "6c465be2288f72be38f9ecb74394b17eb1a117937b5eb14da7776712c1f1b973",
     "CanonicalMul-2-3-Before.json": "dceb09c6e1a6f2846b519e4e5f07d7fa4a78f4035a94b1ee24a724504e7625b2",
-    "CommonPowers-16-3-After.log": "51cb1128d2ded11d0a412110e59ee8e2d624fa046de3be0cb765532fec0486e1",
+    "CommonPowers-16-3-After.log": "a93c7f5ed58e8be3dc35decfbd1a90e506d3aa7cfed8c16cdc63d4f68dd06715",
     "CommonPowers-16-3-After.json": "8e6fe1de4ebb2fa5cd42643a7207498dd7572d6a1f0d99e8ecee0d7b5edd3eab",
-    "CommonPowers-16-3-Before.log": "b9e4bf7f9555c68549459c39deb5ce80268288c68f749b88913d1ed44bea1101",
+    "CommonPowers-16-3-Before.log": "1e0ad6d96d21757bbbe511611df218d50b5ab62bad00fd40c7e94c3d476c96d1",
     "CommonPowers-16-3-Before.json": "9b575dbab47e161e99697c96b0c73c77e0abcdbec2323aaeb37bfaa509995371"
   }
 }

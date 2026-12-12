@@ -3,7 +3,7 @@
   "source": "82c93dac95b44428e2c021485981b41d03920bec",
   "scope": "untimed syntax audit; unique expressions modulo Lean.Expr.eqv plus per-occurrence local declaration type/body expansion; imported bodies remain leaves; no reduction or let substitution",
   "audit_source_sha256": "5809d4889c9057519ffc73e039fba0128f2e586e8597a570a674428c1623b188",
-  "compiler_output_sha256": "56374c41df96e469ae1f000f4bfd9ad19e2a9c5b966ed2fbb2f8248f09dd3461",
+  "compiler_output_sha256": "99871b639b88611ad7e6897ddb976ea8569a3e86115e54b8313bc2bcb760ec50",
   "final_window_artifact_sha256": {
     ".lake/build/lib/lean/HexRCF/ProofProbe/Windows/FurtherOriginal.olean.private": "2ba53f67187d777e5e49efd77c0ff2d7339483c9c6d56bd534e36cac693123b4",
     ".lake/build/lib/lean/HexRCF/ProofProbe/Windows/FurtherRefined.olean": "4e842112ab12cc95bd4e0dc1f7042cd524ea46aba9f8a521d9f8469cdca8fac9",

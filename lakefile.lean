@@ -132,7 +132,9 @@ target hexgroebnerCombinationO pkg : FilePath := do
 target hexgroebnerCombinationDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "combination_digits.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination_digits.o") source
+  let cache ← inputTextFile (directory / "code_mul.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -141,7 +143,20 @@ target hexgroebnerCombinationDigitsO pkg : FilePath := do
 target hexgroebnerContainmentDigitsO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "containment_digits.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "containment_digits.o") source
+  let cache ← inputTextFile (directory / "code_mul.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "containment_digits.o") inputs
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+target hexgroebnerPairsDigitsO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "pairs_digits.c")
+  let cache ← inputTextFile (directory / "code_mul.h")
+  let inputs := source.zipWith (fun source _ => source) cache
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "pairs_digits.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -400,6 +415,15 @@ lean_lib HexGroebnerContainmentNative where
     .one `HexGroebner.CertificateReplayNative]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerContainmentDigitsO, hexgroebnerReplayO]
+
+-- Batched S-pair replay over digit codes; the C calls only the Lean runtime.
+lean_lib HexGroebnerPairsNative where
+  roots := #[`HexGroebnerPairsNative]
+  globs := #[.one `HexGroebnerPairsNative, .one `HexGroebner.CertificateOrder,
+    .one `HexGroebner.CertificatePair, .one `HexGroebner.CertificateReduction,
+    .one `HexGroebner.PairsDigits]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerPairsDigitsO]
 
 -- Macaulay-matrix elimination over extension-field codes; the C calls only
 -- the Lean runtime.
@@ -672,6 +696,13 @@ lean_lib HexGroebnerTheory where
 
 @[default_target]
 lean_lib HexMvPolyTheory where
+
+@[default_target]
+lean_lib HexMvHenselTheory where
+
+@[default_target]
+lean_lib HexMvFactorTheory where
+  roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests]
 
 @[default_target]
 lean_lib HexSparsePolyTheory where
@@ -1157,6 +1188,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.RootCollection, `HexRealClosureTheory.RootList,
     `HexRealClosureTheory.Sample, `HexRealClosureTheory.LocalSample,
     `HexRealClosureTheory.LocalSampleTests, `HexRealClosureTheory.SampleSigns,
+    `HexRealClosureTheory.ReplayRealization,
     `HexRealClosureTheory.SampleTests,
     `HexRealClosureTheory.TowerCoverage, `HexRealClosureTheory.Presentation,
     `HexRealClosureTheory.PresentationTests,
@@ -2174,10 +2206,12 @@ lean_lib HexGroebnerBenchSupport where
 -- This dedicated driver never elaborates Lean source or invokes the interpreter.
 -- The pinned SDK's internal archive also requires that extern/export calls
 -- reach only initialized modules. Other compiler revisions use ordinary init
--- until their internal archive contract has been checked explicitly.
+-- until their internal archive contract has been checked explicitly;
+-- CI's `scripts/ci/check_groebner_initialization.py --require-pinned` fails
+-- until this pin (v4.35.0) is reviewed and moved with the toolchain.
 target hexgroebnerInitialize pkg : FilePath := do
   let archive := (← getLeanLibDir) / nameToStaticLib "initialize_minimal"
-  if Lean.githash == "470d5ce1400764999581fd26d5d72b00d990b0f4" && (← archive.pathExists) then
+  if Lean.githash == "eb6cafb7290e8bd5f2937522d8d804f58f02bafc" && (← archive.pathExists) then
     inputBinFile archive
   else
     let source ← inputTextFile (pkg.dir / "HexGroebner" / "ffi" / "initialization_fallback.c")

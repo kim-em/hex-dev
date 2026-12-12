@@ -79,52 +79,52 @@
   "required_ci": "Follow-up PR must pass on its final revision. The merged Phase-3 PR passed at exactly 360/360 seconds; no follow-up headroom is inferred.",
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-build.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-build.log",
       "bytes": 559936,
       "sha256": "9cd52ddfe1b89d22fcacc8528c36ddbbeff8865ac61448567c66ebab3ad7ad65"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-full-build.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-full-build.log",
       "bytes": 162910,
       "sha256": "c5c2b1ff41f789301bb405db707485ccbd05b8577e599a18a36f9144559dc0c3"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-dag.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-dag.log",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-phase4.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-phase4.log",
       "bytes": 72,
       "sha256": "69830ea3cbad0449c6624c2923010828b5db32597fadc13cbaa9d65b8e37e625"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-mathlib-free.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-mathlib-free.log",
       "bytes": 97,
       "sha256": "cb7b7aa95f302efae38a3f477fc1eccdfb03d0207096003489e1b8b0973fe55a"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-owned-bench-verify.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-owned-bench-verify.log",
       "bytes": 57167,
       "sha256": "97acad6c8159457fcda01ac6e2ad840cc411235b711abf115cba484eb1a6d402"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-sturm-external-unit.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-sturm-external-unit.log",
       "bytes": 102,
       "sha256": "8377f03baca6cb8fe5c5b80744d6d6697c279e205d3552004cd95518cd080939"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-sturm-external-oracle-wrapper.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-sturm-external-oracle-wrapper.log",
       "bytes": 168,
       "sha256": "c1db7e21ac05e7e6a0bfdea1a9adb3d8258ac14dc91177b4dae0a78e10e272d8"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-sturm-external-unavailable-verify.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-sturm-external-unavailable-verify.log",
       "bytes": 200,
       "sha256": "4e7da95b81269751a9426ff344f6f0dc0b7ca31d83a0982dd5a64608a5196a6b"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-admissions.log",
+      "path": "~/.local/state/hex/issue-10577-verification/followup-merged-base-ab92ba297/issue-10577-followup-merged-base-admissions.log",
       "bytes": 95,
       "sha256": "cf3475a510cf3f6117c6cfb76f935c2685b4fb44ea582d3fbe86e5e61bf8053e"
     }

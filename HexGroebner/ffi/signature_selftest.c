@@ -6,7 +6,7 @@
 #include "signature.h"
 #include <stdio.h>
 
-/* Compares sig_band, with and without AVX-512, with row-by-row reduction of
+/* Compares sig_band, with and without AVX-512, and sig_single with row-by-row reduction of
    the band rows by the pivots and by the remainders of earlier band rows, and
    the masked syzygy sets with a linear model without masks. */
 
@@ -75,8 +75,9 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
     uint64_t work[2]={0,0},reductions[2]={0,0};
     int avx=sig_has_avx512();
     for(int a=0;a<=avx;++a) {
-        uint64_t *bd=calloc((size_t)columns*SIG_BAND+SIG_BAND,8);
-        sig_band(&f,bd,(const uint32_t *const *)bc,(const uint32_t *const *)bv,bn,nb,oc[a],ov[a],on[a],
+        uint64_t *bd=sig_alloc_band((size_t)columns*SIG_BAND+SIG_BAND);
+        require(bd!=NULL,"allocation");
+        sig_band(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[a],ov[a],on[a],
                  &work[a],&reductions[a],a);
         for(size_t i=0;i<(size_t)columns*SIG_BAND+SIG_BAND;++i) require(!bd[i],"accumulator not cleared");
         free(bd);
@@ -88,6 +89,17 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
             require(!memcmp(oc[0][b],oc[1][b],4*on[0][b]) && !memcmp(ov[0][b],ov[1][b],4*on[0][b]),
                     "AVX-512 rows differ");
         }
+    }
+    if(nb==1) {
+        /* sig_single: the same remainder and counters as a band of one row. */
+        uint64_t *dr=calloc((size_t)columns+1,8),w1=0,r1=0;uint32_t n1=0;
+        uint32_t *c1=malloc(4*columns),*v1=malloc(4*columns);
+        sig_single(&f,dr,bc[0],bv[0],bn[0],c1,v1,&n1,&w1,&r1);
+        for(uint32_t k=0;k<=columns;++k) require(!dr[k],"single row not cleared");
+        require(w1==work[0] && r1==reductions[0],"single row counters differ");
+        require(n1==on[0][0] && !memcmp(c1,oc[0][0],4*n1) && !memcmp(v1,ov[0][0],4*n1),
+                "single row differs from band");
+        free(dr);free(c1);free(v1);
     }
     /* Row-by-row model: each remainder becomes a monic pivot for the rows after it. */
     uint64_t *d=malloc(8*(size_t)columns);

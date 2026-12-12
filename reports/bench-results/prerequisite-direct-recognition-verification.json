@@ -98,52 +98,52 @@
   "required_ci": "Follow-up PR must pass on its final revision; PR #10580 CI attests only the preceding source.",
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-recognition-and-headlines-build.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-recognition-and-headlines-build.log",
       "bytes": 70054,
       "sha256": "e189d7444cfb1f1a4b9636e56176ff1f1b0218b48b40859b2ee3b50b08ed76e0"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-default-build.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-default-build.log",
       "bytes": 166240,
       "sha256": "f527b9c1f55d08091360535219b6825841333e78f587a9384b4b5972356a0230"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-conformance-bench-build.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-conformance-bench-build.log",
       "bytes": 532001,
       "sha256": "399d2d659d8a541bc4be767635c19caa32240b6e06d570f8b4987d5d9649d35a"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-conformance-bench-build-corrected.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-conformance-bench-build-corrected.log",
       "bytes": 527465,
       "sha256": "ef2d84bbcc102775410bbfd43cc797eb33c669692a33c0df36ec8044de306faa"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-owned-verify.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-owned-verify.log",
       "bytes": 53995,
       "sha256": "7841a51f70d4962ea9e45f88089f13216b3d9c77ab3c24b9aa5a003df82712a8"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-admissions.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-admissions.log",
       "bytes": 95,
       "sha256": "cf3475a510cf3f6117c6cfb76f935c2685b4fb44ea582d3fbe86e5e61bf8053e"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-dag.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-dag.log",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-phase4.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-phase4.log",
       "bytes": 330,
       "sha256": "a2b6ad31a64b259c99266248961bff6732f5c1c42f0188969f94ae95781ad927"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-phase4-corrected.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-phase4-corrected.log",
       "bytes": 72,
       "sha256": "99585bea8c37a0990c837d5585636891303d557caf182fe79af28d7815dd4e65"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-oracle.log",
+      "path": "~/.local/state/hex/issue-10577-verification/direct-recognition-d542e84f4/issue-10577-direct-fastpath-oracle.log",
       "bytes": 76,
       "sha256": "534ab1fbb8538ad6001ce1232ea9ac12f2bc6bae57d05e6d7e659aa01d1730ef"
     }

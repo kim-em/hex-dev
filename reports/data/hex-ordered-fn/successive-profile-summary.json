@@ -217,9 +217,9 @@
     "lean-runtime": 18.69,
     "other": 7.2
   },
-  "profile": "/home/kim/bench-results/issue-10376-scalar-profile/filtered.json.gz",
+  "profile": "~/bench-results/issue-10376-scalar-profile/filtered.json.gz",
   "samples": 5762,
-  "symbols": "/home/kim/bench-results/issue-10376-scalar-profile/symbols.json",
+  "symbols": "~/bench-results/issue-10376-scalar-profile/symbols.json",
   "top_inclusive": [
     {
       "function": "start_thread",

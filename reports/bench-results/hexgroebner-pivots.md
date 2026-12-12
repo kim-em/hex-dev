@@ -36,11 +36,11 @@ All twelve Clang/GCC ASan/UBSan variants and all nine project checks passed. The
 
 The existing compiled conformance covers shared input snapshots, sparse and word updates, known-pivot projection, high pivot indices, malformed rows and exact budget/refusal boundaries. All native paths agree with their portable models. The change retains each row in the existing pivot array throughout the frame; sparse reads borrow that row without retaining another wrapper. Source/check manifests, complete logs, collector programs and every raw sample are bound by per-file SHA-256 hashes.
 
-Raw capsule `f4-binary-pivot-headers-15b52d43cb71.tar.xz`: SHA-256 `d0ffac2364aba71402a8aa42ddb165be93fc7122cb93900da15f6c50206bdf93`.
+Raw capsule `f4-binary-pivot-headers-15b52d43cb71.tar.xz`: SHA-256 `71110dd67819c78d3f0b30c9b37752d3ac6a968845cc1d093a6c184fe78647f6`.
 
 Final verification source `1339a120fa06`, checks `7d58ad68596e`, passes another twelve sanitizer variants and nine project checks, including the fixed-corpus CI checks. Its only runtime-manifest change is the collector’s explicit resource policy. Fresh builds reproduce all three measured executable hashes byte for byte. The audit binds both manifests and actual executable hashes; the policy change receives no additional unchanged timing repeat.
 
-Final audit capsule `f4-pivot-corpus-checks-1339a120fa06.tar.xz`: SHA-256 `7937698d31ea432ba24344d24e0a27024a1b06fd7718478ca2e5928f9bc75973`.
+Final audit capsule `f4-pivot-corpus-checks-1339a120fa06.tar.xz`: SHA-256 `f000d042d8350aa15331e0e6d5ed6fb6a5e59c53188d71bfdfa07bdf30186e6c`.
 
 ```bash
 python3 scripts/bench/groebner_pivot_report.py \

@@ -6,7 +6,8 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebner.Certificate
+public import HexGroebner.CertificateNode
+public import HexGroebner.Monomial
 
 @[expose] public section
 

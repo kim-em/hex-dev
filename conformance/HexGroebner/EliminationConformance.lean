@@ -302,8 +302,13 @@ def binaryQuantum (seed : Nat) : Bool := Id.run do
   let some extra := SparseRow.ofEntries field columns
       ((Array.range 16271).map (fun j => (j+seed%64,(1:UInt64)))) | return false
   let refused := targets.set! 0 extra
-  return (Elimination.attemptPortable field limits columns reducers refused #[] false).isNone &&
-    (Elimination.attempt field limits columns reducers refused #[] false).isNone
+  -- The packed frame refuses the larger bound; the sparse F2 retry completes it.
+  let some sparse := Elimination.attemptSparsePortable field limits columns reducers refused #[] false
+    | return false
+  let some retried := Elimination.attempt field limits columns reducers refused #[] false | return false
+  return (Elimination.attemptPackedPortable field limits columns reducers refused #[] false).isNone &&
+    sameAttempt (Elimination.attemptPortable field limits columns reducers refused #[] false) (some sparse) &&
+    same retried sparse
 
 
 /-- All five private buffers are live in these two projected frames. Return

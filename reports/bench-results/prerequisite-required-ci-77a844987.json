@@ -26,17 +26,17 @@
   "scope": "Required owner-filtered PR CI; full library/conformance/manual/architecture/ordinary-kernel checks pass. Does not establish all-library benchmark headroom. Separate full-scope run has a failed completed benchmark step and was cancelled while the remaining all-library oracle step was still running. The owned oracles pass in this filtered required run.",
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-final-pr-ci.log",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-final-pr-ci.log",
       "bytes": 5481918,
       "sha256": "d0baaec6ad7f49d1303b39152133c1fa894e5e1bf5c65b5fd1990727ec4c01ec"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-final-pr-ci-jobs.json",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-final-pr-ci-jobs.json",
       "bytes": 9935,
       "sha256": "87d515a521600f4064144b50a37a8cac98a7c95c638d424024d0009fe78ee1b4"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-final-pr-ci-watch.log",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-final-pr-ci-watch.log",
       "bytes": 88631,
       "sha256": "a0adc744358382852c43428a072bf7710b3ea16565e6e3818c62ecc2cbf6efbe"
     }

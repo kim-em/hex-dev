@@ -130,4 +130,4 @@ Hex.SturmBench.runReplayHigh    expected complexity: m    [warm cache]
       512  4/4     105.351 µs  104.113 µs  107.625 µs  3.333%
     1_024  4/4     228.853 µs  225.287 µs  229.628 µs  1.897%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/query-wide.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/query-wide.json
