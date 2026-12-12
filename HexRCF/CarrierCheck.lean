@@ -50,7 +50,7 @@ def check (s : Sentence) (cert : CarrierCert) : Bool :=
   -- `Sentence.polys` filters by this predicate. Retaining this redundant
   -- re-check states the certificate condition where it is checked.
   s.polys.all (fun p => decide (0 < p.natDegree)) &&
-  decide (0 < (CoeffList.denote q).natDegree) &&
+  CoeffList.posDegree q &&
   !cert.repeated.isZero &&
   decide (cert.factorScale ≠ 0) &&
   decide (cert.derivScale ≠ 0) &&
@@ -83,6 +83,7 @@ theorem check_sound {s : Sentence} {cert : CarrierCert}
     hderiv⟩, hreplay⟩ := h
   have hq : CoeffList.denote (CoeffList.prod (s.polys.map CoeffList.of)) = s.product :=
     CoeffList.denote_prod s.polys
+  have hqdeg := CoeffList.natDegree_pos_of_posDegree hqdeg
   rw [hq] at hqdeg
   have hdegrees' : ∀ p ∈ s.polys, 0 < p.natDegree := by
     simpa only [List.all_eq_true, decide_eq_true_eq] using hdegrees
