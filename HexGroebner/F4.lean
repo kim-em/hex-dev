@@ -309,12 +309,13 @@ def resumeBasis (limits : Limits) (initial : ResumeState) : Except ComputeResult
     return fail state (.exhausted .basis)
   if state.context.variables > limits.variables then return fail state (.exhausted .variables)
   if state.workspace.table.count > limits.monomials then return fail state (.exhausted .monomials)
-  for _ in [:limits.rounds + 4] do
+  for _ in [:limits.rounds + 8] do
     -- Move the mutable workspace out before retaining the immutable identity.
     let workspace := state.workspace
     state := { state with workspace := { table := { arity := state.context.variables } } }
     if state.checkpoint.phase == .complete then return .ok { state with workspace }
-    if state.route == .signature && state.checkpoint.phase == .input then
+    if state.route != .f4 && state.checkpoint.phase == .input &&
+        (state.signature.phase == .input || state.signature.phase == .rounds) then
       let (result, workspace) :=
         (Signature.F4.step state.context { limits with batchSize := state.signature.batchSize }
           state.generators state.signature).run workspace
@@ -364,24 +365,50 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult :=
 /-- The initial state of `computeWith`, `none` for a context the route rejects. -/
 def initialState (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : Option ResumeState :=
-  if limits.route == .signature && !Signature.supports context then none
-  else some ⟨context, generators,
-    { table := { arity := context.variables }, statistics := { route := limits.route } }, {}, randomState,
-    limits.scheduling, limits.route, { batchSize := limits.batchSize }⟩
+  let supported := Signature.supports context
+  if limits.route == .signature && !supported then none
+  else
+  let unsupported := limits.route == .auto && !supported
+  let signature : Signature.Checkpoint := if unsupported then { phase := .handover }
+    else { batchSize := limits.batchSize, policy := limits.route == .auto }
+  let handover : Option Handover := if unsupported then some .context else none
+  let statistics : Statistics := { route := limits.route, signature.handover := handover }
+  some ⟨context, generators, { table := { arity := context.variables }, statistics }, {}, randomState,
+    limits.scheduling, limits.route, signature⟩
 
 /-- Deterministic finite-prime-field F4 with explicit degree/sugar batching, exact symbolic
 closure, joint Macaulay elimination, product/chain criteria and final canonical
 interreduction. `limits.route = .signature` selects signature-based F4
 (`HexGroebner/Signature/F4.lean`) with the same final interreduction, rejecting
-unsupported contexts with `ComputeError.route`. Success is explicitly an unchecked candidate. Deterministic
+unsupported contexts with `ComputeError.route`. `limits.route = .auto` runs
+signature-based F4 under its handover policy where supported, and plain F4
+otherwise, recorded as handover `.context` before the first round. A handover
+restarts plain F4 from `generators`. Success is explicitly an unchecked candidate. Deterministic
 execution consumes no random samples and returns the supplied state unchanged. -/
 def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=
-  if limits.route == .signature && !Signature.supports context then
+  let supported := Signature.supports context
+  if limits.route == .signature && !supported then
     .invalid .route { route := .signature }
   else
+  let unsupported := limits.route == .auto && !supported
+  let signature : Signature.Checkpoint := if unsupported then { phase := .handover }
+    else { batchSize := limits.batchSize, policy := limits.route == .auto }
+  let handover : Option Handover := if unsupported then some .context else none
+  let statistics : Statistics := { route := limits.route, signature.handover := handover }
   resumeWith limits ⟨context, generators,
-    { table := { arity := context.variables }, statistics := { route := limits.route } }, {}, randomState,
-    limits.scheduling, limits.route, { batchSize := limits.batchSize }⟩
+    { table := { arity := context.variables }, statistics }, {}, randomState,
+    limits.scheduling, limits.route, signature⟩
+
+/-- `computeWith` resumes from `initialState`, the entry the driver times. -/
+theorem computeWith_eq (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+    (randomState : UInt64) :
+    computeWith context limits generators randomState =
+      match initialState context limits generators randomState with
+      | some state => resumeWith limits state
+      | none => .invalid .route { route := .signature } := by
+  unfold computeWith initialState
+  dsimp only
+  split <;> rfl
 
 end Hex.Groebner
