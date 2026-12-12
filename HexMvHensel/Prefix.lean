@@ -521,6 +521,7 @@ theorem aux_append (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) (images witne
       rw [List.cons_append]
       conv => lhs; rw [diophantineAux]
       conv => rhs; rw [diophantineAux]
+      dsimp only
       rw [aux_append q i d images witness l2 ws _ _ hdisj' hlow (hslice 0 c hc)]
       cases hinit : diophantineAux q i cmp' d images witness ws
           (bs.map (sliceVar (remainingVar i w) 0)) (sliceVar (remainingVar i w) 0 c) with

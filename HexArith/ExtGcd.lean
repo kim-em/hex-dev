@@ -6,8 +6,6 @@ Authors: Kim Morrison
 
 module
 
-public import HexArith.Nat.ExtendedGcd
-
 public section
 
 /-!
@@ -486,9 +484,6 @@ theorem extGcd_zero_left_s_ofNat (p : Nat) (hp : 0 < p) :
       rw [Hex.pureIntExtGcd.go.eq_def]
       simp [show ¬ (↑p + 1 : Int) < 0 by omega]
 
--- TODO(lean4#15160): when adopting the core primitive, recheck this bridge
--- against its exposed definition and coefficient conventions. Delete the
--- local Nat backport in the same commit as the toolchain upgrade.
 /-- The natural and signed Euclidean loops agree on nonnegative remainders,
 with exchanged columns because the natural primitive takes reversed inputs. -/
 private theorem go_ofNat (b a : Nat) : ∀ s s' t t' : Int,

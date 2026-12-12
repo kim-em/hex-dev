@@ -149,7 +149,9 @@ theorem node_eq {ctx : Ctx n} {tcLevel fuel level : Nat} {p : RefineSt n}
         (specNode ctx tcLevel (fuel + 1) level st.frame.partition.lab st.frame.partition.ptn
           st.frame.partition.active st.frame.partition.numcells) =
         keysMax (key o) (os.map key) := by
-      rw [specNode, hd]
+      rw [specNode]
+      dsimp only
+      rw [hd]
       change prefixKey st.frame.codes
         (match (List.range t.2.2).map tail with
         | [] => ⟨[], []⟩

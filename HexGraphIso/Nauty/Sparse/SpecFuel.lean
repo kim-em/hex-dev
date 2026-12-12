@@ -53,6 +53,7 @@ theorem specLeaves_nonempty (G : Hex.SparseGraph n) (tcLevel fuel level : Nat)
     have hend : r.ptn[n - 1]! ≤ level := by simpa only [h'.ptnSize] using h'.ptnEnd
     have hbound := bcount_le r.ptn level n
     rw [specLeaves]
+    dsimp only
     split
     · obtain ⟨l, hl⟩ := Label.ofArray?_exists hp'
       rw [hl]

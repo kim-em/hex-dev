@@ -1,0 +1,6 @@
+{
+  "path": "HexArith/Nat/ExtendedGcd.lean",
+  "baseline_blob": null,
+  "current_blob": "2b39ec207578179a63759ee7540c2dc36036bb24",
+  "reason": "New deprecated compatibility module with no declarations: a deprecated_module marker and a public import of core's Init.Data.Nat.ExtendedGcd, which every module already has through Init. It adds no executable definition, instance or attribute, so the measured factorization binary is unchanged."
+}

@@ -105,13 +105,13 @@ theorem formula_isolation_checked : envelope.snd.val.check (FieldBuild.proposalS
     FieldDecision.point () envelope.fst.val.core = true := envelope.snd.property.1
 
 end Hex.RCF.RadicalProgressTests
-/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_core' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_core' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.RealCoefficients.RadicalCert.build_core
-/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_nonzero' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.RealCoefficients.RadicalCert.build_nonzero
-/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_fromIdentities' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_fromIdentities' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.RealCoefficients.RadicalCert.build_fromIdentities
 /-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -123,7 +123,7 @@ end Hex.RCF.RadicalProgressTests
 /-- info: 'Hex.RCF.RealCoefficients.RadicalCert.build_squarefree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.RealCoefficients.RadicalCert.build_squarefree
-/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.reduce' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RCF.RealCoefficients.RadicalCert.reduce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.RealCoefficients.RadicalCert.reduce
 

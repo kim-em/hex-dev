@@ -575,6 +575,7 @@ theorem refInv_refineStep {ctx : Ctx n} {level split1 : Nat}
     (hend0 : ptn0[ptn0.size - 1]! ≤ level) :
     RefInv level lab0 ptn0 (refineStep ctx level split1 st) := by
   rw [refineStep]
+  dsimp only
   split
   · rw [refineTrivial]
     exact refInv_refineTrivial_go _ _ (refInv_record hinv rfl rfl)

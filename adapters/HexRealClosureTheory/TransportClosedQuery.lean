@@ -151,7 +151,7 @@ end Hex.RealClosure.Transport
 /-- info: 'Hex.RealClosure.Transport.ChainData.of_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.ChainData.of_closed
-/-- info: 'Hex.RealClosure.Transport.EndpointData.of_closed' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.EndpointData.of_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.EndpointData.of_closed
 /-- info: 'Hex.RealClosure.Transport.QueryData.of_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/

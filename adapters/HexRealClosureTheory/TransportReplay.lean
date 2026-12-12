@@ -224,13 +224,13 @@ theorem replay_check [DecidableEq C] [DecidableEq D]
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.node_rows' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.node_rows' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.node_rows
 /-- info: 'Hex.RealClosure.Transport.node_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.node_check
-/-- info: 'Hex.RealClosure.Transport.replay_node' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.replay_node' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.replay_node
 /-- info: 'Hex.RealClosure.Transport.replay_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/

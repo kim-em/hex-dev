@@ -33,23 +33,23 @@ theorem frozen (source : Signature) (data : Codec.Json)
   rw [literal]
   exact Signature.codec_literal source
 
-/-- info: 'Hex.RealClosure.Tower.Signature.codec_encode' depends on axioms: [propext] -/
+/-- info: 'Hex.RealClosure.Tower.Signature.codec_encode' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms Signature.codec_encode
 
-/-- info: 'Hex.RealClosure.Tower.Signature.codec_literal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Tower.Signature.codec_literal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Signature.codec_literal
 
-/-- info: 'Hex.RealClosure.Tower.SignatureCodecTests.encode' depends on axioms: [propext] -/
+/-- info: 'Hex.RealClosure.Tower.SignatureCodecTests.encode' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms encode
 
-/-- info: 'Hex.RealClosure.Tower.SignatureCodecTests.decode' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Tower.SignatureCodecTests.decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms decode
 
-/-- info: 'Hex.RealClosure.Tower.SignatureCodecTests.frozen' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Tower.SignatureCodecTests.frozen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms frozen
 

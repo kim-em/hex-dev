@@ -126,6 +126,68 @@ def kernelCheck (name : Name) (type proof : Expr) : MetaM Unit := do
   ofExceptKernelException <| ((← getEnv).toKernelEnv.addDecl options
     (.thmDecl { name, levelParams := [], type, value := proof })).map (fun _ => ())
 
+/-- Whether `e` is a literal or a constructor application. -/
+def isConstructorForm (e : Expr) : MetaM Bool := do
+  if e.isLit then return true
+  let some name := e.getAppFn.constName? | return false
+  return (← getEnv).find? name matches some (.ctorInfo _)
+
+/-- Kernel weak-head normal form in the current local context. -/
+def kernelWhnf (e : Expr) : MetaM Expr := do
+  ofExceptKernelException (Kernel.whnf (← getEnv) (← getLCtx) e)
+
+/-- Weak-head normal form at `.all` transparency, finished by the kernel where
+`Meta.whnf` stops at a recursor application. `Meta.whnf` does not apply the
+auxiliary recursor of a nested inductive (such as `BaseContext.Syntax.rec_1`)
+to a `List` constructor, and leaves some major premises undecided. The kernel
+reduces both; each step it takes is one iota reduction or one major premise. -/
+partial def whnfDecided (e : Expr) : MetaM Expr := do
+  let w ← withTransparency .all (whnf e)
+  let some name := w.getAppFn.constName? | return w
+  let some (.recInfo info) := (← getEnv).find? name | return w
+  let index := info.getMajorIdx
+  unless index < w.getAppNumArgs do return w
+  let major := w.getArg! index
+  let mut reduced ← whnfDecided major
+  unless ← isConstructorForm reduced do
+    reduced ← kernelWhnf major
+  unless ← isConstructorForm reduced do return w
+  let applied := mkAppN w.getAppFn (w.getAppArgs.set! index reduced)
+  let next ← kernelWhnf applied
+  if next == applied then return applied
+  whnfDecided next
+
+/-- `Meta.reduce` with `whnfDecided` as its weak-head step. A head that only
+becomes a lambda or a constructor projection after `whnfDecided` is reduced
+again, so retained descriptor data is fully normalized. -/
+partial def reduceDecided (e : Expr) : MetaM Expr :=
+  let rec visit (e : Expr) : MonadCacheT Expr Expr MetaM Expr :=
+    checkCache e fun _ => Core.withIncRecDepth do
+      if ← isType e then return e
+      if ← isProof e then return e
+      let e ← whnfDecided e
+      match e with
+      | .app .. =>
+        let f ← visit e.getAppFn
+        if f.isLambda then return ← visit (f.betaRev e.getAppRevArgs)
+        let info ← getFunInfoNArgs f e.getAppNumArgs
+        let mut args := e.getAppArgs
+        for i in [:args.size] do
+          if h : i < info.paramInfo.size then
+            if info.paramInfo[i].isExplicit then args ← args.modifyM i visit
+          else
+            args ← args.modifyM i visit
+        return mkAppN f args
+      | .lam .. => lambdaTelescope e fun xs body => do mkLambdaFVars xs (← visit body)
+      | .forallE .. => forallTelescope e fun xs body => do mkForallFVars xs (← visit body)
+      | .proj n i struct =>
+        let struct ← visit struct
+        if ← isConstructorForm struct then
+          if let some field ← projectCore? struct i then return ← visit field
+        return mkProj n i struct
+      | _ => return e
+  visit e |>.run
+
 /-- Store exact data bindings and a scalar-sign proof in one checked theorem.
 The restored fact uses its semantic conjunct. Kernel failures are returned with
 their actual exception constructor; callers must propagate resource errors.
@@ -138,9 +200,9 @@ def registerFact (fact : Expr) : MetaM (Except Kernel.Exception Expr) := do
     throwError "expected a scalar sign fact"
   let context := factType.getAppArgs.back!
   let originalPolynomial ← mkAppM ``SignFact.polynomial #[fact]
-  let polynomial ← withTransparency .all (reduce originalPolynomial)
+  let polynomial ← reduceDecided originalPolynomial
   let originalSign ← mkAppM ``SignFact.sign #[fact]
-  let claimed ← withTransparency .all (reduce originalSign)
+  let claimed ← reduceDecided originalSign
   let semantic ← mkEq (← mkAppM ``Context.signPoly #[context, polynomial]) claimed
   let type ← mkAppM ``And #[← mkEq polynomial originalPolynomial,
     ← mkAppM ``And #[← mkEq claimed originalSign, semantic]]
@@ -216,12 +278,48 @@ partial def missingRedex (expression : Expr) : MetaM (Option Expr) :=
       if let .const name levels := expression.getAppFn then
         let args := expression.getAppArgs
         if let .recInfo recursor ← getConstInfo name then
-          if let some major := args[recursor.getMajorIdx]? then return ← missingRedex major
+          if let some major := args[recursor.getMajorIdx]? then
+            -- `Meta.whnf` leaves a nested-inductive auxiliary recursor stuck
+            -- on a constructor; the kernel takes that iota step.
+            let head ← withOptions (fun options => smartUnfolding.set options false) do
+              withTransparency .all (whnf major)
+            if ← isConstructorForm head then
+              let reduced ← kernelWhnf expression
+              if reduced != expression then return ← missingRedex reduced
+            return ← missingRedex major
         if let .defnInfo definition ← getConstInfo name then
           let body := definition.value.instantiateLevelParams definition.levelParams levels
           return ← missingRedex (body.beta args)
       return none
+    | _ =>
+      return none
+
+/-- Follow the kernel's own reduction of projections and recursor major
+premises to a stuck missing operation. `Meta.whnf` can evaluate a different
+path from the kernel's, for example around decidable equality, so a missing
+operation that blocks the kernel check may be invisible to `missingRedex`. -/
+partial def kernelMissing? (expression : Expr) : MetaM (Option Expr) := withIncRecDepth do
+  let expression ← kernelWhnf expression
+  match expression with
+  | .proj _ _ value => kernelMissing? value
+  | _ =>
+    match expression.getAppFn with
+    | .proj _ _ value => kernelMissing? value
+    | .const name _ =>
+      if name == ``Element.missing || name == ``Element.missingSign ||
+          name == ``Element.missingInverse then
+        return some expression
+      let .recInfo recursor ← getConstInfo name | return none
+      let some major := expression.getAppArgs[recursor.getMajorIdx]? | return none
+      kernelMissing? major
     | _ => return none
+
+/-- The demanded missing operation, found by `missingRedex`, or else on the
+kernel's reduction path and then processed by `missingRedex`. -/
+def missingBoundary (expression : Expr) : MetaM (Option Expr) := do
+  if let some redex ← missingRedex expression then return some redex
+  let some stuck ← kernelMissing? expression | return none
+  missingRedex stuck
 
 /-- Discover a demanded missing record before checking a Boolean result.
 Missing outcomes assert no equation. Complete expressions are checked with
@@ -264,7 +362,7 @@ def assemble (expression : Expr) (context : Simp.Context) :
       let axioms ← auditProof proof type
       kernelCheck `__kernelReplayProof type proof
       return (.checked candidate proof axioms, stats)
-  let some redex ← missingRedex simplified.expr
+  let some redex ← missingBoundary simplified.expr
     | throwError "unproved result without a demanded missing-fact boundary: {simplified.expr}"
   return (.missing redex, stats)
 

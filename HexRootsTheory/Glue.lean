@@ -265,6 +265,7 @@ recursive gluer already preserves every input member. -/
 theorem glueCovered_eq_glue (squares : Array Hex.DyadicSquare) :
     Hex.glueCovered squares = Hex.glue squares := by
   rw [Hex.glueCovered]
+  dsimp only
   split
   · rfl
   · rename_i h

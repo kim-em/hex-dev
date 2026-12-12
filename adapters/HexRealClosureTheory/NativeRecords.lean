@@ -139,7 +139,7 @@ def checkedRecordProof (original : Expr) : MetaM (Expr × Expr) := withExporting
   diagnostic "record: simplification complete"
   let proof ← simplified.getProof' result
   let result ← withOptions (fun options => smartUnfolding.set options false) do
-    withTransparency .all (reduce simplified.expr)
+    reduceDecided simplified.expr
   diagnostic "record: data reduction complete"
   let equation ← mkEq original result
   let locals := (← getLCtx).getFVarIds.map mkFVar
