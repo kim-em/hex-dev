@@ -1182,6 +1182,7 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.RootCollection, `HexRealClosureTheory.RootList,
     `HexRealClosureTheory.Sample, `HexRealClosureTheory.LocalSample,
     `HexRealClosureTheory.LocalSampleTests, `HexRealClosureTheory.SampleSigns,
+    `HexRealClosureTheory.ReplayRealization,
     `HexRealClosureTheory.SampleTests,
     `HexRealClosureTheory.TowerCoverage, `HexRealClosureTheory.Presentation,
     `HexRealClosureTheory.PresentationTests,
