@@ -110,7 +110,7 @@ libraries:
     status: active
     proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexCoveringsTheory:
-    deps: [HexRealFormulaTheory, HexMvPolyTheory]
+    deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
     mathlib: true
     done_through: 0
     status: active

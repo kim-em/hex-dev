@@ -25,6 +25,7 @@ import HexGroebner.ProductConformance
 import HexGroebner.ReducerCacheConformance
 import HexGroebner.F4Conformance
 import HexGroebner.CombinationConformance
+import HexGroebner.ReplayNativeConformance
 import HexGroebner.InstallConformance
 
 namespace Hex.Groebner.NativeChecks
@@ -112,6 +113,8 @@ def run : IO Unit := do
     throw (IO.userError "compiled current-arena product conformance mismatch")
   if !CombinationConformance.runtimeChecks seed then
     throw (IO.userError "compiled quotient-identity accumulator mismatch")
+  if !ReplayNativeConformance.runtimeChecks seed then
+    throw (IO.userError "compiled packed derivation replay mismatch")
   if !ByteConformance.runtimeChecks then
     throw (IO.userError "compiled bounded-byte conformance mismatch")
   if !PackedWordConformance.runtimeChecks then

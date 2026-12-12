@@ -117,7 +117,7 @@ theorem chain_check (read : E → K) (zero : read 0 = 0)
       simp only [Option.getD_some]
       exact data.entries r (Array.mem_of_getElem? h)
   have source := accepted
-  simp only [Hex.SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq,
+  simp only [Hex.SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq,
     and_assoc] at source
   obtain ⟨hp, hn, hb, hh, hd, hnonzero, hdesc, hl, hr, hi, ht⟩ := source
   have psize := polynomial_size read zero p data.head
@@ -131,7 +131,7 @@ theorem chain_check (read : E → K) (zero : read 0 = 0)
     simp only [Array.getElem_map]
     have bound : i < cert.chain.size := by simpa using hi
     exact polynomial_degree read zero cert.chain[i] (data.entries _ (by simp))
-  simp only [Hex.SignedRemainderChain.check, chain_size, psize,
+  simp only [Hex.SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, chain_size, psize,
     Bool.and_eq_true, decide_eq_true_eq, and_assoc]
   refine ⟨?_, hn, hb, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa only [polynomial_isZero read zero p data.head] using hp

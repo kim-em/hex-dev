@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexCoveringsTheory.Tactic
+
+/-! Examples of the `nra` tactic. -/
+
+example : ∃ x : ℝ, x * x = 2 := by nra
+
+example : ∀ x : ℝ, x * x + 1 > 0 := by nra
+
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by nra
+
+example : ∃ x y : ℝ, x * x + y * y < 1 ∧ x * y > 0 := by nra
+
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
+
+example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by nra
+
+example : ∀ x y : ℝ, x * x + y * y ≥ 2 * x * y := by nra
+
+example (x : ℝ) : x * x + 1 > 0 := by nra
+
+example (x : ℝ) (hx : x > 0) : x * x * x > 0 := by nra
+
+example : ∀ x : ℝ, x > 1 → x * x > 1 := by
+  intro x hx
+  nra
+
+example (x : ℝ) (hx : x * x = 1) : ∀ y : ℝ, y * y = 1 → x * y ≤ 1 := by nra
+
+example (x : ℝ) : ∃ y : ℝ, y * y = 2 := by nra
+
+example (h : (1 : ℝ) < 0) : (2 : ℝ) < 0 := by nra
+
+example (n : Nat) (hn : n = 0) (x : ℝ) (hx : x * x < 0) : x > 5 := by nra
+
+/-- error: nra: an existential goal may not mention real variables of the local context -/
+#guard_msgs in
+example (x : ℝ) : ∃ y : ℝ, y > x := by nra
+
+/-- error: nra: the goal is false; the search found a counterexample -/
+#guard_msgs in
+example : ∀ x : ℝ, x * x > 0 := by nra
+
+/-- error: nra: failed: refutation export failed -/
+#guard_msgs in
+example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
+
+/-- error: nra: the goal is false; the formula has no real solution -/
+#guard_msgs in
+example : ∃ x : ℝ, x * x < 0 := by nra
+
+public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
+
+public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra
+
+/-- info: 'circle_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms circle_bound
+
+/-- info: 'two_circles' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms two_circles

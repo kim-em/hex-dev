@@ -1,0 +1,338 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexCoverings.Model
+public import HexRealRootsTheory.TarskiReal
+public import HexRealRootsTheory.ChainCorrespond
+public import HexRealFormulaTheory.Evaluation
+
+/-!
+# Soundness of literal samples and model certificates
+
+A checked literal sample (`Hex.Coverings.LiteralSample.check`) has exactly one root `θ` of its
+defining polynomial in its interval, and denotes the real point `samplePoint s θ` with
+coordinates `aᵢ(θ) / dᵢ`. A checked sign witness (`LiteralSample.checkSign`) gives the sign of
+an integer polynomial at that point. A checked model certificate (`Hex.Coverings.checkModel`)
+therefore exhibits a real point satisfying its kernel formula:
+
+* `checkModel_sound`: `checkModel n φ cert = true → ∃ ρ : Fin n → ℝ, φ.toProp ρ`;
+* `checkModel_sound_qf`: the same for a shared formula `φ : QF n` through `φ.kernelBody`.
+-/
+
+@[expose] public section
+
+open Hex Hex.Coverings Hex.RealFormula HexRealRootsTheory Polynomial
+
+namespace HexCoveringsTheory
+
+/-- The sign of a real number, as an integer. -/
+noncomputable abbrev sgn (x : ℝ) : Int := (SignType.sign x : Int)
+
+theorem Cmp.holds_sgn (c : Cmp) (x : ℝ) : c.holds (sgn x) = true ↔ c.toProp x := by
+  rcases lt_trichotomy x 0 with h | rfl | h
+  · have hs : sgn x = -1 := by simp [sgn, sign_neg h]
+    cases c <;> simp [Cmp.holds, Cmp.toProp, hs, h, h.ne, h.le, not_le.2 h, not_lt.2 h.le]
+  · cases c <;> simp [Cmp.holds, Cmp.toProp, sgn]
+  · have hs : sgn x = 1 := by simp [sgn, sign_pos h]
+    cases c <;> simp [Cmp.holds, Cmp.toProp, hs, h, h.ne', h.le, not_le.2 h, not_lt.2 h.le]
+
+/-! ## The real point of a sample -/
+
+/-- The coordinates `aᵢ(θ) / dᵢ`. -/
+noncomputable def samplePoint (cs : List (ZPoly × Nat)) (θ : ℝ) : List ℝ :=
+  cs.map fun c ↦ (toPolyℝ c.1).eval θ / c.2
+
+/-- The common denominator `∏ dᵢ ^ Eᵢ` of the cleared substitution. -/
+noncomputable def clearing : List (ZPoly × Nat) → List Nat → ℝ
+  | c :: cs, E :: Es => (c.2 : ℝ) ^ E * clearing cs Es
+  | _, _ => 1
+
+theorem clearing_pos {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2) (Es : List Nat) :
+    0 < clearing cs Es := by
+  induction cs generalizing Es with
+  | nil => cases Es <;> simp [clearing]
+  | cons c cs ih =>
+    cases Es with
+    | nil => simp [clearing]
+    | cons E Es =>
+      simp only [clearing]
+      have := hcs c (List.mem_cons_self ..)
+      exact mul_pos (pow_pos (by exact_mod_cast this) _)
+        (ih (fun d hd ↦ hcs d (List.mem_cons_of_mem _ hd)) Es)
+
+theorem toPolyℝ_constZ (c : Int) : toPolyℝ (LiteralSample.constZ c) = C (c : ℝ) := by
+  show (HexPolyTheory.toPolynomial (DensePoly.C c)).map (Int.castRingHom ℝ) = _
+  rw [HexPolyTheory.toPolynomial_C, Polynomial.map_C]
+  rfl
+
+theorem toPolyℝ_powZ (p : ZPoly) (e : Nat) :
+    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e := by
+  induction e with
+  | zero => simp [LiteralSample.powZ, toPolyℝ_constZ]
+  | succ e ih =>
+    cases e with
+    | zero => simp [LiteralSample.powZ]
+    | succ e =>
+      show toPolyℝ (LiteralSample.powZ p (e + 1) * p) = _
+      rw [toPolyℝ_mul, ih, pow_succ _ (e + 1)]
+
+theorem kernel_pow_eq (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
+  induction e with
+  | zero => rfl
+  | succ e ih => rw [MvPoly.Kernel.pow, ih, pow_succ]
+
+/-- The cleared value of one monomial. -/
+theorem eval_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+    {Es e : List Nat} (hE : List.Forall₂ (· ≤ ·) e Es) (hlen : e.length = cs.length) :
+    (toPolyℝ (LiteralSample.termValue cs Es e)).eval θ =
+      clearing cs Es * MvPoly.Kernel.evalMono (samplePoint cs θ) e := by
+  induction hE generalizing cs with
+  | nil =>
+    cases cs with
+    | nil => simp [LiteralSample.termValue, clearing, samplePoint, MvPoly.Kernel.evalMono,
+        toPolyℝ_constZ]
+    | cons c cs => simp at hlen
+  | @cons ei E e Es hle _ ih =>
+    cases cs with
+    | nil => simp at hlen
+    | cons c cs =>
+      obtain ⟨a, d⟩ := c
+      have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_cons_self ..)
+      simp only [LiteralSample.termValue, List.headD_cons, List.tail_cons, toPolyℝ_mul,
+        toPolyℝ_powZ, toPolyℝ_constZ, eval_mul, eval_pow, eval_C, clearing, samplePoint,
+        List.map_cons, MvPoly.Kernel.evalMono, kernel_pow_eq]
+      rw [ih (fun c hc ↦ hcs c (List.mem_cons_of_mem _ hc)) (by simpa using hlen)]
+      simp only [samplePoint]
+      have hpow : (d : ℝ) ^ E = (d : ℝ) ^ ei * (d : ℝ) ^ (E - ei) := by
+        rw [← pow_add, Nat.add_sub_cancel' hle]
+      push_cast
+      rw [hpow, div_pow]
+      field_simp
+
+/-! ## Degrees and the cleared substitution -/
+
+theorem forall₂_le_trans {x a b : List Nat} (h₁ : List.Forall₂ (· ≤ ·) x a)
+    (h₂ : List.Forall₂ (· ≤ ·) a b) : List.Forall₂ (· ≤ ·) x b := by
+  induction h₁ generalizing b with
+  | nil => cases h₂; exact .nil
+  | cons h _ ih =>
+    cases h₂ with
+    | cons h' t' => exact .cons (le_trans h h') (ih t')
+
+theorem forall₂_le_refl (a : List Nat) : List.Forall₂ (· ≤ ·) a a := by
+  induction a with
+  | nil => exact .nil
+  | cons x a ih => exact .cons le_rfl ih
+
+theorem maxExps_spec : ∀ {a b : List Nat}, a.length = b.length →
+    (LiteralSample.maxExps a b).length = a.length ∧
+      List.Forall₂ (· ≤ ·) a (LiteralSample.maxExps a b) ∧
+      List.Forall₂ (· ≤ ·) b (LiteralSample.maxExps a b)
+  | [], [], _ => by simp [LiteralSample.maxExps]
+  | x :: a, y :: b, h => by
+    obtain ⟨h1, h2, h3⟩ := maxExps_spec (a := a) (b := b) (by simpa using h)
+    simp only [LiteralSample.maxExps, List.length_cons, h1]
+    exact ⟨trivial, .cons (le_max_left _ _) h2, .cons (le_max_right _ _) h3⟩
+
+theorem foldl_maxExps_spec {n : Nat} (l : KPoly) (hl : ∀ t ∈ l, t.1.length = n)
+    {acc : List Nat} (hacc : acc.length = n) :
+    (l.foldl (fun d t ↦ LiteralSample.maxExps d t.1) acc).length = n ∧
+      List.Forall₂ (· ≤ ·) acc (l.foldl (fun d t ↦ LiteralSample.maxExps d t.1) acc) ∧
+      ∀ t ∈ l, List.Forall₂ (· ≤ ·) t.1 (l.foldl (fun d t ↦ LiteralSample.maxExps d t.1) acc) := by
+  induction l generalizing acc with
+  | nil => exact ⟨hacc, forall₂_le_refl _, by simp⟩
+  | cons t l ih =>
+    have ht := hl t (List.mem_cons_self ..)
+    obtain ⟨m1, m2, m3⟩ := maxExps_spec (a := acc) (b := t.1) (by rw [hacc, ht])
+    obtain ⟨i1, i2, i3⟩ := ih (fun u hu ↦ hl u (List.mem_cons_of_mem _ hu)) (m1.trans hacc)
+    simp only [List.foldl_cons]
+    refine ⟨i1, forall₂_le_trans m2 i2, ?_⟩
+    intro u hu
+    rcases List.mem_cons.1 hu with rfl | hu
+    · exact forall₂_le_trans m3 i2
+    · exact i3 u hu
+
+/-- Every exponent vector of a polynomial of arity `n` lies below its degree vector. -/
+theorem le_degrees {n : Nat} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
+    ∀ t ∈ f, List.Forall₂ (· ≤ ·) t.1 (LiteralSample.degrees f) := by
+  match f, hf with
+  | [], _ => simp
+  | t :: l, hf =>
+    have ht := hf t (List.mem_cons_self ..)
+    have h0 : LiteralSample.maxExps [] t.1 = t.1 := by cases t.1 <;> rfl
+    have := foldl_maxExps_spec l (fun u hu ↦ hf u (List.mem_cons_of_mem _ hu)) ht
+    simp only [LiteralSample.degrees, List.foldl_cons, h0]
+    intro u hu
+    rcases List.mem_cons.1 hu with rfl | hu
+    · exact this.2.1
+    · exact this.2.2 u hu
+
+theorem eval_foldl_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+    {Es : List Nat} (l : KPoly)
+    (hl : ∀ t ∈ l, List.Forall₂ (· ≤ ·) t.1 Es ∧ t.1.length = cs.length) (acc : ZPoly) :
+    (toPolyℝ (l.foldl (fun acc t ↦ acc + LiteralSample.constZ t.2 *
+        LiteralSample.termValue cs Es t.1) acc)).eval θ =
+      (toPolyℝ acc).eval θ + clearing cs Es * Kernel.evalPoly (samplePoint cs θ) l := by
+  induction l generalizing acc with
+  | nil => simp [Kernel.evalPoly]
+  | cons t l ih =>
+    obtain ⟨h1, h2⟩ := hl t (List.mem_cons_self ..)
+    rw [List.foldl_cons, ih (fun u hu ↦ hl u (List.mem_cons_of_mem _ hu)), toPolyℝ_add,
+      toPolyℝ_mul, eval_add, eval_mul, toPolyℝ_constZ, eval_C, eval_termValue θ hcs h1 h2]
+    obtain ⟨m, c⟩ := t
+    simp only [Kernel.evalPoly]
+    ring
+
+/-- The cleared substitution evaluates at `θ` to the clearing denominator times the value of the
+polynomial at the sample point. -/
+theorem eval_clearedSubst (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+    {f : KPoly} (hf : ∀ t ∈ f, t.1.length = cs.length) :
+    (toPolyℝ (LiteralSample.clearedSubst cs f)).eval θ =
+      clearing cs (LiteralSample.degrees f) * Kernel.evalPoly (samplePoint cs θ) f := by
+  have h := eval_foldl_termValue θ hcs (Es := LiteralSample.degrees f) f
+    (fun t ht ↦ ⟨le_degrees hf t ht, hf t ht⟩) 0
+  simpa [LiteralSample.clearedSubst] using h
+
+/-! ## Samples and sign witnesses -/
+
+/-- The roots of the defining polynomial of a sample in an interval. -/
+noncomputable abbrev rootsOf (s : LiteralSample) (I : DyadicInterval) : Finset ℝ :=
+  Tarski.rootsIn (toPolyℝ s.m) (.finite (HexRealRootsTheory.Dyadic.toReal I.lower))
+    (.finite (HexRealRootsTheory.Dyadic.toReal I.upper))
+
+/-- A checked sample has positive denominators and exactly one root of `m` in its interval. -/
+theorem LiteralSample.check_sound {s : LiteralSample} (h : s.check = true) :
+    (∀ c ∈ s.coords, 0 < c.2) ∧ ∃ I, s.interval? = some I ∧ ∃ θ, rootsOf s I = {θ} := by
+  simp only [LiteralSample.check, Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true,
+    decide_eq_true_eq] at h
+  obtain ⟨⟨-, hcs⟩, hI⟩ := h
+  refine ⟨hcs, ?_⟩
+  cases hint : s.interval? with
+  | none => rw [hint] at hI; simp at hI
+  | some I =>
+    rw [hint] at hI
+    refine ⟨I, rfl, ?_⟩
+    have := IntTarskiCertificate.check_sound _ _ I 1 _ hI
+    rw [toPolyℝ_constZ, Int.cast_one, map_one, Tarski.rootSum_one] at this
+    exact Finset.card_eq_one.1 (by exact_mod_cast this.symm)
+
+/-- A checked sign witness gives the sign of the polynomial at the sample point. -/
+theorem LiteralSample.checkSign_sound {s : LiteralSample} {I : DyadicInterval}
+    (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
+    {f : KPoly} (hf : ∀ t ∈ f, t.1.length = s.coords.length) {w : SignWitness}
+    (h : s.checkSign f w = true) :
+    w.sign = sgn (Kernel.evalPoly (samplePoint s.coords θ) f) := by
+  simp only [LiteralSample.checkSign, Bool.and_eq_true, decide_eq_true_eq,
+    DensePoly.beqCoeffs_iff_eq, hI] at h
+  obtain ⟨⟨hc, heq⟩, hrest⟩ := h
+  have hroot : (toPolyℝ s.m).eval θ = 0 := by
+    have hmem : θ ∈ rootsOf s I := by rw [hθ]; exact Finset.mem_singleton_self θ
+    exact (Polynomial.mem_roots'.1 (Tarski.mem_rootsIn _ _ _ _ |>.1 hmem).1).2
+  have hval := congrArg (fun p ↦ (toPolyℝ p).eval θ) heq
+  simp only [toPolyℝ_scale, toPolyℝ_add, toPolyℝ_mul, eval_mul, eval_add, eval_C, hroot,
+    zero_mul, zero_add, eval_clearedSubst θ hcs hf] at hval
+  set v := Kernel.evalPoly (samplePoint s.coords θ) f
+  have hpos : (0 : ℝ) < (w.scale : ℝ) * clearing s.coords (LiteralSample.degrees f) :=
+    mul_pos (by exact_mod_cast hc) (clearing_pos hcs _)
+  have hsgn : sgn ((toPolyℝ w.remainder).eval θ) = sgn v := by
+    rw [← hval, ← mul_assoc, sgn, sgn, sign_mul, sign_pos hpos, one_mul]
+  split at hrest
+  · rename_i hz
+    have hz' : w.remainder = 0 := (DensePoly.size_eq_zero_iff _).1 ((DensePoly.isZero_eq_true_iff _).1 hz)
+    rw [hz', toPolyℝ_zero, eval_zero] at hsgn
+    rw [← hsgn]
+    simpa [sgn] using hrest
+  · have := IntTarskiCertificate.check_sound _ _ I _ _ hrest
+    rw [this, Tarski.rootSum_singleton _ _ _ _ θ hθ]
+    exact hsgn
+
+/-! ## Formulas evaluated from signs -/
+
+theorem atomPolys_valid {n : Nat} {φ : Kernel.Body} (h : φ.Valid n) :
+    ∀ f ∈ Kernel.atomPolys φ, ∀ t ∈ f, t.1.length = n := by
+  induction φ with
+  | atom p c => simpa [Kernel.atomPolys, Kernel.Body.Valid] using h
+  | tt | ff => simp [Kernel.atomPolys]
+  | not p ih => exact ih h
+  | and p q ihp ihq | or p q ihp ihq =>
+    intro f hf
+    rcases List.mem_append.1 hf with hf | hf
+    exacts [ihp h.1 f hf, ihq h.2 f hf]
+
+theorem evalSigns_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (rest : List Int) :
+    (Kernel.evalSigns φ ((Kernel.atomPolys φ).map
+        (fun f ↦ sgn (Kernel.evalPoly (List.ofFn ρ) f)) ++ rest)).2 = rest ∧
+      ((Kernel.evalSigns φ ((Kernel.atomPolys φ).map
+        (fun f ↦ sgn (Kernel.evalPoly (List.ofFn ρ) f)) ++ rest)).1 = true ↔ φ.toProp ρ) := by
+  induction φ generalizing rest with
+  | atom p c =>
+    simp only [Kernel.atomPolys, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+      Kernel.evalSigns, Kernel.Body.toProp, true_and]
+    exact Cmp.holds_sgn c _
+  | tt => simp [Kernel.atomPolys, Kernel.evalSigns, Kernel.Body.toProp]
+  | ff => simp [Kernel.atomPolys, Kernel.evalSigns, Kernel.Body.toProp]
+  | not p ih =>
+    obtain ⟨h1, h2⟩ := ih rest
+    simp only [Kernel.atomPolys, Kernel.evalSigns, Kernel.Body.toProp] at h1 h2 ⊢
+    exact ⟨h1, by rw [Bool.not_eq_true', ← Bool.not_eq_true, h2]⟩
+  | and p q ihp ihq | or p q ihp ihq =>
+    obtain ⟨hp1, hp2⟩ := ihp ((Kernel.atomPolys q).map
+      (fun f ↦ sgn (Kernel.evalPoly (List.ofFn ρ) f)) ++ rest)
+    obtain ⟨hq1, hq2⟩ := ihq rest
+    simp only [Kernel.atomPolys, List.map_append, List.append_assoc, Kernel.evalSigns,
+      Kernel.Body.toProp] at hp1 hp2 hq1 hq2 ⊢
+    rw [hp1]
+    first
+    | exact ⟨hq1, by rw [Bool.and_eq_true, hp2, hq2]⟩
+    | exact ⟨hq1, by rw [Bool.or_eq_true, hp2, hq2]⟩
+
+theorem signs_eq {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I) {θ : ℝ}
+    (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2) :
+    ∀ (atoms : List KPoly) (ws : List SignWitness),
+      (∀ f ∈ atoms, ∀ t ∈ f, t.1.length = s.coords.length) → atoms.length = ws.length →
+      (atoms.zip ws).all (fun (f, w) ↦ s.checkSign f w) = true →
+      ws.map (·.sign) = atoms.map fun f ↦ sgn (Kernel.evalPoly (samplePoint s.coords θ) f)
+  | [], [], _, _, _ => rfl
+  | f :: atoms, w :: ws, hv, hlen, hall => by
+    simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at hall
+    simp only [List.map_cons]
+    rw [LiteralSample.checkSign_sound hI hθ hcs (hv f (List.mem_cons_self ..)) hall.1,
+      signs_eq hI hθ hcs atoms ws (fun g hg ↦ hv g (List.mem_cons_of_mem _ hg))
+        (by simpa using hlen) hall.2]
+  | [], _ :: _, _, hlen, _ => by simp at hlen
+  | _ :: _, [], _, hlen, _ => by simp at hlen
+
+/-! ## Model certificates -/
+
+/-- **Model soundness.** An accepted model certificate exhibits a real point satisfying the
+kernel formula. -/
+theorem checkModel_sound {n : Nat} {φ : Kernel.Body} {cert : ModelCert}
+    (h : checkModel n φ cert = true) : ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
+  simp only [checkModel, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨hvalid, hlen⟩, hcheck⟩, hatoms⟩, hall⟩, heval⟩ := h
+  obtain ⟨hcs, I, hI, θ, hθ⟩ := LiteralSample.check_sound hcheck
+  set xs := samplePoint cert.sample.coords θ
+  have hxs : xs.length = n := by simp [xs, samplePoint, hlen]
+  let ρ : Fin n → ℝ := fun i ↦ xs[i.val]'(hxs ▸ i.isLt)
+  have hρ : List.ofFn ρ = xs := by
+    apply List.ext_getElem (by simp [hxs])
+    intro i h1 h2
+    simp [ρ]
+  refine ⟨ρ, ?_⟩
+  have hsigns := signs_eq hI hθ hcs (Kernel.atomPolys φ) cert.signs
+    (fun f hf t ht ↦ (atomPolys_valid hvalid f hf t ht).trans hlen.symm) hatoms hall
+  have := (evalSigns_spec ρ φ []).2
+  rw [List.append_nil, hρ, ← hsigns] at this
+  exact this.1 heval
+
+/-- **Model soundness for shared formulas.** -/
+theorem checkModel_sound_qf {n : Nat} {φ : QF n} {cert : ModelCert}
+    (h : checkModel n φ.kernelBody cert = true) : ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
+  obtain ⟨ρ, hρ⟩ := checkModel_sound h
+  exact ⟨ρ, (QF.kernel_correct φ ρ).1 hρ⟩
+
+end HexCoveringsTheory

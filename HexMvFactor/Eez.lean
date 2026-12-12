@@ -340,7 +340,8 @@ def factorSquarefree (lower : LowerFactor n) (cfg : Config)
   | none => .error ⟨⟨.lift .arity, r⟩, 1, [s]⟩
   | some i =>
       let coefficientPart := MvPoly.contentIn i Mono.lex s
-      let mainPart := MvPoly.primPartIn i Mono.lex s
+      /- `primPartIn` would recompute the content; divide by the one above. -/
+      let mainPart := MvPoly.quotient s (MvPoly.constIn i Mono.lex coefficientPart)
       match lower coefficientPart r with
       | .error progress =>
           match progress.found with

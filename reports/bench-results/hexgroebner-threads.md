@@ -96,7 +96,7 @@ Eco-14/15 do not finish within 300 s single-threaded, so they are not included.
 Every completed sample is retained:
 
 - [samples](hexgroebner-threads-samples.jsonl), SHA-256
-  `9857074e8d0bd32df48768b0affaa29d8b9c4c822719035e3d616853eca331e4`
+  `2f05f5c0db668fd4580d5323789a51f867e080ca3296cc08c9cdef57330b8d15`
 - [summary](hexgroebner-threads-summary.json)
 
 The tables are produced by `scripts/bench/groebner_threads_report.py`.

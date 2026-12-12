@@ -15,7 +15,10 @@ public section
 
 namespace HexGroebnerTheory.Certificate
 open Hex.Groebner.Certificate
-open scoped HexMvPolyTheory HexModArithTheory.ZMod64
+open scoped HexMvPolyTheory
+
+variable {C : Hex.Groebner.Coefficients} {K : Type*} [Field K] [DecidableEq K]
+  (L : Presentation C K)
 
 private theorem shape_row (order : Hex.Groebner.TermOrder) (basis : Array Polynomial)
     (h : checkShape order basis = true) (i : Fin basis.size) :
@@ -49,51 +52,51 @@ private theorem shape_row (order : Hex.Groebner.TermOrder) (basis : Array Polyno
 
 /-- Shape acceptance gives nonzero monic polynomials with irreducible tails and
 no leading monomial dividing a different basis polynomial's terms. -/
-theorem checkShape_reduced {p n : Nat} [Hex.ZMod64.Bounds p] [Fact p.Prime]
+theorem checkShape_reduced {n : Nat}
     (order : Hex.Groebner.TermOrder) (basis : Array Polynomial)
-    (canonical : ∀ a ∈ basis, Hex.MvPoly.Kernel.CanonicalMod p n a)
+    (canonical : ∀ a ∈ basis, C.Canonical n a)
     (h : checkShape order basis = true) :
     IsReduced (toMonomialOrder (order.cmp n))
       (Set.range fun i : Fin basis.size =>
-        HexMvPolyTheory.Kernel.denoteMod p (cmp := order.cmp n) basis[i.val]) := by
+        L.denote (cmp := order.cmp n) basis[i.val]) := by
   intro g hg
   obtain ⟨i, rfl⟩ := hg
   obtain ⟨a, ha, monic, rows⟩ := shape_row order basis h i
   have ci := canonical _ (Array.getElem_mem i.isLt)
   refine ⟨?_, ?_, ?_⟩
   · intro hz
-    have := (denote_eq_zero_iff ci).mp hz
+    have := (L.denote_eq_zero_iff ci).mp hz
     simp [this, leading] at ha
-  · erw [leading_coefficient order ci ha, monic, Nat.cast_one]
+  · erw [leading_coefficient L order ci ha, monic, L.decode_one]
   · intro c hc b hb hd
     obtain ⟨j, rfl⟩ := hb
-    obtain ⟨t, ht, rfl⟩ := support_term basis[i.val] hc
+    obtain ⟨t, ht, rfl⟩ := support_term L basis[i.val] hc
     obtain ⟨d, hj, _, irreducible⟩ := rows j
     have cj := canonical _ (Array.getElem_mem j.isLt)
-    erw [leading_degree order cj hj] at hd
+    erw [leading_degree L order cj hj] at hd
     have divides := (divides_mono (cj.1.1 _ (leading_mem hj)) (ci.1.1 _ ht)).mpr hd
     obtain ⟨hij, hta⟩ := irreducible t ht divides
     subst j
     refine ⟨rfl, ?_⟩
-    erw [hta, leading_degree order ci ha]
+    erw [hta, leading_degree L order ci ha]
 
 /-- Shape acceptance orders the actual Mathlib leading exponents decreasingly. -/
-theorem checkShape_sorted {p n : Nat} [Hex.ZMod64.Bounds p]
+theorem checkShape_sorted {n : Nat}
     (order : Hex.Groebner.TermOrder) (basis : Array Polynomial)
-    (canonical : ∀ a ∈ basis, Hex.MvPoly.Kernel.CanonicalMod p n a)
+    (canonical : ∀ a ∈ basis, C.Canonical n a)
     (h : checkShape order basis = true) (i j : Fin basis.size) (hij : i.val < j.val) :
     (toMonomialOrder (order.cmp n)).toSyn
         ((toMonomialOrder (order.cmp n)).degree
-          (HexMvPolyTheory.Kernel.denoteMod p (cmp := order.cmp n) basis[j])) <
+          (L.denote (cmp := order.cmp n) basis[j])) <
       (toMonomialOrder (order.cmp n)).toSyn
         ((toMonomialOrder (order.cmp n)).degree
-          (HexMvPolyTheory.Kernel.denoteMod p (cmp := order.cmp n) basis[i])) := by
+          (L.denote (cmp := order.cmp n) basis[i])) := by
   obtain ⟨a, ha, _, rows⟩ := shape_row order basis h i
   obtain ⟨b, hb, ordered, _⟩ := rows j
   have ci := canonical _ (Array.getElem_mem i.isLt)
   have cj := canonical _ (Array.getElem_mem j.isLt)
   simp only [Fin.getElem_fin]
-  rw [leading_degree order ci ha, leading_degree order cj hb, toSyn_mono, toSyn_mono]
+  rw [leading_degree L order ci ha, leading_degree L order cj hb, toSyn_mono, toSyn_mono]
   apply (Std.compare_eq_gt (α := OrderSyn (order.cmp n))).mp
   have comparison := ordered hij
   rwa [compare_mono order (ci.1.1 _ (leading_mem ha)) (cj.1.1 _ (leading_mem hb))] at comparison

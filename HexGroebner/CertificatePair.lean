@@ -19,24 +19,24 @@ def difference (a b : List Nat) : List Nat := a.zipWith Nat.sub b
 leading coefficient and pointwise exponent differences. Inputs must first pass
 canonical residue checks. The result uses descending-lex certificate storage.
 Zero inputs give zero. This operation alone proves no reduction obligation. -/
-def sPolynomial (p : Nat) (order : TermOrder) (f g : Polynomial) : Polynomial :=
+def sPolynomial (C : Coefficients) (order : TermOrder) (f g : Polynomial) : Polynomial :=
   match leading order f, leading order g with
   | some a, some b =>
-    Hex.MvPoly.Kernel.subMod p
-      (Hex.MvPoly.Kernel.mulMod p [(difference b.1 a.1, b.2)] f)
-      (Hex.MvPoly.Kernel.mulMod p [(difference a.1 b.1, a.2)] g)
+    C.subPoly
+      (C.mulPoly [(difference b.1 a.1, b.2)] f)
+      (C.mulPoly [(difference a.1 b.1, a.2)] g)
   | _, _ => []
 
 /-- S-polynomial with separately cached actual leading terms. -/
-def sPolynomialHeads (p : Nat) (f g : Polynomial)
+def sPolynomialHeads (C : Coefficients) (f g : Polynomial)
     (left right : Option (List Nat × Nat)) : Polynomial :=
   match left,right with
-  | some a,some b => Hex.MvPoly.Kernel.subMod p
-      (Hex.MvPoly.Kernel.mulMod p [(difference b.1 a.1,b.2)] f)
-      (Hex.MvPoly.Kernel.mulMod p [(difference a.1 b.1,a.2)] g)
+  | some a,some b => C.subPoly
+      (C.mulPoly [(difference b.1 a.1,b.2)] f)
+      (C.mulPoly [(difference a.1 b.1,a.2)] g)
   | _,_ => []
 
-theorem sPolynomialHeads_eq (p : Nat) (order : TermOrder) (f g : Polynomial) :
-    sPolynomialHeads p f g (leading order f) (leading order g) = sPolynomial p order f g := rfl
+theorem sPolynomialHeads_eq (C : Coefficients) (order : TermOrder) (f g : Polynomial) :
+    sPolynomialHeads C f g (leading order f) (leading order g) = sPolynomial C order f g := rfl
 
 end Hex.Groebner.Certificate

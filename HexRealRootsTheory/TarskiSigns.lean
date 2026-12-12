@@ -60,7 +60,7 @@ theorem check_constant {D : Type v} {A : Type w} {Ctx : Type u}
     (h : TarskiCertificate.check sign endpointSigns context p g a b value cert = true)
     (hp : p.size = 1) : value = 0 := by
   have hc := (check_value sign endpointSigns context p g a b value cert h).1
-  simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hc
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hc
   exact check_singleton sign endpointSigns context p g a b value cert h (by omega)
 
 variable {K : Type u} [Field K] [DecidableEq K] [LinearOrder K] [IsStrictOrderedRing K]

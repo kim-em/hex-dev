@@ -56,7 +56,17 @@ SEALED_IMPORT_ALL_ALLOWLIST: dict[str, frozenset[Path]] = {
         Path("HexGroebner/EliminationInvariant.lean"),
         Path("HexGroebner/EliminationProof.lean"),
         Path("HexGroebner/EliminationGatherProof.lean"),
-        Path("conformance/HexGroebner/MatrixStateReplay.lean")}),
+        Path("conformance/HexGroebner/MatrixStateReplay.lean"),
+        # The reference-kernel contract proofs of `computeWith_refines` inspect
+        # the same phase bodies; they state predicates on `State` and build no
+        # public `State` values.
+        Path("HexGroebnerTheory/Refines/Matrix.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixInv.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhaseGather.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhaseInput.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhaseScan.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhases.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixStep.lean")}),
     "HexIntFactor.EcmStage2": frozenset({
         Path("bench/HexPrimality/EcmDiagnostics/EcmPreparation.lean")}),
     # Ordinary-kernel replay of the actual validated native context needs the

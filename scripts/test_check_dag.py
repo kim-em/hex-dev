@@ -231,9 +231,11 @@ class SealedImportAllTest(unittest.TestCase):
                 Path("HexGroebner/EliminationInvariant.lean"),
                 Path("HexGroebner/EliminationProof.lean"),
                 Path("conformance/HexGroebner/MatrixStateReplay.lean"),
+                Path("HexGroebnerTheory/Refines/MatrixStep.lean"),
             ]
             denied = [
                 Path("HexGroebner/OtherProof.lean"),
+                Path("HexGroebnerTheory/Refines/Other.lean"),
                 Path("adapters/HexGroebner/MatrixStateProof.lean"),
                 Path("conformance/Other/MatrixStateReplay.lean"),
             ]

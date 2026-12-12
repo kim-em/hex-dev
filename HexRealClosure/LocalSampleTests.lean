@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealClosure.Sample
+public import HexRealClosure.SampleSigns
 
 namespace Hex.RealClosure.Tower.Sample.LocalTests
 
@@ -24,6 +25,8 @@ private def check {parent : Context registry} {ps : List parent.Poly}
     require (s.input.context.signature.roots.length ≤ parent.signature.roots.length + 2)
       "local sector collected unrelated root contexts"
   require (f.sector? (f.boundaries.length + 1)).isNone "local invalid index accepted"
+  require (f.cells.map (fun region => region.localSigns ps) == sections ++ sectors)
+    "infinitesimal sector signs differ from ordinary cell signs"
 
 private def run : IO Unit := do
   let base := Context.base (BaseContext.rational registry)

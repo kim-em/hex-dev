@@ -124,6 +124,20 @@ def truncate (i : Fin (n + 1)) (d : Fin n → Nat)
   p.restrictBy fun m =>
     decide (∀ j : Fin n, Mono.degreeOf (remainingVar i j) m ≤ d j)
 
+/-- Compiled form of `truncate`.  The lift passes the box `d` as a closure
+that reads degrees off the shifted target, so the bounds are tabulated once
+per call instead of being re-evaluated at every term. -/
+def truncateImpl (i : Fin (n + 1)) (d : Fin n → Nat)
+    (p : MvPoly (n + 1) Int cmp) : MvPoly (n + 1) Int cmp :=
+  let bounds := _root_.Vector.ofFn d
+  p.restrictBy fun m =>
+    decide (∀ j : Fin n, Mono.degreeOf (remainingVar i j) m ≤ bounds[j])
+
+@[csimp] theorem truncate_eq_truncateImpl :
+    @truncate = @truncateImpl := by
+  funext n cmp _ i d p
+  simp [truncate, truncateImpl]
+
 /-! # Synthetic division computes the Taylor shift -/
 
 section Dense

@@ -5,8 +5,9 @@ First build the targets to warm dependencies. Run from the repository root.
 All Conway output directories and umbrella artifacts are removed before each
 run; companion measurements remove both HexGFq and HexGFqTheory outputs.
 --no-cache forbids Lake restoring the removed outputs from remote cache.
-GNU time reports maximum child RSS; sampled process-tree RSS also captures
-simultaneous compilers. Compressed verbose logs retain per-module timings.
+The kernel's resource usage for the waited-for build reports CPU time and
+maximum child RSS; sampled process-tree RSS also captures simultaneous
+compilers. Compressed verbose logs retain per-module timings.
 A measurement is rejected if it unexpectedly rebuilds an external dependency.
 """
 
@@ -21,6 +22,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 import time
 from provenance import sources, dependencies, hashes, imports
 
@@ -53,12 +55,81 @@ def rss_tree(pid):
     return total
 
 
+def max_rss_kib(usage):
+    """`ru_maxrss` is in KiB on Linux and in bytes on macOS."""
+    return usage.ru_maxrss // 1024 if sys.platform == "darwin" else usage.ru_maxrss
+
+
+def elapsed(seconds):
+    hours, rest = divmod(seconds, 3600)
+    minutes, seconds = divmod(rest, 60)
+    if hours >= 1:
+        return f"{int(hours)}:{int(minutes):02d}:{int(seconds):02d}"
+    return f"{int(minutes)}:{seconds:05.2f}"
+
+
+def timing_text(cmd, wall, status, usage):
+    """Resource usage in the field format of GNU `time -v`."""
+    cpu = usage.ru_utime + usage.ru_stime
+    if os.WIFSIGNALED(status):
+        exit_line = f"Command terminated by signal {os.WTERMSIG(status)}"
+    else:
+        exit_line = f"Exit status: {os.waitstatus_to_exitcode(status)}"
+    lines = [
+        f'Command being timed: "{" ".join(cmd)}"',
+        f"User time (seconds): {usage.ru_utime:.2f}",
+        f"System time (seconds): {usage.ru_stime:.2f}",
+        f"Percent of CPU this job got: {int(100 * cpu / wall) if wall else 0}%",
+        f"Elapsed (wall clock) time (h:mm:ss or m:ss): {elapsed(wall)}",
+        f"Maximum resident set size (kbytes): {max_rss_kib(usage)}",
+        f"Major (requiring I/O) page faults: {usage.ru_majflt}",
+        f"Minor (reclaiming a frame) page faults: {usage.ru_minflt}",
+        f"Voluntary context switches: {usage.ru_nvcsw}",
+        f"Involuntary context switches: {usage.ru_nivcsw}",
+        f"File system inputs: {usage.ru_inblock}",
+        f"File system outputs: {usage.ru_oublock}",
+        exit_line,
+    ]
+    return "".join(f"\t{line}\n" for line in lines)
+
+
+def run(cmd, stdout, env, stop):
+    """Run `cmd` in its own session and reap it with `wait4`.
+
+    `stop(pid, seconds)` is polled every 0.1 s; returning true terminates the
+    process group. Returns wall seconds, wait status and the child's rusage,
+    which covers every descendant the child waited for.
+    """
+    start = time.monotonic()
+    proc = subprocess.Popen(
+        cmd, stdout=stdout, stderr=subprocess.STDOUT, env=env, start_new_session=True
+    )
+    while True:
+        pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
+        if pid:
+            break
+        if stop(proc.pid, time.monotonic() - start):
+            os.killpg(proc.pid, signal.SIGTERM)
+            _, status, usage = os.wait4(proc.pid, 0)
+            break
+        time.sleep(0.1)
+    wall = time.monotonic() - start
+    # Already reaped: tell Popen so it never waits for the pid again.
+    proc.returncode = os.waitstatus_to_exitcode(status)
+    return wall, status, usage
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("label")
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--companion", action="store_true")
+    ap.add_argument(
+        "--machine",
+        default=platform.node(),
+        help="Host label recorded in the report (default: the hostname)",
+    )
     ap.add_argument(
         "--warm-dependencies",
         action="store_true",
@@ -89,11 +160,6 @@ def main():
     prefix = "HexGFqTheory" if args.companion else "HexConway"
     prefixes = ["HexGFq", "HexGFqTheory"] if args.companion else [prefix]
     targets = ["HexGFq", "HexGFqTheory"] if args.companion else ["HexConway"]
-    timer = shutil.which("time")
-    if timer is None or "GNU" not in subprocess.check_output(
-        [timer, "--version"], text=True
-    ):
-        ap.error("GNU time is required (install the system 'time' package)")
     measured_sources = sources(prefixes)
     external_imports = sorted(
         {
@@ -130,7 +196,7 @@ def main():
     out = Path("reports/conway")
     out.mkdir(exist_ok=True, parents=True)
     report = dict(
-        machine=platform.node(),
+        machine=args.machine,
         cpu=next(
             x.split(":", 1)[1].strip()
             for x in Path("/proc/cpuinfo").read_text().splitlines()
@@ -176,41 +242,27 @@ def main():
             clean(name)
         log = out / f"{args.label}-{i+1}.log"
         timing = out / f"{args.label}-{i+1}.time"
-        cmd = [
-            timer,
-            "-v",
-            "-o",
-            str(timing),
-            "lake",
-            "--no-cache",
-            "-v",
-            "build",
-            *targets,
-        ]
+        cmd = ["lake", "--no-cache", "-v", "build", *targets]
         load_start = os.getloadavg()
-        start, peak = time.monotonic(), 0
+        peak = 0
         capped = False
         memory_capped = False
+
+        def stop(pid, seconds):
+            nonlocal peak, capped, memory_capped
+            peak = max(peak, rss_tree(pid))
+            if args.max_rss_kib and peak > args.max_rss_kib:
+                memory_capped = True
+            elif args.ceiling and seconds > args.ceiling:
+                capped = True
+            return capped or memory_capped
+
         with log.open("w") as f:
-            proc = subprocess.Popen(
-                cmd,
-                stdout=f,
-                stderr=subprocess.STDOUT,
-                env={**os.environ, "LEAN_NUM_THREADS": str(args.threads)},
-                start_new_session=True,
+            wall, status, usage = run(
+                cmd, f, {**os.environ, "LEAN_NUM_THREADS": str(args.threads)}, stop
             )
-            while proc.poll() is None:
-                peak = max(peak, rss_tree(proc.pid))
-                time.sleep(0.1)
-                if args.max_rss_kib and peak > args.max_rss_kib:
-                    memory_capped = True
-                    os.killpg(proc.pid, signal.SIGTERM)
-                    proc.wait()
-                elif args.ceiling and time.monotonic() - start > args.ceiling:
-                    capped = True
-                    os.killpg(proc.pid, signal.SIGTERM)
-                    proc.wait()
-        wall = time.monotonic() - start
+        returncode = os.waitstatus_to_exitcode(status)
+        timing.write_text(timing_text(cmd, wall, status, usage))
         sizes = {
             str(p): p.stat().st_size
             for p in Path(".lake/build").rglob("*")
@@ -223,10 +275,7 @@ def main():
         for path, size in sizes.items():
             suffix = Path(path).suffix
             sizes_by_suffix[suffix] = sizes_by_suffix.get(suffix, 0) + size
-        rss_match = re.search(
-            r"Maximum resident set size \(kbytes\): (\d+)", timing.read_text()
-        )
-        max_child_rss = int(rss_match[1]) if rss_match else None
+        max_child_rss = max_rss_kib(usage)
         modules = re.findall(r"Built ([^\n]+)", log.read_text())
         dependency_builds = [
             name
@@ -242,7 +291,7 @@ def main():
             max_child_rss_kib=max_child_rss,
             wall_seconds=wall,
             peak_tree_rss_kib=peak,
-            exit_code=proc.returncode,
+            exit_code=returncode,
             artifact_bytes=sum(sizes.values()),
             artifact_count=len(sizes),
             artifact_bytes_by_suffix=sizes_by_suffix,
@@ -257,15 +306,15 @@ def main():
         report["runs"].append(row)
         (out / f"{args.label}.json").write_text(json.dumps(report, indent=2) + "\n")
         print(
-            f"{args.label} {i+1}: {wall:.3f}s, tree RSS {peak} KiB, exit {proc.returncode}",
+            f"{args.label} {i+1}: {wall:.3f}s, tree RSS {peak} KiB, exit {returncode}",
             flush=True,
         )
         if dependency_builds:
             raise SystemExit(
                 "Dependencies were rebuilt; warm them and repeat this measurement"
             )
-        if proc.returncode and not args.keep_going:
-            raise SystemExit(proc.returncode)
+        if returncode and not args.keep_going:
+            raise SystemExit(returncode)
 
 
 if __name__ == "__main__":
