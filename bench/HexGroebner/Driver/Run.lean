@@ -79,30 +79,34 @@ private def options (args : List String) (limits : Limits) : Except String (Stri
 private def message (kind text : String) (stats : Statistics := {}) : Json :=
   Json.mkObj [("kind",toJson kind),("message",toJson text),("statistics",Driver.statistics stats)]
 
-private def appendNat (out : String) (n : Nat) : String :=
-  if n < 10 then out.push (Char.ofNat (48+n)) else out ++ toString n
+/-- Decimal digits of `n`, most significant first. -/
+private def pushNat (out : ByteArray) (n : Nat) : ByteArray :=
+  if h : n < 10 then out.push (48 + n).toUInt8 else (pushNat out (n / 10)).push (48 + n % 10).toUInt8
+termination_by n
+decreasing_by omega
 
-/-- Write the numeric interchange basis directly into the owned output string.
-Only fixed JSON punctuation and natural numbers occur here; the metadata still
-uses Lean's JSON encoder. This avoids an intermediate tree for every exponent. -/
+/-- Write the numeric interchange basis directly into an owned byte buffer.
+Only fixed ASCII JSON punctuation and natural numbers occur here; the metadata
+still uses Lean's JSON encoder. This avoids an intermediate tree for every
+exponent and the per-character UTF-8 encoding of `String.push`. -/
 private def appendBasis (out : String) (polynomials : Array RawPolynomial) : String := Id.run do
-  let mut out := out.push '['
+  let mut out := out.toUTF8.push '['.toUInt8
   for i in [:polynomials.size] do
-    if i != 0 then out := out.push ','
-    out := out.push '['
+    if i != 0 then out := out.push ','.toUInt8
+    out := out.push '['.toUInt8
     let polynomial := polynomials[i]!
     for j in [:polynomial.size] do
-      if j != 0 then out := out.push ','
-      out := (out.push '[').push '['
+      if j != 0 then out := out.push ','.toUInt8
+      out := (out.push '['.toUInt8).push '['.toUInt8
       let term := polynomial[j]!
       for k in [:term.exponents.size] do
-        if k != 0 then out := out.push ','
-        out := appendNat out term.exponents[k]!
-      out := (out.push ']').push ','
-      out := appendNat out term.coefficient.toNat
-      out := out.push ']'
-    out := out.push ']'
-  return out.push ']'
+        if k != 0 then out := out.push ','.toUInt8
+        out := pushNat out term.exponents[k]!
+      out := (out.push ']'.toUInt8).push ','.toUInt8
+      out := pushNat out term.coefficient.toNat
+      out := out.push ']'.toUInt8
+    out := out.push ']'.toUInt8
+  return String.fromUTF8! (out.push ']'.toUInt8)
 
 /-- Run `action` between two clock reads; `force` keeps the value observable. -/
 @[noinline] private def time (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do

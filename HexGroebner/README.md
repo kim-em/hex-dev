@@ -105,7 +105,7 @@ reuse, and the complete base payload identifies the basis polynomial. A cache
 hit checks the complete base polynomial, comparing at most 4096 bytes per native
 call; basis changes cannot silently reuse a different row. Sugar and certificate
 derivations are rebuilt from the current basis. The private cache retains at most
-16384 entries, charges eight logical key bytes per insertion and all comparison
+131072 entries, charges eight logical key bytes per insertion and all comparison
 work to the parent allowance, and shares already charged polynomial buffers.
 When key storage would not fit, multiplication continues without caching that
 product. Every hit also validates all product exponents against the current
@@ -573,16 +573,17 @@ Exponent storage widens from 8 to 16 to 32 bits before overflow, preserving
 identifiers and hashes. Larger exponents produce representation exhaustion.
 Divisibility masks only reject candidates; trie paths inspect exact exponents.
 Immutable reducer indices also retain a validated packed tree when small enough.
-The validated format admits at most 16384 nodes and 16383 edges. Lookup preserves
+The validated format admits at most 2^20 nodes and 2^20-1 edges. Lookup preserves
 sparse-row preference, higher-degree tie breaking and LIFO traversal ties.
 Lean assigns explicit priorities once; native lookup selects the least admitted
 priority without implementing the F4 preference policy. Checked descendant
 priority bounds skip non-improving subtrees; a divisor attaining the root bound
 ends the search because no remaining leaf can improve its priority.
-Its fixed 16384-entry stack and 32768-unit query quantum cover every complete
-walk of at most 32767 node/edge visits. Unsupported formats decline before
-traversal; larger indices retain ordinary traversal under the parent allowance.
-Validation separately inspects at most 32767 node/edge records.
+Its stack of at most 32768 entries (inline up to 16384 nodes) and 32768-unit
+query quantum cover every walk of at most 32768 node/edge charges; a longer
+walk declines and the query retains ordinary traversal under the parent
+allowance, as do unsupported formats. Trees of at most 16384 nodes never reach
+the quantum. Validation separately inspects each node/edge record once.
 Encoding and validation charge the parent work and packed-byte allowances;
 insufficient preparation allowances and larger trees retain ordinary traversal.
 Queries use the current arena and exponent width, so stable IDs remain valid
