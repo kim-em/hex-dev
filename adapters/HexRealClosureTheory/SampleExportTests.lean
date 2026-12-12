@@ -14,6 +14,9 @@ An actual nested exporter/checker fixture: `α = √2` over ℚ, `β = √α` ov
 and selected-sign claims, the request is gathered over the infinitesimal base,
 and the final context checks its own sign and selected-sign claims about the
 carried `β`, `α` and `ε`: `β` is the selected root of `z² - α` on `(0, 2)`, above `ε`.
+Packing records `y² ≡ α` at the owner's descriptor and `z² ≡ α` at the
+refreshed descriptor of `β`'s root are exported through the same claims;
+`Live.Collection.packed` reads the latter at the carried `β`.
 `Live.Collection.realizeClaims` then gives one ordinary reader for exactly the
 obligations this run reached.
 -/
@@ -48,9 +51,13 @@ def run : IO Unit := do
   let beta := betaRoot.value
   let small := Context.base rational.infinitesimal
   let epsilon : small.Value := BaseContext.Element.infinitesimal rational
+  let some ownerPacking := Sample.Packing.build? dependent (y*y) (DensePoly.C alpha)
+    | throw (IO.userError "owner packing failed")
+  require (ownerPacking.sign == 1) "owner packing has the wrong sign"
   let nested : Nested registry :=
     [⟨parent, ({ descriptors := [dependent] },
-        [.selected dependent [y - DensePoly.C (1 : parent.Value), y - DensePoly.C alpha] [1, -1]])⟩,
+        [.selected dependent [y - DensePoly.C (1 : parent.Value), y - DensePoly.C alpha] [1, -1],
+          .packing ownerPacking])⟩,
       ⟨child, ({ values := [beta] }, [.sign (beta - 1) 1, .sign (beta * beta - betaRoot.embed alpha) 0])⟩,
       ⟨base, ({ descriptors := [descriptor] }, [.selected descriptor [x - DensePoly.C (1 : base.Value)] [1]])⟩,
       ⟨parent, ({ values := [alpha] }, [.sign (alpha - 1) 1, .sign (alpha * alpha - (1+1)) 0])⟩,
@@ -58,9 +65,10 @@ def run : IO Unit := do
   let some (collection, owned) := Nested.export? (.pack rational.infinitesimal) nested
     | throw (IO.userError "nested export rejected accepted claims")
   require ((List.finRange nested.request.length).all fun index =>
-      ((owned index).guards.length + (owned index).replays.length ==
-        (Nested.claims nested index).length))
-    "owner obligations do not record one entry per checked claim"
+      (owned index).replays.length ==
+        ((Nested.claims nested index).filter fun
+          | .sign _ _ => false | _ => true).length)
+    "owner obligations do not record one replay per selected or packing claim"
   let target := collection.shared.input.context
   let some betaFrame := collection.frames[1]? | throw (IO.userError "missing beta frame")
   let some carried := betaFrame.values[0]? | throw (IO.userError "missing carried beta")
@@ -73,12 +81,21 @@ def run : IO Unit := do
       { context := target.signature, head := z*z - DensePoly.C carriedAlpha,
         lower := .finite 0, upper := .finite (1+1), indices := [], signs := [] }
     | throw (IO.userError "final-context descriptor failed")
+  let some predecessor := collection.frames[0]? | throw (IO.userError "missing alpha-level frame")
+  let [fresh] := predecessor.descriptors | throw (IO.userError "missing refreshed descriptor")
+  let some carriedPacking := Sample.Packing.build? fresh (z*z) (DensePoly.C carriedAlpha)
+    | throw (IO.userError "refreshed packing failed")
+  require (carriedPacking.sign == 1) "refreshed packing has the wrong sign"
+  require (Sample.Packing.build? fresh (z*z) (DensePoly.C carried)).isNone
+    "a packing with a nonzero difference was accepted"
   let claims : List (Sample.Claim target) :=
     [.sign (carried * carried - carriedAlpha) 0, .sign (carried - carriedEpsilon) 1,
-      .selected final [z - DensePoly.C carried, z - DensePoly.C carriedEpsilon] [0, 1]]
+      .selected final [z - DensePoly.C carried, z - DensePoly.C carriedEpsilon] [0, 1],
+      .packing carriedPacking]
   let some reached := Sample.check? claims
     | throw (IO.userError "final-context claims rejected")
-  require (reached.guards.length == 2 && reached.replays.length == 1)
+  require (reached.guards.length == 2 + (z*z).size + (DensePoly.C carriedAlpha).size &&
+      reached.replays.length == 2)
     "final-context obligations do not match the checked claims"
   require (Sample.check? [.selected final [z - DensePoly.C carried] [1]]).isNone
     "final-context check accepted a false selected-sign claim"

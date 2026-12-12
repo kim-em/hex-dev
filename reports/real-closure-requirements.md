@@ -174,9 +174,13 @@ claims natively and returns the guards and replays it reached.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
 accepted final-context and owner claim holds at one reader by construction,
 for ordered and reconciled gathers and their enlargements. Still open:
-consumer-level coverage (the checker records the submitted sign checks, not the
-arithmetic that produced the checked values), packing records at the owners'
-own levels, and a consumer's reached packing records through the same record.
+consumer-level coverage (the checker records the submitted sign and packing
+checks, not the arithmetic that produced the checked values), and
+`Origin.Packed` at an owner's stored suffix levels through its inclusion.
+Reached packing records are exported as `Sample.Claim.packing` claims, in the
+final context or at an owner's descriptor through its inclusion, and
+`Live.Collection.packed` reads a final-context record at a selected root's
+carried generator.
 Delivered `Specialize.realizeReplay` and `Specialize.selected_near` are one-step
 ingredients with a supplied ordered real embedding of the predecessor; they are
 not the recursive theorem. Relative realization chooses a new ordinary reader

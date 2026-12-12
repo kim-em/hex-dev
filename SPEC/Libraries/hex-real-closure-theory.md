@@ -940,13 +940,26 @@ satisfying the reached obligations satisfies every accepted claim.
 owners with final-context sign and selected-sign claims, rejects false
 claims, and derives the joint conclusion from an accepted export.
 
-The coverage is of the sign and selected-sign checks submitted to
-`Sample.check?`. The checker receives values and descriptors already
+A reached packing record is a third claim, `Sample.Claim.packing`, carrying a
+`Sample.Packing d` at a checked descriptor `d` of its context;
+`Sample.Packing.build?` builds one natively and accepts only a zero
+difference. The checker reaches the record's joint replay and its original and
+representative coefficients, and the claim holds at a closed reader: `d` has a
+unique root, and at every root the original polynomial equals the
+representative with the recorded sign. Owner-level records are owner claims,
+realized at the root of the owner's descriptor through the owner's inclusion.
+`Live.Collection.packed` reads a final-context record at the refreshed
+descriptor of a selected root at that root's carried generator.
+
+The coverage is of the sign, selected-sign and packing checks submitted to
+`Sample.check?`. The checker receives values, descriptors and records already
 computed by the consumer and records no evidence for the arithmetic that
 produced them. Still required: consumer-level coverage, where the exporter
-collects obligations from the operations that produce the claims; packing
-records at the owners' own levels; and export of a consumer's reached packings
-through the same record. These theorems specialize finite sign
+collects obligations from the operations that produce the claims; and
+`Origin.Packed` for the records at an owner's stored suffix levels through its
+inclusion, which identifies each level's root at the pulled-back reader with
+the owner's generator and needs the mapped descriptor's derivative queries
+transported through that reader. These theorems specialize finite sign
 conditions rather than embedding a whole infinitesimal field into ℝ.
 
 These induction and transport lemmas are local proof deliverables. They

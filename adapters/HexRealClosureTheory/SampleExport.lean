@@ -8,7 +8,7 @@ module
 public import HexRealClosureTheory.ReconciledReplay
 
 /-!
-A nested sample exporter and checker. A run checks finitely many sign claims
+A nested sample exporter and checker. A run checks finitely many sign and packing claims
 natively, in the final context and in the original live contexts, and returns
 the obligations it reached as data: every value whose native sign it consulted
 and every selected-sign replay it accepted. The exporter submits exactly those
@@ -29,12 +29,28 @@ variable {registry : BaseContext.Registry}
 
 namespace Sample
 
-/-- One sign claim of a sample in one context: the sign of a value, or the
-signs of further queries at the selected root of a checked descriptor. -/
+/-- One sign claim of a sample in one context: the sign of a value, the
+signs of further queries at the selected root of a checked descriptor, or a
+packing record reached at the level adjoining a checked descriptor's root. -/
 inductive Claim (parent : Context registry) where
   | sign (value : parent.Value) (expected : Int)
   | selected (descriptor : Descriptor parent.Value Signature parent.sign parent.signature)
       (queries : List parent.Poly) (expected : List Int)
+  | packing {descriptor : Descriptor parent.Value Signature parent.sign parent.signature}
+      (entry : Packing descriptor)
+
+/-- Build a packing record natively: check the joint signs of the
+representative and of the original minus the representative at the selected
+root, accepting only a zero difference. -/
+@[expose] def Packing.build? {parent : Context registry}
+    (descriptor : Descriptor parent.Value Signature parent.sign parent.signature)
+    (original representative : parent.Poly) : Option (Packing descriptor) :=
+  match descriptor.buildSigns [representative, original - representative] with
+  | .ok signs =>
+    match observed : signs.values.toList with
+    | [sign, 0] => some ⟨original, representative, sign, signs, observed⟩
+    | _ => none
+  | .error _ => none
 
 /-- Concatenate the obligations of two runs. -/
 @[expose] def Obligations.append {parent : Context registry} (first second : Obligations parent) :
@@ -50,6 +66,8 @@ consulted value, or the selected-sign replay built for the queries. -/
     | .ok signs =>
       if signs.values.toList = expected then some { replays := [⟨d, queries, signs⟩] } else none
     | .error _ => none
+  | .packing entry => some { guards := Transport.Inventory.coefficients entry.original ++
+      Transport.Inventory.coefficients entry.representative, replays := [entry.frozen] }
 
 /-- Check every claim, concatenating the reached obligations in claim order. -/
 @[expose] def check? {parent : Context registry} : List (Claim parent) → Option (Obligations parent)
@@ -66,6 +84,15 @@ consulted value, or the selected-sign replay built for the queries. -/
   | .selected d queries expected =>
     ∃! x, x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper (d.raw.queries ++ queries)
       (d.raw.signs ++ expected)
+  | .packing (descriptor := d) entry =>
+    DescriptorRealized d read ∧
+      ∀ x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs,
+        (HexPolyTheory.Interpret.interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
+            (Transport.polynomial read entry.original)).eval x =
+          (HexPolyTheory.Interpret.interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
+            (Transport.polynomial read entry.representative)).eval x ∧
+        (SignType.sign ((HexPolyTheory.Interpret.interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
+            (Transport.polynomial read entry.original)).eval x) : Int) = entry.sign
 
 theorem Obligations.Satisfied.left {parent : Context registry} {first second : Obligations parent}
     {read : parent.Value → ℝ} {domain : parent.Value → Prop}
@@ -89,11 +116,12 @@ theorem Obligations.Satisfied.right {parent : Context registry} {first second : 
           ⟨r, List.mem_append_right _ member, found⟩),
     fun replay member => satisfied.2 replay (List.mem_append_right _ member)⟩
 
-/-- A reader satisfying the obligations reached by an accepted claim satisfies
-the claim. -/
+/-- A closed reader satisfying the obligations reached by an accepted claim
+satisfies the claim. -/
 theorem Claim.holds {parent : Context registry} (claim : Claim parent)
     {obligations : Obligations parent} (accepted : claim.check? = some obligations)
     {read : parent.Value → ℝ} {domain : parent.Value → Prop}
+    (closed : Transport.Closed read domain)
     (satisfied : obligations.Satisfied read domain) : claim.Holds read := by
   cases claim with
   | sign a expected =>
@@ -118,12 +146,25 @@ theorem Claim.holds {parent : Context registry} (claim : Claim parent)
         exact realized
       · cases accepted
     · cases accepted
+  | packing entry =>
+    simp only [Claim.check?, Option.some.injEq] at accepted
+    subst accepted
+    have agreement : Transport.Inventory.Agreement read domain parent.sign
+        (fun x : ℝ => (SignType.sign x : Int)) entry.inventory := fun a inside => by
+      apply satisfied.1 a
+      rcases List.mem_append.mp inside with joint | stored
+      · exact List.mem_append_right _ (by simpa using joint)
+      · exact List.mem_append_left _ stored
+    refine ⟨descriptor_realized _ closed (agreement.mono fun _ inside =>
+      List.mem_append_left _ (List.mem_append_right _ inside)), fun x root => ?_⟩
+    exact entry.realized closed agreement root
 
-/-- A reader satisfying the obligations reached by an accepted run satisfies
+/-- A closed reader satisfying the obligations reached by an accepted run satisfies
 every checked claim. -/
 theorem holds {parent : Context registry} (claims : List (Claim parent))
     {obligations : Obligations parent} (accepted : check? claims = some obligations)
     {read : parent.Value → ℝ} {domain : parent.Value → Prop}
+    (closed : Transport.Closed read domain)
     (satisfied : obligations.Satisfied read domain) : ∀ claim ∈ claims, claim.Holds read := by
   induction claims generalizing obligations with
   | nil => intro claim member; cases member
@@ -140,7 +181,7 @@ theorem holds {parent : Context registry} (claims : List (Claim parent))
         intro claim member
         rcases List.mem_cons.mp member with same | inside
         · subst same
-          exact claim.holds checked satisfied.left
+          exact claim.holds checked closed satisfied.left
         · exact ih later satisfied.right claim inside
 
 end Sample
@@ -259,11 +300,44 @@ theorem Collection.ownerHolds {request : Request registry} (collection : Collect
     (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index))
     {read : collection.shared.input.context.Value → ℝ}
     {domain : collection.shared.input.context.Value → Prop}
+    (closed : ∀ index : Fin request.length,
+      let inclusion := collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩
+      Transport.Closed (fun a => read (inclusion.value a)) (fun a => domain (inclusion.value a)))
     (owners : collection.OwnerRealized owned read domain) :
     ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
       claim.Holds fun a =>
         read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) :=
-  fun index => Sample.holds (ownerClaims index) (ownerChecked index) (owners index)
+  fun index => Sample.holds (ownerClaims index) (ownerChecked index) (closed index) (owners index)
+
+open HexPolyTheory.Interpret in
+/-- A packing record reached in the final context at the refreshed descriptor
+of a selected root holds at that root's carried generator: the reader reads
+the record's original polynomial at the carried value as its representative,
+with the recorded sign. -/
+theorem Collection.packed (collection : Collection base request)
+    {read : collection.shared.input.context.Value → ℝ} (selected : collection.Selected read)
+    {parent : Context registry} (root : Root parent)
+    (descriptor : Descriptor parent.Value Signature parent.sign parent.signature)
+    (selection : root.selection = .selected descriptor)
+    {pre post : Request registry} (split : request = pre ++ rootRequest root ++ post) :
+    ∃ (predecessor child : Frame collection.shared.input.context)
+      (fresh : Descriptor collection.shared.input.context.Value Signature
+        collection.shared.input.context.sign collection.shared.input.context.signature)
+      (value : collection.shared.input.context.Value),
+      collection.frames[pre.length]? = some predecessor ∧
+      collection.frames[pre.length + 1]? = some child ∧
+      predecessor.descriptors = [fresh] ∧ child.values = [value] ∧
+      ∀ entry : Sample.Packing fresh, (Sample.Claim.packing entry).Holds read →
+        (interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
+            (Transport.polynomial read entry.original)).eval (read value) =
+          (interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
+            (Transport.polynomial read entry.representative)).eval (read value) ∧
+        (SignType.sign ((interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
+            (Transport.polynomial read entry.original)).eval (read value)) : Int) = entry.sign := by
+  obtain ⟨predecessor, child, fresh, value, first, second, only, values, rooted⟩ :=
+    selected root descriptor selection split
+  exact ⟨predecessor, child, fresh, value, first, second, only, values,
+    fun _ holds => holds.2 _ rooted⟩
 
 /-- Reached final-context obligations are satisfied by a reader agreeing on
 their guards and realizing their replays, as every exporter entry point gives. -/
@@ -319,8 +393,9 @@ theorem Collection.realizeClaimsWith {request : Request registry}
     Sample.Obligations.satisfied_of
       (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
   exact ⟨read, domain, realized, parameters, levels, packed, exported, selected, owners,
-    satisfied, Sample.holds claims checked satisfied,
-    collection.ownerHolds ownerClaims ownerChecked owners⟩
+    satisfied, Sample.holds claims checked realized.closed satisfied,
+    collection.ownerHolds ownerClaims ownerChecked
+      (fun index => realized.ownerClosed ⟨index.val, by simp [Request.owners]⟩) owners⟩
 
 /-- `Collection.realizeClaimsWith` for an actual ordered gather. -/
 theorem Collection.realizeClaims {request : Request registry}
@@ -411,8 +486,9 @@ theorem Enlargement.realizeClaims_model {request : Request registry}
   have satisfied : reached.Satisfied read domain :=
     Sample.Obligations.satisfied_of
       (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
-  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked satisfied,
-    result.collection.ownerHolds ownerClaims ownerChecked owners⟩
+  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked realized.closed satisfied,
+    result.collection.ownerHolds ownerClaims ownerChecked
+      (fun index => realized.ownerClosed ⟨index.val, by simp [Request.owners]⟩) owners⟩
 
 /-- `Enlargement.realizeClaims_model` from a reconciled canonical predecessor
 model. -/
@@ -446,8 +522,9 @@ theorem Enlargement.realizeReconciledClaims_model {request : Request registry}
   have satisfied : reached.Satisfied read domain :=
     Sample.Obligations.satisfied_of
       (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
-  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked satisfied,
-    result.collection.ownerHolds ownerClaims ownerChecked owners⟩
+  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked realized.closed satisfied,
+    result.collection.ownerHolds ownerClaims ownerChecked
+      (fun index => realized.ownerClosed ⟨index.val, by simp [Request.owners]⟩) owners⟩
 
 end Live
 end Hex.RealClosure.Tower
@@ -471,3 +548,7 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Live.Enlargement.realizeReconciledClaims_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Live.Enlargement.realizeReconciledClaims_model
+
+/-- info: 'Hex.RealClosure.Tower.Live.Collection.packed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Live.Collection.packed

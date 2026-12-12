@@ -2427,8 +2427,11 @@ accepted claim holds at one reader by construction; ordered, reconciled and
 enlargement entry points wrap it. Coverage is of the submitted checks only:
 the arithmetic producing the claimed values is not recorded. Run
 `lake build HexRealClosureTheory.SampleExportTests` for the nested `√2`, `√√2`
-and infinitesimal fixture. Packing records at the owners' own levels are not
-yet realized.
+and infinitesimal fixture. Reached packing records are claims too
+(`Sample.Claim.packing`, built by `Sample.Packing.build?`), in the final
+context or an owner; `Live.Collection.packed` reads a final-context record at
+a selected root's carried generator. `Origin.Packed` at an owner's stored
+suffix levels is not yet realized through its inclusion.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,
