@@ -43,6 +43,14 @@ theorem repeated : ∃ x : ℝ, (x ^ 2 - Real.pi) ^ 2 = 0 ∧ 1 < x ∧ x < 2 :=
 theorem interval : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by
   rcf
 
+-- `√2` needs a provider request finer than the first, `2⁻⁴`.
+theorem mixed : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 3 := by rcf
+
+-- At the finer request the cells settle a false verdict.
+/-- error: rcf: real-coefficient statement is false -/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 21 / 10 := by rcf
+
 -- An implication does not hide its nonlinear equation from method selection.
 theorem implication : ∃ x : ℝ, True → x ^ 2 = Real.pi := by
   rcf
@@ -65,6 +73,7 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms root
 #print axioms repeated
 #print axioms interval
+#print axioms mixed
 #print axioms implication
 #print axioms nonnegative
 end Hex.RCF.PolynomialTactic

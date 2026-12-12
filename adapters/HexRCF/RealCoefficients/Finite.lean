@@ -563,6 +563,16 @@ Approximation search is not repeated. Failure restores all caller state. -/
 def check (source : Reify.Source) (certificate : Certificate)
     (request : Rat := 1 / 16) : MetaM Expr := transaction (checkCore source certificate request)
 
+/-- Provider requests tried in order by the tactic, each the square of the
+previous one. -/
+def requests : Array Rat := #[1 / 2 ^ 4, 1 / 2 ^ 8, 1 / 2 ^ 16, 1 / 2 ^ 32, 1 / 2 ^ 64]
+
+/-- Whether two preparations froze the same bounds everywhere. -/
+private def sameBounds (a b : Prepared) : Bool :=
+  a.coefficients.map (·.bounds) == b.coefficients.map (·.bounds) &&
+    a.witness.map (·.bounds) == b.witness.map (·.bounds) &&
+    a.guardBounds.map (·.bounds) == b.guardBounds.map (·.bounds)
+
 def handle : Hex.RCF.Handler := fun target => do
   let entries ← Registration.candidates
   let source ← match ← Reify.prepare target {} (entries.map Prod.snd) with
@@ -585,9 +595,28 @@ def handle : Hex.RCF.Handler := fun target => do
   if let some missing := status.2 then
     return .failed m!"rcf: missing rcf_constant registration for {missing}"
   unless status.1 do return .declined
-  let prepared ← transaction (prepareCore target (1 / 16) (some source))
-  let certificate ← build prepared
-  return .proved (← check prepared.source certificate)
+  -- Refine the provider request until the proof settles. Each certificate
+  -- binds the request it was built at, and is checked at that request.
+  let mut previous : Option Prepared := none
+  let mut failure : Option Exception := none
+  for request in requests do
+    -- A refinement the providers cannot supply reports the coarser failure.
+    let prepared ← try transaction (prepareCore target request (some source))
+      catch error => throw (failure.getD error)
+    -- Providers that ignore the request return the same bounds: stop.
+    if let some earlier := previous then
+      if sameBounds earlier prepared then break
+    previous := some prepared
+    try
+      let certificate ← build prepared
+      return .proved (← check prepared.source certificate prepared.request)
+    catch error =>
+      -- A replayed false verdict is final; finer bounds cannot change it.
+      if (← error.toMessageData.toString) == PolynomialLiteral.falseVerdict then throw error
+      failure := some error
+  match failure with
+  | some error => throw error
+  | none => throwError "rcf: no provider request was attempted"
 
 end Hex.RCF.RealCoefficients.Finite
 
