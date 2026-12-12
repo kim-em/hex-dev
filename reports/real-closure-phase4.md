@@ -502,9 +502,11 @@ constant.
 profile (§Single native child preparation) attributes almost all of it to
 constructing the generator `X` as a child element. `Element.ofPoly` keeps
 the canonical-zero invariant by determining the sign of `X` at the new root.
-That uses a fresh BKR sign determination plus a full replay check of the
-resulting tree. Building and serializing the root literal is about 2% of
-the samples, and `serialize` is dominated by its byte writer.
+That uses a fresh BKR sign determination and two replay checks of the
+resulting tree. `Tower.rootData` itself appears in 5 of 284 samples. The
+`serialize` stage also runs the byte writer, so its 892 ms is mostly
+writing. That is an inference across the two captures; the writer was not
+profiled.
 
 Replay through `rational_root%` was measured separately, in fresh
 `lake env lean` processes elaborating it. Each process rebuilds the selected
@@ -543,11 +545,16 @@ native `Algebraic.Context` twice per root.
 - **Fix.** `native` now passes the chain's instances explicitly. This is a
   definitional change only: no theorem statement or proof changes. The
   generated C makes one call per child.
-- **Counts.** On `distinct10`, native child constructions fall from 20 to 10,
-  Sturm preparations from 22 to 12 and count queries from 20 to 10. On
-  `depth3`, Sturm preparations fall from 5 to 3.
+- **Counts.** The `counts-after` capture used the after source and was
+  compared with `counts3` from §Operation counters.
+  - Native child constructions halve in every case.
+  - On `distinct10`, Sturm preparations fall from 22 to 12 and count queries
+    from 20 to 10.
+  - On `depth3`, inversions fall from 1802 to 1510 and polynomial gcds from
+    1804 to 1512.
 - **Same results.** For all 18 cases, the two executables print identical
-  records and counted-result fingerprints.
+  records and counted-result fingerprints (`fingerprints/`, with the
+  comparison script).
 
 The collector's `paired` subcommand ran the frozen before and after
 executables adjacently, six rounds, alternating `AB`/`BA`, on one leased CPU.
@@ -575,13 +582,15 @@ ranges; ratios are medians of within-round after/before ratios.
 On the algebraic and depth families, child construction fell to 0.50–0.63 of
 its previous time, and every pair improved. Complete roots fell to 0.83–0.92,
 with every pair improved except one `depth1` pair. On `distinct10`/`12` the
-ratios straddle 1. There, preparing a degree-10 or 12 rational head costs
-about 1 ms, and the generator's sign determination dominates. The data are
+ratios straddle 1. There the duplicated preparation was cheap (the
+`distinct10` `prepare` stage takes 1.07 ms for all ten domains), and the
+generator's sign determination dominates. The data are
 in [data/real-closure-adjoin-once/](data/real-closure-adjoin-once/).
 
 The `distinct10` `child` profile was taken on the after executable. It has
 284 `eu-stack` snapshots of the timed thread, 50 ms apart; `perf` is
-unavailable on this host. Inclusive shares by declared name:
+unavailable on this host. Inclusive samples by declared name (a caller in a
+specialization's suffix is not counted):
 
 | Declaration | Samples |
 | --- | ---: |
@@ -589,7 +598,8 @@ unavailable on this host. Inclusive shares by declared name:
 | `Algebraic.Element.ofPoly` (the generator `X`) | 275 |
 | `Algebraic.Context.signQuery` | 275 |
 | `SignDet.Descriptor.buildSignsPrepared` | 273 |
-| `SignDet.Replay.check` (replay of the new tree) | 184 |
+| `SignDet.Replay.check`, under the producer `buildPrepared` | 91 |
+| `SignDet.Replay.check`, under `Descriptor.checkSigns` | 93 |
 | `SignDet.buildTree` | 89 |
 | `Tower.rootData` | 5 |
 

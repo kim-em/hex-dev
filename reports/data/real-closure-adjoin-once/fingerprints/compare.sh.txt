@@ -1,0 +1,9 @@
+#!/bin/bash
+# Compare the record and counted-result fingerprint of both executables per case.
+cd $ROOT
+A=$HOME/rcfk-scratch/ab
+for c in realcount0 realcount2 realcount4 realcount6 realcount8 nondyadic2 nondyadic4 nondyadic6 nondyadic8 distinct10 distinct12 algebraic1 algebraic2 algebraic3 algebraic4 depth1 depth2 depth3; do
+  $A/before counts $c > $A/eq-before-$c.txt 2>/dev/null
+  $A/after counts $c > $A/eq-after-$c.txt 2>/dev/null
+  if cmp -s $A/eq-before-$c.txt $A/eq-after-$c.txt; then echo "$c same"; else echo "$c DIFFERENT"; fi
+done

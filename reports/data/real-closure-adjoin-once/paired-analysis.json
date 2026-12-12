@@ -2,6 +2,7 @@
  "rows": [
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct10.child",
@@ -14,6 +15,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct10.child",
@@ -26,6 +28,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct10.complete",
@@ -38,6 +41,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct10.complete",
@@ -50,6 +54,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct12.child",
@@ -62,6 +67,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct12.child",
@@ -74,6 +80,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct12.complete",
@@ -86,6 +93,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "distinct12.complete",
@@ -98,6 +106,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic2.child",
@@ -110,6 +119,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic2.child",
@@ -122,6 +132,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic2.complete",
@@ -134,6 +145,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic2.complete",
@@ -146,6 +158,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic4.child",
@@ -158,6 +171,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic4.child",
@@ -170,6 +184,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic4.complete",
@@ -182,6 +197,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "algebraic4.complete",
@@ -194,6 +210,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth1.child",
@@ -206,6 +223,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth1.child",
@@ -218,6 +236,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth1.complete",
@@ -230,6 +249,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth1.complete",
@@ -242,6 +262,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth2.child",
@@ -254,6 +275,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth2.child",
@@ -266,6 +288,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth2.complete",
@@ -278,6 +301,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth2.complete",
@@ -290,6 +314,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth3.child",
@@ -302,6 +327,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth3.child",
@@ -314,6 +340,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth3.complete",
@@ -326,6 +353,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 0,
    "case": "depth3.complete",
@@ -338,6 +366,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct10.child",
@@ -350,6 +379,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct10.child",
@@ -362,6 +392,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct10.complete",
@@ -374,6 +405,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct10.complete",
@@ -386,6 +418,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct12.child",
@@ -398,6 +431,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct12.child",
@@ -410,6 +444,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct12.complete",
@@ -422,6 +457,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "distinct12.complete",
@@ -434,6 +470,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic2.child",
@@ -446,6 +483,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic2.child",
@@ -458,6 +496,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic2.complete",
@@ -470,6 +509,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic2.complete",
@@ -482,6 +522,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic4.child",
@@ -494,6 +535,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic4.child",
@@ -506,6 +548,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic4.complete",
@@ -518,6 +561,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "algebraic4.complete",
@@ -530,6 +574,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth1.child",
@@ -542,6 +587,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth1.child",
@@ -554,6 +600,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth1.complete",
@@ -566,6 +613,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth1.complete",
@@ -578,6 +626,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth2.child",
@@ -590,6 +639,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth2.child",
@@ -602,6 +652,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth2.complete",
@@ -614,6 +665,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth2.complete",
@@ -626,6 +678,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth3.child",
@@ -638,6 +691,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth3.child",
@@ -650,6 +704,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth3.complete",
@@ -662,6 +717,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 1,
    "case": "depth3.complete",
@@ -674,6 +730,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct10.child",
@@ -686,6 +743,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct10.child",
@@ -698,6 +756,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct10.complete",
@@ -710,6 +769,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct10.complete",
@@ -722,6 +782,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct12.child",
@@ -734,6 +795,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct12.child",
@@ -746,6 +808,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct12.complete",
@@ -758,6 +821,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "distinct12.complete",
@@ -770,6 +834,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic2.child",
@@ -782,6 +847,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic2.child",
@@ -794,6 +860,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic2.complete",
@@ -806,6 +873,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic2.complete",
@@ -818,6 +886,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic4.child",
@@ -830,6 +899,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic4.child",
@@ -842,6 +912,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic4.complete",
@@ -854,6 +925,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "algebraic4.complete",
@@ -866,6 +938,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth1.child",
@@ -878,6 +951,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth1.child",
@@ -890,6 +964,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth1.complete",
@@ -902,6 +977,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth1.complete",
@@ -914,6 +990,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth2.child",
@@ -926,6 +1003,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth2.child",
@@ -938,6 +1016,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth2.complete",
@@ -950,6 +1029,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth2.complete",
@@ -962,6 +1042,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth3.child",
@@ -974,6 +1055,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth3.child",
@@ -986,6 +1068,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth3.complete",
@@ -998,6 +1081,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 2,
    "case": "depth3.complete",
@@ -1010,6 +1094,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct10.child",
@@ -1022,6 +1107,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct10.child",
@@ -1034,6 +1120,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct10.complete",
@@ -1046,6 +1133,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct10.complete",
@@ -1058,6 +1146,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct12.child",
@@ -1070,6 +1159,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct12.child",
@@ -1082,6 +1172,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct12.complete",
@@ -1094,6 +1185,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "distinct12.complete",
@@ -1106,6 +1198,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic2.child",
@@ -1118,6 +1211,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic2.child",
@@ -1130,6 +1224,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic2.complete",
@@ -1142,6 +1237,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic2.complete",
@@ -1154,6 +1250,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic4.child",
@@ -1166,6 +1263,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic4.child",
@@ -1178,6 +1276,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic4.complete",
@@ -1190,6 +1289,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "algebraic4.complete",
@@ -1202,6 +1302,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth1.child",
@@ -1214,6 +1315,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth1.child",
@@ -1226,6 +1328,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth1.complete",
@@ -1238,6 +1341,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth1.complete",
@@ -1250,6 +1354,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth2.child",
@@ -1262,6 +1367,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth2.child",
@@ -1274,6 +1380,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth2.complete",
@@ -1286,6 +1393,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth2.complete",
@@ -1298,6 +1406,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth3.child",
@@ -1310,6 +1419,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth3.child",
@@ -1322,6 +1432,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth3.complete",
@@ -1334,6 +1445,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 3,
    "case": "depth3.complete",
@@ -1346,6 +1458,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct10.child",
@@ -1358,6 +1471,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct10.child",
@@ -1370,6 +1484,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct10.complete",
@@ -1382,6 +1497,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct10.complete",
@@ -1394,6 +1510,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct12.child",
@@ -1406,6 +1523,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct12.child",
@@ -1418,6 +1536,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct12.complete",
@@ -1430,6 +1549,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "distinct12.complete",
@@ -1442,6 +1562,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic2.child",
@@ -1454,6 +1575,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic2.child",
@@ -1466,6 +1588,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic2.complete",
@@ -1478,6 +1601,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic2.complete",
@@ -1490,6 +1614,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic4.child",
@@ -1502,6 +1627,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic4.child",
@@ -1514,6 +1640,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic4.complete",
@@ -1526,6 +1653,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "algebraic4.complete",
@@ -1538,6 +1666,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth1.child",
@@ -1550,6 +1679,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth1.child",
@@ -1562,6 +1692,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth1.complete",
@@ -1574,6 +1705,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth1.complete",
@@ -1586,6 +1718,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth2.child",
@@ -1598,6 +1731,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth2.child",
@@ -1610,6 +1744,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth2.complete",
@@ -1622,6 +1757,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth2.complete",
@@ -1634,6 +1770,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth3.child",
@@ -1646,6 +1783,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth3.child",
@@ -1658,6 +1796,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth3.complete",
@@ -1670,6 +1809,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 4,
    "case": "depth3.complete",
@@ -1682,6 +1822,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct10.child",
@@ -1694,6 +1835,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct10.child",
@@ -1706,6 +1848,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct10.complete",
@@ -1718,6 +1861,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct10.complete",
@@ -1730,6 +1874,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct12.child",
@@ -1742,6 +1887,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct12.child",
@@ -1754,6 +1900,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct12.complete",
@@ -1766,6 +1913,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "distinct12.complete",
@@ -1778,6 +1926,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic2.child",
@@ -1790,6 +1939,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic2.child",
@@ -1802,6 +1952,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic2.complete",
@@ -1814,6 +1965,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic2.complete",
@@ -1826,6 +1978,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic4.child",
@@ -1838,6 +1991,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic4.child",
@@ -1850,6 +2004,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic4.complete",
@@ -1862,6 +2017,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "algebraic4.complete",
@@ -1874,6 +2030,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth1.child",
@@ -1886,6 +2043,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth1.child",
@@ -1898,6 +2056,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth1.complete",
@@ -1910,6 +2069,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth1.complete",
@@ -1922,6 +2082,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth2.child",
@@ -1934,6 +2095,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth2.child",
@@ -1946,6 +2108,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth2.complete",
@@ -1958,6 +2121,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth2.complete",
@@ -1970,6 +2134,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth3.child",
@@ -1982,6 +2147,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth3.child",
@@ -1994,6 +2160,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth3.complete",
@@ -2006,6 +2173,7 @@
   },
   {
    "capture": "paired",
+   "capture_index": 0,
    "plan": "paired",
    "trial": 5,
    "case": "depth3.complete",
