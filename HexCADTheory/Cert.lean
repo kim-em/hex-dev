@@ -41,140 +41,6 @@ def Holds (N : ℕ) (φ : Kernel.Body) : List Quantifier → List ℝ → Prop
   | .existsReal :: qs, x => ∃ t, Holds N φ qs (x ++ [t])
   | .forallReal :: qs, x => ∀ t, Holds N φ qs (x ++ [t])
 
-/-! ## Per-level lemmas -/
-
-section Level
-
-variable {path : Cert.Path} {k : ℕ} {fam : List KPoly}
-
-/-- Every checked chain point lies at a stack position of any delineation of the family. -/
-theorem idxOK_of_check (hgood : PathGood path k) (D : Delineation (onBase fam (pathSet path k)))
-    {chain : List Cert.Boundary} {pts : List (Cert.Boundary × Cert.Counts)}
-    (hmapM : chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts)
-    (hptsc : pts.all (fun (b, cs) ↦ b.point.sample.coords.length == k + 1 &&
-      Cert.memPath cs path && !b.aliases.isEmpty &&
-      b.aliases.all fun (m, a) ↦ Cert.isRootOf cs (k + 1) fam m a) = true) :
-    ∀ p ∈ pts, ∃ i, IdxOK D p i := by
-  intro p hp
-  obtain ⟨b, -, hbp⟩ := mem_of_mapM hmapM p hp
-  simp only [Option.map_eq_some_iff] at hbp
-  obtain ⟨cs, hcs, rfl⟩ := hbp
-  obtain ⟨I, θ, -, -, -, hs⟩ := Point.counts_sound hcs
-  have hc := List.all_eq_true.1 hptsc _ hp
-  simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', List.isEmpty_eq_false_iff,
-    List.all_eq_true] at hc
-  obtain ⟨⟨⟨hlen, hmp⟩, hne⟩, hal⟩ := hc
-  exact exists_idxOK hgood.length D
-    ⟨hs, by simp [samplePoint, hlen], hs.memPath hmp, fun β hβ ↦ hal β hβ⟩ hne
-
-/-- **Coverage.** A checked chain over a good path, with every chain cell assigned to a cell
-containing it, covers the cylinder: every point over the path lies in an assigned cell. -/
-theorem exists_assigned (hgood : PathGood path k)
-    (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
-      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
-    {chain : List Cert.Boundary} {pts : List (Cert.Boundary × Cert.Counts)}
-    (hmapM : chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts)
-    (hptsc : pts.all (fun (b, cs) ↦ b.point.sample.coords.length == k + 1 &&
-      Cert.memPath cs path && !b.aliases.isEmpty &&
-      b.aliases.all fun (m, a) ↦ Cert.isRootOf cs (k + 1) fam m a) = true)
-    (hpairs : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦ match b.aliases.head? with
-      | some bd => Cert.aboveLo cs' (k + 1) fam (some bd)
-      | none => false) = true)
-    {cells : List Cert.Cell} {assign : List ℕ} (hassignlen : assign.length = 2 * pts.length + 1)
-    (hassign : assign.zipIdx.all (fun (c, i) ↦ match cells[c]? with
-      | some cell => Cert.contains (k + 1) fam pts i cell
-      | none => false) = true)
-    {y : List ℝ} (hy : k < y.length) (hρ : InPath path y) :
-    ∃ (c : ℕ) (cell : Cert.Cell), cells[c]? = some cell ∧ ∀ members, InPath (path ++ [⟨cell, fam, members⟩]) y := by
-  set x : Fin k → ℝ := bx k y
-  have hx : x ∈ pathSet path k := bx_mem hgood.length hy.le hρ
-  have : Nonempty (pathSet path k) := ⟨⟨x, hx⟩⟩
-  obtain ⟨D⟩ : Nonempty (Delineation (onBase fam (pathSet path k))) := by
-    have := nonempty_delineation hgood.conn hfam hproj fun _ ↦ True
-    simpa using this
-  have hidx := idxOK_of_check hgood D hmapM hptsc
-  obtain ⟨ιs, hrel⟩ := exists_forall₂ hidx
-  have hlenι := hrel.length_eq
-  -- the boundaries are strictly increasing stack roots
-  have hchain : ιs.IsChain (· < ·) := by
-    rw [List.isChain_iff_getElem]
-    intro i hi
-    have hi' : i + 1 < pts.length := by omega
-    obtain ⟨ι, hι, hok⟩ := forall₂_getElem? hrel (List.getElem?_eq_getElem (by omega : i < pts.length))
-    obtain ⟨ι', hι', hok'⟩ := forall₂_getElem? hrel (List.getElem?_eq_getElem hi')
-    rw [List.getElem?_eq_getElem (by omega), Option.some.injEq] at hι hι'
-    rw [hι, hι']
-    have hmem : (pts[i], pts[i + 1]) ∈ pts.zip (pts.drop 1) := by
-      rw [List.mem_iff_getElem?]
-      exact ⟨i, by simp [List.getElem?_zip_eq_some, List.getElem?_eq_getElem (by omega : i < pts.length),
-        List.getElem?_eq_getElem hi']⟩
-    have hp := List.all_eq_true.1 hpairs _ hmem
-    simp only at hp
-    split at hp
-    · rename_i bd hbd
-      have hbd' : bd ∈ pts[i].1.aliases := List.mem_of_mem_head? hbd
-      have hb := hok'.aboveLo D hp ⟨x, hx⟩
-      rw [((below_iff_of_alias D (hok.alias D hbd')).1)] at hb
-      exact (D.root_lt_root_iff _).1 hb
-    · contradiction
-  have hrs : (ιs.map (D.root · ⟨x, hx⟩)).IsChain (· < ·) :=
-    List.isChain_map_of_isChain _ (fun a b h ↦ (D.root_lt_root_iff _).2 h) hchain
-  -- the chain cell of the point and its assigned cell
-  obtain ⟨ci, hci, hcell⟩ := exists_chainCell hrs (y.getD k 0)
-  rw [List.length_map, ← hlenι] at hci
-  have hci' : ci < assign.length := by omega
-  have ha := List.all_eq_true.1 hassign (assign[ci], ci) (by
-    rw [List.mem_iff_getElem?]
-    exact ⟨ci, by simp [List.getElem?_eq_getElem hci']⟩)
-  simp only at ha
-  split at ha
-  · rename_i cell hcellc
-    have hin := contains_sound D hrel hcell ha
-    refine ⟨_, cell, hcellc, fun members ↦ ?_⟩
-    rw [inPath_append, hgood.length]
-    refine ⟨hρ, ?_⟩
-    rw [mem_set_onBase, ofFn_bx hy.le] at hin
-    exact hin
-  · contradiction
-
-/-- **Nonempty children.** A checked child cell over a good path meets the fibre over every
-point of the path's set. -/
-theorem child_nonempty (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
-      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
-    (D : Delineation (onBase fam (pathSet path k))) {pts : List (Cert.Boundary × Cert.Counts)}
-    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell} {members : List ℕ}
-    {point : Cert.Point} {cs : Cert.Counts} (hpc : point.counts = some cs)
-    (h : (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
-      cell.bounds.all members.contains && Cert.memPath cs path && cell.mem cs (k + 1) fam &&
-      Cert.checkSector cs (k + 1) fam pts members cell) = true)
-    {z : List ℝ} (hz : z.length = k) (hzp : InPath path z) :
-    ∃ t, InPath (path ++ [⟨cell, fam, members⟩]) (z ++ [t]) := by
-  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.contains_iff_mem] at h
-  obtain ⟨⟨⟨⟨⟨hlen, -⟩, hbounds⟩, hmp⟩, hcm⟩, hsec⟩ := h
-  obtain ⟨I, θ, hI, hθ, hcs, hs⟩ := Point.counts_sound hpc
-  set y := samplePoint point.sample.coords θ
-  have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
-  have hpath := hs.memPath hmp
-  have hx := bx_mem hgood.length (by omega) hpath
-  have : Nonempty (pathSet path k) := ⟨⟨_, hx⟩⟩
-  obtain ⟨Dsub⟩ : Nonempty (Delineation (subBase fam members (pathSet path k))) :=
-    nonempty_delineation hgood.conn hfam hproj (· ∈ members)
-  have hvalid := checkSector_valid D hpts hs hylen hx hbounds hcm hsec
-  have hxz := bx_mem hgood.length hz.ge hzp
-  obtain ⟨t, ht⟩ := (cell.toCell.isStackCell Dsub hvalid).exists_mem Dsub ⟨bx k z, hxz⟩
-  refine ⟨t, ?_⟩
-  rw [set_subBase_iff hbounds, mem_set_onBase, ofFn_bx hz.ge] at ht
-  rw [inPath_append, hgood.length]
-  constructor
-  · rw [← InPath.take (m := k) hgood.length.le]
-    simpa [List.take_left' hz] using hzp
-  · simpa [List.take_left' hz, List.getD_eq_getElem?_getD, List.getElem?_append_right, hz,
-      List.take_of_length_le hz.le] using ht
-
-end Level
-
 /-! ## Values of formulas on cells -/
 
 /-- **Values.** A formula evaluated from checked, path-factored atom signs at a sample has that
@@ -449,21 +315,13 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
     intro hcov y hy hyp
     simp only [Bool.and_eq_true, beq_iff_eq] at hcov
     obtain ⟨hlen, hassign⟩ := hcov
-    have hassign' : assign.zipIdx.all (fun (c, i) ↦
-        match (children.map (·.head.1))[c]? with
-        | some cell => Cert.contains (k + 1) fam pts i cell
-        | none => false) = true := by
-      rw [List.all_eq_true] at hassign ⊢
-      intro ⟨c, i⟩ hp
-      have := hassign _ hp
-      simp only [List.getElem?_map] at this ⊢
-      revert this
-      cases children[c]? <;> simp
-    obtain ⟨c, cell, hcell, hin⟩ :=
-      exists_assigned hgood hfam hproj hmapM hptsc hpairs hlen hassign' hy hyp
-    rw [List.getElem?_map, Option.map_eq_some_iff] at hcell
-    obtain ⟨child, hchild, rfl⟩ := hcell
-    have hmem := List.mem_of_getElem? hchild
+    obtain ⟨child, hmem, hin⟩ := exists_assigned hgood hfam hproj hmapM hptsc hpairs
+      (fun c : Hex.CAD.Cert.Node ↦ c.head.1) hlen (fun c i hci ↦ by
+        have := List.all_eq_true.1 hassign _ hci
+        simp only at this
+        split at this
+        · exact ⟨_, ‹_›, this⟩
+        · contradiction) hy hyp
     obtain ⟨vc, -, hvc⟩ := exists_of_mapM hvs child hmem
     exact ⟨child, hmem, vc, hvc, hin _⟩
   split at hm
