@@ -646,7 +646,8 @@ def main():
                                 if binary_pivots[arm] is not None:
                                     assert payload["binaryPivots"] == (binary_pivots[arm] == "true"), "requested binary pivot control was ignored"
                                 elif "binaryPivots" in payload:
-                                    assert payload["binaryPivots"] is False, "unexpected binary pivot policy"
+                                    # The default policy depends on the driver's revision.
+                                    assert isinstance(payload["binaryPivots"], bool), "invalid binary pivot policy"
                                 if delayed_reduction[arm] is not None:
                                     assert payload["delayedReduction"] == (delayed_reduction[arm] == "true"), "requested delayed reduction was ignored"
                                 elif "delayedReduction" in payload:

@@ -1,6 +1,6 @@
 # Private packed pivots over ordinary F2
 
-An explicit `binaryPivots` option uses private packed pivots and an accumulator in bounded untraced matrix frames. It defaults to false. The deterministic driver accepts `--binary-pivots true|false` and reports the requested policy. Ordinary polynomial exponents retain their usual meaning; no Boolean-quotient relation is introduced.
+An explicit `binaryPivots` option uses private packed pivots and an accumulator in bounded untraced matrix frames. The measured revisions defaulted to false. The deterministic driver accepts `--binary-pivots true|false` and reports the requested policy. Ordinary polynomial exponents retain their usual meaning; no Boolean-quotient relation is introduced.
 
 The selected implementation uses sparse toggles or word XOR according to row density, skips zero prepaid scan blocks, and gathers output with word masks and set-bit iteration. The transparent provider retains the sparse reference result, including every logical counter. Private payload must fit alongside the complete reference payload in the packed-byte allowance. A payload decline may repeat work in the reference continuation; the speculation bound is per frame.
 
