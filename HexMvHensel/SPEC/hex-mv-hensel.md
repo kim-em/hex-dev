@@ -717,6 +717,16 @@ termination count: stage `t` needs at most `d_t` steps, and the whole
 lift needs at most `Σ_{t} d_t` steps, with no coefficient bound involved
 in the ideal-adic direction at all.
 
+**Stopping early.** Once the box error `E` is zero, every later step of
+the stage solves a zero equation. When that solve's corrections reduce to
+zero, the remaining steps leave the factors unchanged, so the compiled stage
+stops there (`liftStageFast`, run through `@[csimp] liftShifted_eq_fast`).
+Factors whose degrees are below the target's reach that point early; on the
+dense benchmark factors it skips half of every stage. Both conditions are
+checked at run time, and the lemma proves the stopped loop equal to the full
+one, so every statement in this SPEC is about the full loop. FLINT's
+`fmpz_mpoly_hlift` stops on the same zero-error test.
+
 ### The univariate solve
 
 At the base of the recursion the equation is over `ℤ/q`:
@@ -819,7 +829,10 @@ present, set `y_m = 0` to get a problem in `m - 1` variables, solve it,
 and then correct in powers of `y_m`: at power `s`, the right-hand side is
 the coefficient of `y_m^s` in `c - Σ_j Δ_j b_j` for the partial solution
 `Δ` so far, and the correction is another `(m-1)`-variable solve. Stop at
-`s = d_m`.
+`s = d_m`. The compiled recursion stops sooner, once `c - Σ_j Δ_j b_j` is
+zero and the zero equation one level down returns zeros
+(`diophantineAuxFast`, through `@[csimp] diophantinePrefix_eq_fast`), as
+FLINT's `fmpz_mpoly_pfrac` does.
 
 At stage `t`, the zero slice of every base and every recursive right-hand
 side contains only the prefix `y_1, …, y_(t-1)`, so the stage passes
@@ -1406,7 +1419,7 @@ main variable, `d_j` the degree in non-main variable `j`, `t` terms in
 | `shift` | per-variable Taylor shift by synthetic division | `O(Σ_j t_j · d_j)` coefficient operations, `t_j` the term count before shifting `y_j` |
 | `imageAt` | Horner per `x_i`-slice of the recursive view | `O(t · n)` coefficient operations |
 | `lcIn` | the top slice of `toUnivariate` | `O(n · t log t)` machine operations |
-| `truncate` | `restrictBy` on the exponent vector | `O(n · t)` machine operations |
+| `truncate` | `restrictBy` on the exponent vector, with the box tabulated once per call (`truncateImpl`) | `O(n · t)` machine operations |
 | `coeffBound` | one coordinate-degree pass, one mixed-radix weight scan shared across the sparse support, then one encoded-degree pass | `O(n · t)` exponent operations, plus arithmetic in the encoded degree and norm |
 | `witnessOf?` | one prefix/suffix complement pass, one `FpPoly` xgcd per factor, then `l` linear steps carrying their modulus | `O(r)` complement multiplications, `r` xgcds, and `r · l` divisions |
 | `solveUni` | `r` multiplications and remainders modulo `F_j` | `r` divisions of degree `d₁` |
