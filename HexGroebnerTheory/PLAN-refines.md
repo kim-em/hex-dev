@@ -272,7 +272,7 @@ This part has five components.
    `Progress.step_next` (a successful `F4.step` from the driver invariant at
    `.pairs` that stays in `.pairs` keeps the invariant and is a `Round.Next`
    step of `Progress.state`, the basis leading monomials and the heap size;
-   `Round.Next.leads`: the old leading monomials are a prefix of the new ones)
+   `Round.Next.prefix`: the old leading monomials are a prefix of the new ones)
    and `Progress.step_rank` (every other successful step is the identity on
    `.complete` or strictly raises the phase rank
    `.input < .pairs < .interreduce < .complete`, so each exit and the input

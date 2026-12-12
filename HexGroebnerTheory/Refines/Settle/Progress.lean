@@ -37,7 +37,7 @@ in `Round.Next`, the well-founded relation of `Round.next_wf`.
   (`Progress.fresh`). The heap may grow.
 
 In both cases the old leading monomials are a prefix of the new ones
-(`Round.Next.leads`). -/
+(`Round.Next.prefix`). -/
 
 noncomputable section
 
@@ -47,12 +47,12 @@ namespace Round
 
 variable {σ : Type*}
 
-/-- **The arena extends.** The leading monomials before a round are a prefix of
-those after it. -/
-theorem Next.leads {t s : Round σ} (h : Next t s) : ∃ new, t.leads = s.leads ++ new := by
+/-- **Leading monomials only grow.** The leading monomials before a round are a
+prefix of those after it. -/
+theorem Next.prefix {t s : Round σ} (h : Next t s) : s.leads <+: t.leads := by
   rcases h with ⟨new, h, -⟩ | ⟨h, -⟩
-  · exact ⟨new, h⟩
-  · exact ⟨[], by rw [h, List.append_nil]⟩
+  · exact ⟨new, h.symm⟩
+  · rw [h]
 
 end Round
 
@@ -249,6 +249,6 @@ info: 'HexGroebnerTheory.Refines.Settle.Progress.step_next' depends on axioms: [
 -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.Progress.step_next
 /--
-info: 'HexGroebnerTheory.Refines.Settle.Round.Next.leads' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'HexGroebnerTheory.Refines.Settle.Round.Next.prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.Round.Next.leads
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.Round.Next.prefix
