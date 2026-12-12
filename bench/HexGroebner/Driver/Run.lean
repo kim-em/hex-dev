@@ -14,7 +14,7 @@ open Lean
 
 namespace Hex.Groebner.Driver
 
-private def usage := "hexgroebner_compute [--route f4|signature] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] input.json"
+private def usage := "hexgroebner_compute [--route f4|signature|auto] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] input.json"
 
 private def options : List String → Limits → Except String (String × Limits)
   | [filename], limits =>
@@ -29,6 +29,7 @@ private def options : List String → Limits → Except String (String × Limits
     let route ← match value with
       | "f4" => pure Route.f4
       | "signature" => pure Route.signature
+      | "auto" => pure Route.auto
       | _ => throw s!"unknown route {value}; {usage}"
     options rest { limits with route }
   | "--delayed-reduction"::value::rest, limits => do

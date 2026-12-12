@@ -2,10 +2,11 @@
 """Compare signature-based F4 with plain F4 on standalone driver inputs.
 
 Each input JSON is run through `hexgroebner_compute` with `--route f4` and
-`--route signature` under the corpus ceilings. Complete reduced bases must be
-identical; with `--singular`, the signature basis is also checked against
-Singular's reduced basis. Contexts the route rejects (characteristic two, orders
-other than grevlex) must report `ComputeError.route`. Correctness checks run in
+`--route signature` (or `--route auto` with `--route-under-test auto`) under the
+corpus ceilings. Complete reduced bases must be identical; with `--singular`,
+the tested basis is also checked against Singular's reduced basis. Contexts the
+signature route rejects (characteristic two, orders other than grevlex) must
+report `ComputeError.route`; `auto` runs plain F4 on them. Correctness checks run in
 parallel and are not timing measurements. One JSON line per input is written.
 """
 
@@ -42,15 +43,16 @@ def run(binary, route, path, timeout, extra):
 
 def check(args, path):
     data = json.loads(path.read_text())
-    supported = data["order"] == "grevlex" and data["p"] > 2
+    supported = (data["order"] == "grevlex" and data["p"] > 2) or args.route_under_test == "auto"
     plain = run(args.hex, "f4", path, args.timeout, args.option)
-    signature = run(args.hex, "signature", path, args.timeout, args.option)
+    signature = run(args.hex, args.route_under_test, path, args.timeout, args.option)
     record = {"case": path.stem, "p": data["p"], "order": data["order"],
               "plain": plain["kind"], "signature": signature["kind"],
               "plainSeconds": plain.get("seconds"), "signatureSeconds": signature.get("seconds")}
     for name, value in [("plainStatistics", plain), ("signatureStatistics", signature)]:
         if "statistics" in value:
             record[name] = {key: value["statistics"].get(key) for key in COUNTERS + ["signature"]}
+            record[name]["candidateNanos"] = value.get("candidateNanos")
     if not supported:
         record["status"] = "ok" if signature["kind"] == "invalid_input" and \
             signature.get("message") == "Hex.Groebner.ComputeError.route" else "unexpected"
@@ -79,6 +81,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--singular", default=os.environ.get("HEX_CMP_SINGULAR"))
+    parser.add_argument("--route-under-test", choices=["signature", "auto"], default="signature")
     parser.add_argument("--option", action="append", default=[],
                         help="extra driver argument passed to both routes")
     parser.add_argument("inputs", type=Path, nargs="+")
