@@ -339,6 +339,10 @@ private def witnessSource? (source : Reify.Source) (entries : Array (Name × Exp
   if (equalityWitness? statement).isSome then return none
   Reify.firstNamed? (entries.map Prod.snd) source.coefficients
 
+/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
+change it. -/
+private def zeroDivisor : String := "rcf: original closed divisor is zero"
+
 /-- Freeze supplied bounds and discharge every source guard before proof search.
 An exact zero is invalid; a nonseparating bound is unresolved. -/
 private def prepareCore (target : Expr) (request : Rat := 1 / 16)
@@ -357,7 +361,7 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
   for divisor in source.divisors do
     let evidence ← enclose cache entries request divisor
     if evidence.bounds.lower == 0 && evidence.bounds.upper == 0 then
-      throwError "rcf: original closed divisor is zero"
+      throwError zeroDivisor
     unless evidence.bounds.separated do
       throwError "rcf: original closed divisor remains unresolved in supplied bounds"
     let separated ← mkDecideProof (← mkAppM ``Eq
@@ -567,11 +571,10 @@ def check (source : Reify.Source) (certificate : Certificate)
 previous one. -/
 def requests : Array Rat := #[1 / 2 ^ 4, 1 / 2 ^ 8, 1 / 2 ^ 16, 1 / 2 ^ 32, 1 / 2 ^ 64]
 
-/-- Whether two preparations froze the same bounds everywhere. -/
-private def sameBounds (a b : Prepared) : Bool :=
-  a.coefficients.map (·.bounds) == b.coefficients.map (·.bounds) &&
-    a.witness.map (·.bounds) == b.witness.map (·.bounds) &&
-    a.guardBounds.map (·.bounds) == b.guardBounds.map (·.bounds)
+/-- Every bound a preparation froze, in a fixed order. -/
+private def frozenBounds (prepared : Prepared) : Array Bounds :=
+  prepared.coefficients.map (·.bounds) ++ (prepared.witness.map (·.bounds)).toArray ++
+    prepared.guardBounds.map (·.bounds)
 
 def handle : Hex.RCF.Handler := fun target => do
   let entries ← Registration.candidates
@@ -596,23 +599,29 @@ def handle : Hex.RCF.Handler := fun target => do
     return .failed m!"rcf: missing rcf_constant registration for {missing}"
   unless status.1 do return .declined
   -- Refine the provider request until the proof settles. Each certificate
-  -- binds the request it was built at, and is checked at that request.
-  let mut previous : Option Prepared := none
+  -- binds the request it was built at, and is checked at that request. Each
+  -- attempt is one transaction, so a failed attempt leaves no auxiliaries.
+  let terminal := #[PolynomialLiteral.falseVerdict, zeroDivisor]
+  let tried ← IO.mkRef (none : Option (Array Bounds))
   let mut failure : Option Exception := none
   for request in requests do
-    -- A refinement the providers cannot supply reports the coarser failure.
-    let prepared ← try transaction (prepareCore target request (some source))
-      catch error => throw (failure.getD error)
-    -- Providers that ignore the request return the same bounds: stop.
-    if let some earlier := previous then
-      if sameBounds earlier prepared then break
-    previous := some prepared
-    try
+    let attempt : MetaM (Option Expr) := transaction do
+      let prepared ← prepareCore target request (some source)
+      let bounds := frozenBounds prepared
+      -- A provider may return the same bounds for a finer request; the
+      -- certificate would not change, so skip it but keep refining.
+      if (← tried.get) == some bounds then return none
+      tried.set (some bounds)
       let certificate ← build prepared
-      return .proved (← check prepared.source certificate prepared.request)
+      return some (← check prepared.source certificate prepared.request)
+    let saved ← saveState
+    try
+      match ← attempt with
+      | some proof => return .proved proof
+      | none => saved.restore
     catch error =>
-      -- A replayed false verdict is final; finer bounds cannot change it.
-      if (← error.toMessageData.toString) == PolynomialLiteral.falseVerdict then throw error
+      -- A replayed false verdict or a zero divisor is final.
+      if terminal.contains (← error.toMessageData.toString) then throw error
       failure := some error
   match failure with
   | some error => throw error

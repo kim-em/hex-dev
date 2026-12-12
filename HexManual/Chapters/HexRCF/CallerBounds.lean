@@ -109,9 +109,9 @@ share an enclosure or supply an equality proof.
 
 The finite path requests widths `2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` in turn
 ({name}`Hex.RCF.RealCoefficients.Finite.requests`), stopping at the first
-request whose certificate checks, and as soon as a refinement leaves every
-frozen bound unchanged. This fixed bound ignores the request, so only the
-first is tried. The actual width here is `2`;
+request whose certificate checks. A request whose frozen bounds repeat the
+previous attempt's is not rebuilt; this fixed bound ignores the request, so
+only the first is built. The actual width here is `2`;
 containment does not assert that the request was met. A requested-width theorem
 has the separate type
 {name}`Hex.OrderedFn.Oracle.ApproximationWidth`, applied to

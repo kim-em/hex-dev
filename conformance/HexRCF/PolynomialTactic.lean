@@ -51,6 +51,28 @@ theorem mixed : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 3 :
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 21 / 10 := by rcf
 
+/-- `π` under another name, with a provider that repeats a useless bound for
+the first two requests and improves only from the third, `2⁻¹⁶`. -/
+@[irreducible] noncomputable def late : ℝ := Real.pi
+
+@[expose] def lateBounds (δ : Rat) : Bounds :=
+  if δ < 1 / 2 ^ 8 then ⟨3, 4, by decide⟩ else ⟨-4, 4, by decide⟩
+
+@[rcf_constant] def lateRegistration : Registration late where
+  version := 1
+  approximation := lateBounds
+  containment δ _ := by
+    have lower := Real.pi_gt_three.le
+    have upper := Real.pi_le_four
+    unfold lateBounds
+    split <;> norm_num [Contains, late] <;> constructor <;> linarith
+
+-- Repeated bounds skip a rebuild but do not stop refinement.
+theorem lateSquare : ∀ x : ℝ, x ^ 2 + late > 0 := by rcf
+
+-- An unresolved divisor guard is retried at the next request.
+theorem lateInverse : ∀ x : ℝ, x ^ 2 + 1 / late > 0 := by rcf
+
 -- An implication does not hide its nonlinear equation from method selection.
 theorem implication : ∃ x : ℝ, True → x ^ 2 = Real.pi := by
   rcf
@@ -74,6 +96,8 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms repeated
 #print axioms interval
 #print axioms mixed
+#print axioms lateSquare
+#print axioms lateInverse
 #print axioms implication
 #print axioms nonnegative
 end Hex.RCF.PolynomialTactic
