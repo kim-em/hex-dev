@@ -411,10 +411,12 @@ pass runs only when one of the extensions applies. A false verdict or zero
 divisor from either pass is reported at once; otherwise, if the extended pass
 also fails, the last failure of the first pass is reported.
 
-Enclosures prove strict signs (a positive lower or negative upper bound), never
-zero. A zero sign needs an algebraic identity, as in `π - π`. If the enclosures
-leave a needed sign undetermined, the tactic fails with that diagnostic rather
-than reporting a false sentence. Registered constants combine with algebraic
+Enclosures prove strict signs (a positive lower or negative upper bound), and a
+zero sign only from a checked zero singleton, such as the root `√(π - 4)` of a
+nonpositive radicand bound. An interval that merely contains zero leaves the
+sign unresolved, so `π - π` needs an algebraic identity. If the enclosures leave
+a needed sign undetermined, the tactic fails with that diagnostic rather than
+reporting a false sentence. Registered constants combine with algebraic
 coefficients, whose enclosures come from selected-root replay at the same
 request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a request finer than `2⁻⁴`
 for `√2`. A square root whose radicand mentions a registered subject and is

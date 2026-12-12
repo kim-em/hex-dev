@@ -425,8 +425,10 @@ private partial def reachable (memo : IO.Ref (ExprMap (Array Expr))) (registered
       let args := e.getAppArgs
       let operands := if e.isAppOfArity ``Neg.neg 3 then #[args[2]!]
         else if e.isAppOfArity ``HPow.hPow 6 then #[args[4]!] else #[args[4]!, args[5]!]
-      operands.foldlM (fun found operand => return found ++
-        (← reachable memo registered exponent operand)) #[]
+      -- Distinct occurrences only, so each array is bounded by the subjects.
+      operands.foldlM (fun found operand => do
+        let more ← reachable memo registered exponent operand
+        return more.foldl (fun acc o => if acc.contains o then acc else acc.push o) found) #[]
   memo.modify (·.insert e found)
   return found
 
@@ -458,7 +460,7 @@ private def collect (registered : Array Expr) (exponent : Nat) (split : Bool)
   let memo ← IO.mkRef ({} : ExprMap (Array Expr))
   let mut counts : ExprMap Nat := {}
   for value in maximal do
-    for occurrence in (← reachable memo registered exponent value).toList.eraseDups do
+    for occurrence in ← reachable memo registered exponent value do
       counts := counts.insert occurrence (counts.getD occurrence 0 + 1)
   let shared := counts.toList.filterMap fun (e, k) => if 2 ≤ k then some e else none
   if shared.isEmpty then return maximal

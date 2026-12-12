@@ -167,6 +167,18 @@ private def sqrtBounds (a : Bounds) : Bounds :=
   let upper : Rat := (if root * root == n then root else root + 1 : Nat) / scale
   if h : lower ≤ upper then ⟨lower, upper, h⟩ else .singleton upper
 
+/-- A square root the extended pass encloses as one coordinate: its radicand
+mentions a registered subject, and the root is outside both the rational-root
+and the exact algebraic syntax, as for `√π`. As for `deferExact`, the goal's
+syntax decides, so a registered algebraic alias keeps the exact route. Matching
+is read-only; the providers used are validated during preparation. -/
+private def rootCoordinate (entries : Array (Name × Expr)) (source : Expr) : MetaM Bool := do
+  let e := source.consumeMData
+  unless e.isAppOfArity ``Real.sqrt 1 do return false
+  if ← RationalRoot.hasSyntax source then return false
+  if (← Registration.matching entries #[e.appArg!]).isEmpty then return false
+  return !(← Registration.exactSyntax e.appArg!)
+
 mutual
 private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
@@ -237,15 +249,10 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 || realPower then
     if RationalRoot.isNotation source || realPower then
       unless ← RationalRoot.hasSyntax source do
-        -- The square root of a radicand that mentions a registered subject and
-        -- is outside the exact algebraic syntax, such as `√π`, has no
-        -- selected-field presentation: enclose it from the radicand's bounds
-        -- as one more coordinate. As for `deferExact`, the goal's syntax
-        -- decides, so a registered algebraic alias keeps the exact route.
-        if cache.extended && e.isAppOfArity ``Real.sqrt 1 then
-          if !(← Registration.used entries #[e.appArg!]).isEmpty &&
-              !(← Registration.exactSyntax e.appArg!) then
-            return ← sqrt cache entries request source e.appArg!
+        -- `√π` has no selected-field presentation: in the extended pass,
+        -- enclose it from the radicand's bounds as one more coordinate.
+        if cache.extended && (← rootCoordinate entries source) then
+          return ← sqrt cache entries request source e.appArg!
         -- General algebraic bases need checked source authentication before
         -- whole-root rational normalization, even when their value is rational.
         return ← algebraic cache entries request source
@@ -639,7 +646,8 @@ def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore pr
 
 /-- Whether the extended pass of `handle` could build a different certificate
 from the same coordinates: a universal tangent the routing rule sends to cells,
-or a square root that `enclose` would treat as one coordinate. -/
+or a square root that `enclose` would treat as one coordinate. Like
+`enclose`, the scan stops at whole registered subjects. -/
 private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) :
     MetaM Bool := do
   let sourceFormula ← FieldRuntime.evalFormula source.coefficients.size source.formula
@@ -648,11 +656,12 @@ private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) 
   (source.coefficients ++ source.divisors).anyM fun coefficient => do
     let found ← IO.mkRef false
     discard <| Meta.transform coefficient (pre := fun e => do
-      if e.isAppOfArity ``Real.sqrt 1 then
-        if !(← Registration.used entries #[e.appArg!]).isEmpty &&
-            !(← Registration.exactSyntax e.appArg!) then
-          found.set true
-          return .done e
+      if ← found.get then return .done e
+      for (_, subject) in entries do
+        if ← Registration.sameSubject e subject then return .done e
+      if ← rootCoordinate entries e then
+        found.set true
+        return .done e
       return .continue)
     found.get
 
