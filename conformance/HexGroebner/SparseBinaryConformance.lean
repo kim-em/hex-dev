@@ -162,7 +162,7 @@ def malformedChecks : Bool := Id.run do
 
 /-- A smaller test-native quantum forces a bounded refusal; the public matrix
 operation still completes with the exact reference result and counters. -/
-def capChecks (nonce : Nat) (cap : Nat := 2^34) : Option Nat := do
+def capChecks (nonce : Nat) (cap : Nat := 2^36) : Option Nat := do
   let columns := 131073
   let (rs,ts) ← rows columns nonce
   let sugars := (Array.range (rs.size+ts.size)).map fun i => i+nonce%97

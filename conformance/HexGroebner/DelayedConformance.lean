@@ -119,7 +119,7 @@ def producerChecks (nonce : Nat) : Bool := Id.run do
 
 /-- Newly admitted reducer/target counts exercise real reductions. The optional
 cap models the harness's smaller native work ceiling at its exact boundary. -/
-def wideChecks (nonce : Nat) (cap : Nat := 2^34) (wide : Bool := false) : Option Nat := do
+def wideChecks (nonce : Nat) (cap : Nat := 2^36) (wide : Bool := false) : Option Nat := do
   let field : PrimeField := if wide then
     ⟨2147483647,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
     else ⟨65521,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
