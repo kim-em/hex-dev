@@ -147,6 +147,42 @@ def run() -> None:
         (directory / "lean-toolchain").write_bytes((ROOT / "lean-toolchain").read_bytes())
         # The included source gets private names; only our counted wrappers use --wrap.
         source = ROOT / "HexGroebner/ffi/matrix_scan.c"
+        # The signature scans in their own translation unit: their static helpers
+        # would collide with the matrix providers included by probe.c.
+        (directory / "signature_probe.c").write_text('''#include <lean/lean.h>
+#define lean_hex_groebner_signature_plan hex_test_signature_plan
+#define lean_hex_groebner_signature_syzygy hex_test_signature_syzygy
+#define lean_hex_groebner_signature_find hex_test_signature_find
+#include SIGNATURE_SOURCE
+#undef lean_hex_groebner_signature_find
+#undef lean_hex_groebner_signature_syzygy
+#undef lean_hex_groebner_signature_plan
+static uint64_t signature_calls[3];
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_signature_plan(b_lean_obj_arg table, b_lean_obj_arg rank,
+ b_lean_obj_arg leads, b_lean_obj_arg index, b_lean_obj_arg schreyer, b_lean_obj_arg syzygies,
+ b_lean_obj_arg n, b_lean_obj_arg start, b_lean_obj_arg bound, b_lean_obj_arg budget) {
+ ++signature_calls[0];
+ return hex_test_signature_plan(table,rank,leads,index,schreyer,syzygies,n,start,bound,budget);
+}
+LEAN_EXPORT uint64_t __wrap_lean_hex_groebner_signature_syzygy(b_lean_obj_arg table, b_lean_obj_arg ids,
+ b_lean_obj_arg masks, uint64_t a, uint64_t b, uint64_t c) {
+ ++signature_calls[1];
+ return hex_test_signature_syzygy(table,ids,masks,a,b,c);
+}
+LEAN_EXPORT uint64_t __wrap_lean_hex_groebner_signature_find(b_lean_obj_arg table, b_lean_obj_arg leads,
+ b_lean_obj_arg masks, uint64_t monomial) {
+ ++signature_calls[2];
+ return hex_test_signature_find(table,leads,masks,monomial);
+}
+LEAN_EXPORT lean_obj_res hex_test_signature_counts(lean_obj_arg world) {
+ (void)world;lean_object *inner=lean_alloc_ctor(0,2,0),*outer=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(inner,0,lean_box_uint64(signature_calls[1]));
+ lean_ctor_set(inner,1,lean_box_uint64(signature_calls[2]));
+ lean_ctor_set(outer,0,lean_box_uint64(signature_calls[0]));
+ lean_ctor_set(outer,1,inner);
+ return lean_io_result_mk_ok(outer);
+}
+'''.replace("SIGNATURE_SOURCE", json.dumps(str(ROOT / "HexGroebner/ffi/signature_scan.c"))))
         (directory / "probe.c").write_text('''#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1299,7 +1335,15 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
     #["-isystem", (← getLeanIncludeDir).toString] flags
     (compiler := FilePath.mk COMPILER)
     (extraDepTrace := do addPureTrace COMPILER "compiler"; pure BuildTrace.nil)
-'''.replace("RUNTIME_HEADER", json.dumps(str(source.parent / "matrix_runtime.h"))).replace("ROOT", json.dumps(str(ROOT))).replace("SCAN", json.dumps(str(source))).replace(
+
+def signatureO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job FilePath) := do
+  let source ← inputTextFile (pkg.dir / "signature_probe.c")
+  let scan ← inputTextFile (FilePath.mk SIGNATURE_SOURCE)
+  buildO (pkg.dir / defaultBuildDir / (name ++ "-signature.o")) (source.zipWith (fun s _ => s) scan)
+    #["-isystem", (← getLeanIncludeDir).toString] flags
+    (compiler := FilePath.mk COMPILER)
+    (extraDepTrace := do addPureTrace COMPILER "compiler"; pure BuildTrace.nil)
+'''.replace("SIGNATURE_SOURCE", json.dumps(str(source.parent / "signature_scan.c"))).replace("RUNTIME_HEADER", json.dumps(str(source.parent / "matrix_runtime.h"))).replace("ROOT", json.dumps(str(ROOT))).replace("SCAN", json.dumps(str(source))).replace(
             "SIMD", json.dumps(str(source.parent / "matrix_simd.h"))).replace(
             "BODY", json.dumps(str(source.parent / "matrix_scan_impl.h"))).replace(
             "WIDE_HEADER", json.dumps(str(source.parent / "matrix_avx512.h"))).replace(
@@ -1318,7 +1362,10 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                      "-Wl,--wrap=lean_hex_groebner_combine_owned",
                      "-Wl,--wrap=lean_hex_groebner_search_monomial",
                      "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_validate_trie",
-                     "-Wl,--wrap=lean_hex_groebner_install_scan"] + libraries
+                     "-Wl,--wrap=lean_hex_groebner_install_scan",
+                     "-Wl,--wrap=lean_hex_groebner_signature_plan",
+                     "-Wl,--wrap=lean_hex_groebner_signature_syzygy",
+                     "-Wl,--wrap=lean_hex_groebner_signature_find"] + libraries
         targets = []
         variant_flags = {}
         for variant, extra in variants.items():
@@ -1376,6 +1423,7 @@ import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_comparison_declines"] opaque comparisonDeclines : IO UInt64
 @[extern "hex_test_trie_counts"] opaque trieCounts : IO (UInt64 × UInt64)
 @[extern "hex_test_install_counts"] opaque installCounts : IO (UInt64 × UInt64)
+@[extern "hex_test_signature_counts"] opaque signatureCounts : IO (UInt64 × UInt64 × UInt64)
 @[extern "hex_test_counts"] opaque counts : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_modes"] opaque wholeModes : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_counts"] opaque wholeCounts : IO (UInt64 × UInt64)
@@ -1821,6 +1869,10 @@ def main : IO Unit := do
     throw (IO.userError s!"wide workspace zero-provider admission mismatch: before={beforeWideZeros.2}, after={afterWideZeros.2}")
   IO.println "wide workspace zeros: all widths, six admitted and six declined"
   Hex.Groebner.NativeChecks.run
+  let (plans, syzygyScans, finds) ← signatureCounts
+  if plans == 0 || syzygyScans == 0 || finds == 0 then
+    throw (IO.userError "signature checks did not reach the instrumented signature scans")
+  IO.println s!"signature plan/syzygy/find calls: {plans}/{syzygyScans}/{finds}"
   let batches ← batchCounts
   if batches.1 == 0 || batches.2 == 0 then throw (IO.userError "monomial product batch unused")
   IO.println s!"monomial product batches/terms: {batches}"
@@ -2032,9 +2084,10 @@ def main : IO Unit := do
             extra = extra + defines
             variant_flags[variant] = flags + extra
             config += f'''\ntarget probe{variant} pkg : FilePath := probeO pkg "{variant}" #{json.dumps(flags + extra)}
+target signature{variant} pkg : FilePath := signatureO pkg "{variant}" #{json.dumps(flags + extra)}
 lean_exe {target} where
   root := `{module}
-  moreLinkObjs := #[probe{variant}]
+  moreLinkObjs := #[probe{variant}, signature{variant}]
   moreLinkArgs := #{json.dumps(link_args)}
 '''
         usage_inputs = os.environ.get("HEX_GROEBNER_USAGE_INPUT_DIR") if profile == "regular" else None
@@ -2061,7 +2114,7 @@ def main (args : List String) : IO UInt32 := do
 ''')
             config += f'''\nlean_exe usage where
   root := `Usage
-  moreLinkObjs := #[probeNative]
+  moreLinkObjs := #[probeNative, signatureNative]
   moreLinkArgs := #{json.dumps(link_args)}
 '''
         (directory / "profile.json").write_text(json.dumps(dict(profile=profile,

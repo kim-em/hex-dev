@@ -26,6 +26,7 @@ import HexGroebner.ReducerCacheConformance
 import HexGroebner.F4Conformance
 import HexGroebner.CombinationConformance
 import HexGroebner.InstallConformance
+import HexGroebner.SignatureNativeConformance
 
 namespace Hex.Groebner.NativeChecks
 
@@ -105,6 +106,10 @@ def run : IO Unit := do
     throw (IO.userError "compiled polynomial batch/scalar mismatch")
   if !PolynomialBatchConformance.rawChecks seed then
     throw (IO.userError "native interchange decoding mismatch")
+  if !SignatureNativeConformance.scanChecks seed || !SignatureNativeConformance.planChecks seed then
+    throw (IO.userError "native signature scan mismatch")
+  if !SignatureNativeConformance.installChecks then
+    throw (IO.userError "signature pair installation mismatch")
   if !ProductBatchConformance.capacityChecks then
     throw (IO.userError "exact batch capacity admission mismatch")
   if !ProductBatchConformance.checks seed || !ProductBatchConformance.boundaryChecks seed ||

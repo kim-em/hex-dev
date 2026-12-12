@@ -1148,6 +1148,19 @@ case it and the set-aside signatures above it return to the pending signatures
 batch cap. The labelled
 basis then goes through plain F4's final minimisation and interreduction.
 
+Three bounded native scans in `ffi/signature_scan.c` (Lean bodies in
+`HexGroebner/Signature/Native.lean`, carrier `HexGroebnerSignatureNative`)
+serve the criteria. `syzygyShift` tests a Schreyer monomial `c + lcm(a, b) − a`
+against one index's syzygy signatures, `find` is the ratio-priority reducer
+lookup, and `plan` classifies the pairs of a new element up to the next pair
+that adds a syzygy signature or becomes pending. Each answer counts the visits
+and mask hits the Lean scan charges, so results, counters and charges are those
+of the Lean scans; `State.install` applies a plan's singular and syzygy pairs at
+once only when the pair and work allowances admit them all, and otherwise pair by
+pair. A declined scan runs in Lean. `SignatureNativeConformance` compares each
+scan with its Lean body and an exponent-vector reference, and `install` with the
+pair-by-pair installation under tight allowances.
+
 The result is an unchecked candidate. Signatures are untrusted producer data:
 `certifyWith` checks the candidate without reading them. No termination or
 completeness claim is made for the route. `Statistics.route` and
