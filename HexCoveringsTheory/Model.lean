@@ -220,6 +220,37 @@ theorem LiteralSample.check_sound {s : LiteralSample} (h : s.check = true) :
     rw [toPolyℝ_constZ, Int.cast_one, map_one, Tarski.rootSum_one] at this
     exact Finset.card_eq_one.1 (by exact_mod_cast this.symm)
 
+/-- A checked remainder sign is the sign of the remainder at the sample's root. -/
+theorem LiteralSample.remainderOK_sound {s : LiteralSample} {I : DyadicInterval}
+    (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) {r : ZPoly} {sign : Int}
+    {cert : IntTarskiCertificate} (h : s.remainderOK r sign cert = true) :
+    sign = sgn ((toPolyℝ r).eval θ) := by
+  unfold LiteralSample.remainderOK at h
+  split at h
+  · rename_i hz
+    have hz' : r = 0 := (DensePoly.size_eq_zero_iff _).1 ((DensePoly.isZero_eq_true_iff _).1 hz)
+    rw [hz', toPolyℝ_zero, eval_zero]
+    simpa [sgn] using h
+  split at h
+  · rename_i _ h1
+    have hc : r = LiteralSample.constZ (r.coeff 0) := by
+      apply DensePoly.ext_coeff
+      intro i
+      rw [LiteralSample.constZ, DensePoly.coeff_C]
+      split
+      · subst_vars; rfl
+      · exact DensePoly.coeff_eq_zero_of_size_le _ (by simp at h1; omega)
+    rw [hc, toPolyℝ_constZ, eval_C, beq_iff_eq.1 h]
+    rcases lt_trichotomy (r.coeff 0) 0 with hn | hz | hp
+    · have : ((r.coeff 0 : ℤ) : ℝ) < 0 := by exact_mod_cast hn
+      simp [sgn, sign_neg this, Int.sign_eq_neg_one_of_neg hn]
+    · simp [sgn, hz]
+    · have : (0 : ℝ) < ((r.coeff 0 : ℤ) : ℝ) := by exact_mod_cast hp
+      simp [sgn, sign_pos this, Int.sign_eq_one_of_pos hp]
+  · rw [hI] at h
+    have := IntTarskiCertificate.check_sound _ _ I _ _ h
+    rw [this, Tarski.rootSum_singleton _ _ _ _ θ hθ]
+
 /-- A checked sign witness gives the sign of the polynomial at the sample point. -/
 theorem LiteralSample.checkSign_sound {s : LiteralSample} {I : DyadicInterval}
     (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
@@ -227,7 +258,7 @@ theorem LiteralSample.checkSign_sound {s : LiteralSample} {I : DyadicInterval}
     (h : s.checkSign f w = true) :
     w.sign = sgn (Kernel.evalPoly (samplePoint s.coords θ) f) := by
   simp only [LiteralSample.checkSign, Bool.and_eq_true, decide_eq_true_eq,
-    DensePoly.beqCoeffs_iff_eq, hI] at h
+    DensePoly.beqCoeffs_iff_eq] at h
   obtain ⟨⟨hc, heq⟩, hrest⟩ := h
   have hroot : (toPolyℝ s.m).eval θ = 0 := by
     have hmem : θ ∈ rootsOf s I := by rw [hθ]; exact Finset.mem_singleton_self θ
@@ -240,15 +271,8 @@ theorem LiteralSample.checkSign_sound {s : LiteralSample} {I : DyadicInterval}
     mul_pos (by exact_mod_cast hc) (clearing_pos hcs _)
   have hsgn : sgn ((toPolyℝ w.remainder).eval θ) = sgn v := by
     rw [← hval, ← mul_assoc, sgn, sgn, sign_mul, sign_pos hpos, one_mul]
-  split at hrest
-  · rename_i hz
-    have hz' : w.remainder = 0 := (DensePoly.size_eq_zero_iff _).1 ((DensePoly.isZero_eq_true_iff _).1 hz)
-    rw [hz', toPolyℝ_zero, eval_zero] at hsgn
-    rw [← hsgn]
-    simpa [sgn] using hrest
-  · have := IntTarskiCertificate.check_sound _ _ I _ _ hrest
-    rw [this, Tarski.rootSum_singleton _ _ _ _ θ hθ]
-    exact hsgn
+  rw [← hsgn]
+  exact LiteralSample.remainderOK_sound hI hθ hrest
 
 /-! ## Formulas evaluated from signs -/
 
