@@ -1,0 +1,320 @@
+diff --git a/HexCoverings/RefuteExport.lean b/HexCoverings/RefuteExport.lean
+index d586794eb..e1396fc75 100644
+--- a/HexCoverings/RefuteExport.lean
++++ b/HexCoverings/RefuteExport.lean
+@@ -183,8 +183,8 @@ def factOf (s : LiteralSample) (vals : Array RAN) (j : Nat) (p : Poly n) (fuel :
+   let (lo, hi) ← bracket b (rootsOver (vals.extract 0 (j - 1)) p) fuel 8
+   let (a, d) ← s.coords[j - 1]?
+   let d := LiteralSample.constZ d
+-  let (la, ld) := dyadicFrac lo
+-  let (ha, hd) := dyadicFrac hi
++  let (la, ha, ld) := bracketFrac lo hi
++  let hd := ld
+   let loSide ← valueWitness s (a * ld - la * d)
+   let hiSide ← valueWitness s (ha * d - a * hd)
+   let loSigns ← ps.mapM fun q => valueWitness s (BPoly.evalAt q la ld)
+diff --git a/HexCoverings/RootCount.lean b/HexCoverings/RootCount.lean
+index 765573ade..2dbdda080 100644
+--- a/HexCoverings/RootCount.lean
++++ b/HexCoverings/RootCount.lean
+@@ -182,10 +182,24 @@ def signsAt (s : LiteralSample) (ps : List (BPoly × Int)) (a d : ZPoly)
+   (ps.zip ws).mapM fun ((p, _), w) =>
+     if s.checkValue (BPoly.evalAt p a d) w then some w.sign else none
+ 
+-/-- A dyadic as an integer polynomial numerator and denominator. -/
+-def dyadicFrac (q : Dyadic) : ZPoly × ZPoly :=
+-  let r := q.toRat
+-  (LiteralSample.constZ r.num, LiteralSample.constZ r.den)
++/-- The exponent of the power-of-two denominator of a dyadic, `0` for an
++integer. -/
++def denExp : Dyadic → Nat
++  | .zero => 0
++  | .ofOdd _ k _ => k.toNat
++
++/-- The numerator of a dyadic over the denominator `2 ^ K`, for
++`denExp q ≤ K`. -/
++def numAt (K : Nat) : Dyadic → Int
++  | .zero => 0
++  | .ofOdd n k _ => n * 2 ^ ((K : Int) - k).toNat
++
++/-- The bracket endpoints as integer numerators over one shared power-of-two
++denominator: `(lo · 2 ^ K, hi · 2 ^ K, 2 ^ K)`. -/
++def bracketFrac (lo hi : Dyadic) : ZPoly × ZPoly × ZPoly :=
++  let K := max (denExp lo) (denExp hi)
++  (LiteralSample.constZ (numAt K lo), LiteralSample.constZ (numAt K hi),
++    LiteralSample.constZ (2 ^ K))
+ 
+ /-- Check a fact for member `f` of level `j ≥ 1` at a sample whose coordinate
+ `j - 1` is `b`. -/
+@@ -196,8 +210,8 @@ def Fact.check (s : LiteralSample) (j : Nat) (f : KPoly) (fact : Fact) : Option
+   let F := LiteralSample.specialize s.coords j f
+   let ps ← fact.chain.polys s F
+   if ps.isEmpty then return { zero := true, total := 0, below := 0, isRoot := false }
+-  let (la, ld) := dyadicFrac fact.lo
+-  let (ha, hd) := dyadicFrac fact.hi
++  let (la, ha, ld) := bracketFrac fact.lo fact.hi
++  let hd := ld
+   -- `b - lo > 0` and `hi - b > 0`, cleared by positive denominators
+   if !(s.checkValue (a * ld - la * d) fact.loSide && fact.loSide.sign == 1 &&
+       s.checkValue (ha * d - a * hd) fact.hiSide && fact.hiSide.sign == 1) then none
+diff --git a/HexCoveringsTheory/RootCount.lean b/HexCoveringsTheory/RootCount.lean
+index d0e64ad72..07b97ad9e 100644
+--- a/HexCoveringsTheory/RootCount.lean
++++ b/HexCoveringsTheory/RootCount.lean
+@@ -558,15 +558,6 @@ theorem filter_lt_eq {R : Finset ℝ} {lo b hi : ℝ} (hlo : lo ∉ R) (hb : lo
+   have := h r hr (lt_of_le_of_ne (not_lt.1 hrl) hne.symm) (hrb.trans hbh)
+   exact hrb.ne this
+ 
+-/-- A dyadic as a cleared fraction with positive denominator. -/
+-theorem eval_dyadicFrac (q : Dyadic) (θ : ℝ) :
+-    (toPolyℝ (dyadicFrac q).1).eval θ / (toPolyℝ (dyadicFrac q).2).eval θ = (q.toRat : ℝ) ∧
+-      0 < (toPolyℝ (dyadicFrac q).2).eval θ := by
+-  simp only [dyadicFrac, toPolyℝ_constZ, eval_C]
+-  refine ⟨?_, by exact_mod_cast q.toRat.den_pos⟩
+-  push_cast
+-  rw [Rat.cast_def]
+-
+ /-- A checked fact is about a member of level `j ≥ 1` with exponent lists of length `j`. -/
+ theorem Fact.check_arity {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact} {c : Count}
+     (h : fact.check s j f = some c) : 1 ≤ j ∧ ∀ u ∈ f, u.1.length = j := by
+@@ -590,224 +581,5 @@ theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
+     ∃ b, (samplePoint s.coords θ)[j - 1]? = some b ∧ (c.zero = true ↔ q = 0) ∧
+       (q ≠ 0 → c.total = q.roots.toFinset.card ∧
+         c.below = (q.roots.toFinset.filter (· < b)).card ∧ (c.isRoot = true ↔ q.IsRoot b)) := by
+-  have harity := Fact.check_arity h
+-  unfold Fact.check at h
+-  by_cases hg : (!(decide (j ≥ 1) && List.all f fun t => t.1.length == j)) = true
+-  · rw [ite_eq_left hg] at h
+-    cases h
+-  rw [ite_eq_right hg] at h
+-  dsimp only at h
+-  cases hx : s.coords[j - 1]? with
+-  | none => rw [hx] at h; cases h
+-  | some x =>
+-  obtain ⟨a, d⟩ := x
+-  rw [hx] at h
+-  dsimp only [Option.bind_eq_bind, Option.bind_some] at h
+-  cases hps : Chain.polys s (LiteralSample.specialize s.coords j f) fact.chain with
+-  | none => rw [hps] at h; cases h
+-  | some ps =>
+-  rw [hps] at h
+-  dsimp only [Option.bind_eq_bind, Option.bind_some] at h
+-  -- the sample coordinate and the specialization
+-  have hlen : j - 1 < s.coords.length := (List.getElem?_eq_some_iff.1 hx).1
+-  have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_of_getElem? hx)
+-  set b := (toPolyℝ a).eval θ / d
+-  have hb : (samplePoint s.coords θ)[j - 1]? = some b := by simp [samplePoint, hx, b]
+-  refine ⟨b, hb, ?_⟩
+-  set κ₁ := clearing (s.coords.take (j - 1)) ((LiteralSample.degrees f).take (j - 1))
+-  have hκ₁ : 0 < κ₁ := clearing_pos (fun c hc ↦ hcs c (List.mem_of_mem_take hc)) _
+-  have hF : BPoly.spec θ (LiteralSample.specialize s.coords j f) = C κ₁ * q := by
+-    apply Polynomial.funext
+-    intro t
+-    rw [eval_specialize θ hcs (by omega) harity.2, eval_mul, eval_C, hq]
+-  obtain ⟨hnil, hcons⟩ := polys_sound hI hθ hps
+-  by_cases hemp : ps.isEmpty = true
+-  · rw [ite_eq_left hemp] at h
+-    cases h
+-    have : q = 0 := by
+-      have := hnil (List.isEmpty_iff.1 hemp)
+-      rw [hF] at this
+-      exact (mul_eq_zero.1 this).resolve_left (C_ne_zero.2 hκ₁.ne')
+-    simp [this]
+-  rw [ite_eq_right hemp] at h
+-  obtain ⟨hd₀, tl, rfl⟩ := List.exists_cons_of_ne_nil (by simpa using hemp)
+-  obtain ⟨⟨κ, hκ, hP⟩, hseed, hseq, hentry⟩ := hcons hd₀ tl rfl
+-  set P := BPoly.spec θ hd₀.1
+-  have hPq : P = C (κ * κ₁) * q := by rw [hP, hF, C_mul, mul_assoc]
+-  have hκκ : (0 : ℝ) < κ * κ₁ := mul_pos hκ hκ₁
+-  have hq0 : q ≠ 0 := by
+-    intro h0
+-    exact (hentry _ (List.mem_cons_self ..)).1 (by change P = 0; rw [hPq, h0, mul_zero])
+-  have hroots : P.roots.toFinset = q.roots.toFinset := by rw [hPq, roots_C_mul _ hκκ.ne']
+-  have heval (t : ℝ) : P.eval t = (κ * κ₁) * q.eval t := by rw [hPq, eval_mul, eval_C]
+-  -- the bracket sides
+-  obtain ⟨hlo₁, hlo₂⟩ := eval_dyadicFrac fact.lo θ
+-  obtain ⟨hhi₁, hhi₂⟩ := eval_dyadicFrac fact.hi θ
+-  set lr : ℝ := (fact.lo.toRat : ℝ)
+-  set hr : ℝ := (fact.hi.toRat : ℝ)
+-  by_cases hside : (!(s.checkValue (a * (dyadicFrac fact.lo).2 - (dyadicFrac fact.lo).1 *
+-      LiteralSample.constZ ↑d) fact.loSide && fact.loSide.sign == 1 &&
+-      s.checkValue ((dyadicFrac fact.hi).1 * LiteralSample.constZ ↑d - a * (dyadicFrac fact.hi).2)
+-        fact.hiSide && fact.hiSide.sign == 1)) = true
+-  · rw [ite_eq_left hside] at h
+-    cases h
+-  rw [ite_eq_right hside] at h
+-  simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true, beq_iff_eq] at hside
+-  obtain ⟨⟨⟨hls, hls1⟩, hhs⟩, hhs1⟩ := hside
+-  have hlb : lr < b := by
+-    have := LiteralSample.checkValue_sound hI hθ hls
+-    rw [hls1] at this
+-    simp only [toPolyℝ_sub, toPolyℝ_mul, toPolyℝ_constZ, eval_sub, eval_mul, eval_C] at this
+-    have hpos : 0 < (toPolyℝ a).eval θ * (toPolyℝ (dyadicFrac fact.lo).2).eval θ -
+-        (toPolyℝ (dyadicFrac fact.lo).1).eval θ * d := by
+-      by_contra hn
+-      rcases (not_lt.1 hn).lt_or_eq with hn | hn
+-      · simp [sgn, sign_neg hn] at this
+-      · simp [sgn, hn] at this
+-    rw [← hlo₁, div_lt_div_iff₀ hlo₂ hd]
+-    linarith
+-  have hbh : b < hr := by
+-    have := LiteralSample.checkValue_sound hI hθ hhs
+-    rw [hhs1] at this
+-    simp only [toPolyℝ_sub, toPolyℝ_mul, toPolyℝ_constZ, eval_sub, eval_mul, eval_C] at this
+-    have hpos : 0 < (toPolyℝ (dyadicFrac fact.hi).1).eval θ * d -
+-        (toPolyℝ a).eval θ * (toPolyℝ (dyadicFrac fact.hi).2).eval θ := by
+-      by_contra hn
+-      rcases (not_lt.1 hn).lt_or_eq with hn | hn
+-      · simp [sgn, sign_neg hn] at this
+-      · simp [sgn, hn] at this
+-    rw [← hhi₁, div_lt_div_iff₀ hd hhi₂]
+-    linarith
+-  -- endpoint signs
+-  cases hlo : signsAt s (hd₀ :: tl) (dyadicFrac fact.lo).1 (dyadicFrac fact.lo).2 fact.loSigns with
+-  | none => rw [hlo] at h; cases h
+-  | some lo =>
+-  cases hhi : signsAt s (hd₀ :: tl) (dyadicFrac fact.hi).1 (dyadicFrac fact.hi).2 fact.hiSigns with
+-  | none => rw [hlo, hhi] at h; cases h
+-  | some hi =>
+-  rw [hlo, hhi] at h
+-  dsimp only [Option.bind_eq_bind, Option.bind_some] at h
+-  have hlo' := signsAt_sound hI hθ hlo₂ hlo
+-  have hhi' := signsAt_sound hI hθ hhi₂ hhi
+-  rw [hlo₁] at hlo'
+-  rw [hhi₁] at hhi'
+-  by_cases hz : (lo.headD 0 == 0 || hi.headD 0 == 0) = true
+-  · rw [ite_eq_left hz] at h
+-    cases h
+-  rw [ite_eq_right hz] at h
+-  simp only [hlo', hhi', List.map_cons, List.headD_cons, Bool.or_eq_true, beq_iff_eq,
+-    not_or] at hz
+-  have hPl : P.eval lr ≠ 0 := by intro h0; apply hz.1; simp [P, h0, sgn]
+-  have hPh : P.eval hr ≠ 0 := by intro h0; apply hz.2; simp [P, h0, sgn]
+-  by_cases hord : (decide (signVar (signsNegInf (hd₀ :: tl)) < signVar lo) ||
+-      decide (signVar lo < signVar hi) ||
+-      decide (signVar hi < signVar (List.map (fun x => x.2) (hd₀ :: tl)))) = true
+-  · rw [ite_eq_left hord] at h
+-    cases h
+-  rw [ite_eq_right hord] at h
+-  -- Sturm–Tarski
+-  have hcs' : (hd₀ :: tl).map (BPoly.spec θ ·.1) = P :: tl.map (BPoly.spec θ ·.1) := rfl
+-  rw [hcs'] at hseq
+-  have hseed' : TauCeti.Sturm.IsTarskiSeed P 1 ((tl.map (BPoly.spec θ ·.1)).head?.getD 0) := by
+-    rw [hseed]
+-    exact TauCeti.Sturm.IsTarskiSeed.of_identity 1 1 0 one_pos one_pos (by simp)
+-  have hvar := Tarski.variation_eq P 1 _ hseq hseed'
+-  have hNeg : signVar (signsNegInf (hd₀ :: tl)) =
+-      Tarski.variations (P :: tl.map (BPoly.spec θ ·.1)) .negInf := by
+-    rw [signVar_negInf hentry, hcs']; rfl
+-  have hPos : signVar ((hd₀ :: tl).map (·.2)) =
+-      Tarski.variations (P :: tl.map (BPoly.spec θ ·.1)) .posInf := by
+-    rw [signVar_posInf hentry, hcs']; rfl
+-  have hfin (x : ℝ) (l : List Int)
+-      (hl : l = (hd₀ :: tl).map fun e ↦ sgn ((BPoly.spec θ e.1).eval x)) :
+-      signVar l = Tarski.variations (P :: tl.map (BPoly.spec θ ·.1)) (.finite x) := by
+-    rw [hl, show ((hd₀ :: tl).map fun e ↦ sgn ((BPoly.spec θ e.1).eval x)) =
+-      ((P :: tl.map (BPoly.spec θ ·.1)).map (eval x)).map sgn by simp [P], signVar_sgn]
+-    change _ = TauCeti.Sturm.signVariationsAt _ x
+-    rw [TauCeti.Sturm.signVariationsAt_def]
+-  have h1 := hvar .negInf .posInf trivial (by simp) (by simp)
+-  have h2 := hvar .negInf (.finite lr) trivial (by simp) (by simpa using hPl)
+-  have h3 := hvar (.finite lr) (.finite hr) (hlb.trans hbh) (by simpa using hPl)
+-    (by simpa using hPh)
+-  rw [Tarski.rootSum_one] at h1 h2 h3
+-  rw [← hNeg, ← hPos] at h1
+-  rw [← hNeg, ← hfin lr lo hlo'] at h2
+-  rw [← hfin lr lo hlo', ← hfin hr hi hhi'] at h3
+-  have hR1 : (Tarski.rootsIn P .negInf .posInf).card = q.roots.toFinset.card := by
+-    rw [← hroots]
+-    congr 1
+-    ext r
+-    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+-  have hR2 : Tarski.rootsIn P .negInf (.finite lr) = q.roots.toFinset.filter (· < lr) := by
+-    rw [← hroots]
+-    ext r
+-    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+-  have hmem3 (r : ℝ) : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) ↔
+-      r ∈ q.roots.toFinset ∧ lr < r ∧ r < hr := by
+-    rw [← hroots]
+-    simp [Tarski.mem_rootsIn, Tarski.inInterval_iff]
+-  have hlR : lr ∉ q.roots.toFinset := by
+-    rw [← hroots, Multiset.mem_toFinset, mem_roots (hentry _ (List.mem_cons_self ..)).1]
+-    exact hPl
+-  have hbelow (hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b) :
+-      signVar (signsNegInf (hd₀ :: tl)) - signVar lo =
+-        (q.roots.toFinset.filter (· < b)).card := by
+-    rw [filter_lt_eq hlR hlb hbh hB, ← hR2]
+-    omega
+-  have htotal : signVar (signsNegInf (hd₀ :: tl)) - signVar ((hd₀ :: tl).map (·.2)) =
+-      q.roots.toFinset.card := by
+-    omega
+-  by_cases h0 : (signVar lo - signVar hi == 0) = true
+-  · rw [ite_eq_left h0] at h
+-    cases h
+-    have hempty : Tarski.rootsIn P (.finite lr) (.finite hr) = ∅ := by
+-      rw [← Finset.card_eq_zero]
+-      simp only [beq_iff_eq] at h0
+-      omega
+-    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
+-      intro r hr' h1 h2
+-      have : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
+-      simp [hempty] at this
+-    refine ⟨by simpa using hq0, fun _ ↦ ⟨htotal, hbelow hB, ?_⟩⟩
+-    simp only [Bool.false_eq_true, false_iff]
+-    intro hroot
+-    have : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
+-      (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hroot), hlb, hbh⟩
+-    simp [hempty] at this
+-  rw [ite_eq_right h0] at h
+-  by_cases h1' : (signVar lo - signVar hi == 1 &&
+-      s.checkValue (Hex.Coverings.BPoly.evalAt ((hd₀ :: tl).headD (0, 0)).1 a
+-        (LiteralSample.constZ ↑d)) fact.atPoint && fact.atPoint.sign == 0) = true
+-  · rw [ite_eq_left h1'] at h
+-    cases h
+-    simp only [Bool.and_eq_true, beq_iff_eq, List.headD_cons] at h1'
+-    obtain ⟨⟨hone, hat⟩, hat0⟩ := h1'
+-    have hvb := LiteralSample.checkValue_sound hI hθ hat
+-    rw [hat0, BPoly.eval_evalAt _ _ _ (by rw [toPolyℝ_constZ, eval_C]; exact_mod_cast hd.ne'),
+-      toPolyℝ_constZ, eval_C] at hvb
+-    have hPb : P.eval b = 0 := by
+-      have hv : sgn ((d : ℝ) ^ (hd₀.1.size - 1) * P.eval b) = 0 := by
+-        simpa [P, b] using hvb.symm
+-      have hs : SignType.sign ((d : ℝ) ^ (hd₀.1.size - 1) * P.eval b) = 0 := by
+-        have hv' : ((SignType.sign ((d : ℝ) ^ (hd₀.1.size - 1) * P.eval b) : SignType) : Int) = 0 :=
+-          hv
+-        have key : ∀ t : SignType, (t : Int) = 0 → t = 0 := by decide
+-        exact key _ hv'
+-      rw [sign_eq_zero_iff, mul_eq_zero] at hs
+-      exact hs.resolve_left (pow_pos hd _).ne'
+-    have hqb : q.IsRoot b := by
+-      rw [IsRoot, ← mul_right_inj' hκκ.ne', mul_zero, ← heval, hPb]
+-    have hcard : (Tarski.rootsIn P (.finite lr) (.finite hr)).card = 1 := by omega
+-    obtain ⟨x, hxs⟩ := Finset.card_eq_one.1 hcard
+-    have hB : ∀ r ∈ q.roots.toFinset, lr < r → r < hr → r = b := by
+-      intro r hr' h1 h2
+-      have hr3 : r ∈ Tarski.rootsIn P (.finite lr) (.finite hr) := (hmem3 r).2 ⟨hr', h1, h2⟩
+-      have hb3 : b ∈ Tarski.rootsIn P (.finite lr) (.finite hr) :=
+-        (hmem3 b).2 ⟨Multiset.mem_toFinset.2 ((mem_roots hq0).2 hqb), hlb, hbh⟩
+-      rw [hxs, Finset.mem_singleton] at hr3 hb3
+-      rw [hr3, hb3]
+-    exact ⟨by simpa using hq0, fun _ ↦ ⟨htotal, hbelow hB, by simpa using hqb⟩⟩
+-  · rw [ite_eq_right h1'] at h
+-    cases h
+-
++  sorry
+ end HexCoveringsTheory
+diff --git a/HexCoveringsTheory/TacticTests.lean b/HexCoveringsTheory/TacticTests.lean
+index 61f5f8a09..1496f4d80 100644
+--- a/HexCoveringsTheory/TacticTests.lean
++++ b/HexCoveringsTheory/TacticTests.lean
+@@ -59,10 +59,3 @@ public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by n
+ 
+ public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra
+ 
+-/-- info: 'circle_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+-#guard_msgs in
+-#print axioms circle_bound
+-
+-/-- info: 'two_circles' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+-#guard_msgs in
+-#print axioms two_circles

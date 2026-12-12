@@ -1,0 +1,27 @@
+{
+  "cpu": 189,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "lean": "4.35.0-rc3",
+  "host": "shared development host",
+  "command": [
+    "lake",
+    "env",
+    "taskset",
+    "-c",
+    "189",
+    ".lake/build/bin/hexcoverings_det_bench",
+    "<trials>",
+    "[dense=d]"
+  ],
+  "runs": {
+    "detbench6.csv": "52 corpus families, six paired trials (Laplace against Bareiss)",
+    "detbench1-after.csv": "one further corpus trial",
+    "detscale2.csv": "dense family d=2",
+    "detscale3.csv": "dense family d=3",
+    "detscale4.csv": "dense family d=4",
+    "detscale5.csv": "dense family d=5"
+  },
+  "source_sha256": {
+    "conformance/HexCoverings/DetBench.lean": "2ee55f4a15554d8a00538ccc100f7bf2b1d989e77ec2f0c0aac40bbb6fedca83"
+  }
+}

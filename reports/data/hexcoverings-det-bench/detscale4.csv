@@ -1,0 +1,9 @@
+trial,order,case,level,size,family,arm,ns
+0,AB,dense4,1,8,0,A,23074107692
+0,AB,dense4,1,8,0,B,24453551551
+1,BA,dense4,1,8,0,B,29783896880
+1,BA,dense4,1,8,0,A,36613478245
+2,AB,dense4,1,8,0,A,35672825551
+2,AB,dense4,1,8,0,B,31434355852
+3,BA,dense4,1,8,0,B,31198769844
+3,BA,dense4,1,8,0,A,35595680353

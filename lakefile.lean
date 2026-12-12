@@ -2102,6 +2102,18 @@ lean_exe hexcoverings_det_bench where
   root := `HexCoverings.DetBench
   supportInterpreter := true
 
+-- Manual kernel-cost comparison of candidate replay encodings.
+lean_exe hexcoverings_encoding_bench where
+  srcDir := "conformance"
+  root := `HexCoverings.EncodingBench
+  supportInterpreter := true
+
+-- Manual end-to-end kernel time of `nra` replay.
+lean_exe hexcoverings_replay_time where
+  srcDir := "conformance"
+  root := `HexCoverings.ReplayTime
+  supportInterpreter := true
+
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"
   root := `HexRCF.EmitFixtures
