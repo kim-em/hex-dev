@@ -384,7 +384,7 @@ unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-gr
 retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
-in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
+in untraced ordinary F₂ matrix frames. It defaults to `true`; the deterministic
 driver accepts `--binary-pivots true|false` and records the requested policy.
 This preserves ordinary polynomial semantics, including distinct monomials
 `x` and `x²`. Other fields retain their existing route. Packed admission permits at
