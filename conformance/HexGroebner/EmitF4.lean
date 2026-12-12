@@ -42,7 +42,8 @@ private def emit : IO Unit := do
   for field in Fixtures.fields do
     for order in orders do
       for scheduling in [Scheduling.degree,.sugar] do
-        let limits : Limits := { scheduling }
+        -- The fixtures pin plain F4's counters.
+        let limits : Limits := { scheduling, route := .f4 }
         for c in F4Fixtures.cases field do
           let context : Context := ⟨field, c.variables, order⟩
           let (candidate, stats) ← match computeWith context limits c.generators with

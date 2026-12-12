@@ -53,7 +53,7 @@ private def survey : Option (Bool × SignatureStatistics) := Id.run do
   for field in [prime7, prime32003, prime31] do
     for c in F4Fixtures.cases field do
       let context : Context := ⟨field, c.variables, .grevlex⟩
-      let some (plain, _) := basis (computeWith context {} c.generators) | return none
+      let some (plain, _) := basis (computeWith context { route := .f4 } c.generators) | return none
       for batchSize in [1024, 1] do
         let some (signature, stats) :=
           basis (computeWith context { route := .signature, batchSize } c.generators) | return none
@@ -135,7 +135,7 @@ cap, and the run exercises the 1-singular rule, duplicate rows and the
 signature bound on reducer rows. -/
 private def cyclicFive : Bool :=
   let context : Context := ⟨prime32003, 5, .grevlex⟩
-  match basis (computeWith context {} (cyclic 5)),
+  match basis (computeWith context { route := .f4 } (cyclic 5)),
       basis (computeWith context { route := .signature } (cyclic 5)),
       basis (computeWith context { route := .signature, batchSize := 1 } (cyclic 5)) with
   | some (plain, _), some (a, s), some (b, _) =>
@@ -192,11 +192,11 @@ private def automatic : Bool := Id.run do
   for field in [prime7, prime32003, prime31] do
     for c in F4Fixtures.cases field do
       let context : Context := ⟨field, c.variables, .grevlex⟩
-      let some (plain, _) := basis (computeWith context {} c.generators) | return false
+      let some (plain, _) := basis (computeWith context { route := .f4 } c.generators) | return false
       let some (auto, stats) := basis (computeWith context { route := .auto } c.generators) | return false
       if auto != plain || stats.route != .auto then return false
   let context : Context := ⟨prime32003, 5, .grevlex⟩
-  let some (plain, _) := basis (computeWith context {} (cyclic 5)) | return false
+  let some (plain, _) := basis (computeWith context { route := .f4 } (cyclic 5)) | return false
   let some (auto, a) := basis (computeWith context { route := .auto } (cyclic 5)) | return false
   let some (_, s) := basis (computeWith context { route := .signature } (cyclic 5)) | return false
   return auto == plain && a.signature.handover == some .gap && a.signature.handoverRound > 0 &&
@@ -211,7 +211,7 @@ private def contexts : Bool := Id.run do
   for (field, order) in [(prime2, TermOrder.grevlex), (prime7, .lex), (prime7, .grlex)] do
     let some c := (F4Fixtures.cases field)[4]? | return false
     let context : Context := ⟨field, c.variables, order⟩
-    let some (plain, p) := basis (computeWith context {} c.generators) | return false
+    let some (plain, p) := basis (computeWith context { route := .f4 } c.generators) | return false
     let some (auto, s) := basis (computeWith context { route := .auto } c.generators) | return false
     if auto != plain || s.signature.handover != some .context ||
         { s with route := .f4, signature := {} } != p then return false
@@ -268,7 +268,7 @@ the same handover round, and rejects the signature route. -/
 private def handoverResumes : Bool := Id.run do
   let context : Context := ⟨prime32003, 5, .grevlex⟩
   -- The autoreduced input plain F4 starts from.
-  let .exhausted .rounds plain := computeWith context { rounds := 0 } (cyclic 5) | return false
+  let .exhausted .rounds plain := computeWith context { route := .f4, rounds := 0 } (cyclic 5) | return false
   if plain.checkpoint.phase != .pairs then return false
   let raw := fun (state : ResumeState) (basis : Array BasisElement) =>
     basis.map (Polynomial.toRaw context.field state.workspace.table ·.polynomial)
