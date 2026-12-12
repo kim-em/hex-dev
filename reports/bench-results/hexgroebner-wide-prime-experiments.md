@@ -12,6 +12,6 @@ That held-out campaign stopped when the shared filesystem filled, before process
 
 The first external boundary-test generator failed to compile because its generated C string had a newline-escaping error. The original source, failed build record and corrected Clang/GCC runs are retained. The corrected tests each exercise 108 direct protected-page cases against the actual eight-lane function.
 
-[Archive parts index](raw/f4-wide-experiments-e252f5512360.parts.json): assembled SHA-256 `f4a12f72a606765c2361138080d4a69be8ee5018cfd134e9a965b845f378386f`, 359,441,176 bytes. Each part is at most 64 MiB; the index records every part's size and digest. The archive includes its pack script and a SHA-256 manifest for every payload.
+[Archive parts index](raw/f4-wide-experiments-e252f5512360.parts.json): assembled SHA-256 `3c3287905f574a9007e80462bc718f575eac50bb71737c3833ca0896c0f9b3f1`, 359,441,176 bytes. Each part is at most 64 MiB; the index records every part's size and digest. The archive includes its pack script and a SHA-256 manifest for every payload.
 
 These observations are unchecked candidate-production measurements. They do not establish certificate-generation, certification or kernel-checking performance, empirical complexity acceptance, overall fastest-open-source performance or a language/runtime limitation.

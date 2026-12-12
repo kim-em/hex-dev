@@ -17,4 +17,4 @@ relative median (baseline = Hex.RowReduceBench.Field.leanSolve32, the first CLI 
   Hex.RowReduceBench.Field.leanSolve32: 1.000× (373.936 ms)
   Hex.RowReduceBench.Field.flintSolve32: 2.497× (933.777 ms)
 agreement: all functions agree on output
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-2.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-comparison-solve-32-2.json

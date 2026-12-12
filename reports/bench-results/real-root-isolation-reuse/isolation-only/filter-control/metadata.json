@@ -4601,7 +4601,7 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
           "sha256": "6d0cfa7dd90c78fb869808b725304bb6006e44d7503680b3ea97045577e57ae0"
         }
       }
@@ -9207,7 +9207,7 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
           "sha256": "2b6e864e794c8c1cd87718b75d7e024dccadb03e6fb44c1f48370a20dbf7aeab"
         }
       }
@@ -9239,7 +9239,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9247,7 +9247,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6079193640034646,
@@ -9263,7 +9263,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9271,7 +9271,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-0-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5098889010041603,
@@ -9287,7 +9287,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9295,7 +9295,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-1-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5501356259992463,
@@ -9311,7 +9311,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9319,7 +9319,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5224247739970451,
@@ -9335,7 +9335,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9343,7 +9343,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-2-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.598166454998136,
@@ -9359,7 +9359,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9367,7 +9367,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-2-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6353857800058904,
@@ -9383,7 +9383,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9391,7 +9391,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-3-After.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5765174249972915,
@@ -9407,7 +9407,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-root-cache/before-clean/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFilterRoots",
         "--repeats",
@@ -9415,7 +9415,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-3-Before.json"
+        "~/.local/state/hex/issue-10577-root-cache/filter-pairs/FilterRoots-4-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6354993479981204,
@@ -9444,21 +9444,21 @@
     "After-lake-manifest.json.txt": "fd2dc4df30cd44e4d30568489d616e7bcc8a78747500139134be56f35ae746a4",
     "After-freeze.py.txt": "97c7746ee38e876bc7aec2423061b0e74b0c6e087418fb8ba4cdc4d18feb8b75",
     "collector.py": "02bdcb015e2b6606bf42bbb5fadff0352f30e0bdad115b2e8de5d57a55f29118",
-    "FilterRoots-4-0-Before.log": "b5abcaa0199ff8d38ced961415a5bc287fdc81ecfa5e5eda2b91df05955652b5",
+    "FilterRoots-4-0-Before.log": "8a04529885a8fb37ef9ef949f9c7d0b1f579a2719c8ca218caa2f1696c5c3567",
     "FilterRoots-4-0-Before.json": "29b109162de09015382bf879a5ef27f4f9bb482fbb318191454f5eb1ce311c0e",
-    "FilterRoots-4-0-After.log": "6a8b75068eb6b6126f79ee60f1d2a2cdde3b3909df3404c1d3fb7bbaf8ee1ad8",
+    "FilterRoots-4-0-After.log": "f47f55fbe62c8af2ac0c0a42692b2ffad9a0a370a7813b22bc89e5876ff7c467",
     "FilterRoots-4-0-After.json": "7eebe9bf4d80996ec9d7763e5fa22111983a672a1132f1872bf4587d93a8930f",
-    "FilterRoots-4-1-After.log": "a8da99334f8065158759036176001bf28c330498fcdc8c3ea9e49e89f2af65c8",
+    "FilterRoots-4-1-After.log": "79f4d86d748cb968284b11f5259938fb25eeaf6f9b47b71fbcf118f5a7394562",
     "FilterRoots-4-1-After.json": "e2954a0256697b35284ccccf833bc0bf5e13a759432345f6fc63cb5af5c4436c",
-    "FilterRoots-4-1-Before.log": "dbfbae6321e1b3fbae876d38922d1f30b524cddce6132404642a9663c7ee16c5",
+    "FilterRoots-4-1-Before.log": "0e4463d3b6ebc554766b7c2c78ee7a19ffbd74c12cd859e2599f113ffdcc204b",
     "FilterRoots-4-1-Before.json": "7f8729f9c4f52e0898fe0b502463116335fb3f45ae1c9b69dcec1756315023b4",
-    "FilterRoots-4-2-Before.log": "5db2ff66d485f9769420a571831e942be7d349815764dfcc7109260092baa01e",
+    "FilterRoots-4-2-Before.log": "ce6eaa1513df7a9cc36bf86c3446acfb9f10aefb06df0d8fd5129b179a85d37b",
     "FilterRoots-4-2-Before.json": "1d4ad424dd016dbb5dc6a7be72f867438e92e284b014f40ad1eec1c0d12b9736",
-    "FilterRoots-4-2-After.log": "ac4eb77a1ccaa574a4c08d0f58ba0d3ff84a6d8c058f4c797ba07d8ac836dc5f",
+    "FilterRoots-4-2-After.log": "b2ac890e50dd0c9acebb3e15de46d11e30038c4b3c4afa23506f1ed7c019f3af",
     "FilterRoots-4-2-After.json": "2db318723745ff87a5c19c60dc4cbc4b775d84b0dd4120896ebbcd83af38b45d",
-    "FilterRoots-4-3-After.log": "6b0ae93a63552e828e0fffc46cf3c43f2135e195a3f1a90fe1c56d5bc82347dc",
+    "FilterRoots-4-3-After.log": "cb052aff254809dc02bd765e8959176dabad19e673379c3320e90f58b824f0e7",
     "FilterRoots-4-3-After.json": "3481c6833d5487797bf9ebaa5ab27f65ef4827dba599c47a8fe634e29d584d8f",
-    "FilterRoots-4-3-Before.log": "fbeab44e72abe656fa3b2fdb9a7c953150bb69059b2c504e39ce908bb2c4910e",
+    "FilterRoots-4-3-Before.log": "4c65ba26bb1f338bbe43c837ce34b7b5ecd825c755684e5f545759094d79a5d7",
     "FilterRoots-4-3-Before.json": "da47bec29f613cfc4ac2f00b96c3f4e233c81c8badf9bdaccf92b4a15f72869f"
   }
 }

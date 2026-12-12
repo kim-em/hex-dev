@@ -71,7 +71,7 @@ reproduces all 58 reports. Its exact invocation is:
 
 ```sh
 python3 reports/bench-results/sturm-phase6-comparison/cap-complete-v3/replay.py \
-  --guard /home/kim/.local/state/hex/issue-10575-sturm-phase6/compare-exports
+  --guard ~/.local/state/hex/issue-10575-sturm-phase6/compare-exports
 ```
 
 Omit `--guard` to verify archive bindings alone on another host. The driver

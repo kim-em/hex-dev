@@ -9,7 +9,7 @@
     "python3",
     "/tmp/hex10170-lean-bench-samply/scripts/profile_bench.py",
     "--bench-exe",
-    "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench",
+    "~/worktrees/hex-dev/hex-dev-pollard-stage-2/.lake/build/bin/hexprimality_bench",
     "--bench-name",
     "Hex.PrimalityBench.Stage2.Bits512.runTrace",
     "--param",
@@ -17,7 +17,7 @@
     "--target-nanos",
     "5000000000",
     "--out",
-    "/home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-stage2-profile.json.gz",
+    "~/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-stage2-profile.json.gz",
     "--keep-raw",
     "--samply-args",
     "--rate 999 --unstable-presymbolicate"

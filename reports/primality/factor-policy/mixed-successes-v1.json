@@ -3,9 +3,9 @@
   "argv": [
     "scripts/bench/primality_factor_experiment.py",
     "--output",
-    "/home/kim/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.json",
+    "~/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.json",
     "--executable",
-    "/home/kim/tmp/hex-issue-10586/factor-experiment/factor-experiment-v2.exe",
+    "~/tmp/hex-issue-10586/factor-experiment/factor-experiment-v2.exe",
     "--profiles",
     "mixed",
     "--mode",
@@ -56,7 +56,7 @@
         "taskset",
         "-c",
         "51",
-        "/home/kim/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
+        "~/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
         "construct",
         "mixed",
         "8303243761314623153536298383293640890258824928930362945199766069795505229347391151296947598482864968712933522433529495861410413812952831043952026306423823"
@@ -96,7 +96,7 @@
         "taskset",
         "-c",
         "52",
-        "/home/kim/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
+        "~/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
         "construct",
         "mixed",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114163"
@@ -136,7 +136,7 @@
         "taskset",
         "-c",
         "52",
-        "/home/kim/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
+        "~/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
         "construct",
         "mixed",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114163"
@@ -176,7 +176,7 @@
         "taskset",
         "-c",
         "51",
-        "/home/kim/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
+        "~/tmp/hex-issue-10586/factor-experiment/mixed-successes-v1.exe",
         "construct",
         "mixed",
         "8303243761314623153536298383293640890258824928930362945199766069795505229347391151296947598482864968712933522433529495861410413812952831043952026306423823"

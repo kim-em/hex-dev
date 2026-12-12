@@ -12,6 +12,7 @@ public import HexGroebner.F4
 import all HexGroebner.F4
 import all HexGroebner.Polynomial
 import all HexGroebner.Monomial
+import all HexGroebner.Runtime
 
 /-! Final interreduction and decoding of the F4 candidate.
 
@@ -80,6 +81,115 @@ structure Reduction (context : Context) (T : MonomialTable) (minimal : Array Bas
   rem : ∀ i (hi : i < tails.size), Remainder context s.table minimal
     (extractTail context.field (minimal[i]'(size ▸ hi)).polynomial) tails[i].polynomial
 
+/-- Byte `m` of a packed read is the stored byte. -/
+private theorem byte_read (w : Width) (d : ByteArray) (i : Nat) {m : Nat} (hm : m < w.bytes) :
+    Bytes.byte (Packed.read w d i) m = d[i * w.bytes + m]! := by
+  have hb : ∀ j : Nat, (d[j]! : UInt8).toNat < 2 ^ 8 := fun j => UInt8.toNat_lt _
+  apply UInt8.toNat_inj.mp
+  cases w <;> simp only [Width.bytes] at hm
+  · obtain rfl : m = 0 := by omega
+    simp [Packed.read, Bytes.byte, Width.bytes]
+  · simp only [Packed.read, Width.bytes, Bytes.byte, UInt64.toNat_toUInt8, UInt64.toNat_or,
+      UInt64.toNat_shiftLeft, UInt64.toNat_shiftRight, UInt8.toNat_toUInt64]
+    simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, UInt64.toNat_ofNat', UInt64.reduceToNat,
+      Nat.reduceMod, Nat.reducePow] at *
+    have h0 := hb (i * 2); have h1 := hb (i * 2 + 1)
+    simp (disch := omega) only [Nat.mod_eq_of_lt]
+    simp (disch := omega) only [Bytes.or_eq_add 8]
+    rcases (by omega : m = 0 ∨ m = 1) with rfl | rfl
+    · simp
+    · simp; omega
+  · simp only [Packed.read, Width.bytes, Bytes.byte, UInt64.toNat_toUInt8, UInt64.toNat_or,
+      UInt64.toNat_shiftLeft, UInt64.toNat_shiftRight, UInt8.toNat_toUInt64]
+    simp only [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, UInt64.toNat_ofNat', UInt64.reduceToNat,
+      Nat.reduceMod, Nat.reducePow] at *
+    have h0 := hb (i * 4); have h1 := hb (i * 4 + 1); have h2 := hb (i * 4 + 2)
+    have h3 := hb (i * 4 + 3)
+    simp (disch := omega) only [Nat.mod_eq_of_lt]
+    simp (disch := omega) only [Bytes.or_eq_add 8]
+    simp (disch := omega) only [Bytes.or_eq_add 16]
+    simp (disch := omega) only [Bytes.or_eq_add 24]
+    rcases (by omega : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> simp <;> omega
+
+/-- Two buffers of `n` scalars with the same reads are equal. -/
+private theorem eq_of_read (w : Width) {d d' : ByteArray} {n : Nat} (hd : d.size = w.bytes * n)
+    (hd' : d'.size = w.bytes * n) (h : ∀ i < n, Packed.read w d i = Packed.read w d' i) : d = d' := by
+  have hw := Bytes.bytes_pos w
+  have key : ∀ j < w.bytes * n, d[j]! = d'[j]! := by
+    intro j hj
+    have hq : j / w.bytes < n := by
+      rw [Nat.div_lt_iff_lt_mul hw]; rw [Nat.mul_comm] at hj; exact hj
+    have e : j = j / w.bytes * w.bytes + j % w.bytes := by
+      rw [Nat.mul_comm]; exact (Nat.div_add_mod j w.bytes).symm
+    rw [e, ← byte_read w d _ (Nat.mod_lt _ hw), ← byte_read w d' _ (Nat.mod_lt _ hw), h _ hq]
+  cases d; cases d'
+  congr 1
+  apply Array.ext (by simpa [ByteArray.size] using hd.trans hd'.symm)
+  intro j h1 h2
+  have := key j (by simp only [ByteArray.size] at hd; omega)
+  rwa [getElem!_pos _ j (by simpa [ByteArray.size] using h1),
+    getElem!_pos _ j (by simpa [ByteArray.size] using h2)] at this
+
+/-- The polynomial `F4.interreduce` assembles from the leading term of `p` and
+the packed terms of a canonical tail `r` is `prependLead`. -/
+private theorem join_eq {T : MonomialTable} (hT : TableValid T context.variables)
+    {p r : Hex.Groebner.Polynomial} (hp : Canonical context T p) (hp0 : 0 < p.size)
+    (hr : Canonical context T r) (a b : Nat) :
+    ({ support := Packed.push .u32 (.emptyWithCapacity a) (p.monomial 0).toUInt64 ++
+          r.support.extract 0 (4 * r.size)
+       coefficients := Packed.push context.field.width (.emptyWithCapacity b)
+          (p.coefficient context.field 0) ++
+          r.coefficients.extract 0 (context.field.width.bytes * r.size) } :
+      Hex.Groebner.Polynomial) = prependLead context.field p r := by
+  obtain ⟨hs, hsz, hm0, hc0, hj⟩ := prependLead_spec hT hp hp0 hr
+  have h32 : ∀ id < T.count, id < 2 ^ 32 := fun id h => by have := hT.count; omega
+  have hl := h32 _ (hp.ids 0 hp0)
+  have hrs := hr.support
+  have hrc := hr.coefficients
+  have e0 : (ByteArray.emptyWithCapacity a).size = 0 := rfl
+  have e0' : (ByteArray.emptyWithCapacity b).size = 0 := rfl
+  generalize hq : prependLead context.field p r = q at hs hsz hm0 hc0 hj
+  obtain ⟨qs, qc⟩ := q
+  simp only [Hex.Groebner.Polynomial.mk.injEq]
+  constructor
+  · refine eq_of_read .u32 (n := r.size + 1) ?_ ?_ fun i hi => ?_
+    · simp [ByteArray.size_append, ByteArray.size_extract, e0, Width.bytes, hrs]; omega
+    · have := hs.support; rw [hsz] at this; simpa [Width.bytes] using this
+    · have hp4 : (Packed.push .u32 (.emptyWithCapacity a) (p.monomial 0).toUInt64).size = 4 * 1 := by
+        simp [e0, Width.bytes]
+      rcases i with _ | k
+      · rw [Bytes.read_append_left .u32 _ (by rw [hp4]; decide),
+          Bytes.read_push_self .u32 (k := 0) (by rw [e0]; rfl) (by simp [Width.bytes]; omega)]
+        apply UInt64.toNat_inj.mp
+        have h0 : (Packed.read .u32 qs 0).toNat = p.monomial 0 := hm0
+        rw [h0, Nat.toUInt64, UInt64.toNat_ofNat']
+        exact Nat.mod_eq_of_lt (by omega)
+      · rw [Nat.add_comm k 1, Bytes.read_append_right .u32 _ hp4 k]
+        have := Bytes.read_extract_of_lt .u32 r.support (s := 0) (t := r.size) (i := k) (by omega)
+        simp only [Width.bytes, Nat.zero_mul, Nat.zero_add] at this
+        rw [Nat.mul_comm 4, this]
+        have := (hj k (by omega)).1
+        rw [Nat.add_comm 1 k]
+        exact UInt64.toNat_inj.mp this.symm
+  · refine eq_of_read context.field.width (n := r.size + 1) ?_ ?_ fun i hi => ?_
+    · simp [ByteArray.size_append, ByteArray.size_extract, e0', hrc]; rw [Nat.mul_add]; omega
+    · have := hs.coefficients; rw [hsz] at this; exact this
+    · have hp4 : (Packed.push context.field.width (.emptyWithCapacity b)
+          (p.coefficient context.field 0)).size = context.field.width.bytes * 1 := by
+        simp [e0']
+      rcases i with _ | k
+      · rw [Bytes.read_append_left _ _ (by rw [hp4]; omega),
+          Bytes.read_push_self _ (k := 0) (by rw [e0']; rfl) (residue_fits _ (hp.residue 0 hp0))]
+        exact hc0.symm
+      · rw [Nat.add_comm k 1, Bytes.read_append_right _ _ hp4 k]
+        have := Bytes.read_extract_of_lt context.field.width r.coefficients (s := 0) (t := r.size)
+          (i := k) (by omega)
+        simp only [Nat.zero_mul, Nat.zero_add] at this
+        rw [Nat.mul_comm, this]
+        have := (hj k (by omega)).2
+        rw [Nat.add_comm 1 k]
+        exact this.symm
+
 /-- **Final interreduction.** A successful `F4.interreduce` of a canonical
 nonzero basis whose denotations form a Gröbner basis of `I` returns a reduced
 Gröbner basis of `I` in strictly decreasing leading-monomial order, using the
@@ -136,7 +246,7 @@ private theorem interreduce_spec {limits : Limits}
       · rename_i hgt
         exact ⟨by simp only [extractTail, hgt, ↓reduceIte], Frame.refl _⟩
     · obtain ⟨hin, hf3⟩ := hin
-      extract_lets inputs' empty jp nz zero0
+      extract_lets inputs' empty w jp nz zero0
       have e3 : s3.table = s.table := hf3.1.trans hf2.1
       obtain rfl : inputs = minimal.map
           (fun g => (⟨extractTail context.field g.polynomial, g.sugar⟩ : BasisElement)) :=
@@ -180,9 +290,8 @@ private theorem interreduce_spec {limits : Limits}
             rw [getElem!_pos minimal i hi, getElem!_pos tails i hiT]; exact hR.rem i hiT
           refine holds_allocate_bind _ _ _ _ (fun s6 h6 => ?_) (fun _ _ _ _ => trivial)
           refine holds_spend_bind _ _ _ _ (fun s7 h7 => ?_) (fun _ _ => trivial)
-          rw [holds_bind]
-          simp only [Std.Legacy.Range.forIn_eq_forIn_range', List.forIn_pure_yield_eq_foldl, holds_pure]
-          rw [prependLead_eq, holds_bind]
+          simp only [w]
+          rw [join_eq hfr.table hgc hg0 hrem.canonical, holds_bind]
           rcases hmon : (Hex.Groebner.Polynomial.monic context limits
             (prependLead context.field minimal[i]!.polynomial tails[i]!.polynomial)).run s7 with ⟨_ | y, s8⟩
           · trivial
@@ -399,6 +508,11 @@ public theorem step_interreduce {limits : Limits}
     exact ⟨rfl, r⟩
   exact H.ok h
 
+/-- A decoding cache of `F4.decodeBasis`: every filled entry is the decoded
+exponent vector of its monomial. -/
+private def Cached (T : MonomialTable) (d : Array (Option (Array Nat))) : Prop :=
+  ∀ id e, d[id]? = some (some e) → e = T.exponentsAt id
+
 /-- `decodeBasis` decodes every basis member over the workspace arena, in
 order, and leaves the arena unchanged. -/
 private theorem decodeBasis_spec {limits : Limits} {basis : Array BasisElement}
@@ -411,16 +525,83 @@ private theorem decodeBasis_spec {limits : Limits} {basis : Array BasisElement}
         (fun g => g.polynomial.toRaw context.field s.table) ∧ s'.table = s.table)
       (fun _ _ => True) := by
     unfold F4.decodeBasis
-    rw [holds_bind]
-    refine holds_mono (holds_forIn_push basis #[] _
-      (fun g => g.polynomial.toRaw context.field s.table) s (fun x acc s1 hf1 => ?_))
-      (fun out s2 hout => ?_) (fun _ _ h => h)
-    · refine holds_spend_bind _ _ _ _ (fun s2 h2 => ?_) (fun _ _ => trivial)
+    rw [holds_get_bind]
+    dsimp only
+    rw [holds_bind, ← Array.forIn_toList]
+    refine holds_forIn' basis.toList _ _
+      (fun l b s' => ∃ pre, basis.toList = pre ++ l ∧
+        b.2.toList = pre.map (fun g => g.polynomial.toRaw context.field s.table) ∧
+        Cached s.table b.1 ∧ s'.table = s.table) _ _ ?_ ?_ s
+      ⟨[], by simp, by simp, fun id e he => ?_, rfl⟩
+    · rintro x l ⟨c, acc⟩ s1 ⟨pre, hxs, hacc, hc, hs1⟩
+      dsimp only at hacc hc
+      refine holds_spend_bind _ _ _ _ (fun s2 h2 => ?_) (fun _ _ => trivial)
       refine holds_allocate_bind _ _ _ _ (fun s3 h3 => ?_) (fun _ _ _ _ => trivial)
-      rw [holds_bind, holds_get, holds_pure]
-      exact ⟨by rw [h3.1, h2.1, hf1.1], h3.trans h2⟩
-    · rw [holds_pure]
-      exact ⟨by simpa using hout.1, hout.2.1⟩
+      rw [holds_bind]
+      refine holds_mono (Q := fun b s' => Cached s.table b.1 ∧
+        b.2 = x.polynomial.toRaw context.field s.table ∧ s' = s3) ?_ ?_ (fun _ _ h => h)
+      · generalize x.polynomial = p
+        generalize s.table = T at hc ⊢
+        rw [Std.Legacy.Range.forIn_eq_forIn_range']
+        simp only [Std.Legacy.Range.size, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one]
+        have hlen : (p.toRaw context.field T).toList.length = p.size := by simp [Polynomial.toRaw]
+        refine holds_forIn' (List.range' 0 p.size) _ _
+          (fun l b s' => s' = s3 ∧ Cached T b.1 ∧ l = List.range' b.2.size (p.size - b.2.size) ∧
+            b.2.size ≤ p.size ∧ b.2.toList = (p.toRaw context.field T).toList.take b.2.size) _ _ ?_ ?_ s3
+          ⟨rfl, hc, by simp, by simp, by simp⟩
+        · rintro y l ⟨c, r⟩ s1 ⟨rfl, hc, hl, hle, hr⟩
+          dsimp only at hc hl hle hr ⊢
+          have hlt : r.size < p.size := by
+            rcases Nat.lt_or_ge r.size p.size with h | h
+            · exact h
+            · simp [show p.size - r.size = 0 by omega] at hl
+          rw [show p.size - r.size = (p.size - r.size - 1) + 1 by omega, List.range'_succ] at hl
+          obtain ⟨rfl, rfl⟩ := List.cons.inj hl
+          have hpush : ∀ e, e = T.exponentsAt (p.monomial r.size) →
+              (r.push ⟨e, p.coefficient context.field r.size⟩).toList =
+                (p.toRaw context.field T).toList.take (r.push ⟨e, p.coefficient context.field r.size⟩).size := by
+            rintro e rfl
+            rw [Array.toList_push, Array.size_push, List.take_add_one, hr,
+              List.getElem?_eq_getElem (by rw [hlen]; exact hlt)]
+            simp [Polynomial.toRaw]
+          have hrest : ∀ e, List.range' (r.size + 1) (p.size - r.size - 1) =
+              List.range' (r.push ⟨e, p.coefficient context.field r.size⟩).size
+                (p.size - (r.push ⟨e, p.coefficient context.field r.size⟩).size) := fun e => by
+            simp only [Array.size_push]; congr 1
+          split
+          · rename_i e he
+            simp only [pure_bind, holds_pure]
+            have := hc _ _ he
+            exact ⟨by trivial, hc, hrest e, by simp; omega, hpush e this⟩
+          · simp only [pure_bind, holds_pure]
+            refine ⟨by trivial, fun id e he => ?_, hrest _, by simp; omega, hpush _ rfl⟩
+            simp only [Array.set!, Array.getElem?_setIfInBounds] at he
+            split at he
+            · rename_i h1
+              split at he
+              · simp only [Option.some.injEq] at he; rw [← he, h1]
+              · simp at he
+            · exact hc id e he
+          · simp only [pure_bind, holds_pure]
+            exact ⟨by trivial, hc, hrest _, by simp; omega, hpush _ rfl⟩
+        · rintro ⟨c, r⟩ s1 ⟨rfl, hc, hl, hle, hr⟩
+          dsimp only at hc hl hle hr ⊢
+          have hsz : r.size = p.size := by
+            rcases Nat.lt_or_ge r.size p.size with h | h
+            · simp [List.range'_eq_nil_iff] at hl; omega
+            · omega
+          refine ⟨hc, ?_, rfl⟩
+          apply Array.toList_inj.mp
+          rw [hr, hsz, ← hlen, List.take_length]
+      · rintro ⟨c', r⟩ s4 ⟨hc', rfl, rfl⟩
+        rw [holds_pure]
+        exact ⟨pre ++ [x], by simp [hxs], by simp [hacc], hc', by rw [h3.1, h2.1, hs1]⟩
+    · rintro ⟨c, acc⟩ s1 ⟨pre, hxs, hacc, -, hs1⟩
+      rw [holds_pure]
+      simp only [List.append_nil] at hxs
+      exact ⟨by rw [hacc, hxs], hs1⟩
+    · simp only [Array.getElem?_replicate] at he
+      split at he <;> simp at he
   exact H.ok h
 
 /-- The raw decoding of a canonical polynomial is valid raw input. -/

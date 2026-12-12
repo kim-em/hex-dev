@@ -26,4 +26,4 @@ Hex.RealRootsBench.runCancellation    expected complexity: m    [warm cache]
      65_536  4/4       1.816 ms    1.759 ms    1.836 ms  4.234%
     131_072  4/4       3.605 ms    3.533 ms    3.645 ms  3.107%
     262_144  4/4       7.238 ms    7.044 ms    7.522 ms  6.595%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/dyadic-cancellation/scaling.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/dyadic-cancellation/scaling.json

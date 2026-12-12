@@ -697,8 +697,8 @@ example : ∃ x : ℝ,
   Hex.RCF.CellSourceQuote.source
 ```
 
-The shared reification and quotation budget records 9,330,130 proof nodes
-before source finishing and 9,337,150 for the complete original-source attempt.
+The shared reification and quotation budget records 9,323,412 proof nodes
+before source finishing and 9,330,442 for the complete original-source attempt.
 Source authentication, cell replay and finishing run in one transaction. The test supplies 24M proof nodes and
 60M heartbeats. Its trace records two memo reuses and seven validations.
 Lake reports 841 seconds for this source module on the recorded shared host;
@@ -899,8 +899,8 @@ meta def quoteSourceValuation
 The supplied usage continues the enclosing preparation and quotation work;
 the complete source example assembles this identity in its existing request.
 
-The zero-, one- and two-coordinate conformance requests consume 7,590, 11,306
-and 16,802 charged nodes, including source preparation, arithmetic and finite
+The zero-, one- and two-coordinate conformance requests consume 6,262, 9,185
+and 13,697 charged nodes, including source preparation, arithmetic and finite
 coordinate-function construction. Their fresh importing audit rechecks 13
 actual theorem bodies with 12 nonempty traces and exactly the standard three
 axioms. Original divisor identities remain separate obligations for source
@@ -919,7 +919,7 @@ example : ∃ x : ℝ,
   TowerFinishConformance.source
 ```
 
-This request consumes 32,257 charged nodes. Its separate importing audit checks
+This request consumes 26,440 charged nodes. Its separate importing audit checks
 30 actual theorem bodies, including the original-divisor proof emitted by
 source finishing, with 30 nonempty traces and the standard three axioms. The selected
 leaf identity, real model and already checked complete-cell fixture are inputs;

@@ -92,7 +92,7 @@ the [raw archive](hexgroebner-msolve-native-monomials-7f850171b281.tar.gz)
 retain inputs, full outputs, individual samples, failures, memory, exact
 commands, source manifest, driver and comparison scripts, and comparator
 license. Raw archive SHA256:
-`f11406e88ef56cd75d782492dd1c3ea7b584b81196184ebe867eeeff5eb6a359`.
+`ff0242e519b425ca3ceabc3fc1790f58150c6521f4f18f792e4b8d1bfdc7512e`.
 
 The earlier `2a390ee6b209` observation and its source, raw samples and metadata
 remain retained. That version used batch cap 64 and backend-specific workspace

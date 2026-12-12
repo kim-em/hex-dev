@@ -1616,7 +1616,7 @@
     "dirty_state_decision": "Retained as host-specific diagnostic evidence; no release-quality verdict. Implementation sources are hashed and archived.",
     "toolchain": "leanprover/lean4:v4.34.0-rc2",
     "os": "Linux-6.12.100-x86_64-with-glibc2.42",
-    "command": "python3 bench/HexCharPolyTheory/ProofProbe/compare.py .cache/issue-10212/final-comparison --baseline-root /home/kim/worktrees/hex-dev/hex-dev-10212-baseline",
+    "command": "python3 bench/HexCharPolyTheory/ProofProbe/compare.py .cache/issue-10212/final-comparison --baseline-root ~/worktrees/hex-dev/hex-dev-10212-baseline",
     "cleanup": "Remove only the measured module artifacts before each build; kill the build process group on timeout.",
     "release_quality": false,
     "generated_source_sha256": {

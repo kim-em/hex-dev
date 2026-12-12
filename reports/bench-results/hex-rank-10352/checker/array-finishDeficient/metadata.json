@@ -40,17 +40,17 @@
     "--out",
     ".cache/issue-10352/array-finishDeficient"
   ],
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10352",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-10352",
   "python": ".venv-rank/bin/python",
   "schedule": [
     [
       "finishDeficient",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/bin/compact",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/bin/compact",
         "run",
         "Hex.RankBench.Quotient.finishDeficient",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/array-finishDeficient/finishDeficient.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/array-finishDeficient/finishDeficient.json"
       ]
     ]
   ],

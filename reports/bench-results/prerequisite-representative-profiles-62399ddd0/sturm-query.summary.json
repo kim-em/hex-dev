@@ -197,9 +197,9 @@
     "lean-runtime": 4.37,
     "other": 1.9
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/sturm-query-62399ddd0/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/sturm-query-62399ddd0/filtered.json.gz",
   "samples": 526,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/sturm-query-62399ddd0/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/sturm-query-62399ddd0/symbols.json",
   "top_inclusive": [
     {
       "function": "lean-bench.LeanBench.autoTune",

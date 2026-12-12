@@ -1,8 +1,8 @@
 {
   "README.md": "5ef00f941e726268bc1ab3bf1e1c98cfc4b5458f40f1889ab024eb08b916879f",
-  "browser.mjs.txt": "234f3ffe42366fcf9997060f62e607a3787a8cc9f3b8af84fc8cba0ad1d34329",
+  "browser.mjs.txt": "756341c32d08a2edbf5181a81b9e0083e16e5781d5b21f68de67b8873e4b62e0",
   "change.patch.gz": "052473809e5242b0c7c6542dcc7d989714f88224df3e2a833c19303878a9024d",
-  "context.json": "0c2bd2389c6137a864efb8e111a70b8ae3eef8cd7f8ce6a03c6470f10a6399dc",
+  "context.json": "f06634c0f6c0137440180179cd3fb2d8ec8b9c8caa2bb2027ebc00d39d24fd63",
   "desktop.png": "74a20f03b10ce2a894d237585cb42033d6f72a121e41ccaa1664a6fb51188c80",
   "inputs.json": "3f753821cea18228319e5261f11e73c996e4febece9fb372833129e4894a3eb3",
   "inspection.json": "e990b02501b7c3f13bbbc11b1da4ddf68a2d7b073bb9168a20fad114e32a77b3",
@@ -12,10 +12,10 @@
   "paragraph.md.txt": "d85f9e0eb542af3d1cb6c02f78398a45177d42397d1d9dc4e5e3d5c64e1f3da8",
   "render.lean.txt": "cc970381459bc4ac2c7df721b4376d69000a28ed21ba53d2a58d4fdb13639e42",
   "source-replay-manual-browser-1.log.gz": "bffa3947c1c32ddbbed60f486c5ed4036ba8e9d2ede744483045c5ca9b74df2a",
-  "source-replay-manual-build-1.log.gz": "bb57c84184d18b63461b4991e989e17b085179d23e593fc331282857d99e5386",
-  "source-replay-manual-build-2.log.gz": "ff4f735caeca4718a3b968e1f4c618e529c03200f6e2150dd45c37d5ca52cb8a",
+  "source-replay-manual-build-1.log.gz": "5991751904fdfd31858b82800171b619326c53f74e9b2ef04bcb37b09798afe7",
+  "source-replay-manual-build-2.log.gz": "a322f4564de00db728a422c3bb487bd5a31e418f22929979c5555226a14d15de",
   "source-replay-manual-line-counts.log.gz": "a111b9fb8b6538fe487f88685220fd3d5ce7c22c5a62bb4494a8f4d107edfa8d",
-  "source-replay-manual-render-1.log.gz": "452ad3686c7972002bd33a557a1fc303d9c9d94fcc979aa365d324f76d565f6a",
-  "source-replay-manual-render-2.log.gz": "8ee4441779c0e622ba537520c1592201f9163741f31ad936fe61f7bc200952bb",
+  "source-replay-manual-render-1.log.gz": "a34573bcde9957410e4f8f3206db3f7bda36d87666016f8695277af6d919e00a",
+  "source-replay-manual-render-2.log.gz": "914c1fabd079f48f206fa090e17262a1b39f77503b5beb0cae6f7cf7a68d8646",
   "verify.py": "4b6f5f9a1619331e5b298a1fc55b3c3ae7e9e2361b246cf020bd3824cc951369"
 }

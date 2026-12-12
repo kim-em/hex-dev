@@ -6,4 +6,4 @@ Hex.NumberFieldBench.runAlgebraicAdd    [fixed] repeats=1
   observed hash: 0xb2956b93cac0235f
   expected hash: matches
   peak RSS: 68_836 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-0-Before.json
+exported to ~/.local/state/hex/issue-10577-parent-isolation/canonical-pairs-fixed/CanonicalAdd-4-0-Before.json

@@ -97,15 +97,15 @@ No language or runtime impossibility has been established.
 
 ## Retained evidence
 
-- [hotloop-production-bench-57149c9cc2f7.tar.gz](raw/hotloop-production-bench-57149c9cc2f7.tar.gz): `5a33fe158e26a5bbbf6d78c9d3d2cd77d57f62bb36e7b9829b1eccff4687eaea`
-- [hotloop-production-bench-57149c9cc2f7-repeat.tar.gz](raw/hotloop-production-bench-57149c9cc2f7-repeat.tar.gz): `2e8896a76f917997cfd7d3d4d8244fa279d7e0471e9a5b298de1cbfa084017c2`
-- [hotloop-production-records-57149c9cc2f7.tar.gz](raw/hotloop-production-records-57149c9cc2f7.tar.gz): `c60cfdc968ad633a85ec7dc41abafb52016891500d0ad4a4ba85b918010e1cf0`
-- [hotloop-production-records-57149c9cc2f7-repeat.tar.gz](raw/hotloop-production-records-57149c9cc2f7-repeat.tar.gz): `b86dae05d239eac86b03dbbc8de431c9f4d861f32f4165a931e7d7218db6efc5`
+- [hotloop-production-bench-57149c9cc2f7.tar.gz](raw/hotloop-production-bench-57149c9cc2f7.tar.gz): `6cd84a3757bb423d3d3736d62a630bd183917a6fe6f1e440fc9b36261efad699`
+- [hotloop-production-bench-57149c9cc2f7-repeat.tar.gz](raw/hotloop-production-bench-57149c9cc2f7-repeat.tar.gz): `a5ccbf859a5aa9fdf8f8a6ad630217cd4f434c26ce2d2850dc21c67a33158891`
+- [hotloop-production-records-57149c9cc2f7.tar.gz](raw/hotloop-production-records-57149c9cc2f7.tar.gz): `57e9667e6a6fdc5d1da2aa4982909268aa8f21b5d51f5f635b9585d032422cf1`
+- [hotloop-production-records-57149c9cc2f7-repeat.tar.gz](raw/hotloop-production-records-57149c9cc2f7-repeat.tar.gz): `48a4abf86674dbe59d6efd987638c6a97662bc6d452b9f80b3aa4587587dd069`
 - [hotloop-final-validation.tar.gz](raw/hotloop-final-validation.tar.gz): `3e373cfc6c1c5d18ef8ab03e0bb843a96122bbde5ac76104b698227d5c27bfb9`
 
 
-- [hotloop-context-profile.tar.gz](raw/hotloop-context-profile.tar.gz): `da4b3fb6328e8df8f16187f371d7911d8aee23fddb71479ec8b4ba62809ed0fe`
-- [hotloop-context-profile-amortized.tar.gz](raw/hotloop-context-profile-amortized.tar.gz): `54d5ef57ee83c567c695c9e8347c145e980d45ad3327f3e4d1529af65d591788`
+- [hotloop-context-profile.tar.gz](raw/hotloop-context-profile.tar.gz): `fe7a94b9888d64e640b0859b43f7b88eb985d0ba4a329ddcfecc5ad99f12f83f`
+- [hotloop-context-profile-amortized.tar.gz](raw/hotloop-context-profile-amortized.tar.gz): `30a4688bca51337c2279c1b627c1d167e2cc8ea419bb40dc8727746471ca7895`
 
 A separate cyclic6 profile compares this guarded engine with the pre-guard
 lookup engine `cfb2c79989e2`. Initial whole-process profiles include initialization

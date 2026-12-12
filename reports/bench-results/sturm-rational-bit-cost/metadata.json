@@ -18,7 +18,7 @@
         "run",
         "Hex.SturmBench.runRationalHigh",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-rational-bit-cost/rational-bits.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-rational-bit-cost/rational-bits.json"
       ],
       "exit_code": 0
     }

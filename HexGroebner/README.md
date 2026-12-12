@@ -215,22 +215,26 @@ exponential, logarithm and Zech tables built from that arithmetic and trusted
 only after `Coefficients.Table.valid` checks them;
 `HexGroebnerTheory.Presentation.tabulate` proves the table arithmetic presents
 the same field. Producers use the tables directly (`Adapter.fast`).
-Certificates use `Coefficients.digits`: codes are added digit by digit
-modulo `p` (exclusive or for packed fields), which
-`HexGroebnerTheory.Presentation.digits` proves is the field sum, and
-multiplied by the field's own arithmetic. The route's certificates are the prime route's: shared forward and backward
+Certificates use digit codes: codes are added digit by digit modulo `p`
+(exclusive or for packed fields), which `HexGroebnerTheory.Presentation.digits`
+proves is the field sum, and multiplied by the field's own arithmetic
+(`Coefficients.digits`) or, when the field has validated tables, by those
+tables carried as data (`Coefficients.logs`, chosen by
+`Coefficients.digitCodes`; `HexGroebnerTheory.Presentation.digitCodes`). The route's certificates are the prime route's: shared forward and backward
 derivations and the sparse S-pair witnesses, each a quotient row strictly
 below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
 replays them with the same checker as prime fields. Digitwise addition of
 codes below `p^k` is the group `(ℤ/p)^k` whatever the product, so compiled
 replay of digit codes is native: `Certificate.containment` evaluates shared
 derivations (`ffi/containment_digits.c`, carrier
-`HexGroebnerContainmentNative`) and `Certificate.combination` accumulates the
-sparse quotient rows (`ffi/combination_digits.c`). Both form every product
-with the adapter's multiplication, return `none` when one is not a code or an
-exponent leaves their range, and then the portable check runs;
-`containment_eq` and `combination_eq` state that the dispatch is the
-specification.
+`HexGroebnerContainmentNative`), `Certificate.combination` accumulates
+sparse quotient rows (`ffi/combination_digits.c`) and `Certificate.pairs`
+replays the whole S-pair list, parsing the basis once
+(`ffi/pairs_digits.c`, carrier `HexGroebnerPairsNative`). Each forms every
+product with the adapter's multiplication, memoized, or for `Coefficients.logs`
+by lookups in copies of the tables, returns `none` when one is not a code or an
+exponent leaves its range, and then the portable check runs; `containment_eq`, `combination_eq` and `pairs_eq` state that the
+dispatch is the specification.
 `Adapter.computeWith` returns an unchecked candidate only and records no
 derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
 `memberWith` carries an accepted certificate, a `certifyWith` success is
@@ -491,6 +495,28 @@ are all empty, before their buffers are reused. The payload,
 packed-byte allowance while grouping; frames where it does not fit with helpers
 try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
+retain every sample.
+
+Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
+consecutive targets, one bit per target in each column's cell of one to eight
+UInt64 words (the fewest that hold every target of the frame). A known pivot
+whose head cell is nonzero applies to every target of the job with one XOR of
+that cell into each of its tail cells (AVX-512F, AVX2 or scalar), so each pivot
+is read once per job instead of once per target. The calling thread finishes
+every remainder on a bit vector over the frame's free columns, those without a
+known leading column: it applies the earlier target pivots, kept as bit vectors
+over the same columns, in column order, and gathers and installs the result.
+Remainders and target pivots vanish at every known column, so this visits
+exactly the columns where the sparse scan can apply a pivot or find the leading
+column; it applies the same pivots and charges the same scan, update and gather
+totals, so rows and counters equal the sequential frame's and any failure takes
+the sequential restart above. Besides the shared known-pivot copies, each job
+buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
+the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
+bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
+scan, and when the jobs do not fit the frame runs sequentially.
+[Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
 retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
@@ -1218,7 +1244,11 @@ an earlier row's signature is only a pivot. Each row carries its mode in a byte
 passed to `Native.Signature.step`, which reduces runs of up to eight rows as a
 band, as msolve does: a band row's entries at the leading columns of earlier
 band rows are cancelled lazily, so the remainders, which are unique modulo
-pivots of distinct leading columns, equal row-by-row reduction. Syzygy tests,
+pivots of distinct leading columns, equal row-by-row reduction. A run of one
+row is reduced in a contiguous dense row instead. Little-endian 32-bit rows are
+read in place; an installed row's output reuses its input columns, and its
+input values when it is monic.
+Each call does at most `2^29` units of work plus one band. Syzygy tests,
 pair installation and reducer lookup are native scans over 64-bit divisibility
 masks, with full divisibility checked on a mask hit
 (`HexGroebner/NativeSignature.lean`, `ffi/signature.h`); each has a portable
@@ -1242,16 +1272,20 @@ F4 and Singular on driver inputs. The
 compare zero reductions, matrix sizes and candidate time with plain F4 and
 default msolve; the
 [native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
-compare this route's native frames with the first slice and msolve.
+compare this route's native frames with the first slice and msolve, and the
+[elimination measurements](../reports/bench-results/hexgroebner-signature-elimination.md)
+the elimination and decoding changes after them.
 
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `470d5ce1400764999581fd26d5d72b00d990b0f4`, when present.
-Other compiler revisions or missing archives use ordinary initialization. CI
-checks the actual linked initializer as well as complete output agreement.
+pinned compiler revision `eb6cafb7290e8bd5f2937522d8d804f58f02bafc`, when present.
+Other compiler revisions or missing archives use ordinary initialization, which
+links all of libLean into the driver and costs tens of milliseconds of startup.
+CI checks the actual linked initializer as well as complete output agreement,
+and fails on any other compiler revision until the pin is reviewed and moved.
 The dedicated driver never elaborates Lean source or invokes its interpreter.
 Its import closure must also initialize every module reachable through
 extern/export calls; ordinary imports alone do not guarantee that condition.
@@ -1293,6 +1327,10 @@ states; the library APIs retain that facility.
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
 cap. Input parsing and filesystem work lie outside those computation counters.
 The deterministic driver returns random state zero without sampling.
+`candidateNanos` times `resumeBasis`, which ends at the internal reduced basis,
+and then `decodeCandidate`, its conversion to interchange polynomials; input
+parsing and output lie outside it. `--basis-nanos` adds `basisNanos`, the first
+part alone.
 `hexgroebner_compute_full` accepts the same inputs and options, providing a
 reference for initialization and full-output comparisons.
 Freeze a staged build with `python3 scripts/bench/groebner_freeze.py output-dir`.

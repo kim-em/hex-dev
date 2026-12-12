@@ -407,8 +407,8 @@
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "driver_sha256": "3cfde59d7c6ef64ae3e896885cfcf7b113df91bfc212907b92721c74f72d4381",
   "benchmark_sha256": "1558a052066168bf8fd73dbe4e151077cfa8bee94e10c1197da7625961455db8",
-  "generator_sha256": "678c26e7ef76ea7f89c8750eec34a2a256cb844771cd5ccf59212d4d671a8e18",
-  "collector_sha256": "7e7408fb5baf4c3add22b332926f8b361762b08d9a5ff5ca9acfa397cd7cf4f3",
+  "generator_sha256": "7435a06ad498ddb65447057468ec61708c02f93053f74364a47f84a5b769bd79",
+  "collector_sha256": "7db35bcc4edc8546decd70276da513a90dde47c37dbc6dfabaeccf9a450d72df",
   "exe_sha256": "fcc08b32ef203f4910591367cc5f1ae4d985590c719c8a7e9bc70d5315271204",
   "compiler_imports": [
     "Batteries.Util.Panic",

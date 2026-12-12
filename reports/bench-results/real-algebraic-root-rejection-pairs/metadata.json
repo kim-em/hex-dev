@@ -18,11 +18,11 @@
     "HexNumberField/Convert.lean": "5ca7230f7647e69e139fbb1cdb9dcce569a3147f162d10631483d0d95eaa1507"
   },
   "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
-  "exact_executable": "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
-  "interpreter": "/home/kim/.local/state/hex/issue-10577-oracles/bin/python",
+  "exact_executable": "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+  "interpreter": "~/.local/state/hex/issue-10577-oracles/bin/python",
   "library_path": "/nix/store/chqq8mpmpyfi9kgsngya71akv5xicn03-gcc-15.2.0-lib/lib",
   "before_source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
-  "before_executable": "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+  "before_executable": "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
   "before_executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
   "raw_git_environment": "LeanBench reads the current checkout at invocation; this is not the historical executable source identity. The separately frozen source commits and executable hashes identify the arms.",
   "families": {
@@ -50,7 +50,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -58,7 +58,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-0-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.402698507999958,
@@ -76,7 +76,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -84,7 +84,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-0-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6514196209996044,
@@ -102,7 +102,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -110,7 +110,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-0-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.5881529869998303,
@@ -128,7 +128,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -136,7 +136,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-0-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7963747719995808,
@@ -154,7 +154,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -162,7 +162,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-1-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6164331989998573,
@@ -180,7 +180,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -188,7 +188,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-1-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.473550857999726,
@@ -206,7 +206,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -214,7 +214,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-1-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8928460910001377,
@@ -232,7 +232,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -240,7 +240,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-1-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.751585517999956,
@@ -258,7 +258,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -266,7 +266,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-2-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.589438780999899,
@@ -284,7 +284,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -292,7 +292,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-2-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6077146540001195,
@@ -310,7 +310,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -318,7 +318,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-2-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.3832404989998395,
@@ -336,7 +336,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -344,7 +344,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-2-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.9343004490001476,
@@ -362,7 +362,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -370,7 +370,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-3-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.3476559400000951,
@@ -388,7 +388,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -396,7 +396,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-3-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Rational-8-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.9999663389999114,
@@ -414,7 +414,7 @@
       "source_commit": "edb3ef9566cbf37c193ebd9fb217abde3c976495",
       "executable_sha256": "b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs/hexrealalgebraic_bench-b7376a100ac4fed5afdfed5aaa422e7c3a11ebe3714447dd0879bf1750c30b8d",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -422,7 +422,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-3-After.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.3962269249996098,
@@ -440,7 +440,7 @@
       "source_commit": "c6b821d7b9c0e86461ad9c61f1a7f91234cd5428",
       "executable_sha256": "bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
+        "~/.local/state/hex/issue-10577-measurements/real-algebraic-poly-roots-comparison/hexrealalgebraic_bench-bec287d77909311da36489deb7f0bb83b540f96740b280e52024bf56ea8a0a4f",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -448,7 +448,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-3-Before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-rejection-pairs/Quadratic-4-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.4553939120000905,

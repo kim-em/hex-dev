@@ -10,14 +10,14 @@
     "reports/bench-results/intfactor-divisors-campaign-3-recheck.json"
   ],
   "commands": [],
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-9619",
   "hostname": "chungus2",
   "ingestion_errors": {
     "benchmark_export": "[Errno 2] No such file or directory: 'reports/bench-results/intfactor-divisors-campaign-3-attempt-1.json.attempt/bench.json'",
     "telemetry": "[Errno 2] No such file or directory: 'reports/bench-results/intfactor-divisors-campaign-3-attempt-1.json.attempt/telemetry.json'"
   },
   "input_sha256": {
-    "reports/bench-results/intfactor-divisors-campaign-3-attempt-1.json": "217fd2c2c39925b24f83cddf8c8e9df6fd3d623e512bbf1fc291d21149e65893"
+    "reports/bench-results/intfactor-divisors-campaign-3-attempt-1.json": "900b5d3a7579e29da14421544f722759bf53f8c2546f4eb5d864bddba4959cf8"
   },
   "original_attempt": "reports/bench-results/intfactor-divisors-campaign-3-attempt-1.json",
   "original_status": "rejected",

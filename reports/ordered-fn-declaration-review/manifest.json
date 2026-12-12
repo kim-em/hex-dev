@@ -15,14 +15,14 @@
     "HexOrderedFnMathlib/Progress.lean": "484665ddcb65c8770a17e0274cf4fb0cea0dea1ae203c77f562c4fb14376c499",
     "HexOrderedFnMathlib/Real.lean": "c9e462fa61f5c18b33700a044a329c63257fbb571c2946b917bede01298be2e4"
   },
-  "producer_sha256": "726529576cb647703722a1856079c8790a4616639f77179723cbb1f588c3a104",
+  "producer_sha256": "80510c0a605548f8561fb24f9c192b2fd3386e8dacf4bdc7aa153b9c30ca4bf0",
   "constants": 545,
   "axioms": [
     "Classical.choice",
     "Quot.sound",
     "propext"
   ],
-  "build_log": "orderedfn-usage-audit-build.log, retained under /home/kim/.codex/tasks/hex-10575",
+  "build_log": "orderedfn-usage-audit-build.log, retained under ~/.codex/tasks/hex-10575",
   "build_result": "13487 Lake jobs complete; audit module compiled",
   "limitations": [
     "Named imported proof-body references count non-rfl simp/ext/instance uses; anonymous examples, rfl/dsimp reductions and unfolded elaboration instances may leave no named reference.",

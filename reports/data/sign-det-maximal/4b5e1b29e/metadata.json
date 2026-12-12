@@ -261,7 +261,7 @@
   },
   "binary_sha256": "d362d05f47fe6cbb5d4b9c80dcf9f309e5ab2955cbd4fd8634e8292f134e40ba",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
     "inspect-maximal"
   ],
   "state": "complete",

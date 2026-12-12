@@ -6,9 +6,24 @@ Authors: Kim Morrison
 import HexRCF.CellReplay.Algebraic.Boolean
 import HexRCF.RealCoefficients.CellQuote
 namespace Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.BooleanSources
-open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.RealFormula
+open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet Hex.RealFormula
 open Hex.RCF.RealCoefficients
 open Hex.RCF.RealCoefficients.CellReplayTests.Algebraic
+/-- Checker acceptance from the separately checked radical identity and the
+Boolean fold of `Boolean`, without re-evaluating either in the kernel. -/
+theorem accept {formula' : QF 2} {formula : QF 2} {cert : RadicalCert Schema.parent.Value Signature}
+    {roots : RootReplay.Result cert.core .negInf .posInf}
+    {data : CellReplay.Evidence roots Schema.values formula} {quantifier : Quantifier} {verdict : Bool}
+    (same : RepresentationSpecialize.prepare Schema.values formula' =
+      RepresentationSpecialize.prepare Schema.values formula)
+    (radical : cert.check Schema.parent.signature (RepresentationCarrier.product
+      (RepresentationSpecialize.prepare Schema.values formula')) = true)
+    (run : data.run quantifier = some verdict) :
+    CellReplay.check Schema.values formula [] cert roots data quantifier = .ok verdict := by
+  unfold CellReplay.check
+  rw [← same]
+  simp only [List.all_nil, ↓reduceIte, radical, run]
+
 open Lean Meta Elab Command Term
 set_option maxHeartbeats 12000000
 set_option maxRecDepth 32768
@@ -32,14 +47,12 @@ elab "#boolean_source_quotes" : command => liftTermElabM do
     let checker ← mkAppM ``CellReplay.check #[mkConst ``Schema.values,formula,
       ← elabTerm (← `(([] : List Schema.parent.Value))) none,
       mkConst ``Canonical.cert,mkConst ``Canonical.roots,data,quantifier]
-    let acceptedType ← mkEq checker (← mkAppOptM ``Except.ok #[some (Lean.mkConst ``Replay.Error), some (Lean.mkConst ``Bool), some (toExpr true)])
-    let candidate ← mkFreshExprMVar acceptedType
-    let folded : TSyntax `term := ⟨(mkIdent (Name.str `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean suffix)).raw⟩
-    let rule ← `(Lean.Parser.Tactic.rwRule| $folded:term)
-    let rest ← Lean.Elab.runTactic' candidate.mvarId!
-      (← `(tactic| unfold CellReplay.check; erw [Radical.checked, $rule:rwRule]; rfl))
-    unless rest.isEmpty do throwError "Boolean checker acceptance did not close"
-    let accepted ← instantiateMVars candidate
+    let folded := Lean.mkConst (Name.str `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean suffix)
+    let same := mkAppN (Lean.mkConst ``Boolean.same) args[i]!
+    let accepted ← mkAppM ``accept #[same, Lean.mkConst ``Radical.checked, folded]
+    unless ← isDefEq (← inferType accepted) (← mkEq checker
+        (← mkAppOptM ``Except.ok #[some (Lean.mkConst ``Replay.Error), some (Lean.mkConst ``Bool), some (toExpr true)])) do
+      throwError "Boolean checker acceptance has a different statement"
     let target ← elabType goals[i]!
     synthesizeSyntheticMVarsNoPostponing
     let target ← instantiateMVars target

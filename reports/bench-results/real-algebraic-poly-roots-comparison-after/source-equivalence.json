@@ -69,6 +69,6 @@
   "scope": "Preserves source-scoped timings and attribution of unchanged registered computation. No performance admission or claim of a newly measured executable is made.",
   "original_collection_driver": {
     "path": "reports/bench-results/real-algebraic-poly-roots-comparison-after/collection-driver.py.txt",
-    "sha256": "ed33557fd0daee49a3c5eda2fc163af743db746d00c1500c8be343225902f710"
+    "sha256": "541fce5aabb7da980f08146d143e5346e835a3ecae26f6df794043c7230111aa"
   }
 }

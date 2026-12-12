@@ -13,11 +13,10 @@ zip archives, for:
 * a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`.
 
 `PUBLIC_HOMES` lists home directories that are not private: `runner` is the
-GitHub-hosted runner, `kim` the retired personal measurement host (whose
-records predate this check), `conda` the conda-forge build prefix baked into
+GitHub-hosted runner, `conda` the conda-forge build prefix baked into
 comparator binaries, and `demin` a path inside the committed upstream
 Groebner.jl source. Profiles truncate strings, so a prefix of one of these
-names (`/home/ki`) is accepted too.
+names (`/home/ru`) is accepted too.
 """
 from __future__ import annotations
 
@@ -36,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORY = "reports"
-PUBLIC_HOMES = ("runner", "kim", "conda", "demin")
+PUBLIC_HOMES = ("runner", "conda", "demin")
 _PUBLIC = sorted({h[:n] for h in PUBLIC_HOMES for n in range(1, len(h) + 1)}, key=len, reverse=True)
 PATTERN = re.compile(
     rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*"

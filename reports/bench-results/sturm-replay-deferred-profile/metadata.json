@@ -10,7 +10,7 @@
     4.28125
   ],
   "argv": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
     "profile",
     "Hex.SturmBench.runReplay",
     "--param",

@@ -128,9 +128,9 @@ samples, comparisons and analyses. Overlay `root-sources` on the recorded
 baseline, point the archived Lake driver at that checkout, and build
 `production_compare`; fixed cases use `hexgroebner_bench`. SHA-256:
 
-- [arena-production-bench-65d5517c4d57.tar.gz](raw/arena-production-bench-65d5517c4d57.tar.gz): `fe2d6a7e1d59346b2b8c7e27e260ad78808f69501bda07096ca401d6e246a25c`
-- [arena-production-records-65d5517c4d57.tar.gz](raw/arena-production-records-65d5517c4d57.tar.gz): `b71bf69c6f7893ba50b1b4f0f7c0e120ec82fda7de9fcb7132214f87e4e9e874`
-- [arena-cache-validation.tar.gz](raw/arena-cache-validation.tar.gz): `f6d160b6fa4d1040f2ebb86a1c1caff49300a65ad7f17f16184973e296ca4535`
+- [arena-production-bench-65d5517c4d57.tar.gz](raw/arena-production-bench-65d5517c4d57.tar.gz): `f04eb1f7296fe1d26ac2c80406572177a44585a6a460f39132c822b91f30f2b8`
+- [arena-production-records-65d5517c4d57.tar.gz](raw/arena-production-records-65d5517c4d57.tar.gz): `53a18f25b692654ec04381a2f8c546fde12483e42040172638e9660e6bb115e5`
+- [arena-cache-validation.tar.gz](raw/arena-cache-validation.tar.gz): `79be6e9954263e0375b0145775d153e4fbc0c3bac33d2968b198108ccca9333d`
 
 The supplemental tests require rejecting a valid in-range mismatch after a
 nonzero slice start and rejecting a cached row whose only wrong product IDs

@@ -4,7 +4,7 @@
     "owners": 2,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "2"
@@ -20,7 +20,7 @@
     "owners": 2,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "2"
@@ -36,7 +36,7 @@
     "owners": 4,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "4"
@@ -52,7 +52,7 @@
     "owners": 4,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "4"
@@ -68,7 +68,7 @@
     "owners": 6,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "6"
@@ -84,7 +84,7 @@
     "owners": 6,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "6"
@@ -100,7 +100,7 @@
     "owners": 8,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "8"
@@ -116,7 +116,7 @@
     "owners": 8,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "2",
       "8"
@@ -132,7 +132,7 @@
     "owners": 1,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "1"
@@ -148,7 +148,7 @@
     "owners": 1,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "1"
@@ -164,7 +164,7 @@
     "owners": 2,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "2"
@@ -180,7 +180,7 @@
     "owners": 2,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "2"
@@ -196,7 +196,7 @@
     "owners": 3,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "3"
@@ -212,7 +212,7 @@
     "owners": 3,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "3"
@@ -228,7 +228,7 @@
     "owners": 4,
     "arm": "baseline",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "4"
@@ -244,7 +244,7 @@
     "owners": 4,
     "arm": "cached",
     "command": [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
       "gather-reuse-check",
       "4",
       "4"

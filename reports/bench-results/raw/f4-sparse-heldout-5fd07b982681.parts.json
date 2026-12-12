@@ -4,19 +4,19 @@
     {
       "file": "f4-sparse-heldout-5fd07b982681.tar.xz.part00",
       "bytes": 67108864,
-      "sha256": "b17a13c2171edcdc582f9a93d29a13a3d7cbd32c13001df799d972afd8e245b9"
+      "sha256": "8052d496b53beb28002f8bdbd2c9ac71fea7090bacd9a3011e6169db1d7f7386"
     },
     {
       "file": "f4-sparse-heldout-5fd07b982681.tar.xz.part01",
       "bytes": 67108864,
-      "sha256": "944eabf0a1aacd53732cfacaf1d39644d1ad02e536b3322bd5f326883be9e33c"
+      "sha256": "5b4feeafa0f5ac3fa9a5a0e55a19fcd76ba984e0212efd8fe98b597fe6801e52"
     },
     {
       "file": "f4-sparse-heldout-5fd07b982681.tar.xz.part02",
-      "bytes": 35567480,
-      "sha256": "6de524dd5339afc3257475059eaa275d7fc9be63ea533942417a5e0fa889f60c"
+      "bytes": 34884272,
+      "sha256": "b564032a19c34f25e4df8fd409b086b8f1c81cc6a1b78e9b41f4a65bcb5f5633"
     }
   ],
-  "bytes": 169785208,
-  "sha256": "bdd2789a17fdda7f84f0c780dc5c5b64bb820dcb40405d632264914d2abdf65b"
+  "bytes": 169102000,
+  "sha256": "bdc3d863835177ccc11f734eef2aa5d21c52b74f264ad99ae683d1664c6a7af5"
 }

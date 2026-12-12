@@ -228,19 +228,19 @@ Overlay `root-sources` on the declared baseline, point the archived driver at
 that checkout, and build `production_compare`; fixed cases use
 `hexgroebner_bench`. SHA-256:
 
-- [msolve-l2-records-064a09798b72.tar.gz](raw/msolve-l2-records-064a09798b72.tar.gz): `32ef848829db51908a3ec297f34d87c49865e6443a9892e7d74b3335b13e9e2a`
-- [msolve-l42-records-064a09798b72.tar.gz](raw/msolve-l42-records-064a09798b72.tar.gz): `0a6f0a03a419fde4bc154e6bf907c48def70513c46f84b3efae5698ade65e23c`
-- [pair-rows-production-bench-064a09798b72.tar.gz](raw/pair-rows-production-bench-064a09798b72.tar.gz): `9dd3291d1444ef87bb1e930166c7ce8258738c1befae5d08495964b5c3591b2b`
-- [pair-rows-production-bench-064a09798b72-repeat.tar.gz](raw/pair-rows-production-bench-064a09798b72-repeat.tar.gz): `23b61c612581a731063a1fad5c149092b6addbf8918bdeb080bb6cb9ce8ee80a`
-- [pair-rows-production-records-064a09798b72.tar.gz](raw/pair-rows-production-records-064a09798b72.tar.gz): `6bd76d6c22f2efe6ce795ec289c15f7c978d0f72324b275286da7bc5b2dd4986`
-- [pair-rows-production-records-064a09798b72-repeat.tar.gz](raw/pair-rows-production-records-064a09798b72-repeat.tar.gz): `95dead937e2dc2263b9fec4c45ef8047ed99529fe7b836d93b7ea5f39c1d9897`
-- [pair-rows-validation.tar.gz](raw/pair-rows-validation.tar.gz): `2d62bf540b1096936a56914f543c933322426967a76ce8a33aa3b8d206474eb0`
-- [pair-rows-verified-production-bench-c9fcd659ff93.tar.gz](raw/pair-rows-verified-production-bench-c9fcd659ff93.tar.gz): `32f9c3ca2da871270b1e4b5ce62d5f24faa916fa14910ae5fa9044a70482431a`
-- [pair-rows-verified-production-records-c9fcd659ff93.tar.gz](raw/pair-rows-verified-production-records-c9fcd659ff93.tar.gz): `81b0ee3677df574983a0d6d698aba63a241a1a028c3b3652aeaef9d76ec5aa8a`
+- [msolve-l2-records-064a09798b72.tar.gz](raw/msolve-l2-records-064a09798b72.tar.gz): `5f8e3af0b2743f08f1face0b0e38a889afa8f7f61790df77d6f2749ad52b1597`
+- [msolve-l42-records-064a09798b72.tar.gz](raw/msolve-l42-records-064a09798b72.tar.gz): `c7384e0fa4d41f52a7f9a7d3fc71d971930b8eb1bc29ee8a0b6b4dfec161f5f1`
+- [pair-rows-production-bench-064a09798b72.tar.gz](raw/pair-rows-production-bench-064a09798b72.tar.gz): `a518e9a5d5ca96fd9481d4738d2c40db9d5244f9e3cbef90323eaeabc1626baa`
+- [pair-rows-production-bench-064a09798b72-repeat.tar.gz](raw/pair-rows-production-bench-064a09798b72-repeat.tar.gz): `0ec542c5458e3cb770b3939f5af5f65e55a49ff3578c44a61b2df515e40fd490`
+- [pair-rows-production-records-064a09798b72.tar.gz](raw/pair-rows-production-records-064a09798b72.tar.gz): `9d80ee07ca4e3933510c641057c1db0a91b33344571b14a7be8084e915e22a0e`
+- [pair-rows-production-records-064a09798b72-repeat.tar.gz](raw/pair-rows-production-records-064a09798b72-repeat.tar.gz): `9fde5bc2c13d115819371f8da352d3dd1d573430b0781e4fe57260e36007b550`
+- [pair-rows-validation.tar.gz](raw/pair-rows-validation.tar.gz): `d4785dbca2146f6c864e6a0d1eebd9d5eb05aa43a6650c7e9c15e6a8fc4b9b09`
+- [pair-rows-verified-production-bench-c9fcd659ff93.tar.gz](raw/pair-rows-verified-production-bench-c9fcd659ff93.tar.gz): `d34217ef20374835ceaec4f1b865574c02ef22fde75fdbbb186f8adaa9ef22dc`
+- [pair-rows-verified-production-records-c9fcd659ff93.tar.gz](raw/pair-rows-verified-production-records-c9fcd659ff93.tar.gz): `1e0508b51a3c7714764d48429fadf6b9fc8141a8c1f9ee455497f09a3c8722a4`
 - [pair-rows-owned-production-bench-70aacca874da-repeat.tar.gz](raw/pair-rows-owned-production-bench-70aacca874da-repeat.tar.gz): `181a1948b799a15fba47ca2ef4d5c50c1fa3454b3ce5f2408b924b50dafc452c`
 - [pair-rows-owned-production-bench-70aacca874da.tar.gz](raw/pair-rows-owned-production-bench-70aacca874da.tar.gz): `b741e3f589090e041a5ef192c396ed877be97cd89ea6a095870561feb7d0b02a`
 - [pair-rows-owned-production-records-70aacca874da-repeat.tar.gz](raw/pair-rows-owned-production-records-70aacca874da-repeat.tar.gz): `cb94bb2e7d9102f96328705405b5adea479f17df6a3b50812a9c0978e282e7e8`
 - [pair-rows-owned-production-records-70aacca874da.tar.gz](raw/pair-rows-owned-production-records-70aacca874da.tar.gz): `3f9707f0a9e243698495876cf1840f61e97a57f1a4a74cbc3e4ac4873a85b455`
-- [pair-rows-provenance.tar.gz](raw/pair-rows-provenance.tar.gz): `6a6977a539b48db9c87a7ab12f52e525f2d1b2a401fc6616b9bec738071da3a9`
+- [pair-rows-provenance.tar.gz](raw/pair-rows-provenance.tar.gz): `9f0de6e82f3187259b37358b00e4ad07b6e36a947338d448e5fdb566ac180d6c`
 
-- [pair-rows-owned-validation.tar.gz](raw/pair-rows-owned-validation.tar.gz): `1068a2bc69482388b79d554e51e6bf13c1140a426f30770641a35fd7881eb904`
+- [pair-rows-owned-validation.tar.gz](raw/pair-rows-owned-validation.tar.gz): `ef5e60612a2fc972334b09036f76814fe23a34f5c44c5ef24e5ac2bff6f01058`

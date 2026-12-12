@@ -97,7 +97,7 @@ Compare every manifest command with its independently retained, digested
 command JSON record.
 
 Retain the full capture, including the executable, outside the checkout under
-`/home/kim/.codex/tasks/hex-10378/nested-measurement-capture-<source-prefix>`.
+`~/.codex/tasks/hex-10378/nested-measurement-capture-<source-prefix>`.
 Publish a tag for the exact captured source. Analysis requires all retained
 artifacts, including the binary, and runs from a clean checkout of that tag:
 its source content-key checks deliberately require the recorded versions.

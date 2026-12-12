@@ -309,9 +309,9 @@
     "lean-runtime": 30.83,
     "other": 5.75
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-root-cache/profile-raw/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-root-cache/profile-raw/filtered.json.gz",
   "samples": 2121,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-root-cache/profile-raw/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-root-cache/profile-raw/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

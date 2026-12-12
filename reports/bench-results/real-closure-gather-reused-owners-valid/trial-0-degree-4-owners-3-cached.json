@@ -7,7 +7,7 @@
     "taskset",
     "-c",
     "7",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse/.lake/build/bin/hexrealclosure_bench",
     "gather-reuse-timing",
     "4",
     "3",
