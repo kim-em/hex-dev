@@ -706,7 +706,90 @@ monic inputs need `B > 1 + max |aᵢ|`. The maxima are 12,753,576 for
 goes to BKR. `Context.intervalSign?` reads the sign of a linear query such as
 `X` from two finite descriptor endpoints, so it cannot apply. `singleSign?`
 needs a prepared domain with exactly one root, and each whole-line domain
-holds all of them.
+holds all of them. §Coefficient-height root bound removes this fallback.
+
+### Coefficient-height root bound
+
+SPEC step 1 allows one candidate from a total height estimator after the
+dyadic bounds. `Bounds.find?` (`HexRealClosure/Bounds.lean`) now tries
+`Bounds.height p = 2 + Σ_{i<n} |aᵢ|` after `2^j`, `1 ≤ j ≤ 2(n+1)`, under the
+same strict Cauchy test. It is division-free, and `(B - 1)·|aₙ| ≥ 1 + Σ |aᵢ|`
+whenever `|aₙ| ≥ 1`. Yun factors are monic, so every factor that `roots`
+isolates now gets a finite bound, in non-Archimedean coefficient fields too.
+The coefficient fields are generic, with no natural-number height to size a
+power of two, so the candidate is this sum rather than the next power of two
+above it.
+
+- **Theorems.** `find?_eq`, `find?_exponent`, `find?_none` and the companion's
+  `find?_dyadic` now state the extra candidate. No proof elsewhere changed.
+- **Fixtures.** The bounds, deflation, isolation, policies, basic and Rioboo
+  fixtures are regenerated, and their oracles model the new candidate. Every
+  other HexRealClosure, HexRCF, HexSignDet and HexRealAlgebraic emitter
+  reproduces its committed fixture. Inputs that now take the height bound are
+  named as height cases; whole-line coverage uses inputs with `|aₙ| < 1`.
+- **Results.** Only `distinct10` and `distinct12` change fingerprints; the
+  other 16 cases print identical records and fingerprints. On both, the
+  number of roots, their multiplicities and their Thom sign words in output
+  order are unchanged, and every root's descriptor interval is now finite:
+  `(0, 39916801/2^21)` and `(0, 6227020801/2^25)`, against `(-∞, +∞)` before
+  (`distinct-roots.json`, from the Tables `intervals` command). Each interval
+  still holds all the roots, because capped bisection stops before separating
+  them. It excludes 0, so `intervalSign?` now reads the sign of the generator
+  `X`.
+
+The paired run used the same protocol on all 18 cases. The before executable
+is the after executable of §Single selected-sign replay. All 432 runs
+completed, and every expected-hash check matched. The host's 1-minute load
+average ranged from 73 to 293, which includes a full `lake build` of this
+tree during part of the run. Values are median ms with full ranges; ratios
+are medians of within-round after/before ratios.
+
+| Case and stage | Before ms | After ms | After/before |
+| --- | ---: | ---: | ---: |
+| `realcount0` `child` | 0.0000435 (0.0000375–0.0000639) | 0.0000447 (0.0000392–0.0000560) | 1.017 (0.848–1.140) |
+| `realcount0` `complete` | 0.196 (0.17–0.228) | 0.193 (0.164–0.219) | 0.963 (0.938–1.024) |
+| `realcount2` `child` | 0.138 (0.122–0.169) | 0.139 (0.12–0.166) | 0.989 (0.971–1.014) |
+| `realcount2` `complete` | 3.77 (3.15–4.30) | 3.92 (3.35–4.33) | 1.004 (0.891–1.321) |
+| `realcount4` `child` | 0.224 (0.199–0.262) | 0.219 (0.199–0.265) | 0.999 (0.970–1.020) |
+| `realcount4` `complete` | 7.77 (7.30–9.53) | 8.16 (7.26–9.56) | 1.004 (0.905–1.211) |
+| `realcount6` `child` | 0.262 (0.227–0.34) | 0.255 (0.23–0.295) | 1.008 (0.868–1.020) |
+| `realcount6` `complete` | 12.1 (11.1–14.3) | 11.8 (11.1–14.4) | 1.000 (0.961–1.010) |
+| `realcount8` `child` | 0.257 (0.236–0.301) | 0.259 (0.225–0.33) | 1.005 (0.954–1.144) |
+| `realcount8` `complete` | 15.4 (13.8–18.0) | 15.1 (13.7–18.3) | 1.002 (0.943–1.021) |
+| `nondyadic2` `child` | 0.0682 (0.0622–0.081) | 0.0681 (0.0612–0.0838) | 0.987 (0.957–1.040) |
+| `nondyadic2` `complete` | 0.401 (0.35–0.457) | 0.387 (0.328–0.468) | 0.966 (0.915–1.069) |
+| `nondyadic4` `child` | 0.276 (0.24–0.316) | 0.272 (0.238–0.362) | 0.982 (0.962–1.146) |
+| `nondyadic4` `complete` | 1.86 (1.45–2.16) | 1.81 (1.61–2.89) | 1.057 (0.881–1.342) |
+| `nondyadic6` `child` | 2.15 (1.86–2.93) | 2.20 (1.85–2.51) | 1.017 (0.829–1.031) |
+| `nondyadic6` `complete` | 16.7 (14.8–18.9) | 15.7 (14.6–20.2) | 0.985 (0.886–1.069) |
+| `nondyadic8` `child` | 12.8 (11.0–17.1) | 11.9 (10.7–13.8) | 0.980 (0.740–0.998) |
+| `nondyadic8` `complete` | 80.7 (77.4–91.9) | 83.3 (75.9–127) | 1.028 (0.960–1.382) |
+| `distinct10` `child` | 1730 (1478–1984) | 67.1 (61.1–81.1) | 0.040 (0.036–0.041) |
+| `distinct10` `complete` | 1973 (1728–2461) | 307 (257–440) | 0.156 (0.147–0.179) |
+| `distinct12` `child` | 5012 (4527–6212) | 211 (148–265) | 0.041 (0.029–0.048) |
+| `distinct12` `complete` | 5265 (4811–6250) | 706 (643–829) | 0.133 (0.123–0.145) |
+| `algebraic1` `child` | 0.257 (0.242–0.33) | 0.27 (0.244–0.348) | 1.046 (0.943–1.062) |
+| `algebraic1` `complete` | 1.37 (1.23–1.75) | 1.33 (1.21–1.62) | 0.978 (0.777–1.001) |
+| `algebraic2` `child` | 4.29 (3.79–5.17) | 4.30 (3.94–5.08) | 0.978 (0.934–1.141) |
+| `algebraic2` `complete` | 35.3 (33.0–46.1) | 35.0 (32.2–43.4) | 0.973 (0.941–1.029) |
+| `algebraic3` `child` | 9.10 (8.71–11.1) | 9.31 (8.60–12.1) | 1.033 (0.924–1.149) |
+| `algebraic3` `complete` | 84.0 (82.5–112) | 84.1 (80.6–112) | 0.988 (0.862–1.013) |
+| `algebraic4` `child` | 23.9 (22.5–32.0) | 23.6 (22.7–29.2) | 0.987 (0.911–1.010) |
+| `algebraic4` `complete` | 249 (223–273) | 250 (218–365) | 1.002 (0.980–1.353) |
+| `depth1` `child` | 0.245 (0.197–0.289) | 0.242 (0.198–0.31) | 1.009 (0.865–1.208) |
+| `depth1` `complete` | 1.18 (1.11–1.36) | 1.16 (1.09–1.31) | 1.008 (0.925–1.035) |
+| `depth2` `child` | 0.952 (0.842–1.54) | 0.926 (0.808–1.10) | 0.988 (0.714–1.077) |
+| `depth2` `complete` | 5.09 (4.40–5.71) | 4.96 (4.32–5.88) | 0.995 (0.931–1.045) |
+| `depth3` `child` | 5.87 (5.09–6.71) | 5.85 (5.29–6.66) | 1.014 (0.945–1.075) |
+| `depth3` `complete` | 31.1 (26.1–34.2) | 29.3 (27.7–36.1) | 0.997 (0.894–1.087) |
+
+`distinct10` `child` fell to 0.040 of its previous time and `complete` to
+0.156; `distinct12` fell to 0.041 and 0.133, with every pair improved. The
+other medians lie between 0.963 and 1.057. Every row has pairs on both sides
+of 1 except `nondyadic8` `child`, where all six pairs are below 1 (median
+0.980); that case keeps identical fingerprints, so its descriptors did not
+change. The data are in
+[data/real-closure-height-bound/](data/real-closure-height-bound/).
 
 ### Operation counters
 

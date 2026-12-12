@@ -1,0 +1,108 @@
+{
+ "distinct10": {
+  "before": {
+   "descriptors": 10,
+   "max_count": 10,
+   "multiplicities": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "roots": 10
+  },
+  "after": {
+   "descriptors": 10,
+   "max_count": 10,
+   "multiplicities": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "roots": 10
+  },
+  "same_root_count": true,
+  "same_multiplicities": true,
+  "same_thom_words_in_order": true,
+  "standard_intervals": [
+   [
+    "[ 0 , 0 , 1 ] ",
+    "[ 0 , 39916801 , 2097152 ] "
+   ]
+  ],
+  "whole_intervals": [
+   [
+    "-inf",
+    "+inf"
+   ]
+  ]
+ },
+ "distinct12": {
+  "before": {
+   "descriptors": 12,
+   "max_count": 12,
+   "multiplicities": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "roots": 12
+  },
+  "after": {
+   "descriptors": 12,
+   "max_count": 12,
+   "multiplicities": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "roots": 12
+  },
+  "same_root_count": true,
+  "same_multiplicities": true,
+  "same_thom_words_in_order": true,
+  "standard_intervals": [
+   [
+    "[ 0 , 0 , 1 ] ",
+    "[ 0 , 6227020801 , 33554432 ] "
+   ]
+  ],
+  "whole_intervals": [
+   [
+    "-inf",
+    "+inf"
+   ]
+  ]
+ }
+}
