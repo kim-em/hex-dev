@@ -71,19 +71,24 @@ def isSyzygyShift (context : Context) (limits : Limits) (state : State) (index a
   spend limits work
   return found
 
+/-- The identifier of `lcmShift table a b c`, the Schreyer monomial `lcm(a, b)·c / a`,
+without building an exponent vector when `a = b` (it is `c`) or `a` is the unit
+monomial `unit` (the packed product `b·c`). -/
+def shift (limits : Limits) (unit a b c : Nat) : Computation Nat := do
+  if a == b then return c
+  if a == unit then return ← combine limits .product b c
+  intern limits (lcmShift (← get).table a b c)
+
 /-- Insert the syzygy signature with Schreyer monomial `lcmShift table a b c`,
-keeping the set of its index minimal. Its exponent vector is built only when
-it is inserted. -/
+keeping the set of its index minimal. Its monomial is interned only when it is
+inserted. -/
 def addSyzygy (context : Context) (limits : Limits) (state : State) (index a b c : Nat) :
     Computation State := do
   if ← state.isSyzygyShift context limits index a b c then return state
-  let schreyer := lcmShift (← get).table a b c
-  for x in schreyer do
-    if x > 4294967295 then throw (.representation .exponent)
-  let id ← intern limits schreyer
+  let id ← shift limits state.unit a b c
   if id > 4294967295 then throw (.representation .index)
   let table := (← get).table
-  let mask := divmask schreyer
+  let mask := divmaskAt table id
   let set := state.syzygies[index]!
   spend limits (set.size * (context.variables + 1))
   -- Entries the new signature divides leave the set. When there are none, the
@@ -96,13 +101,16 @@ def addSyzygy (context : Context) (limits : Limits) (state : State) (index a b c
       break
   allocate limits 12
   bump fun s => { s with syzygies := s.syzygies + 1 }
+  -- Move the sets out of the state so that they are updated in place.
+  let syzygies := state.syzygies
+  let state := { state with syzygies := #[] }
   if !any then
-    return { state with syzygies := state.syzygies.modify index (·.push mask id) }
+    return { state with syzygies := syzygies.modify index (·.push mask id) }
   let mut kept : Syzygies := {}
   for i in [:set.size] do
     if !removed i then
       kept := kept.push (set.mask i) (set.id i)
-  return { state with syzygies := state.syzygies.set! index (kept.push mask id) }
+  return { state with syzygies := syzygies.set! index (kept.push mask id) }
 
 /-- Principal syzygies of element `n`: for every generator `fⱼ`, the syzygy
 `fⱼ·u − g·eⱼ` of `(u, g)` has signature the larger of `lm(fⱼ)·sig(u)` and
@@ -133,10 +141,13 @@ def principal (context : Context) (limits : Limits) (state : State) (n : Nat) : 
 def push (context : Context) (limits : Limits) (state : State) (g : BasisElement)
     (index multiplier schreyer : Nat) : Computation State := do
   if state.basis.size ≥ limits.basis then throw (.exhausted .basis)
-  let labels ← state.labels.push limits index multiplier schreyer
-  let state := { state with basis := state.basis.push g, labels,
-                            leads := Packed.push .u32 state.leads (g.polynomial.monomial 0).toUInt64,
-                            members := state.members.modify index (·.push state.basis.size) }
+  -- Move the buffers out of the state so that they grow in place.
+  let ⟨leading, unit, basis, leads, labels, rank, classes, members, syzygies, pending⟩ := state
+  let n := basis.size
+  let labels ← labels.push limits index multiplier schreyer
+  let state : State := ⟨leading, unit, basis.push g,
+    Packed.push .u32 leads (g.polynomial.monomial 0).toUInt64, labels, rank, classes,
+    members.modify index (·.push n), syzygies, pending⟩
   bump fun s => { s with elements := s.elements + 1 }
   state.rankNewest context limits
 
@@ -167,21 +178,24 @@ def pair (context : Context) (limits : Limits) (state : State) (n i : Nat)
   let sx := state.labels.schreyerAt x
   if (match known with | some r => r.isNone | none => coprime table lx ly) then
     bump fun s => { s with coprimePairs := s.coprimePairs + 1 }
-    return ← state.addSyzygy context limits index lx ly sx
+    -- Coprime leading monomials have `lcm(lx, ly) / lx = ly`.
+    return ← state.addSyzygy context limits index state.unit ly sx
   let syzygy ← match known with
     | some (some r) => do spend limits (r.visited + context.variables * r.hits); pure r.found
     | _ => state.isSyzygyShift context limits index lx ly sx
   if syzygy then
     bump fun s => { s with syzygyPairs := s.syzygyPairs + 1 }
     return state
-  let id ← intern limits (lcmShift table lx ly sx)
-  let degree := (← get).table.degree id
-  spend limits ((state.pending.size + 2).log2 + 2)
+  -- The signature is interned only if it is selected and passes the syzygy criterion.
+  let degree := shiftDegree table lx ly sx
+  spend limits (context.variables + (state.pending.size + 2).log2 + 2)
   allocate limits 8
   bump fun s => { s with signatures := s.signatures + 1 }
-  return { state with pending := state.pending.alter degree fun
-    | some batch => some (batch.push ⟨index, id⟩)
-    | none => some #[⟨index, id⟩] }
+  let pending := state.pending
+  let state := { state with pending := {} }
+  return { state with pending := pending.alter degree fun
+    | some batch => some (batch.push ⟨index, lx, ly, sx⟩)
+    | none => some #[⟨index, lx, ly, sx⟩] }
 
 /-- Pairs of the new element `n` with every earlier element, each as `pair`.
 `Native.Signature.plan` classifies the positions up to the next one needing

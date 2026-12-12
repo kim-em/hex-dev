@@ -34,6 +34,17 @@ structure Sig where
   schreyer : Nat
   deriving BEq, Inhabited
 
+/-- A pending signature of index `index` whose Schreyer monomial is
+`lcmShift table a b c`, that is `lcm(a, b)·c / a`. It is interned only when it is
+selected and passes the syzygy criterion. A stored signature `s` is pending as
+`⟨s.index, u, u, s.schreyer⟩` for any monomial `u`. -/
+structure Pending where
+  index : Nat
+  a : Nat
+  b : Nat
+  c : Nat
+  deriving BEq, Inhabited
+
 /-- Labels of the labelled basis, as parallel packed `UInt32` buffers: element
 `k` has signature `multiplier[k]·e_{index[k]}` with Schreyer monomial
 `schreyer[k]`. -/
@@ -82,6 +93,14 @@ def lcmShift (table : MonomialTable) (a b c : Nat) : Array UInt64 := Id.run do
     let x := table.exponent a i
     out := out.push (table.exponent c i + max x (table.exponent b i) - x)
   return out
+
+/-- Total degree of `lcm(a, b)·c / a`, read from the arena. -/
+def shiftDegree (table : MonomialTable) (a b c : Nat) : Nat := Id.run do
+  let mut d := table.degree c
+  for i in [:table.arity] do
+    let x := table.exponent a i
+    d := d + (max x (table.exponent b i) - x).toNat
+  return d
 
 /-- Compare two exponent vectors of equal length in a term order, as
 `TermOrder.compareExponents` does. -/
@@ -195,7 +214,7 @@ structure State where
   /-- One minimal set of syzygy Schreyer monomials per index. -/
   syzygies : Array Syzygies := #[]
   /-- Pending signatures by selection degree. -/
-  pending : Std.TreeMap Nat (Array Sig) := {}
+  pending : Std.TreeMap Nat (Array Pending) := {}
   deriving Inhabited
 
 namespace State
@@ -217,7 +236,10 @@ ranks, renumbering every class with equal gaps when there is no room. -/
 def rankNewest (context : Context) (limits : Limits) (state : State) : Computation State := do
   let n := state.basis.size - 1
   let table := (← get).table
+  -- Move the rank buffers out of the state so that they grow in place.
   let classes := state.classes
+  let rank := state.rank
+  let state := { state with classes := #[], rank := #[] }
   let mut lo := 0
   let mut hi := classes.size
   let mut equal : Option Nat := none
@@ -231,16 +253,16 @@ def rankNewest (context : Context) (limits : Limits) (state : State) : Computati
     | .lt => hi := mid
   spend limits (classes.size + 1)
   if let some mid := equal then
-    return { state with rank := state.rank.push state.rank[classes[mid]!]!,
-                        classes := classes.insertIdxIfInBounds mid n }
-  let below := if lo > 0 then state.rank[classes[lo - 1]!]! else 0
-  let above := if lo < classes.size then state.rank[classes[lo]!]! else below + 2 * gap
+    let r := rank[classes[mid]!]!
+    return { state with rank := rank.push r, classes := classes.insertIdxIfInBounds mid n }
+  let below := if lo > 0 then rank[classes[lo - 1]!]! else 0
+  let above := if lo < classes.size then rank[classes[lo]!]! else below + 2 * gap
   let classes := classes.insertIdxIfInBounds lo n
   if above - below ≥ 2 then
-    return { state with rank := state.rank.push ((below + above) / 2), classes }
+    return { state with rank := rank.push ((below + above) / 2), classes }
   -- Renumber all classes with equal gaps.
   spend limits (classes.size * (3 * (context.variables + 1)))
-  let mut rank := state.rank.push 0
+  let mut rank := rank.push 0
   let mut current := 0
   for i in [:classes.size] do
     if i == 0 || state.ratio table context.order classes[i]! classes[i-1]! != .eq then

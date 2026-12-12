@@ -151,13 +151,39 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial)
 increasing-signature prefix of at most `batchSize` distinct signatures when the
 batch limit caps the degree class; every pending copy of a selected signature is
 consumed with it. Repeated signatures yield one row; signatures passing the
-syzygy criterion are kept. -/
+syzygy criterion are kept. The syzygy sets do not change during selection, so
+when the whole degree class is taken the criterion is applied to each pending
+copy before its signature is interned, and only the survivors are interned and
+sorted. `syzygySignatures` then counts discarded copies and `rewritten` the
+repeated copies among the survivors. A capped class is interned and sorted
+whole, its unselected rest staying pending as stored signatures. -/
 private def select (context : Context) (limits : Limits) (state : State) :
     Computation (Array Sig × State × Bool) := do
   let some (degree, batch) := state.pending.minEntry? | return (#[], state, true)
   spend limits (batch.size * (batch.size.log2 + 1) * (context.variables + 1) + 1)
+  let cap := max 1 limits.batchSize
+  if batch.size ≤ cap then
+    let state := { state with pending := state.pending.erase degree }
+    bump fun s => { s with selected := s.selected + batch.size }
+    let mut kept : Array Sig := #[]
+    for p in batch do
+      if ← state.isSyzygyShift context limits p.index p.a p.b p.c then
+        bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
+        continue
+      kept := kept.push ⟨p.index, ← State.shift limits state.unit p.a p.b p.c⟩
+    let table := (← get).table
+    let sorted := kept.qsort fun a b => compareSig table context.order a b == .lt
+    let mut selected : Array Sig := #[]
+    for s in sorted do
+      if selected.back?.any (· == s) then
+        bump fun s => { s with rewritten := s.rewritten + 1 }
+        continue
+      selected := selected.push s
+    return (selected, state, true)
+  let mut sigs : Array Sig := #[]
+  for p in batch do sigs := sigs.push ⟨p.index, ← State.shift limits state.unit p.a p.b p.c⟩
   let table := (← get).table
-  let sorted := (batch.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
+  let sorted := sigs.qsort fun a b => compareSig table context.order a b == .lt
   -- The prefix holds `cap` distinct signatures and every pending copy of each.
   let cap := max 1 limits.batchSize
   let mut stop := 0
@@ -168,7 +194,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
       distinct := distinct + 1
     stop := i + 1
   let taken := sorted.extract 0 stop
-  let rest := sorted.extract stop sorted.size
+  let rest := (sorted.extract stop sorted.size).map fun s => (⟨s.index, s.schreyer, s.schreyer, s.schreyer⟩ : Pending)
   let pending := if rest.isEmpty then state.pending.erase degree else state.pending.insert degree rest
   let state := { state with pending }
   bump fun s => { s with selected := s.selected + taken.size }
@@ -252,9 +278,10 @@ private def settle (context : Context) (limits : Limits) (state : State) (round 
   spend limits (again.size * ((state.pending.size + 2).log2 + 2))
   let mut pending := state.pending
   for t in again do
+    let p : Pending := ⟨t.index, t.schreyer, t.schreyer, t.schreyer⟩
     pending := pending.alter (table.degree t.schreyer) fun
-      | some batch => some (batch.push t)
-      | none => some #[t]
+      | some batch => some (batch.push p)
+      | none => some #[p]
   bump fun s => { s with deferred := s.deferred + again.size }
   return ({ state with pending }, false)
 
