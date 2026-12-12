@@ -24,9 +24,9 @@ For a context, valid raw generators `F` and any random state, with
 Part 1 is reduced to `CandidateSpec`, already proved through `output_of_spec`.
 `CandidateSpec` says the denoted candidate is a reduced Gröbner basis of
 `Ideal.span F`, in strictly decreasing order; `f4_eq` then identifies it with
-the reference output. The two open obligations are `candidate_spec`
-(executable soundness) and `eventually_settled` (executable termination). This
-file decomposes them.
+the reference output. The two obligations are `candidate_spec`
+(executable soundness, proved as `Driver.candidate_spec`) and
+`eventually_settled` (executable termination). This file decomposes them.
 
 ## Architecture
 
@@ -88,7 +88,7 @@ the rewrite lands.
 | `Matrix` | `Elimination.reference` (`EliminationKernel`, `Matrix`, `MatrixValidation`, `MatrixState`) | `EliminationSpec`, see below | reference stable |
 | `Dispatch` | `Elimination.run`, `eliminateWith`, `reduceRowsWith` | equal to `reference`. `run_spec` and `finish_reference` cover only the untraced `native := true` path. The `nativeRows := false` scalar body needs its own agreement theorem. | moving (frames #11122, grouped and threaded) |
 | `Solve` | `SymbolicMatrix.translate`/`solve`/`decode`/`interreduce`/`eliminate`/`reduce`, `Polynomial.remainderWith` | lifts `EliminationSpec` to denotations (below) | moving |
-| `Round` | `F4.reduceInput`/`start`/`select`/`commit`/`round` | preserves the driver invariant | moving (handover touches `F4.lean`) |
+| `Round` | `F4.reduceInput`/`start`/`install`/`select`/`commit`/`round`, `F4.unit` | `input_spec`: input normalization establishes the driver invariant `Round.Inv` or the unit exit `Round.Unit`; `round_spec`: a round preserves `Inv`, or exits to `Round.Ready` (the hypotheses of final interreduction) on an empty heap, or to `Unit` | stable |
 | `Final` | `F4.interreduce`, `decodeBasis`, `decode` | from a Gröbner basis: minimal, fully tail-reduced, monic, sorted strictly decreasing | moving (small) |
 | `Driver` | `resumeWith`, `computeWith` | loop invariant gives `candidate_spec` | moving |
 | `Signature` | `Signature/*` | see §Signature route | moving, deferred |
@@ -174,7 +174,11 @@ for `denotePoly context T`. At a `.pairs` checkpoint the following hold.
    with `left < right`.
 
 At `.interreduce` the invariant keeps items 1 and 2, together with
-`IsGroebnerBasis`. At `.complete` it is `CandidateSpec` for the decoded basis.
+`IsGroebnerBasis`. At `.complete` the basis is a canonical, reduced Gröbner
+basis in strictly decreasing order (`Final.Interreduced`), and its decoding
+satisfies `CandidateSpec`. `Driver.Inv` indexes the invariant by phase, and
+`Driver.trace` reduces a candidate to a chain of successful `F4.step` runs
+ending at `.complete`.
 Only `computeWith` is in scope. It returns at the first failure, so the
 invariant is needed only on successful steps. A theorem about `resumeWith`
 would also need table validity and extension on failure prefixes.
@@ -255,6 +259,31 @@ This part has five components.
    excluded from the descent, since it is the reducer's own leading
    monomial. The driver's `rounds + 4` loop must also absorb the input step,
    the empty-heap transition, finalization and decoding.
+   `Refines/Settle/Measure` proves the measures: `Round.next_wf` (rounds as
+   lists of leading monomials and a heap size), `Reducers.hull_spec` (the
+   closure `Hull.hull (Reducers.out m G) seed` is a finite set depending only on
+   the order, the basis denotations and the seed) and `Closure.Run.exhausted_hull`
+   (a model of the `prepareWith` loop: fuel at least that size processes the
+   whole queue). `Refines/Settle/Fuel` bridges that model to the executable:
+   `prepareWith` is `Fuel.close` (seeding and closure loop) followed by the
+   fuel check (`Fuel.prepareWith_eq`); on valid input the queue stays inside
+   `Fuel.hull` (the closure over the basis denotations and the seed of initial
+   reducer and target supports), so `close_card` and `prepareWith_columns`
+   bound the queue and the columns by its size for every `limits`, and
+   `close_complete` shows that a returning `close` has processed the whole
+   queue, so the fuel check does not fire, once `limits.monomials` reaches it. `Refines/Settle/Growth` proves the executable steps:
+   `Growth.fresh`, `Growth.distinct` and `Growth.extends` from `Eliminated` and
+   the closure property, and `Growth.select_size` on a well-formed heap
+   (`batchSize = 0` acts as `1`).
+   `Refines/Settle/Progress` composes them along the driver:
+   `Progress.step_next` (a successful `F4.step` from the driver invariant at
+   `.pairs` that stays in `.pairs` keeps the invariant and is a `Round.Next`
+   step of `Progress.state`, the basis leading monomials and the heap size;
+   `Round.Next.prefix`: the old leading monomials are a prefix of the new ones)
+   and `Progress.step_rank` (every other successful step is the identity on
+   `.complete` or strictly raises the phase rank
+   `.input < .pairs < .interreduce < .complete`, so each exit and the input
+   step occur at most once).
 3. **No internal failure.** Every `.matrix`, `.storage`, `.arity`, `.invalid`
    and internal `.representation .index` check is refuted from the driver
    invariant. Examples are `plan.status`, `ColumnMap.encode`, missing LCM

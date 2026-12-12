@@ -43,11 +43,12 @@ import json
 import os
 import platform
 import signal
-import socket
 import subprocess
 import sys
 import time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS_PATH = ROOT / "bench" / "corpus" / "hexbz-factor-corpus.jsonl"
@@ -575,7 +576,7 @@ def environment_block():
         "os": platform.system().lower(),
         "arch": platform.machine(),
         "cpu_cores": os.cpu_count(),
-        "hostname": socket.gethostname(),
+        "hostname": neutral.host(),
         "exe_name": "kernel_factor_sweep",
         "git_commit": commit,
         "git_dirty": bool(dirty) if commit else None,

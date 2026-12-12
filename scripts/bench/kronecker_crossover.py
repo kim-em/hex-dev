@@ -37,6 +37,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import idle_core  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 EXE = ROOT / ".lake" / "build" / "bin" / "hexpolyz_kronecker_crossover"
@@ -116,7 +118,7 @@ def main() -> int:
         },
         "env": {
             "commit": git_commit(),
-            "host": platform.node(),
+            "host": neutral.host(),
             "machine": platform.machine(),
             "cpu": cpu,
             "cpu_count": os.cpu_count(),

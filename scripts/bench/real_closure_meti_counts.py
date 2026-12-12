@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 from scripts.bench.meti_counts import KINDS, check_packet, parse_record
 from scripts.bench.real_closure_metitarski_scaling import dependency_pins, digest
+from scripts.bench import neutral  # noqa: E402
 
 DEGREES = [3, 5, 7, 9]
 SOURCES = [
@@ -54,7 +55,7 @@ def main():
     oracle_python = args.oracle_python.absolute()
     record = dict(
         schema=1, status='preparing', started_utc=datetime.now(timezone.utc).isoformat(),
-        host=platform.node(), platform=platform.platform(), python=sys.version,
+        host=neutral.host(), platform=platform.platform(), python=sys.version,
         degrees=DEGREES, paper_degree=3, derived_degrees=[5, 7, 9],
         kinds=list(KINDS), commands=[], rows=[],
         source_hashes={name: digest(ROOT / name) for name in SOURCES},

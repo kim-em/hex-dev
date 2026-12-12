@@ -117,8 +117,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
     if selected.back?.any (· == s) then
       bump fun s => { s with rewritten := s.rewritten + 1 }
       continue
-    if ← state.isSyzygy context limits s.index
-        (values (← get).table #[s.schreyer] #[]) then
+    if ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer]) then
       bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
       continue
     selected := selected.push s
@@ -156,7 +155,7 @@ private def classify (context : Context) (limits : Limits) (state : State) (rows
     match at_[k]! with
     | none =>
       bump fun s => { s with zeroReductions := s.zeroReductions + 1 }
-      state ← state.addSyzygy context limits r.sig.index (values (← get).table #[r.sig.schreyer] #[])
+      state ← state.addSyzygy context limits r.sig.index (← query (← get).table #[r.sig.schreyer])
     | some (_, some p) => fresh := fresh.push (p, r.sig)
     | some (lead, none) =>
       if lead == r.polynomial.monomial 0 && r.selected then
@@ -182,7 +181,10 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   spend limits round.rows.size
   let rows := round.rows.zipIdx.map fun (r, i) => SymbolicReducer.mk r.source r.multiplier r.polynomial i
   let matrix : SymbolicMatrix := ⟨round.columns, rows, #[], round.cache⟩
-  let pivots ← matrix.ordered context limits (kept round.rows)
+  let modes := ByteArray.mk (round.rows.map fun r =>
+    if r.selected then Native.Signature.selectedMode
+    else if r.duplicate then Native.Signature.duplicateMode else Native.Signature.reducerMode)
+  let pivots ← matrix.ordered context limits modes (kept round.rows)
   let (fresh, state) ← classify context limits state round.rows pivots
   let table := (← get).table
   if let some (g, _) := fresh.find? fun (g, _) => table.degree (g.monomial 0) == 0 then
