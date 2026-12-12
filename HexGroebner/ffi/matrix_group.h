@@ -8,13 +8,15 @@
 
    This is the known-pivot phase of msolve's exact F4 elimination
    (`reduce_dense_rows_by_known_pivots` in neogb/la_ff_common.c). The targets
-   are split into jobs of sixteen consecutive input rows. A job's nonempty
-   targets share one interleaved accumulator `acc[column*16+lane]` of UInt32
-   residues in [0,p). Visiting the known leading columns in increasing order,
-   every column whose lanes are not all zero applies its pivot to all sixteen
-   lanes at once, each lane with its own multiplier; a lane with multiplier
-   zero is unchanged. One 512-bit (or two 256-bit) vector operations perform
-   sixteen exact updates per pivot entry, with no gather or scatter. The
+   are split into jobs of `lanes` consecutive input rows: 32 for p < 2^16,
+   16 otherwise. A job's nonempty targets share one interleaved accumulator
+   `acc[column*lanes+lane]` of canonical residues in [0,p), UInt16 for
+   p < 2^16 and UInt32 otherwise, so a column's lanes fill 64 bytes in both
+   cases. Visiting the known leading columns in increasing order, every
+   column whose lanes are not all zero applies its pivot to all lanes at
+   once, each lane with its own multiplier; a lane with multiplier zero is
+   unchanged. One 512-bit (or two 256-bit) vector operations perform 32 or 16
+   exact updates per pivot entry, with no gather or scatter. The
    calling thread then finishes the targets in input order: it moves each
    lane's remainder into the ordinary UInt64 accumulator and continues with
    the ordinary delayed scan, which can only apply pivots installed by earlier
@@ -26,6 +28,15 @@
    difference by p reduces it to [0,p). For t in [0,p) the wrapping difference
    d = t-prod is either t-prod in [0,p) or at least 2^32-p+1 > p, in which case
    d+p (mod 2^32) is the residue; the unsigned minimum of d and d+p selects it.
+   For p < 2^16 the lanes use Montgomery's method with R = 2^16 instead
+   (msolve's LA_ACC_MONT). With pi = p^-1 mod R and the multiplier kept as
+   m = a*R mod p, the product T = m*c of canonical m and c is below p^2, and
+   u = (T*pi) mod R makes T - u*p divisible by R. Its quotient is
+   hi(T) - hi(u*p), where hi(x) = floor(x/R); both halves are below p, so the
+   difference lies in (-p,p) and adding p when hi(T) < hi(u*p) gives a*c mod p
+   in [0,p). The UInt16 difference t-prod of canonical t and prod wraps
+   exactly when t < prod, and then t-prod+p is in (0,p); adding p modulo 2^16
+   yields it. m itself is the Montgomery product of a and R^2 mod p.
    Every stored cell therefore stays canonical, and a lane's value at a known
    column is its exact residue when that column is reached.
 
@@ -66,7 +77,8 @@
    release/acquire atomics. The thread count never changes the result.
 
    Payload. The known-column map, copied known descriptors and `ring` job
-   buffers (UInt32 accumulator and column byte map) are reserved against the
+   buffers (a 64-byte accumulator column per matrix column, 32 UInt16 or 16
+   UInt32 lanes, and a column byte map) are reserved against the
    packed-byte allowance in addition to the frame scratch while grouping, like
    the helper payload of matrix_parallel.h. A frame where it does not fit with
    helpers tries one job buffer, and otherwise runs sequentially. */
@@ -98,14 +110,18 @@
 #ifndef HEX_GROEBNER_PARALLEL_STOPPED
 #define HEX_GROEBNER_PARALLEL_STOPPED() ((void)0)
 #endif
-#define GROUP_LANES 16
+/* Maximal lanes of a job; frames over p < 2^16 use all 32, others 16. */
+#define GROUP_LANES 32
+/* Bytes of one accumulator column: 32 UInt16 or 16 UInt32 lanes. */
+#define GROUP_COLUMN_BYTES 64
 
 typedef struct {
     uint64_t first,last,sugar,reductions,updates;
 } group_lane;
 
 typedef struct {
-    uint32_t *acc;
+    /* UInt16 lanes when the frame is narrow, otherwise UInt32. */
+    void *acc;
     void *raw;
     uint8_t *touched;
     uint64_t count,taken,low,high;
@@ -126,7 +142,10 @@ typedef struct {
 struct group_frame {
     b_lean_obj_arg targets,sugars;
     uint64_t nr,nt,ns,jobs,ring,bytes,columns,p,pinv,nheads,current;
-    unsigned width,count;
+    unsigned width,count,lanes;
+    /* narrow: UInt16 Montgomery lanes, with pi = p^-1 mod 2^16 and r2 = 2^32 mod p. */
+    int narrow;
+    uint32_t pi,r2;
     int started,hooked;
     uint8_t *known;
     uint32_t *heads;
@@ -158,17 +177,35 @@ static inline uint32_t group_column(const uint8_t *ids,uint64_t j) {
     return sparse_column(ids+(size_t)j*4);
 }
 
-/* Subtract a[r]*pivot from every lane r for entries 1..size-1; the caller
-   clears the head column. Lanes with a zero multiplier are unchanged, so the
-   scalar route visits only the active ones. */
-static void group_update_scalar(group_job *g,const delayed_pivot *pv,const uint32_t *a,
-        const uint32_t *m,uint32_t p,unsigned width) {
-    unsigned lanes[GROUP_LANES],active=0;
-    for(unsigned r=0;r<GROUP_LANES;++r) if(a[r]) lanes[active++]=r;
-    for(uint64_t j=1;j<pv->size;++j) {
-        uint32_t col=group_column(pv->columns,j),cf=group_coefficient(pv->coefficients,j,width);
-        uint32_t *t=g->acc+(size_t)col*GROUP_LANES;
-        g->touched[col]=1;
+/* One pivot application. The descriptor fields are copied into restrict
+   locals: the accumulator, the touched map and the borrowed pivot payload are
+   disjoint, so stores through one never reload the others. */
+typedef struct {
+    const uint8_t *restrict ids,*restrict cfs;
+    uint64_t size;
+} group_pivot;
+
+static inline uint32_t group_cf(const uint8_t *restrict v,uint64_t j,unsigned width) {
+    if(width==4) return sparse_column(v+(size_t)j*4);
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    if(width==2) {uint16_t h;memcpy(&h,v+(size_t)j*2,2);return h;}
+#else
+    if(width==2) return (uint32_t)v[2*j]|(uint32_t)v[2*j+1]<<8;
+#endif
+    return v[j];
+}
+
+/* Subtract a[r]*pivot from every UInt32 lane r for entries 1..size-1; the
+   caller clears the head column. Lanes with a zero multiplier are unchanged,
+   so the scalar route visits only the active ones. */
+static void group_update_scalar(uint32_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint32_t *a,const uint32_t *m,uint32_t p,unsigned width) {
+    unsigned lanes[16],active=0;
+    for(unsigned r=0;r<16;++r) if(a[r]) lanes[active++]=r;
+    for(uint64_t j=1;j<pv.size;++j) {
+        uint32_t col=group_column(pv.ids,j),cf=group_cf(pv.cfs,j,width);
+        uint32_t *t=acc+(size_t)col*16;
+        touched[col]=1;
         for(unsigned k=0;k<active;++k) {
             unsigned r=lanes[k];
             uint32_t q=(uint32_t)(((uint64_t)m[r]*cf)>>32);
@@ -181,8 +218,8 @@ static void group_update_scalar(group_job *g,const delayed_pivot *pv,const uint3
 
 #if HEX_GROEBNER_AVX2
 __attribute__((target("avx2")))
-static void group_update_avx2(group_job *g,const delayed_pivot *pv,const uint32_t *a,
-        const uint32_t *m,uint32_t p,unsigned width) {
+static void group_update_avx2(uint32_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint32_t *a,const uint32_t *m,uint32_t p,unsigned width) {
     const __m256i pv8=_mm256_set1_epi32((int)p);
     __m256i av[2],me[2],mo[2];
     for(unsigned h=0;h<2;++h) {
@@ -190,10 +227,10 @@ static void group_update_avx2(group_job *g,const delayed_pivot *pv,const uint32_
         me[h]=_mm256_loadu_si256((const __m256i_u *)(m+8*h));
         mo[h]=_mm256_srli_epi64(me[h],32);
     }
-    for(uint64_t j=1;j<pv->size;++j) {
-        uint32_t col=group_column(pv->columns,j),cf=group_coefficient(pv->coefficients,j,width);
-        uint32_t *t=g->acc+(size_t)col*GROUP_LANES;
-        g->touched[col]=1;
+    for(uint64_t j=1;j<pv.size;++j) {
+        uint32_t col=group_column(pv.ids,j),cf=group_cf(pv.cfs,j,width);
+        uint32_t *t=acc+(size_t)col*16;
+        touched[col]=1;
         __m256i cv=_mm256_set1_epi32((int)cf);
         for(unsigned h=0;h<2;++h) {
             /* q: high halves of the even-lane and odd-lane 64-bit products. */
@@ -211,16 +248,16 @@ static void group_update_avx2(group_job *g,const delayed_pivot *pv,const uint32_
 
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
 __attribute__((target("avx512f")))
-static void group_update_avx512(group_job *g,const delayed_pivot *pv,const uint32_t *a,
-        const uint32_t *m,uint32_t p,unsigned width) {
+static void group_update_avx512(uint32_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint32_t *a,const uint32_t *m,uint32_t p,unsigned width) {
     const __m512i pv16=_mm512_set1_epi32((int)p);
     const __m512i high=_mm512_setr_epi32(1,17,3,19,5,21,7,23,9,25,11,27,13,29,15,31);
     __m512i av=_mm512_loadu_si512((const void *)a),me=_mm512_loadu_si512((const void *)m);
     __m512i mo=_mm512_srli_epi64(me,32);
-    for(uint64_t j=1;j<pv->size;++j) {
-        uint32_t col=group_column(pv->columns,j),cf=group_coefficient(pv->coefficients,j,width);
-        uint32_t *t=g->acc+(size_t)col*GROUP_LANES;
-        g->touched[col]=1;
+    for(uint64_t j=1;j<pv.size;++j) {
+        uint32_t col=group_column(pv.ids,j),cf=group_cf(pv.cfs,j,width);
+        uint32_t *t=acc+(size_t)col*16;
+        touched[col]=1;
         __m512i cv=_mm512_set1_epi32((int)cf);
         __m512i q=_mm512_permutex2var_epi32(_mm512_mul_epu32(me,cv),high,_mm512_mul_epu32(mo,cv));
         __m512i prod=_mm512_sub_epi32(_mm512_mullo_epi32(av,cv),_mm512_mullo_epi32(q,pv16));
@@ -228,6 +265,101 @@ static void group_update_avx512(group_job *g,const delayed_pivot *pv,const uint3
         __m512i x=_mm512_sub_epi32(_mm512_load_si512((const void *)t),prod);
         x=_mm512_min_epu32(x,_mm512_add_epi32(x,pv16));
         _mm512_store_si512((void *)t,x);
+    }
+}
+
+/* AVX-512F with BW, and the OS saving the ZMM state. */
+static int group_avx512bw_available(void) {
+    static atomic_uint cached=0;
+    unsigned known=atomic_load_explicit(&cached,memory_order_relaxed);
+    if(known) return known==2;
+    unsigned a,b,c,d,lo,hi;int available=0;
+    if(hex_avx2_available()) {
+        __asm__ volatile("xgetbv" : "=a"(lo),"=d"(hi) : "c"(0));
+        (void)hi;
+        if((lo&0xe6)==0xe6 && __get_cpuid_count(7,0,&a,&b,&c,&d) &&
+           (b&(1u<<16)) && (b&(1u<<30))) available=1;
+    }
+    atomic_store_explicit(&cached,available?2:1,memory_order_relaxed);
+    return available;
+}
+#endif
+
+/* Montgomery product a*c/2^16 mod p of canonical a, c, for odd p < 2^16. */
+static inline uint32_t group_mont(uint32_t a,uint32_t c,uint32_t p,uint32_t pi) {
+    uint32_t x=a*c,u=(uint16_t)((x&0xffffu)*pi);
+    uint32_t h=x>>16,b=(u*p)>>16;
+    return h>=b?h-b:h+p-b;
+}
+
+/* Subtract a[r]*pivot from every UInt16 lane r for entries 1..size-1, where
+   m[r] = a[r]*2^16 mod p and a lane with a[r] = 0 has m[r] = 0. */
+static void group_update16_scalar(uint16_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint16_t *a,const uint16_t *m,uint32_t p,uint32_t pi,unsigned width) {
+    unsigned lanes[32],active=0;
+    for(unsigned r=0;r<32;++r) if(a[r]) lanes[active++]=r;
+    for(uint64_t j=1;j<pv.size;++j) {
+        uint32_t col=group_column(pv.ids,j),cf=group_cf(pv.cfs,j,width);
+        uint16_t *t=acc+(size_t)col*32;
+        touched[col]=1;
+        for(unsigned k=0;k<active;++k) {
+            unsigned r=lanes[k];
+            uint32_t prod=group_mont(m[r],cf,p,pi);
+            t[r]=(uint16_t)(t[r]>=prod?t[r]-prod:t[r]+p-prod);
+        }
+    }
+}
+
+#if HEX_GROEBNER_AVX2
+__attribute__((target("avx2")))
+static void group_update16_avx2(uint16_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint16_t *a,const uint16_t *m,uint32_t p,uint32_t pi,unsigned width) {
+    (void)a;
+    const __m256i pv16=_mm256_set1_epi16((short)p),piv=_mm256_set1_epi16((short)pi);
+    __m256i mv[2];
+    for(unsigned h=0;h<2;++h) mv[h]=_mm256_loadu_si256((const __m256i_u *)(m+16*h));
+    for(uint64_t j=1;j<pv.size;++j) {
+        uint32_t col=group_column(pv.ids,j),cf=group_cf(pv.cfs,j,width);
+        uint16_t *t=acc+(size_t)col*32;
+        touched[col]=1;
+        __m256i cv=_mm256_set1_epi16((short)cf);
+        for(unsigned h=0;h<2;++h) {
+            __m256i hv=_mm256_mulhi_epu16(mv[h],cv);
+            __m256i bv=_mm256_mulhi_epu16(_mm256_mullo_epi16(_mm256_mullo_epi16(mv[h],cv),piv),pv16);
+            /* hv < bv iff min(hv,bv) != bv */
+            __m256i prod=_mm256_sub_epi16(hv,bv);
+            prod=_mm256_add_epi16(prod,_mm256_andnot_si256(
+                _mm256_cmpeq_epi16(_mm256_min_epu16(hv,bv),bv),pv16));
+            __m256i x=_mm256_load_si256((const __m256i *)(t+16*h));
+            __m256i y=_mm256_sub_epi16(x,prod);
+            y=_mm256_add_epi16(y,_mm256_andnot_si256(
+                _mm256_cmpeq_epi16(_mm256_min_epu16(x,prod),prod),pv16));
+            _mm256_store_si256((__m256i *)(t+16*h),y);
+        }
+    }
+}
+#endif
+
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+__attribute__((target("avx512f,avx512bw")))
+static void group_update16_avx512(uint16_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint16_t *a,const uint16_t *m,uint32_t p,uint32_t pi,unsigned width) {
+    (void)a;
+    const __m512i pv32=_mm512_set1_epi16((short)p),piv=_mm512_set1_epi16((short)pi);
+    const __m512i mv=_mm512_loadu_si512((const void *)m);
+    for(uint64_t j=1;j<pv.size;++j) {
+        uint32_t col=group_column(pv.ids,j),cf=group_cf(pv.cfs,j,width);
+        uint16_t *t=acc+(size_t)col*32;
+        touched[col]=1;
+        __m512i cv=_mm512_set1_epi16((short)cf);
+        __m512i hv=_mm512_mulhi_epu16(mv,cv);
+        __m512i bv=_mm512_mulhi_epu16(_mm512_mullo_epi16(_mm512_mullo_epi16(mv,cv),piv),pv32);
+        __m512i prod=_mm512_sub_epi16(hv,bv);
+        prod=_mm512_mask_add_epi16(prod,_mm512_cmplt_epu16_mask(hv,bv),prod,pv32);
+        __m512i x=_mm512_load_si512((const void *)t);
+        __m512i y=_mm512_sub_epi16(x,prod);
+        y=_mm512_mask_add_epi16(y,_mm512_cmplt_epu16_mask(x,prod),y,pv32);
+        _mm512_store_si512((void *)t,y);
     }
 }
 #endif
@@ -244,13 +376,55 @@ static uint64_t group_lease(group_frame *f) {
     return l;
 }
 
-/* Reduce job j (targets 16j..16j+15) by the known pivots and publish it. */
+/* Lane r of column col in a narrow (UInt16) or wide (UInt32) accumulator. */
+static inline uint32_t group_get(const group_frame *f,const group_job *g,uint64_t col,unsigned r) {
+    return f->narrow?((const uint16_t *)g->acc)[(size_t)col*32+r]:((const uint32_t *)g->acc)[(size_t)col*16+r];
+}
+static inline void group_set(const group_frame *f,group_job *g,uint64_t col,unsigned r,uint32_t x) {
+    if(f->narrow) ((uint16_t *)g->acc)[(size_t)col*32+r]=(uint16_t)x;
+    else ((uint32_t *)g->acc)[(size_t)col*16+r]=x;
+}
+
+/* Apply the known pivot pv to the lanes with nonzero a[r], the residues of
+   the job's column head, which the caller has cleared. */
+static void group_apply(const group_frame *f,group_job *g,const delayed_pivot *pv,const uint32_t *a) {
+    uint32_t p=(uint32_t)f->p;unsigned width=f->width;
+    group_pivot piv={pv->columns,pv->coefficients,pv->size};
+    if(f->narrow) {
+        uint16_t a16[32] __attribute__((aligned(64))),m16[32] __attribute__((aligned(64)));
+        for(unsigned r=0;r<32;++r) {
+            a16[r]=(uint16_t)a[r];
+            m16[r]=(uint16_t)(a[r]?group_mont(a[r],f->r2,p,f->pi):0);
+        }
+        uint16_t *acc=g->acc;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+        if(group_avx512bw_available()) {group_update16_avx512(acc,g->touched,piv,a16,m16,p,f->pi,width);return;}
+#endif
+#if HEX_GROEBNER_AVX2
+        if(hex_avx2_available()) {group_update16_avx2(acc,g->touched,piv,a16,m16,p,f->pi,width);return;}
+#endif
+        group_update16_scalar(acc,g->touched,piv,a16,m16,p,f->pi,width);
+        return;
+    }
+    uint32_t m[16] __attribute__((aligned(64)));
+    for(unsigned r=0;r<16;++r) m[r]=a[r]?group_shoup(a[r],p,f->pinv):0;
+    uint32_t *acc=g->acc;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    if(delayed_avx512_available()) {group_update_avx512(acc,g->touched,piv,a,m,p,width);return;}
+#endif
+#if HEX_GROEBNER_AVX2
+    if(hex_avx2_available()) {group_update_avx2(acc,g->touched,piv,a,m,p,width);return;}
+#endif
+    group_update_scalar(acc,g->touched,piv,a,m,p,width);
+}
+
+/* Reduce job j (targets lanes*j..lanes*j+lanes-1) by the known pivots and publish it. */
 static void group_reduce(group_frame *f,uint64_t j) {
     group_job *g=&f->slots[j%f->ring];
-    uint32_t p=(uint32_t)f->p;unsigned width=f->width;
+    unsigned width=f->width,lanes=f->lanes;
     uint64_t low=UINT64_MAX,high=0,used=0,lease=group_lease(f);
     g->count=0;g->taken=0;g->failed=!lease;
-    for(uint64_t t=16*j;!g->failed && t<f->nt && t<16*j+16;++t) {
+    for(uint64_t t=lanes*j;!g->failed && t<f->nt && t<lanes*j+lanes;++t) {
         lean_object *row=lean_array_cptr(f->targets)[t];
         lean_object *cs=lean_ctor_get(row,0);
         uint64_t n=lean_sarray_size(cs)/4;
@@ -266,7 +440,7 @@ static void group_reduce(group_frame *f,uint64_t j) {
         if(l->last>high) high=l->last;
         for(uint64_t k=0;k<n;++k) {
             uint32_t col=group_column(ids,k);
-            g->acc[(size_t)col*GROUP_LANES+g->count]=group_coefficient(vs,k,width);
+            group_set(f,g,col,(unsigned)g->count,group_coefficient(vs,k,width));
             g->touched[col]=1;
         }
         ++g->count;
@@ -276,46 +450,31 @@ static void group_reduce(group_frame *f,uint64_t j) {
     /* First known head at or after the lowest first column. */
     uint64_t lo=0,hi=f->nheads;
     while(lo<hi) {uint64_t mid=(lo+hi)/2;if(f->heads[mid]<low) lo=mid+1;else hi=mid;}
-#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
-    int wide=delayed_avx512_available();
-#endif
-#if HEX_GROEBNER_AVX2
-    int avx2=hex_avx2_available();
-#endif
     for(uint64_t h=lo;h<f->nheads && f->heads[h]<=g->high;++h) {
         /* One unit per visited known head. */
         if(used==lease) {g->failed=1;goto publish;}
         ++used;
         uint32_t k=f->heads[h];
         if(!g->touched[k]) continue;
-        uint32_t *v=g->acc+(size_t)k*GROUP_LANES;
+        uint32_t a[GROUP_LANES] __attribute__((aligned(64)));
         unsigned active=0;
-        for(unsigned r=0;r<GROUP_LANES;++r) active+=v[r]!=0;
+        for(unsigned r=0;r<lanes;++r) {a[r]=group_get(f,g,k,r);active+=a[r]!=0;}
         if(!active) continue;
         const delayed_pivot *pv=&f->pivots[h];
         if(pv->size>(lease-used)/active) {g->failed=1;goto publish;}
         used+=active*pv->size;
-        uint32_t a[GROUP_LANES] __attribute__((aligned(64))),m[GROUP_LANES] __attribute__((aligned(64)));
-        for(unsigned r=0;r<GROUP_LANES;++r) {
-            a[r]=v[r];m[r]=0;
-            if(v[r]) {
+        for(unsigned r=0;r<lanes;++r) {
+            if(a[r]) {
                 group_lane *l=&g->lanes[r];
-                m[r]=group_shoup(v[r],p,f->pinv);
                 ++l->reductions;l->updates+=pv->size;
                 if(pv->end>l->last) l->last=pv->end;
                 if(pv->sugar>l->sugar) l->sugar=pv->sugar;
             }
-            v[r]=0;
+            group_set(f,g,k,r,0);
         }
         if(pv->end>g->high) g->high=pv->end;
         HEX_GROEBNER_GROUP_USED(active);
-#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
-        if(wide) group_update_avx512(g,pv,a,m,p,width); else
-#endif
-#if HEX_GROEBNER_AVX2
-        if(avx2) group_update_avx2(g,pv,a,m,p,width); else
-#endif
-        group_update_scalar(g,pv,a,m,p,width);
+        group_apply(f,g,pv,a);
     }
     for(unsigned r=0;r<g->count;++r) {
         uint64_t scan=g->lanes[r].last+1-g->lanes[r].first;
@@ -380,7 +539,8 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     if(nonempty<HEX_GROEBNER_GROUP_MIN_TARGETS) return 0;
     const uint8_t *slots=lean_sarray_cptr(c->slots);
     for(uint64_t col=0;col<cols;++col) nheads+=matrix_read(slots+(size_t)col*4,4)!=0;
-    uint64_t jobs=(nt+15)/16;
+    unsigned lanes=c->p<65536?32:16;
+    uint64_t jobs=(nt+lanes-1)/lanes;
 #ifdef HEX_GROEBNER_PARALLEL
     if(threads<1) threads=1;
     if(threads>jobs) threads=(unsigned)jobs;
@@ -392,7 +552,7 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         uint64_t ring=threads>1?2*(uint64_t)threads:1;
         if(ring>jobs) ring=jobs;
         bytes=(cols+8)+(4+sizeof(delayed_pivot))*nheads+
-            ring*(4*GROUP_LANES*cols+63+cols+8+sizeof(group_job))+threads*sizeof(group_worker);
+            ring*(GROUP_COLUMN_BYTES*cols+63+cols+8+sizeof(group_job))+threads*sizeof(group_worker);
         if(c->scratch<=c->limits[4] && bytes<=c->limits[4]-c->scratch &&
            c->stats[3]<=c->limits[4]-c->scratch-bytes) {f->ring=ring;break;}
         if(threads==1) return 0;
@@ -400,7 +560,13 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     }
     f->targets=targets;f->sugars=sugars;f->nr=nr;f->nt=nt;f->ns=ns;f->jobs=jobs;
     f->columns=cols;f->p=c->p;f->pinv=UINT64_MAX/c->p;f->width=c->width;f->count=threads;
-    f->current=UINT64_MAX;
+    f->current=UINT64_MAX;f->lanes=lanes;f->narrow=lanes==32;
+    if(f->narrow) {
+        /* p is odd: Newton's iteration doubles the correct low bits of p^-1. */
+        uint32_t inv=(uint32_t)c->p;
+        for(unsigned k=0;k<4;++k) inv=(uint32_t)(uint16_t)(inv*(UINT32_C(0x10002)-(uint32_t)(uint16_t)(c->p*inv)));
+        f->pi=inv;f->r2=(uint32_t)((UINT64_C(1)<<32)%c->p);
+    }
     f->known=calloc(cols+8,1);f->heads=malloc((size_t)(nheads?nheads:1)*4);
     f->pivots=malloc((size_t)(nheads?nheads:1)*sizeof(delayed_pivot));
     f->slots=calloc(f->ring,sizeof(group_job));
@@ -409,9 +575,9 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     for(uint64_t k=0;k<f->ring;++k) {
         atomic_init(&f->slots[k].ready,0);
         /* 64-byte aligned rows from an ordinary allocation. */
-        f->slots[k].raw=calloc((size_t)cols*GROUP_LANES*4+63,1);
+        f->slots[k].raw=calloc((size_t)cols*GROUP_COLUMN_BYTES+63,1);
         if(!f->slots[k].raw) goto fail;
-        f->slots[k].acc=(uint32_t *)(((uintptr_t)f->slots[k].raw+63)&~(uintptr_t)63);
+        f->slots[k].acc=(void *)(((uintptr_t)f->slots[k].raw+63)&~(uintptr_t)63);
         f->slots[k].touched=calloc(cols+8,1);
         if(!f->slots[k].touched) goto fail;
     }
@@ -464,7 +630,7 @@ static group_job *group_await(group_frame *f) {
    targets is still awaited, so no helper can be writing its slot when a later
    job reuses it. */
 static group_job *group_wait(group_frame *f,uint64_t t) {
-    uint64_t j=t/16;
+    uint64_t j=t/f->lanes;
     while(f->current!=j) {
         f->current=f->current==UINT64_MAX?0:f->current+1;
         atomic_store_explicit(&f->done,f->current,memory_order_release);
@@ -486,9 +652,9 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
             if(!(t&~k)) {col+=8;continue;}
         }
         if(g->touched[col] && !f->known[col]) {
-            uint32_t *cell=g->acc+(size_t)col*GROUP_LANES+r;
-            if(*cell) {
-                delayed_write(c,col,*cell);*cell=0;
+            uint32_t cell=group_get(f,g,col,r);
+            if(cell) {
+                delayed_write(c,col,cell);group_set(f,g,col,r,0);
                 if(!lead) lead=col+1;
             }
         }
