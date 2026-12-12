@@ -68,10 +68,14 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "subdivided one squarefree factor"):
             verify(rows)
 
-    def test_bounded_inverse_fallback(self):
+    def test_bounded_inverse_height_bound(self):
+        # The monic inverse-infinitesimal factor passes only the coefficient-height
+        # candidate 2 + 1/epsilon; the wider symmetric cell of 3 + 1/epsilon is not it.
         rows = copy.deepcopy(self.rows)
-        rows[19]["result"]["output"]["entries"][0]["root"]["lower"] = [1, {"num": [], "den": [[1, 1]]}]
-        with self.assertRaisesRegex(AssertionError, "did not use the whole-line fallback"):
+        root = rows[19]["result"]["output"]["entries"][0]["root"]
+        root["lower"] = [1, {"num": [[-1, 1], [-3, 1]], "den": [[0, 1], [1, 1]]}]
+        root["upper"] = [1, {"num": [[1, 1], [3, 1]], "den": [[0, 1], [1, 1]]}]
+        with self.assertRaisesRegex(AssertionError, "did not use the first accepted Cauchy bound"):
             verify(rows)
 
     def test_bounded_wrong_bound_for_entire_factor(self):

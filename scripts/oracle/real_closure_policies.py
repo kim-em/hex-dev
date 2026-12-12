@@ -56,6 +56,11 @@ def verify_shape(result, policy, name):
                       if all(absolute(c) < (2**i-1)*absolute(head[-1])
                              for c in head[:-1])), None)
         if bound is None:
+            # The coefficient-height candidate 2 + sum_{i<n} |a_i| follows the dyadics.
+            height = 2 + sum((absolute(c) for c in head[:-1]), 0)
+            if height > 1 and all(absolute(c) < (height - 1)*absolute(head[-1]) for c in head[:-1]):
+                bound = height
+        if bound is None:
             require(root["lower"] == [0] and root["upper"] == [2],
                     "bounded policy did not use the whole-line fallback")
         else:
