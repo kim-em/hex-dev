@@ -328,14 +328,17 @@ def Context.adjoin? (context : Context registry)
     (descriptor : Descriptor context.Value Signature context.sign context.signature) :
     Option (Extension context descriptor) := by
   cases context with
-  | @pack E _ _ _ _ _ _ _ _ _ _ sign clean codec binding chain =>
+  | @pack E zeroE decE oneE addE negE subE mulE invE divE natE sign clean codec binding chain =>
     dsimp only [Context.Value, Context.sign, Context.signature,
       instZeroValue, instDecidableEqValue, instOneValue, instAddValue,
       instSubValue, instMulValue, instNatCastValue] at descriptor
     exact match he : Literal.ofJson (rootData codec descriptor) with
       | none => none
       | some frame =>
-        let native := Algebraic.Context.adjoin descriptor clean
+        -- Use the chain's own instances, as the packed child does, so compiled
+        -- code prepares the child's root queries once rather than twice.
+        let native := @Algebraic.Context.adjoin E Signature zeroE decE oneE addE negE subE mulE
+          invE divE natE _ sign binding descriptor clean
         let handle : Context registry := .pack (.root chain descriptor frame he)
         some ⟨frame, he, handle, rfl, Algebraic.Element.ofCoeff (context := native),
           Algebraic.Element.ofPoly (context := native) (DensePoly.ofCoeffs #[0, 1]),
