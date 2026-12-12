@@ -1563,6 +1563,8 @@ private def checkBinaryBuffers : IO Unit := do
     throw (IO.userError "delayed dense preparation charge or cap differs")
   if !Hex.Groebner.DelayedConformance.scalarChecks delayedSeed then
     throw (IO.userError "delayed matrix differs from fully scalar Lean")
+  if !Hex.Groebner.DelayedConformance.repeatedChecks delayedSeed then
+    throw (IO.userError "repeated reducer heads differ from portable or scalar Lean")
   for wide in [false,true] do
     let some work := Hex.Groebner.DelayedConformance.wideChecks delayedSeed (2^34) wide |
       throw (IO.userError "delayed widened coefficient/reducer counts differ")

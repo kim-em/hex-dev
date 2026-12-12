@@ -178,4 +178,79 @@ def denseChecks (nonce : Nat) : Bool := Id.run do
               (Elimination.attemptPortable field tight columns #[row] #[row,row] sugars independent) then return false
   return true
 
+/-- Reducer rows whose leading columns repeat, in the order signature-ordered
+elimination supplies them. Outside packed and sparse F2 frames a repeated row is
+reduced by the pivots before it and installed as a reducer pivot unless it
+vanishes. Native rows, labels, aliases and counters equal the portable
+provider's and the fully scalar Lean updates', with immediate, delayed and
+dense-pivot accumulation, with helper threads for the targets that follow, in
+both modes and at neighbouring budget cuts. Requested F2 frames still decline
+repeated heads, and the shape bound counts every reducer after the first
+repetition, which a cascade of reductions can reach. -/
+def repeatedFailure (nonce : Nat) : Option String := Id.run do
+  if USize.size != 2^64 then return none
+  for field in Fixtures.fields do
+    for columns in [1,5,17,65,257] do
+      let some (rs,ts) := rows field columns nonce | return some "rows"
+      let some (er,et) := rows field columns (nonce+7) | return some "rows"
+      let reducers := ts ++ rs ++ ts.reverse
+      let expectedReducers := et ++ er ++ et.reverse
+      let targets := ts
+      let expectedTargets := et
+      let heads := reducers.filterMap fun r : SparseRow =>
+        if r.size == 0 then none else some (Packed.read .u32 r.columns 0)
+      let repeated := heads.toList.eraseDups.length != heads.size
+      if columns ≥ 5 && !repeated then return some s!"distinct {field.modulus} {columns}"
+      for limits in ([{ delayedReduction := true }, {}, { binaryPivots := true },
+          { delayedReduction := true, densePivots := true },
+          { delayedReduction := true, threads := 4 }] : List MatrixLimits) do
+        for withTargets in [false,true] do
+          let ts := if withTargets then targets else #[]
+          let et := if withTargets then expectedTargets else #[]
+          let sugars := (Array.range (reducers.size+ts.size)).map (fun i => (i*13+nonce)%97)
+          for independent in [false,true] do
+            let expected := Elimination.attemptPortable field limits columns expectedReducers et sugars independent
+            let actual := Elimination.attempt field limits columns reducers ts sugars independent
+            if !sameAttempt actual expected then return some s!"attempt {field.modulus} {columns} {withTargets} {independent} {actual.isSome} {expected.isSome}"
+            if Elimination.binaryEnabled field limits then
+              if repeated && expected.isSome then return some s!"binary {columns}"
+              continue
+            let some expected := expected | return some s!"declined {field.modulus} {columns} {withTargets} {independent}"
+            let scalar := Elimination.run field limits columns expectedReducers et false sugars false independent
+            if !same expected scalar then return some s!"scalar {field.modulus} {columns} {withTargets} {independent}"
+            let scratch := if Elimination.delayedEnabled field limits then
+              Elimination.delayedBytes field columns reducers.size ts.size else 0
+            let bytes := expected.stats.packedBytes+scratch
+            let tight : MatrixLimits := { limits with packedBytes := bytes,work := expected.stats.work }
+            for budget in ([tight, { tight with work := expected.stats.work-1 },
+                { tight with packedBytes := bytes-1 },
+                { tight with outputEntries := expected.stats.outputEntries-1 }] : List MatrixLimits) do
+              if !sameAttempt (Elimination.attempt field budget columns reducers ts sugars independent)
+                  (Elimination.attemptPortable field budget columns expectedReducers et sugars independent) then
+                return some s!"budget {field.modulus} {columns} {withTargets} {independent}"
+  -- A repeated head whose pivot lands on the next reducer's head, and so on down
+  -- a chain: every later reducer is reduced although its own head is unique.
+  let field : PrimeField := ⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let columns := 4096
+  let some first := SparseRow.ofEntries field columns #[(0,1)] | return some "chain"
+  let some second := SparseRow.ofEntries field columns #[(0,1),(1,1),(columns-1,1)] | return some "chain"
+  let mut chain := #[first,second]
+  for i in [1:150] do
+    let some row := SparseRow.ofEntries field columns #[(i,1),(i+1,1),(columns-1,2)] | return some "chain"
+    chain := chain.push row
+  -- Its reference work exceeds the immediate frame's `2^20` cap, so the shape bound
+  -- must refuse it before any charged work; the delayed frame admits it.
+  if Elimination.fits field {} columns chain #[] #[] ||
+      (Elimination.attempt field {} columns chain #[] #[] false).isSome then
+    return some "chain admitted"
+  let delayed : MatrixLimits := { delayedReduction := true }
+  let some expected := Elimination.attemptPortable field delayed columns chain #[] #[] false |
+    return some "chain declined"
+  if !sameAttempt (Elimination.attempt field delayed columns chain #[] #[] false) (some expected) then
+    return some "chain differs"
+  if expected.stats.reductions < 150 || expected.stats.work ≤ 2^20 then return some "chain unreduced"
+  return none
+
+def repeatedChecks (nonce : Nat) : Bool := (repeatedFailure nonce).isNone
+
 end Hex.Groebner.DelayedConformance
