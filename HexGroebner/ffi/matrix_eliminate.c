@@ -51,7 +51,7 @@
 #endif
 
 #define MATRIX_QUANTUM UINT64_C(1048576)
-#define DELAYED_LOGICAL_QUANTUM (UINT64_C(1)<<38)
+#define DELAYED_LOGICAL_QUANTUM (UINT64_C(1)<<42)
 #ifndef HEX_GROEBNER_DELAYED_QUANTUM
 #define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<36)
 #endif
@@ -614,12 +614,12 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    Requested F2 frames above 131072 columns or reducers, or with a definite
    packed payload/word-bound refusal, use sparse pivots,
    at most 1048576 columns/reducers and 4096 targets. Their shape bound is
-   2^38, charged work is at most 2^36, and private payload is 7*columns plus
+   2^42, charged work is at most 2^36, and private payload is 7*columns plus
    40*min(rows,columns). Duplicate heads decline during installation; no larger
    stack bitmap is allocated. A charged decline can discard a bounded prefix
    before the reference-equivalent matrix path runs.
-   Opt-in delayed frames over primes below 2^31 use the original 131072 dimensions,
-   a 2^38 admission bound and 2^36 charged-work cap. Their UInt64 accumulator
+   Opt-in delayed frames over primes below 2^31 use the sparse F2 dimensions,
+   a 2^42 admission bound and 2^36 charged-work cap. Their UInt64 accumulator
    and 40-byte pivot descriptors reserve the additional private payload.
    Canonical row validation precedes elimination.
    Dense workspace is owned; inputs, including overlapping arrays, are immutable.
@@ -678,9 +678,9 @@ static int matrix_prefer_sparse(b_lean_obj_arg limits,b_lean_obj_arg column_arg,
 }
 #endif
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
+static lean_obj_res matrix_eliminate_frame(uint64_t p,
         b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
-        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent) {
+        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent,int force_sparse) {
     matrix_context c={0};
 #ifdef HEX_GROEBNER_PARALLEL
     parallel_frame parallel;
@@ -698,6 +698,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     if(c.binary && !c.sparse_binary && matrix_prefer_sparse(limits,column_arg,reducers,targets))
         c.sparse_binary=1;
 #endif
+    if(force_sparse) c.sparse_binary=c.binary;
 #ifdef HEX_GROEBNER_FORCE_SPARSE_BINARY
     c.sparse_binary=c.binary;
 #endif
@@ -712,8 +713,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     (void)threads;
 #endif
     int wide=c.binary || c.delayed || c.sparse_binary;
-    if(c.columns>(c.sparse_binary?1048576:wide?131072:4096) ||
-       nr>(c.sparse_binary?1048576:wide?131072:1024) || nt>(wide?4096:64)) goto defer;
+    /* Delayed frames share the sparse F2 frame's 2^20 dimensions. */
+    int large=c.sparse_binary || c.delayed;
+    if(c.columns>(large?1048576:wide?131072:4096) ||
+       nr>(large?1048576:wide?131072:1024) || nt>(wide?4096:64)) goto defer;
     if(c.delayed && c.width<4 && c.columns && (p-1)*(p-1)>(UINT64_MAX-(p-1))/c.columns) goto defer;
     size_t rows=nr+nt,ns=lean_array_size(sugars);
     if(ns && ns!=rows) goto defer;
@@ -755,7 +758,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         if(floor>BINARY_WORD_QUANTUM) goto defer;
     }
     uint8_t seen[16384];
-    if(!c.sparse_binary) {
+    /* The stack bitmap covers 131072 columns; wider delayed frames, like sparse
+       F2 frames, detect a duplicate head at its installation instead. */
+    int headcheck=c.sparse_binary || c.columns>131072;
+    if(!headcheck) {
         memset(seen,0,(size_t)((c.columns+7)/8));
         for(size_t i=0;i<nr;++i) {
             lean_object *cs=lean_ctor_get(lean_array_cptr(reducers)[i],0);
@@ -857,7 +863,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         if(!target) {
             /* Sparse frames avoid a larger head bitmap. All rows are already
                canonical; an installed head detects a duplicate before mutation. */
-            if(c.sparse_binary && matrix_read(lean_sarray_cptr(c.slots)+(size_t)first*4,4)) goto defer;
+            if(headcheck && matrix_read(lean_sarray_cptr(c.slots)+(size_t)first*4,4)) goto defer;
             uint64_t inverse;
             if(!matrix_inverse(&c,matrix_read(lean_sarray_cptr(vs),c.width),&inverse) ||
                !matrix_charge(&c.stats[2],n,c.limits[3]) ||
@@ -975,7 +981,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     lean_object *result=lean_alloc_ctor(0,2,0);
     lean_ctor_set(result,0,ok);lean_ctor_set(result,1,stats);
     lean_object *some=lean_alloc_ctor(1,1,0);lean_ctor_set(some,0,result);
-    matrix_cleanup(&c);HEX_GROEBNER_MATRIX_ACCEPTED();return some;
+    matrix_cleanup(&c);return some;
 defer:
 #ifdef HEX_GROEBNER_PARALLEL
     if(concurrent) parallel_stop(&parallel,&c);
@@ -983,7 +989,26 @@ defer:
     group_stop(&group,&c);
     if(c.sparse_binary) HEX_GROEBNER_SPARSE_DEFERRED(c.stats[0]);
     else if(c.delayed) HEX_GROEBNER_DELAYED_DEFERRED(c.stats[0]);
-    matrix_cleanup(&c);HEX_GROEBNER_MATRIX_DEFERRED();return lean_box(0);
+    matrix_cleanup(&c);return lean_box(0);
+}
+
+/* A declined packed F2 frame is retried once as a sparse F2 frame, matching
+   `Elimination.attemptPortable`; the first attempt has released its payload.
+   Allocation and pivot hooks also record the declined attempt's work. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
+        b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
+        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent) {
+    lean_obj_res result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,0);
+#if !defined(HEX_GROEBNER_KEEP_PACKED_BINARY) && !defined(HEX_GROEBNER_FORCE_SPARSE_BINARY)
+    if(lean_is_scalar(result) && sizeof(void*)==8 && p==2 && lean_ctor_get_uint8(limits,7*sizeof(void*)+1) &&
+       lean_is_scalar(column_arg) && lean_unbox(column_arg)<=131072 &&
+       lean_array_size(reducers)<=131072 &&
+       !matrix_prefer_sparse(limits,column_arg,reducers,targets))
+        result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,1);
+#endif
+    /* One outcome per call, after any retry. */
+    if(lean_is_scalar(result)) HEX_GROEBNER_MATRIX_DEFERRED(); else HEX_GROEBNER_MATRIX_ACCEPTED();
+    return result;
 }
 
 /* Independent row/workspace primitives retain the original Lean validator

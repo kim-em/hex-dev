@@ -1533,9 +1533,11 @@ private def checkBinaryBuffers : IO Unit := do
     | .ok () => pure ()
   sparseOffsets false
   if !Hex.Groebner.SparseBinaryConformance.shapeChecks ||
+      !Hex.Groebner.SparseBinaryConformance.retryChecks ||
+      !Hex.Groebner.SparseBinaryConformance.retryLateChecks ||
       !Hex.Groebner.SparseBinaryConformance.cardinalityChecks ||
       !Hex.Groebner.SparseBinaryConformance.malformedChecks then
-    throw (IO.userError "sparse F2 shape/cardinality/malformed boundary differs")
+    throw (IO.userError "sparse F2 shape/retry/cardinality/malformed boundary differs")
   let some sparseWork := Hex.Groebner.SparseBinaryConformance.capChecks sparseSeed |
     throw (IO.userError "sparse F2 ordinary quantum differs")
   let refusedBefore := (← sparseCounts).2.2.2.2

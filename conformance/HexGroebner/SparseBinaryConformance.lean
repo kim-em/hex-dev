@@ -95,14 +95,14 @@ def checkRuntime (nonce : Nat) (forced : Bool := false) : Except String Unit := 
             throw s!"cut budget differs C={columns} independent={independent}"
   return ()
 
-/-- Valid matrices immediately below, at and above the conservative 2^38 bound.
+/-- Valid matrices immediately below, at and above the conservative 2^42 bound.
 Only one reducer is nonempty and every target is empty, so replay stays small. -/
 def shapeChecks : Bool := Id.run do
   if USize.size != 2^64 then return true
-  for (columns,nr,entries,delta) in [(269193,459,995,0),(269194,39,12,1),(269194,179,3,2)] do
-    let nt := 1009
+  for (columns,nr,entries,delta) in [(261952,331,58,0),(261952,3042,15,1),(261951,205,4157,2)] do
+    let nt := 4096
     let bound := (nr+nt)*65+2*entries+5*columns+nt*(entries+(nt+3)*columns+64)+columns
-    if bound != 2^38+delta-1 then return false
+    if bound != 2^42+delta-1 then return false
     let some row := SparseRow.ofEntries field columns ((Array.range entries).map (·,(1:UInt64)))
       | return false
     let reducers := (Array.replicate nr ({} : SparseRow)).set! 0 row
@@ -112,6 +112,49 @@ def shapeChecks : Bool := Id.run do
     if !sameAttempt (Elimination.attempt field limits columns reducers targets #[] false) reference then
       return false
   return true
+
+/-- A packed selection whose `2^38` shape bound refuses the frame is retried
+as a sparse F2 frame under the `2^42` bound, natively and portably. -/
+def retryChecks : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let columns := 20000
+  let some reducer := SparseRow.ofEntries field columns #[(0,1),(1,1)] | return false
+  let mut targets := #[]
+  for i in [:4096] do
+    let some row := SparseRow.ofEntries field columns #[(i,1),(i+4096,1)] | return false
+    targets := targets.push row
+  let packed := Elimination.attemptPackedPortable field limits columns #[reducer] targets #[] false
+  let sparse := Elimination.attemptSparsePortable field limits columns #[reducer] targets #[] false
+  let reference := Elimination.attemptPortable field limits columns #[reducer] targets #[] false
+  if Elimination.selectSparse field limits columns #[reducer] targets ||
+      packed.isSome || sparse.isNone || !sameAttempt reference sparse ||
+      !Elimination.fits field limits columns #[reducer] targets #[] then return false
+  sameAttempt (Elimination.attempt field limits columns #[reducer] targets #[] false) reference
+
+/-- The packed selection counts every dense reducer toward table savings, but
+three dense heads followed by a sparse one never form a four-row table. The
+packed frame then refuses its exact word cost after installation, and the
+sparse F2 retry completes the frame. -/
+def retryLateChecks : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let columns := 32768
+  let mut reducers := #[]
+  for head in [:16384] do
+    let entries := if head % 4 == 3 then #[(head,(1:UInt64))]
+      else (Array.range 70).map fun j => (head+j,(1:UInt64))
+    let some row := SparseRow.ofEntries field columns entries | return false
+    reducers := reducers.push row
+  let mut targets := #[]
+  for i in [:2048] do
+    let some row := SparseRow.ofEntries field columns #[(20000+i,1)] | return false
+    targets := targets.push row
+  if Elimination.selectSparse field limits columns reducers targets ||
+      Elimination.binaryGroups columns reducers != 0 then return false
+  let packed := Elimination.attemptPackedPortable field limits columns reducers targets #[] false
+  let sparse := Elimination.attemptSparsePortable field limits columns reducers targets #[] false
+  let reference := Elimination.attemptPortable field limits columns reducers targets #[] false
+  if packed.isSome || sparse.isNone || !sameAttempt reference sparse then return false
+  sameAttempt (Elimination.attempt field limits columns reducers targets #[] false) reference
 
 /-- Reducer-count widening, independent zero remainders, exact dimensional
 ceilings and duplicate heads detected after sparse installation. -/

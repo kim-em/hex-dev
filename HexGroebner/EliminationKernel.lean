@@ -406,13 +406,14 @@ the sparse computation. Optional dense preparation adds separately charged work;
 `attemptPortable` also checks the final total against the selected frame quantum.
 Opt-in F2 frames additionally bound packing, scanning and word updates by `2^34`
 visits and reserve their complete temporary payload against the packed-byte allowance.
-Opt-in delayed frames over primes below `2^31` use these same dimension ceilings
-and a `2^38` conservative admission bound; successful reference work is at most
+Opt-in delayed frames over primes below `2^31` use the sparse F2 dimension
+ceilings and a `2^42` conservative admission bound; successful reference work is at most
 `2^36`. Each accumulator cell receives at most one product per column, so it
-stays below `(p-1)+columns*(p-1)^2 < 2^50` for primes below `2^16`.
+stays below `(p-1)+columns*(p-1)^2 < 2^52` for primes below `2^16`.
 Wider primes keep each cell below `p^2`; every sum is below `2*p^2 < 2^63`,
 and one correction preserves the residue modulo `p`. Private UInt64 accumulation and
-forty-byte pivot descriptors are reserved against the parent payload. -/
+forty-byte pivot descriptors are reserved against the parent payload; admission
+checks that reservation, as the native frame does before any charged work. -/
 private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) : Bool := Id.run do
   let rows := reducers.size + targets.size
@@ -421,14 +422,17 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
   let binary := binaryEnabled field limits && !sparse
   let delayed := delayedEnabled field limits
   let wide := binary || delayed || sparse
-  if columns > (if sparse then 2^20 else if wide then 131072 else 4096) ||
-      reducers.size > (if sparse then 2^20 else if wide then 131072 else 1024) ||
+  if columns > (if sparse || delayed then 2^20 else if wide then 131072 else 4096) ||
+      reducers.size > (if sparse || delayed then 2^20 else if wide then 131072 else 1024) ||
       targets.size > (if wide then 4096 else 64) ||
       columns > limits.columns || rows > limits.rows ||
       (!sugars.isEmpty && sugars.size != rows) then return false
   if !(sugars.all (· < USize.size / 2)) then return false
   let workspace := columns * (field.width.bytes + 4)
   if limits.work < 2 * rows + workspace || limits.packedBytes < workspace then return false
+  if (sparse || delayed) && delayedBytes field columns reducers.size targets.size > limits.packedBytes then
+    return false
+  if binary && binaryBytes columns reducers.size targets.size > limits.packedBytes then return false
   let mut entries := 0
   for group in [reducers, targets] do
     for row in group do
@@ -437,7 +441,7 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
       entries := entries + row.size
   let bound := rows * 65 + 2 * entries + columns * (field.width.bytes + 4) +
     targets.size * (entries + (targets.size + 3) * columns + 64) + columns
-  if bound > (if delayed || sparse then 2^38 else frameQuantum field limits) then return false
+  if bound > (if delayed || sparse then 2^42 else frameQuantum field limits) then return false
   if binary && binaryCost columns reducers targets entries > 2^34 then return false
   let mut seen := Array.replicate columns false
   for row in reducers do
@@ -447,10 +451,13 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
       seen := seen.set! column true
   return true
 
-/-- Native admission for the selected packed, sparse F2 or delayed prime frame. -/
+/-- Native admission for the selected packed, sparse F2 or delayed prime frame,
+including the sparse F2 retry after a packed refusal. -/
 def fits (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) : Bool :=
-  fitsWith (selectSparse field limits columns reducers targets) field limits columns reducers targets sugars
+  let sparse := selectSparse field limits columns reducers targets
+  fitsWith sparse field limits columns reducers targets sugars ||
+    (binaryEnabled field limits && !sparse && fitsWith true field limits columns reducers targets sugars)
 
 /-- Sparse F2 admission, also used to compare the backend on smaller matrices. -/
 def fitsSparse (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
@@ -471,12 +478,20 @@ private def attemptWith (sparse : Bool) (field : PrimeField) (limits : MatrixLim
         (!delayedEnabled field limits || result.stats.packedBytes+
           delayedBytes field columns reducers.size targets.size ≤ limits.packedBytes) then some result else none
 
-/-- A complete successful attempt has the deterministic reference result. -/
+/-- A complete successful attempt has the deterministic reference result.
+A declined packed F2 frame is retried once as a sparse F2 frame: the packed
+selection uses a lower bound on table savings, so it can admit a frame whose
+exact word cost then exceeds the packed cap. -/
 def attemptPortable (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
     (reducers targets : Array SparseRow) (sugars : Array Nat) (independent : Bool) :
     Option Result :=
-  attemptWith (selectSparse field limits columns reducers targets) field limits columns
-    reducers targets sugars independent
+  let sparse := selectSparse field limits columns reducers targets
+  match attemptWith sparse field limits columns reducers targets sugars independent with
+  | some result => some result
+  | none =>
+    if binaryEnabled field limits && !sparse then
+      attemptWith true field limits columns reducers targets sugars independent
+    else none
 
 /-- Portable sparse F2 backend, including exact payload and charged-work caps. -/
 def attemptSparsePortable (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
@@ -500,11 +515,11 @@ ordinary frames with at most 4096 columns, 1024 known reducers, 64 targets and
 `2^20` charged work. Opt-in F2 frames admit at most 131072 columns, 131072 reducers
 and 4096 targets, with a `2^38` logical-work bound and a separate `2^34` bound
 on packing/scalar/word visits. Requested F2 frames above either packed dimension,
-or with a definite packed payload/word-bound refusal, use sparse borrowed pivot descriptors and UInt64 parity accumulators: at most
-`2^20` columns/reducers and 4096 targets, a `2^38` shape bound and `2^36` charged
+with a definite packed payload/word-bound refusal, or declined by the packed frame, use sparse borrowed pivot descriptors and UInt64 parity accumulators: at most
+`2^20` columns/reducers and 4096 targets, a `2^42` shape bound and `2^36` charged
 work. Their additional payload is `7*columns + 40*min(rows,columns)`. Duplicate
 heads decline at installation without allocating a larger bitmap. Delayed frames over every prime `3 ≤ p < 2^31`
-use the same dimension ceilings, a `2^38` conservative bound and `2^36` charged
+use the same dimension ceilings, a `2^42` conservative bound and `2^36` charged
 work cap. Requested M31 dense-pivot preparation retains the reference charges
 only within its existing 65536-column limit. Their private pivot/accumulator bytes must fit
 the packed-byte allowance in addition to the complete reference payload. Known leading
@@ -554,10 +569,21 @@ theorem attemptPortable_spec (field : PrimeField) (limits : MatrixLimits) (colum
   have choose (test : Bool) (value : Result) :
       (if test then some value else none).getD value = value := by
     cases test <;> rfl
-  unfold attemptPortable attemptWith
+  have frame (sparse : Bool) :
+      (attemptWith sparse field limits columns reducers targets sugars independent).getD
+        (reference field limits columns reducers targets sugars independent) =
+        reference field limits columns reducers targets sugars independent := by
+    unfold attemptWith
+    split
+    · rfl
+    · exact choose _ _
+  unfold attemptPortable
+  dsimp only
   split
-  · rfl
-  · exact choose _ _
+  · next result h => rw [← h]; exact frame _
+  · split
+    · exact frame true
+    · rfl
 
 end Elimination
 

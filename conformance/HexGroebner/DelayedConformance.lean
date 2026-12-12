@@ -89,12 +89,20 @@ def runtimeChecks (nonce : Nat) : Bool := Id.run do
   return true
 
 /-- Sparse high columns cross the ordinary frame ceilings without allocating
-a dense set of input entries. Independent mode retains each target's scalar. -/
+a dense set of input entries, including frames wider than the 131072-column
+head bitmap, where a duplicate head declines at installation. Independent mode
+retains each target's scalar. -/
 def boundaryChecks (nonce : Nat) : Bool := Id.run do
   if USize.size != 2^64 then return true
   for field in Fixtures.fields do
     if field.modulus > 2 then
-      for columns in [4097,65536,131071,131072] do
+      for columns in [131073,262144] do
+        let some r := SparseRow.ofEntries field columns #[(5,1),(columns-1,field.modulus-1)] | return false
+        let limits : MatrixLimits := { delayedReduction := true,work := 2^40,packedBytes := 2^30 }
+        if (Elimination.attempt field limits columns #[r,r] #[r] #[] false).isSome ||
+            (Elimination.attemptPortable field limits columns #[r,r] #[r] #[] false).isSome then
+          return false
+      for columns in [4097,65536,131071,131072,131073,262144,524289] do
         let some r := SparseRow.ofEntries field columns #[(0,field.modulus-1),(columns-1,field.modulus-1)] | return false
         let some t := SparseRow.ofEntries field columns #[(0,(nonce%(field.modulus.toNat-1)+1).toUInt64)] | return false
         let limits : MatrixLimits := { delayedReduction := true,work := 2^40,packedBytes := 2^30 }
