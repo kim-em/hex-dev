@@ -65,10 +65,13 @@ If you need to review the full conversation I've been having with the user up to
 fi
 
 # Run codex from working directory (allows exploring codebase)
-# Codex may read and run commands but only write inside the workspace
+# Codex may read and run commands but only write inside the workspace.
+# `codex exec` itself reads a non-terminal stdin and appends it to the prompt,
+# so give it /dev/null: any piped context is already in FULL_PROMPT, and an
+# open-but-silent stdin would otherwise block it forever.
 cd "$WORKDIR"
 if git rev-parse --git-dir > /dev/null 2>&1; then
-    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write "$FULL_PROMPT"
+    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write "$FULL_PROMPT" < /dev/null
 else
-    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write --skip-git-repo-check "$FULL_PROMPT"
+    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write --skip-git-repo-check "$FULL_PROMPT" < /dev/null
 fi

@@ -1,0 +1,385 @@
+/* Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+   Released under Apache 2.0 license as described in the file LICENSE.
+   Authors: Kim Morrison */
+
+#include <lean/lean.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* Implements Certificate.containmentDigitsAttemptPortable
+   (HexGroebner/ContainmentDigits.lean): `checkContainment` over
+   `Coefficients.digits p k mul neg`, whose q = p^k codes are base-p digit
+   vectors added digitwise modulo p.
+
+   Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat,
+   neg (unused), n : Nat, generators targets : Array (List (List Nat × Nat)),
+   certificate : Containment (nodes : List Node, roots : Array Nat).
+   The result is Option Bool.
+
+   The steps follow the model exactly.
+   1. `containmentDigitsFits`: 2 <= p < 2^32, p^k < 2^32, n <= 4096, fewer
+      than 2^31 nodes, every exponent of the generators, targets and
+      multiplication factors below 2^32. Otherwise none. Bounds on Nats are
+      checked exactly (`read_nat`), also on runtimes with 32-bit scalars.
+   2. Canonical generators and targets (length-n exponent lists, strictly
+      descending lex order, codes in [1,q)) and as many roots as targets.
+      Otherwise some false.
+   3. The nodes in order, as `evaluateDigits`: an invalid reference, a
+      scaling code at or above q or a noncanonical factor is a rejection
+      (some false); a value of `mul` that is not below q is unsupported
+      (none).
+   4. Each root compared with its target term by term.
+
+   Values are stored with uint64 exponents. Inputs are below 2^32 and each of
+   fewer than 2^31 nodes adds at most 2^32 to an exponent, so no exponent
+   overflows. Every value is canonical with codes in [0,q), where digitwise
+   addition is the group (Z/p)^k. A sum merges two descending lists, adding
+   codes at equal exponents and dropping zero codes, which is `Kernel.add` on
+   canonical lists. A scaling maps the codes through `mul c`, dropping zeros,
+   which is `mapCoeffs`. A product forms one descending row per factor term,
+   with codes `mul s t` and zeros dropped, and merges the rows; the result is
+   the canonical list of the group sum of the products at each exponent, which
+   is the unique canonical list `Kernel.mul` also produces. Scratch storage is
+   freed before return; allocation failure aborts through the Lean runtime. */
+
+/* Whether the Nat `o` is below `bound` (at most 2^63), storing its value in
+   `out` when it is. On 64-bit runtimes every Nat below 2^63 is a scalar; on
+   narrower ones a smaller Nat may be a bignum, which is compared exactly. */
+static int read_nat(b_lean_obj_arg o, uint64_t bound, uint64_t *out) {
+    if (lean_is_scalar(o)) {
+        uint64_t v = lean_unbox(o);
+        if (v >= bound) return 0;
+        *out = v;
+        return 1;
+    }
+    if (sizeof(size_t) >= 8) return 0;
+    lean_object *b = lean_uint64_to_nat(bound);
+    int lt = lean_nat_lt(o, b);
+    lean_dec(b);
+    if (lt) *out = lean_uint64_of_nat(o);
+    return lt;
+}
+
+static inline uint64_t digit_add(uint64_t p, size_t k, uint64_t a, uint64_t b) {
+    if (p == 2) return a ^ b;
+    uint64_t result = 0, scale = 1;
+    for (size_t i = 0; i < k; i++) {
+        uint64_t s = a % p + b % p;
+        result += (s >= p ? s - p : s) * scale;
+        scale *= p;
+        a /= p;
+        b /= p;
+    }
+    return result;
+}
+
+static void *xmalloc(size_t size) {
+    void *r = malloc(size ? size : 1);
+    if (!r) lean_internal_panic_out_of_memory();
+    return r;
+}
+
+static size_t checked_mul(size_t a, size_t b) {
+    if (a != 0 && b > SIZE_MAX / a) lean_internal_panic_out_of_memory();
+    return a * b;
+}
+
+typedef struct {
+    size_t len;
+    uint64_t *exps;   /* len * n */
+    uint32_t *coeffs; /* len */
+    int owned;
+} poly_t;
+
+static void poly_alloc(poly_t *f, size_t len, size_t n) {
+    f->len = len;
+    f->exps = xmalloc(checked_mul(checked_mul(len, n), sizeof(uint64_t)));
+    f->coeffs = xmalloc(checked_mul(len, sizeof(uint32_t)));
+    f->owned = 1;
+}
+
+static void poly_free(poly_t *f) {
+    if (f->owned) { free(f->exps); free(f->coeffs); }
+    f->exps = NULL; f->coeffs = NULL; f->len = 0; f->owned = 0;
+}
+
+static size_t list_length(b_lean_obj_arg l) {
+    size_t len = 0;
+    for (; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) len++;
+    return len;
+}
+
+/* `replayFits`: every exponent below 2^32. */
+static int fits(b_lean_obj_arg list) {
+    for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) {
+        b_lean_obj_arg term = lean_ctor_get(l, 0);
+        for (b_lean_obj_arg x = lean_ctor_get(term, 0); !lean_is_scalar(x); x = lean_ctor_get(x, 1)) {
+            uint64_t v;
+            if (!read_nat(lean_ctor_get(x, 0), UINT64_C(4294967296), &v)) return 0;
+        }
+    }
+    return 1;
+}
+
+/* Lexicographic comparison of exponent vectors. */
+static inline int exp_cmp(const uint64_t *a, const uint64_t *b, size_t n) {
+    for (size_t j = 0; j < n; j++)
+        if (a[j] != b[j]) return a[j] < b[j] ? -1 : 1;
+    return 0;
+}
+
+/* Parse a list that already `fits`, checking `isCanonical n` with codes below
+   q. Returns 0 when it is not canonical; then `out` owns nothing. */
+static int parse(b_lean_obj_arg list, uint64_t q, size_t n, poly_t *out) {
+    poly_alloc(out, list_length(list), n);
+    size_t i = 0;
+    for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1), i++) {
+        b_lean_obj_arg term = lean_ctor_get(l, 0);
+        uint64_t cv;
+        if (!read_nat(lean_ctor_get(term, 1), q, &cv) || cv == 0) goto fail;
+        out->coeffs[i] = (uint32_t)cv;
+        uint64_t *e = out->exps + i * n;
+        size_t j = 0;
+        for (b_lean_obj_arg x = lean_ctor_get(term, 0); !lean_is_scalar(x); x = lean_ctor_get(x, 1), j++) {
+            if (j >= n) goto fail;
+            if (!read_nat(lean_ctor_get(x, 0), UINT64_C(4294967296), &e[j])) goto fail;
+        }
+        if (j != n) goto fail;
+        if (i > 0 && exp_cmp(e - n, e, n) <= 0) goto fail;
+    }
+    return 1;
+fail:
+    poly_free(out);
+    return 0;
+}
+
+/* Merge two canonical lists, adding codes at equal exponents. */
+static void merge(const poly_t *a, const poly_t *b, uint64_t p, size_t k, size_t n, poly_t *out) {
+    size_t len = a->len + b->len;
+    if (len < a->len) lean_internal_panic_out_of_memory();
+    poly_alloc(out, len, n);
+    size_t i = 0, j = 0, r = 0;
+    while (i < a->len || j < b->len) {
+        int c;
+        if (i == a->len) c = -1;
+        else if (j == b->len) c = 1;
+        else c = exp_cmp(a->exps + i * n, b->exps + j * n, n);
+        if (c > 0) {
+            if (n) memcpy(out->exps + r * n, a->exps + i * n, n * sizeof(uint64_t));
+            out->coeffs[r++] = a->coeffs[i++];
+        } else if (c < 0) {
+            if (n) memcpy(out->exps + r * n, b->exps + j * n, n * sizeof(uint64_t));
+            out->coeffs[r++] = b->coeffs[j++];
+        } else {
+            uint64_t s = digit_add(p, k, a->coeffs[i], b->coeffs[j]);
+            if (s) {
+                if (n) memcpy(out->exps + r * n, a->exps + i * n, n * sizeof(uint64_t));
+                out->coeffs[r++] = (uint32_t)s;
+            }
+            i++; j++;
+        }
+    }
+    out->len = r;
+}
+
+/* `mul a b`, or -1 when it is not below q. */
+static inline int64_t apply_mul(b_lean_obj_arg mul, uint64_t a, uint64_t b, uint64_t q) {
+    lean_inc(mul);
+    lean_object *c = lean_apply_2(mul, lean_uint64_to_nat(a), lean_uint64_to_nat(b));
+    uint64_t v;
+    int in_field = read_nat(c, q, &v);
+    lean_dec(c);
+    return in_field ? (int64_t)v : -1;
+}
+
+typedef struct {
+    poly_t *items;
+    size_t count;
+} values_t;
+
+static void values_free(values_t *v) {
+    for (size_t i = 0; i < v->count; i++) poly_free(&v->items[i]);
+    free(v->items);
+}
+
+/* Status of one node: 1 evaluated, 0 rejected, -1 unsupported. */
+static int evaluate(b_lean_obj_arg node, const poly_t *gens, size_t gens_size, values_t *values,
+        b_lean_obj_arg mul, uint64_t p, size_t k, uint64_t q, size_t n, poly_t *out) {
+    size_t count = values->count;
+    switch (lean_obj_tag(node)) {
+    case 0: /* zero */
+        poly_alloc(out, 0, n);
+        return 1;
+    case 1: { /* generator */
+        b_lean_obj_arg i = lean_ctor_get(node, 0);
+        if (!lean_is_scalar(i) || lean_unbox(i) >= gens_size) return 0;
+        *out = gens[lean_unbox(i)];
+        out->owned = 0;
+        return 1;
+    }
+    case 2: { /* add */
+        b_lean_obj_arg l = lean_ctor_get(node, 0), r = lean_ctor_get(node, 1);
+        if (!lean_is_scalar(l) || lean_unbox(l) >= count) return 0;
+        if (!lean_is_scalar(r) || lean_unbox(r) >= count) return 0;
+        merge(&values->items[lean_unbox(l)], &values->items[lean_unbox(r)], p, k, n, out);
+        return 1;
+    }
+    case 3: { /* scale */
+        b_lean_obj_arg s = lean_ctor_get(node, 1);
+        uint64_t cv;
+        if (!read_nat(lean_ctor_get(node, 0), q, &cv)) return 0;
+        if (!lean_is_scalar(s) || lean_unbox(s) >= count) return 0;
+        const poly_t *a = &values->items[lean_unbox(s)];
+        poly_alloc(out, a->len, n);
+        size_t r = 0;
+        for (size_t i = 0; i < a->len; i++) {
+            int64_t m = apply_mul(mul, cv, a->coeffs[i], q);
+            if (m < 0) { poly_free(out); return -1; }
+            if (m == 0) continue;
+            if (n) memcpy(out->exps + r * n, a->exps + i * n, n * sizeof(uint64_t));
+            out->coeffs[r++] = (uint32_t)m;
+        }
+        out->len = r;
+        return 1;
+    }
+    case 4: { /* multiply */
+        b_lean_obj_arg s = lean_ctor_get(node, 1);
+        poly_t f;
+        if (!parse(lean_ctor_get(node, 0), q, n, &f)) return 0;
+        if (!lean_is_scalar(s) || lean_unbox(s) >= count) { poly_free(&f); return 0; }
+        const poly_t *a = &values->items[lean_unbox(s)];
+        /* One descending row per factor term. */
+        poly_t *rows = xmalloc(checked_mul(f.len ? f.len : 1, sizeof(poly_t)));
+        size_t built = 0;
+        for (size_t i = 0; i < f.len; i++, built++) {
+            poly_t *row = &rows[i];
+            poly_alloc(row, a->len, n);
+            const uint64_t *fe = f.exps + i * n;
+            size_t r = 0;
+            for (size_t j = 0; j < a->len; j++) {
+                int64_t m = apply_mul(mul, f.coeffs[i], a->coeffs[j], q);
+                if (m < 0) {
+                    poly_free(row);
+                    for (size_t t = 0; t < built; t++) poly_free(&rows[t]);
+                    free(rows); poly_free(&f);
+                    return -1;
+                }
+                if (m == 0) continue;
+                const uint64_t *ae = a->exps + j * n;
+                uint64_t *e = row->exps + r * n;
+                for (size_t t = 0; t < n; t++) e[t] = fe[t] + ae[t];
+                row->coeffs[r++] = (uint32_t)m;
+            }
+            row->len = r;
+        }
+        poly_free(&f);
+        /* Balanced merge rounds. */
+        size_t live = built;
+        if (live == 0) { free(rows); poly_alloc(out, 0, n); return 1; }
+        while (live > 1) {
+            size_t next = 0;
+            for (size_t i = 0; i + 1 < live; i += 2) {
+                poly_t m;
+                merge(&rows[i], &rows[i + 1], p, k, n, &m);
+                poly_free(&rows[i]); poly_free(&rows[i + 1]);
+                rows[next++] = m;
+            }
+            if (live % 2) rows[next++] = rows[live - 1];
+            live = next;
+        }
+        *out = rows[0];
+        free(rows);
+        return 1;
+    }
+    default:
+        return 0;
+    }
+}
+
+static lean_obj_res some_bool(int b) {
+    lean_object *r = lean_alloc_ctor(1, 1, 0);
+    lean_ctor_set(r, 0, lean_box(b ? 1 : 0));
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_containment_digits(b_lean_obj_arg p_arg,
+        b_lean_obj_arg k_arg, b_lean_obj_arg mul, b_lean_obj_arg neg, b_lean_obj_arg n_arg,
+        b_lean_obj_arg generators, b_lean_obj_arg targets, b_lean_obj_arg certificate) {
+    (void)neg;
+    /* 1. Static range. */
+    uint64_t p;
+    if (!read_nat(p_arg, UINT64_C(4294967296), &p) || p < 2) return lean_box(0);
+    if (!lean_is_scalar(k_arg) || !lean_is_scalar(n_arg)) return lean_box(0);
+    size_t k = lean_unbox(k_arg), n = lean_unbox(n_arg);
+    if (k >= 32 || n > 4096) return lean_box(0);
+    uint64_t q = 1;
+    for (size_t i = 0; i < k; i++) {
+        q *= p;
+        if (q >= UINT64_C(4294967296)) return lean_box(0);
+    }
+    b_lean_obj_arg nodes = lean_ctor_get(certificate, 0);
+    b_lean_obj_arg roots = lean_ctor_get(certificate, 1);
+    size_t node_count = list_length(nodes);
+    if (node_count >= UINT64_C(2147483648)) return lean_box(0);
+    size_t gens_size = lean_array_size(generators), targets_size = lean_array_size(targets);
+    for (size_t i = 0; i < gens_size; i++)
+        if (!fits(lean_array_get_core(generators, i))) return lean_box(0);
+    for (size_t i = 0; i < targets_size; i++)
+        if (!fits(lean_array_get_core(targets, i))) return lean_box(0);
+    for (b_lean_obj_arg l = nodes; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) {
+        b_lean_obj_arg node = lean_ctor_get(l, 0);
+        if (lean_obj_tag(node) == 4 && !fits(lean_ctor_get(node, 0))) return lean_box(0);
+    }
+
+    /* 2. Canonical inputs and the root count. */
+    poly_t *gens = xmalloc(checked_mul(gens_size ? gens_size : 1, sizeof(poly_t)));
+    poly_t *goals = xmalloc(checked_mul(targets_size ? targets_size : 1, sizeof(poly_t)));
+    size_t gens_parsed = 0, goals_parsed = 0;
+    int canonical = 1;
+    for (; gens_parsed < gens_size; gens_parsed++)
+        if (!parse(lean_array_get_core(generators, gens_parsed), q, n, &gens[gens_parsed])) { canonical = 0; break; }
+    if (canonical)
+        for (; goals_parsed < targets_size; goals_parsed++)
+            if (!parse(lean_array_get_core(targets, goals_parsed), q, n, &goals[goals_parsed])) { canonical = 0; break; }
+    if (lean_array_size(roots) != targets_size) canonical = 0;
+
+    lean_obj_res result;
+    values_t values = { xmalloc(checked_mul(node_count ? node_count : 1, sizeof(poly_t))), 0 };
+    if (!canonical) {
+        result = some_bool(0);
+    } else {
+        /* 3. Replay. */
+        int status = 1;
+        for (b_lean_obj_arg l = nodes; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) {
+            poly_t value;
+            status = evaluate(lean_ctor_get(l, 0), gens, gens_size, &values, mul, p, k, q, n, &value);
+            if (status != 1) break;
+            values.items[values.count++] = value;
+        }
+        if (status < 0) {
+            result = lean_box(0);
+        } else if (status == 0) {
+            result = some_bool(0);
+        } else {
+            /* 4. Roots. */
+            int ok = 1;
+            for (size_t i = 0; i < targets_size && ok; i++) {
+                b_lean_obj_arg r = lean_array_get_core(roots, i);
+                if (!lean_is_scalar(r) || lean_unbox(r) >= values.count) { ok = 0; break; }
+                const poly_t *v = &values.items[lean_unbox(r)], *t = &goals[i];
+                if (v->len != t->len) { ok = 0; break; }
+                if (v->len && (memcmp(v->coeffs, t->coeffs, v->len * sizeof(uint32_t)) != 0 ||
+                        (n && memcmp(v->exps, t->exps, v->len * n * sizeof(uint64_t)) != 0))) ok = 0;
+            }
+            result = some_bool(ok);
+        }
+    }
+
+    values_free(&values);
+    for (size_t i = 0; i < gens_parsed; i++) poly_free(&gens[i]);
+    for (size_t i = 0; i < goals_parsed; i++) poly_free(&goals[i]);
+    free(gens); free(goals);
+    return result;
+}

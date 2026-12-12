@@ -9,6 +9,9 @@ from pathlib import Path
 import subprocess
 
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,7 +25,7 @@ def main() -> None:
         parser.error("output already exists; preserve completed campaigns")
     corpus = json.loads(args.corpus.read_text())
     cpu, lease = cpu_lease()
-    report = dict(cpu=cpu, host=os.uname().nodename,
+    report = dict(cpu=cpu, host=neutral.host(),
                   source=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                   loadavg=list(os.getloadavg()), cases=[])
     for index, case in enumerate(corpus["cases"]):

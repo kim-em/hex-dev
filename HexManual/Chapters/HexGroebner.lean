@@ -482,11 +482,14 @@ def F256 : Option Adapter := Adapter.binary? 8 0x1B
   some (2, 8, [1, 1, 0, 1, 1, 0, 0, 0, 1], .binary)
 
 -- `x² + a·y` and `a²·xy + 1`; the codes of `a` and `a²` are `2` and `4`.
-#guard (F256.bind fun F =>
+def binaryBasis? : Option (Array Certificate.Polynomial) :=
+  F256.bind fun F =>
     match F.basisWith 2 .grevlex {} #[
         [([2, 0], 1), ([0, 1], 2)], [([1, 1], 4), ([0, 0], 1)]] with
     | .success basis _ => some basis.polynomials
-    | _ => none) == some #[
+    | _ => none
+
+#guard binaryBasis? == some #[
   [([2, 0], 1), ([0, 1], 2)],
   [([1, 1], 1), ([0, 0], 203)],
   [([1, 0], 232), ([0, 2], 1)]]

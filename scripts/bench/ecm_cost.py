@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import corpus
+from scripts.bench import neutral  # noqa: E402
 
 MODULE = 'HexPrimality.EcmDiagnostics.EcmCost'
 SOURCE = Path('bench') / (MODULE.replace('.', '/') + '.lean')
@@ -73,7 +74,7 @@ def main():
     if args.phase in ['residual', 'loading']:
         module = args.module.replace('EcmCost', 'Ecm' + args.phase.capitalize())
     measured = Path('bench') / (module.replace('.', '/') + '.lean')
-    record = dict(host=platform.node(), platform=platform.platform(), cpu=pick(), phase=args.phase,
+    record = dict(host=neutral.host(), platform=platform.platform(), cpu=pick(), phase=args.phase,
         toolchain=(ROOT/'lean-toolchain').read_text().strip(),
         driver_source=Path(__file__).read_text(),
         commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),

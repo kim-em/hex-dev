@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 692" font-family="Helvetica, Arial, sans-serif">
+<metadata>{&quot;capsule_sha256&quot;: {&quot;raw/f4-cactus-9b4aae380-e28400907138.tar.xz&quot;: &quot;e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd&quot;, &quot;raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz&quot;: &quot;d97924ca8127c8b396ed3d371e11baea675541c0025fb2160bd0a1d0eb6650c6&quot;, &quot;raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz&quot;: &quot;f9b36773ef7124ed2316fa305d6d587e1bd23cdf8f98efb650ead683dfd6054f&quot;, &quot;raw/f4-comparators-primary-cc563fc58405.tar.xz&quot;: &quot;02d464bbba6bd35fbb15635aac11b42d6b21650be6f3a16dec3c66940e0b0d33&quot;}, &quot;comparators&quot;: {&quot;giac&quot;: {&quot;build&quot;: &quot;2b1b98aa7e6f&quot;, &quot;campaign&quot;: &quot;giac&quot;, &quot;capsule&quot;: &quot;raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz&quot;, &quot;paired_fingerprint&quot;: &quot;1e03fa56dc8e&quot;}, &quot;groebnerjl&quot;: {&quot;build&quot;: &quot;f75f255745cf&quot;, &quot;campaign&quot;: &quot;groebnerjl&quot;, &quot;capsule&quot;: &quot;raw/f4-comparators-primary-cc563fc58405.tar.xz&quot;, &quot;paired_fingerprint&quot;: &quot;cc563fc58405&quot;}, &quot;msolve-f4&quot;: {&quot;build&quot;: &quot;20bc95f1a6ec&quot;, &quot;campaign&quot;: &quot;msolve-f4&quot;, &quot;capsule&quot;: &quot;raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz&quot;, &quot;paired_fingerprint&quot;: &quot;6690937e062b&quot;}, &quot;singular&quot;: {&quot;build&quot;: &quot;3153e147a180&quot;, &quot;campaign&quot;: &quot;singular&quot;, &quot;capsule&quot;: &quot;raw/f4-comparators-primary-cc563fc58405.tar.xz&quot;, &quot;paired_fingerprint&quot;: &quot;cc563fc58405&quot;}}, &quot;frames&quot;: [{&quot;campaign&quot;: &quot;msolve&quot;, &quot;capsule&quot;: &quot;raw/f4-cactus-9b4aae380-e28400907138.tar.xz&quot;, &quot;commit&quot;: &quot;9b4aae3804d9178855146993f43394b6b2c0c9fc&quot;, &quot;compute_sha256&quot;: &quot;e9920eaa7aa7ffe032ba21c6841ce87e539406aa62d59db2238444b4fee9357b&quot;, &quot;family_balanced&quot;: 1.9049616840659835, &quot;fingerprint&quot;: &quot;e28400907138&quot;, &quot;pr&quot;: 11150, &quot;solved&quot;: 79}], &quot;suite_sha256&quot;: &quot;6c31fbb932b207c8ed965d12ab7c8b352adda94ccda40d7601f7c9870f689463&quot;, &quot;target&quot;: {&quot;build&quot;: &quot;20bc95f1a6ec&quot;, &quot;campaign&quot;: &quot;msolve&quot;, &quot;capsule&quot;: &quot;raw/f4-cactus-9b4aae380-e28400907138.tar.xz&quot;, &quot;solver&quot;: &quot;msolve&quot;}}</metadata>
+<rect width="940" height="692" fill="#ffffff"/>
+<text x="470" y="26" text-anchor="middle" font-size="19" font-weight="bold" fill="#191919">HexGroebner F4: fixed 90-system corpus, one thread</text>
+<g stroke="#e3e3e3" stroke-width="0.9">
+<line x1="72" x2="744" y1="562.0" y2="562.0" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="532.8" y2="532.8"/>
+<line x1="72" x2="744" y1="503.7" y2="503.7" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="465.1" y2="465.1" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="436.0" y2="436.0"/>
+<line x1="72" x2="744" y1="406.8" y2="406.8" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="368.3" y2="368.3" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="339.1" y2="339.1"/>
+<line x1="72" x2="744" y1="309.9" y2="309.9" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="271.4" y2="271.4" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="242.2" y2="242.2"/>
+<line x1="72" x2="744" y1="213.1" y2="213.1" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="174.5" y2="174.5" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="145.4" y2="145.4"/>
+<line x1="72" x2="744" y1="116.2" y2="116.2" stroke-dasharray="2 3"/>
+<line x1="72" x2="744" y1="77.7" y2="77.7" stroke-dasharray="2 3"/>
+<line x1="72.0" x2="72.0" y1="70" y2="562"/>
+<line x1="146.7" x2="146.7" y1="70" y2="562"/>
+<line x1="221.3" x2="221.3" y1="70" y2="562"/>
+<line x1="296.0" x2="296.0" y1="70" y2="562"/>
+<line x1="370.7" x2="370.7" y1="70" y2="562"/>
+<line x1="445.3" x2="445.3" y1="70" y2="562"/>
+<line x1="520.0" x2="520.0" y1="70" y2="562"/>
+<line x1="594.7" x2="594.7" y1="70" y2="562"/>
+<line x1="669.3" x2="669.3" y1="70" y2="562"/>
+<line x1="744.0" x2="744.0" y1="70" y2="562"/>
+</g>
+<g font-size="13" fill="#666666" font-family="Menlo, Consolas, monospace">
+<text x="64" y="566.5" text-anchor="end">0.005</text>
+<text x="64" y="537.3" text-anchor="end">0.01</text>
+<text x="64" y="508.2" text-anchor="end">0.02</text>
+<text x="64" y="469.6" text-anchor="end">0.05</text>
+<text x="64" y="440.5" text-anchor="end">0.1</text>
+<text x="64" y="411.3" text-anchor="end">0.2</text>
+<text x="64" y="372.8" text-anchor="end">0.5</text>
+<text x="64" y="343.6" text-anchor="end">1</text>
+<text x="64" y="314.4" text-anchor="end">2</text>
+<text x="64" y="275.9" text-anchor="end">5</text>
+<text x="64" y="246.7" text-anchor="end">10</text>
+<text x="64" y="217.6" text-anchor="end">20</text>
+<text x="64" y="179.0" text-anchor="end">50</text>
+<text x="64" y="149.9" text-anchor="end">100</text>
+<text x="64" y="120.7" text-anchor="end">200</text>
+<text x="64" y="82.2" text-anchor="end">500</text>
+<text x="72.0" y="582" text-anchor="middle">0</text>
+<text x="146.7" y="582" text-anchor="middle">10</text>
+<text x="221.3" y="582" text-anchor="middle">20</text>
+<text x="296.0" y="582" text-anchor="middle">30</text>
+<text x="370.7" y="582" text-anchor="middle">40</text>
+<text x="445.3" y="582" text-anchor="middle">50</text>
+<text x="520.0" y="582" text-anchor="middle">60</text>
+<text x="594.7" y="582" text-anchor="middle">70</text>
+<text x="669.3" y="582" text-anchor="middle">80</text>
+<text x="744.0" y="582" text-anchor="middle">90</text>
+</g>
+<rect x="72" y="70" width="672" height="492" fill="none" stroke="#bbbbbb"/>
+<line x1="72" x2="744" y1="99.2" y2="99.2" stroke="#888888" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="408" y="93.2" text-anchor="middle" font-size="11.5" fill="#666666">300 s per-process limit</text>
+<text x="408" y="602" text-anchor="middle" font-size="15" fill="#191919">inputs solved (of 90; both AB/BA blocks within 300 s)</text>
+<text transform="translate(20 316) rotate(-90)" text-anchor="middle" font-size="15" fill="#191919">per-input wall time (s, log; mean of the two blocks)</text>
+<text x="84" y="130" font-size="14" fill="#666666">→ further right and lower is better</text>
+<path d="M79.5,542.6L86.9,542.2L94.4,541.5L101.9,540.8L109.3,540.6L116.8,540.4L124.3,539.9L131.7,539.5L139.2,539.2L146.7,539.2L154.1,539.0L161.6,538.9L169.1,538.7L176.5,538.6L184.0,538.1L191.5,537.9L198.9,537.5L206.4,537.1L213.9,537.0L221.3,534.5L228.8,533.5L236.3,529.3L243.7,529.3L251.2,528.8L258.7,525.3L266.1,522.8L273.6,522.2L281.1,522.0L288.5,520.9L296.0,520.5L303.5,519.4L310.9,516.6L318.4,515.0L325.9,512.0L333.3,508.8L340.8,507.6L348.3,505.4L355.7,504.7L363.2,504.2L370.7,503.4L378.1,498.6L385.6,492.6L393.1,492.4L400.5,492.3L408.0,491.9L415.5,488.5L422.9,487.1L430.4,482.9L437.9,472.1L445.3,471.4L452.8,465.3L460.3,465.1L467.7,459.9L475.2,457.3L482.7,456.1L490.1,451.5L497.6,437.6L505.1,437.4L512.5,436.8L520.0,409.6L527.5,405.2L534.9,400.7L542.4,382.5L549.9,377.7L557.3,367.9L564.8,365.4L572.3,364.2L579.7,361.6L587.2,282.9L594.7,282.2L602.1,269.9L609.6,241.5L617.1,236.2L624.5,230.9L632.0,216.5L639.5,210.5L646.9,192.3L654.4,179.8L661.9,177.6L669.3,163.9L676.8,152.3L684.3,142.9" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" opacity="0.9"/>
+<circle cx="684.3" cy="142.9" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M79.5,348.3L86.9,348.2L94.4,348.1L101.9,348.1L109.3,347.6L116.8,347.3L124.3,347.3L131.7,347.2L139.2,347.1L146.7,347.0L154.1,346.6L161.6,345.3L169.1,343.8L176.5,343.7L184.0,343.6L191.5,343.6L198.9,343.5L206.4,343.4L213.9,343.2L221.3,343.1L228.8,343.0L236.3,342.7L243.7,342.2L251.2,342.1L258.7,341.9L266.1,341.8L273.6,340.0L281.1,339.7L288.5,339.0L296.0,338.5L303.5,338.3L310.9,337.4L318.4,330.8L325.9,329.0L333.3,308.3L340.8,304.9L348.3,295.7L355.7,295.0L363.2,295.0L370.7,294.5L378.1,294.5L385.6,293.8L393.1,293.4L400.5,293.1L408.0,293.0L415.5,292.7L422.9,292.7L430.4,292.6L437.9,292.5L445.3,292.3L452.8,292.3L460.3,292.3L467.7,292.2L475.2,292.2L482.7,292.2L490.1,292.1L497.6,291.9L505.1,291.8L512.5,291.8L520.0,291.1L527.5,289.5L534.9,286.7L542.4,282.4L549.9,281.1L557.3,270.1L564.8,266.5L572.3,263.5L579.7,258.4L587.2,185.0L594.7,180.3L602.1,159.4L609.6,146.6L617.1,144.2L624.5,123.8L632.0,117.5L639.5,109.2L646.9,102.9" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" opacity="0.9"/>
+<circle cx="646.9" cy="102.9" r="4" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
+<path d="M79.5,490.9L86.9,489.9L94.4,488.8L101.9,488.6L109.3,487.9L116.8,487.9L124.3,487.6L131.7,487.5L139.2,487.3L146.7,486.9L154.1,486.8L161.6,486.4L169.1,485.8L176.5,485.4L184.0,485.3L191.5,484.8L198.9,484.7L206.4,484.7L213.9,484.2L221.3,483.9L228.8,483.2L236.3,483.2L243.7,482.6L251.2,481.4L258.7,481.0L266.1,480.7L273.6,480.5L281.1,480.2L288.5,480.0L296.0,476.9L303.5,475.5L310.9,474.0L318.4,473.8L325.9,473.0L333.3,472.3L340.8,466.6L348.3,465.5L355.7,456.2L363.2,452.8L370.7,449.6L378.1,439.7L385.6,437.0L393.1,436.6L400.5,435.4L408.0,435.4L415.5,434.0L422.9,413.8L430.4,412.9L437.9,411.5L445.3,411.3L452.8,401.8L460.3,397.3L467.7,392.0L475.2,389.7L482.7,383.0L490.1,374.1L497.6,372.0L505.1,365.9L512.5,360.9L520.0,326.9L527.5,323.2L534.9,314.8L542.4,309.2L549.9,307.5L557.3,293.5L564.8,292.5L572.3,290.6L579.7,284.3L587.2,163.8L594.7,153.5L602.1,153.1L609.6,148.4L617.1,146.5L624.5,145.5L632.0,142.0L639.5,135.0L646.9,133.8L654.4,109.4" fill="none" stroke="#ee7fac" stroke-width="2" stroke-linejoin="round" opacity="0.9"/>
+<circle cx="654.4" cy="109.4" r="4" fill="#ee7fac" stroke="#ffffff" stroke-width="2"/>
+<path d="M79.5,525.1L86.9,523.3L94.4,522.7L101.9,522.1L109.3,521.9L116.8,521.7L124.3,521.6L131.7,521.5L139.2,521.5L146.7,521.1L154.1,521.0L161.6,520.8L169.1,520.3L176.5,520.0L184.0,519.4L191.5,519.2L198.9,518.5L206.4,518.3L213.9,517.9L221.3,517.1L228.8,516.1L236.3,513.2L243.7,512.5L251.2,511.5L258.7,511.5L266.1,511.3L273.6,510.3L281.1,508.1L288.5,502.9L296.0,502.8L303.5,500.0L310.9,498.6L318.4,498.4L325.9,498.1L333.3,497.7L340.8,491.3L348.3,490.9L355.7,483.7L363.2,477.9L370.7,467.6L378.1,457.5L385.6,450.9L393.1,448.8L400.5,445.9L408.0,428.2L415.5,418.9L422.9,416.2L430.4,411.6L437.9,407.5L445.3,390.4L452.8,380.7L460.3,376.1L467.7,364.8L475.2,362.3L482.7,355.3L490.1,350.8L497.6,334.4L505.1,301.9L512.5,300.0L520.0,297.5L527.5,280.7L534.9,258.4L542.4,248.0L549.9,203.8L557.3,167.2L564.8,163.2L572.3,138.6L579.7,117.7L587.2,117.4L594.7,109.5" fill="none" stroke="#008a17" stroke-width="2" stroke-linejoin="round" opacity="0.9"/>
+<circle cx="594.7" cy="109.5" r="4" fill="#008a17" stroke="#ffffff" stroke-width="2"/>
+<path d="M79.5,531.1L86.9,530.4L94.4,529.2L101.9,528.3L109.3,527.8L116.8,527.5L124.3,527.5L131.7,527.3L139.2,526.5L146.7,526.5L154.1,525.9L161.6,525.8L169.1,525.7L176.5,525.6L184.0,525.3L191.5,525.2L198.9,525.0L206.4,524.8L213.9,524.5L221.3,524.3L228.8,523.6L236.3,523.2L243.7,522.9L251.2,521.7L258.7,520.8L266.1,520.7L273.6,520.6L281.1,518.6L288.5,517.9L296.0,517.0L303.5,516.3L310.9,512.3L318.4,511.8L325.9,509.9L333.3,509.3L340.8,508.6L348.3,507.5L355.7,505.6L363.2,505.3L370.7,503.2L378.1,500.4L385.6,499.8L393.1,499.5L400.5,498.6L408.0,498.2L415.5,498.0L422.9,492.0L430.4,491.6L437.9,469.2L445.3,469.2L452.8,466.4L460.3,464.2L467.7,463.9L475.2,463.2L482.7,462.9L490.1,454.3L497.6,450.6L505.1,447.8L512.5,437.7L520.0,417.3L527.5,414.1L534.9,408.7L542.4,405.6L549.9,400.1L557.3,376.6L564.8,367.6L572.3,364.9L579.7,360.2L587.2,282.9L594.7,281.7L602.1,271.7L609.6,240.5L617.1,235.1L624.5,230.3L632.0,216.0L639.5,206.3L646.9,190.7L654.4,187.1L661.9,181.0L669.3,165.1L676.8,160.8L684.3,142.6" fill="none" stroke="#f47230" stroke-width="4.5" stroke-linejoin="round"/>
+<circle cx="684.3" cy="142.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M79.5,532.2L86.9,531.5L94.4,530.7L101.9,529.8L109.3,528.3L116.8,527.9L124.3,527.5L131.7,527.0L139.2,526.7L146.7,526.4L154.1,525.7L161.6,525.2L169.1,524.8L176.5,524.7L184.0,523.7L191.5,522.8L198.9,521.9L206.4,521.9L213.9,521.7L221.3,520.7L228.8,518.0L236.3,517.2L243.7,516.8L251.2,516.4L258.7,516.0L266.1,515.2L273.6,512.9L281.1,511.6L288.5,511.1L296.0,509.1L303.5,506.2L310.9,505.7L318.4,504.8L325.9,503.5L333.3,502.6L340.8,499.0L348.3,493.4L355.7,492.8L363.2,485.1L370.7,484.7L378.1,482.5L385.6,480.5L393.1,469.7L400.5,458.9L408.0,456.5L415.5,454.8L422.9,452.8L430.4,452.2L437.9,445.4L445.3,444.0L452.8,427.0L460.3,426.5L467.7,422.4L475.2,418.0L482.7,417.3L490.1,412.0L497.6,402.8L505.1,387.9L512.5,386.9L520.0,365.9L527.5,364.1L534.9,344.3L542.4,344.3L549.9,340.6L557.3,339.2L564.8,334.0L572.3,333.8L579.7,325.5L587.2,212.1L594.7,211.3L602.1,202.0L609.6,201.7L617.1,196.2L624.5,195.8L632.0,156.9L639.5,156.8L646.9,156.4L654.4,123.1L661.9,120.5" fill="none" stroke="#257de0" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="661.9" cy="120.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<g font-size="13" fill="#191919">
+<line x1="762" x2="784" y1="82" y2="82" stroke="#257de0" stroke-width="3"/>
+<text x="790" y="86" font-weight="bold">Hex (HexGroebner)</text>
+<line x1="762" x2="784" y1="122" y2="122" stroke="#f47230" stroke-width="4.5"/>
+<text x="790" y="126" font-weight="bold">msolve default</text>
+<text x="790" y="142" fill="#666666" font-size="12">sig. F4 · solved 82/90</text>
+<line x1="762" x2="784" y1="162" y2="162" stroke="#00b894" stroke-width="2"/>
+<text x="790" y="166">msolve plain F4</text>
+<text x="790" y="182" fill="#666666" font-size="12">solved 82/90</text>
+<line x1="762" x2="784" y1="202" y2="202" stroke="#f2a600" stroke-width="2"/>
+<text x="790" y="206">Groebner.jl</text>
+<text x="790" y="222" fill="#666666" font-size="12">solved 77/90</text>
+<line x1="762" x2="784" y1="242" y2="242" stroke="#ee7fac" stroke-width="2"/>
+<text x="790" y="246">Giac</text>
+<text x="790" y="262" fill="#666666" font-size="12">solved 78/90</text>
+<line x1="762" x2="784" y1="282" y2="282" stroke="#008a17" stroke-width="2"/>
+<text x="790" y="286">Singular</text>
+<text x="790" y="302" fill="#666666" font-size="12">solved 70/90</text>
+</g>
+<text x="790" y="102" fill="#666666" font-size="12">solved 79/90</text>
+<g font-size="13" fill="#191919" font-family="Menlo, Consolas, monospace">
+<text x="72" y="52">2026-12-12 · 9b4aae380 · #11150 · frame 1/1 · Hex/msolve 1.90× · solved 79/90</text>
+</g>
+<text x="72" y="620" font-size="10.5" fill="#666666">Whole-process times include startup: Groebner.jl&#x27;s ~0.8 s floor is Julia (with sysimage).</text>
+<text x="72" y="634" font-size="10.5" fill="#666666">Hex/msolve: family-balanced geometric mean of matched Hex/default-msolve whole-process ratios on jointly solved pairs (&gt;1: Hex slower).</text>
+<text x="72" y="652" font-size="9" fill="#777777">Hex commit:source fingerprint, oldest first: 9b4aae380:e28400907138</text>
+<text x="72" y="663" font-size="9" fill="#777777">static curves (paired Hex fingerprint): msolve-f4:6690937e062b groebnerjl:cc563fc58405 giac:1e03fa56dc8e singular:cc563fc58405</text>
+<text x="72" y="674" font-size="9" fill="#777777">records: f4-cactus-9b4aae380-e28400907138.tar.xz f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz f4-comparators-msolve-f4-primary-6690937e062b.tar.xz</text>
+<text x="72" y="685" font-size="9" fill="#777777">    f4-comparators-primary-cc563fc58405.tar.xz</text>
+</svg>

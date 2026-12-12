@@ -394,6 +394,11 @@ run_tuple() {
       echo "FAIL: $lib :: scientific capsule parts validation failed"
       return 1
     fi
+    if ! python3 -m unittest scripts.bench.test_groebner_cactus ||
+        ! python3 scripts/bench/groebner_cactus.py render --check; then
+      echo "FAIL: $lib :: F4 cactus plot is stale or its records are invalid"
+      return 1
+    fi
     # Archived-measurement replays are pure functions of committed archives,
     # reports and checkers; CI sets HEX_GROEBNER_EVIDENCE=false on pull
     # requests that change none of those inputs. Unset means replay.

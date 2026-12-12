@@ -159,7 +159,13 @@ larger index), and `interreduce_spec` minimizes and fully reduces the result.
   ideal (`reduced_unique`).
 
 The executable statement, `computeWith_refines`, is required but not yet
-stated in Lean. Fix a valid `context` with `n := context.variables` and prime
+stated in Lean. Its proof plan is [PLAN-refines.md](PLAN-refines.md).
+`Refines/Basic` holds the shared denotations: `denoteRaw` for raw interchange
+polynomials, through the certificate term lists and the residue presentation;
+`vec` and `mono` for arena identifiers; `Coherent` and `Extends` for the
+monomial arena; and `denotePoly` and `Canonical` for packed polynomials. A
+packed polynomial denotes its `toRaw` decoding, which is the decoding the
+executable applies to its final basis. Fix a valid `context` with `n := context.variables` and prime
 `p`, let `m := toMonomialOrder (context.order.cmp n)`, and let
 `⟦r⟧ : MvPolynomial (Fin n) (ZMod p)` be the image of a raw polynomial under
 `toMvPoly` and the `HexMvPolyTheory` equivalence. For valid `generators`, with
