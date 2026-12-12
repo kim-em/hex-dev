@@ -139,8 +139,11 @@ def check_mixed(scratch: Path, env: dict[str, str], gp: str | None, large: bool)
                 f"Hex.IntFactorMixedFrozen.{name}", "certificate")
             assert match and match.group(1) == expected, file
         print("large mixed supplied constructor admission and exact suggestions passed")
+    companion = "mathematical companion, " if ECPP_THEORY_BUILDS else ""
     print("mixed integer factor export: exact suggestions, supplied ECPP, ordinary replay, "
-          "mathematical companion, wrong subjects, syntax bounds and exclusive creation passed")
+          f"{companion}wrong subjects, syntax bounds and exclusive creation passed")
+    if not ECPP_THEORY_BUILDS:
+        print("mixed integer factor export: mathematical companion SKIPPED (HexECPPTheory excluded)")
 
 
 
