@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.serialize    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:38:04Z, host=cloud-desktop
+  repeat 0  881.788 ms
+  median: 881.788 ms    min: 881.788 ms    max: 881.788 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 364_600 kB (across 1 ok repeat(s))
+exported to $DEST/stages/02-distinct10-serialize.json

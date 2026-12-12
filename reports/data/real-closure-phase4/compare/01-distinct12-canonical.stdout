@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct12.canonical    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=f627154, 2026-12-12T04:29:33Z, host=cloud-desktop
+  repeat 0  12.492 s
+  median: 12.492 s    min: 12.492 s    max: 12.492 s
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 819_616 kB (across 1 ok repeat(s))
+exported to $DEST/compare/01-distinct12-canonical.json

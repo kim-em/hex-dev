@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic2.dagcycle    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:54:06Z, host=cloud-desktop
+  repeat 0  12.367 ms  (×2^5, total 395.730 ms)
+  median: 12.367 ms    min: 12.367 ms    max: 12.367 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 82_032 kB (across 1 ok repeat(s))
+exported to $DEST/stages/04-algebraic2-dagcycle.json

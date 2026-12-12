@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic8.trivial    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=22bb89e, 2026-12-12T04:27:45Z, host=cloud-desktop
+  repeat 0  10.452 s
+  median: 10.452 s    min: 10.452 s    max: 10.452 s
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 122_912 kB (across 1 ok repeat(s))
+exported to $DEST/compare/01-nondyadic8-trivial.json

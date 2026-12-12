@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic4.serialize    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e8cc50c, 2026-12-12T04:20:08Z, host=cloud-desktop
+  repeat 0  552.285 µs  (×2^9, total 282.770 ms)
+  median: 552.285 µs    min: 552.285 µs    max: 552.285 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 66_900 kB (across 1 ok repeat(s))
+exported to $DEST/stages/00-nondyadic4-serialize.json

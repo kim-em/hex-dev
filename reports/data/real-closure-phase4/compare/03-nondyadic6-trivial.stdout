@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic6.trivial    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:42:09Z, host=cloud-desktop
+  repeat 0  1.127 s
+  median: 1.127 s    min: 1.127 s    max: 1.127 s
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 83_628 kB (across 1 ok repeat(s))
+exported to $DEST/compare/03-nondyadic6-trivial.json

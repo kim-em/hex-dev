@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic2.replay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T05:02:20Z, host=cloud-desktop
+  repeat 0  20.714 ms  (×2^4, total 331.424 ms)
+  median: 20.714 ms    min: 20.714 ms    max: 20.714 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 81_824 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-algebraic2-replay.json

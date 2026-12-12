@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.dagreplay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:52:14Z, host=cloud-desktop
+  repeat 0  674.069 ms
+  median: 674.069 ms    min: 674.069 ms    max: 674.069 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 364_668 kB (across 1 ok repeat(s))
+exported to $DEST/stages/04-distinct10-dagreplay.json

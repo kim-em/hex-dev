@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic1.canonical    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:46:54Z, host=cloud-desktop
+  repeat 0  16.707 ms  (×2^4, total 267.320 ms)
+  median: 16.707 ms    min: 16.707 ms    max: 16.707 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_404 kB (across 1 ok repeat(s))
+exported to $DEST/compare/03-algebraic1-canonical.json

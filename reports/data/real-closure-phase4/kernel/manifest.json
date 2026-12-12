@@ -1,0 +1,696 @@
+{
+  "schema": 1,
+  "kind": "kernel",
+  "degrees": [
+    2,
+    4,
+    8,
+    16
+  ],
+  "rounds": 6,
+  "cpu": 8,
+  "schedule": "trial-major; degree order reversed on odd rounds",
+  "source": "e8cc50c9a819c1dd7d83c51793ca806dbd7da0ee",
+  "dirty": false,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "binary_sha256": "b2236855a2fc66b06db7c5de8f0649426e361db8bc15269a48309d11b6c74604",
+  "started_utc": "2026-12-12T04:20:04.305253+00:00",
+  "commands": [
+    {
+      "name": "00-kernel2",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay2.lean"
+      ],
+      "started_utc": "2026-12-12T04:20:04.307117+00:00",
+      "load_before": [
+        25.65,
+        27.42,
+        28.87
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:20:14.481710+00:00",
+      "load_after": [
+        26.58,
+        27.53,
+        28.89
+      ],
+      "trial": 0,
+      "case": "kernel2",
+      "arm": "kernel",
+      "position": 0,
+      "elaboration_ms": 515.0372,
+      "type_checking_ms": 615.4848000000001
+    },
+    {
+      "name": "00-kernel4",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay4.lean"
+      ],
+      "started_utc": "2026-12-12T04:20:14.484566+00:00",
+      "load_before": [
+        26.58,
+        27.53,
+        28.89
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:20:32.642728+00:00",
+      "load_after": [
+        42.96,
+        31.27,
+        30.1
+      ],
+      "trial": 0,
+      "case": "kernel4",
+      "arm": "kernel",
+      "position": 1,
+      "elaboration_ms": 2100.0818,
+      "type_checking_ms": 1015.3493
+    },
+    {
+      "name": "00-kernel8",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay8.lean"
+      ],
+      "started_utc": "2026-12-12T04:20:32.644313+00:00",
+      "load_before": [
+        42.96,
+        31.27,
+        30.1
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:20:42.745137+00:00",
+      "load_after": [
+        41.95,
+        31.44,
+        30.17
+      ],
+      "trial": 0,
+      "case": "kernel8",
+      "arm": "kernel",
+      "position": 2,
+      "elaboration_ms": 1960.0455,
+      "type_checking_ms": 1719.4355
+    },
+    {
+      "name": "00-kernel16",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay16.lean"
+      ],
+      "started_utc": "2026-12-12T04:20:42.747169+00:00",
+      "load_before": [
+        41.95,
+        31.44,
+        30.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:21:02.080220+00:00",
+      "load_after": [
+        40.69,
+        31.8,
+        30.31
+      ],
+      "trial": 0,
+      "case": "kernel16",
+      "arm": "kernel",
+      "position": 3,
+      "elaboration_ms": 6550.0444,
+      "type_checking_ms": 6301.526
+    },
+    {
+      "name": "01-kernel16",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay16.lean"
+      ],
+      "started_utc": "2026-12-12T04:21:02.083382+00:00",
+      "load_before": [
+        40.69,
+        31.8,
+        30.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:21:22.634708+00:00",
+      "load_after": [
+        38.07,
+        31.79,
+        30.34
+      ],
+      "trial": 1,
+      "case": "kernel16",
+      "arm": "kernel",
+      "position": 0,
+      "elaboration_ms": 7930.0433,
+      "type_checking_ms": 6268.7018
+    },
+    {
+      "name": "01-kernel8",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay8.lean"
+      ],
+      "started_utc": "2026-12-12T04:21:22.639468+00:00",
+      "load_before": [
+        38.07,
+        31.79,
+        30.34
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:21:33.869787+00:00",
+      "load_after": [
+        36.45,
+        31.65,
+        30.31
+      ],
+      "trial": 1,
+      "case": "kernel8",
+      "arm": "kernel",
+      "position": 1,
+      "elaboration_ms": 2582.53,
+      "type_checking_ms": 2275.2925999999998
+    },
+    {
+      "name": "01-kernel4",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay4.lean"
+      ],
+      "started_utc": "2026-12-12T04:21:33.871905+00:00",
+      "load_before": [
+        36.45,
+        31.65,
+        30.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:21:42.183158+00:00",
+      "load_after": [
+        34.84,
+        31.46,
+        30.26
+      ],
+      "trial": 1,
+      "case": "kernel4",
+      "arm": "kernel",
+      "position": 2,
+      "elaboration_ms": 826.0349,
+      "type_checking_ms": 617.7276999999999
+    },
+    {
+      "name": "01-kernel2",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay2.lean"
+      ],
+      "started_utc": "2026-12-12T04:21:42.184843+00:00",
+      "load_before": [
+        34.84,
+        31.46,
+        30.26
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:21:49.533260+00:00",
+      "load_after": [
+        33.82,
+        31.3,
+        30.22
+      ],
+      "trial": 1,
+      "case": "kernel2",
+      "arm": "kernel",
+      "position": 3,
+      "elaboration_ms": 564.45,
+      "type_checking_ms": 389.3029
+    },
+    {
+      "name": "02-kernel2",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay2.lean"
+      ],
+      "started_utc": "2026-12-12T04:21:49.534888+00:00",
+      "load_before": [
+        33.82,
+        31.3,
+        30.22
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:21:56.324920+00:00",
+      "load_after": [
+        32.48,
+        31.1,
+        30.16
+      ],
+      "trial": 2,
+      "case": "kernel2",
+      "arm": "kernel",
+      "position": 0,
+      "elaboration_ms": 474.25,
+      "type_checking_ms": 341.62750000000005
+    },
+    {
+      "name": "02-kernel4",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay4.lean"
+      ],
+      "started_utc": "2026-12-12T04:21:56.326580+00:00",
+      "load_before": [
+        32.48,
+        31.1,
+        30.16
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:22:03.721577+00:00",
+      "load_after": [
+        31.72,
+        30.96,
+        30.12
+      ],
+      "trial": 2,
+      "case": "kernel4",
+      "arm": "kernel",
+      "position": 1,
+      "elaboration_ms": 785.0295,
+      "type_checking_ms": 619.7651
+    },
+    {
+      "name": "02-kernel8",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay8.lean"
+      ],
+      "started_utc": "2026-12-12T04:22:03.723356+00:00",
+      "load_before": [
+        31.72,
+        30.96,
+        30.12
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:22:13.217612+00:00",
+      "load_after": [
+        30.53,
+        30.73,
+        30.06
+      ],
+      "trial": 2,
+      "case": "kernel8",
+      "arm": "kernel",
+      "position": 2,
+      "elaboration_ms": 1900.0259,
+      "type_checking_ms": 1577.6084
+    },
+    {
+      "name": "02-kernel16",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay16.lean"
+      ],
+      "started_utc": "2026-12-12T04:22:13.219664+00:00",
+      "load_before": [
+        30.53,
+        30.73,
+        30.06
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:22:32.178821+00:00",
+      "load_after": [
+        31.92,
+        31.0,
+        30.16
+      ],
+      "trial": 2,
+      "case": "kernel16",
+      "arm": "kernel",
+      "position": 3,
+      "elaboration_ms": 6353.19,
+      "type_checking_ms": 6440.4828
+    },
+    {
+      "name": "03-kernel16",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay16.lean"
+      ],
+      "started_utc": "2026-12-12T04:22:32.182148+00:00",
+      "load_before": [
+        31.92,
+        31.0,
+        30.16
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:22:51.396786+00:00",
+      "load_after": [
+        32.24,
+        31.16,
+        30.23
+      ],
+      "trial": 3,
+      "case": "kernel16",
+      "arm": "kernel",
+      "position": 0,
+      "elaboration_ms": 6600.0458,
+      "type_checking_ms": 6394.7202
+    },
+    {
+      "name": "03-kernel8",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay8.lean"
+      ],
+      "started_utc": "2026-12-12T04:22:51.400330+00:00",
+      "load_before": [
+        32.24,
+        31.16,
+        30.23
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:23:01.207474+00:00",
+      "load_after": [
+        33.24,
+        31.41,
+        30.32
+      ],
+      "trial": 3,
+      "case": "kernel8",
+      "arm": "kernel",
+      "position": 1,
+      "elaboration_ms": 2050.0441,
+      "type_checking_ms": 1618.407
+    },
+    {
+      "name": "03-kernel4",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay4.lean"
+      ],
+      "started_utc": "2026-12-12T04:23:01.209746+00:00",
+      "load_before": [
+        33.24,
+        31.41,
+        30.32
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:23:08.753902+00:00",
+      "load_after": [
+        33.54,
+        31.51,
+        30.36
+      ],
+      "trial": 3,
+      "case": "kernel4",
+      "arm": "kernel",
+      "position": 2,
+      "elaboration_ms": 860.0267,
+      "type_checking_ms": 638.8431
+    },
+    {
+      "name": "03-kernel2",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay2.lean"
+      ],
+      "started_utc": "2026-12-12T04:23:08.755805+00:00",
+      "load_before": [
+        33.54,
+        31.51,
+        30.36
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:23:15.760053+00:00",
+      "load_after": [
+        33.81,
+        31.64,
+        30.41
+      ],
+      "trial": 3,
+      "case": "kernel2",
+      "arm": "kernel",
+      "position": 3,
+      "elaboration_ms": 487.44,
+      "type_checking_ms": 504.3208
+    },
+    {
+      "name": "04-kernel2",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay2.lean"
+      ],
+      "started_utc": "2026-12-12T04:23:15.761681+00:00",
+      "load_before": [
+        33.81,
+        31.64,
+        30.41
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:23:22.701332+00:00",
+      "load_after": [
+        33.11,
+        31.53,
+        30.38
+      ],
+      "trial": 4,
+      "case": "kernel2",
+      "arm": "kernel",
+      "position": 0,
+      "elaboration_ms": 493.22,
+      "type_checking_ms": 341.38640000000004
+    },
+    {
+      "name": "04-kernel4",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay4.lean"
+      ],
+      "started_utc": "2026-12-12T04:23:22.703110+00:00",
+      "load_before": [
+        33.11,
+        31.53,
+        30.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:23:30.147727+00:00",
+      "load_after": [
+        32.47,
+        31.44,
+        30.37
+      ],
+      "trial": 4,
+      "case": "kernel4",
+      "arm": "kernel",
+      "position": 1,
+      "elaboration_ms": 803.0375,
+      "type_checking_ms": 634.3861
+    },
+    {
+      "name": "04-kernel8",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay8.lean"
+      ],
+      "started_utc": "2026-12-12T04:23:30.149680+00:00",
+      "load_before": [
+        32.47,
+        31.44,
+        30.37
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:23:39.765187+00:00",
+      "load_after": [
+        32.03,
+        31.37,
+        30.35
+      ],
+      "trial": 4,
+      "case": "kernel8",
+      "arm": "kernel",
+      "position": 2,
+      "elaboration_ms": 1912.5,
+      "type_checking_ms": 1598.4147
+    },
+    {
+      "name": "04-kernel16",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay16.lean"
+      ],
+      "started_utc": "2026-12-12T04:23:39.767591+00:00",
+      "load_before": [
+        32.03,
+        31.37,
+        30.35
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:23:58.389340+00:00",
+      "load_after": [
+        31.78,
+        31.36,
+        30.37
+      ],
+      "trial": 4,
+      "case": "kernel16",
+      "arm": "kernel",
+      "position": 3,
+      "elaboration_ms": 6293.51,
+      "type_checking_ms": 6182.0419999999995
+    },
+    {
+      "name": "05-kernel16",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay16.lean"
+      ],
+      "started_utc": "2026-12-12T04:23:58.392909+00:00",
+      "load_before": [
+        31.78,
+        31.36,
+        30.37
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:24:17.207133+00:00",
+      "load_after": [
+        30.76,
+        31.17,
+        30.33
+      ],
+      "trial": 5,
+      "case": "kernel16",
+      "arm": "kernel",
+      "position": 0,
+      "elaboration_ms": 6440.0423,
+      "type_checking_ms": 6145.2858
+    },
+    {
+      "name": "05-kernel8",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay8.lean"
+      ],
+      "started_utc": "2026-12-12T04:24:17.210661+00:00",
+      "load_before": [
+        30.76,
+        31.17,
+        30.33
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:24:26.906812+00:00",
+      "load_after": [
+        31.15,
+        31.25,
+        30.36
+      ],
+      "trial": 5,
+      "case": "kernel8",
+      "arm": "kernel",
+      "position": 1,
+      "elaboration_ms": 1935.03,
+      "type_checking_ms": 1584.7131
+    },
+    {
+      "name": "05-kernel4",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay4.lean"
+      ],
+      "started_utc": "2026-12-12T04:24:26.909325+00:00",
+      "load_before": [
+        31.15,
+        31.25,
+        30.36
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:24:34.447763+00:00",
+      "load_after": [
+        31.7,
+        31.36,
+        30.4
+      ],
+      "trial": 5,
+      "case": "kernel4",
+      "arm": "kernel",
+      "position": 2,
+      "elaboration_ms": 786.0267,
+      "type_checking_ms": 626.5862999999999
+    },
+    {
+      "name": "05-kernel2",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "$DEST/kernel/Replay2.lean"
+      ],
+      "started_utc": "2026-12-12T04:24:34.449879+00:00",
+      "load_before": [
+        31.7,
+        31.36,
+        30.4
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:24:41.311803+00:00",
+      "load_after": [
+        32.95,
+        31.63,
+        30.5
+      ],
+      "trial": 5,
+      "case": "kernel2",
+      "arm": "kernel",
+      "position": 3,
+      "elaboration_ms": 486.0315,
+      "type_checking_ms": 338.9502
+    }
+  ],
+  "status": "completed",
+  "ended_utc": "2026-12-12T04:24:41.313735+00:00"
+}

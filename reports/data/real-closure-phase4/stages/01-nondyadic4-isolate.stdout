@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic4.isolate    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=22bb89e, 2026-12-12T04:27:57Z, host=cloud-desktop
+  repeat 0  342.501 µs  (×2^10, total 350.721 ms)
+  median: 342.501 µs    min: 342.501 µs    max: 342.501 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 69_168 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-nondyadic4-isolate.json

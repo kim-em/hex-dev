@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic8.dagforward    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:50:15Z, host=cloud-desktop
+  repeat 0  12.062 ms  (×2^5, total 385.996 ms)
+  median: 12.062 ms    min: 12.062 ms    max: 12.062 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 122_864 kB (across 1 ok repeat(s))
+exported to $DEST/stages/04-nondyadic8-dagforward.json
