@@ -23,45 +23,40 @@ namespace State
 private def bump (f : SignatureStatistics → SignatureStatistics) : Computation Unit :=
   modify fun s => { s with statistics.signature := f s.statistics.signature }
 
+/-- Whether the native frames serve `limits` and `context`. -/
+private def native (context : Context) (limits : Limits) : Bool :=
+  limits.nativeRows && 0 < context.variables && context.variables ≤ Native.Signature.maxArity
+
 /-- Syzygy criterion: the signature with index `index` and Schreyer exponent
-vector `schreyer` is a syzygy signature when a syzygy signature of the same
-index divides it. -/
+vector `q` (`u64` words, see `query`) is a syzygy signature when a syzygy
+signature of the same index divides it. -/
 def isSyzygy (context : Context) (limits : Limits) (state : State) (index : Nat)
-    (schreyer : Array UInt64) : Computation Bool := do
+    (q : ByteArray) : Computation Bool := do
   let some set := state.syzygies[index]? | return false
-  let table := (← get).table
-  let mask := divmask schreyer
-  let mut work := 0
-  let mut found := false
-  for i in [:set.size] do
-    work := work + 1
-    let m := set.mask i
-    if m &&& mask == m then
-      work := work + context.variables
-      if dividesValues table (set.id i) schreyer then
-        found := true
-        break
+  let arity := context.variables
+  if !set.valid arity || q.size != 8 * arity then throw (.matrix .dimensions)
+  let result := if native context limits then Native.Signature.isSyzygy arity set q
+    else some (set.find arity q 0)
+  let some (found, work) := result | throw (.matrix .dimensions)
   spend limits work
   return found
 
-/-- Insert a syzygy signature, keeping the set of its index minimal. -/
+/-- Insert a syzygy signature (`u64` words, see `query`), keeping the set of
+its index minimal. One to be inserted with an exponent above `2^32 - 1` is not
+representable. -/
 def addSyzygy (context : Context) (limits : Limits) (state : State) (index : Nat)
-    (schreyer : Array UInt64) : Computation State := do
-  if ← state.isSyzygy context limits index schreyer then return state
-  if schreyer.any (· > 4294967295) then throw (.representation .exponent)
-  let id ← intern limits schreyer
-  if id > 4294967295 then throw (.representation .index)
-  let table := (← get).table
-  let mask := divmask schreyer
-  let set := state.syzygies[index]!
-  spend limits (set.size * (context.variables + 1))
-  let mut kept : Syzygies := {}
-  for i in [:set.size] do
-    if set.mask i &&& mask != mask || !table.divides id (set.id i) then
-      kept := kept.push (set.mask i) (set.id i)
-  allocate limits 12
+    (q : ByteArray) : Computation State := do
+  let some set := state.syzygies[index]? | throw (.matrix .dimensions)
+  let arity := context.variables
+  if !set.valid arity || q.size != 8 * arity then throw (.matrix .dimensions)
+  let result := if native context limits then Native.Signature.addSyzygy arity set q
+    else set.insert arity q 0
+  let some (set, inserted, work) := result | throw (.representation .exponent)
+  spend limits work
+  if !inserted then return state
+  allocate limits (4 * context.variables + 8)
   bump fun s => { s with syzygies := s.syzygies + 1 }
-  return { state with syzygies := state.syzygies.set! index (kept.push mask id) }
+  return { state with syzygies := state.syzygies.set! index set }
 
 /-- Principal syzygies of element `n`: for every generator `fⱼ`, the syzygy
 `fⱼ·u − g·eⱼ` of `(u, g)` has signature the larger of `lm(fⱼ)·sig(u)` and
@@ -83,9 +78,9 @@ def principal (context : Context) (limits : Limits) (state : State) (n : Nat) : 
     spend limits (context.variables + 1)
     let table := (← get).table
     if c == .gt then
-      state ← state.addSyzygy context limits k (values table #[state.leading[j]!, sc] #[])
+      state ← state.addSyzygy context limits k (← query table #[state.leading[j]!, sc])
     else
-      state ← state.addSyzygy context limits j (values table #[lead, state.leading[j]!] #[])
+      state ← state.addSyzygy context limits j (← query table #[lead, state.leading[j]!])
   return state
 
 /-- Append a labelled element with signature `multiplier·e_index` and rank its ratio class. -/
@@ -93,7 +88,11 @@ def push (context : Context) (limits : Limits) (state : State) (g : BasisElement
     (index multiplier schreyer : Nat) : Computation State := do
   if state.basis.size ≥ limits.basis then throw (.exhausted .basis)
   let labels ← state.labels.push limits index multiplier schreyer
-  let state := { state with basis := state.basis.push g, labels,
+  let table := (← get).table
+  allocate limits (8 * context.variables)
+  let leads := state.leads ++ (← pack table #[g.polynomial.monomial 0])
+  let sigs := state.sigs ++ (← pack table #[schreyer])
+  let state := { state with basis := state.basis.push g, labels, leads, sigs,
                             members := state.members.modify index (·.push state.basis.size) }
   bump fun s => { s with elements := s.elements + 1 }
   state.rankNewest context limits
@@ -106,35 +105,34 @@ leading monomials enters its signature as a syzygy signature (Koszul). A pair
 signature divisible by a syzygy signature of its index is discarded. Every
 other pair signature becomes pending at the degree of its Schreyer monomial. -/
 def install (context : Context) (limits : Limits) (state : State) (n : Nat) : Computation State := do
-  let mut state := state
-  for i in [:n] do
-    let s ← get
-    if s.statistics.pairs ≥ limits.pairs then throw (.exhausted .pairs)
-    set { s with statistics.pairs := s.statistics.pairs + 1 }
-    spend limits (context.variables + 1)
-    if state.rank[i]! == state.rank[n]! then
-      bump fun s => { s with singularPairs := s.singularPairs + 1 }
-      continue
-    let (x, y) := if state.rank[i]! > state.rank[n]! then (i, n) else (n, i)
-    let table := (← get).table
-    let lx := state.leadingAt x
-    let ly := state.leadingAt y
-    let index := state.labels.indexAt x
-    let schreyer := lcmShift table lx ly (state.labels.schreyerAt x)
-    if coprime table lx ly then
-      bump fun s => { s with coprimePairs := s.coprimePairs + 1 }
-      state ← state.addSyzygy context limits index schreyer
-    else if ← state.isSyzygy context limits index schreyer then
-      bump fun s => { s with syzygyPairs := s.syzygyPairs + 1 }
-    else
-      let id ← intern limits schreyer
-      let degree := (← get).table.degree id
-      spend limits ((state.pending.size + 2).log2 + 2)
-      allocate limits 8
-      bump fun s => { s with signatures := s.signatures + 1 }
-      state := { state with pending := state.pending.alter degree fun
-        | some batch => some (batch.push ⟨index, id⟩)
-        | none => some #[⟨index, id⟩] }
+  let s ← get
+  if s.statistics.pairs + n > limits.pairs then throw (.exhausted .pairs)
+  set { s with statistics.pairs := s.statistics.pairs + n }
+  let arity := context.variables
+  let plan := if native context limits then
+      Native.Signature.install arity n state.leads state.sigs state.labels.index state.rank state.syzygies
+    else Native.Signature.installCore arity n state.leads state.sigs state.labels.index state.rank
+      state.syzygies
+  if plan.status != 1 then throw (.representation .exponent)
+  spend limits plan.work
+  let pending := plan.pendingIndex.size / 4
+  allocate limits (plan.inserted * (4 * arity + 8) + 8 * pending)
+  bump fun s => { s with singularPairs := s.singularPairs + plan.singular,
+                         coprimePairs := s.coprimePairs + plan.coprime,
+                         syzygyPairs := s.syzygyPairs + plan.syzygy,
+                         syzygies := s.syzygies + plan.inserted,
+                         signatures := s.signatures + pending }
+  let mut state := { state with syzygies := plan.sets }
+  let mut exps := Array.replicate arity (0 : UInt64)
+  spend limits (pending * (arity + 2))
+  for k in [:pending] do
+    let index := (Packed.read .u32 plan.pendingIndex k).toNat
+    for v in [:arity] do exps := exps.set! v (Packed.read .u32 plan.pendingExps (k * arity + v))
+    let id ← intern limits exps
+    let degree := (← get).table.degree id
+    state := { state with pending := state.pending.alter degree fun
+      | some batch => some (batch.push ⟨index, id⟩)
+      | none => some #[⟨index, id⟩] }
   return state
 
 end State

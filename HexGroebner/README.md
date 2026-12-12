@@ -1140,10 +1140,22 @@ when the batch size caps the degree class. A signature yields one row
 criterion). Symbolic preprocessing adds for each monomial one reducer row, the
 multiple of the element of least ratio whose leading monomial divides it, unless
 its signature is not below the largest selected signature. Rows are sorted by
-signature, and reduced in that order by `SymbolicMatrix.ordered`: a row whose
-leading column is free is installed as a pivot, unreduced, and any other row is
-reduced by the pivots of earlier rows. A reducer row repeating an earlier row's
-signature is only a pivot. A reducer row whose leading column was free gives no
+signature, and reduced in that order by `SymbolicMatrix.ordered`: a reducer
+row whose leading column is free is installed as a pivot, unreduced; a selected
+row is always reduced, in leading and tail terms, by the pivots of earlier rows,
+and so is a reducer row whose leading column is taken. A reducer row repeating
+an earlier row's signature is only a pivot. Each row carries its mode in a byte
+passed to `Native.Signature.step`, which reduces runs of up to eight rows as a
+band, as msolve does: a band row's entries at the leading columns of earlier
+band rows are cancelled lazily, so the remainders, which are unique modulo
+pivots of distinct leading columns, equal row-by-row reduction. Syzygy tests,
+pair installation and reducer lookup are native scans over 64-bit divisibility
+masks, with full divisibility checked on a mask hit
+(`HexGroebner/NativeSignature.lean`, `ffi/signature.h`); each has a portable
+reference with the same results and work, and contexts beyond the native
+bounds (more than 4096 variables, more than `2^20` columns) run the portable
+cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
+`2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
 new element; a selected row keeping a
 leading monomial that no element of smaller ratio than its rewriter divides is
 consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
@@ -1158,7 +1170,9 @@ syzygies, rewritten and 1-singular signatures, rows and zero reductions.
 F4 and Singular on driver inputs. The
 [first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
 compare zero reductions, matrix sizes and candidate time with plain F4 and
-default msolve.
+default msolve; the
+[native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
+compare this route's native frames with the first slice and msolve.
 
 ## Standalone candidate computation
 
