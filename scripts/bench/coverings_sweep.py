@@ -15,13 +15,16 @@ substituted and the Boolean constants folded; assignments that fold to `False`
 need no goal (`folded` when all do), and the instance is proved when every
 remaining case is and refuted when any case has a counterexample. All cases of
 an instance are elaborated by one `hexcoverings_sweep` process under one
-wall-clock timeout, pinned to one CPU per job, and Z3 runs on the same
+wall-clock timeout, pinned to one automatically selected CPU per job (host
+activity at the start of each job is recorded as context), and Z3 runs on the same
 SMT-LIB input as the oracle.
 
 Usage:
   coverings_sweep.py run --smtlib DIR --work DIR --out results.jsonl
-      [--timeout 60] [--jobs 8] [--first-cpu 100]
+      [--timeout 60] [--jobs 8] [--names FILE]
   coverings_sweep.py summarize results.jsonl
+  coverings_sweep.py pairs --smtlib DIR --work DIR --out pairs.jsonl
+      --base TREE --cand TREE --names FILE [--trials 3] [--jobs 8]
 """
 from __future__ import annotations
 
@@ -37,6 +40,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 CORPUS = ROOT / 'conformance-fixtures/HexCoverings/search.jsonl'
 RECORD = 'zenodo.org/records/24841428 QF_NRA.tar.zst md5:72a7266a5f28e4873baff369161295b9'
 # Family directory and number of smallest instances taken from it.
@@ -403,12 +407,12 @@ def prepare(inst, work: Path):
 # ---------------------------------------------------------------- running
 
 
-def bounded(cmd, timeout):
+def bounded(cmd, timeout, cwd=ROOT):
     """Run `cmd` in its own session; on timeout kill that session's process
     group (its recorded id), so no descendant survives. Returns `(stdout,
     stderr, timed_out)`, with the output produced before any kill."""
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                         cwd=ROOT, start_new_session=True)
+                         cwd=cwd, start_new_session=True)
     try:
         out, err = p.communicate(timeout=timeout)
         return out, err, False
@@ -418,28 +422,36 @@ def bounded(cmd, timeout):
         return out, err, True
 
 
-def run_z3(smt: str, timeout: int):
+def run_z3(smt: str, timeout: int, cpu: int):
     t0 = time.monotonic()
-    stdout, _, timed_out = bounded(['z3', f'-T:{timeout}', smt], timeout + 10)
+    stdout, _, timed_out = bounded(['taskset', '-c', str(cpu), 'z3', f'-T:{timeout}', smt],
+                                   timeout + 10)
     out = 'timeout' if timed_out else (stdout.strip().splitlines() or ['error'])[0]
     if out not in ('sat', 'unsat', 'unknown'):
         out = 'timeout' if 'timeout' in out else 'error'
     return out, time.monotonic() - t0
 
 
-def run_nra(prop: Path, cases: int, timeout: int, cpu: int):
-    """Elaborate every case of an instance in one process; the instance is
-    proved when every case is, and refuted when any case has a
-    counterexample."""
-    exe = ROOT / '.lake/build/bin/hexcoverings_sweep'
-    cmd = ['lake', 'env', 'taskset', '-c', str(cpu), str(exe), str(prop)]
+def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
+    """Elaborate every case of an instance in one process of the build in
+    `tree`; the instance is proved when every case is, and refuted when any
+    case has a counterexample. `rss_kb` is the process's peak resident set."""
+    exe = tree / '.lake/build/bin/hexcoverings_sweep'
+    rss = Path(f'{prop}.{cpu}.rss')
+    cmd = ['/usr/bin/time', '-f', '%M', '-o', str(rss),
+           'lake', 'env', 'taskset', '-c', str(cpu), str(exe), str(prop)]
     t0 = time.monotonic()
-    stdout, stderr, timed_out = bounded(cmd, timeout)
+    stdout, stderr, timed_out = bounded(cmd, timeout, cwd=tree)
     wall = time.monotonic() - t0
     res = [json.loads(l) for l in stdout.splitlines() if l.startswith('{')]
     agg = {'wall_s': wall, 'cases_done': len(res),
            'elab_ns': sum(r['elab_ns'] for r in res),
            'kernel_ns': sum(r['kernel_ns'] for r in res)}
+    try:
+        agg['rss_kb'] = int(rss.read_text().split()[-1])
+    except (OSError, ValueError, IndexError):
+        pass
+    rss.unlink(missing_ok=True)
     other = [r for r in res if r['outcome'] != 'proved']
     if any(r['outcome'] == 'counterexample' for r in res):
         agg['outcome'] = 'counterexample'
@@ -454,26 +466,100 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int):
     return agg
 
 
-def one(rec, lean, timeout, cpu):
-    rec['z3'], rec['z3_s'] = run_z3(rec['smt'], timeout)
-    if rec['translation'] != 'ok':
-        rec['outcome'] = 'untranslated'
-    elif lean is None:
-        rec['outcome'] = 'folded'
-    else:
-        rec.update(run_nra(lean, rec['cases'], timeout, cpu))
-    return rec
+def one(rec, lean, timeout, cpus, tree=ROOT):
+    cpu = cpus.take()
+    try:
+        rec['cpu'], rec['host'] = cpu, context(cpu)
+        rec['z3'], rec['z3_s'] = run_z3(rec['smt'], timeout, cpu)
+        if rec['translation'] != 'ok':
+            rec['outcome'] = 'untranslated'
+        elif lean is None:
+            rec['outcome'] = 'folded'
+        else:
+            rec.update(run_nra(lean, rec['cases'], timeout, cpu, tree))
+        return rec
+    finally:
+        cpus.give(cpu)
 
 
-def run(args):
-    smtlib, work, out = Path(args.smtlib), Path(args.work), Path(args.out)
+class Cpus:
+    """Automatically selected CPUs (`scripts/bench/idle_core.py`), one per
+    concurrent job, never two jobs on one CPU."""
+
+    def __init__(self):
+        import threading
+        self.lock = threading.Lock()
+        self.held: set[int] = set()
+
+    def take(self) -> int:
+        from scripts.bench import idle_core
+        with self.lock:
+            cpu = idle_core.pick(frozenset(idle_core.AVOID | self.held))
+            self.held.add(cpu)
+            return cpu
+
+    def give(self, cpu: int):
+        with self.lock:
+            self.held.discard(cpu)
+
+
+def context(cpu: int) -> dict:
+    """Host activity when a job starts, retained as context."""
+    from scripts.bench import idle_core
+    busy = idle_core.busy_by_cpu()
+    top = subprocess.run(['ps', '-eo', 'pcpu,comm', '--sort=-pcpu', '--no-headers'],
+                         capture_output=True, text=True).stdout.splitlines()[:5]
+    return {'load': os.getloadavg(), 'cpu_busy': busy.get(cpu), 'top': [t.strip() for t in top]}
+
+
+def instances(smtlib: Path, work: Path):
     work.mkdir(parents=True, exist_ok=True)
     insts = select(smtlib)
     for line in CORPUS.read_text().splitlines():
         c = json.loads(line)
         insts.append({'family': 'corpus', 'name': c['case'], 'arity': c['arity'],
                       'body': c['body'], 'status': c['verdict']})
-    jobs = [prepare(i, work) for i in insts]
+    return [prepare(i, work) for i in insts]
+
+
+def pairs(args):
+    """Paired before/after runs: for each named instance and trial, both
+    builds run back to back on one pinned CPU, `AB` on even trials and `BA` on
+    odd ones. Every completed run is recorded."""
+    trees = {'A': Path(args.base), 'B': Path(args.cand)}
+    keep = set(Path(args.names).read_text().split())
+    jobs = [(rec, lean) for rec, lean in instances(Path(args.smtlib), Path(args.work))
+            if rec['name'] in keep and lean is not None]
+    cpus = Cpus()
+
+    def pair(trial, rec, lean):
+        cpu = cpus.take()
+        try:
+            order = 'AB' if trial % 2 == 0 else 'BA'
+            host = context(cpu)
+            out = []
+            for arm in order:
+                r = run_nra(lean, rec['cases'], args.timeout, cpu, trees[arm])
+                r.update(trial=trial, order=order, arm=arm, cpu=cpu, host=host,
+                         family=rec['family'], name=rec['name'])
+                out.append(r)
+            return out
+        finally:
+            cpus.give(cpu)
+
+    with Path(args.out).open('a') as fh, cf.ThreadPoolExecutor(args.jobs) as pool:
+        futs = [pool.submit(pair, t, rec, lean)
+                for t in range(args.trials) for rec, lean in jobs]
+        for f in cf.as_completed(futs):
+            for r in f.result():
+                r.pop('reason', None)
+                fh.write(json.dumps(r, sort_keys=True) + '\n')
+            fh.flush()
+
+
+def run(args):
+    out = Path(args.out)
+    jobs = instances(Path(args.smtlib), Path(args.work))
     done = set()
     if out.exists():
         done = {json.loads(l)['name'] for l in out.read_text().splitlines() if l.strip()}
@@ -482,9 +568,10 @@ def run(args):
         keep = set(Path(args.names).read_text().split())
         todo = [j for j in todo if j[0]['name'] in keep]
     print(f'{len(jobs)} instances, {len(todo)} to run', file=sys.stderr)
+    cpus = Cpus()
     with out.open('a') as fh, cf.ThreadPoolExecutor(args.jobs) as pool:
-        futs = [pool.submit(one, rec, lean, args.timeout, args.first_cpu + k % args.jobs)
-                for k, (rec, lean) in enumerate(todo)]
+        futs = [pool.submit(one, rec, lean, args.timeout, cpus, Path(args.tree))
+                for rec, lean in todo]
         for f in cf.as_completed(futs):
             rec = f.result()
             fh.write(json.dumps(rec, sort_keys=True) + '\n')
@@ -550,12 +637,22 @@ def main():
     r.add_argument('--out', required=True)
     r.add_argument('--timeout', type=int, default=60)
     r.add_argument('--jobs', type=int, default=8)
-    r.add_argument('--first-cpu', type=int, default=100)
     r.add_argument('--names', help='file of instance names to run (default: all)')
+    r.add_argument('--tree', default=str(ROOT), help='built tree whose nra is run')
     s = sub.add_parser('summarize')
     s.add_argument('results')
+    q = sub.add_parser('pairs')
+    q.add_argument('--smtlib', required=True)
+    q.add_argument('--work', required=True)
+    q.add_argument('--out', required=True)
+    q.add_argument('--base', required=True, help='built tree of arm A')
+    q.add_argument('--cand', required=True, help='built tree of arm B')
+    q.add_argument('--names', required=True)
+    q.add_argument('--trials', type=int, default=3)
+    q.add_argument('--timeout', type=int, default=600)
+    q.add_argument('--jobs', type=int, default=8)
     a = ap.parse_args()
-    run(a) if a.cmd == 'run' else summarize(a)
+    {'run': run, 'summarize': summarize, 'pairs': pairs}[a.cmd](a)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,114 @@
+kind,level,detail,ns
+whole,0,checkRefutation,27962805389
+projection,0,3 members, 8 factors,763064389
+sample,1,deg m 2,75511568
+fact,1,j 1, chain 3,517166110
+fact,1,j 1, chain 2,383261503
+fact,1,j 1, chain 3,561306479
+sample,1,deg m 2,75399758
+fact,1,j 1, chain 3,567883702
+fact,1,j 1, chain 2,373826052
+fact,1,j 1, chain 3,539813511
+sample,1,deg m 1,40576110
+fact,1,j 1, chain 3,278113298
+fact,1,j 1, chain 2,183159009
+fact,1,j 1, chain 3,335112387
+sample,1,deg m 2,63367770
+fact,1,j 1, chain 3,671771984
+fact,1,j 1, chain 2,456597626
+fact,1,j 1, chain 3,646211429
+sample,1,deg m 2,74956587
+fact,1,j 1, chain 3,560254047
+fact,1,j 1, chain 2,380720307
+fact,1,j 1, chain 3,598982542
+sample,1,deg m 1,40364419
+fact,1,j 1, chain 3,322251376
+fact,1,j 1, chain 2,236731348
+fact,1,j 1, chain 3,321991250
+conflict-sign,1,2 terms,57443704
+sample,1,deg m 1,44706879
+fact,1,j 1, chain 3,277034652
+fact,1,j 1, chain 2,184191379
+fact,1,j 1, chain 3,331094731
+conflict-sign,1,2 terms,45603629
+sample,1,deg m 1,43707704
+fact,1,j 1, chain 3,314969757
+fact,1,j 1, chain 2,199008212
+fact,1,j 1, chain 3,336631462
+conflict-sign,1,2 terms,46514342
+sample,1,deg m 2,77751039
+fact,1,j 1, chain 3,581092034
+fact,1,j 1, chain 2,375372046
+fact,1,j 1, chain 3,524804861
+projection,1,2 members, 9 factors,457719455
+sample,2,deg m 4,142151750
+fact,2,j 1, chain 3,1141585692
+fact,2,j 1, chain 2,814705883
+fact,2,j 2, chain 3,1232093118
+fact,2,j 2, chain 2,1322339415
+sample,2,deg m 2,81637928
+fact,2,j 1, chain 3,634388719
+fact,2,j 1, chain 2,381905781
+fact,2,j 2, chain 3,602966241
+fact,2,j 2, chain 2,438791024
+sample,2,deg m 4,153389683
+fact,2,j 1, chain 3,1424606909
+fact,2,j 1, chain 2,924390659
+fact,2,j 2, chain 3,1479014557
+fact,2,j 2, chain 2,1378617404
+sample,2,deg m 2,77148797
+fact,2,j 1, chain 3,596561795
+fact,2,j 1, chain 2,387730856
+fact,2,j 2, chain 3,473030647
+fact,2,j 2, chain 2,382161064
+conflict-sign,2,2 terms,101145356
+sample,2,deg m 2,75022732
+fact,2,j 1, chain 3,640945392
+fact,2,j 1, chain 2,403733209
+fact,2,j 2, chain 3,521774666
+fact,2,j 2, chain 2,395305000
+conflict-sign,2,2 terms,104639316
+sample,2,deg m 2,62049924
+fact,2,j 1, chain 3,591364982
+fact,2,j 1, chain 2,482515970
+fact,2,j 2, chain 3,462405588
+fact,2,j 2, chain 2,380998759
+conflict-sign,2,2 terms,93217920
+sample,1,deg m 2,64987730
+fact,1,j 1, chain 3,622203800
+fact,1,j 1, chain 2,437123281
+fact,1,j 1, chain 3,603191559
+projection,1,2 members, 9 factors,513582256
+sample,2,deg m 4,142370337
+fact,2,j 1, chain 2,965371190
+fact,2,j 1, chain 3,1384455053
+fact,2,j 2, chain 3,1397703731
+fact,2,j 2, chain 2,1124137351
+sample,2,deg m 2,76685934
+fact,2,j 1, chain 2,365167306
+fact,2,j 1, chain 3,615125796
+fact,2,j 2, chain 3,584547588
+fact,2,j 2, chain 2,472272218
+sample,2,deg m 4,142316097
+fact,2,j 1, chain 2,821498698
+fact,2,j 1, chain 3,1281503087
+fact,2,j 2, chain 3,1236614301
+fact,2,j 2, chain 2,1057846046
+sample,2,deg m 2,65462104
+fact,2,j 1, chain 2,363408378
+fact,2,j 1, chain 3,597539115
+fact,2,j 2, chain 3,455490580
+fact,2,j 2, chain 2,378458342
+conflict-sign,2,2 terms,87716194
+sample,2,deg m 2,79726336
+fact,2,j 1, chain 2,411364644
+fact,2,j 1, chain 3,586525100
+fact,2,j 2, chain 3,501759882
+fact,2,j 2, chain 2,378428763
+conflict-sign,2,2 terms,93339036
+sample,2,deg m 2,68865392
+fact,2,j 1, chain 2,431316547
+fact,2,j 1, chain 3,600122129
+fact,2,j 2, chain 3,481749060
+fact,2,j 2, chain 2,381793130
+conflict-sign,2,2 terms,115624963

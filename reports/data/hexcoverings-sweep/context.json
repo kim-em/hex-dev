@@ -1,0 +1,25 @@
+{
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "lean": "4.35.0-rc3",
+  "host": "shared development host",
+  "z3": "4.15.4",
+  "smtlib": "SMT-LIB 2026 non-incremental QF_NRA, zenodo.org/records/24841428, QF_NRA.tar.zst md5:72a7266a5f28e4873baff369161295b9, CC BY 4.0; instances not vendored, selected by name with their sizes and SHA-256 in the results",
+  "cpu": "each job pinned to one CPU chosen by scripts/bench/idle_core.py, except results-baseline, results-timeouts-600 and the profiles, which used fixed CPUs; host activity at the start of each job is in its `host` field where recorded",
+  "trees": {
+    "A": "6b3045305 (harness, previous checker)",
+    "B": "a3972ac59 (constant remainders signed without a certificate)"
+  },
+  "runs": {
+    "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
+    "results-timeouts-600.jsonl": "the 20 timeouts of results-baseline again, 600 s, 4 jobs",
+    "results-final-base.jsonl": "tree A, 300 s budget, 16 jobs, Boolean variables case-split by the driver, hycomp-arith slice added",
+    "results-final.jsonl": "tree B, same settings, run concurrently with results-final-base",
+    "pairs-constant-remainder.jsonl": "paired A/B: the 63 instances proved by tree A, 3 trials, AB on even trials and BA on odd ones, 8 concurrent pairs",
+    "profile-gen15*.csv": "hexcoverings_replay_profile on zankl/gen-15: components of tree A, with fact parts, and of tree B; the first shared its CPU with another job"
+  },
+  "sources": {
+    "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",
+    "conformance/HexCoverings/Sweep.lean": "3243cdcefaeafb4969a4e26f5eef1e4f824b5cf33017b47e5148e1a1701af339",
+    "conformance/HexCoverings/ReplayProfile.lean": "2bce4c90a8d1a712562e5f5c8dba513891c863458df7427a0d1b725c07ffc132"
+  }
+}

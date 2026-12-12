@@ -184,8 +184,10 @@ containing exactly one root `θ` of `m`, and coordinates `aᵢ(θ)/dᵢ` with
 Irreducibility is not required, so `ℚ[t]/(m)` is not assumed to be a field. A
 Sturm certificate proves that `θ` exists and is unique. Substitution
 identities `D * f(a₁/d₁, …, aₖ/dₖ) = m * q + r` in `ℤ[t]`, with an explicit
-positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. Root
-indices checked under these substitutions distinguish conjugates.
+positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. A zero or
+nonzero constant `r` has its own sign; only a nonconstant `r` needs a Tarski
+certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
+substitutions distinguish conjugates.
 
 `export : SearchSample n → Budget → ExportOutcome n` produces this data from a
 search sample. `export_sound` states that accepted export denotes the search
@@ -409,6 +411,33 @@ variable count, atom count, degree and coefficient size, and include sparse
 and dense inputs, repeated projection support, rational and algebraic
 samples, repeated roots, degree drops and variable orders. Z3 and cvc5
 timings are orientation for a different, uncertified obligation.
+
+### Coverage sweep
+
+`scripts/bench/coverings_sweep.py` with the manual exe `hexcoverings_sweep`
+runs `nra` on the smallest instances of the SMT-LIB 2026 QF_NRA families
+meti-tarski (160), hycomp (50), zankl (50) and kissing (15), on the 15
+smallest hycomp instances whose Boolean cases leave real arithmetic, and on
+the search corpus (53); data in `reports/data/hexcoverings-sweep`. Each
+instance is the goal `∀ x, ¬ (assertions)`; Boolean variables, an artifact of
+the SMT-LIB encoding, are case-split by the driver and folded. Z3 is the
+oracle, and every decided instance agrees with it.
+
+With a 300 s budget per instance, 299 of the 343 are decided: 182 refuted by a
+counterexample, 67 proved, and 50 hycomp instances false on their Boolean
+structure alone. The rest are, by frequency: the reifier's node budget or
+recursion depth (27, zankl matrix problems and hycomp with 6–18 variables),
+search not finishing (14, kissing and zankl with 9 or more variables), goals
+too large for the translation (2) and a failed refutation export (1). No
+instance reached the determinant, degree, cell or sample budgets.
+
+Kernel replay dominated the cost of proved goals. `hexcoverings_replay_profile`
+splits a refutation's kernel check into its parts: on `zankl/gen-15`
+(`x² = 2 ∧ y² = 3 ∧ x = y`) most of the time was Tarski checks of constant
+remainders inside root-count facts. Signing those directly gives, over the 63
+proved instances in paired AB/BA trials, 0.66 times the kernel time and 0.85
+times the elaboration time (medians), and up to 2.2 GB less peak memory. The
+remaining replay cost is Tarski checks of nonconstant remainders.
 
 ## Conformance and manual
 
