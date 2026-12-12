@@ -54,11 +54,15 @@ STAGES = ['complete', 'yun', 'isolate', 'prepare', 'queries', 'bkr', 'replay', '
           'dagforward', 'dagcycle', 'serialize', 'child', 'coeffsigns']
 
 # Declarations counted at entry (or, for loops, at each tail iteration).
-# Categories nest and overlap: never add them.
+# Categories nest and overlap: never add them. Rational coefficient signs
+# (`Sturm.orderSign`) are inlined at every use and have no entry to count;
+# reencoding has no compiled entry in this executable; root sorting compares
+# Thom words directly rather than through `Descriptor.compare`.
 WORKERS = dict(METI_WORKERS)
 WORKERS.update({
-    'Hex_RealClosure_Bounds_Bound_candidate_x3f': ('bound_attempts', False),
-    'Hex_RealClosure_Bounds_check': ('bound_checks', False),
+    # `find?` tests its dyadic candidates inline; `candidate?`/`check` only
+    # state the accepted condition, so a search is the observable unit.
+    'Hex_RealClosure_Bounds_find_x3f': ('bound_searches', False),
     'Hex_RealClosure_Bisection_Cell_bisect_x3f': ('cell_bisections', False),
     'Hex_RealClosure_Isolation_Whole_prepare_x3f': ('whole_line_preparations', False),
     'Hex_RealClosure_Isolation_completeCell': ('completed_cells', False),
@@ -69,15 +73,11 @@ WORKERS.update({
     'Hex_SignDet_buildNode': ('bkr_nodes', False),
     'Hex_SignDet_solveScaled': ('bkr_scaled_solves', False),
     'Hex_Matrix_inverse_x3f': ('matrix_inverses', False),
-    'Hex_Sturm_orderSign': ('rational_signs', False),
     'Hex_RealClosure_Algebraic_Element_equal': ('algebraic_zero_tests', False),
     'Hex_RealClosure_Algebraic_Element_instDecidableEq': ('algebraic_zero_tests', False),
     'Hex_RealClosure_Algebraic_Element_inv': ('algebraic_inversions', False),
     'Hex_RealClosure_Algebraic_Element_inverseFactors': ('inverse_gcd_splits', False),
-    'Hex_RealClosure_Algebraic_Context_reencode': ('reencodings', False),
-    'Hex_RealClosure_Algebraic_Element_reencode': ('reencodings', False),
     'Hex_RealClosure_Algebraic_Context_adjoin': ('child_adjoins', False),
-    'Hex_SignDet_Descriptor_compare': ('descriptor_comparisons', False),
     'Hex_SignDet_Thom_compareSigns': ('thom_comparisons', False),
     'Hex_SignDet_RawDescriptor_check': ('descriptor_replays', False),
 })
