@@ -127,7 +127,7 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     qfProof? := u.qfProof?.map ShareCommon.shareCommon }
   if u.proof.hasFVar || u.source.hasFVar then
     abort (.unsupported source "equivalence depends on an undeclared parameter or local hypothesis")
-  accountProof u.proof
+  accountShared u.proof
   -- Check the complete generated proof, including every coordinate transport.
   checkWithKernel u.proof
   for h in u.qfProof? do checkWithKernel h

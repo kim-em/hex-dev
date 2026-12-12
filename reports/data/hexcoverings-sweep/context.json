@@ -7,7 +7,10 @@
   "cpu": "each job pinned to one CPU chosen by scripts/bench/idle_core.py, except results-baseline, results-timeouts-600 and the profiles, which used fixed CPUs; host activity at the start of each job is in its `host` field where recorded",
   "trees": {
     "A": "6b3045305 (harness, previous checker)",
-    "B": "a3972ac59 (constant remainders signed without a certificate)"
+    "B": "a3972ac59 (constant remainders signed without a certificate)",
+    "C": "a44508735 (linear remainders signed from endpoint signs; not merged, measured against B)",
+    "D": "rebased coverage-sweep head on main, the baseline of pairs-reifier",
+    "E": "D with the reifier change (atom semantics by a stated lemma, shared proof-node charges, one valuation equality per scope)"
   },
   "runs": {
     "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
@@ -15,7 +18,10 @@
     "results-final-base.jsonl": "tree A, 300 s budget, 16 jobs, Boolean variables case-split by the driver, hycomp-arith slice added; `timed_out` added afterwards as wall_s ≥ 299 s",
     "results-final.jsonl": "tree B, same settings, run concurrently with results-final-base; `timed_out` added afterwards as wall_s ≥ 299 s",
     "pairs-constant-remainder.jsonl": "paired A/B: the 63 instances proved by tree A, 3 trials, AB on even trials and BA on odd ones, 8 concurrent pairs",
-    "profile-gen15*.csv": "hexcoverings_replay_profile on zankl/gen-15: components of tree A, with fact parts, and of tree B; the first shared its CPU with another job"
+    "profile-gen15*.csv": "hexcoverings_replay_profile on zankl/gen-15: components of tree A, with fact parts, and of tree B; the first shared its CPU with another job",
+    "pairs-linear-remainder.jsonl": "paired B/C: the 63 instances proved by tree A, 3 trials, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is B and arm B is C",
+    "profile-gen15-linear.csv": "hexcoverings_replay_profile on zankl/gen-15 with tree C, value checks labelled by the branch that signs them",
+    "pairs-reifier.jsonl": "paired D/E: the 63 instances proved by tree A and the 27 the reifier declined in results-final, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is D and arm B is E"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",

@@ -444,6 +444,26 @@ baseline proved, in paired AB/BA trials, 0.66 times the kernel time and 0.85
 times the elaboration time (medians), and up to 2.2 GB less peak memory. The
 remaining replay cost includes Tarski checks of nonconstant remainders.
 
+Signing a linear remainder directly when its signs at both endpoints agree and
+are nonzero was measured the same way and left the kernel time unchanged (0.99
+times, median of 189 pairs), although the profile timed the 32 such checks on
+`gen-15` at 7 ms instead of about 75 ms each. A check timed in isolation
+overstates its share of the whole refutation check, so a candidate change is
+judged on the whole check, not on the profile.
+
+The 27 reifier declines (21 at the proof-node budget, 6 at the recursion depth)
+were not limits of the goals. Each atom's proof was charged in full although
+the atoms share their context: on `zankl/matrix-1-all-11` the charges reached
+1,085,660 against a final proof of 31,864 distinct nodes. Matching an atom's
+proof to its semantics by definitional equality unfolded the atom's
+polynomial. With the semantics composed by a stated lemma, shared nodes charged
+once and one valuation equality per scope, paired AB/BA trials (three per
+instance, 300 s) give 0.93 times the elaboration time on the 63 proved
+instances (median; 970 s to 862 s in total) with unchanged kernel time and
+outcomes. Of the 27, 3 are proved, 2 refuted by a counterexample and 15 run out
+of the budget in search; 7 still decline, 3 hycomp goals at the source-node
+budget and 4 zankl goals whose ring batch charges its proofs as unshared trees.
+
 ## Conformance and manual
 
 Fixtures record the normalized formula, variable order, literal certificate,
