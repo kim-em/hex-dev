@@ -678,9 +678,9 @@ static int matrix_prefer_sparse(b_lean_obj_arg limits,b_lean_obj_arg column_arg,
 }
 #endif
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
+static lean_obj_res matrix_eliminate_frame(uint64_t p,
         b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
-        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent) {
+        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent,int force_sparse) {
     matrix_context c={0};
 #ifdef HEX_GROEBNER_PARALLEL
     parallel_frame parallel;
@@ -698,6 +698,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
     if(c.binary && !c.sparse_binary && matrix_prefer_sparse(limits,column_arg,reducers,targets))
         c.sparse_binary=1;
 #endif
+    if(force_sparse) c.sparse_binary=c.binary;
 #ifdef HEX_GROEBNER_FORCE_SPARSE_BINARY
     c.sparse_binary=c.binary;
 #endif
@@ -989,6 +990,22 @@ defer:
     if(c.sparse_binary) HEX_GROEBNER_SPARSE_DEFERRED(c.stats[0]);
     else if(c.delayed) HEX_GROEBNER_DELAYED_DEFERRED(c.stats[0]);
     matrix_cleanup(&c);HEX_GROEBNER_MATRIX_DEFERRED();return lean_box(0);
+}
+
+/* A declined packed F2 frame is retried once as a sparse F2 frame, matching
+   `Elimination.attemptPortable`; the first attempt has released its payload. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
+        b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
+        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent) {
+    lean_obj_res result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,0);
+#if !defined(HEX_GROEBNER_KEEP_PACKED_BINARY) && !defined(HEX_GROEBNER_FORCE_SPARSE_BINARY)
+    if(lean_is_scalar(result) && p==2 && lean_ctor_get_uint8(limits,7*sizeof(void*)+1) &&
+       lean_is_scalar(column_arg) && lean_unbox(column_arg)<=131072 &&
+       lean_array_size(reducers)<=131072 &&
+       !matrix_prefer_sparse(limits,column_arg,reducers,targets))
+        result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,1);
+#endif
+    return result;
 }
 
 /* Independent row/workspace primitives retain the original Lean validator

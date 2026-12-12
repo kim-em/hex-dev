@@ -113,6 +113,23 @@ def shapeChecks : Bool := Id.run do
       return false
   return true
 
+/-- A packed selection whose `2^38` shape bound refuses the frame is retried
+as a sparse F2 frame under the `2^42` bound, natively and portably. -/
+def retryChecks : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let columns := 20000
+  let some reducer := SparseRow.ofEntries field columns #[(0,1),(1,1)] | return false
+  let mut targets := #[]
+  for i in [:4096] do
+    let some row := SparseRow.ofEntries field columns #[(i,1),(i+4096,1)] | return false
+    targets := targets.push row
+  let packed := Elimination.attemptPackedPortable field limits columns #[reducer] targets #[] false
+  let sparse := Elimination.attemptSparsePortable field limits columns #[reducer] targets #[] false
+  let reference := Elimination.attemptPortable field limits columns #[reducer] targets #[] false
+  if packed.isSome || sparse.isNone || !sameAttempt reference sparse ||
+      !Elimination.fits field limits columns #[reducer] targets #[] then return false
+  sameAttempt (Elimination.attempt field limits columns #[reducer] targets #[] false) reference
+
 /-- Reducer-count widening, independent zero remainders, exact dimensional
 ceilings and duplicate heads detected after sparse installation. -/
 def cardinalityChecks : Bool := Id.run do
