@@ -147,3 +147,11 @@ public import HexGroebnerTheory.Refines.Thresholds.Reference
 public import HexGroebnerTheory.Refines.Thresholds.Lift
 public import HexGroebnerTheory.Refines.Thresholds
 public import HexGroebnerTheory.Refines.Settle.Prims
+public import HexGroebnerTheory.Refines.Thresholds.Scalar.Validate
+public import HexGroebnerTheory.Refines.Thresholds.Scalar.Loop
+public import HexGroebnerTheory.Refines.Thresholds.Scalar
+public import HexGroebnerTheory.Refines.Settle.Solve.ColumnMap
+public import HexGroebnerTheory.Refines.Settle.Solve.Translate
+public import HexGroebnerTheory.Refines.Settle.Solve.Decode
+public import HexGroebnerTheory.Refines.Settle.Solve.Kernel
+public import HexGroebnerTheory.Refines.Settle.Solve
