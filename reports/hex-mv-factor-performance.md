@@ -256,9 +256,85 @@ Both checks are dominated by one product of the two 180-term factors.
 `MvPoly` multiplication, at about 1 µs per term product, is therefore the
 largest shared cost.
 
-Inputs with repeated factors are a separate gap. There `sqfDecomp` needs a
-non-coprime gcd, and the dispatcher's later routes take seconds: `f²g`, with
-`f` and `g` dense, trivariate and of degree 2, takes 3.6 s.
+Inputs with repeated factors were a separate gap. There `sqfDecomp` needs a
+non-coprime gcd, and the dispatcher's later routes took seconds: `f²g`, with
+`f` and `g` dense, trivariate and of degree 2, took 3.6 s.
+
+**Repeated factors.** The dense-EEZ rungs are squarefree, so their
+squarefree decomposition only does coprime gcds. The repeated-factor family
+(`Repeated<v>e<d>m<multiplicities>`: dense factors of degree `d` in `v`
+variables, so `3e2m21` is `f²g`) is the case where it does not. A
+phase-timing harness, run outside the registered targets, split `factor?` on
+`3e2m21` (3.5 s) as follows:
+
+- Almost all of it is the first gcd, `gcd(f, ∂f) = f`, which is not
+  coprime. `intGcd`'s word-prime image is inconclusive, so it called the
+  dispatcher, whose route 2 (the heuristic gcd) proposes the right
+  candidate in 1.5 ms.
+- `checkedCandidate?` then builds the coprimality witness for the two
+  cofactors with the PRS certificate. That took 2.5 of the gcd's 3.4 s.
+  A route-1 image certificate for the same cofactors at the word-sized
+  prime takes 3 ms.
+- Route 3 (Brown at primes below 257, each image certified the same way)
+  would take 7.9 s on the same pair.
+
+`intGcd` now runs `wordGcdCert?` before the dispatcher. It proposes the
+heuristic candidate and certifies it with the image certificate, and
+`checkGcd` is the acceptance gate, so `intGcd_eq` still follows from
+`gcd_eq_of_checkGcd`. On 4, 2, 2 with multiplicities 2, 1 (`4e2m21`), the
+harness then found two further costs:
+
+- Route 2's Kronecker evaluation raises the base to every term's full
+  position. It took 55 of the candidate's 60 ms. `kroneckerEval` uses
+  Horner's rule over the terms in decreasing position instead (10 ms).
+- The two exact divisions by the candidate took about 50 ms, and Yun
+  repeated them. The cofactors are now read off the same images,
+  `f(ξ) / g(ξ)`, and `intGcdCof` hands the certificate's cofactors to Yun as
+  the quotients.
+
+Before and after were measured as adjacent arms, in the order A B B A, with
+five repeats per arm and a 60 s cap per call, on the shared host
+(`dev-desktop`), pinned to CPU 6 (load average 54–284 during the run). A is
+`ad6eabff9` (the rungs alone) and B is `21ab1c486`. Every run is retained,
+and every completed run matched FLINT's answer by hash. Records are in
+`reports/bench-results/hex-mv-factor-repeated-21ab1c486/` (`run.sh` is the
+exact schedule). The FLINT column comes from the adjacent `compare` runs on B.
+
+| rung | A | B | B | A | FLINT | Hex/FLINT |
+|---|---:|---:|---:|---:|---:|---:|
+| `2e2m21` | 19.4 ms | 2.32 ms | 2.30 ms | 19.4 ms | 0.198 ms | 12× |
+| `2e4m21` | 3.17 s | 9.76 ms | 9.75 ms | 3.16 s | 0.562 ms | 17× |
+| `3e2m21` | 3.57 s | 11.8 ms | 11.8 ms | 3.52 s | 1.53 ms | 7.7× |
+| `3e2m3` | 43.1 ms | 8.60 ms | 8.71 ms | 43.3 ms | 0.882 ms | 9.7× |
+| `3e1m123` | 51.1 ms | 7.02 ms | 7.29 ms | 57.5 ms | 0.833 ms | 7.6× |
+| `3e3m21` | killed at cap, 5 of 5 | 76.6 ms | 117 ms | killed at cap, 5 of 5 | 2.75 ms | 21× |
+| `4e1m21` | 35.3 ms | 4.87 ms | 4.87 ms | 37.3 ms | 0.784 ms | 5.7× |
+| `4e1m123` | 2.04 s | 62.3 ms | 62.0 ms | 1.88 s | 3.55 ms | 16× |
+| `4e2m21` | killed at cap, 5 of 5 | 129 ms | 128 ms | killed at cap, 5 of 5 | 6.69 ms | 19× |
+| `intSqfDecomp`, `3e2m21` | 4.04 s | 12.3 ms | 12.9 ms | 4.29 s | | |
+
+The Hex/FLINT ratio uses the `compare` medians (for `3e3m21`, 57.6 ms). The
+hex-mv-gcd rungs time `intGcd(p, ∂₀p)` against `fmpz_mpoly_gcd`:
+
+| rung | A | B | B | A | FLINT | Hex/FLINT |
+|---|---:|---:|---:|---:|---:|---:|
+| `2e2m21` | 19.5 ms | 1.67 ms | 1.66 ms | 19.1 ms | 0.186 ms | 7.7× |
+| `3e2m21` | 4.02 s | 8.05 ms | 8.14 ms | 3.58 s | 1.53 ms | 4.8× |
+| `3e2m3` | 36.9 ms | 4.36 ms | 4.53 ms | 50.0 ms | 1.05 ms | 4.0× |
+| `3e1m123` | 52.4 ms | 3.67 ms | 3.73 ms | 42.6 ms | 0.676 ms | 5.4× |
+| `4e1m21` | 32.7 ms | 3.20 ms | 3.26 ms | 32.5 ms | 0.584 ms | 5.4× |
+| `4e2m21` | killed at cap, 5 of 5 | 83.5 ms | 83.4 ms | killed at cap, 5 of 5 | 7.86 ms | 11× |
+
+The dense-EEZ and phase rungs, and every other registered hex-mv-factor and
+hex-mv-hensel rung, ran in the same A B B A order. None got slower: every
+B/A ratio of the two-run means is between 0.70 and 1.09, and the dense-EEZ
+and phase medians agree within the run-to-run spread. The public `gcd` over
+`Int` still runs the dispatcher, so `gcd(p, ∂₀p)` on `3e2m21` still takes
+about 3.4 s there.
+
+On `4e2m21`, `intGcd` on `(f, ∂f)` now takes about 90 ms. Most of that is
+`MvPoly` multiplication in `checkGcd`'s two product identities (about
+35 ms), then the word-prime probes and the candidate.
 
 **Other families** (orientation only; FLINT arms are listed where registered).
 Hex is measured at `3c2306ee2` with #11126 (`others-B-1.txt` of
