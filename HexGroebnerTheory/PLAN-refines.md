@@ -264,7 +264,14 @@ This part has five components.
    closure `Hull.hull (Reducers.out m G) seed` is a finite set depending only on
    the order, the basis denotations and the seed) and `Closure.Run.exhausted_hull`
    (a model of the `prepareWith` loop: fuel at least that size processes the
-   whole queue). `Refines/Settle/Growth` proves the executable steps:
+   whole queue). `Refines/Settle/Fuel` bridges that model to the executable:
+   `prepareWith` is `Fuel.close` (seeding and closure loop) followed by the
+   fuel check (`Fuel.prepareWith_eq`); on valid input the queue stays inside
+   `Fuel.hull` (the closure over the basis denotations and the seed of initial
+   reducer and target supports), so `close_card` and `prepareWith_columns`
+   bound the queue and the columns by its size for every `limits`, and
+   `close_complete` shows that a returning `close` has processed the whole
+   queue, so the fuel check does not fire, once `limits.monomials` reaches it. `Refines/Settle/Growth` proves the executable steps:
    `Growth.fresh`, `Growth.distinct` and `Growth.extends` from `Eliminated` and
    the closure property, and `Growth.select_size` on a well-formed heap
    (`batchSize = 0` acts as `1`).
