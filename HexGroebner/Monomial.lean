@@ -176,7 +176,7 @@ structure MonomialTable where
   index : MonomialIndex := {}
   /-- Reducing hash bits is useful for exact-collision conformance tests. -/
   hashBits : Nat := 64
-  /-- Cumulative work: one unit per visited exponent or chain link, two per
+  /-- Cumulative work: one unit per visited exponent or probed bucket, two per
   insertion, and `capacity + 3 * count` when rebuilding the packed index.
   Validation, preparation and widening each charge their exponent visits. -/
   work : Nat := 0
@@ -381,20 +381,26 @@ def internOwned (table : MonomialTable) (values : Array UInt64)
     hash := hash + x * Native.Monomial.hashWeight i
   if degree ≥ 2 ^ 64 then return ⟨.error ⟨.degree, work⟩, table⟩
   if table.hashBits < 64 then hash := hash &&& (((1 : UInt64) <<< table.hashBits.toUInt64) - 1)
-  let mut link := table.index.head hash
-  for _ in [:table.count] do
-    if link == 0 then break
-    let id := link - 1
+  let capacity := table.index.capacity
+  let print := hash &&& 0xffffffff
+  let mut bucket := table.index.slot hash
+  let mut absent := capacity == 0
+  for _ in [:capacity] do
     work := work + 1
     if work > maxWork then return ⟨.error ⟨.work, maxWork⟩, table⟩
+    let entry := table.index.entry bucket
+    if entry == 0 then
+      absent := true
+      break
+    let id := entry - 1
     if id ≥ table.count then return ⟨.error ⟨.storage, work⟩, table⟩
-    link := table.index.next id
-    if table.hashAt id != hash then continue
+    let probed := bucket
+    bucket := (bucket + 1) &&& (capacity - 1)
+    if table.index.fingerprint probed != print then continue
     work := work + table.arity
     if work > maxWork then return ⟨.error ⟨.work, maxWork⟩, table⟩
-    if id ≥ table.count then return ⟨.error ⟨.storage, work⟩, table⟩
     if table.equal id values then return ⟨.ok id, { table with work }⟩
-  if link != 0 then return ⟨.error ⟨.storage, work⟩, table⟩
+  if !absent then return ⟨.error ⟨.storage, work⟩, table⟩
   return append table width degree.toUInt64 mask hash (fun i => values[i]!)
     work maxCount maxBytes maxWork
 
@@ -470,24 +476,25 @@ private def combinePacked (table : MonomialTable) (operation : Operation) (a b :
   let width := if largest > 65535 then Width.u32 else
     if largest > 255 && table.width == .u8 then Width.u16 else table.width
   if table.hashBits < 64 then hash := hash &&& (((1 : UInt64) <<< table.hashBits.toUInt64) - 1)
-  let mut link := table.index.head hash
-  let mut remaining := table.count
-  for _ in [:table.count+1] do
+  let mut cursor := table.index.slot hash
+  let mut remaining := table.index.capacity
+  let mut absent := false
+  for _ in [:table.index.capacity+1] do
     let quantum := min remaining (4096 / table.arity)
     let found := Native.Monomial.search table.width.bytes.toUInt8 table.arity.toUInt64
-      table.count.toUInt64 hash link.toUInt64 quantum.toUInt64 table.exponents
-      table.metadata table.index.links prepared (maxWork-work)
+      table.count.toUInt64 hash cursor.toUInt64 quantum.toUInt64 table.exponents
+      table.index prepared (maxWork-work)
     work := work + found.work
     if found.status == 1 then return ⟨.ok found.id, { table with work, workspace := prepared }⟩
     if found.status == 2 then
-      link := 0
+      absent := true
       break
     if found.status == 3 then return ⟨.error ⟨.work, maxWork⟩, { table with workspace := prepared }⟩
     if found.status == 4 then return ⟨.error ⟨.storage, work⟩, { table with workspace := prepared }⟩
-    link := found.link
+    cursor := found.link
     remaining := remaining - quantum
     if remaining == 0 then break
-  if link != 0 then return ⟨.error ⟨.storage, work⟩, { table with workspace := prepared }⟩
+  if !absent then return ⟨.error ⟨.storage, work⟩, { table with workspace := prepared }⟩
   return append { table with workspace := prepared } width degree mask hash
     (fun i => Packed.read .u32 prepared i) work maxCount maxBytes maxWork
 
@@ -537,7 +544,7 @@ same exponent width, index capacity and bounded work quantum. -/
   | .error _ => return .deferred table
   | .ok _ =>
     if outcome.table.width != table.width ||
-        outcome.table.index.heads.size != table.index.heads.size ||
+        outcome.table.index.bytes != table.index.bytes ||
         outcome.table.work - (table.work + table.arity) > 4096 ||
         (outcome.table.count != table.count &&
           (!small maxCount || outcome.table.bytes + 1 ≥ USize.size)) then
@@ -645,7 +652,7 @@ returned, and all charged visits and insertions fit a 4096-unit quantum. -/
   | .error _ => return .deferred table
   | .ok _ =>
     if outcome.table.width != table.width ||
-        outcome.table.index.heads.size != table.index.heads.size ||
+        outcome.table.index.bytes != table.index.bytes ||
         outcome.table.count > 4294967295 || outcome.table.work-table.work > 4096 ||
         (outcome.table.count != table.count &&
           (!small maxCount || outcome.table.bytes+1 ≥ USize.size)) then

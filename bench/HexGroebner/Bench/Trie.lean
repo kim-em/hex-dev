@@ -29,8 +29,8 @@ instance : Hashable TrieInput where
     input.basis.map (fun p => (p.polynomial.support,p.polynomial.coefficients,p.sugar)),
     input.state.table.arity,input.state.table.width.bytes,input.state.table.count,
     input.state.table.hashBits,input.state.table.work,input.state.table.exponents,
-    input.state.table.metadata,input.state.table.workspace,input.state.table.index.heads,
-    input.state.table.index.links,reprStr input.state.statistics)
+    input.state.table.metadata,input.state.table.workspace,input.state.table.index,
+    reprStr input.state.statistics)
 
 private def trieContext : Context := ⟨trieField,2,.grevlex⟩
 

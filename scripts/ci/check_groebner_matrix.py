@@ -447,46 +447,46 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
  (void)world;int ok=1;
  for(unsigned mode=0;mode<11;++mode) for(unsigned linear=0;linear<2;++linear)
  for(unsigned spare=0;spare<2;++spare) for(unsigned observe=0;observe<3;++observe) {
-  /* Multiple owning fields deliberately share arenas only when unmarked. */
+  /* Multiple owning fields deliberately share arenas only when unmarked.
+     Modes 5, 6 and 10 exercised the retired collision-link arena. */
+  if(mode==5 || mode==6 || mode==10) continue;
   if(linear && (mode>=6 || observe==2)) continue;
-  unsigned count=mode==7 || mode==10?8:3;
-  size_t sizes[5]={count*4,count*24,32,128,count*4};lean_object *arenas[5];
-  for(unsigned i=0;i<5;++i) {
+  unsigned count=mode==7?8:3;
+  /* Arenas: exponents, metadata, workspace and 32 open-addressed buckets. */
+  size_t sizes[4]={count*4,count*24,32,256};lean_object *arenas[4];
+  for(unsigned i=0;i<4;++i) {
    arenas[i]=lean_alloc_sarray(1,sizes[i],sizes[i]+(spare?128:0));
    memset(lean_sarray_cptr(arenas[i]),0,sizes[i]);
   }
+  /* Every hash is zero, whose home bucket is zero: identifier i occupies
+     bucket i, so the probe walk visits all of them before the empty bucket. */
   for(unsigned i=0;i<count;++i) {
    write_le(lean_sarray_cptr(arenas[0])+4*i,4,i);
    uint8_t *m=lean_sarray_cptr(arenas[1])+24*i;
    hit_write64(m,i);hit_write64(m+8,i?1:0);hit_write64(m+16,0);
-   write_le(lean_sarray_cptr(arenas[4])+4*i,4,i);
+   write_le(lean_sarray_cptr(arenas[3])+8*i,4,i+1);
   }
-  write_le(lean_sarray_cptr(arenas[3]),4,count);
-  write_le(lean_sarray_cptr(arenas[3])+4,4,1);
   write_le(lean_sarray_cptr(arenas[2]),4,1);
-  /* Intra-table aliases: exponents/links have identical complete contents;
-     each workspace alias is also a valid pre-existing scratch buffer. */
-  if(mode==6) {lean_dec(arenas[4]);arenas[4]=arenas[0];lean_inc(arenas[4]);}
+  /* Each workspace alias is also a valid pre-existing scratch buffer. */
   if(mode>=7) {
-   unsigned source=mode==7?0:mode==8?1:mode==9?3:4;
+   unsigned source=mode==7?0:mode==8?1:3;
    lean_dec(arenas[2]);arenas[2]=arenas[source];lean_inc(arenas[2]);sizes[2]=sizes[source];
   }
-  unsigned support_arena=mode?mode<=5?mode-1:0:5;
+  unsigned support_arena=mode?mode<=4?mode-1:0:5;
   lean_object *support;
   size_t start=0;
   if(support_arena==5) {support=lean_alloc_sarray(1,4,4);write_le(lean_sarray_cptr(support),4,1);}
   else {
    support=arenas[support_arena];
-   start=support_arena==0 || support_arena==3 || support_arena==4?1:support_arena==1?6:0;
+   start=support_arena==0?1:support_arena==1?6:0;
   }
-  uint8_t snapshots[5][256],support_copy[256];
-  for(unsigned i=0;i<5;++i) memcpy(snapshots[i],lean_sarray_cptr(arenas[i]),sizes[i]);
+  uint8_t snapshots[4][256],support_copy[256];
+  for(unsigned i=0;i<4;++i) memcpy(snapshots[i],lean_sarray_cptr(arenas[i]),sizes[i]);
   size_t support_size=lean_sarray_size(support);memcpy(support_copy,lean_sarray_cptr(support),support_size);
-  if(linear) for(unsigned i=0;i<5;++i) lean_sarray_mark_linear_core(arenas[i]);
+  if(linear) for(unsigned i=0;i<4;++i) lean_sarray_mark_linear_core(arenas[i]);
   if(observe==1 && mode) lean_inc(support);
-  if(observe==2) for(unsigned i=0;i<5;++i) lean_inc(arenas[i]);
-  lean_object *index=lean_alloc_ctor(0,2,0);
-  lean_ctor_set(index,0,arenas[3]);lean_ctor_set(index,1,arenas[4]);
+  if(observe==2) for(unsigned i=0;i<4;++i) lean_inc(arenas[i]);
+  lean_object *index=arenas[3];
   lean_object *table=lean_alloc_ctor(0,8,1);
   lean_ctor_set(table,0,lean_box(1));lean_ctor_set(table,1,arenas[0]);lean_ctor_set(table,2,arenas[1]);
   lean_ctor_set(table,3,lean_box(count));lean_ctor_set(table,4,arenas[2]);lean_ctor_set(table,5,index);
@@ -504,25 +504,24 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
   lean_object *updated=lean_ctor_get(result,1),*ids=lean_ctor_get(lean_ctor_get(result,0),0);
   ok=ok && updated==table && lean_is_exclusive(updated) && lean_obj_tag(lean_ctor_get(result,0))==1;
   ok=ok && lean_unbox(lean_ctor_get(updated,0))==1 && lean_unbox(lean_ctor_get(updated,3))==count+1;
-  ok=ok && lean_unbox(lean_ctor_get(updated,6))==0 && lean_unbox(lean_ctor_get(updated,7))==2*count+5;
-  ok=ok && lean_ctor_get_uint8(updated,8*sizeof(void*))==2 && visited==2*count+5;
+  ok=ok && lean_unbox(lean_ctor_get(updated,6))==0 && lean_unbox(lean_ctor_get(updated,7))==2*count+6;
+  ok=ok && lean_ctor_get_uint8(updated,8*sizeof(void*))==2 && visited==2*count+6;
   ok=ok && lean_sarray_size(ids)==4 && read_le(lean_sarray_cptr(ids),4)==count;
-  lean_object *new_index=lean_ctor_get(updated,5);
-  lean_object *out[5]={lean_ctor_get(updated,1),lean_ctor_get(updated,2),lean_ctor_get(updated,4),
-    lean_ctor_get(new_index,0),lean_ctor_get(new_index,1)};
-  uint8_t expected_exponents[40],expected_metadata[240],expected_heads[128],expected_links[40];
+  lean_object *out[4]={lean_ctor_get(updated,1),lean_ctor_get(updated,2),lean_ctor_get(updated,4),
+    lean_ctor_get(updated,5)};
+  uint8_t expected_exponents[40],expected_metadata[240],expected_buckets[256];
   memcpy(expected_exponents,snapshots[0],count*4);write_le(expected_exponents+count*4,4,count);
   memcpy(expected_metadata,snapshots[1],count*24);memcpy(expected_metadata+count*24,prepared+4,16);
   hit_write64(expected_metadata+count*24+16,0);
-  memcpy(expected_heads,snapshots[3],128);write_le(expected_heads,4,count+1);
-  memcpy(expected_links,snapshots[4],count*4);write_le(expected_links+count*4,4,count);
-  const uint8_t *expected[5]={expected_exponents,expected_metadata,prepared,expected_heads,expected_links};
-  size_t output_sizes[5]={(count+1)*4,(count+1)*24,32,128,(count+1)*4};
-  for(unsigned i=0;i<5;++i) {
+  /* The new identifier claims the first empty bucket, beside fingerprint zero. */
+  memcpy(expected_buckets,snapshots[3],256);write_le(expected_buckets+8*count,4,count+1);
+  const uint8_t *expected[4]={expected_exponents,expected_metadata,prepared,expected_buckets};
+  size_t output_sizes[4]={(count+1)*4,(count+1)*24,32,256};
+  for(unsigned i=0;i<4;++i) {
    ok=ok && lean_is_exclusive(out[i]) && lean_sarray_size(out[i])==output_sizes[i];
    if(lean_sarray_size(out[i])==output_sizes[i]) ok=ok && memcmp(lean_sarray_cptr(out[i]),expected[i],output_sizes[i])==0;
    if(linear) ok=ok && lean_sarray_is_marked_linear(out[i]);
-   if(!mode && !observe && spare && (i==0 || i==1 || i==4)) ok=ok && out[i]==arenas[i];
+   if(!mode && !observe && spare && (i==0 || i==1)) ok=ok && out[i]==arenas[i];
   }
   if(!mode) {ok=ok && memcmp(lean_sarray_cptr(support),support_copy,support_size)==0;lean_dec(support);}
   if(observe==1 && mode) {
@@ -530,7 +529,7 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
    if(linear) ok=ok && lean_sarray_is_marked_linear(support);
    lean_dec(support);
   }
-  if(observe==2) for(unsigned i=0;i<5;++i) {
+  if(observe==2) for(unsigned i=0;i<4;++i) {
    ok=ok && lean_sarray_size(arenas[i])==sizes[i] && memcmp(lean_sarray_cptr(arenas[i]),snapshots[i],sizes[i])==0;
    lean_dec(arenas[i]);
   }
@@ -540,18 +539,18 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
 }
 static lean_object *test_product_table(void) {
  lean_object *es=lean_alloc_sarray(1,32,32),*meta=lean_alloc_sarray(1,192,192);
- lean_object *workspace=lean_alloc_sarray(1,32,32),*heads=lean_alloc_sarray(1,256,256),*links=lean_alloc_sarray(1,32,32);
- memset(lean_sarray_cptr(heads),0,256);memset(lean_sarray_cptr(workspace),0,32);
+ lean_object *workspace=lean_alloc_sarray(1,32,32),*index=lean_alloc_sarray(1,512,512);
+ memset(lean_sarray_cptr(index),0,512);memset(lean_sarray_cptr(workspace),0,32);
  for(unsigned i=0;i<8;++i) write_le(lean_sarray_cptr(es)+4*i,4,i);
  for(unsigned i=0;i<8;++i) {
   uint8_t prepared[32];assert(prepare_monomial(0,4,1,8,i,i,lean_sarray_cptr(es),32,prepared,32));
   memcpy(lean_sarray_cptr(meta)+24*i,prepared+4,24);
   uint64_t hash=read_le(prepared+20,4)|(read_le(prepared+24,4)<<32);
-  size_t slot=(size_t)(hit_mix(hash)&63);
-  uint64_t previous=read_le(lean_sarray_cptr(heads)+slot*4,4);
-  write_le(lean_sarray_cptr(links)+i*4,4,previous);write_le(lean_sarray_cptr(heads)+slot*4,4,i+1);
+  size_t bucket=(size_t)(hit_mix(hash)&63);
+  while(read_le(lean_sarray_cptr(index)+bucket*8,4)) bucket=(bucket+1)&63;
+  write_le(lean_sarray_cptr(index)+bucket*8,4,i+1);
+  write_le(lean_sarray_cptr(index)+bucket*8+4,4,hash&UINT32_MAX);
  }
- lean_object *index=lean_alloc_ctor(0,2,0);lean_ctor_set(index,0,heads);lean_ctor_set(index,1,links);
  lean_object *table=lean_alloc_ctor(0,8,1);
  lean_ctor_set(table,0,lean_box(1));lean_ctor_set(table,1,es);lean_ctor_set(table,2,meta);
  lean_ctor_set(table,3,lean_box(8));lean_ctor_set(table,4,workspace);lean_ctor_set(table,5,index);
@@ -561,11 +560,8 @@ static lean_object *test_product_table(void) {
 static int test_product_tables_equal(b_lean_obj_arg a,b_lean_obj_arg b) {
  for(unsigned i=0;i<8;++i) {
   lean_object *x=lean_ctor_get(a,i),*y=lean_ctor_get(b,i);
-  if(i==1 || i==2 || i==4) {if(!lean_sarray_eq(x,y))return 0;}
-  else if(i==5) {
-   if(!lean_sarray_eq(lean_ctor_get(x,0),lean_ctor_get(y,0)) ||
-      !lean_sarray_eq(lean_ctor_get(x,1),lean_ctor_get(y,1)))return 0;
-  } else if(!lean_nat_dec_eq(x,y))return 0;
+  if(i==1 || i==2 || i==4 || i==5) {if(!lean_sarray_eq(x,y))return 0;}
+  else if(!lean_nat_dec_eq(x,y))return 0;
  }
  return lean_ctor_get_uint8(a,8*sizeof(void*))==lean_ctor_get_uint8(b,8*sizeof(void*));
 }
@@ -596,9 +592,9 @@ LEAN_EXPORT lean_obj_res hex_test_product_exclusive(lean_obj_arg world) {
   ok=ok && lean_sarray_size(output)==12 && lean_unbox(lean_ctor_get(actual,3))==(insert?10:8);
   for(unsigned i=0;i<3;++i) ok=ok && read_le(lean_sarray_cptr(output)+i*4,4)==ids[i];
   if(insert) {
-   lean_object *index=lean_ctor_get(actual,5),*heads=lean_ctor_get(index,0);
+   lean_object *buckets=lean_ctor_get(actual,5);
    unsigned changed=0;
-   for(unsigned slot=0;slot<64;++slot) if(read_le(lean_sarray_cptr(heads)+4*slot,4)>8)++changed;
+   for(unsigned slot=0;slot<64;++slot) if(read_le(lean_sarray_cptr(buckets)+8*slot,4)>8)++changed;
    ok=ok && changed==2;
   }
   lean_dec(result);lean_dec(expected);lean_dec(support);
@@ -1097,10 +1093,10 @@ LEAN_EXPORT lean_obj_res hex_test_accept_count(lean_obj_arg world) {
 __typeof__(hex_test_search_monomial) __wrap_lean_hex_groebner_search_monomial;
 LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_search_monomial(uint8_t width,
  uint64_t arity,uint64_t count,uint64_t hash,uint64_t link,uint64_t quantum,
- b_lean_obj_arg exponents,b_lean_obj_arg metadata,b_lean_obj_arg links,
+ b_lean_obj_arg exponents,b_lean_obj_arg buckets,
  b_lean_obj_arg candidate,b_lean_obj_arg allowance) {
  ++search_calls;
- return hex_test_search_monomial(width,arity,count,hash,link,quantum,exponents,metadata,links,candidate,allowance);
+ return hex_test_search_monomial(width,arity,count,hash,link,quantum,exponents,buckets,candidate,allowance);
 }
 LEAN_EXPORT lean_obj_res hex_test_search_count(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(search_calls));
@@ -1700,7 +1696,7 @@ def main : IO Unit := do
   Hex.Groebner.NativeChecks.runOwned
   let afterOwned ← uniqueCount
   let afterAlias ← aliasCount
-  if afterOwned ≤ beforeOwned || afterAlias ≤ beforeAlias || (← aliasMask) != 15 then
+  if afterOwned ≤ beforeOwned || afterAlias ≤ beforeAlias || (← aliasMask) != 7 then
     throw (IO.userError "exclusive alias insertion was not exercised")
   IO.println s!"exclusive owned comparisons: reuses={afterOwned-beforeOwned}, aliased insertions={afterAlias-beforeAlias}"
   let primitiveSeed ← Hex.Groebner.NativeChecks.readSeed

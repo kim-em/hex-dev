@@ -61,16 +61,21 @@ Minimal-basis selection keeps the first representative of each minimal leading
 monomial. Its read-only scan accumulates work locally and commits the exact
 successful or exhausted prefix once. Traced and untraced drivers share this
 selection without changing carried derivations or monomial/scratch payloads.
-Monomial hash buckets and collision links use packed `UInt32` buffers. Hashes
-only filter candidates; exact exponent comparison decides equality. Index
-growth, rebuilding work and peak packed payload are charged before allocation.
+The monomial hash index is one open-addressed buffer of eight-byte buckets,
+each an identifier plus one (zero is empty) beside the low 32 bits of its hash.
+A lookup probes linearly from the home bucket, charging one unit per probed
+bucket including the terminating empty one; fingerprints only filter
+candidates and exact exponent comparison decides equality. Index growth, the
+linear rebuilding surcharge and peak packed payload are charged before
+allocation. Reinsertion probes during a rebuild are not charged individually,
+so fully colliding reduced hashes (`hashBits < 64`) make a rebuild quadratic.
 A bounded owned native operation can complete lookup or insertion within the
 current width and index capacity, for up to 2047 variables and 4096 additional
 work units. Unsupported shapes, widening, index growth and tight allowances
 return the unchanged table; portable continuation starts after the native frame
 returns. Multiplied polynomial supports use slices of at most 64 identifiers,
 reduced to `max(1, floor(4096/(3*arity+4)))` as arity grows, leaving room
-for extra collision-chain headers. A one-term slice retains the scalar loop
+for extra probed buckets. A one-term slice retains the scalar loop
 to reuse its workspace; this starts at arity 682.
 A native batch can complete product lookups and same-width, same-capacity
 insertions within 4096 total charged work units, returning stable identifiers
@@ -81,8 +86,7 @@ complete slice loop with the original scalar failure prefixes.
 For u8 and u16 arenas with full 64-bit hashes, the provider forms each
 product row in the arena's own width and compares packed rows directly. A
 coordinate beyond the width defers the whole batch, as the coordinate-array
-route does when it reaches that insertion. Collision links are read only when
-a chain continues. Results, tables, workspaces and work counters are
+route does when it reaches that insertion. Results, tables and workspaces are
 unchanged; the [row-formation measurements](../reports/bench-results/hexgroebner-row-formation.md)
 also retain a rejected per-round release of the monomial arena.
 `productsWith_spec` proves the pure wrapper equal to its scalar model;

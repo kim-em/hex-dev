@@ -22,8 +22,8 @@ import all HexGroebner.PackedWord
 
 `TableValid T n` is the full invariant of a `MonomialTable` of arity `n`: the
 `Coherent` packing facts, the cached hash of every identifier, injectivity of
-the exponent vectors, and a hash index (`Index.IndexValid`) whose bucket
-chains list every identifier. It implies `Coherent`, holds for the empty
+the exponent vectors, and a hash index (`Index.IndexValid`) whose probe
+sequences reach every identifier. It implies `Coherent`, holds for the empty
 table at every hash width, and is preserved by `MonomialTable.internOwned`
 (`Table.intern_spec`): a success returns the identifier of the requested
 exponents, reusing the existing identifier whenever there is one, and a
@@ -597,61 +597,89 @@ private theorem key_eq {n : Nat} {values : Array UInt64} (hs : values.size = n) 
   unfold hashOf; congr 1; subst hs
   exact rawHash_congr fun i hi => (coord_ofValues _ _ i hi).symm
 
-private theorem vec_ne_of_bucket {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n}
-    {j : Nat} (hj : j < T.count)
-    (hb : (Index.bucket (T.hashAt j) T.index.capacity ==
-      Index.bucket (hashOf T.hashBits v) T.index.capacity) = false) : vec T n j ≠ v := by
-  intro e; rw [h.hash j hj, e] at hb; simp at hb
+/-- The probe-walk invariant after `t` completed probes: the cursor sits at
+the `t`-th probe position of the request's hash, every earlier probe position
+is occupied, and no earlier position stores the request. Once `absent` holds,
+the freshness conclusion is already established. -/
+private def Walk (T : MonomialTable) (n : Nat) (values : Array UInt64) :
+    Nat → Nat → Bool → Prop
+  | _, _, true => ∀ j < T.count, vec T n j ≠ ofValues n values
+  | t, bucket, false =>
+    bucket = Index.pos (hashOf T.hashBits (ofValues n values)) T.index.capacity t ∧
+    (∀ s < t, T.index.entry
+      (Index.pos (hashOf T.hashBits (ofValues n values)) T.index.capacity s) ≠ 0) ∧
+    ∀ s < t, vec T n (T.index.entry
+      (Index.pos (hashOf T.hashBits (ofValues n values)) T.index.capacity s) - 1) ≠
+        ofValues n values
 
-/-- One step down a bucket chain past an identifier that is not the request. -/
-private theorem chain_step {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
-    {link m k : Nat}
-    (hl : link = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m)
-    (hm : m ≤ T.count) (hk : link = 0 ∨ m + k ≤ T.count)
-    (hx : ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values)
-    (h0 : ¬ (link == 0) = true) (hne : vec T n (link - 1) ≠ ofValues n values) :
-    ∃ m', T.index.next (link - 1) = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m' ∧
-      m' ≤ T.count ∧ (T.index.next (link - 1) = 0 ∨ m' + (k + 1) ≤ T.count) ∧
-      ∀ j, m' ≤ j → j < T.count → vec T n j ≠ ofValues n values := by
-  have h0' : link ≠ 0 := by simpa using h0
-  obtain ⟨j, rfl⟩ : ∃ j, link = j + 1 := ⟨link - 1, by omega⟩
-  obtain ⟨hjm, hpj, hgap⟩ := Index.top_succ hl.symm
-  have hjc : j < T.count := by omega
-  refine ⟨j, ?_, by omega, Or.inr (by omega), fun i hi hic => ?_⟩
-  · rw [Nat.add_sub_cancel, h.index.next_eq hjc]
-    apply Index.top_congr; intro i _
-    rw [beq_iff_eq.mp hpj]
-  · rcases Nat.lt_or_ge i m with e | e
-    · rcases Nat.eq_or_lt_of_le hi with e' | e'
-      · subst e'; simpa using hne
-      · exact vec_ne_of_bucket h hic (hgap i e' e)
-    · exact hx i e hic
+/-- The walk starts at the home bucket; a bucketless index holds nothing. -/
+private theorem walk_init {T : MonomialTable} {n : Nat} (h : TableValid T n)
+    {values : Array UInt64} {key : UInt64}
+    (hkey : key = hashOf T.hashBits (ofValues n values)) :
+    Walk T n values 0 (T.index.slot key) (T.index.capacity == 0) := by
+  cases e : (T.index.capacity == 0)
+  case true =>
+    intro j hj _
+    have hc : T.index.capacity = 0 := by simpa using e
+    obtain ⟨hle, -⟩ := h.index.capacity (by omega)
+    omega
+  case false =>
+    have hpos : 0 < T.index.capacity := by
+      have : T.index.capacity ≠ 0 := by simpa using e
+      omega
+    exact ⟨by rw [Index.slot_eq, hkey, Index.pos_zero _ hpos], fun s hs => by omega,
+      fun s hs => by omega⟩
 
-/-- The bucket chain of the request starts at the bucket head. -/
-private theorem chain_start {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
-    {key : UInt64} (hkey : key = hashOf T.hashBits (ofValues n values)) :
-    ∃ m, T.index.head key = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m ∧
-      m ≤ T.count ∧ (T.index.head key = 0 ∨ m + 0 ≤ T.count) ∧
-      ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values :=
-  ⟨T.count, by rw [h.index.head_eq key, hkey], Nat.le_refl _, Or.inr (by omega),
-    fun j h1 h2 => by omega⟩
+/-- One probe past a stored identifier that is not the request. -/
+private theorem walk_step {T : MonomialTable} {n : Nat} (h : TableValid T n)
+    {values : Array UInt64} {t bucket : Nat}
+    (hw : Walk T n values t bucket false)
+    (hne : vec T n (T.index.entry bucket - 1) ≠ ofValues n values)
+    (h0 : T.index.entry bucket ≠ 0) (hid : T.index.entry bucket - 1 < T.count) :
+    Walk T n values (t + 1) ((bucket + 1) &&& (T.index.capacity - 1)) false := by
+  obtain ⟨hb, hocc, hmiss⟩ := hw
+  obtain ⟨-, hpow⟩ := h.index.capacity (by omega)
+  refine ⟨by rw [hb]; exact Index.pos_succ _ hpow t, fun s hs => ?_, fun s hs => ?_⟩
+  · rcases Nat.lt_or_ge s t with e | e
+    · exact hocc s e
+    · obtain rfl : s = t := by omega
+      rw [← hb]; exact h0
+  · rcases Nat.lt_or_ge s t with e | e
+    · exact hmiss s e
+    · obtain rfl : s = t := by omega
+      rw [← hb]; exact hne
 
-/-- An exhausted chain leaves no identifier equal to the request. -/
-private theorem chain_end {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
-    {link m : Nat}
-    (hl : link = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m)
-    (hx : ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values) (h0 : ¬ (link != 0) = true) :
+/-- A fingerprint mismatch certifies the stored identifier is not the request. -/
+private theorem vec_ne_of_print {T : MonomialTable} {n : Nat} (h : TableValid T n)
+    {values : Array UInt64} {bucket : Nat} {key : UInt64}
+    (hkey : key = hashOf T.hashBits (ofValues n values))
+    (hb : bucket < T.index.capacity) (h0 : T.index.entry bucket ≠ 0)
+    (hid : T.index.entry bucket - 1 < T.count)
+    (hfp : T.index.fingerprint bucket ≠ key &&& 4294967295) :
+    vec T n (T.index.entry bucket - 1) ≠ ofValues n values := by
+  intro e
+  exact hfp (by rw [h.index.print bucket hb h0, h.hash _ hid, e, ← hkey])
+
+/-- Reaching an empty bucket certifies the request is absent: were an equal
+identifier stored, its probe sequence would pass through this bucket occupied
+or stop at an already-rejected one. -/
+private theorem walk_end {T : MonomialTable} {n : Nat} (h : TableValid T n)
+    {values : Array UInt64} {t bucket : Nat}
+    (hw : Walk T n values t bucket false) (h0 : T.index.entry bucket = 0) :
     ∀ j < T.count, vec T n j ≠ ofValues n values := by
-  have h0' : link = 0 := by simpa using h0
-  rw [hl] at h0'
-  intro j hj
-  rcases Nat.lt_or_ge j m with e | e
-  · exact vec_ne_of_bucket h hj (Index.top_zero h0' j e)
-  · exact hx j e hj
+  obtain ⟨hb, hocc, hmiss⟩ := hw
+  intro j hj e
+  obtain ⟨u, hu, he, ho⟩ := h.index.find j hj
+  have hpc : ∀ s, Index.pos (T.hashAt j) T.index.capacity s =
+      Index.pos (hashOf T.hashBits (ofValues n values)) T.index.capacity s :=
+    fun s => Index.pos_congr (by rw [h.hash j hj, e]) s
+  rw [hpc] at he
+  rcases Nat.lt_trichotomy u t with hlt | rfl | hgt
+  · exact hmiss u hlt (by rw [he, Nat.add_sub_cancel]; exact e)
+  · rw [← hb] at he; omega
+  · have h2 := ho t hgt
+    rw [hpc, ← hb] at h2
+    exact h2 h0
 
 /-- A hit returns the table with only its work counter changed. -/
 private theorem interned_hit {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
@@ -761,19 +789,12 @@ private theorem intern_triple (T : MonomialTable) (n : Nat) (values : Array UInt
   · Invariant.withEarlyReturnNewDo
       (onReturn := fun r _ => ⌜(r.table = T ∧ ∃ e, r.result = .error e) ∨ (∃ id, r.result = .ok id ∧
         r.table = { T with work := r.table.work } ∧ id < T.count ∧ vec T n id = ofValues n values)⌝)
-      (onContinue := fun cursor b => ⌜∃ m, b.2 = Index.top (fun j =>
-          Index.bucket (T.hashAt j) T.index.capacity ==
-            Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m ∧
-        m ≤ T.count ∧ (b.2 = 0 ∨ m + cursor.prefix.length ≤ T.count) ∧
-        ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values⌝)
+      (onContinue := fun cursor b => ⌜Walk T n values cursor.prefix.length b.2.1 b.2.2⌝)
   · Invariant.withEarlyReturnNewDo
       (onReturn := fun r _ => ⌜(r.table = T ∧ ∃ e, r.result = .error e) ∨ (∃ id, r.result = .ok id ∧
         r.table = { T with work := r.table.work } ∧ id < T.count ∧ vec T n id = ofValues n values)⌝)
-      (onContinue := fun cursor b => ⌜∃ m, b.2 = Index.top (fun j =>
-          Index.bucket (T.hashAt j) T.index.capacity ==
-            Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m ∧
-        m ≤ T.count ∧ (b.2 = 0 ∨ m + cursor.prefix.length ≤ T.count) ∧
-        ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values⌝)
+      (onContinue := fun cursor b => ⌜Walk T n values cursor.prefix.length b.2.1 b.2.2⌝)
+  case vc5 => exact Or.inr ⟨_, rfl, trivial, rfl, _, rfl⟩
   case vc6 =>
     rename_i pref cur suff hl b hx h65 hnz hinv
     obtain ⟨hc, hlen⟩ := scan_cursor hl
@@ -823,53 +844,84 @@ private theorem intern_triple (T : MonomialTable) (n : Nat) (values : Array UInt
     rcases h with ⟨hn, _⟩ | ⟨a', ha, _, ht, e, he⟩
     · simp [hn] at hr
     · rw [hr] at ha; cases ha; exact interned_error ht he
-  case vc15 | vc27 =>
-    rename_i pref cur suff hl b hz hinv hscan
-    rcases hinv with ⟨_, m, h1, h2, _, h4⟩ | ⟨a, _, hnil, _⟩
-    · exact Or.inl ⟨trivial, m, h1, h2, Or.inl (by simpa using hz), h4⟩
-    · simp at hnil
-  case vc16 | vc17 | vc19 | vc28 | vc29 | vc31 =>
+  case vc15 | vc17 | vc19 | vc26 | vc28 | vc30 =>
     exact Or.inr ⟨_, rfl, trivial, Or.inl ⟨rfl, _, rfl⟩⟩
-  case vc18 | vc30 =>
-    rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b h0 hw hlt hhash hinv hscan
+  case vc16 | vc27 =>
+    rename_i hT r hn hd hb pref cur suff hl b hwq h0 hinv hscan
+    rcases hinv with ⟨-, hw⟩ | ⟨a, -, hnil, -⟩
+    · refine Or.inl ⟨trivial, ?_⟩
+      have h0' : T.index.entry b.2.2.1 = 0 := by simpa using h0
+      rcases Bool.eq_false_or_eq_true b.2.2.2 with habs | habs
+      · rw [habs] at hw
+        exact hw
+      · rw [habs] at hw
+        exact walk_end hT hw h0'
+    · simp at hnil
+  case vc18 | vc29 =>
+    rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b hwq h0 hid hfp hinv hscan
     have hs := size_eq hT hsize
     have hS := scan_done hn hscan
-    rcases hinv with ⟨_, m, h1, h2, h3, h4⟩ | ⟨a, _, hnil, _⟩
-    · obtain ⟨m', a1, a2, a3, a4⟩ := chain_step hT h1 h2 h3 h4 h0 (vec_ne_of_hash hT
-        (by first | exact key_lt hb hs hS | exact key_ge hb hs hS) hlt hhash)
-      refine Or.inl ⟨trivial, m', a1, a2, ?_, a4⟩
-      rw [List.length_append, List.length_singleton]; exact a3
+    have h0' : T.index.entry b.2.2.1 ≠ 0 := by simpa using h0
+    have hid' : T.index.entry b.2.2.1 - 1 < T.count := by omega
+    rcases hinv with ⟨-, hw⟩ | ⟨a, -, hnil, -⟩
+    · refine Or.inl ⟨trivial, ?_⟩
+      have hlen : (pref ++ [cur]).length = pref.length + 1 := by simp
+      rcases Bool.eq_false_or_eq_true b.2.2.2 with habs | habs
+      · rw [habs] at hw
+        rw [habs]
+        exact hw
+      · rw [habs] at hw
+        have hcap : 0 < T.index.capacity := by
+          obtain ⟨hge, -⟩ := hT.index.capacity (by omega)
+          omega
+        have hbl : b.2.2.1 < T.index.capacity := by
+          rw [hw.1]; exact Index.pos_lt _ hcap _
+        have hne := vec_ne_of_print hT
+          (by first | exact key_lt hb hs hS | exact key_ge hb hs hS) hbl h0' hid'
+          (by simpa using hfp)
+        rw [hlen, habs]
+        exact walk_step hT hw hne h0' hid'
     · simp at hnil
-  case vc21 | vc33 =>
-    rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b h0 hw hlt hhash hw2 hlt2 heq hinv hscan
+  case vc20 | vc31 =>
+    rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b hwq h0 hid hfp hw2 heq hinv hscan
     exact Or.inr ⟨_, rfl, trivial, Or.inr ⟨_, rfl, rfl, by omega, vec_of_equal hT heq⟩⟩
-  case vc22 | vc34 =>
-    rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b h0 hw hlt hhash hw2 hlt2 heq hinv hscan
-    rcases hinv with ⟨_, m, h1, h2, h3, h4⟩ | ⟨a, _, hnil, _⟩
-    · obtain ⟨m', a1, a2, a3, a4⟩ := chain_step hT h1 h2 h3 h4 h0 (vec_ne_of_equal hT heq)
-      refine Or.inl ⟨trivial, m', a1, a2, ?_, a4⟩
-      rw [List.length_append, List.length_singleton]; exact a3
+  case vc21 | vc32 =>
+    rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b hwq h0 hid hfp hw2 heq hinv hscan
+    have h0' : T.index.entry b.2.2.1 ≠ 0 := by simpa using h0
+    have hid' : T.index.entry b.2.2.1 - 1 < T.count := by omega
+    have hne := vec_ne_of_equal hT heq
+    rcases hinv with ⟨-, hw⟩ | ⟨a, -, hnil, -⟩
+    · refine Or.inl ⟨trivial, ?_⟩
+      have hlen : (pref ++ [cur]).length = pref.length + 1 := by simp
+      rcases Bool.eq_false_or_eq_true b.2.2.2 with habs | habs
+      · rw [habs] at hw
+        rw [habs]
+        exact hw
+      · rw [habs] at hw
+        rw [hlen, habs]
+        exact walk_step hT hw hne h0' hid'
     · simp at hnil
-  case vc23 | vc35 =>
+  case vc22 | vc33 =>
     rename_i hsize _ _ _ hT r hn hd hb hscan
     have hs := size_eq hT hsize
     have hS := scan_done hn hscan
-    exact Or.inl ⟨trivial, chain_start hT
+    exact Or.inl ⟨trivial, walk_init hT
       (by first | exact key_lt hb hs hS | exact key_ge hb hs hS)⟩
-  case vc24 | vc36 =>
+  case vc23 | vc34 =>
     rename_i hsize _ _ _ hT r hn hd hb r' a hr hscan hinv
     have hs := size_eq hT hsize
-    rcases hinv with ⟨hn', _⟩ | ⟨a', ha, _, hpost⟩
+    rcases hinv with ⟨hn', -⟩ | ⟨a', ha, -, hpost⟩
     · simp [hn'] at hr
     · rw [hr] at ha; cases ha; exact interned_post hT hs hpost
-  case vc26 | vc38 =>
+  case vc25 | vc36 =>
     rename_i hsize _ _ _ hT r hn hd hb r' hn' h0 hscan hinv
     have hs := size_eq hT hsize
     have hS := scan_done hn hscan
-    rcases hinv with ⟨_, m, h1, h2, h3, h4⟩ | ⟨a, ha, _⟩
-    · exact interned_append hT hs hS hd (chain_end hT h1 h4 h0) (by simp [reduceHash, hb]) _ _ _ _
+    rcases hinv with ⟨-, hw⟩ | ⟨a, ha, -⟩
+    · have habs : r'.2.2.2 = true := by simpa using h0
+      rw [habs] at hw
+      exact interned_append hT hs hS hd hw (by simp [reduceHash, hb]) _ _ _ _
     · simp [hn'] at ha
-  case vc5 => exact Or.inr ⟨_, rfl, trivial, rfl, _, rfl⟩
 
 /-- `MonomialTable.internOwned` on a valid table meets the interning contract. -/
 theorem intern_spec {T : MonomialTable} {n : Nat} (h : TableValid T n) (values : Array UInt64)

@@ -18,7 +18,7 @@ structure ProductInput where
 instance : Hashable ProductInput where
   hash input := hash (input.table.arity,input.table.width.bytes,input.table.count,
     input.table.hashBits,input.table.work,input.table.exponents,input.table.metadata,
-    input.table.workspace,input.table.index.heads,input.table.index.links,input.support,input.misses)
+    input.table.workspace,input.table.index,input.support,input.misses)
 
 private def prepareProductInput (n : Nat) (misses : Bool) (arity := 3) : ProductInput := Id.run do
   let mut table : MonomialTable := { arity }
@@ -65,7 +65,7 @@ private def consumeProducts (input : ProductInput) (batch : Bool) :=
 private def consumeProductMisses (input : ProductInput) (batch : Bool) :=
   let (valid,table,output) := runProducts input batch
   (valid,table.count,table.work,output,table.workspace,table.exponents,table.metadata,
-    table.index.heads,table.index.links)
+    table.index)
 
 /-- Bounded lookup with complete output support/workspace consumption. -/
 def monomialProducts (input : ProductInput) := consumeProducts input true

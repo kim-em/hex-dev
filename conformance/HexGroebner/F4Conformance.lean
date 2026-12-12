@@ -43,7 +43,7 @@ private def minimalInput : Computation (Array BasisElement) := do
 
 private def tableState (table : MonomialTable) :=
   (table.arity,table.width.bytes,table.count,table.exponents,table.metadata,
-    table.workspace,table.index.heads,table.index.links,table.hashBits,table.work)
+    table.workspace,table.index,table.hashBits,table.work)
 
 /-- For `[x²y,x,x²y,y]`, only `x,y` survive, and exactly eleven comparisons
 cost three work units each. Check every exhaustion cut, nonzero initial work,

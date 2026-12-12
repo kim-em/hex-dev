@@ -29,8 +29,8 @@ open Hex.Groebner
 workspace. -/
 def packedPeak (T : MonomialTable) : Nat := appendPeak T + (T.arity * 4 + 28)
 
-/-- A sufficient work bound for `combineOwned`: validation, preparation, a full
-chain walk and one append. -/
+/-- A sufficient work bound for `combineOwned`: validation, preparation, a probe
+walk over at most every bucket and one append. -/
 def combineWork (T : MonomialTable) : Nat := T.arity + internWork T
 
 /-- Allowances under which `combineOwned` exhausts nothing, from cumulative work `W`. -/
@@ -45,18 +45,21 @@ private theorem mask_with (T : MonomialTable) (X : ByteArray) (Y : Nat) :
 private theorem hashAt_with (T : MonomialTable) (X : ByteArray) (Y : Nat) :
     ({ T with workspace := X, work := Y } : MonomialTable).hashAt = T.hashAt := by rfl
 
-/-- Invariant of the chain walks of two packed runs after `i` iterations. -/
-private def packInv (T : MonomialTable) (W : Nat) (key : UInt64) (i : Nat) (x y : Option InternResult × Nat × Nat × Nat) :
-    Prop :=
+/-- Invariant of the probe walks of two packed runs after `i` iterations. -/
+private def packInv (T : MonomialTable) (W : Nat) (key : UInt64) (i : Nat)
+    (x y : Option InternResult × Nat × Nat × Nat × Bool) : Prop :=
   x.1 = none ∧ y.1 = none ∧ x.2.1 = y.2.1 + W ∧ x.2.2 = y.2.2 ∧
-    y.2.1 ≤ 2 * T.arity + (T.count - y.2.2.2) * (1 + T.arity) ∧ Walk T key y.2.2.1 (T.count - y.2.2.2) ∧
-    y.2.2.2 ≤ T.count ∧ ((i = 0 ∧ y.2.2.2 = T.count) ∨ (1 ≤ y.2.2.2 ∧ y.2.2.2 + i ≤ T.count))
+    y.2.1 ≤ 2 * T.arity + (T.index.capacity - y.2.2.2.1) * (1 + T.arity) ∧
+    Walk T key y.2.2.1 (T.index.capacity - y.2.2.2.1) ∧ y.2.2.2.1 ≤ T.index.capacity ∧
+    y.2.2.2.2 = false ∧
+    ((i = 0 ∧ y.2.2.2.1 = T.index.capacity) ∨ (1 ≤ y.2.2.2.1 ∧ y.2.2.2.1 + i ≤ T.index.capacity))
 
-/-- Results of the chain walks of two packed runs. -/
-private def packRel (T : MonomialTable) (W : Nat) (x y : Option InternResult × Nat × Nat × Nat) : Prop :=
+/-- Results of the probe walks of two packed runs. -/
+private def packRel (T : MonomialTable) (W : Nat) (x y : Option InternResult × Nat × Nat × Nat × Bool) :
+    Prop :=
   x.1 = y.1.map (shift W) ∧ (∀ r ∈ y.1, Settled r) ∧
-    (y.1 = none → x.2.1 = y.2.1 + W ∧ x.2.2.1 = 0 ∧ y.2.2.1 = 0 ∧
-      y.2.1 ≤ 2 * T.arity + T.count * (1 + T.arity))
+    (y.1 = none → x.2.1 = y.2.1 + W ∧ x.2.2.2.2 = true ∧ y.2.2.2.2 = true ∧
+      y.2.1 ≤ 2 * T.arity + T.index.capacity * (1 + T.arity))
 
 set_option maxHeartbeats 4000000 in
 private theorem packed_shift {T : MonomialTable} (hT : TableValid T T.arity) (op : MonomialTable.Operation)
@@ -66,6 +69,8 @@ private theorem packed_shift {T : MonomialTable} (hT : TableValid T T.arity) (op
       (MonomialTable.combinePacked (zero T) op a b mc' mb' mw' T.arity) := by
   obtain ⟨hc, hby, hp, hw⟩ := h₁
   obtain ⟨hc', hby', hp', hw'⟩ := h₂
+  have hcap : 0 < T.index.capacity := by
+    have := (hT.index.capacity (by omega)).1; omega
   simp only [combineWork, internWork, appendWork, packedPeak] at hw hw' hp hp'
   unfold MonomialTable.combinePacked
   simp only [Id.run, mask_with, hashAt_with]
@@ -96,70 +101,69 @@ private theorem packed_shift {T : MonomialTable} (hT : TableValid T T.arity) (op
   all_goals
   · refine Loop.bind_rel (packRel T W) (Shifted W) (Loop.rel (packInv T W key) (packRel T W)
       (Nat.zero_le _) _ _ (by
-        refine ⟨rfl, rfl, ?_, rfl, ?_, ?_, Nat.le_refl _, Or.inl ⟨rfl, rfl⟩⟩ <;> dsimp only <;>
-          (try simp only [Nat.sub_self, Nat.zero_mul]) <;> first | omega | exact Walk.start hT key) ?_ ?_) ?_
-    · rintro i - hi ⟨ox, wx, lx, rx⟩ ⟨oy, wy, ly, ry⟩ ⟨hx, hy, hw1, hl, hb1, hwalk, hr, hcase⟩
-      simp only [Prod.mk.injEq] at hx hy hw1 hl hb1 hwalk hr hcase
-      obtain ⟨rfl, rfl⟩ := hl
-      subst hx hy hw1
+        refine ⟨rfl, rfl, ?_, rfl, ?_, ?_, Nat.le_refl _, rfl, Or.inl ⟨rfl, rfl⟩⟩ <;> dsimp only <;>
+          (try simp only [Nat.sub_self, Nat.zero_mul]) <;> first | omega | exact Walk.start _ key) ?_ ?_) ?_
+    · rintro i - hi ⟨ox, wx, lx, rx, ax⟩ ⟨oy, wy, ly, ry, ay⟩ ⟨hx, hy, hw1, hl, hb1, hwalk, hr, ha, hcase⟩
+      simp only [Prod.mk.injEq] at hx hy hw1 hl hb1 hwalk hr ha hcase
+      obtain ⟨hl1, hl2, hl3⟩ := hl
+      subst hx hy hw1 lx rx ax ha
       dsimp only
       have hdiv : 1 ≤ 4096 / T.arity := (Nat.le_div_iff_mul_le hn0).mpr (by omega)
-      have hq1 : min rx (4096 / T.arity) ≤ rx := Nat.min_le_left _ _
-      have hq2 : min rx (4096 / T.arity) * T.arity ≤ 4096 :=
+      have hq1 : min ry (4096 / T.arity) ≤ ry := Nat.min_le_left _ _
+      have hq2 : min ry (4096 / T.arity) * T.arity ≤ 4096 :=
         (Nat.mul_le_mul_right _ (Nat.min_le_right _ _)).trans (Nat.div_mul_le_self _ _)
-      have hq3 : min rx (4096 / T.arity) ≤ 4096 := by
-        have := Nat.min_le_right rx (4096 / T.arity); have := Nat.div_le_self 4096 T.arity; omega
-      have hq4 : 1 ≤ rx → 1 ≤ min rx (4096 / T.arity) := fun h => Nat.le_min.mpr ⟨h, hdiv⟩
-      generalize min rx (4096 / T.arity) = q at hq1 hq2 hq3 hq4 ⊢
-      have hd : (T.count - rx) * (1 + T.arity) + q * (1 + T.arity) ≤ T.count * (1 + T.arity) := by
+      have hq3 : min ry (4096 / T.arity) ≤ 4096 := by
+        have := Nat.min_le_right ry (4096 / T.arity); have := Nat.div_le_self 4096 T.arity; omega
+      have hq4 : 1 ≤ ry → 1 ≤ min ry (4096 / T.arity) := fun h => Nat.le_min.mpr ⟨h, hdiv⟩
+      generalize min ry (4096 / T.arity) = q at hq1 hq2 hq3 hq4 ⊢
+      have hd : (T.index.capacity - ry) * (1 + T.arity) + q * (1 + T.arity) ≤
+          T.index.capacity * (1 + T.arity) := by
         rw [← Nat.add_mul]; exact Nat.mul_le_mul_right _ (by omega)
-      have hd' : (T.count - (rx - q)) * (1 + T.arity) = (T.count - rx) * (1 + T.arity) + q * (1 + T.arity) := by
+      have hd' : (T.index.capacity - (ry - q)) * (1 + T.arity) =
+          (T.index.capacity - ry) * (1 + T.arity) + q * (1 + T.arity) := by
         rw [← Nat.add_mul]; congr 1; omega
-      obtain ⟨heq, hwk, hst⟩ := search_eq hT hn0 hn4 hwalk hq2 hq3 hPs (A := mw - (wy + W)) (A' := mw' - wy)
+      obtain ⟨heq, hwk, hst⟩ := search_eq hT hn0 hn4 hcap hwalk hq2 hq3 hPs (A := mw - (wy + W)) (A' := mw' - wy)
         (by omega) (by omega)
       simp only [heq] at hwk hst ⊢
-      generalize Native.Monomial.searchPortable _ _ _ _ _ _ _ _ _ _ (mw' - wy) = r at hwk hst ⊢
+      generalize Native.Monomial.searchPortable _ _ _ _ _ _ _ _ _ (mw' - wy) = r at hwk hst ⊢
       have s21 : ((2 : UInt8) == 1) = false := by decide
       have s01 : ((0 : UInt8) == 1) = false := by decide
       have s02 : ((0 : UInt8) == 2) = false := by decide
       have s03 : ((0 : UInt8) == 3) = false := by decide
       have s04 : ((0 : UInt8) == 4) = false := by decide
-      rcases hst with h | ⟨h, h'⟩ | ⟨h, h'⟩
+      rcases hst with h | h | ⟨h, h'⟩
       · simp only [h, beq_self_eq_true, ite_true, Loop.step_pure, Loop.step_done, packRel]
         refine ⟨?_, fun r hr => by cases hr; trivial, fun h => by cases h⟩
         simp only [Option.map_some, shift, Except.mapError, Option.some.injEq, InternResult.mk.injEq,
           MonomialTable.mk.injEq, true_and]
         omega
-      · simp only [h, h', s21, beq_self_eq_true, Bool.false_eq_true, ite_true, ite_false, Loop.step_pure,
+      · simp only [h, s21, beq_self_eq_true, Bool.false_eq_true, ite_true, ite_false, Loop.step_pure,
           Loop.step_done]
         exact ⟨rfl, (fun r hr => by cases hr), fun _ => ⟨by dsimp only; omega, rfl, rfl, by dsimp only; omega⟩⟩
       · simp only [h, s01, s02, s03, s04, Bool.false_eq_true, ite_false]
-        by_cases h0 : rx - q = 0
-        · simp only [h0, beq_self_eq_true, ite_true]
-          have : T.count - rx + q = T.count := by omega
+        by_cases h0 : ry - q = 0
+        · have : T.index.capacity - ry + q = T.index.capacity := by omega
           rw [this] at h'
-          simp only [Loop.step_pure, Loop.step_done]
-          exact ⟨rfl, (fun r hr => by cases hr), fun _ => ⟨by dsimp only; omega, h'.done, h'.done,
-            by dsimp only; omega⟩⟩
-        · have h0' : (rx - q == 0) = false := by simpa using h0
+          exact absurd (h'.done hT) (by omega)
+        · have h0' : (ry - q == 0) = false := by simpa using h0
           simp only [h0', Bool.false_eq_true, ite_false, Loop.step_pure, Loop.step_yield]
-          have : T.count - rx + q = T.count - (rx - q) := by omega
+          have : T.index.capacity - ry + q = T.index.capacity - (ry - q) := by omega
           rw [this] at h'
-          refine ⟨rfl, rfl, by dsimp only; omega, rfl, ?_, h', by dsimp only; omega,
+          refine ⟨rfl, rfl, by dsimp only; omega, rfl, ?_, h', by dsimp only; omega, rfl,
             Or.inr ⟨by dsimp only; omega, by dsimp only; omega⟩⟩
           dsimp only
           omega
-    · rintro ⟨ox, wx, lx, rx⟩ ⟨oy, wy, ly, ry⟩ ⟨-, -, -, -, -, -, -, hcase⟩
+    · rintro ⟨ox, wx, lx, rx, ax⟩ ⟨oy, wy, ly, ry, ay⟩ ⟨-, -, -, -, -, -, -, -, hcase⟩
       simp at hcase
       omega
-    · rintro ⟨oa, wa', la, ra⟩ ⟨ob, wb, lb, rb⟩ ⟨h1, h2, h3⟩
+    · rintro ⟨oa, wa', la, ra, aa⟩ ⟨ob, wb, lb, rb, ab⟩ ⟨h1, h2, h3⟩
       simp only at h1 h2 h3
       cases ob with
       | some r => subst h1; exact ⟨rfl, h2 r rfl⟩
       | none =>
         obtain ⟨rfl, rfl, rfl, hb2⟩ := h3 rfl
         subst h1
-        simp only [bne_self_eq_false, Bool.false_eq_true, ite_false]
+        simp only [Bool.not_true, Bool.false_eq_true, ite_false]
         have := append_shift { T with workspace := P } (if Packed.read Width.u32 P (T.arity + 6) > 65535 then
             Width.u32 else if (decide (Packed.read Width.u32 P (T.arity + 6) > 255) && T.width == Width.u8) = true
             then Width.u16 else T.width) (Packed.read64 P (T.arity * 4)) (Packed.read64 P ((T.arity + 2) * 4)) key

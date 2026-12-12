@@ -36,7 +36,7 @@ structure InternPost (T₀ : MonomialTable) (support : SupportWorkspace) (n : Na
   reuse : ∀ id0 < T₀.count, vec T₀ n id0 = ofValues n exps → id = id0 ∧ s.table.count = T₀.count
   synced : s.table.work = s.statistics.work
 
-/-- **Interning is stable.** The requirement covers the validation, the chain
+/-- **Interning is stable.** The requirement covers the validation, the probe
 walk and one append (with widening and rehashing), and the transient byte
 peak; the outcome is that of the arena with zero work. -/
 theorem Stable.intern (f : Flags) (n : Nat) (exps : Array UInt64) (v₀ : Values) :
@@ -107,7 +107,7 @@ structure CombinePost (T₀ : MonomialTable) (support : SupportWorkspace) (n : N
   synced : s.table.work = s.statistics.work
 
 /-- **Combining is stable.** The requirement covers validation, preparation,
-the chain walk and one append, and the transient byte peak of the packed route;
+the probe walk and one append, and the transient byte peak of the packed route;
 the outcome is that of the arena with zero work, on either route. -/
 theorem Stable.combine (f : Flags) (n : Nat) (op : MonomialTable.Operation) (a b : Nat) (v₀ : Values) :
     Stable f (fun s => values s = v₀ ∧ TableValid s.table n)

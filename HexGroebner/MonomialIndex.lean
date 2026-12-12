@@ -7,26 +7,30 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.PackedWord
+public import HexGroebner.Native
 
 public section
 
 namespace Hex.Groebner
 
-/-- Packed hash buckets and collision links. Entries are stable identifiers plus
-one; zero ends a chain. Hashes are filters, never an equality witness. -/
-structure MonomialIndex where
-  heads : ByteArray := {}
-  links : ByteArray := {}
+/-- Open-addressed packed hash buckets. Each eight-byte bucket stores a stable
+identifier plus one (zero marks an empty bucket) and the low 32 bits of the
+monomial's semantic hash. A probe starts at the mixed hash slot and advances
+linearly; one bucket read supplies both the candidate and its hash fingerprint.
+Fingerprints are filters, never an equality witness. Entries are append-only,
+so probing stops at the first empty bucket. The representation is the bare
+byte buffer, so native code receives the buckets without a wrapper object. -/
+abbrev MonomialIndex := ByteArray
 
 namespace MonomialIndex
 
-@[inline] def capacity (index : @& MonomialIndex) : Nat := index.heads.size / 4
+@[inline] def capacity (index : @& MonomialIndex) : Nat := index.size / 8
 
-@[inline] def bytes (index : @& MonomialIndex) : Nat := index.heads.size + index.links.size
+@[inline] def bytes (index : @& MonomialIndex) : Nat := index.size
 
-/-- The inexpensive structural invariant; links are checked when traversed. -/
+/-- The inexpensive structural invariant; identifiers are checked when probed. -/
 def shape (index : @& MonomialIndex) (count : Nat) : Bool :=
-  index.heads.size % 4 == 0 && index.links.size == count * 4 &&
+  index.size % 8 == 0 &&
     (if count == 0 then index.capacity == 0 else
       index.capacity ≥ count * 2 && index.capacity &&& (index.capacity - 1) == 0)
 
@@ -35,57 +39,64 @@ private def mix (hash : UInt64) : UInt64 :=
   let h := (h ^^^ (h >>> 27)) * 0x94d049bb133111eb
   h ^^^ (h >>> 31)
 
-@[inline] private def slot (hash : UInt64) (capacity : Nat) : Nat :=
-  (mix hash &&& (capacity - 1).toUInt64).toNat
-
-@[inline] def head (index : @& MonomialIndex) (hash : UInt64) : Nat :=
+/-- First probe position of a hash; zero capacity has no position. -/
+@[inline] def slot (index : @& MonomialIndex) (hash : UInt64) : Nat :=
   if index.capacity == 0 then 0 else
-    (Packed.read .u32 index.heads (slot hash index.capacity)).toNat
+    (mix hash &&& (index.capacity - 1).toUInt64).toNat
 
-@[inline] def next (index : @& MonomialIndex) (id : Nat) : Nat :=
-  (Packed.read .u32 index.links id).toNat
+/-- Stored identifier plus one at a bucket; zero marks an empty bucket. -/
+@[inline] def entry (index : @& MonomialIndex) (bucket : Nat) : Nat :=
+  (Packed.read .u32 index (2 * bucket)).toNat
 
-private def setHead (heads : ByteArray) (hash : UInt64) (id : Nat) : ByteArray := Id.run do
-  let offset := 4 * slot hash (heads.size / 4)
-  let value := (id + 1).toUInt64
-  let mut heads := heads
-  for k in [:4] do
-    heads := heads.set! (offset + k) ((value >>> (8*k).toUInt64).toUInt8)
-  return heads
+/-- Stored low-32-bit hash fingerprint at a bucket. -/
+@[inline] def fingerprint (index : @& MonomialIndex) (bucket : Nat) : UInt64 :=
+  Packed.read .u32 index (2 * bucket + 1)
 
-/-- Capacity and charged payload required after one insertion. -/
+private def store (buckets : ByteArray) (bucket : Nat) (id : Nat) (hash : UInt64) :
+    MonomialIndex :=
+  let buckets := Native.write buckets 4 (8 * bucket) (id + 1)
+  Native.write buckets 4 (8 * bucket + 4) (hash &&& 0xffffffff).toNat
+
+/-- First empty bucket of a probe sequence, within the given fuel. -/
+private def probeFrom (buckets : ByteArray) (bucket : Nat) : Nat → Nat
+  | 0 => bucket
+  | fuel+1 =>
+    if Packed.read .u32 buckets (2 * bucket) == 0 then bucket
+    else probeFrom buckets ((bucket + 1) &&& (buckets.size / 8 - 1)) fuel
+
+/-- First empty bucket of the probe sequence of `hash`. The capacity bound is
+a defensive stop on fabricated full tables; a shaped table has empty buckets. -/
+private def probe (buckets : ByteArray) (hash : UInt64) : Nat :=
+  probeFrom buckets (mix hash &&& (buckets.size / 8 - 1).toUInt64).toNat (buckets.size / 8)
+
+/-- Capacity required after one insertion. -/
 def grownCapacity (index : @& MonomialIndex) (count : Nat) : Nat :=
   if count + 1 > index.capacity / 2 then max 16 (index.capacity * 2) else index.capacity
 
 /-- Peak index payload, including the old index while rebuilding. -/
 def peak (index : @& MonomialIndex) (count : Nat) : Nat :=
   let capacity := index.grownCapacity count
-  4 * capacity + 4 * (count + 1) + if capacity != index.capacity then index.bytes else 0
+  8 * capacity + if capacity != index.capacity then index.bytes else 0
 
-/-- Charge initialization, rehashing and packed-link insertion before mutation. -/
+/-- Charge initialization, rehashing and packed-bucket insertion before mutation. -/
 def work (index : @& MonomialIndex) (count : Nat) : Nat :=
   let capacity := index.grownCapacity count
   (if capacity != index.capacity then capacity + count * 3 else 0) + 2
 
-/-- Insert a new stable identifier. The metadata hash accessor refers to the
-old arena; rebuilding visits identifiers in increasing order, deterministically. -/
+/-- Insert a new stable identifier at the first empty bucket of its probe
+sequence. The metadata hash accessor refers to the old arena; rebuilding
+reinserts identifiers in increasing order, deterministically. -/
 @[specialize] def insert (index : MonomialIndex) (count : Nat) (hash : UInt64)
     (hashAt : Nat → UInt64) : MonomialIndex := Id.run do
   let capacity := index.grownCapacity count
-  let mut index := index
+  let mut buckets : ByteArray := index
   if capacity != index.capacity then
-    let mut heads := ByteArray.emptyWithCapacity (capacity * 4)
-    for _ in [:capacity * 4] do heads := heads.push 0
-    let mut rebuilt : MonomialIndex := ⟨heads, ByteArray.emptyWithCapacity ((count + 1) * 4)⟩
+    buckets := ByteArray.emptyWithCapacity (capacity * 8)
+    for _ in [:capacity * 8] do buckets := buckets.push 0
     for id in [:count] do
       let hash := hashAt id
-      let head := rebuilt.head hash
-      let ⟨bucketHeads, chainLinks⟩ := rebuilt
-      rebuilt := ⟨setHead bucketHeads hash id, Packed.push .u32 chainLinks head.toUInt64⟩
-    index := rebuilt
-  let head := index.head hash
-  let ⟨heads, links⟩ := index
-  return ⟨setHead heads hash count, Packed.push .u32 links head.toUInt64⟩
+      buckets := store buckets (probe buckets hash) id hash
+  return store buckets (probe buckets hash) count hash
 
 end MonomialIndex
 end Hex.Groebner

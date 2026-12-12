@@ -16,7 +16,7 @@ private def same (a b : ProductResult) : Bool :=
     a.table.arity == b.table.arity && a.table.width == b.table.width &&
     a.table.exponents == b.table.exponents && a.table.metadata == b.table.metadata &&
     a.table.count == b.table.count && a.table.workspace == b.table.workspace &&
-    a.table.index.heads == b.table.index.heads && a.table.index.links == b.table.index.links &&
+    a.table.index == b.table.index &&
     a.table.hashBits == b.table.hashBits && a.table.work == b.table.work
 
 private def check (table : MonomialTable) (support : ByteArray)
@@ -68,17 +68,17 @@ def boundaryChecks (seed : Nat) (full := true) : Bool := Id.run do
         let support := (Array.range 66).foldl (fun bytes i =>
           Packed.push .u32 bytes ((i+seed%3)%66).toUInt64) {}
         for workspace in [table.workspace,table.exponents,table.metadata,
-            table.index.heads,table.index.links,support] do
+            table.index,support] do
           let input := { table with workspace }
           let snapshots := [input.exponents,input.metadata,input.workspace,
-            input.index.heads,input.index.links,support].map fun bytes => bytes.data.toList
+            input.index,support].map fun bytes => bytes.data.toList
           for (start,count,monomial) in [(0,1,0),(0,63,1),(0,64,1),(0,65,1),
               (1,64,1),(65,64,1),(66,64,1),(0,64,127),(0,64,128)] do
             for allowance in [0,1,3*arity,3*arity+1,4095,4096,4097,100000000] do
               let work := input.work+allowance
               if !check input support monomial start count 1000 10000000 work true then return false
           if snapshots != ([input.exponents,input.metadata,input.workspace,
-              input.index.heads,input.index.links,support].map fun bytes => bytes.data.toList) then
+              input.index,support].map fun bytes => bytes.data.toList) then
             return false
   return true
 
@@ -112,8 +112,8 @@ def malformedChecks (seed : Nat) : Bool := Id.run do
       { table with work := 2^90 },{ table with hashBits := 2^90 },
       { table with exponents := table.exponents.push 0 },
       { table with metadata := table.metadata.push 0 },
-      { table with index.heads := {} },{ table with index.heads := table.index.heads.push 0 },
-      { table with index.links := table.index.links.push 0 }] do
+      { table with index := {} },{ table with index := table.index.push 0 },
+      { table with index := table.index ++ ⟨#[0,0,0,0,0,0,0,0]⟩ }] do
     for bytes in [support,support.push 0] do
       for native in [false,true] do
         for (maxCount,maxBytes,maxWork) in [(0,0,0),(100,1000000,1000000),
@@ -122,22 +122,24 @@ def malformedChecks (seed : Nat) : Bool := Id.run do
           if !check input bytes 0 0 64 maxCount maxBytes maxWork native then return false
   return true
 
-/-- Repeating the newest collision-chain head makes every hit cost exactly
-`3*arity+1`. Require positive admission at the work cap and deferral above it. -/
+/-- Repeating the second entry of a fully colliding probe cluster makes every
+hit cost exactly `4*arity+2`: preparation, two probed buckets and two exact
+comparisons behind matching fingerprints. Require positive admission at the
+work cap and deferral above it. -/
 def capacityChecks : Bool := Id.run do
-  for arity in [21,22,65,1365] do
+  for arity in [21,22,65,1023] do
     let mut table : MonomialTable := { arity,hashBits := 0 }
     for value in ([0,1] : List UInt64) do
       let next := table.internOwned (Array.replicate arity value) 100 1000000 1000000
       let .ok _ := next.result | return false
       table := next.table
     table := { table with work := 0 }
-    let count := 4096/(3*arity+1)
+    let count := 4096/(4*arity+2)
     let support := (Array.range (count+1)).foldl (fun bytes _ => Packed.push .u32 bytes 1) {}
     for attempt in [table.productsAttempt support 0 0 count 100 1000000 1000000 true,
         table.productsAttemptPortable support 0 0 count 100 1000000 1000000 true] do
       let .accepted result := attempt | return false
-      if !result.result.isOk || result.table.work != count*(3*arity+1) then return false
+      if !result.result.isOk || result.table.work != count*(4*arity+2) then return false
     for attempt in [table.productsAttempt support 0 0 (count+1) 100 1000000 1000000 true,
         table.productsAttemptPortable support 0 0 (count+1) 100 1000000 1000000 true] do
       let .deferred returned := attempt | return false
@@ -196,21 +198,23 @@ def insertionChecks (seed : Nat) : Bool := Id.run do
           | return false
         if !same ⟨.ok {},original⟩ ⟨.ok {},table⟩ ||
             !check table support 10 0 12 countLimit byteLimit workLimit true then return false
-  -- Malformed original links may become virtual ids after the first insertion.
+  -- Malformed bucket entries may become virtual ids after the first insertion.
   let some base := insertionTable 1 5 1 0 seed | return false
   let support := Packed.push .u32 (Packed.push .u32 {} 4) 3
-  for head in [0,1,5,6,7,100] do
-    for link in [0,1,5,6,7,100] do
-      let input := { base with
-        index.heads := Packed.set .u32 base.index.heads 0 head.toUInt64
-        index.links := Packed.set .u32 base.index.links 4 link.toUInt64 }
+  for bucket in [:base.index.size/8] do
+    for entry in [0,1,5,6,7,100] do
+      let input := { base with index := Packed.set .u32 base.index (2*bucket) entry.toUInt64 }
       if !check input support 1 0 2 1000 10000000 1000000000 true then return false
   -- Distinct buckets let an initially invalid future id become readable after
-  -- an earlier insertion; other values and cycles must still defer atomically.
+  -- an earlier insertion; corrupted entries or fingerprints must still make
+  -- both backends take identical decisions, deferring atomically on failure.
   let some base := insertionTable 1 5 1 64 seed | return false
-  for slot in [:base.index.heads.size/4] do
-    for head in [6,7,100] do
-      let input := { base with index.heads := Packed.set .u32 base.index.heads slot head.toUInt64 }
+  for bucket in [:base.index.size/8] do
+    for entry in [0,6,7,100] do
+      let input := { base with index := Packed.set .u32 base.index (2*bucket) entry.toUInt64 }
+      if !check input support 1 0 2 1000 10000000 1000000000 true then return false
+    for print in [0,1,4294967295] do
+      let input := { base with index := Packed.set .u32 base.index (2*bucket+1) print.toUInt64 }
       if !check input support 1 0 2 1000 10000000 1000000000 true then return false
   -- The first missing product fits; the second needs a rehash.
   let some rehash := insertionTable 1 7 1 64 seed | return false
@@ -271,7 +275,8 @@ def narrowChecks (seed : Nat) : Bool := Id.run do
       for monomial in [0,1,2,20,39] do
         for (start,count) in [(0,1),(0,8),(3,17),(0,40),(40,5),(30,15)] do
           if !check table support monomial start count 1000 10000000 1000000000 true then return false
-  -- `a` and `b` share their full 64-bit hash, and `b` heads the chain.
+  -- `a` and `b` share their full 64-bit hash and probe cluster, so finding
+  -- `b` first compares against `a` behind an equal fingerprint.
   let a : Array UInt64 := #[48,46,0,0,0,0,0,0,16]
   let b : Array UInt64 := #[0,0,36,73,5,18,37,28,0]
   for rows in [[Array.replicate 9 0,a,b],[Array.replicate 9 0,#[300,0,0,0,0,0,0,0,0],a,b]] do

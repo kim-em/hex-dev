@@ -114,48 +114,57 @@ private theorem append_shift (T : MonomialTable) (width : Width) (degree mask ha
   rw [show work + W + T.arity + T.index.work T.count + Q = work + T.arity + T.index.work T.count + Q + W by
     omega]
 
-/-- The bucket test of a chain walk for `hash`. -/
-def inBucket (T : MonomialTable) (hash : UInt64) (j : Nat) : Bool :=
-  Index.bucket (T.hashAt j) T.index.capacity == Index.bucket hash T.index.capacity
+/-- A probe walk for `key` after `i` steps: in a nonempty index, the cursor is
+the `i`-th probe position of `key` and every earlier one is occupied. -/
+def Walk (T : MonomialTable) (key : UInt64) (bucket i : Nat) : Prop :=
+  0 < T.index.capacity → bucket = Index.pos key T.index.capacity i ∧
+    ∀ s < i, T.index.entry (Index.pos key T.index.capacity s) ≠ 0
 
-/-- A bucket-chain walk for `hash` after `i` steps: the current link is the
-chain entry below some `m` with `m + i ≤ count`. -/
-def Walk (T : MonomialTable) (hash : UInt64) (link i : Nat) : Prop :=
-  ∃ m, link = Index.top (inBucket T hash) m ∧ m + i ≤ T.count
+theorem Walk.start (T : MonomialTable) (key : UInt64) : Walk T key (T.index.slot key) 0 :=
+  fun hc => ⟨by rw [Index.slot_eq, Index.pos_zero _ hc], fun s hs => by omega⟩
 
-theorem Walk.start {T : MonomialTable} {n : Nat} (h : TableValid T n) (hash : UInt64) :
-    Walk T hash (T.index.head hash) 0 :=
-  ⟨T.count, h.index.head_eq hash, by omega⟩
+theorem count_pos {T : MonomialTable} {n : Nat} (h : TableValid T n)
+    (hc : 0 < T.index.capacity) : 0 < T.count := by
+  rcases Nat.eq_zero_or_pos T.count with e | e
+  · have := h.index.empty e; omega
+  · exact e
 
-theorem Walk.lt {T : MonomialTable} {hash : UInt64} {link i : Nat} (hw : Walk T hash link i)
-    (h0 : link ≠ 0) : link - 1 < T.count := by
-  obtain ⟨m, rfl, hm⟩ := hw
-  obtain ⟨j, hj⟩ : ∃ j, Index.top (inBucket T hash) m = j + 1 := ⟨_, (Nat.succ_pred_eq_of_ne_zero h0).symm⟩
-  have := (Index.top_succ hj).1
+/-- An occupied probed bucket stores a valid identifier. -/
+theorem Walk.lt {T : MonomialTable} {n : Nat} (h : TableValid T n) {key : UInt64} {bucket i : Nat}
+    (hw : Walk T key bucket i) (hc : 0 < T.index.capacity) (h0 : T.index.entry bucket ≠ 0) :
+    T.index.entry bucket - 1 < T.count := by
+  obtain ⟨rfl, -⟩ := hw hc
+  have := h.index.entry_le _ (Index.pos_lt key hc i)
   omega
 
-theorem Walk.next {T : MonomialTable} {n : Nat} (h : TableValid T n) {hash : UInt64} {link i : Nat}
-    (hw : Walk T hash link i) (h0 : link ≠ 0) : Walk T hash (T.index.next (link - 1)) (i + 1) := by
-  obtain ⟨m, rfl, hm⟩ := hw
-  obtain ⟨j, hj⟩ : ∃ j, Index.top (inBucket T hash) m = j + 1 := ⟨_, (Nat.succ_pred_eq_of_ne_zero h0).symm⟩
-  obtain ⟨hjm, hpj, -⟩ := Index.top_succ hj
-  refine ⟨j, ?_, by omega⟩
-  rw [hj, Nat.add_sub_cancel, h.index.next_eq (by omega)]
-  apply Index.top_congr
-  intro k _
-  simp only [inBucket] at hpj ⊢
-  rw [beq_iff_eq.mp hpj]
+/-- One probe past an occupied bucket. -/
+theorem Walk.next {T : MonomialTable} {n : Nat} (h : TableValid T n) {key : UInt64} {bucket i : Nat}
+    (hw : Walk T key bucket i) (hc : 0 < T.index.capacity) (h0 : T.index.entry bucket ≠ 0) :
+    Walk T key ((bucket + 1) &&& (T.index.capacity - 1)) (i + 1) := by
+  obtain ⟨rfl, ho⟩ := hw hc
+  obtain ⟨-, hpow⟩ := h.index.capacity (count_pos h hc)
+  refine fun _ => ⟨Index.pos_succ key hpow i, fun s hs => ?_⟩
+  rcases Nat.lt_or_ge s i with e | e
+  · exact ho s e
+  · obtain rfl : s = i := by omega
+    exact h0
 
-theorem Walk.done {T : MonomialTable} {hash : UInt64} {link : Nat} (hw : Walk T hash link T.count) :
-    link = 0 := by
-  obtain ⟨m, rfl, hm⟩ := hw
-  have : m = 0 := by omega
-  subst this; have := Index.top_le (inBucket T hash) 0; omega
+/-- A walk cannot pass every bucket of a nonempty index: a valid index keeps an
+empty bucket on every probe sequence. -/
+theorem Walk.done {T : MonomialTable} {n : Nat} (h : TableValid T n) {key : UInt64} {bucket : Nat}
+    (hw : Walk T key bucket T.index.capacity) : T.index.capacity = 0 := by
+  rcases Nat.eq_zero_or_pos T.index.capacity with e | hc
+  · exact e
+  obtain ⟨-, ho⟩ := hw hc
+  obtain ⟨hle, -⟩ := h.index.capacity (count_pos h hc)
+  obtain ⟨t, ht, he⟩ := h.index.exists_empty (by omega) key
+  exact (ho t ht he).elim
 
-/-- A sufficient work bound for `internOwned`: validation, a full chain walk and
-one append (reuse ends the walk early and skips the append). -/
+/-- A sufficient work bound for `internOwned`: validation, a probe walk over at
+most every bucket and one append (reuse ends the walk early and skips the
+append). -/
 def internWork (T : MonomialTable) : Nat :=
-  T.arity + T.count * (1 + T.arity) + appendWork T
+  T.arity + T.index.capacity * (1 + T.arity) + appendWork T
 
 /-- Allowances under which `internOwned` exhausts nothing, from cumulative work `W`. -/
 structure InternFit (T : MonomialTable) (W maxCount maxBytes maxWork : Nat) : Prop where
@@ -182,16 +191,18 @@ private theorem hashAt_work (T : MonomialTable) (W : Nat) : ({ T with work := W 
 private theorem equal_work (T : MonomialTable) (W : Nat) : ({ T with work := W }).equal = T.equal := rfl
 theorem bytes_work (T : MonomialTable) (W : Nat) : ({ T with work := W }).bytes = T.bytes := by rfl
 
-/-- Invariant of the chain walks of two `internOwned` runs after `i` steps. -/
-private def walkInv (T : MonomialTable) (W n : Nat) (key : UInt64) (i : Nat) (x y : Option InternResult × Nat × Nat) :
-    Prop :=
+/-- Invariant of the probe walks of two `internOwned` runs after `i` steps. -/
+private def walkInv (T : MonomialTable) (W n : Nat) (key : UInt64) (i : Nat)
+    (x y : Option InternResult × Nat × Nat × Bool) : Prop :=
   x.1 = none ∧ y.1 = none ∧ x.2.1 = y.2.1 + W ∧ x.2.2 = y.2.2 ∧ y.2.1 ≤ n + i * (1 + n) ∧
-    Walk T key y.2.2 i
+    y.2.2.2 = (T.index.capacity == 0) ∧ Walk T key y.2.2.1 i
 
-/-- Results of the chain walks of two `internOwned` runs. -/
-private def walkRel (T : MonomialTable) (W n : Nat) (x y : Option InternResult × Nat × Nat) : Prop :=
+/-- Results of the probe walks of two `internOwned` runs. -/
+private def walkRel (T : MonomialTable) (W n : Nat) (x y : Option InternResult × Nat × Nat × Bool) :
+    Prop :=
   x.1 = y.1.map (shift W) ∧ (∀ r ∈ y.1, Settled r) ∧
-    (y.1 = none → x.2.1 = y.2.1 + W ∧ x.2.2 = 0 ∧ y.2.2 = 0 ∧ y.2.1 ≤ n + T.count * (1 + n))
+    (y.1 = none → x.2.1 = y.2.1 + W ∧ x.2.2.2 = true ∧ y.2.2.2 = true ∧
+      y.2.1 ≤ n + T.index.capacity * (1 + n))
 
 /-- Results of the coordinate scans of two `internOwned` runs. -/
 private def scanRel (W : Nat) (x y : Option InternResult × Width × Nat × UInt64 × UInt64) : Prop :=
@@ -241,44 +252,49 @@ theorem intern_shift {T : MonomialTable} {n : Nat} (hT : TableValid T n) {values
      (rw [ite_eq_right hbits, ite_eq_right hbits]; generalize ha' = key)]
   all_goals
   · refine bind_shifted (walkRel T W T.arity) (Loop.rel (walkInv T W T.arity key) (walkRel T W T.arity)
-      (Nat.zero_le _) _ _ ⟨rfl, rfl, by simp [Nat.add_comm], rfl, by simp, Walk.start hT key⟩ ?_ ?_) ?_
-    · rintro i - hi ⟨ox, wx, lx⟩ ⟨oy, wy, ly⟩ ⟨hx, hy, hw1, hl, hb1, hwalk⟩
-      simp only at hx hy hw1 hl hb1 hwalk
-      subst hx hy hw1 hl
-      have m1 : (i + 1) * (1 + T.arity) ≤ T.count * (1 + T.arity) := Nat.mul_le_mul_right _ hi
+      (Nat.zero_le _) _ _ ⟨rfl, rfl, by simp [Nat.add_comm], rfl, by simp, rfl, Walk.start T key⟩ ?_ ?_) ?_
+    · rintro i - hi ⟨ox, wx, lx, ax⟩ ⟨oy, wy, ly, ay⟩ ⟨hx, hy, hw1, hl, hb1, ha, hwalk⟩
+      simp only [Prod.mk.injEq] at hx hy hw1 hl hb1 ha hwalk
+      obtain ⟨hl1, hl2⟩ := hl
+      subst hx hy hw1 lx ax
+      have hcap : 0 < T.index.capacity := by omega
+      have ha' : ay = false := by rw [ha]; simpa using Nat.pos_iff_ne_zero.mp hcap
+      subst ha'
+      have m1 : (i + 1) * (1 + T.arity) ≤ T.index.capacity * (1 + T.arity) := Nat.mul_le_mul_right _ hi
       simp only [Nat.add_mul, Nat.one_mul] at m1
-      simp only [hashAt_work, equal_work]
-      by_cases h0 : lx = 0
+      simp only [equal_work]
+      have f1 : ¬ wy + W + 1 > mw := by omega
+      have f2 : ¬ wy + 1 > mw' := by omega
+      simp only [f1, f2, ite_false]
+      by_cases h0 : T.index.entry ly = 0
       · simp only [h0, beq_self_eq_true, ite_true, Loop.step_pure, Loop.step_done, walkRel]
         simp only [Option.map_none, Option.mem_def, reduceCtorEq, false_implies, implies_true,
           true_and, forall_const]
         omega
-      have hn := hwalk.next hT h0
-      have hl := hwalk.lt h0
-      have h0' : (lx == 0) = false := by simpa using h0
-      have f1 : ¬ wy + W + 1 > mw := by omega
-      have f2 : ¬ wy + 1 > mw' := by omega
+      have hn := hwalk.next hT hcap h0
+      have hlt := hwalk.lt hT hcap h0
+      have h0' : (T.index.entry ly == 0) = false := by simpa using h0
       have f3 : ¬ wy + W + 1 + T.arity > mw := by omega
       have f4 : ¬ wy + 1 + T.arity > mw' := by omega
-      have f5 : ¬ lx - 1 ≥ T.count := by omega
-      simp only [h0', Bool.false_eq_true, ite_false, f1, f2, f3, f4, f5]
+      have f5 : ¬ T.index.entry ly - 1 ≥ T.count := by omega
+      simp only [h0', Bool.false_eq_true, ite_false, f3, f4, f5]
       split_ifs
       all_goals first
         | omega
         | (simp_all [walkInv, walkRel, Settled, shift, Except.mapError, Nat.add_mul]; done)
         | (simp_all [walkInv, walkRel, Settled, shift, Except.mapError, Nat.add_mul]; omega)
-    · rintro ⟨ox, wx, lx⟩ ⟨oy, wy, ly⟩ ⟨hx, hy, hw1, hl, hb1, hwalk⟩
-      simp only at hx hy hw1 hl hb1 hwalk
-      have := hwalk.done
+    · rintro ⟨ox, wx, lx, ax⟩ ⟨oy, wy, ly, ay⟩ ⟨hx, hy, hw1, hl, hb1, ha, hwalk⟩
+      simp only at hx hy hw1 hl hb1 ha hwalk
+      have := hwalk.done hT
       simp_all [walkRel]
-    · rintro ⟨oa, wa', la⟩ ⟨ob, wb, lb⟩ ⟨h1, h2, h3⟩
+    · rintro ⟨oa, wa', la, aa⟩ ⟨ob, wb, lb, ab⟩ ⟨h1, h2, h3⟩
       simp only at h1 h2 h3
       cases ob with
       | some r => subst h1; exact ⟨rfl, h2 r rfl⟩
       | none =>
         obtain ⟨rfl, rfl, rfl, hb2⟩ := h3 rfl
         subst h1
-        simp only [bne_self_eq_false, Bool.false_eq_true, ite_false]
+        simp only [Bool.not_true, Bool.false_eq_true, ite_false]
         have := append_shift T wa da.toUInt64 ma key (fun i => values[i]!) 0 W wb mc mb mw mc' mb' mw'
           hc hc' hp hp' (by simp only [appendWork]; omega) (by simp only [appendWork]; omega)
         simp only [Nat.zero_add] at this

@@ -23,7 +23,7 @@ private def reference (limits : Limits) (p : Polynomial) (monomial : Nat) :
 private def sameTable (a b : MonomialTable) : Bool :=
   a.arity == b.arity && a.width == b.width && a.count == b.count &&
     a.exponents == b.exponents && a.metadata == b.metadata && a.workspace == b.workspace &&
-    a.index.heads == b.index.heads && a.index.links == b.index.links &&
+    a.index == b.index &&
     a.hashBits == b.hashBits && a.work == b.work
 
 private def check (context : Context) (limits : Limits) (workspace : Workspace)
