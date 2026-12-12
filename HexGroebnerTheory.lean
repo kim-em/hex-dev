@@ -137,3 +137,11 @@ public import HexGroebnerTheory.Refines.Independence.Kernel
 public import HexGroebnerTheory.Refines.Independence.Eliminate
 public import HexGroebnerTheory.Refines.Independence.Computation
 public import HexGroebnerTheory.Refines.Independence.Symbolic
+public import HexGroebnerTheory.Refines.Thresholds.Scan
+public import HexGroebnerTheory.Refines.Thresholds.Gather
+public import HexGroebnerTheory.Refines.Thresholds.Charges
+public import HexGroebnerTheory.Refines.Thresholds.Need
+public import HexGroebnerTheory.Refines.Thresholds.Step
+public import HexGroebnerTheory.Refines.Thresholds.Reference
+public import HexGroebnerTheory.Refines.Thresholds.Lift
+public import HexGroebnerTheory.Refines.Thresholds
