@@ -270,7 +270,7 @@ leading and tail terms by the pivots of earlier rows. Each pivot is returned as
 its row, its leading monomial and, when `keep row leading` holds, the decoded
 monic pivot; rows with no pivot reduced to zero or were skipped. Native and
 portable steps return the same rows and counters; each call does at most
-`2^27` units of work plus one band of rows. Frames beyond
+`2^29` units of work plus one band of rows. Frames beyond
 `Native.Signature.admitted` run `stepCore`. -/
 def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     (modes : ByteArray) (keep : Nat → Nat → Bool) :
@@ -290,7 +290,7 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
   let mut failure : Option MatrixError := none
   for _ in [:rows.size + 1] do
     if start ≥ rows.size then break
-    let budget := min (2^27) (ml.work - stats.work)
+    let budget := min (2^29) (ml.work - stats.work)
     let step := if limits.nativeRows && Native.Signature.admitted columns rows.size pivotColumns.size then
         Native.Signature.step context.field.modulus columns rows values modes start
           pivotColumns pivotValues slots budget

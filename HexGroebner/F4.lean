@@ -166,11 +166,12 @@ private def interreduce (context : Context) (limits : Limits) (basis : Array Bas
     let tail := tails[i]!.polynomial
     allocate limits ((tail.size + 1) * (4 + context.field.width.bytes))
     spend limits tail.size
-    let mut support := Packed.push .u32 {} (p.monomial 0).toUInt64
-    let mut coefficients := Packed.push context.field.width {} (p.coefficient context.field 0)
-    for i in [:tail.size] do
-      support := Packed.push .u32 support (tail.monomial i).toUInt64
-      coefficients := Packed.push context.field.width coefficients (tail.coefficient context.field i)
+    -- The leading term, then the tail's packed terms as they are.
+    let w := context.field.width
+    let support := Packed.push .u32 (.emptyWithCapacity (4 * (tail.size + 1))) (p.monomial 0).toUInt64 ++
+      tail.support.extract 0 (4 * tail.size)
+    let coefficients := Packed.push w (.emptyWithCapacity (w.bytes * (tail.size + 1)))
+      (p.coefficient context.field 0) ++ tail.coefficients.extract 0 (w.bytes * tail.size)
     let p ← Polynomial.monic context limits { support, coefficients }
     reduced := reduced.push ⟨p, g.sugar⟩
   let leading := reduced.map fun g => g.polynomial.monomial 0
@@ -248,14 +249,30 @@ private def fail (state : ResumeState) (error : ComputeError) : ComputeResult :=
 
 namespace F4
 
+/-- `Polynomial.toRaw` of each element. Terms of one monomial share its
+exponent array, decoded once: decoding does not intern, so the table is fixed. -/
 private def decodeBasis (context : Context) (limits : Limits) (basis : Array BasisElement) :
     Computation (Array RawPolynomial) := do
   let field := context.field
+  let table := (← get).table
+  let mut decoded : Array (Option (Array Nat)) := Array.replicate table.count none
   let mut polynomials := #[]
   for g in basis do
     spend limits (g.polynomial.size * (context.variables + 1))
     allocate limits (8 * g.polynomial.size * (context.variables + 1))
-    polynomials := polynomials.push (g.polynomial.toRaw field (← get).table)
+    let p := g.polynomial
+    let mut raw : RawPolynomial := Array.emptyWithCapacity p.size
+    for i in [:p.size] do
+      let id := p.monomial i
+      let exponents ← match decoded[id]? with
+        | some (some e) => pure e
+        | some none => do
+          let e := table.exponentsAt id
+          decoded := decoded.set! id (some e)
+          pure e
+        | none => pure (table.exponentsAt id)
+      raw := raw.push ⟨exponents, p.coefficient field i⟩
+    polynomials := polynomials.push raw
   return polynomials
 
 end F4
@@ -266,14 +283,11 @@ private def decode (state : ResumeState) (limits : Limits) : Computation Candida
     limits.nativeRows, limits.nativeMonomials, limits.gebauerMoller, limits.batchInterreduce,
     state.scheduling⟩
 
-/-- Resume under new absolute cumulative allowances. Used work is never reset;
-restarting an exhausted stage charges its work again. Identity is sealed inside
-the state, so resumption cannot change its field, order, generators, scheduling or route:
-a `limits.route` different from the state's route is `ComputeError.route`.
-`limits.scheduling` is ignored in favor of the original state choice, and in the
-labelled phase of the signature route so is `limits.batchSize`. -/
-def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.run do
-  if limits.route != initial.route then return .invalid .route initial.workspace.statistics
+/-- The completed state of `resumeWith` before its basis is decoded, or the
+result of its failure. -/
+def resumeBasis (limits : Limits) (initial : ResumeState) : Except ComputeResult ResumeState := Id.run do
+  if limits.route != initial.route then return .error (.invalid .route initial.workspace.statistics)
+  let fail state error := Except.error (fail state error)
   let limits := { limits with scheduling := initial.scheduling }
   let mut state := initial
   let statistics := state.workspace.statistics
@@ -292,11 +306,7 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.r
     -- Move the mutable workspace out before retaining the immutable identity.
     let workspace := state.workspace
     state := { state with workspace := { table := { arity := state.context.variables } } }
-    if state.checkpoint.phase == .complete then
-      let (result, workspace) := (decode state limits).run workspace
-      match result with
-      | .ok candidate => return .candidate candidate workspace.statistics
-      | .error error => return fail { state with workspace } error
+    if state.checkpoint.phase == .complete then return .ok { state with workspace }
     if state.route == .signature && state.checkpoint.phase == .input then
       let (result, workspace) :=
         (Signature.F4.step state.context { limits with batchSize := state.signature.batchSize }
@@ -317,6 +327,40 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult := Id.r
     | .ok checkpoint => state := { state with workspace, checkpoint }
     | .error error => return fail { state with workspace } error
   return fail state (.exhausted .rounds)
+
+private def decodeComplete (limits : Limits) (state : ResumeState) : ComputeResult :=
+  match (decode state limits).run state.workspace with
+  | (.ok candidate, workspace) => .candidate candidate workspace.statistics
+  | (.error error, workspace) => fail { state with workspace } error
+
+/-- Decode the completed reduced basis of `resumeBasis` into the interchange
+format: the only conversion between the internal basis and the candidate. The
+state first goes through `resumeBasis`, which returns a complete state at once,
+so this is `resumeWith` on every state. -/
+def decodeCandidate (limits : Limits) (state : ResumeState) : ComputeResult :=
+  match resumeBasis limits state with
+  | .ok state => decodeComplete limits state
+  | .error result => result
+
+/-- Resume under new absolute cumulative allowances. Used work is never reset;
+restarting an exhausted stage charges its work again. Identity is sealed inside
+the state, so resumption cannot change its field, order, generators, scheduling or route:
+a `limits.route` different from the state's route is `ComputeError.route`.
+`limits.scheduling` is ignored in favor of the original state choice, and in the
+labelled phase of the signature route so is `limits.batchSize`.
+It is `resumeBasis`, then the decoding of `decodeCandidate`. -/
+def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult :=
+  match resumeBasis limits initial with
+  | .ok state => decodeComplete limits state
+  | .error result => result
+
+/-- The initial state of `computeWith`, `none` for a context the route rejects. -/
+def initialState (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+    (randomState : UInt64 := 0) : Option ResumeState :=
+  if limits.route == .signature && !Signature.supports context then none
+  else some ⟨context, generators,
+    { table := { arity := context.variables }, statistics := { route := limits.route } }, {}, randomState,
+    limits.scheduling, limits.route, { batchSize := limits.batchSize }⟩
 
 /-- Deterministic finite-prime-field F4 with explicit degree/sugar batching, exact symbolic
 closure, joint Macaulay elimination, product/chain criteria and final canonical
