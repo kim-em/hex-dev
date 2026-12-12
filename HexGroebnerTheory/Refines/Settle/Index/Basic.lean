@@ -294,4 +294,22 @@ end
 
 end Scan
 
+/-- One step of a stability proof with trivial postconditions: a combinator for
+`pure`, a hard cap, `spend`, `allocate`, `bind`, `if`, a range or array loop,
+or a case split. -/
+macro "stable_step" : tactic => `(tactic| first
+  | with_reducible exact Stable.pure _ (fun _ _ => trivial)
+  | exact Stable.throw (by trivial)
+  | with_reducible exact Stable.spend _ (fun _ _ => trivial)
+  | with_reducible exact Stable.allocate _ (fun _ _ => trivial)
+  | with_reducible refine Stable.bind (Q := fun _ _ => True) ?_ (fun _ => ?_)
+  | with_reducible refine Stable.ite (fun _ => ?_) (fun _ => ?_)
+  | (refine Stable.weaken (P := fun _ => True) ?_ (fun _ _ => trivial) (fun _ _ h => h)
+     refine Stable.forIn_range (Nat.zero_le _) (fun _ _ _ => True) (fun _ _ => True)
+       (fun _ _ _ _ => ?_) (fun _ _ _ => trivial))
+  | (refine Stable.weaken (P := fun _ => True) ?_ (fun _ _ => trivial) (fun _ _ h => h)
+     refine Stable.forIn_array (fun _ _ _ => True) (fun _ _ => True)
+       (fun _ _ _ _ _ => ?_) (fun _ _ _ => trivial))
+  | split)
+
 end HexGroebnerTheory.Refines.Settle
