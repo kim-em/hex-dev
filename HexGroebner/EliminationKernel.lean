@@ -398,8 +398,8 @@ def selectSparse (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
 columns. Elsewhere a reducer whose leading column repeats an earlier reducer's
 is reduced by the preceding pivots, as signature-ordered elimination requires.
 Its pivot can then occupy a later reducer's head, so every nonempty reducer
-from the first repeated head onward counts with the targets in the work bound. The conservative work bound
-uses `65 * rows` for row visits and inversion products, `2 * entries` for
+from the first repeated head onward counts with the targets in the work bound.
+The conservative work bound uses `65 * rows` for row visits and inversion products, `2 * entries` for
 validation, sparse scaling and scattering, and `columns * (width + 4)` for
 workspace initialization. For each target, `entries` covers known-pivot updates,
 `(targets + 3) * columns` covers target-pivot updates, dense scanning, gathering

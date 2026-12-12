@@ -249,6 +249,30 @@ def repeatedFailure (nonce : Nat) : Option String := Id.run do
   if !sameAttempt (Elimination.attempt field delayed columns chain #[] #[] false) (some expected) then
     return some "chain differs"
   if expected.stats.reductions < 150 || expected.stats.work ≤ 2^20 then return some "chain unreduced"
+  -- Without the far column the same chain needs little reference work, so only
+  -- the shape bound can refuse it in the immediate frame.
+  let mut short := #[first]
+  for i in [0:150] do
+    let some row := SparseRow.ofEntries field columns #[(i,1),(i+1,1)] | return some "short"
+    short := short.push row
+  let some small := Elimination.attemptPortable field delayed columns short #[] #[] false |
+    return some "short declined"
+  if small.stats.work ≥ 2^20 then return some "short work"
+  if Elimination.fits field {} columns short #[] #[] ||
+      (Elimination.attempt field {} columns short #[] #[] false).isSome then
+    return some "short admitted"
+  -- Enough targets for several grouped jobs across four threads.
+  let mut targets := #[]
+  for j in [0:48] do
+    let some row := SparseRow.ofEntries field columns #[(j,1),(j+3,2),(j+40,3)] | return some "targets"
+    targets := targets.push row
+  let threaded : MatrixLimits := { delayedReduction := true, threads := 4 }
+  let sugars := (Array.range (short.size+targets.size)).map (· % 5)
+  for independent in [false,true] do
+    let expected := Elimination.attemptPortable field threaded columns short targets sugars independent
+    if expected.isNone then return some "threaded declined"
+    if !sameAttempt (Elimination.attempt field threaded columns short targets sugars independent) expected then
+      return some s!"threaded {independent}"
   return none
 
 def repeatedChecks (nonce : Nat) : Bool := (repeatedFailure nonce).isNone
