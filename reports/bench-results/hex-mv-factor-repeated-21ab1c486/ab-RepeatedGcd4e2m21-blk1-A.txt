@@ -1,0 +1,12 @@
+run: 1 fixed benchmark(s) failed expectedHash check: Hex.MvGcdBench.runRepeatedGcd4e2m21
+Hex.MvGcdBench.runRepeatedGcd4e2m21    [fixed] repeats=5
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=21ab1c4-dirty, 2026-12-12T07:10:52Z, host=dev-desktop
+  repeat 0  —  [killed at cap]
+  repeat 1  —  [killed at cap]
+  repeat 2  —  [killed at cap]
+  repeat 3  —  [killed at cap]
+  repeat 4  —  [killed at cap]
+  median: — (no successful repeats)
+  hash: all repeats agree
+  expected hash: FAIL — expected 0x995b8cd911edfba5, got no observed hash (no `ok` repeat produced one)
+exported to reports/bench-results/hex-mv-factor-repeated-21ab1c486/ab-RepeatedGcd4e2m21-blk1-A.json
