@@ -756,7 +756,84 @@ private def frozenBounds (prepared : Prepared) : Array Bounds :=
   prepared.coefficients.map (·.bounds) ++ (prepared.witness.map (·.bounds)).toArray ++
     prepared.guardBounds.map (·.bounds)
 
-def handle : Hex.RCF.Handler := fun target => do
+/-- Whether `e` is rational syntax for the shared polynomial reifier. -/
+private def rationalSyntax (e : Expr) : MetaM Bool := do
+  try pure (← (Hex.RCF.Reify.recognizeCoefficient e).run).isOk
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    pure false
+
+/-- Whether `e` divides by, or inverts, something other than a rational
+literal. Such a subterm keeps its original divisor guard. -/
+private def hasDivisor (e : Expr) : MetaM Bool := do
+  let found ← IO.mkRef false
+  discard <| Meta.transform e (pre := fun s => do
+    if ← found.get then return .done s
+    let divisor? := if s.isAppOfArity ``HDiv.hDiv 6 then some s.appArg!
+      else if s.isAppOfArity ``Inv.inv 3 then some s.appArg! else none
+    if let some divisor := divisor? then
+      unless ← rationalSyntax divisor do
+        found.set true
+        return .done s
+    return .continue)
+  found.get
+
+/-- Closed algebraic subterms without registered subjects whose minimal
+polynomial is linear, each with its rational literal and a proof of equality.
+Only the outermost such subterm is taken. The search descends through ring
+operations, through subterms containing registered subjects and into numerators,
+and stops at whole registered subjects and at any other leaf. A subterm with an original divisor is never replaced,
+so every divisor keeps its guard. -/
+private partial def rationalSubterms (entries : Array (Name × Expr)) (target : Expr)
+    (found : IO.Ref (Array (Expr × Expr × Expr))) : MetaM Unit := do
+  discard <| Meta.transform target (skipConstInApp := true) (pre := fun e => do
+    if e.isAppOfArity ``HDiv.hDiv 6 then
+      rationalSubterms entries e.appFn!.appArg! found
+      return .done e
+    if e.isAppOfArity ``Inv.inv 3 then return .done e
+    -- A whole registered subject is a leaf; its interior is not a coefficient.
+    for (_, subject) in entries do
+      if ← Registration.sameSubject e subject then return .done e
+    if e.hasLooseBVars || e.hasFVar || e.hasMVar then return .continue
+    unless (← whnfR (← inferType e)).isConstOf ``Real do return .continue
+    if ← rationalSyntax e then return .done e
+    unless (← Registration.matching entries #[e]).isEmpty do return .continue
+    if (← found.get).any (·.1 == e) then return .done e
+    unless ← hasDivisor e do
+      if let some (value, proof) ← AlgebraicBounds.rational? e then
+        found.modify (·.push (e, value, proof))
+        return .done e
+    let (op, args) := e.getAppFnArgs
+    if ([``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul].contains op && args.size == 6) ||
+        (op == ``Neg.neg && args.size == 3) ||
+        (op == ``HPow.hPow && args.size == 6 && !(← RationalRoot.isRealPower e)) then
+      return .continue
+    return .done e)
+
+/-- Replace each closed algebraic subterm with a rational value by that value:
+its minimal polynomial is linear, so the reduction is exact and needs no
+coordinate. Returns the reduced target and a map from its proofs back to
+proofs of `target`. -/
+private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
+    MetaM (Expr × (Expr → MetaM Expr)) := do
+  let mut current := target
+  let mut back : Expr → MetaM Expr := pure
+  let found ← IO.mkRef #[]
+  rationalSubterms entries target found
+  for (e, value, equality) in ← found.get do
+    let abstracted ← kabstract current e
+    unless abstracted.hasLooseBVars do continue
+    let motive := Lean.mkLambda `value .default (mkConst ``Real) abstracted
+    let reduced := abstracted.instantiate1 value
+    -- `congrArg motive equality : current = reduced`.
+    let step ← mkCongrArg motive equality
+    let previous := back
+    back := fun proof => do previous (← mkAppM ``Eq.mpr #[step, proof])
+    current := reduced
+  return (current, back)
+
+/-- Enclosure-based proof for one target. -/
+private def handleCore : Hex.RCF.Handler := fun target => do
   let entries ← Registration.candidates
   let source ← match ← Reify.prepare target {} (entries.map Prod.snd) with
     | .ok source => pure source
@@ -823,6 +900,18 @@ def handle : Hex.RCF.Handler := fun target => do
   | .ok proof => return .proved proof
   -- Report the maximal coordinates' failure, as before splitting existed.
   | .error _ => throw firstError
+
+/-- Registered-constant entry point. Closed algebraic subterms with a rational
+value are first reduced to that value (`reduceRational`), so `√2 * √2 - 2` is
+exactly zero in both passes. -/
+def handle : Hex.RCF.Handler := fun target => do
+  let entries ← Registration.candidates
+  -- Without a registered subject the handler declines; do not evaluate anything.
+  if (← Registration.matching entries #[target]).isEmpty then return ← handleCore target
+  let (reduced, back) ← reduceRational entries target
+  match ← handleCore reduced with
+  | .proved proof => return .proved (← back proof)
+  | other => return other
 
 end Hex.RCF.RealCoefficients.Finite
 

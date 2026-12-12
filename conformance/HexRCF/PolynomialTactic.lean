@@ -117,6 +117,17 @@ theorem tinyRoot : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt tiny > 0 := by rcf
 -- A tangent the maximal pass proves directly keeps that route: the tangent
 -- rule applies only to the extended pass.
 theorem largeSquare : ∀ x : ℝ, (x - large) ^ 2 ≥ 0 := by rcf
+-- A closed algebraic subterm with a rational value is reduced to it before
+-- either pass, so these signs are exact rather than enclosed.
+theorem rationalFactor : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by
+  rcf
+theorem rationalCancel : ∀ x : ℝ,
+    x ^ 2 + Real.pi + Real.sqrt 2 * Real.sqrt 2 - 2 - Real.pi ≥ 0 := by rcf
+theorem rationalZero : ∀ x : ℝ,
+    x ^ 2 + (Real.sqrt 2 * Real.sqrt 3 - Real.sqrt 6) * Real.pi ≥ 0 := by rcf
+-- With `√2 * √2` reduced to `2`, the split pass sees a formal tangent.
+theorem algebraicTangent : ∀ x : ℝ,
+    x ^ 2 - 2 * Real.pi * x + Real.pi ^ 2 + Real.sqrt 2 * Real.sqrt 2 - 2 ≥ 0 := by rcf
 -- `√(π - 4) = 0`: the root of a nonpositive radicand bound is exactly zero.
 /-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
@@ -179,6 +190,10 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms explicitSquare
 #print axioms tinyRoot
 #print axioms largeSquare
+#print axioms rationalFactor
+#print axioms rationalCancel
+#print axioms rationalZero
+#print axioms algebraicTangent
 #print axioms implication
 #print axioms nonnegative
 #print axioms below

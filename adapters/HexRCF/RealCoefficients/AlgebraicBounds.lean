@@ -33,10 +33,9 @@ namespace Hex.RCF.RealCoefficients.AlgebraicBounds
 
 open Hex Lean Meta Qq Hex.OrderedFn.Oracle
 
-/-- Propose one enclosure and authenticate it through the existing finite
-fixed-field checker. This bounded operation promises containment, not a width
-or eventual success for every algebraic source presentation. -/
-private meta def encloseCore (source : Expr) (request : Rat) : MetaM (Bounds × Expr) := do
+/-- The exact value of a closed algebraic source, through the same selected-field
+presentation that proves its enclosures. -/
+private meta def value (source : Expr) : MetaM RealAlgebraicNumber := do
   let general ← if RationalRoot.isNotation source || (← RationalRoot.isRealPower source) then
       match ← RationalRoot.parameters? source with
       | .ok (some _) => pure false
@@ -59,6 +58,30 @@ private meta def encloseCore (source : Expr) (request : Rat) : MetaM (Bounds × 
     else do
       let (_, _, value) ← FieldRuntime.coefficient source
       pure value
+  return value
+
+/-- Prove the closed sentence `∀ _ : ℝ, φ source` by the existing exact frontend
+selected for `source`. Decline, false, budget and replay failures do not start
+another solver. -/
+private meta def prove (source target : Expr) : MetaM Expr := do
+  if ← Tactic.handlesCoefficient source then
+    match ← Tactic.handle target with
+    | .proved proof => pure proof
+    | .failed message => throwError message
+    | .declined => throwError "rcf: selected algebraic enclosure frontend declined"
+  else
+    let prepared ← match ← Coefficients.prepare target with
+      | .ok prepared => pure prepared
+      | .error (.unsupported _ _) =>
+          throwError "rcf: algebraic enclosure needs a supported selected-field presentation"
+      | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
+    prepared.prove
+
+/-- Propose one enclosure and authenticate it through the existing finite
+fixed-field checker. This bounded operation promises containment, not a width
+or eventual success for every algebraic source presentation. -/
+private meta def encloseCore (source : Expr) (request : Rat) : MetaM (Bounds × Expr) := do
+  let value ← value source
   let precision := request.den.log2 + 2
   let some interval := rootInterval value precision |
     throwError "rcf: algebraic coefficient enclosure proposal failed"
@@ -72,20 +95,7 @@ private meta def encloseCore (source : Expr) (request : Rat) : MetaM (Bounds × 
   let upper : Q(ℚ) := q(($un : ℚ) / ($ud : ℚ))
   let x : Q(ℝ) := source
   let target : Q(Prop) := q(∀ _ : ℝ, ($lower : ℝ) ≤ $x ∧ $x ≤ ($upper : ℝ))
-  -- Select the existing exact frontend before starting either producer.
-  -- Decline, false, budget and replay failures do not start another solver.
-  let proof ← if ← Tactic.handlesCoefficient source then
-      match ← Tactic.handle target with
-      | .proved proof => pure proof
-      | .failed message => throwError message
-      | .declined => throwError "rcf: selected algebraic enclosure frontend declined"
-    else do
-      let prepared ← match ← Coefficients.prepare target with
-        | .ok prepared => pure prepared
-        | .error (.unsupported _ _) =>
-            throwError "rcf: algebraic enclosure needs a supported selected-field presentation"
-        | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
-      prepared.prove
+  let proof ← prove source target
   let ordered ← mkDecideProof (← mkAppM ``LE.le
     #[← mkAppM ``mkRat #[ln, ld], ← mkAppM ``mkRat #[un, ud]])
   return (bounds, ← mkAppM ``contains_mkRat #[ln, un, ld, ud, ordered, source,
@@ -113,5 +123,34 @@ meta def enclose (source : Expr) (request : Rat) : MetaM (Bounds × Expr) := do
           zetaDeltaFVarIds := saved.meta.zetaDeltaFVarIds}
       | none => saved.restore)
   return result
+
+/-- A real literal for `q`: an integer numeral, or a quotient of numerals. -/
+private meta def literal (q : Rat) : MetaM Expr := do
+  let natural (n : Nat) : MetaM Expr := mkNumeral (mkConst ``Real) n
+  let numerator ← if q.num < 0 then mkAppM ``Neg.neg #[← natural q.num.natAbs]
+    else natural q.num.natAbs
+  if q.den == 1 then return numerator
+  mkAppM ``HDiv.hDiv #[numerator, ← natural q.den]
+
+/-- The rational value of a closed algebraic source, when its minimal polynomial
+is linear, with a proof of `source = q` for the literal `q`. Every failure,
+including an irrational value, restores the complete state and returns `none`. -/
+meta def rational? (source : Expr) : MetaM (Option (Expr × Expr)) := do
+  let saved ← saveState
+  try
+    let some q := (← value source).toRat? | saved.restore; return none
+    withNewMCtxDepth do
+      let rhs ← literal q
+      let x : Q(ℝ) := source
+      let v : Q(ℝ) := rhs
+      let proof ← instantiateMVars (← prove source q(∀ _ : ℝ, $x = $v))
+      let proof ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.AlgebraicBounds
+        q($x = $v) (mkApp proof q((0 : ℝ)))
+      return some (rhs, proof)
+  catch error =>
+    -- Interruption and resource exhaustion remain terminal.
+    if error.isInterrupt || error.isRuntime then throw error
+    saved.restore
+    return none
 
 end Hex.RCF.RealCoefficients.AlgebraicBounds
