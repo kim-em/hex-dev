@@ -110,4 +110,54 @@ def wide (seed : Nat) : Bool := Id.run do
 
 #guard checks 0 false
 
+/-- Compiled `toRaw` equals direct decoding through the native provider and,
+above its arity ceiling, through the portable fallback; the provider declines
+exactly outside `Native.Raw.fits`. Interning steps of
+1, 257 and 65537 select one-, two- and four-byte exponents; the fields select
+each coefficient width. Empty polynomials are included, and at arity zero every
+term repeats the one monomial. -/
+def rawChecks (seed : Nat) : Bool := Id.run do
+  let fields : List PrimeField := [⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,
+    ⟨65521,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,
+    ⟨2147483647,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩]
+  for field in fields do
+    for arity in [0,1,3,22] do
+      for step in ([1,257,65537] : List Nat) do
+        let mut table : MonomialTable := { arity }
+        for id in [:40] do
+          let next := table.internOwned ((Array.range arity).map fun j => (id*step+j+seed%5).toUInt64)
+            1000 10000000 1000000000
+          let .ok _ := next.result | return false
+          table := next.table
+        for n in [0,1,7,33] do
+          let mut p : Polynomial := {}
+          for i in [:n] do
+            let id := if arity == 0 then 0 else (n-1-i+seed)%table.count
+            p := ⟨Packed.push .u32 p.support id.toUInt64,
+              Packed.push field.width p.coefficients ((i*7919+seed)%(field.modulus.toNat-1)+1).toUInt64⟩
+          let expected := (Array.range p.size).map fun i =>
+            (⟨(Array.range arity).map fun j => (table.exponent (p.monomial i) j).toNat,
+              p.coefficient field i⟩ : RawTerm)
+          if Polynomial.toRaw field table p != expected then return false
+          if USize.size == 2^64 then
+            if !(Native.Raw.fits field table p.support p.coefficients) then return false
+            if Native.Raw.decode field table p.support p.coefficients != some expected then return false
+  if USize.size != 2^64 then return true
+  -- Each bound of `fits`: a missing coefficient byte and an identifier past the table.
+  let field : PrimeField := ⟨65521,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let next := ({ arity := 3 } : MonomialTable).internOwned #[1,2,3] 1000 10000000 1000000000
+  let table := next.table
+  let p : Polynomial := ⟨Packed.push .u32 {} 0, Packed.push field.width {} (seed%9+1).toUInt64⟩
+  if Native.Raw.decode field table p.support p.coefficients != some #[⟨#[1,2,3], (seed%9+1).toUInt64⟩] then return false
+  if (Native.Raw.decode field table p.support (p.coefficients.extract 0 1)).isSome ||
+      (Native.Raw.decode field table (Packed.push .u32 {} 1) p.coefficients).isSome then
+    return false
+  -- Above the native arity ceiling `toRaw` takes the portable decoding.
+  let arity := 2^20+1
+  let wide := ({ arity } : MonomialTable).internOwned (Array.replicate arity 1) 1000 (2^24) (2^24)
+  let .ok id := wide.result | return false
+  let p : Polynomial := ⟨Packed.push .u32 {} id.toUInt64, Packed.push field.width {} 5⟩
+  if (Native.Raw.decode field wide.table p.support p.coefficients).isSome then return false
+  return Polynomial.toRaw field wide.table p == #[⟨Array.replicate arity 1, 5⟩]
+
 end Hex.Groebner.PolynomialBatchConformance

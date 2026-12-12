@@ -7,6 +7,8 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Runtime
+-- Unfolds the packed term accessors for `toRaw_eq_native`.
+import all HexGroebner.Runtime
 public import HexMvPoly.Basic
 
 public section
@@ -131,6 +133,20 @@ or reinterpreted during conversion. -/
 def toRaw (field : PrimeField) (table : MonomialTable) (p : Polynomial) : RawPolynomial :=
   (Array.range p.size).map fun i =>
     ⟨table.exponentsAt (p.monomial i), p.coefficient field i⟩
+
+/-- `toRaw` through the bounded native decoder, with the portable decoding
+outside `Native.Raw.fits`. -/
+def toRawNative (field : PrimeField) (table : MonomialTable) (p : Polynomial) : RawPolynomial :=
+  match Native.Raw.decode field table p.support p.coefficients with
+  | some raw => raw
+  | none => toRaw field table p
+
+@[csimp] theorem toRaw_eq_native : @toRaw = @toRawNative := by
+  funext field table p
+  unfold toRawNative Native.Raw.decode
+  by_cases h : Native.Raw.fits field table p.support p.coefficients
+  · rw [if_pos h]; dsimp only; rfl
+  · rw [if_neg h]
 
 /-- Convert a polynomial to the existing lawful `Hex.MvPoly` interchange API.
 The fixed-arity check is explicit; hot loops never call this conversion. -/

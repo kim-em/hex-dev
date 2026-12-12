@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Monomial
+public import HexGroebner.NativeRaw
 public import HexGroebner.Elimination
 
 public section
@@ -22,15 +23,6 @@ structure Context where
   variables : Nat
   order : TermOrder := .grevlex
   deriving DecidableEq
-
-/-- One raw interchange term, with arbitrary-precision input exponents. -/
-structure RawTerm where
-  exponents : Array Nat
-  coefficient : UInt64
-  deriving Repr, BEq, Inhabited, Hashable
-
-/-- A raw polynomial is normalized by combining repeated monomials. -/
-abbrev RawPolynomial := Array RawTerm
 
 /-- Internal packed polynomials require canonical coefficients and identifiers
 from their associated workspace; raw construction does not enforce this invariant.
