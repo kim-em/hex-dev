@@ -23,34 +23,23 @@ namespace State
 private def bump (f : SignatureStatistics → SignatureStatistics) : Computation Unit :=
   modify fun s => { s with statistics.signature := f s.statistics.signature }
 
-/-- Syzygy criterion: the signature with index `index` and Schreyer exponent
-vector `schreyer` is a syzygy signature when a syzygy signature of the same
-index divides it. -/
-def isSyzygy (context : Context) (limits : Limits) (state : State) (index : Nat)
-    (schreyer : Array UInt64) : Computation Bool := do
-  let some set := state.syzygies[index]? | return false
-  let table := (← get).table
-  let mask := divmask schreyer
-  let mut work := 0
-  let mut found := false
-  for i in [:set.size] do
-    work := work + 1
-    let m := set.mask i
-    if m &&& mask == m then
-      work := work + context.variables
-      if dividesValues table (set.id i) schreyer then
-        found := true
-        break
-  spend limits work
-  return found
-
-/-- `isSyzygy` of the Schreyer monomial `lcmShift table a b c`, reading its
-coordinates from the arena instead of building the exponent vector, with the
-same answer and the same charges. -/
+/-- Syzygy criterion: the signature with index `index` and Schreyer monomial
+`lcmShift table a b c` is a syzygy signature when a syzygy signature of the
+same index divides it. With `a = b = c` that monomial is `c`; with `a` the unit
+monomial it is the product of `b` and `c`. Each entry visited is charged one
+unit and each entry whose mask passes `variables` more. The scan is
+`Native.Signature.syzygyShift`, whose answer counts the visited entries and
+mask hits; when it declines, the scan below runs in Lean, reading the shift's
+coordinates from the arena. -/
 def isSyzygyShift (context : Context) (limits : Limits) (state : State) (index a b c : Nat) :
     Computation Bool := do
   let some set := state.syzygies[index]? | return false
   let table := (← get).table
+  if a ≤ 4294967295 && b ≤ 4294967295 && c ≤ 4294967295 then
+    if let some r := Native.Signature.decode
+        (Native.Signature.syzygyShiftNative table set.ids set.masks a.toUInt64 b.toUInt64 c.toUInt64) then
+      spend limits (r.visited + context.variables * r.hits)
+      return r.found
   let n := table.arity
   let shift := fun (i : Nat) =>
     let x := table.exponent a i
@@ -82,23 +71,37 @@ def isSyzygyShift (context : Context) (limits : Limits) (state : State) (index a
   spend limits work
   return found
 
-/-- Insert a syzygy signature, keeping the set of its index minimal. -/
-def addSyzygy (context : Context) (limits : Limits) (state : State) (index : Nat)
-    (schreyer : Array UInt64) : Computation State := do
-  if ← state.isSyzygy context limits index schreyer then return state
-  if schreyer.any (· > 4294967295) then throw (.representation .exponent)
+/-- Insert the syzygy signature with Schreyer monomial `lcmShift table a b c`,
+keeping the set of its index minimal. Its exponent vector is built only when
+it is inserted. -/
+def addSyzygy (context : Context) (limits : Limits) (state : State) (index a b c : Nat) :
+    Computation State := do
+  if ← state.isSyzygyShift context limits index a b c then return state
+  let schreyer := lcmShift (← get).table a b c
+  for x in schreyer do
+    if x > 4294967295 then throw (.representation .exponent)
   let id ← intern limits schreyer
   if id > 4294967295 then throw (.representation .index)
   let table := (← get).table
   let mask := divmask schreyer
   let set := state.syzygies[index]!
   spend limits (set.size * (context.variables + 1))
-  let mut kept : Syzygies := {}
+  -- Entries the new signature divides leave the set. When there are none, the
+  -- rebuilt set is the old one with the new entry appended, so append in place.
+  let removed := fun i => set.mask i &&& mask == mask && table.divides id (set.id i)
+  let mut any := false
   for i in [:set.size] do
-    if set.mask i &&& mask != mask || !table.divides id (set.id i) then
-      kept := kept.push (set.mask i) (set.id i)
+    if removed i then
+      any := true
+      break
   allocate limits 12
   bump fun s => { s with syzygies := s.syzygies + 1 }
+  if !any then
+    return { state with syzygies := state.syzygies.modify index (·.push mask id) }
+  let mut kept : Syzygies := {}
+  for i in [:set.size] do
+    if !removed i then
+      kept := kept.push (set.mask i) (set.id i)
   return { state with syzygies := state.syzygies.set! index (kept.push mask id) }
 
 /-- Principal syzygies of element `n`: for every generator `fⱼ`, the syzygy
@@ -119,11 +122,11 @@ def principal (context : Context) (limits : Limits) (state : State) (n : Nat) : 
     let c := if c0 != .eq then c0 else Ord.compare k j
     if c == .eq then continue
     spend limits (context.variables + 1)
-    let table := (← get).table
+    -- `lcmShift table unit b c` is the product of `b` and `c`.
     if c == .gt then
-      state ← state.addSyzygy context limits k (values table #[state.leading[j]!, sc] #[])
+      state ← state.addSyzygy context limits k state.unit state.leading[j]! sc
     else
-      state ← state.addSyzygy context limits j (values table #[lead, state.leading[j]!] #[])
+      state ← state.addSyzygy context limits j state.unit state.leading[j]! lead
   return state
 
 /-- Append a labelled element with signature `multiplier·e_index` and rank its ratio class. -/
@@ -132,47 +135,90 @@ def push (context : Context) (limits : Limits) (state : State) (g : BasisElement
   if state.basis.size ≥ limits.basis then throw (.exhausted .basis)
   let labels ← state.labels.push limits index multiplier schreyer
   let state := { state with basis := state.basis.push g, labels,
+                            leads := Packed.push .u32 state.leads (g.polynomial.monomial 0).toUInt64,
                             members := state.members.modify index (·.push state.basis.size) }
   bump fun s => { s with elements := s.elements + 1 }
   state.rankNewest context limits
 
-/-- Pairs of the new element `n` with every earlier element. A pair of equal
-ratios is singular and is not formed. Otherwise its signature is the larger of
-the two multiplied signatures, `(L/lm(x))·sig(x)` for the element `x` of larger
-ratio and `L` the LCM of the leading monomials. A regular pair with coprime
-leading monomials enters its signature as a syzygy signature (Koszul). A pair
+/-- The pair of position `i` with the new element `n`. A pair of equal ratios
+is singular and is not formed. Otherwise its signature is the larger of the two
+multiplied signatures, `(L/lm(x))·sig(x)` for the element `x` of larger ratio
+and `L` the LCM of the leading monomials. A regular pair with coprime leading
+monomials enters its signature as a syzygy signature (Koszul). A pair
 signature divisible by a syzygy signature of its index is discarded. Every
-other pair signature becomes pending at the degree of its Schreyer monomial. -/
+other pair signature becomes pending at the degree of its Schreyer monomial.
+`known` is the plan's decision for a regular pair: `some none` when its leading
+monomials are coprime, `some (some r)` when they are not and its syzygy scan `r`
+found no divisor; that scan is charged as `isSyzygyShift` charges it. -/
+def pair (context : Context) (limits : Limits) (state : State) (n i : Nat)
+    (known : Option (Option Native.Signature.Answer) := none) : Computation State := do
+  let s ← get
+  if s.statistics.pairs ≥ limits.pairs then throw (.exhausted .pairs)
+  set { s with statistics.pairs := s.statistics.pairs + 1 }
+  spend limits (context.variables + 1)
+  if state.rank[i]! == state.rank[n]! then
+    bump fun s => { s with singularPairs := s.singularPairs + 1 }
+    return state
+  let (x, y) := if state.rank[i]! > state.rank[n]! then (i, n) else (n, i)
+  let table := (← get).table
+  let lx := state.leadingAt x
+  let ly := state.leadingAt y
+  let index := state.labels.indexAt x
+  let sx := state.labels.schreyerAt x
+  if (match known with | some r => r.isNone | none => coprime table lx ly) then
+    bump fun s => { s with coprimePairs := s.coprimePairs + 1 }
+    return ← state.addSyzygy context limits index lx ly sx
+  let syzygy ← match known with
+    | some (some r) => do spend limits (r.visited + context.variables * r.hits); pure r.found
+    | _ => state.isSyzygyShift context limits index lx ly sx
+  if syzygy then
+    bump fun s => { s with syzygyPairs := s.syzygyPairs + 1 }
+    return state
+  let id ← intern limits (lcmShift table lx ly sx)
+  let degree := (← get).table.degree id
+  spend limits ((state.pending.size + 2).log2 + 2)
+  allocate limits 8
+  bump fun s => { s with signatures := s.signatures + 1 }
+  return { state with pending := state.pending.alter degree fun
+    | some batch => some (batch.push ⟨index, id⟩)
+    | none => some #[⟨index, id⟩] }
+
+/-- Pairs of the new element `n` with every earlier element, each as `pair`.
+`Native.Signature.plan` classifies the positions up to the next one needing
+`pair`: singular and syzygy pairs before it change no labelled state, so their
+counters and charges, `v + 1` per position plus the syzygy scans, are
+applied at once when the pair and work allowances admit them all, and
+otherwise position by position with `pair`, which stops at the same charge. A
+coprime pair adds a syzygy signature, so each plan ends at one and the next
+plan sees it. The position ending a plan is installed with `pair`, reusing the
+plan's scan of a pending pair. The result, counters and charges are those of
+`pair` at every position in order. -/
 def install (context : Context) (limits : Limits) (state : State) (n : Nat) : Computation State := do
   let mut state := state
-  for i in [:n] do
+  let mut i := 0
+  for _ in [:n + 1] do
+    if i ≥ n then break
+    -- Look ahead no further than the pair and work allowances admit.
     let s ← get
-    if s.statistics.pairs ≥ limits.pairs then throw (.exhausted .pairs)
-    set { s with statistics.pairs := s.statistics.pairs + 1 }
-    spend limits (context.variables + 1)
-    if state.rank[i]! == state.rank[n]! then
-      bump fun s => { s with singularPairs := s.singularPairs + 1 }
-      continue
-    let (x, y) := if state.rank[i]! > state.rank[n]! then (i, n) else (n, i)
-    let table := (← get).table
-    let lx := state.leadingAt x
-    let ly := state.leadingAt y
-    let index := state.labels.indexAt x
-    let sx := state.labels.schreyerAt x
-    if coprime table lx ly then
-      bump fun s => { s with coprimePairs := s.coprimePairs + 1 }
-      state ← state.addSyzygy context limits index (lcmShift table lx ly sx)
-    else if ← state.isSyzygyShift context limits index lx ly sx then
-      bump fun s => { s with syzygyPairs := s.syzygyPairs + 1 }
+    let p := Native.Signature.planNative s.table state.rank state.leads state.labels.index
+      state.labels.schreyer state.syzygies n i (i + (limits.pairs - s.statistics.pairs))
+      (limits.work - s.statistics.work)
+    let len := p.stop - i
+    let charge := len * (context.variables + 1) + p.visited + context.variables * p.hits
+    let s ← get
+    if s.statistics.pairs + len ≤ limits.pairs && s.statistics.work + charge ≤ limits.work then
+      set { s with statistics.pairs := s.statistics.pairs + len,
+                   statistics.work := s.statistics.work + charge }
+      bump fun t => { t with singularPairs := t.singularPairs + p.singular,
+                             syzygyPairs := t.syzygyPairs + p.syzygy }
     else
-      let id ← intern limits (lcmShift table lx ly sx)
-      let degree := (← get).table.degree id
-      spend limits ((state.pending.size + 2).log2 + 2)
-      allocate limits 8
-      bump fun s => { s with signatures := s.signatures + 1 }
-      state := { state with pending := state.pending.alter degree fun
-        | some batch => some (batch.push ⟨index, id⟩)
-        | none => some #[⟨index, id⟩] }
+      for j in [i:p.stop] do state ← state.pair context limits n j
+    if p.stop ≥ n then break
+    -- At the lookahead bound (`event` 0), `pair` installs or rejects the next position.
+    state ← state.pair context limits n p.stop
+      (if p.event == 1 then some none
+       else if p.event == 2 then some (some ⟨p.eventVisited, p.eventHits, false⟩) else none)
+    i := p.stop + 1
   return state
 
 end State

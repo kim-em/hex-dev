@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Symbolic
+public import HexGroebner.Signature.Native
 public import Std.Data.TreeMap
 
 public section
@@ -92,9 +93,16 @@ def compareValues (order : TermOrder) (a b : Array UInt64) : Ordering :=
   | .grevlex => BaseOrder.grevlex.compareOn (get a) (get b) 0 a.size
   | .block blocks rest _ => TermOrder.compareBlocksOn blocks rest a.size (get a) (get b)
 
-/-- Compare an exponent vector with an arena monomial. -/
+/-- Compare an exponent vector of length `table.arity` with an arena monomial,
+reading the monomial's exponents from the arena. -/
 def compareWith (table : MonomialTable) (order : TermOrder) (a : Array UInt64) (b : Nat) : Ordering :=
-  compareValues order a ((Array.range table.arity).map fun i => table.exponent b i)
+  let x := fun i => a[i]!.toNat
+  let y := fun i => (table.exponent b i).toNat
+  match order with
+  | .lex => BaseOrder.lex.compareOn x y 0 a.size
+  | .grlex => BaseOrder.grlex.compareOn x y 0 a.size
+  | .grevlex => BaseOrder.grevlex.compareOn x y 0 a.size
+  | .block blocks rest _ => TermOrder.compareBlocksOn blocks rest a.size x y
 
 /-- Whether the arena monomial `a` divides the exponent vector `b`. -/
 def dividesValues (table : MonomialTable) (a : Nat) (b : Array UInt64) : Bool := Id.run do
@@ -102,11 +110,7 @@ def dividesValues (table : MonomialTable) (a : Nat) (b : Array UInt64) : Bool :=
     if table.exponent a i > b[i]! then return false
   return true
 
-/-- Bits `i·width + j` for `j < min e width`: variable `i`'s share of a divisor mask. -/
-@[inline] def maskBits (width i : Nat) (e : UInt64) : UInt64 :=
-  let m := min e.toNat width
-  let run : UInt64 := if m ≥ 64 then 0xffffffffffffffff else ((1 : UInt64) <<< m.toUInt64) - 1
-  if m == 0 then 0 else run <<< (i * width).toUInt64
+export Native.Signature (maskBits)
 
 /-- Divisor mask: with `n ≤ 64` variables each variable owns `64/n` bits, bit `j`
 set when its exponent exceeds `j`; beyond 64 variables bit `i mod 64` marks a
@@ -122,6 +126,20 @@ def divmask (values : Array UInt64) : UInt64 := Id.run do
   let width := 64 / n
   for i in [:n] do
     mask := mask ||| maskBits width i values[i]!
+  return mask
+
+/-- `divmask` of an arena monomial, read from the arena. -/
+def divmaskAt (table : MonomialTable) (m : Nat) : UInt64 := Id.run do
+  let n := table.arity
+  let mut mask : UInt64 := 0
+  if n == 0 then return 0
+  if n > 64 then
+    for i in [:n] do
+      if table.exponent m i != 0 then mask := mask ||| ((1 : UInt64) <<< (i % 64).toUInt64)
+    return mask
+  let width := 64 / n
+  for i in [:n] do
+    mask := mask ||| maskBits width i (table.exponent m i)
   return mask
 
 /-- Whether two arena monomials share no variable. -/
@@ -144,31 +162,29 @@ def compareSigValues (table : MonomialTable) (order : TermOrder) (index : Nat)
 `ratio(g) < ratio(h)` iff `lm(h)·sig(u) < lm(g)·sig(v)`. In Schreyer form this
 compares `lm(h)·sc(u)` with `lm(g)·sc(v)`, then the indices. -/
 def compareRatio (table : MonomialTable) (order : TermOrder) (a b : Sig) (la lb : Nat) : Ordering :=
-  (compareValues order (values table #[a.schreyer, lb] #[]) (values table #[b.schreyer, la] #[])).then
-    (Ord.compare a.index b.index)
+  -- The products' exponents, read from the arena rather than materialized.
+  let x := fun i => (table.exponent a.schreyer i).toNat + (table.exponent lb i).toNat
+  let y := fun i => (table.exponent b.schreyer i).toNat + (table.exponent la i).toNat
+  let n := table.arity
+  let c := match order with
+    | .lex => BaseOrder.lex.compareOn x y 0 n
+    | .grlex => BaseOrder.grlex.compareOn x y 0 n
+    | .grevlex => BaseOrder.grevlex.compareOn x y 0 n
+    | .block blocks rest _ => TermOrder.compareBlocksOn blocks rest n x y
+  c.then (Ord.compare a.index b.index)
 
-/-- A minimal set of syzygy Schreyer monomials of one index: packed `UInt32`
-identifiers with their `divmask`s as two packed `UInt32` halves. -/
-structure Syzygies where
-  ids : ByteArray := {}
-  masks : ByteArray := {}
-  deriving Inhabited
-
-namespace Syzygies
-@[inline] def size (set : Syzygies) : Nat := set.ids.size / 4
-@[inline] def id (set : Syzygies) (i : Nat) : Nat := (Packed.read .u32 set.ids i).toNat
-@[inline] def mask (set : Syzygies) (i : Nat) : UInt64 :=
-  Packed.read .u32 set.masks (2*i) ||| (Packed.read .u32 set.masks (2*i+1) <<< 32)
-def push (set : Syzygies) (mask : UInt64) (id : Nat) : Syzygies :=
-  { ids := Packed.push .u32 set.ids id.toUInt64
-    masks := Packed.push .u32 (Packed.push .u32 set.masks (mask &&& 0xffffffff)) (mask >>> 32) }
-end Syzygies
+export Native.Signature (Syzygies)
 
 /-- The labelled basis, the syzygy signatures and the pending signatures. -/
 structure State where
   /-- Leading monomials of the indexed generators. -/
   leading : Array Nat := #[]
+  /-- Identifier of the unit monomial, so `lcmShift table unit b c` is `b·c`. -/
+  unit : Nat := 0
   basis : Array BasisElement := #[]
+  /-- Leading monomial of each element as a packed `UInt32` word, for the native
+  pair plan; like `rank` and `classes` it is bookkeeping, not charged payload. -/
+  leads : ByteArray := {}
   labels : Labels := {}
   /-- Rank of each element's ratio class: elements compare by ratio as their ranks. -/
   rank : Array Nat := #[]

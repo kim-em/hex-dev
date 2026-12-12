@@ -107,7 +107,7 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
   let generators := leads.map fun lead => echelon[positions[lead]!]!
   let one ← intern limits (Array.replicate context.variables 0)
   let m := generators.size
-  let mut state : State := { leading := leads, members := Array.replicate m #[],
+  let mut state : State := { leading := leads, unit := one, members := Array.replicate m #[],
                              syzygies := Array.replicate m {} }
   for i in [:m] do state ← state.push context limits generators[i]! i one leads[i]!
   for i in [:m] do state ← state.principal context limits i
@@ -147,8 +147,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
     if selected.back?.any (· == s) then
       bump fun s => { s with rewritten := s.rewritten + 1 }
       continue
-    if ← state.isSyzygy context limits s.index
-        (values (← get).table #[s.schreyer] #[]) then
+    if ← state.isSyzygyShift context limits s.index s.schreyer s.schreyer s.schreyer then
       bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
       continue
     selected := selected.push s
@@ -186,7 +185,7 @@ private def classify (context : Context) (limits : Limits) (state : State) (rows
     match at_[k]! with
     | none =>
       bump fun s => { s with zeroReductions := s.zeroReductions + 1 }
-      state ← state.addSyzygy context limits r.sig.index (values (← get).table #[r.sig.schreyer] #[])
+      state ← state.addSyzygy context limits r.sig.index r.sig.schreyer r.sig.schreyer r.sig.schreyer
     | some (_, some p) => fresh := fresh.push (p, r.sig)
     | some (lead, none) =>
       if lead == r.polynomial.monomial 0 && r.selected then
@@ -215,7 +214,7 @@ private def settle (context : Context) (limits : Limits) (state : State) (round 
   let late := round.singular.findIdx? fun (s, lead) => fresh.any fun (g, t) =>
     table.divides (g.monomial 0) lead &&
       compareSigValues table context.order t.index
-        (values table #[lead, t.schreyer] #[g.monomial 0]) s == .lt
+        (lcmShift table (g.monomial 0) lead t.schreyer) s == .lt
   let cut := late.getD round.singular.size
   bump fun s => { s with singular := s.singular + cut }
   if cut == round.singular.size then return (state, whole)

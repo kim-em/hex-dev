@@ -14,8 +14,8 @@ public section
 
 The rows of a round are the selected signature rows, one per selected
 signature, and symbolic reducer rows. Every row is a monomial multiple of a
-labelled basis element and carries the multiplied signature. Lookups scan the
-labelled basis in Lean; native ratio-priority lookups are a later slice. -/
+labelled basis element and carries the multiplied signature. Reducer lookups
+scan the ratio-priority list natively (`Native.Signature.find`). -/
 
 namespace Hex.Groebner
 namespace Signature
@@ -49,10 +49,12 @@ structure Round where
 
 /-- Reducer lookup for one immutable labelled basis: one element per leading
 monomial, the one of least ratio, then fewer terms, then the earlier element,
-listed in that priority order with the divisor masks of their leading monomials. -/
+listed in that priority order with their leading monomials as packed `UInt32`
+words and the divisor masks of those monomials as packed `UInt64` words. -/
 structure Reducers where
   elements : Array Nat
-  masks : Array UInt64
+  leads : ByteArray
+  masks : ByteArray
 
 namespace Reducers
 
@@ -61,9 +63,6 @@ private def before (state : State) (a b : Nat) : Bool :=
   let rb := state.rank[b]!
   ra < rb || (ra == rb && (state.basis[a]!.polynomial.size < state.basis[b]!.polynomial.size ||
     (state.basis[a]!.polynomial.size == state.basis[b]!.polynomial.size && a < b)))
-
-private def exponents (table : MonomialTable) (m : Nat) : Array UInt64 :=
-  (Array.range table.arity).map fun i => table.exponent m i
 
 def build (context : Context) (limits : Limits) (state : State) : Computation Reducers := do
   let n := state.basis.size
@@ -77,18 +76,34 @@ def build (context : Context) (limits : Limits) (state : State) : Computation Re
   let elements := (best.toArray.map (·.2)).qsort (before state)
   let table := (← get).table
   allocate limits (12 * elements.size)
-  return ⟨elements, elements.map fun k => divmask (exponents table (state.leadingAt k))⟩
+  let mut leads := ByteArray.emptyWithCapacity (4 * elements.size)
+  let mut masks := ByteArray.emptyWithCapacity (8 * elements.size)
+  for k in elements do
+    let lead := state.leadingAt k
+    let mask := divmaskAt table lead
+    leads := Packed.push .u32 leads lead.toUInt64
+    masks := Packed.push .u32 (Packed.push .u32 masks (mask &&& 0xffffffff)) (mask >>> 32)
+  return ⟨elements, leads, masks⟩
 
-/-- The first element in priority order whose leading monomial divides `monomial`. -/
+/-- The first element in priority order whose leading monomial divides
+`monomial`. The scan is `Native.Signature.find`, whose answer counts the
+visited entries and mask hits charged below; when it declines, the same scan
+runs in Lean. -/
 def find (context : Context) (limits : Limits) (reducers : Reducers) (state : State)
     (monomial : Nat) : Computation (Option Nat) := do
   let table := (← get).table
-  let mask := divmask (exponents table monomial)
+  if monomial ≤ 4294967295 then
+    if let some r := Native.Signature.decode
+        (Native.Signature.findNative table reducers.leads reducers.masks monomial.toUInt64) then
+      spend limits (context.variables + 1 + r.visited + context.variables * r.hits)
+      return if r.found then some reducers.elements[r.visited - 1]! else none
+  let mask := divmaskAt table monomial
   let mut work := context.variables + 1
   let mut result := none
   for i in [:reducers.elements.size] do
     work := work + 1
-    if reducers.masks[i]! &&& mask == reducers.masks[i]! then
+    let m := Packed.read .u32 reducers.masks (2*i) ||| (Packed.read .u32 reducers.masks (2*i+1) <<< 32)
+    if m &&& mask == m then
       work := work + context.variables
       let k := reducers.elements[i]!
       if table.divides (state.leadingAt k) monomial then
@@ -171,7 +186,8 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
     let some d ← reducers.find context limits state monomial | continue
     let table := (← get).table
     let lead := state.leadingAt d
-    let schreyer := values table #[monomial, state.labels.schreyerAt d] #[lead]
+    -- `lead` divides `monomial`, so this is `monomial / lead · sc(d)`.
+    let schreyer := lcmShift table lead monomial (state.labels.schreyerAt d)
     spend limits (2 * (context.variables + 1))
     if compareSigValues table context.order (state.labels.indexAt d) schreyer largest != .lt then
       modify fun s => { s with statistics.signature.droppedReducers :=
