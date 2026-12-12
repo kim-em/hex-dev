@@ -376,7 +376,7 @@ lean_lib HexGroebnerEliminationNative where
 lean_lib HexGroebnerCombinationNative where
   roots := #[`HexGroebnerCombinationNative]
   globs := #[.one `HexGroebnerCombinationNative, .one `HexGroebner.CertificateCombination,
-    .one `HexGroebner.Coefficients, .one `HexGroebner.Digits]
+    .one `HexGroebner.Coefficients, .one `HexGroebner.Digits, .one `HexGroebner.CertificateCombinations]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerCombinationO, hexgroebnerCombinationDigitsO, hexgroebnerDigitsO]
 

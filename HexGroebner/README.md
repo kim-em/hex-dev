@@ -687,7 +687,9 @@ show kernel improvements on the measured Zen 5 host without an overall F4 speed 
 Performance on other microarchitectures and unmeasured coefficient widths remains
 unevaluated; the default remains AVX2 or scalar.
 
-`scripts/ci/check_groebner_rows.sh` runs the standalone native tests and the
+`scripts/ci/check_groebner_rows.sh` runs the standalone native tests, including
+`ffi/certificate_native_selftest.c` (certificate replay and quotient
+combinations, single and batched, against a dense reference), and the
 compiled matrix harness. `scripts/ci/check_groebner_matrix.py` compares all six
 opt-in/forced-AVX2/scalar and Barrett/remainder build combinations with the portable model,
 including valid strided vectors and even moduli. Native call counters ensure
@@ -767,7 +769,14 @@ one hash update per product term into a table keyed by exact exponent vectors,
 with native-versus-portable agreement checked by `CombinationConformance`.
 Slots use multilinear hashes with weights drawn per call, so the expected probe
 count per update is constant on every input, crafted or not; the answer never
-depends on the weights. Replay reserves the native estimate for a row only when
+depends on the weights. `verifyWith` decides all quotient rows of a pair check
+in one native call (`combinationsAttempt`, through `checkPairsBatched`, which
+`checkPairsBatched_eq` identifies with `checkPairs`): each addressed basis
+member is converted once per call rather than once per entry, and a row whose
+exponents fit `64 / n`-bit fields accumulates one-word packed exponent keys.
+Every addressed member is converted before any product is formed; a batch
+refused for any row is decided again by the portable path.
+Replay reserves the native estimate for a row only when
 every validated exponent is below `2^30`, which keeps the S-polynomial target
 (whose coordinates are sums of two basis coordinates) inside the native range.
 A `Pair.chain i j k` entry applies Buchberger's chain
@@ -775,7 +784,10 @@ criterion: `lm gₖ` divides the pair LCM and the pairs `(i, k)` and `(k, j)` ar
 justified by earlier entries. Pairs with coprime leading monomials need no
 entry (Buchberger's product criterion), and neither do diagonal or reversed
 pairs. The checker records justified pairs in a table and finally requires
-every pair to be recorded, coprime or diagonal. Unrestricted ideal identities
+every pair to be recorded, coprime or diagonal. In the kernel specification
+the table is a `Nat` bitset, whose bit operations the kernel evaluates on
+GMP numbers; `checkPairsBatched` keeps an `Array Bool` updated in place, and
+`checkPairListArray_related` relates the two. Unrestricted ideal identities
 cannot replace the LCM bound. `HexGroebnerTheory.groebner_of_repBelow`
 proves Buchberger's criterion for representations strictly below the pair LCM,
 `RepBelow.coprime` and `RepBelow.chain` prove both criteria, and `HexGroebnerTheory.checkBasis_sound`
@@ -804,6 +816,12 @@ checked by `ReplayNativeConformance`, and equal outcomes and counters by
 `BasisReplayConformance`. On any native refusal or failed charge, the portable
 replay runs node by node after its reservation, by the same `evaluate` as the
 pure checker, from the same counters; `packed := false` selects it directly.
+The kernel specification `checkContainment` keeps replayed values newest first
+in a `List` (`replayList`), since every `Array.push` makes each later kernel
+lookup reduce through it again; `replayList_reverse` relates it to `replay`.
+`Certificate.sum` adds a quotient row's products in balanced pairwise rounds
+rather than a left fold, so each term is merged about `log₂` of the row length
+times.
 Quotient identities are charged for the native accumulator
 when every validated exponent is below `2^31`, and for the portable list
 summation otherwise. Repeated
