@@ -33,12 +33,14 @@ it) and row by row (`pairsPerRow`).
 
 Kernel checking is measured separately: `--emit-lean FILE` writes the literal
 certificate with a `decide +kernel` acceptance theorem, and `--emit-baseline FILE`
-writes the same declarations without that theorem. -/
+writes the same declarations without that theorem. `--emit-parts K` writes
+the check in stages instead, with the pair list split into at most `K` parts, so that
+the kernel does not hold every intermediate term of the whole check at once. -/
 
 namespace Hex.Groebner.Driver.Certify
 
 private def usage :=
-  "hexgroebner_certify [--emit-lean FILE] [--emit-baseline FILE] [--emit-max-terms N] [--replay-stages] input.json"
+  "hexgroebner_certify [--emit-lean FILE] [--emit-baseline FILE] [--emit-max-terms N] [--emit-parts K] [--replay-stages] input.json"
 
 /-- Time one stage; its duration is also reported on stderr as soon as it ends,
 so a run stopped by an external timeout still records its completed stages. -/
@@ -85,6 +87,73 @@ private def literal (context : Context) (generators basis : Array Certificate.Po
   s!"def certificate : Certificate.Basis :=\n  ⟨⟨{reprStr certificate.forward.nodes},\n    {reprStr certificate.forward.roots}⟩,\n   ⟨{reprStr certificate.backward.nodes},\n    {reprStr certificate.backward.roots}⟩,\n   {reprStr certificate.pairs}⟩\n" ++
   (if theorem? then "\ntheorem accepted : checkBasis context generators basis certificate = true := by\n  decide +kernel\n" else "")
 
+/-- Split `pairs`, in order, into at most `parts` consecutive nonempty lists of about
+equal quotient size. -/
+private def split (parts : Nat) (pairs : List Certificate.Pair) : List (List Certificate.Pair) :=
+  let target := (quotientTerms pairs + pairs.length) / parts + 1
+  let (done, current, _) := pairs.foldl (fun (done, current, size) pair =>
+    let size := size + quotientTerms [pair] + 1
+    if size ≥ target then ((pair :: current).reverse :: done, [], 0)
+    else (done, pair :: current, size)) ([], [], 0)
+  let done := if current.isEmpty then done else current.reverse :: done
+  done.reverse
+
+/-- Lean source for the literal certificate checked in stages: each containment,
+the shape, the packing base, the pair-list parts and the final table are decided
+by separate `decide +kernel` declarations, so the kernel frees its reduction
+caches between them; `accepted` assembles them by
+`Setting.checkBasis_of_stages`. With `theorem? = false` only the declarations
+of the data are written. -/
+private def staged (context : Context) (generators basis : Array Certificate.Polynomial)
+    (certificate : Certificate.Basis) (parts : Nat) (theorem? : Bool) : String := Id.run do
+  let order := orderLiteral context.order
+  let C := Coefficients.prime context.field.modulus.toNat
+  let n := context.variables
+  let heads := basis.map (Certificate.leading context.order)
+  let chunks := split parts certificate.pairs
+  if chunks.flatten != certificate.pairs then
+    return "#guard false -- the pair list split does not restore the pair list\n"
+  let B := Certificate.Packed.bound basis certificate.pairs
+  let mut out := s!"import HexGroebner.CertificateBasis\n\nset_option maxHeartbeats 0\nset_option maxRecDepth 1000000\n\n" ++
+    "open Hex.Groebner\n\n" ++
+    s!"def context : Context := ⟨⟨{context.field.modulus.toNat}, Hex.Nat.isPrimeTrial_isPrime (by decide +kernel), by decide⟩, {context.variables}, {order}⟩\n\n" ++
+    s!"def generators : Array Certificate.Polynomial := {reprStr generators}\n\n" ++
+    s!"def basis : Array Certificate.Polynomial := {reprStr basis}\n\n"
+  let mut index := 0
+  for chunk in chunks do
+    out := out ++ s!"def pairs{index} : List Certificate.Pair := {reprStr chunk}\n\n"
+    index := index + 1
+  let names := (List.range chunks.length).map (s!"pairs{·}")
+  let pairs := match names with
+    | [] => "[]"
+    | _ => String.intercalate " ++ (" names ++ String.mk (List.replicate (names.length - 1) ')')
+  out := out ++ s!"def certificate : Certificate.Basis :=\n  ⟨⟨{reprStr certificate.forward.nodes},\n    {reprStr certificate.forward.roots}⟩,\n   ⟨{reprStr certificate.backward.nodes},\n    {reprStr certificate.backward.roots}⟩,\n   {pairs}⟩\n"
+  if !theorem? then return out
+  let lit := "context.setting.coefficients context.variables context.order basis"
+  let packed := s!"(basis.map (Certificate.leading context.order)) {B} (basis.map (Certificate.Packed.packPoly {B}))"
+  out := out ++ "\ntheorem forward : Certificate.containment context.setting.coefficients context.variables generators basis certificate.forward = true := by\n  decide +kernel\n" ++
+    "\ntheorem backward : Certificate.containment context.setting.coefficients context.variables basis generators certificate.backward = true := by\n  decide +kernel\n" ++
+    "\ntheorem shape : Certificate.checkShape context.order basis = true := by\n  decide +kernel\n" ++
+    s!"\ntheorem bound : Certificate.Packed.bound basis certificate.pairs = {B} := by\n  decide +kernel\n" ++
+    s!"\ntheorem start : Certificate.Packed.start {lit} = true := by\n  decide +kernel\n"
+  let mut table := 0
+  let mut tables := #[]
+  index := 0
+  for chunk in chunks do
+    let some next := Certificate.checkPairList C n context.order basis heads table chunk
+      | return out ++ s!"\n#guard false -- the pair list fails at part {index}\n"
+    out := out ++ s!"\ntheorem part{index} : Certificate.Packed.checkPairList {lit} {packed} {table} pairs{index} = some {next} := by\n  decide +kernel\n"
+    tables := tables.push next
+    table := next
+    index := index + 1
+  out := out ++ s!"\ntheorem final : Certificate.Packed.final (basis.map (Certificate.leading context.order)) basis.size {table} = true := by\n  decide +kernel\n"
+  let parts := (List.range chunks.length).map (s!"part{·}")
+  let chain := match parts.reverse with
+    | [] => "rfl"
+    | last :: rest => rest.foldl (fun acc p => s!"(Certificate.Packed.checkPairList_chain {p} {acc})") last
+  out := out ++ s!"\ntheorem accepted : checkBasis context generators basis certificate = true :=\n  Setting.checkBasis_of_stages forward backward shape\n    (Certificate.Packed.checkPairs_of_stages bound start\n      {chain} final)\n"
+  return out
+
 private structure Options where
   lean : Option String := none
   base : Option String := none
@@ -92,6 +161,8 @@ private structure Options where
   maxTerms : Nat := 0
   /-- Also time the pure pieces of replay separately. -/
   replayStages : Bool := false
+  /-- If positive, write the kernel file in at most this many pair-list stages. -/
+  parts : Nat := 0
   deriving Inhabited
 
 private def options : List String → Options → Except String (String × Options)
@@ -99,6 +170,9 @@ private def options : List String → Options → Except String (String × Optio
   | "--emit-lean"::file::rest, o => options rest { o with lean := some file }
   | "--emit-baseline"::file::rest, o => options rest { o with base := some file }
   | "--replay-stages"::rest, o => options rest { o with replayStages := true }
+  | "--emit-parts"::k::rest, o => match k.toNat? with
+    | some k => options rest { o with parts := k }
+    | none => .error usage
   | "--emit-max-terms"::n::rest, o => match n.toNat? with
     | some n => options rest { o with maxTerms := n }
     | none => .error usage
@@ -229,9 +303,11 @@ def run (args : List String) : IO UInt32 := do
   let emit := decide (terms basis ≤ opts.maxTerms)
   if emit then
     if let some file := opts.lean then
-      IO.FS.writeFile file (literal context candidate.generators basis certificate true)
+      IO.FS.writeFile file (if opts.parts = 0 then literal context candidate.generators basis certificate true
+        else staged context candidate.generators basis certificate opts.parts true)
     if let some file := opts.base then
-      IO.FS.writeFile file (literal context candidate.generators basis certificate false)
+      IO.FS.writeFile file (if opts.parts = 0 then literal context candidate.generators basis certificate false
+        else staged context candidate.generators basis certificate opts.parts false)
   IO.println (Json.mkObj [
     ("basisSize",toJson s),("basisTerms",toJson (terms basis)),
     ("candidateNanos",toJson candidateNanos),("tracedNanos",toJson tracedNanos),

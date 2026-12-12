@@ -371,8 +371,8 @@ def resumeWith (budget : Budget) (initial : State) (packed : Bool := true) : Res
       return .checked (.ofCertificate initial.context initial.generators initial.basis
         initial.certificate (by
           simp only [checkBasis, Setting.checkBasis, Context.setting, Certificate.containment_eq,
-            Certificate.pairs_eq, forward.2, backward.2]
-          simpa only [checkPairsBatched_eq] using h)) usage
+            forward.2, backward.2]
+          simpa only [Packed.checkPairs_eq, checkPairsBatched_eq] using h)) usage
     else return .rejected usage
 
 /-- Check a literal witness with caller-supplied cumulative parent counters.
