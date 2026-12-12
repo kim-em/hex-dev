@@ -48,3 +48,13 @@ public import HexGroebnerTheory.Refines.Buchberger
 public import HexGroebnerTheory.Refines.Compare
 public import HexGroebnerTheory.Refines.Divides
 public import HexGroebnerTheory.Refines.Sort
+public import HexGroebnerTheory.Refines.Index.Basic
+public import HexGroebnerTheory.Refines.Index.Bytes
+public import HexGroebnerTheory.Refines.Index.Trie
+public import HexGroebnerTheory.Refines.Index.Find
+public import HexGroebnerTheory.Refines.Index.Divisors
+public import HexGroebnerTheory.Refines.Index.Build
+public import HexGroebnerTheory.Refines.Index.Encode
+public import HexGroebnerTheory.Refines.Index.Lookup
+public import HexGroebnerTheory.Refines.Index.Minimal
+public import HexGroebnerTheory.Refines.Index
