@@ -151,8 +151,12 @@ structure SignatureStatistics where
   rewritten : Nat := 0
   /-- Selected signatures discarded by the syzygy criterion. -/
   syzygySignatures : Nat := 0
-  /-- Signature rows consumed by the 1-singular rule after reduction. -/
+  /-- Signatures consumed by the 1-singular rule, after reduction or in an
+  inert round. -/
   singular : Nat := 0
+  /-- Rounds whose selected signatures are all consumed by the 1-singular rule
+  without a matrix (`Signature.prepare`). -/
+  inertRounds : Nat := 0
   /-- Rows of labelled-phase matrices, and the selected signature rows among them. -/
   rows : Nat := 0
   signatureRows : Nat := 0

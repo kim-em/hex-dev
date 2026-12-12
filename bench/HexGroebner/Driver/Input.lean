@@ -50,7 +50,7 @@ def signature (s : SignatureStatistics) : Json := Json.mkObj [
   ("selected",toJson s.selected),("rewritten",toJson s.rewritten),
   ("syzygySignatures",toJson s.syzygySignatures),("singular",toJson s.singular),
   ("rows",toJson s.rows),("signatureRows",toJson s.signatureRows),
-  ("zeroReductions",toJson s.zeroReductions),("droppedReducers",toJson s.droppedReducers),("duplicates",toJson s.duplicates),
+  ("zeroReductions",toJson s.zeroReductions),("droppedReducers",toJson s.droppedReducers),("duplicates",toJson s.duplicates),("inertRounds",toJson s.inertRounds),
   ("syzygies",toJson s.syzygies),("elements",toJson s.elements)]
 
 def statistics (s : Statistics) : Json := Json.mkObj [

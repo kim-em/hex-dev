@@ -137,20 +137,59 @@ yields neither an element nor a syzygy signature. Its pivot, of signature at
 most its label, reduces only rows of larger signature. A duplicate whose
 leading column already has a pivot is skipped, not reduced: its column is
 served, and as SPEC step 4 admits one row per signature, the earlier row of its
-signature stands for it. -/
+signature stands for it.
+
+Inert rounds. When every selected row meets condition (i) of the 1-singular
+rule (see `F4.classify`), their leading monomials are distinct, and the reducer
+row of each selected leading monomial `L` has the signature of the selected row
+at `L` or one not below the largest selected signature, the round has no rows:
+its signatures are consumed by the 1-singular rule. The matrix would leave every
+row's leading monomial in place. A reducer row of `L`, a multiple of the
+element `d` of least ratio dividing `L`, has signature `L·ratio(d)`, at least
+the selected signature `L·ratio(g)` at `L` by (i); it is dropped, or is a
+duplicate skipped behind the selected row, so no reducer row has a selected
+leading monomial. Reducer rows have distinct leading monomials, so each is
+installed unreduced, and no row of smaller signature has a pivot at a selected
+row's leading monomial `L`, so condition (ii) holds. The round would yield no
+element and no syzygy signature; its only effect would be its matrix
+counters. -/
 def prepare (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (selected : Array Sig) : Computation Round := do
   let reducers ← Reducers.build context limits state
   let mut cache := cache
   let mut rows : Array Row := #[]
+  -- While every selected row is singular: the signature of the reducer row of
+  -- each selected leading monomial, and the leading monomials seen.
+  let mut inert := true
+  let mut leadSigs : Array Sig := #[]
+  let mut leads : Std.HashSet Nat := {}
   for s in selected do
     let k ← rewriter context limits state s
     let q ← combine limits .quotient s.schreyer (state.labels.schreyerAt k)
     let (p, next) ← multiple context limits state cache k q
     cache := next
-    let some d ← reducers.find context limits (p.monomial 0) | throw (.matrix .dimensions)
-    rows := rows.push ⟨s, p, true, state.rank[d]! ≥ state.rank[k]!, k, q, false⟩
+    let lead := p.monomial 0
+    let some d ← reducers.find context limits lead | throw (.matrix .dimensions)
+    let singular := state.rank[d]! ≥ state.rank[k]!
+    rows := rows.push ⟨s, p, true, singular, k, q, false⟩
+    if inert then
+      if !singular || leads.contains lead then
+        inert := false
+      else
+        spend limits (2 * (context.variables + 1))
+        let t ← combine limits .quotient lead (state.leadingAt d)
+        leadSigs := leadSigs.push ⟨state.labels.indexAt d, ← combine limits .product t
+          (state.labels.schreyerAt d)⟩
+        leads := leads.insert lead
   let some largest := rows.back?.map (·.sig) | return ⟨#[], #[], cache⟩
+  -- Inert round: no row, see `prepare`.
+  if inert then
+    let table := (← get).table
+    spend limits (2 * rows.size * (context.variables + 1))
+    if (rows.zip leadSigs).all fun (r, t) =>
+        compareSig table context.order t largest != .lt ||
+          compareSig table context.order t r.sig == .eq then
+      return ⟨#[], #[], cache⟩
   resetSupport limits
   for r in rows do
     spend limits r.polynomial.size
