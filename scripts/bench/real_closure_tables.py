@@ -12,6 +12,10 @@ Subcommands, each writing a new directory outside the checkout:
   then runs one ordinary and one instrumented process per case. Both must print
   the same functional record; the counters bracket one complete native root
   computation.
+* `kernel DEST`: fresh `lake env lean` processes elaborating `rational_root%`
+  modules, with profiler totals for elaboration and kernel type checking.
+* `signatures DEST`: the depth-1..3 context-signature literals and how each
+  extends its parent's (`RealClosureSignatures.lean`).
 * `analyze DEST... --output FILE`: medians, ranges and within-round ratios.
 
 Every completed or failed observation is retained; nothing is retried.
@@ -344,6 +348,40 @@ def kernel(args):
         lease.close()
 
 
+def serialized(value) -> str:
+    """The `Codec.Json` writer's layout, for sizing parsed literal parts."""
+    if isinstance(value, list):
+        return '[ ' + ' , '.join(map(serialized, value)) + ' ]' if value else '[ ]'
+    return json.dumps(value)
+
+
+def signatures(args):
+    """Check that each depth's signature literal is its parent's plus one level."""
+    destination = fresh(args.destination)
+    log = Log(destination, dict(schema=1, kind='signatures', **provenance(args.dirty_ok)))
+    item = log.run(['lake', 'env', 'lean', '--run',
+                    ROOT / 'scripts/bench/RealClosureSignatures.lean'], 'signatures',
+                   timeout=args.timeout)
+    if item['exit_code'] != 0:
+        log.record['status'] = 'failed'
+        log.save()
+        return
+    lines = (destination / 'signatures.stdout').read_text().splitlines()
+    literals = [json.loads(line) for line in lines]
+    levels = []
+    for depth, literal in enumerate(literals, 1):
+        header, entries = literal[:2], literal[2]
+        parent = literals[depth - 2] if depth > 1 else None
+        levels.append(dict(
+            depth=depth, bytes=len(lines[depth - 1].encode()),
+            serialized_bytes=len(serialized(literal)), levels=len(entries),
+            local_bytes=len(serialized(entries[-1])),
+            parent_prefix=(header == parent[:2] and entries[:-1] == parent[2])
+            if parent else None))
+    log.record.update(levels=levels, status='completed', ended_utc=now())
+    log.save()
+
+
 def per_call(export: Path):
     data = json.loads(export.read_text())
     (result,) = data['results']
@@ -406,7 +444,7 @@ def analyze(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ['records', 'timings', 'counts', 'kernel']:
+    for name in ['records', 'timings', 'counts', 'kernel', 'signatures']:
         p = sub.add_parser(name)
         p.add_argument('destination', type=Path)
         p.add_argument('--dirty-ok', action='store_true',
@@ -414,6 +452,7 @@ def main():
         p.add_argument('--cases', default='')
         if name == 'kernel':
             p.add_argument('--rounds', type=int, default=6)
+        if name in ['kernel', 'signatures']:
             p.add_argument('--timeout', type=int, default=3600)
         if name == 'timings':
             p.add_argument('--plan', choices=['compare', 'stages'], required=True)
@@ -425,7 +464,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     {'records': records, 'timings': timings, 'counts': counts, 'kernel': kernel,
-     'analyze': analyze}[args.command](args)
+     'signatures': signatures, 'analyze': analyze}[args.command](args)
 
 
 if __name__ == '__main__':
