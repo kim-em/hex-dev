@@ -175,7 +175,8 @@ claims natively and returns the guards and replays it reached.
 accepted final-context and owner claim holds at one reader by construction,
 for ordered and reconciled gathers and their enlargements. Still open:
 consumer-level coverage (the checker records the submitted sign and packing
-checks, not the arithmetic that produced the checked values), and
+checks, not the arithmetic that produced the checked values, nor routes the
+`Algebraic.Packing` records that arithmetic retained into the claims), and
 `Origin.Packed` at an owner's stored suffix levels through its inclusion.
 Reached packing records are exported as `Sample.Claim.packing` claims, in the
 final context or at an owner's descriptor through its inclusion, and

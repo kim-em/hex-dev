@@ -87,12 +87,7 @@ consulted value, or the selected-sign replay built for the queries. -/
   | .packing (descriptor := d) entry =>
     DescriptorRealized d read ∧
       ∀ x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs,
-        (HexPolyTheory.Interpret.interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
-            (Transport.polynomial read entry.original)).eval x =
-          (HexPolyTheory.Interpret.interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
-            (Transport.polynomial read entry.representative)).eval x ∧
-        (SignType.sign ((HexPolyTheory.Interpret.interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
-            (Transport.polynomial read entry.original)).eval x) : Int) = entry.sign
+        entry.Equation read x
 
 theorem Obligations.Satisfied.left {parent : Context registry} {first second : Obligations parent}
     {read : parent.Value → ℝ} {domain : parent.Value → Prop}
@@ -309,7 +304,6 @@ theorem Collection.ownerHolds {request : Request registry} (collection : Collect
         read ((collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) :=
   fun index => Sample.holds (ownerClaims index) (ownerChecked index) (closed index) (owners index)
 
-open HexPolyTheory.Interpret in
 /-- A packing record reached in the final context at the refreshed descriptor
 of a selected root holds at that root's carried generator: the reader reads
 the record's original polynomial at the carried value as its representative,
@@ -328,12 +322,7 @@ theorem Collection.packed (collection : Collection base request)
       collection.frames[pre.length + 1]? = some child ∧
       predecessor.descriptors = [fresh] ∧ child.values = [value] ∧
       ∀ entry : Sample.Packing fresh, (Sample.Claim.packing entry).Holds read →
-        (interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
-            (Transport.polynomial read entry.original)).eval (read value) =
-          (interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
-            (Transport.polynomial read entry.representative)).eval (read value) ∧
-        (SignType.sign ((interpret (fun y : ℝ => y) (fun _ => Iff.rfl)
-            (Transport.polynomial read entry.original)).eval (read value)) : Int) = entry.sign := by
+        entry.Equation read (read value) := by
   obtain ⟨predecessor, child, fresh, value, first, second, only, values, rooted⟩ :=
     selected root descriptor selection split
   exact ⟨predecessor, child, fresh, value, first, second, only, values,

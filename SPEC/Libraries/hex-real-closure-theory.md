@@ -920,12 +920,13 @@ selected-sign replays per request position) are realized through each owner's
 inclusion.
 
 The nested exporter/checker (`adapters/HexRealClosureTheory/SampleExport.lean`)
-supplies the record of reached obligations. A `Sample.Claim` is either the
-sign of a value or the signs of further queries at a checked descriptor's
-selected root. `Sample.check?` checks claims natively. It returns the
-`Sample.Obligations` it reached: every value whose native sign it consulted,
-and the `Sample.Frozen` replay built by `Descriptor.buildSigns` for every
-selected claim. `Nested.check?` checks every owner's claims in one pass;
+supplies the record of reached obligations. A `Sample.Claim` is the sign of
+a value, the signs of further queries at a checked descriptor's selected root,
+or a packing record at a checked descriptor. `Sample.check?` checks claims
+natively. It returns the `Sample.Obligations` it reached: every value whose
+native sign it consulted, the `Sample.Frozen` replay built by
+`Descriptor.buildSigns` for every selected claim, and each packing record's
+joint replay and coefficients. `Nested.check?` checks every owner's claims in one pass;
 `Nested.export?` and `Nested.exportReconciled?` then gather the owners.
 `Live.Collection.realizeClaimsWith` submits exactly the reached obligations to
 the exporter at any lawful canonical model, so coverage of the submitted
@@ -934,19 +935,22 @@ final-context claim, and every owner's claims pulled back through its
 inclusion. `Collection.realizeClaims`, `Collection.realizeReconciledClaims`,
 `Enlargement.realizeClaims_model` and
 `Enlargement.realizeReconciledClaims_model` are the ordered, reconciled and
-enlargement entry points. `Sample.holds` is the checker's soundness: a reader
-satisfying the reached obligations satisfies every accepted claim.
+enlargement entry points. `Sample.holds` is the checker's soundness: a closed
+reader (`Transport.Closed`) satisfying the reached obligations satisfies every
+accepted claim.
 `SampleExportTests` runs the checker on nested `√2`, `√√2` and infinitesimal
 owners with final-context sign and selected-sign claims, rejects false
 claims, and derives the joint conclusion from an accepted export.
 
 A reached packing record is a third claim, `Sample.Claim.packing`, carrying a
 `Sample.Packing d` at a checked descriptor `d` of its context;
-`Sample.Packing.build?` builds one natively and accepts only a zero
-difference. The checker reaches the record's joint replay and its original and
-representative coefficients, and the claim holds at a closed reader: `d` has a
-unique root, and at every root the original polynomial equals the
-representative with the recorded sign. Owner-level records are owner claims,
+`Sample.Packing.build?` builds one natively for a caller-supplied
+representative and accepts only a zero difference at the selected root. The
+checker reaches the record's joint replay and its original and representative
+coefficients, and the claim holds at a closed reader: `d` has exactly one root
+of its interpreted head in its interval with its Thom signs, and at that root
+the original polynomial equals the representative with the recorded sign
+(`Sample.Packing.Equation`). Owner-level records are owner claims,
 realized at the root of the owner's descriptor through the owner's inclusion.
 `Live.Collection.packed` reads a final-context record at the refreshed
 descriptor of a selected root at that root's carried generator.
@@ -955,7 +959,11 @@ The coverage is of the sign, selected-sign and packing checks submitted to
 `Sample.check?`. The checker receives values, descriptors and records already
 computed by the consumer and records no evidence for the arithmetic that
 produced them. Still required: consumer-level coverage, where the exporter
-collects obligations from the operations that produce the claims; and
+collects obligations from the operations that produce the claims, including
+routing the `Algebraic.Packing` records a consumer's native arithmetic
+actually retained (through `Packing.ofAlgebraic`) into the same claims, since
+`Packing.build?` certifies only root equality for the representative it is
+given; and
 `Origin.Packed` for the records at an owner's stored suffix levels through its
 inclusion, which identifies each level's root at the pulled-back reader with
 the owner's generator and needs the mapped descriptor's derivative queries

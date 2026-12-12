@@ -134,8 +134,49 @@ theorem export_holds {reg : BaseContext.Registry} {base : BaseContext.PackedCont
     collection.realizeClaims following gathered (.none _) claims checked _ (Nested.check?_eq ownerChecked)
   exact ⟨read, final, owners⟩
 
+/-- The fixture's carried-generator consumer: when the nested request contains
+a selected root's request, every packing record checked in the final context at
+that root's refreshed descriptor holds at the root's carried generator, at the
+same reader as every other claim. In the run above this is `z² ≡ α` at the
+carried `β`. -/
+theorem packed_holds {reg : BaseContext.Registry} {base : BaseContext.PackedContext reg}
+    {nested : Nested reg}
+    {collection : Collection base nested.request} {owned : nested.request.Obligations}
+    (exported : Nested.export? base nested = some (collection, owned))
+    (following : base.Realization)
+    {parent : Context reg} (root : Root parent)
+    (descriptor : SignDet.Descriptor parent.Value Signature parent.sign parent.signature)
+    (selection : root.selection = .selected descriptor)
+    {pre post : Request reg} (split : nested.request = pre ++ rootRequest root ++ post)
+    (claims : List (Sample.Claim collection.shared.input.context))
+    {reached : Sample.Obligations collection.shared.input.context}
+    (checked : Sample.check? claims = some reached) :
+    ∃ read : collection.shared.input.context.Value → ℝ,
+      (∀ claim ∈ claims, claim.Holds read) ∧
+      ∃ (predecessor child : Frame collection.shared.input.context)
+        (fresh : SignDet.Descriptor collection.shared.input.context.Value Signature
+          collection.shared.input.context.sign collection.shared.input.context.signature)
+        (value : collection.shared.input.context.Value),
+        collection.frames[pre.length]? = some predecessor ∧
+        collection.frames[pre.length + 1]? = some child ∧
+        predecessor.descriptors = [fresh] ∧ child.values = [value] ∧
+        ∀ entry : Sample.Packing fresh, .packing entry ∈ claims →
+          entry.Equation read (read value) := by
+  obtain ⟨gathered, ownerChecked⟩ := Nested.export?_spec exported
+  obtain ⟨read, -, -, -, -, -, -, selected, -, -, final, -⟩ :=
+    collection.realizeClaims following gathered (.none _) claims checked _
+      (Nested.check?_eq ownerChecked)
+  obtain ⟨predecessor, child, fresh, value, first, second, only, values, packed⟩ :=
+    collection.packed selected root descriptor selection split
+  exact ⟨read, final, predecessor, child, fresh, value, first, second, only, values,
+    fun entry member => packed entry (final _ member)⟩
+
 end Hex.RealClosure.Tower.Live.SampleExportTests
 
 /-- info: 'Hex.RealClosure.Tower.Live.SampleExportTests.export_holds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Live.SampleExportTests.export_holds
+
+/-- info: 'Hex.RealClosure.Tower.Live.SampleExportTests.packed_holds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Live.SampleExportTests.packed_holds

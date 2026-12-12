@@ -172,6 +172,20 @@ descriptor replays, and the original and representative coefficients. -/
       Transport.Inventory.coefficients entry.representative)
 
 open HexPolyTheory.Interpret in
+/-- A packing record's equation at a point `x`: reading coefficients with
+`read`, the original polynomial evaluates at `x` to the representative, with
+the recorded sign. -/
+@[expose] noncomputable def Packing.Equation {source : Context registry}
+    {descriptor : Descriptor source.Value Signature source.sign source.signature}
+    (entry : Packing descriptor) (read : source.Value → G) (x : G) : Prop :=
+  (interpret (fun y : G => y) (fun _ => Iff.rfl)
+      (Transport.polynomial read entry.original)).eval x =
+    (interpret (fun y : G => y) (fun _ => Iff.rfl)
+      (Transport.polynomial read entry.representative)).eval x ∧
+  (SignType.sign ((interpret (fun y : G => y) (fun _ => Iff.rfl)
+      (Transport.polynomial read entry.original)).eval x) : Int) = entry.sign
+
+open HexPolyTheory.Interpret in
 /-- At any root of the descriptor's interpreted condition, a closed reader
 agreeing on the record's inventory reads the original polynomial as the
 representative, with the recorded sign. For a canonical-zero packing the
