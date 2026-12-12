@@ -55,7 +55,7 @@ variable (sign : D → Int) (hpos : ∀ a, sign a = 1 ↔ 0 < f a)
 /-- Accepted replay retains the exact input head. -/
 theorem check_head (p g : DensePoly D) (cert : SignedRemainderChain D)
     (h : SignedRemainderChain.check sign p g cert = true) : cert.chain.getD 0 0 = p := by
-  simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, hhead, _⟩ := h
   rw [Array.getD_eq_getD_getElem?, hhead]
   rfl
@@ -64,7 +64,7 @@ theorem check_head (p g : DensePoly D) (cert : SignedRemainderChain D)
 theorem check_tail (p g : DensePoly D) (cert : SignedRemainderChain D)
     (h : SignedRemainderChain.check sign p g cert = true) (hn : cert.chain.size ≠ 1) :
     cert.steps.size + 2 = cert.chain.size ∧ ∃ u q, cert.terminal = some (u, q) := by
-  simp only [SignedRemainderChain.check, hn, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, hn, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hlength, _, ht⟩ := h
   refine ⟨hlength, ?_⟩
   cases heq : cert.terminal with

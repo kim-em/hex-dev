@@ -304,7 +304,8 @@ theorem check_specialize (embedding : F →+* ℝ) (t : ℝ)
       simp only [Option.getD_some]
       exact fun j hj => (row_data r (by simpa using Array.mem_of_getElem? h) j hj).2.1
   have source := accepted
-  simp only [check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at source
+  simp only [check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq,
+    and_assoc] at source
   obtain ⟨hp, hn, hb, hh, hd, hnonzero, hdesc, hl, hr, hi, ht⟩ := source
   have psize := RealClosure.Specialize.polynomial_size embedding p t (fun i hi => (p_data i hi).2.1)
   have rowsize i := RealClosure.Specialize.polynomial_size embedding (cert.chain.getD i 0) t (entry_reflects i)
@@ -321,7 +322,8 @@ theorem check_specialize (embedding : F →+* ℝ) (t : ℝ)
     apply polynomial_degree
     intro j hj
     exact (row_data cert.chain[i] member j hj).2.1
-  simp only [check, chain_size, psize, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  simp only [check, Array.all_toList, ← Array.toList_range, chain_size, psize, Bool.and_eq_true,
+    decide_eq_true_eq, and_assoc]
   refine ⟨?_, hn, hb, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa only [RealClosure.Specialize.polynomial_isZero embedding p t (fun i hi => (p_data i hi).2.1)] using hp
   · simp only [specialize, Array.getElem?_map, hh, Option.map_some]

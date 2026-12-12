@@ -114,11 +114,11 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
   return levels
 
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
-`none` if the factors are not a squarefree basis of primitive polynomials
-or an exact division fails. The bounded factorizer may return coarse factors:
-one with a repeated or shared factor of positive degree in `x_k` has a zero
-discriminant or resultant, and one with a factor of degree zero in `x_k` has
-a nonconstant content. -/
+`none` if the factors are not a squarefree basis of primitive polynomials.
+The bounded factorizer may return coarse factors: one with a repeated or
+shared factor of positive degree in `x_k` has a zero discriminant or
+resultant, and one with a factor of degree zero in `x_k` has a nonconstant
+content. -/
 def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
   for f in fam do
     if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then none
@@ -129,11 +129,11 @@ def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
     let (vf, df) :: tl := rest | break
     rest := tl
     if df ≥ 2 then
-      let r ← Poly.psc vf (Poly.toDense k (Poly.derivIn k f)) df (df - 1) 0
+      let r := Poly.psc vf (Poly.toDense k (Poly.derivIn k f)) df (df - 1) 0
       if r = 0 then none
       out := r :: out
     for (vg, dg) in rest do
-      let r ← Poly.psc vf vg df dg 0
+      let r := Poly.psc vf vg df dg 0
       if r = 0 then none
       out := r :: out
   return out
@@ -153,9 +153,9 @@ def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
     cs.head?.toList ++ cs.getLast?.toList
   return (← discRes k fam) ++ ends
 
-/-- The projection set of `ps` under `op`, or `none` if an exact division of
-the subresultant computation failed or, under McCallum's or Lazard's
-operator, a level is not a squarefree basis. Levels below `augment` are closed under
+/-- The projection set of `ps` under `op`. Under McCallum's or Lazard's
+operator it is `none` when a level is not a squarefree basis; Collins'
+operator always succeeds. Levels below `augment` are closed under
 differentiation before they are projected. -/
 def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins) :
     Option (Projection N) := do
@@ -167,7 +167,7 @@ def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins) 
     let fam := levels.getD k []
     if fam.isEmpty then continue
     let proj ← match op with
-      | .collins => project k fam
+      | .collins => some (project k fam)
       | .mcCallum => (mcCallumRaw k fam).map factorSet
       | .lazard => (lazardRaw k fam).map factorSet
     levels := file levels proj

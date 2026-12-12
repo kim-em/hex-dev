@@ -198,8 +198,7 @@ def eliminantCap : Nat := 256
 polynomials of the prefix coordinates, at actual degrees. A common root of
 two polynomials is a zero of their resultant at those degrees, so every root
 of the specialization is a root of the eliminant. `none` when a resultant
-vanishes identically, an exact division fails or the degree bound exceeds
-`eliminantCap`. -/
+vanishes identically or the degree bound exceeds `eliminantCap`. -/
 def eliminant (s : Array RAN) (p : Poly n) : Option ZPoly := do
   let k := s.size
   let bound := s.foldl (fun b a => b * a.toAlgebraic.p.natDegree) (Poly.degIn k p)
@@ -210,7 +209,7 @@ def eliminant (s : Array RAN) (p : Poly n) : Option ZPoly := do
     let d := Poly.degIn i q
     if d = 0 then continue
     let m : Poly n := minPolyIn i s[i]!
-    let r ← Poly.psc (Poly.toDense i m) (Poly.toDense i q) (Poly.degIn i m) d 0
+    let r := Poly.psc (Poly.toDense i m) (Poly.toDense i q) (Poly.degIn i m) d 0
     if r = 0 then none
     q := r
   let cs ← (Poly.coeffsIn k q).mapM constValue?

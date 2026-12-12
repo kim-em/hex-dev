@@ -81,7 +81,7 @@ def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
   let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Result n)) := do
     let some proj := Projection.build matrix.polys augment op
-      | throw (if op ≠ .collins then operatorRefused else "projection failed: inexact division")
+      | throw (if op ≠ .collins then operatorRefused else "projection failed")
     let P : Problem N :=
       { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
         prepared := Thunk.mk fun _ => prepare matrix
@@ -148,7 +148,7 @@ def decomposeWith {N : Nat} (proj : Projection N) (budget : Budget := {}) :
 /-- Build the full Collins decomposition of `ℝᴺ` sign-invariant for `ps`. -/
 def decompose {N : Nat} (ps : List (Poly N)) (budget : Budget := {}) :
     Except String (Decomposition N) := do
-  let some proj := Projection.build ps | throw "projection failed: inexact division"
+  let some proj := Projection.build ps | throw "projection failed"
   decomposeWith proj budget
 
 /-- Full samples of the top-dimensional and lower-dimensional cells of `ℝᴺ`. -/

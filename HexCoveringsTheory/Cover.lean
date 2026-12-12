@@ -1,0 +1,475 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexCoveringsTheory.Refute
+public import HexCoveringsTheory.Ambient
+public import HexResultantTheory.CollinsMv
+
+/-!
+# Soundness of refutation certificates
+
+`checkRefutation_sound`: a refutation certificate accepted by
+`Hex.Coverings.Cert.checkRefutation n φ` shows that `φ` has no real solution.
+
+The proof is an induction over the covering tree. A path of cells over `ℝᵏ` satisfies
+`PathGood` when its set is preconnected and the subfamilies of its levels are sign-invariant on
+it. At a covering of coordinate `k` over such a path:
+
+* the checked product identities make the Collins projection of the family sign-invariant on
+  the base (`projection_signInvariant`, through `HexResultantTheory`'s
+  `signInvariant_collinsProjection_of_scaled`), so the family and each subfamily are delineated
+  over the base;
+* the chain cells cover the cylinder and each lies in the cell of its assigned child
+  (`contains_sound`), and each child cell is valid for its subfamily (`checkSector_valid`), so
+  appending it keeps the path good (`PathGood.snoc`);
+* at a conflict, every atom with a known sign is a product of path members, hence sign-invariant,
+  and the formula is false from those signs (`checkConflict_sound`).
+-/
+
+@[expose] public section
+
+open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set
+
+namespace HexCoveringsTheory
+
+/-- The invariant of a path of `k` levels. -/
+structure PathGood (path : Cert.Path) (k : ℕ) : Prop where
+  length : path.length = k
+  arity : ∀ l ∈ path, ∀ f ∈ l.family, ∀ u ∈ f, u.1.length ≤ k
+  conn : IsPreconnected (pathSet path k)
+  sign : ∀ x, IsFactor path x →
+    SignInvariant (fun z : Fin k → ℝ ↦ Kernel.evalPoly (List.ofFn z) x.1) (pathSet path k)
+
+theorem IsFactor.mem {path : Cert.Path} {x : KPoly × ℕ} (h : IsFactor path x) :
+    ∃ l ∈ path, x.1 ∈ l.family := by
+  obtain ⟨j, l, m, -, hl, -, hm⟩ := h
+  exact ⟨l, List.mem_of_getElem? hl, List.mem_of_getElem? hm⟩
+
+/-- A function with a nonzero multiple equal to a product of sign-invariant factors is
+sign-invariant. -/
+theorem signInvariant_of_identity {k : ℕ} {S : Set (Fin k → ℝ)} {q : KPoly} {c d : ℤ}
+    (hc : c ≠ 0) {fs : List (KPoly × ℕ)}
+    (hfs : ∀ x ∈ fs, SignInvariant (fun z : Fin k → ℝ ↦ Kernel.evalPoly (List.ofFn z) x.1) S)
+    (hid : ∀ z : Fin k → ℝ, (c : ℝ) * Kernel.evalPoly (List.ofFn z) q =
+      d * (fs.map fun x ↦ Kernel.evalPoly (List.ofFn z) x.1 ^ x.2).prod) :
+    SignInvariant (fun z : Fin k → ℝ ↦ Kernel.evalPoly (List.ofFn z) q) S := by
+  rw [signInvariant_def]
+  intro z hz w hw
+  have hprod := sgn_prod_eq (T := S) (ρ₀ := w) (fs := fs)
+    (fun x hx ρ hρ ↦ by simp only [sgn]; rw [signInvariant_def.1 (hfs x hx) ρ hρ w hw]) hz
+  simp only [sgn] at hprod
+  have hprod' : SignType.sign (fs.map fun x ↦ Kernel.evalPoly (List.ofFn z) x.1 ^ x.2).prod =
+      SignType.sign (fs.map fun x ↦ Kernel.evalPoly (List.ofFn w) x.1 ^ x.2).prod := by
+    have hinj : ∀ a b : SignType, (a : ℤ) = b → a = b := by decide
+    exact hinj _ _ hprod
+  have e (z : Fin k → ℝ) : Kernel.evalPoly (List.ofFn z) q =
+      ((d : ℝ) / c) * (fs.map fun x ↦ Kernel.evalPoly (List.ofFn z) x.1 ^ x.2).prod := by
+    rw [div_mul_eq_mul_div, eq_div_iff (Int.cast_ne_zero.2 hc), mul_comm, hid z]
+  simp only [e, sign_mul, hprod']
+
+/-- The projection's determinant is the Laplace determinant. -/
+theorem lawfulDet_detSquare {k : ℕ} : DensePoly.Subresultant.LawfulDet (@Poly.detSquare k) :=
+  DensePoly.Subresultant.lawfulDet_det
+
+variable {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+
+/-- **Projection.** The checked product identities of a covering make the Collins projection of
+its family sign-invariant on the base. -/
+theorem projection_signInvariant (hgood : PathGood path k) {proj : List Cert.Prod}
+    (h : ((Cert.projection k fam).length == proj.length &&
+      ((Cert.projection k fam).zip proj).all fun ((q, pr) : KPoly × Cert.Prod) ↦
+        pr.check path k q) = true) :
+    ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k) := by
+  have key := signInvariant_collinsProjection_of_scaled lawfulDet_detSquare
+    (fam.map fun f ↦ MvPoly.rename Mono.lex (Cert.toFront k)
+      (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
+    (pathSet path k) ((Cert.projection k fam).map fun l ↦ (MvPoly.Kernel.denote l : RealFormula.Poly k))
+    (fun q hq ↦ ?_) (fun q' hq' ↦ ?_)
+  · intro q hq
+    apply key
+    convert hq using 3
+    rw [List.map_map]
+    rfl
+  · rw [List.map_map] at hq
+    rcases mem_projection (fam := fam) hq with h0 | hmem
+    · exact Or.inl h0
+    · refine Or.inr ⟨1, one_ne_zero, List.mem_map.2 ⟨_, hmem, ?_⟩⟩
+      rw [MvPoly.Kernel.denote_toList]
+      apply HexMvPolyTheory.toMvPolynomial_injective
+      simp
+  · obtain ⟨l, hl, rfl⟩ := List.mem_map.1 hq'
+    obtain ⟨pr, hpr⟩ := exists_prod_of_check h l hl
+    obtain ⟨hc, -, fs, hfs, hid⟩ := Prod.check_sound hpr hgood.arity (arity_of_mem_projection hl)
+    have := signInvariant_of_identity hc (fun x hx ↦ hgood.sign x (hfs x hx))
+      (fun z ↦ hid _ (by simp))
+    convert this using 2 with z
+    rw [HexMvPolyTheory.eval₂_toMvPolynomial]
+    exact (evalPoly_ofFn (arity_of_mem_projection hl) z).symm
+
+theorem set_subBase_iff {members : List ℕ} {S : Set (Fin k → ℝ)} {cell : Cert.Cell}
+    (hbounds : ∀ g ∈ cell.bounds, g ∈ members) {z : S × ℝ} :
+    z ∈ cell.toCell.set (subBase fam members S) ↔ z ∈ cell.toCell.set (onBase fam S) := by
+  cases cell with
+  | root m a =>
+    have hm : m ∈ members := hbounds m (by simp [Cert.Cell.bounds])
+    simp only [Cert.Cell.toCell, Cell.mem_set_root, subBase, hm, ite_true]
+  | sector lo hi =>
+    simp only [Cert.Cell.toCell, Cell.mem_set_sector]
+    rw [below_subBase fun β h ↦ hbounds _ (by simp [Cert.Cell.bounds, h]),
+      above_subBase fun β h ↦ hbounds _ (by simp [Cert.Cell.bounds, h])]
+
+theorem init_mem_pathSet {l : Cert.Level} (hk : path.length = k) {ρ : Fin (k + 1) → ℝ}
+    (h : ρ ∈ pathSet (path ++ [l]) (k + 1)) :
+    Fin.init ρ ∈ pathSet path k ∧
+      (List.ofFn (Fin.init ρ), ρ (Fin.last k)) ∈ l.cell.toCell.set (famFibre l.family) := by
+  have e : List.ofFn ρ = List.ofFn (Fin.init ρ) ++ [ρ (Fin.last k)] := by
+    rw [← ofFn_snoc, Fin.snoc_init_self]
+  change InPath _ (List.ofFn ρ) at h
+  rw [inPath_append, e, hk] at h
+  obtain ⟨h1, h2⟩ := h
+  have hlen : (List.ofFn (Fin.init ρ)).length = k := List.length_ofFn
+  refine ⟨?_, ?_⟩
+  · change InPath path _
+    rw [← InPath.take (m := k) (by omega)] at h1
+    simpa [List.take_left' hlen] using h1
+  · simpa [List.take_left' hlen, List.getD_eq_getElem?_getD, List.getElem?_append_right,
+      hlen] using h2
+
+theorem mem_pathSet_snoc {l : Cert.Level} (hk : path.length = k) {x : Fin k → ℝ} {t : ℝ}
+    (hx : x ∈ pathSet path k)
+    (ht : (List.ofFn x, t) ∈ l.cell.toCell.set (famFibre l.family)) :
+    (Fin.snoc x t : Fin (k + 1) → ℝ) ∈ pathSet (path ++ [l]) (k + 1) := by
+  change InPath _ _
+  have hlen : (List.ofFn x).length = k := List.length_ofFn
+  rw [ofFn_snoc, inPath_append, hk]
+  refine ⟨?_, ?_⟩
+  · rw [← InPath.take (m := k) (by omega)]
+    have hx' : InPath path (List.ofFn x) := hx
+    simpa [List.take_left' hlen] using hx'
+  · simpa [List.take_left' hlen, List.getD_eq_getElem?_getD, List.getElem?_append_right,
+      hlen] using ht
+
+/-- **Extending a path.** A child cell valid for its subfamily over a good path, with the
+subfamily delineated over the path's set, extends it to a good path. -/
+theorem PathGood.snoc (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+    {members : List ℕ} {cell : Cert.Cell} (hbounds : ∀ g ∈ cell.bounds, g ∈ members)
+    (D : Delineation (subBase fam members (pathSet path k))) {x₀ : pathSet path k}
+    (hvalid : cell.toCell.Valid (subBase fam members _) x₀) :
+    PathGood (path ++ [⟨cell, fam, members⟩]) (k + 1) := by
+  set S := pathSet path k
+  have himage : pathSet (path ++ [⟨cell, fam, members⟩]) (k + 1) =
+      snocCylinder S '' cell.toCell.set (subBase fam members S) := by
+    ext ρ
+    constructor
+    · intro h
+      obtain ⟨hx, ht⟩ := init_mem_pathSet hgood.length h
+      refine ⟨(⟨Fin.init ρ, hx⟩, ρ (Fin.last k)), ?_, by simp [snocCylinder, Fin.snoc_init_self]⟩
+      rw [set_subBase_iff hbounds, mem_set_onBase]
+      exact ht
+    · rintro ⟨z, hz, rfl⟩
+      rw [set_subBase_iff hbounds, mem_set_onBase] at hz
+      exact mem_pathSet_snoc hgood.length z.1.2 hz
+  have : ConnectedSpace S := isConnected_iff_connectedSpace.1 ⟨⟨_, x₀.2⟩, hgood.conn⟩
+  refine ⟨by simp [hgood.length], fun l hl f hf u hu ↦ ?_, ?_, fun x hx ↦ ?_⟩
+  · rcases List.mem_append.1 hl with hl | hl
+    · exact (hgood.arity l hl f hf u hu).trans (Nat.le_succ k)
+    · rw [List.mem_singleton] at hl
+      subst hl
+      exact (hfam f hf u hu).le
+  · rw [himage]
+    exact ((cell.toCell.isConnected D hvalid).image _
+      (continuous_snocCylinder S).continuousOn).isPreconnected
+  · obtain ⟨j, l, m, hj, hl, hm, hf⟩ := hx
+    rcases Nat.lt_or_ge (j - 1) path.length with hjl | hjl
+    · -- a member of an earlier level depends on the base coordinates only
+      rw [List.getElem?_append_left hjl] at hl
+      have hold := hgood.sign x ⟨j, l, m, hj, hl, hm, hf⟩
+      have harity : ∀ u ∈ x.1, u.1.length ≤ k :=
+        hgood.arity l (List.mem_of_getElem? hl) x.1 (List.mem_of_getElem? hf)
+      rw [signInvariant_def] at hold ⊢
+      intro ρ hρ ρ' hρ'
+      have e (ρ : Fin (k + 1) → ℝ) :
+          Kernel.evalPoly (List.ofFn ρ) x.1 = Kernel.evalPoly (List.ofFn (Fin.init ρ)) x.1 := by
+        rw [← evalPoly_take _ harity, ofFn_take ρ (Nat.le_succ k)]
+        rfl
+      simp only [e]
+      exact hold _ (init_mem_pathSet hgood.length hρ).1 _ (init_mem_pathSet hgood.length hρ').1
+    · -- a member of the new level
+      have hjl' : j - 1 = path.length := by
+        by_contra hne
+        rw [List.getElem?_eq_none (by simp; omega)] at hl
+        contradiction
+      rw [hjl', List.getElem?_append_right le_rfl, Nat.sub_self] at hl
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hl
+      subst hl
+      have hnew := Cell.signInvariant D hvalid m
+      rw [himage, signInvariant_image]
+      convert hnew using 2 with z
+      have hf' : fam.getD m [] = x.1 := by simp [List.getD_eq_getElem?_getD, hf]
+      simp only [Function.comp_apply, snocCylinder, ofFn_snoc, subBase, hm, ite_true, onBase,
+        famFibre, hf']
+      rw [eval_fibre (by simpa using fun u hu ↦ (hfam _ (List.mem_of_getElem? hf) u hu).le)]
+
+/-- Sign-invariance on a good path, read at points of the ambient space. -/
+theorem PathGood.sgn_eq (hgood : PathGood path k) {n : ℕ} (hkn : k ≤ n) {x : KPoly × ℕ}
+    (hx : IsFactor path x) {ρ ρ' : Fin n → ℝ} (hρ : InPath path (List.ofFn ρ))
+    (hρ' : InPath path (List.ofFn ρ')) :
+    sgn (Kernel.evalPoly (List.ofFn ρ) x.1) = sgn (Kernel.evalPoly (List.ofFn ρ') x.1) := by
+  obtain ⟨l, hl, hf⟩ := hx.mem
+  have harity := hgood.arity l hl x.1 hf
+  have hmem (ρ : Fin n → ℝ) (hρ : InPath path (List.ofFn ρ)) :
+      (fun i : Fin k ↦ ρ (Fin.castLE hkn i)) ∈ pathSet path k := by
+    change InPath path _
+    rw [← ofFn_take ρ hkn, InPath.take hgood.length.le]
+    exact hρ
+  have e (ρ : Fin n → ℝ) : Kernel.evalPoly (List.ofFn ρ) x.1 =
+      Kernel.evalPoly (List.ofFn fun i : Fin k ↦ ρ (Fin.castLE hkn i)) x.1 := by
+    rw [← ofFn_take ρ hkn, evalPoly_take _ harity]
+  rw [e, e, sgn, sgn, signInvariant_def.1 (hgood.sign x hx) _ (hmem ρ hρ) _ (hmem ρ' hρ')]
+
+/-- **A child.** The checks common to every child of a covering over a good path make the
+extended path good and place the child's point in it. -/
+theorem child_good (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
+    (D : Delineation (onBase fam (pathSet path k))) {pts : List (Cert.Boundary × Cert.Counts)}
+    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell} {members : List ℕ}
+    {point : Cert.Point} {cs : Cert.Counts} (hpc : point.counts = some cs)
+    (h : (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
+      cell.bounds.all members.contains && Cert.memPath cs path && cell.mem cs (k + 1) fam &&
+      Cert.checkSector cs (k + 1) fam pts members cell) = true) :
+    PathGood (path ++ [⟨cell, fam, members⟩]) (k + 1) ∧
+      ∃ I θ, point.sample.interval? = some I ∧ rootsOf point.sample I = {θ} ∧
+        (∀ c ∈ point.sample.coords, 0 < c.2) ∧ point.sample.coords.length = k + 1 ∧
+        InPath (path ++ [⟨cell, fam, members⟩]) (samplePoint point.sample.coords θ) := by
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.contains_iff_mem] at h
+  obtain ⟨⟨⟨⟨⟨hlen, -⟩, hbounds⟩, hmp⟩, hcm⟩, hsec⟩ := h
+  obtain ⟨I, θ, hI, hθ, hcs, hs⟩ := Point.counts_sound hpc
+  set y := samplePoint point.sample.coords θ
+  have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
+  have hpath := hs.memPath hmp
+  have hx := bx_mem hgood.length (by omega) hpath
+  have : Nonempty (pathSet path k) := ⟨⟨_, hx⟩⟩
+  obtain ⟨Dsub⟩ : Nonempty (Delineation (subBase fam members (pathSet path k))) :=
+    nonempty_delineation hgood.conn hfam hproj (· ∈ members)
+  have hvalid := checkSector_valid D hpts hs hylen hx hbounds hcm hsec
+  refine ⟨hgood.snoc hfam hbounds Dsub hvalid, I, θ, hI, hθ, hcs, hlen, ?_⟩
+  rw [inPath_append, hgood.length]
+  exact ⟨hpath, by simpa using hs.mem hcm⟩
+
+section Induction
+
+variable {n : ℕ} {φ : Kernel.Body}
+
+/-- Soundness of coverings checked with fuel `fuel`. -/
+def CoverOK (n : ℕ) (φ : Kernel.Body) (fuel : ℕ) : Prop :=
+  ∀ path k cover, PathGood path k → k + 1 ≤ n → Cert.checkCover n φ fuel path k cover = true →
+    ∀ ρ : Fin n → ℝ, InPath path (List.ofFn ρ) → ¬ φ.toProp ρ
+
+/-- Soundness of children checked with fuel `fuel`. -/
+def NodeOK (n : ℕ) (φ : Kernel.Body) (fuel : ℕ) : Prop :=
+  ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (pts : List (Cert.Boundary × Cert.Counts))
+    (node : Cert.Node), PathGood path k → k + 1 ≤ n →
+    (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
+    (∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k)) →
+    ∀ D : Delineation (onBase fam (pathSet path k)), (∀ p ∈ pts, ∃ i, IdxOK D p i) →
+    Cert.checkNode n φ fuel path k fam pts node = true →
+    ∀ ρ : Fin n → ℝ, InPath (path ++ [⟨node.head.1, fam, node.head.2.1⟩]) (List.ofFn ρ) →
+      ¬ φ.toProp ρ
+
+theorem take_ofFn_getD {y : List ℝ} {m : ℕ} (hmn : m ≤ n) (hy : y.length = m) :
+    (List.ofFn fun i : Fin n ↦ y.getD i 0).take m = y := by
+  rw [ofFn_take _ hmn]
+  have : List.ofFn (fun i : Fin m ↦ y.getD (Fin.castLE hmn i) 0) = y.take m := ofFn_getD hy.ge
+  rw [List.take_of_length_le hy.le] at this
+  exact this
+
+theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
+    NodeOK n φ (fuel + 1) := by
+  intro path k fam pts node hgood hkn hfam hproj D hpts h ρ hρ
+  cases node with
+  | conflict cell members point atoms =>
+    simp only [Cert.checkNode, Cert.Node.head] at h ⊢
+    split at h
+    · contradiction
+    · rename_i cs hpc
+      rw [Bool.and_eq_true] at h
+      obtain ⟨hc, hconf⟩ := h
+      obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hc
+      set y := samplePoint point.sample.coords θ
+      have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
+      have hpt := take_ofFn_getD hkn hylen
+      have hρ₀ : InPath (path ++ [⟨cell, fam, members⟩])
+          (List.ofFn fun i : Fin n ↦ y.getD i 0) := by
+        rw [← InPath.take (m := k + 1) (by simp [hgood.length]), hpt]
+        exact hy
+      exact checkConflict_sound hφ hI hθ hcs hlen hkn
+        (fun l hl f hf u hu ↦ (hgood'.arity l hl f hf u hu).trans hkn)
+        (T := {ρ | InPath (path ++ [(⟨cell, fam, members⟩ : Cert.Level)]) (List.ofFn ρ)}) hpt
+        (fun x hx ρ hρ ↦ hgood'.sgn_eq hkn hx hρ hρ₀) hconf ρ hρ
+  | split cell members point cover =>
+    simp only [Cert.checkNode, Cert.Node.head] at h ⊢
+    split at h
+    · contradiction
+    · rename_i cs hpc
+      rw [Bool.and_eq_true] at h
+      obtain ⟨hc, hsplit⟩ := h
+      obtain ⟨hgood', -⟩ := child_good hgood hfam hproj D hpts hpc hc
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hsplit
+      exact ih _ _ cover hgood' (by omega) hsplit.2 ρ hρ
+
+theorem exists_forall₂ {α β : Type*} {R : α → β → Prop} :
+    ∀ {l : List α}, (∀ a ∈ l, ∃ b, R a b) → ∃ l', List.Forall₂ R l l'
+  | [], _ => ⟨[], List.Forall₂.nil⟩
+  | a :: l, h => by
+    obtain ⟨b, hb⟩ := h a (List.mem_cons_self ..)
+    obtain ⟨l', hl'⟩ := exists_forall₂ fun a' ha' ↦ h a' (List.mem_cons_of_mem _ ha')
+    exact ⟨b :: l', List.Forall₂.cons hb hl'⟩
+
+theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 1) := by
+  intro path k cover hgood hkn h ρ hρ
+  obtain ⟨fam, proj, chain, children, assign⟩ := cover
+  simp only [Cert.checkCover, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨-, hfamb⟩, hprojc⟩, hm⟩ := h
+  have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
+    simpa [List.all_eq_true] using hfamb
+  have hproj := projection_signInvariant hgood (by simpa using hprojc)
+  split at hm
+  · contradiction
+  rename_i pts hmapM
+  simp only [Bool.and_eq_true, beq_iff_eq] at hm
+  obtain ⟨⟨⟨⟨hptsc, hpairs⟩, hchildren⟩, hassignlen⟩, hassign⟩ := hm
+  -- the base point of `ρ`
+  set x : Fin k → ℝ := fun i ↦ ρ (Fin.castLE (by omega) i)
+  have hx : x ∈ pathSet path k := by
+    change InPath path _
+    rw [← ofFn_take ρ (by omega), InPath.take hgood.length.le]
+    exact hρ
+  have : Nonempty (pathSet path k) := ⟨⟨x, hx⟩⟩
+  obtain ⟨D⟩ : Nonempty (Delineation (onBase fam (pathSet path k))) := by
+    have := nonempty_delineation hgood.conn hfam hproj fun _ ↦ True
+    simpa using this
+  -- the boundary points
+  have hpts : ∀ p ∈ pts, ∃ y, PtOK path k fam p y ∧ p.1.aliases ≠ [] := by
+    intro p hp
+    obtain ⟨b, -, hbp⟩ := mem_of_mapM hmapM p hp
+    simp only [Option.map_eq_some_iff] at hbp
+    obtain ⟨cs, hcs, rfl⟩ := hbp
+    obtain ⟨I, θ, -, -, -, hs⟩ := Point.counts_sound hcs
+    have hc := List.all_eq_true.1 hptsc _ hp
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', List.isEmpty_eq_false_iff,
+      List.all_eq_true] at hc
+    obtain ⟨⟨⟨hlen, hmp⟩, hne⟩, hal⟩ := hc
+    exact ⟨_, ⟨hs, by simp [samplePoint, hlen], hs.memPath hmp, fun β hβ ↦ hal β hβ⟩, hne⟩
+  have hidx : ∀ p ∈ pts, ∃ i, IdxOK D p i := fun p hp ↦
+    let ⟨_, hy, hne⟩ := hpts p hp
+    exists_idxOK hgood.length D hy hne
+  obtain ⟨ιs, hrel⟩ := exists_forall₂ hidx
+  have hlenι := hrel.length_eq
+  -- the boundaries are strictly increasing stack roots
+  have hchain : ιs.IsChain (· < ·) := by
+    rw [List.isChain_iff_getElem]
+    intro i hi
+    have hi' : i + 1 < pts.length := by omega
+    obtain ⟨ι, hι, hok⟩ := forall₂_getElem? hrel (List.getElem?_eq_getElem (by omega : i < pts.length))
+    obtain ⟨ι', hι', hok'⟩ := forall₂_getElem? hrel (List.getElem?_eq_getElem hi')
+    rw [List.getElem?_eq_getElem (by omega), Option.some.injEq] at hι hι'
+    rw [hι, hι']
+    have hmem : (pts[i], pts[i + 1]) ∈ pts.zip (pts.drop 1) := by
+      rw [List.mem_iff_getElem?]
+      exact ⟨i, by simp [List.getElem?_zip_eq_some, List.getElem?_eq_getElem (by omega : i < pts.length),
+        List.getElem?_eq_getElem hi']⟩
+    have hp := List.all_eq_true.1 hpairs _ hmem
+    simp only at hp
+    split at hp
+    · rename_i bd hbd
+      have hbd' : bd ∈ pts[i].1.aliases := List.mem_of_mem_head? hbd
+      have hb := hok'.aboveLo D hp ⟨x, hx⟩
+      rw [((below_iff_of_alias D (hok.alias D hbd')).1)] at hb
+      exact (D.root_lt_root_iff _).1 hb
+    · contradiction
+  have hrs : (ιs.map (D.root · ⟨x, hx⟩)).IsChain (· < ·) :=
+    List.isChain_map_of_isChain _ (fun a b h ↦ (D.root_lt_root_iff _).2 h) hchain
+  -- the chain cell of `ρ` and its child
+  set t := ρ ⟨k, by omega⟩
+  obtain ⟨ci, hci, hcell⟩ := exists_chainCell hrs t
+  rw [List.length_map, ← hlenι] at hci
+  have hci' : ci < assign.length := by omega
+  have ha := List.all_eq_true.1 hassign (assign[ci], ci) (by
+    rw [List.mem_iff_getElem?]
+    exact ⟨ci, by simp [List.getElem?_eq_getElem hci']⟩)
+  simp only at ha
+  split at ha
+  · rename_i child hchild
+    have hin := contains_sound D hrel hcell ha
+    have hnode := List.all_eq_true.1 hchildren child (List.mem_of_getElem? hchild)
+    refine ih path k fam pts child hgood hkn hfam hproj D hidx hnode ρ ?_
+    rw [inPath_append, hgood.length]
+    refine ⟨hρ, ?_⟩
+    rw [mem_set_onBase] at hin
+    have ht : (List.ofFn ρ).getD k 0 = t := by
+      simp [t, List.getD_eq_getElem?_getD, show k < n by omega]
+    rw [ofFn_take ρ (by omega), ht]
+    exact hin
+  · contradiction
+
+theorem checkCover_sound (hφ : φ.Valid n) : ∀ fuel, NodeOK n φ fuel ∧ CoverOK n φ fuel
+  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Cert.checkNode] at h,
+      fun _ _ _ _ _ h ↦ by simp [Cert.checkCover] at h⟩
+  | fuel + 1 =>
+    have ih := checkCover_sound hφ fuel
+    ⟨node_sound hφ ih.2, cover_sound ih.1⟩
+
+end Induction
+
+theorem evalPoly_nil (f : KPoly) (acc : ℤ) :
+    ((f.foldl (fun acc t ↦ acc + t.2) acc : ℤ) : ℝ) = acc + Kernel.evalPoly [] f := by
+  induction f generalizing acc with
+  | nil => simp [Kernel.evalPoly]
+  | cons u f ih =>
+    simp only [List.foldl_cons, ih, Kernel.evalPoly, MvPoly.Kernel.evalMono, Int.cast_add]
+    ring
+
+/-- **Refutation soundness.** A refutation certificate accepted by `checkRefutation n φ` shows
+that the kernel formula `φ` has no real solution. -/
+theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : Cert.RefutationCert}
+    (h : Cert.checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
+  rintro ⟨ρ, hρ⟩
+  simp only [Cert.checkRefutation, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨hφ, h⟩ := h
+  split at h
+  · rename_i hn
+    obtain rfl : n = 0 := by simpa using hn
+    have hos : List.Forall₂ (SignOK ρ) ((Kernel.atomPolys φ).map fun f ↦
+        some (Int.sign (f.foldl (fun acc t ↦ acc + t.2) 0))) (Kernel.atomPolys φ) := by
+      rw [List.forall₂_map_left_iff]
+      refine List.forall₂_same.2 fun f _ s hs ↦ ?_
+      simp only [Option.some.injEq] at hs
+      have e : List.ofFn ρ = [] := List.ofFn_zero
+      have := evalPoly_nil f 0
+      rw [Int.cast_zero, zero_add] at this
+      rw [← hs, e, sgn, ← this, sign_intCast, Int.sign_eq_sign]
+    have hk := (kleene_spec ρ φ _ [] hos).2 false (by simpa using h)
+    simpa using hk.1 hρ
+  · rename_i hn
+    have hn : n ≠ 0 := by simpa using hn
+    have hgood : PathGood [] 0 := ⟨rfl, by simp, by
+      have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
+      rw [this]
+      exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
+    exact (checkCover_sound hφ _).2 [] 0 cert hgood (by omega) h ρ (fun j hj ↦ by simp at hj) hρ
+
+/-- **Refutation soundness for shared formulas.** A refutation of `¬ φ` proves `φ` everywhere. -/
+theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : Cert.RefutationCert}
+    (h : Cert.checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
+    φ.toProp ρ := by
+  by_contra hρ
+  exact checkRefutation_sound h ⟨ρ, (QF.kernel_correct (.not φ) ρ).2 hρ⟩
+
+end HexCoveringsTheory
