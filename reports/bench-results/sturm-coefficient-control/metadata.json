@@ -14,7 +14,7 @@
   "commands": [
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "coefficient-control"
       ],
       "exit_code": 0

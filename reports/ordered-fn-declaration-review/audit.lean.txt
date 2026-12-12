@@ -47,6 +47,6 @@ run_cmd do
       ("name", toJson name.toString), ("module", toJson moduleName.toString),
       ("kind", toJson kind), ("users", toJson ((uses.getD name #[]).map Name.toString)),
       ("axioms", toJson (axioms.map Name.toString))]
-  liftIO <| IO.FS.writeFile "/home/kim/.codex/tasks/hex-10575/orderedfn-declaration-usage.json"
+  liftIO <| IO.FS.writeFile "~/.codex/tasks/hex-10575/orderedfn-declaration-usage.json"
     (Json.pretty (toJson rows) ++ "\n")
   logInfo m!"Recorded {rows.size} production constants from the actual imported environment."

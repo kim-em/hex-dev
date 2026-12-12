@@ -268,7 +268,7 @@
     9.79736328125
   ],
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal/.lake/build/bin/hexsigndet_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10377-maximal/.lake/build/bin/hexsigndet_bench",
     "inspect-maximal"
   ],
   "state": "complete",

@@ -10,7 +10,7 @@
   },
   "audit_module_sha256": "c0e6348bfb8c7f3ee696d97d4a24d09cb20c112b52ac0758f6e6b28b335db480",
   "traversal_module_sha256": "5809d4889c9057519ffc73e039fba0128f2e586e8597a570a674428c1623b188",
-  "compiler_output_sha256": "3835ac1a5595321f308789f8991754bbe9678c89b1422e213195722ccbc66161",
+  "compiler_output_sha256": "32250a9370dd31cb121b7d00ac06c32c8ff3fe969db02a31b40ea305d31ef85e",
   "final_probe_artifact_sha256": {
     ".lake/build/lib/lean/HexRCF/ProofProbe/CommonRoots/Simple.olean.private.hash": "427ada04cd5078f582b703a1b22bf2a6ce88e172865270a4aa14470cfc8ff234",
     ".lake/build/lib/lean/HexRCF/ProofProbe/CommonRoots/Simple.olean": "4ba4d30340d7104604cd66d087324440f5c3b250430008c8b80e8949c418e85b",

@@ -5,7 +5,7 @@ if(!root) throw new Error('Pass the scratch render directory');
 const profile=root+'/source-replay-dimensions-profile';
 fs.mkdirSync(profile,{recursive:true});
 fs.rmSync(profile+'/DevToolsActivePort',{force:true});
-const chrome=spawn(process.env.CHROME_BIN || '/home/kim/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',[
+const chrome=spawn(process.env.CHROME_BIN || '~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',[
  '--headless=new','--no-sandbox','--disable-gpu','--allow-file-access-from-files',
  '--remote-debugging-port=0','--remote-allow-origins=*','--user-data-dir='+profile,'about:blank'],
  {env:{...process.env,LD_LIBRARY_PATH:fs.readFileSync(root+'/browser-lib-paths.txt','utf8').trim()},stdio:'ignore'});
@@ -29,7 +29,7 @@ try {
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++sequence;pending.set(id,{resolve,reject});socket.send(JSON.stringify({id,method,params}));});
  await call('Page.enable');
  const load=new Promise(r=>loaded=r);
- await call('Page.navigate',{url:'file:///home/kim/.codex/tasks/hex-10358/manual-render/full-html/html-single/index.html'});
+ await call('Page.navigate',{url:'file://~/.codex/tasks/hex-10358/manual-render/full-html/html-single/index.html'});
  await load;
  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw new Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
  const metadata=[];

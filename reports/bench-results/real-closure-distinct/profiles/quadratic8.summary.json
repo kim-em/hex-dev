@@ -607,9 +607,9 @@
     "lean-runtime": 29.49,
     "other": 7.16
   },
-  "profile": "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
+  "profile": "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
   "samples": 10914,
-  "symbols": "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/symbols.json",
+  "symbols": "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/symbols.json",
   "top_inclusive": [
     {
       "function": "Hex.RealClosure.TrivialMeasurements.measure",

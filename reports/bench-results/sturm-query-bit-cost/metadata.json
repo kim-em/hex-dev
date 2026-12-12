@@ -14,13 +14,13 @@
   "commands": [
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmBench.runIntegerHigh",
         "Hex.SturmBench.runInitialHigh",
         "Hex.SturmBench.runReplayHigh",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-query-bit-cost/query-bits.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-query-bit-cost/query-bits.json"
       ],
       "exit_code": 0
     }

@@ -14,7 +14,7 @@
     },
     "conformance-build-corrected.log": {
       "purpose": "root replay and Sturm conformance modules; real-root/real-algebraic fixture and conformance executables",
-      "sha256": "f093d3cab88f8e3e0abb69d39653ba46b37a884c1b28c036d5259a463c893d89"
+      "sha256": "dd6fe953d45d191da8833164b11c6396655495e20a3005c339c78e4698a68731"
     },
     "admissions.log": {
       "purpose": "372 cones / 1201 modules; no admissions",
@@ -82,7 +82,7 @@
     ],
     "environment": {
       "LEAN_ABORT_ON_PANIC": "1",
-      "HEX_FLINT_BENCH_PYTHON": "/home/kim/.local/state/hex/issue-10577-oracles/bin/python"
+      "HEX_FLINT_BENCH_PYTHON": "~/.local/state/hex/issue-10577-oracles/bin/python"
     },
     "scope_note": "commands completed while preparing ec5b03399a; review tests and executable source were unchanged when that commit was created; generated C comparison retained separately"
   }

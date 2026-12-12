@@ -26,4 +26,4 @@ Hex.SturmBench.runReplay    expected complexity: n ^ 3    [warm cache]
       512  4/4       4.077 s     4.066 s     4.219 s   3.752%
     1_024  4/4      37.279 s    36.432 s    37.669 s   3.318%
   ‼ ladder stopped at param=2048 after hitting the wallclock cap (`maxSecondsPerCall = 600.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-replay-iterations-wide/replay-bits.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-replay-iterations-wide/replay-bits.json

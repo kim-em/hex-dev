@@ -10,7 +10,7 @@
     "build",
     "hexrealclosure_phase4"
   ],
-  "build_log_sha256": "e0a0011eedc01a9ace082c7fe07cc2120619465a5ba977fb273b60c823cee59f",
+  "build_log_sha256": "0db8e96a51cb6a56980edcb5f44d1b604b5aff6674a9dc0de6345ea9fd2412c0",
   "executable_sha256": "d5b10c63a1edaa05a05459415cea7b225834788276b9493d0a01f721795c9bad",
   "host": "chungus2",
   "kernel": "6.12.111",
@@ -119,7 +119,7 @@
     "taskset",
     "-c",
     "74",
-    "/home/kim/.codex/tasks/hex-10378/phase4-snapshot-native/hexrealclosure_phase4",
+    "~/.codex/tasks/hex-10378/phase4-snapshot-native/hexrealclosure_phase4",
     "metitarski",
     "native"
   ],

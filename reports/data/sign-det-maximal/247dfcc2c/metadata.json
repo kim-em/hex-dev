@@ -3,7 +3,7 @@
   "cpu": 77,
   "binary_sha256": "d576a4cc5434d87099aa1ac91afd0d4dc8585f2c2bae67907cf22bb780febb14",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
     "inspect-maximal"
   ],
   "state": "complete",

@@ -2,7 +2,7 @@
   "stage": "second",
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
-  "raw": "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel",
+  "raw": "~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel",
   "commands": [
     {
       "argv": [
@@ -24,7 +24,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "rev-parse",
         "HEAD"
       ],
@@ -34,7 +34,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "status",
         "--porcelain"
       ],
@@ -91,11 +91,11 @@
         "--call-graph",
         "dwarf",
         "-o",
-        "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/perf.data",
+        "~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/perf.data",
         "--",
         "env",
-        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/timed-%p.jsonl",
-        "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/hexrealclosure_bench",
+        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/timed-%p.jsonl",
+        "~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/hexrealclosure_bench",
         "profile",
         "Hex.RealClosure.Bench.runMetiSecond",
         "--param",
@@ -118,7 +118,7 @@
   "lean_version": "Lean (version 4.35.0-rc3, x86_64-unknown-linux-gnu, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
   "lake_version": "Lake version 5.0.0-src+470d5ce (Lean version 4.35.0-rc3)",
   "executable_sha256": "ea0df2d94d032a82c52b33f4599a5649fa25b8324060e5a765ef2d3cc1ae6d58",
-  "executable_snapshot": "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/hexrealclosure_bench",
+  "executable_snapshot": "~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/hexrealclosure_bench",
   "cpu": 92,
   "affinity": [
     92
@@ -131,7 +131,7 @@
   "function": "Hex.RealClosure.Bench.runMetiSecond",
   "parameter": 3,
   "target_inner_nanos": 3000000000,
-  "error": "Command '['perf', 'record', '--clockid', 'mono', '-e', 'cycles:u', '-F', '1000', '--call-graph', 'dwarf', '-o', '/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/perf.data', '--', 'env', 'LEAN_BENCH_TIMED_REGIONS_SIDECAR=/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/timed-%p.jsonl', '/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/hexrealclosure_bench', 'profile', 'Hex.RealClosure.Bench.runMetiSecond', '--param', '3', '--target-inner-nanos', '3000000000', '--profiler', 'env']' returned non-zero exit status 1.",
+  "error": "Command '['perf', 'record', '--clockid', 'mono', '-e', 'cycles:u', '-F', '1000', '--call-graph', 'dwarf', '-o', '~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/perf.data', '--', 'env', 'LEAN_BENCH_TIMED_REGIONS_SIDECAR=~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/timed-%p.jsonl', '~/.local/share/hex/bench-profiles/real-closure-meti-second-kernel/hexrealclosure_bench', 'profile', 'Hex.RealClosure.Bench.runMetiSecond', '--param', '3', '--target-inner-nanos', '3000000000', '--profiler', 'env']' returned non-zero exit status 1.",
   "artifacts": {
     "0.stdout": "8a8382ca9d4cee9dce17bb66dba36bb3ca73cdabcd93385eb38f362bbbefc3df",
     "0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

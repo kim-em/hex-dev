@@ -9,10 +9,10 @@
     9.22802734375
   ],
   "binary_sha256": "fcf1ddbab177d9ec61d0347b4cbbd9f57ceec94f418c1e961f40fa5ba5deb8c8",
-  "collector_sha256": "13d78a54d8118d7ddddb63ad36ea7fd2b813920bf500fa2ff86b2fbff9194d2c",
+  "collector_sha256": "09e3ffad6037e4bd3bf91d369748e9885b8e7ca55349ae8fe7ba7da9d37f413f",
   "state": "complete",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
     "profile",
     "Hex.SignDetBench.Joint.runComparison",
     "--param",

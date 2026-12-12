@@ -263,12 +263,12 @@
   "bignum_backend": {
     "implementation": "GMP",
     "evidence": "runtime-backend.log",
-    "sha256": "d773c89f9a93cde5e4ed86cf0d55e3f2207520b030569696a32261ffeeb18e4c",
+    "sha256": "b9620373e883be4240579c107cd8a22cd6a8925f2709e34de29327c78fa00afc",
     "bit_length": "lean_nat_log2 -> lean::mpz::log2 -> mpz_sizeinbase(base=2)"
   },
   "checksum": "coefficient bit lengths included",
-  "binary_path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
-  "binary_resolved_path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+  "binary_path": "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+  "binary_resolved_path": "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
   "freshness_check": "lake build --no-build hexsigndet_bench",
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
@@ -314,7 +314,7 @@
     {
       "name": "inventory",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "inspect-height"
       ],
       "exit_code": 0
@@ -322,7 +322,7 @@
     {
       "name": "phases",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "inspect-height-phases"
       ],
       "exit_code": 0
@@ -330,7 +330,7 @@
     {
       "name": "Height.runReduce",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Height.runReduce",
         "--export-file",
@@ -341,7 +341,7 @@
     {
       "name": "Height.runCheck",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Height.runCheck",
         "--export-file",
@@ -395,6 +395,6 @@
     "committed-source.patch": "6f071e3afd1dece1012f2a82d35aa4d411842140fffba17e660480c4f053c2bb",
     "inventory.log": "7d4d42990d100474f019c45cc817ce1fd7463acb1c0433fc22929d77ab895a09",
     "phases.log": "1c228271e03ddebce10ab57c744c94e7daf0048ac13907182d3927ccd43edaa6",
-    "runtime-backend.log": "d773c89f9a93cde5e4ed86cf0d55e3f2207520b030569696a32261ffeeb18e4c"
+    "runtime-backend.log": "b9620373e883be4240579c107cd8a22cd6a8925f2709e34de29327c78fa00afc"
   }
 }

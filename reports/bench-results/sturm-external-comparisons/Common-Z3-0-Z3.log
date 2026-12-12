@@ -6,4 +6,4 @@ Hex.SturmExternalBench.runZ3Common    [fixed] repeats=1
   observed hash: 0x22b628d08b360001
   expected hash: matches
   peak RSS: 68_196 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-comparisons/Common-Z3-0-Z3.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-comparisons/Common-Z3-0-Z3.json

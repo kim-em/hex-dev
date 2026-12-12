@@ -26,4 +26,4 @@ Hex.SturmBench.runReducedRational    expected complexity: m ^ 2    [warm cache]
       262_144  4/4      5.085 s   4.343 s   5.971 s  32.019%
       524_288  4/4     19.384 s  18.259 s  23.012 s  24.520%
     1_048_576  4/4     77.998 s  76.835 s  82.713 s  7.536% 
-exported to /home/kim/.local/state/hex/issue-10577-proposals/sturm-value-remainder-only/reduced-declared-ladder.json
+exported to ~/.local/state/hex/issue-10577-proposals/sturm-value-remainder-only/reduced-declared-ladder.json

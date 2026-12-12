@@ -1,7 +1,7 @@
 {
   "command": [
     "/run/current-system/sw/bin/python3",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10376/scripts/bench/ordered_fn_measure.py",
+    "~/worktrees/hex-dev/hex-dev-issue-10376/scripts/bench/ordered_fn_measure.py",
     "--output",
     "/tmp/issue-10376-arithmetic",
     "--paired-arithmetic"

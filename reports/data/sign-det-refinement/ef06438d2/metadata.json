@@ -2,7 +2,7 @@
   "kind": "representative-api-process-observation",
   "revision": "ef06438d207104be029431eb8999720f5081e80e",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_emit_infinitesimal",
+    "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_emit_infinitesimal",
     "refinement"
   ],
   "binary_sha256": "e94b2f49451faca6b738c616fefe5aeb6271e0b7b1457faa00b936b3b1be1c80",

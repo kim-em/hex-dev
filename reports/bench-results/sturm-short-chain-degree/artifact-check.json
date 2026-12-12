@@ -1,9 +1,9 @@
 {
-  "raw_root": "/home/kim/.local/state/hex/issue-10577-profiles/sturm-short-chain-fdaf85977",
+  "raw_root": "~/.local/state/hex/issue-10577-profiles/sturm-short-chain-fdaf85977",
   "profile_commit": "fdaf859772f37cb4ff66ef58125257c06c46fcdb",
   "checked_artifacts": 42,
   "all_hashes_match": true,
-  "persistent_executable": "/home/kim/.local/state/hex/issue-10577-profiles/binaries/hexsturm_bench-5ce4e65bd7f34a0f1bbff0d9b94808a5999e853c25387316737de4a32ff388c0",
+  "persistent_executable": "~/.local/state/hex/issue-10577-profiles/binaries/hexsturm_bench-5ce4e65bd7f34a0f1bbff0d9b94808a5999e853c25387316737de4a32ff388c0",
   "executable_sha256": "5ce4e65bd7f34a0f1bbff0d9b94808a5999e853c25387316737de4a32ff388c0",
   "confidence": "passed",
   "files": [

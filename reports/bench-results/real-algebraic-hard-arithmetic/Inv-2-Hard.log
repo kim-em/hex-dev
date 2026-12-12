@@ -5,4 +5,4 @@ Hex.RealAlgebraicBench.runHardInv    [fixed] repeats=1
   hash: all repeats agree
   observed hash: 0x7f480553f9384a48
   peak RSS: 68_612 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-hard-arithmetic/Inv-2-Hard.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-hard-arithmetic/Inv-2-Hard.json

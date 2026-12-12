@@ -280,7 +280,7 @@ Note: This linter can be disabled with `set_option linter.unnecessarySimpa false
 ✔ [10013/10789] Built HexSturm:c.o (53ms)
 ℹ [10270/10789] Replayed HexPrimality.Table:c.o
 info: stderr:
-/home/kim/worktrees/hex-dev/hex-dev-issue-10389-toolchain/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
+~/worktrees/hex-dev/hex-dev-issue-10389-toolchain/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
 1 warning generated.
 ⚠ [10369/10789] Replayed HexRealClosureMathlib.Ambient
 warning: adapters/HexRealClosureMathlib/Ambient.lean:51:2: Try this: 

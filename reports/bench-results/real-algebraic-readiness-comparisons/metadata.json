@@ -11,7 +11,7 @@
   "executable_sha256": "c56a92df8768359135ff9d71cdc90ff471754d880b57bb01e6e984a184dcead3",
   "commands": [
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runCompare",
       "Hex.RealAlgebraicBench.runCompareExact",
@@ -20,10 +20,10 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-0.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-0.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runQqbarProtocol",
       "Hex.RealAlgebraicBench.runQqbarCompare",
@@ -32,10 +32,10 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-1.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-1.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runCompare",
       "Hex.RealAlgebraicBench.runCompareExact",
@@ -44,10 +44,10 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-2.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-2.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runQqbarProtocol",
       "Hex.RealAlgebraicBench.runQqbarCompare",
@@ -56,10 +56,10 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-3.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/separated-3.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runCloseCompare",
       "Hex.RealAlgebraicBench.runCloseExact",
@@ -68,10 +68,10 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-0.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-0.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runQqbarProtocol",
       "Hex.RealAlgebraicBench.runQqbarCloseCompare",
@@ -80,10 +80,10 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-1.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-1.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runCloseCompare",
       "Hex.RealAlgebraicBench.runCloseExact",
@@ -92,10 +92,10 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-2.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-2.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runQqbarProtocol",
       "Hex.RealAlgebraicBench.runQqbarCloseCompare",
@@ -104,17 +104,17 @@
       "--repeats",
       "1",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-3.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-3.json"
     ],
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "compare",
       "Hex.RealAlgebraicBench.runCloseCompare",
       "Hex.RealAlgebraicBench.runCloseExact",
       "--repeats",
       "4",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/shift-20.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/shift-20.json"
     ]
   ],
   "load_end": [

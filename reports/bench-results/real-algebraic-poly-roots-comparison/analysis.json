@@ -15,7 +15,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -23,7 +23,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5693081469999015,
@@ -44,7 +44,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2",
         "--repeats",
@@ -52,7 +52,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.624745705000123,
@@ -73,7 +73,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2Protocol",
         "--repeats",
@@ -81,7 +81,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6700623579999956,
@@ -102,7 +102,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -110,7 +110,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5581662280001183,
@@ -131,7 +131,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2",
         "--repeats",
@@ -139,7 +139,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.820852651999985,
@@ -160,7 +160,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2Protocol",
         "--repeats",
@@ -168,7 +168,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.66663220800001,
@@ -189,7 +189,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -197,7 +197,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4933210940000663,
@@ -218,7 +218,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4",
         "--repeats",
@@ -226,7 +226,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7653949139998986,
@@ -247,7 +247,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4Protocol",
         "--repeats",
@@ -255,7 +255,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7564836060000744,
@@ -276,7 +276,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -284,7 +284,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5773516169999766,
@@ -305,7 +305,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4",
         "--repeats",
@@ -313,7 +313,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8104728610001075,
@@ -334,7 +334,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4Protocol",
         "--repeats",
@@ -342,7 +342,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6707866930000819,
@@ -363,7 +363,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -371,7 +371,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 6.483132973000011,
@@ -392,7 +392,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8",
         "--repeats",
@@ -400,7 +400,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8902965429999767,
@@ -421,7 +421,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8Protocol",
         "--repeats",
@@ -429,7 +429,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6548938559999442,
@@ -450,7 +450,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -458,7 +458,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 6.515341993999982,
@@ -479,7 +479,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8",
         "--repeats",
@@ -487,7 +487,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.798186079000061,
@@ -508,7 +508,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8Protocol",
         "--repeats",
@@ -516,7 +516,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6941017090000514,
@@ -537,7 +537,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -545,7 +545,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5873069749998194,
@@ -566,7 +566,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1",
         "--repeats",
@@ -574,7 +574,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.64699207700005,
@@ -595,7 +595,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1Protocol",
         "--repeats",
@@ -603,7 +603,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6718067780000183,
@@ -624,7 +624,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -632,7 +632,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5630953909999334,
@@ -653,7 +653,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1",
         "--repeats",
@@ -661,7 +661,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8377110750000156,
@@ -682,7 +682,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1Protocol",
         "--repeats",
@@ -690,7 +690,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7282180869999593,
@@ -711,7 +711,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -719,7 +719,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5983408669999335,
@@ -740,7 +740,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2",
         "--repeats",
@@ -748,7 +748,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.9292253680000613,
@@ -769,7 +769,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2Protocol",
         "--repeats",
@@ -777,7 +777,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6989148089999162,
@@ -798,7 +798,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -806,7 +806,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5786727550000705,
@@ -827,7 +827,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2",
         "--repeats",
@@ -835,7 +835,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7747119230000408,
@@ -856,7 +856,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2Protocol",
         "--repeats",
@@ -864,7 +864,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7669538810000631,
@@ -885,7 +885,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -893,7 +893,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.606748142000015,
@@ -914,7 +914,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4",
         "--repeats",
@@ -922,7 +922,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7007223149998936,
@@ -943,7 +943,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4Protocol",
         "--repeats",
@@ -951,7 +951,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.81749645900004,
@@ -972,7 +972,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -980,7 +980,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.9468690480000532,
@@ -1001,7 +1001,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4",
         "--repeats",
@@ -1009,7 +1009,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8391016799998852,
@@ -1030,7 +1030,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4Protocol",
         "--repeats",
@@ -1038,7 +1038,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7898527039999408,
@@ -1059,7 +1059,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2",
         "--repeats",
@@ -1067,7 +1067,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7516898450001008,
@@ -1088,7 +1088,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -1096,7 +1096,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6207441299998209,
@@ -1117,7 +1117,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2Protocol",
         "--repeats",
@@ -1125,7 +1125,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.721939931999941,
@@ -1146,7 +1146,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2",
         "--repeats",
@@ -1154,7 +1154,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8020822700000281,
@@ -1175,7 +1175,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -1183,7 +1183,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5740570469999966,
@@ -1204,7 +1204,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2Protocol",
         "--repeats",
@@ -1212,7 +1212,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7519929970001158,
@@ -1233,7 +1233,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4",
         "--repeats",
@@ -1241,7 +1241,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7715060639998228,
@@ -1262,7 +1262,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -1270,7 +1270,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.579022089000091,
@@ -1291,7 +1291,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4Protocol",
         "--repeats",
@@ -1299,7 +1299,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.6951095039999018,
@@ -1320,7 +1320,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4",
         "--repeats",
@@ -1328,7 +1328,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8311628169999494,
@@ -1349,7 +1349,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -1357,7 +1357,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6267840440000327,
@@ -1378,7 +1378,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4Protocol",
         "--repeats",
@@ -1386,7 +1386,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7361293120000028,
@@ -1407,7 +1407,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8",
         "--repeats",
@@ -1415,7 +1415,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.705993178000199,
@@ -1436,7 +1436,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -1444,7 +1444,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 5.912097317999951,
@@ -1465,7 +1465,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8Protocol",
         "--repeats",
@@ -1473,7 +1473,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.5192775570001231,
@@ -1494,7 +1494,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8",
         "--repeats",
@@ -1502,7 +1502,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6806046520000564,
@@ -1523,7 +1523,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -1531,7 +1531,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.288993017000166,
@@ -1552,7 +1552,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8Protocol",
         "--repeats",
@@ -1560,7 +1560,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.644404022000117,
@@ -1581,7 +1581,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1",
         "--repeats",
@@ -1589,7 +1589,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.3876717190000818,
@@ -1610,7 +1610,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -1618,7 +1618,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5512117060000037,
@@ -1639,7 +1639,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1Protocol",
         "--repeats",
@@ -1647,7 +1647,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.149161038000102,
@@ -1668,7 +1668,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1",
         "--repeats",
@@ -1676,7 +1676,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5931114019999768,
@@ -1697,7 +1697,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -1705,7 +1705,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.500668295999958,
@@ -1726,7 +1726,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1Protocol",
         "--repeats",
@@ -1734,7 +1734,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5435840089999147,
@@ -1755,7 +1755,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2",
         "--repeats",
@@ -1763,7 +1763,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1172691529998247,
@@ -1784,7 +1784,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -1792,7 +1792,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.40011073000005126,
@@ -1813,7 +1813,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2Protocol",
         "--repeats",
@@ -1821,7 +1821,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1939019369999642,
@@ -1842,7 +1842,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2",
         "--repeats",
@@ -1850,7 +1850,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.62311079899996,
@@ -1871,7 +1871,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -1879,7 +1879,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5914989939999487,
@@ -1900,7 +1900,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2Protocol",
         "--repeats",
@@ -1908,7 +1908,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5943747819999317,
@@ -1929,7 +1929,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4",
         "--repeats",
@@ -1937,7 +1937,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0669196260000717,
@@ -1958,7 +1958,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -1966,7 +1966,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.9463634910000565,
@@ -1987,7 +1987,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4Protocol",
         "--repeats",
@@ -1995,7 +1995,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1163946990000113,
@@ -2016,7 +2016,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4",
         "--repeats",
@@ -2024,7 +2024,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6137207589999889,
@@ -2045,7 +2045,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -2053,7 +2053,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.4463033880001603,
@@ -2074,7 +2074,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4Protocol",
         "--repeats",
@@ -2082,7 +2082,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.591239466999923,
@@ -2103,7 +2103,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -2111,7 +2111,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41304317999993145,
@@ -2132,7 +2132,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2",
         "--repeats",
@@ -2140,7 +2140,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.11766538400002,
@@ -2161,7 +2161,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2Protocol",
         "--repeats",
@@ -2169,7 +2169,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0929040669998358,
@@ -2190,7 +2190,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -2198,7 +2198,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41303652199985663,
@@ -2219,7 +2219,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2",
         "--repeats",
@@ -2227,7 +2227,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5642032549999385,
@@ -2248,7 +2248,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2Protocol",
         "--repeats",
@@ -2256,7 +2256,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5655642750000425,
@@ -2277,7 +2277,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -2285,7 +2285,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.43855430600001455,
@@ -2306,7 +2306,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4",
         "--repeats",
@@ -2314,7 +2314,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.064525494999998,
@@ -2335,7 +2335,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4Protocol",
         "--repeats",
@@ -2343,7 +2343,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.094582796000168,
@@ -2364,7 +2364,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -2372,7 +2372,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.44023697500006165,
@@ -2393,7 +2393,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4",
         "--repeats",
@@ -2401,7 +2401,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5877289540001129,
@@ -2422,7 +2422,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4Protocol",
         "--repeats",
@@ -2430,7 +2430,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5946947129998534,
@@ -2451,7 +2451,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -2459,7 +2459,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.3970028230000935,
@@ -2480,7 +2480,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8",
         "--repeats",
@@ -2488,7 +2488,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.239780550999967,
@@ -2509,7 +2509,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8Protocol",
         "--repeats",
@@ -2517,7 +2517,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.116216416000043,
@@ -2538,7 +2538,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -2546,7 +2546,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.423153224000089,
@@ -2567,7 +2567,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8",
         "--repeats",
@@ -2575,7 +2575,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6436116919999222,
@@ -2596,7 +2596,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8Protocol",
         "--repeats",
@@ -2604,7 +2604,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5947892620001767,
@@ -2625,7 +2625,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -2633,7 +2633,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49114987500001916,
@@ -2654,7 +2654,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1",
         "--repeats",
@@ -2662,7 +2662,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1671803950000594,
@@ -2683,7 +2683,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1Protocol",
         "--repeats",
@@ -2691,7 +2691,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0427052149998417,
@@ -2712,7 +2712,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -2720,7 +2720,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.489317377000134,
@@ -2741,7 +2741,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1",
         "--repeats",
@@ -2749,7 +2749,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5675265830000171,
@@ -2770,7 +2770,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1Protocol",
         "--repeats",
@@ -2778,7 +2778,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5464862259998426,
@@ -2799,7 +2799,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -2807,7 +2807,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5887619810000615,
@@ -2828,7 +2828,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2",
         "--repeats",
@@ -2836,7 +2836,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0891147400000136,
@@ -2857,7 +2857,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2Protocol",
         "--repeats",
@@ -2865,7 +2865,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.094091778999882,
@@ -2886,7 +2886,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -2894,7 +2894,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5880041490001986,
@@ -2915,7 +2915,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2",
         "--repeats",
@@ -2923,7 +2923,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5661104359999172,
@@ -2944,7 +2944,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2Protocol",
         "--repeats",
@@ -2952,7 +2952,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5971102739999878,
@@ -2973,7 +2973,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -2981,7 +2981,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.917148263000172,
@@ -3002,7 +3002,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4",
         "--repeats",
@@ -3010,7 +3010,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0396684720001304,
@@ -3031,7 +3031,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4Protocol",
         "--repeats",
@@ -3039,7 +3039,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.090294922000112,
@@ -3060,7 +3060,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -3068,7 +3068,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.917620154999895,
@@ -3089,7 +3089,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4",
         "--repeats",
@@ -3097,7 +3097,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6135098099998686,
@@ -3118,7 +3118,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4Protocol",
         "--repeats",
@@ -3126,7 +3126,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5911763750000318,
@@ -3147,7 +3147,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2",
         "--repeats",
@@ -3155,7 +3155,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0896727550000378,
@@ -3176,7 +3176,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -3184,7 +3184,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4375363039998774,
@@ -3205,7 +3205,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots2Protocol",
         "--repeats",
@@ -3213,7 +3213,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0646061150000605,
@@ -3234,7 +3234,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2",
         "--repeats",
@@ -3242,7 +3242,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.566361987999926,
@@ -3263,7 +3263,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots2",
         "--repeats",
@@ -3271,7 +3271,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.43685442499986493,
@@ -3292,7 +3292,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots2Protocol",
         "--repeats",
@@ -3300,7 +3300,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-2-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5632785020000028,
@@ -3321,7 +3321,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4",
         "--repeats",
@@ -3329,7 +3329,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.042246071000136,
@@ -3350,7 +3350,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -3358,7 +3358,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.43920999199986,
@@ -3379,7 +3379,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots4Protocol",
         "--repeats",
@@ -3387,7 +3387,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0905223140000544,
@@ -3408,7 +3408,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4",
         "--repeats",
@@ -3416,7 +3416,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6138781040001504,
@@ -3437,7 +3437,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots4",
         "--repeats",
@@ -3445,7 +3445,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.43840589000001273,
@@ -3466,7 +3466,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots4Protocol",
         "--repeats",
@@ -3474,7 +3474,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-4-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.590327349999825,
@@ -3495,7 +3495,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8",
         "--repeats",
@@ -3503,7 +3503,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.19372883799997,
@@ -3524,7 +3524,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -3532,7 +3532,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.394030767000004,
@@ -3553,7 +3553,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintRationalRoots8Protocol",
         "--repeats",
@@ -3561,7 +3561,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1158897759999036,
@@ -3582,7 +3582,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8",
         "--repeats",
@@ -3590,7 +3590,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6455945140000949,
@@ -3611,7 +3611,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runRationalRoots8",
         "--repeats",
@@ -3619,7 +3619,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.393865445000074,
@@ -3640,7 +3640,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3RationalRoots8Protocol",
         "--repeats",
@@ -3648,7 +3648,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Rational-8-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5911658339998667,
@@ -3669,7 +3669,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1",
         "--repeats",
@@ -3677,7 +3677,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1663503679999394,
@@ -3698,7 +3698,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -3706,7 +3706,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4883416019999913,
@@ -3727,7 +3727,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots1Protocol",
         "--repeats",
@@ -3735,7 +3735,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0396117840000443,
@@ -3756,7 +3756,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1",
         "--repeats",
@@ -3764,7 +3764,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5635978689999774,
@@ -3785,7 +3785,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots1",
         "--repeats",
@@ -3793,7 +3793,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4876932800000304,
@@ -3814,7 +3814,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots1Protocol",
         "--repeats",
@@ -3822,7 +3822,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5369292779998887,
@@ -3843,7 +3843,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2",
         "--repeats",
@@ -3851,7 +3851,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0634852509999746,
@@ -3872,7 +3872,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -3880,7 +3880,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.563487706999922,
@@ -3901,7 +3901,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots2Protocol",
         "--repeats",
@@ -3909,7 +3909,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.0894417279998834,
@@ -3930,7 +3930,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2",
         "--repeats",
@@ -3938,7 +3938,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5671007809999082,
@@ -3959,7 +3959,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots2",
         "--repeats",
@@ -3967,7 +3967,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5971083599999929,
@@ -3988,7 +3988,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots2Protocol",
         "--repeats",
@@ -3996,7 +3996,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-2-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5868358829998215,
@@ -4017,7 +4017,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4",
         "--repeats",
@@ -4025,7 +4025,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.07063197399998,
@@ -4046,7 +4046,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -4054,7 +4054,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.9416091310001775,
@@ -4075,7 +4075,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runFlintQuadraticRoots4Protocol",
         "--repeats",
@@ -4083,7 +4083,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1153811559997848,
@@ -4104,7 +4104,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4",
         "--repeats",
@@ -4112,7 +4112,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6191136850000021,
@@ -4133,7 +4133,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runQuadraticRoots4",
         "--repeats",
@@ -4141,7 +4141,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.968386684000052,
@@ -4162,7 +4162,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicBench.runZ3QuadraticRoots4Protocol",
         "--repeats",
@@ -4170,7 +4170,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-4-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5902038579999953,

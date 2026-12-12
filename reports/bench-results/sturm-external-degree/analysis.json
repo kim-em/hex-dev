@@ -547,7 +547,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -555,7 +555,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.425712222000584,
@@ -575,7 +575,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint4",
         "--repeats",
@@ -583,7 +583,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.9810952459956752,
@@ -603,7 +603,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol4",
         "--repeats",
@@ -611,7 +611,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8485104200080968,
@@ -631,7 +631,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -639,7 +639,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4219286040024599,
@@ -659,7 +659,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ34",
         "--repeats",
@@ -667,7 +667,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4960562759952154,
@@ -687,7 +687,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol4",
         "--repeats",
@@ -695,7 +695,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49302507399988826,
@@ -715,7 +715,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -723,7 +723,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.34005300600256305,
@@ -743,7 +743,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintCount",
         "--repeats",
@@ -751,7 +751,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7182132150046527,
@@ -771,7 +771,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol",
         "--repeats",
@@ -779,7 +779,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.774304962993483,
@@ -799,7 +799,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -807,7 +807,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.44704925100086257,
@@ -827,7 +827,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Count",
         "--repeats",
@@ -835,7 +835,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5526966980105499,
@@ -855,7 +855,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol",
         "--repeats",
@@ -863,7 +863,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49416874900634866,
@@ -883,7 +883,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -891,7 +891,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46622873199521564,
@@ -911,7 +911,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint16",
         "--repeats",
@@ -919,7 +919,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8191989019978791,
@@ -939,7 +939,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol16",
         "--repeats",
@@ -947,7 +947,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8389572320011212,
@@ -967,7 +967,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -975,7 +975,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46537158198771067,
@@ -995,7 +995,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ316",
         "--repeats",
@@ -1003,7 +1003,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6146116970048752,
@@ -1023,7 +1023,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol16",
         "--repeats",
@@ -1031,7 +1031,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4932702270016307,
@@ -1051,7 +1051,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -1059,7 +1059,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4407266299967887,
@@ -1079,7 +1079,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint32",
         "--repeats",
@@ -1087,7 +1087,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7442845440091332,
@@ -1107,7 +1107,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol32",
         "--repeats",
@@ -1115,7 +1115,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7947292210010346,
@@ -1135,7 +1135,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -1143,7 +1143,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46645504799380433,
@@ -1163,7 +1163,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ332",
         "--repeats",
@@ -1171,7 +1171,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5225245530018583,
@@ -1191,7 +1191,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol32",
         "--repeats",
@@ -1199,7 +1199,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4941521750006359,
@@ -1219,7 +1219,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -1227,7 +1227,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4911680509976577,
@@ -1247,7 +1247,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint64",
         "--repeats",
@@ -1255,7 +1255,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-0-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-0-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8501453990029404,
@@ -1275,7 +1275,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol64",
         "--repeats",
@@ -1283,7 +1283,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-0-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-0-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7727961400087224,
@@ -1303,7 +1303,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -1311,7 +1311,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-0-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-0-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4892035099910572,
@@ -1331,7 +1331,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ364",
         "--repeats",
@@ -1339,7 +1339,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-0-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-0-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5174969210056588,
@@ -1359,7 +1359,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol64",
         "--repeats",
@@ -1367,7 +1367,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-0-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-0-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4947859249950852,
@@ -1387,7 +1387,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint4",
         "--repeats",
@@ -1395,7 +1395,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8964623369975016,
@@ -1415,7 +1415,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -1423,7 +1423,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.42240497200691607,
@@ -1443,7 +1443,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol4",
         "--repeats",
@@ -1451,7 +1451,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7980235269933473,
@@ -1471,7 +1471,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ34",
         "--repeats",
@@ -1479,7 +1479,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49972991399408784,
@@ -1499,7 +1499,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -1507,7 +1507,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4162333730055252,
@@ -1527,7 +1527,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol4",
         "--repeats",
@@ -1535,7 +1535,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49266584300494287,
@@ -1555,7 +1555,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintCount",
         "--repeats",
@@ -1563,7 +1563,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7199524890020257,
@@ -1583,7 +1583,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -1591,7 +1591,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3389742079889402,
@@ -1611,7 +1611,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol",
         "--repeats",
@@ -1619,7 +1619,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7435410649923142,
@@ -1639,7 +1639,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Count",
         "--repeats",
@@ -1647,7 +1647,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46932986000319943,
@@ -1667,7 +1667,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -1675,7 +1675,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.31796138000208884,
@@ -1695,7 +1695,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol",
         "--repeats",
@@ -1703,7 +1703,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46335621499747504,
@@ -1723,7 +1723,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint16",
         "--repeats",
@@ -1731,7 +1731,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.795668778999243,
@@ -1751,7 +1751,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -1759,7 +1759,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46460285400098655,
@@ -1779,7 +1779,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol16",
         "--repeats",
@@ -1787,7 +1787,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7446256449911743,
@@ -1807,7 +1807,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ316",
         "--repeats",
@@ -1815,7 +1815,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6148985540057765,
@@ -1835,7 +1835,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -1843,7 +1843,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4649317909934325,
@@ -1863,7 +1863,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol16",
         "--repeats",
@@ -1871,7 +1871,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4658521660021506,
@@ -1891,7 +1891,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint32",
         "--repeats",
@@ -1899,7 +1899,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7508681190083735,
@@ -1919,7 +1919,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -1927,7 +1927,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4660257729992736,
@@ -1947,7 +1947,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol32",
         "--repeats",
@@ -1955,7 +1955,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7451021620072424,
@@ -1975,7 +1975,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ332",
         "--repeats",
@@ -1983,7 +1983,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49063238900271244,
@@ -2003,7 +2003,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -2011,7 +2011,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4704234219971113,
@@ -2031,7 +2031,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol32",
         "--repeats",
@@ -2039,7 +2039,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.48968123900704086,
@@ -2059,7 +2059,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint64",
         "--repeats",
@@ -2067,7 +2067,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-1-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-1-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.793262342995149,
@@ -2087,7 +2087,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -2095,7 +2095,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46496798600128386,
@@ -2115,7 +2115,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol64",
         "--repeats",
@@ -2123,7 +2123,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-1-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-1-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7425084889982827,
@@ -2143,7 +2143,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ364",
         "--repeats",
@@ -2151,7 +2151,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-1-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-1-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49144867999712005,
@@ -2171,7 +2171,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -2179,7 +2179,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-1-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-1-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4657586779940175,
@@ -2199,7 +2199,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol64",
         "--repeats",
@@ -2207,7 +2207,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-1-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-1-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4888453199964715,
@@ -2227,7 +2227,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -2235,7 +2235,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41464293700119015,
@@ -2255,7 +2255,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint4",
         "--repeats",
@@ -2263,7 +2263,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.8674640370009001,
@@ -2283,7 +2283,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol4",
         "--repeats",
@@ -2291,7 +2291,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.74450162400899,
@@ -2311,7 +2311,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -2319,7 +2319,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4149762209999608,
@@ -2339,7 +2339,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ34",
         "--repeats",
@@ -2347,7 +2347,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4936590569996042,
@@ -2367,7 +2367,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol4",
         "--repeats",
@@ -2375,7 +2375,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4899360580020584,
@@ -2395,7 +2395,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -2403,7 +2403,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.34001150699623395,
@@ -2423,7 +2423,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintCount",
         "--repeats",
@@ -2431,7 +2431,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7177103809954133,
@@ -2451,7 +2451,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol",
         "--repeats",
@@ -2459,7 +2459,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.742160484995111,
@@ -2479,7 +2479,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -2487,7 +2487,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3402643810113659,
@@ -2507,7 +2507,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Count",
         "--repeats",
@@ -2515,7 +2515,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4679307079932187,
@@ -2535,7 +2535,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol",
         "--repeats",
@@ -2543,7 +2543,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4717872850014828,
@@ -2563,7 +2563,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -2571,7 +2571,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46776492201024666,
@@ -2591,7 +2591,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint16",
         "--repeats",
@@ -2599,7 +2599,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7931138870044379,
@@ -2619,7 +2619,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol16",
         "--repeats",
@@ -2627,7 +2627,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7449120649980614,
@@ -2647,7 +2647,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -2655,7 +2655,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46490773699770216,
@@ -2675,7 +2675,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ316",
         "--repeats",
@@ -2683,7 +2683,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6183809390058741,
@@ -2703,7 +2703,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol16",
         "--repeats",
@@ -2711,7 +2711,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49014836199057754,
@@ -2731,7 +2731,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -2739,7 +2739,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4647731769946404,
@@ -2759,7 +2759,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint32",
         "--repeats",
@@ -2767,7 +2767,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7731236949912272,
@@ -2787,7 +2787,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol32",
         "--repeats",
@@ -2795,7 +2795,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7500681489909766,
@@ -2815,7 +2815,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -2823,7 +2823,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46440894799889065,
@@ -2843,7 +2843,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ332",
         "--repeats",
@@ -2851,7 +2851,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49215608899248764,
@@ -2871,7 +2871,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol32",
         "--repeats",
@@ -2879,7 +2879,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49504037501174025,
@@ -2899,7 +2899,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -2907,7 +2907,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4659304139931919,
@@ -2927,7 +2927,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint64",
         "--repeats",
@@ -2935,7 +2935,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-2-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-2-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7950477059930563,
@@ -2955,7 +2955,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol64",
         "--repeats",
@@ -2963,7 +2963,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-2-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-2-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7432706340041477,
@@ -2983,7 +2983,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -2991,7 +2991,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46775584999704733,
@@ -3011,7 +3011,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ364",
         "--repeats",
@@ -3019,7 +3019,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49209734199394006,
@@ -3039,7 +3039,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol64",
         "--repeats",
@@ -3047,7 +3047,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4938440819969401,
@@ -3067,7 +3067,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint4",
         "--repeats",
@@ -3075,7 +3075,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.869363288002205,
@@ -3095,7 +3095,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -3103,7 +3103,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41371795600571204,
@@ -3123,7 +3123,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol4",
         "--repeats",
@@ -3131,7 +3131,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7422784640075406,
@@ -3151,7 +3151,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ34",
         "--repeats",
@@ -3159,7 +3159,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4673766479972983,
@@ -3179,7 +3179,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative4",
         "--repeats",
@@ -3187,7 +3187,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.41959971499454696,
@@ -3207,7 +3207,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol4",
         "--repeats",
@@ -3215,7 +3215,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/4-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4916090179904131,
@@ -3235,7 +3235,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintCount",
         "--repeats",
@@ -3243,7 +3243,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7167754399997648,
@@ -3263,7 +3263,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -3271,7 +3271,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3394340020022355,
@@ -3291,7 +3291,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol",
         "--repeats",
@@ -3299,7 +3299,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7425862410018453,
@@ -3319,7 +3319,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Count",
         "--repeats",
@@ -3327,7 +3327,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.469703827999183,
@@ -3347,7 +3347,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNativeCount",
         "--repeats",
@@ -3355,7 +3355,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.3404569580015959,
@@ -3375,7 +3375,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol",
         "--repeats",
@@ -3383,7 +3383,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/8-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46909066899388563,
@@ -3403,7 +3403,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint16",
         "--repeats",
@@ -3411,7 +3411,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.821340553011396,
@@ -3431,7 +3431,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -3439,7 +3439,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46508223698765505,
@@ -3459,7 +3459,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol16",
         "--repeats",
@@ -3467,7 +3467,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7444896739907563,
@@ -3487,7 +3487,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ316",
         "--repeats",
@@ -3495,7 +3495,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6177698649989907,
@@ -3515,7 +3515,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative16",
         "--repeats",
@@ -3523,7 +3523,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46543587199994363,
@@ -3543,7 +3543,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol16",
         "--repeats",
@@ -3551,7 +3551,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/16-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4916958079993492,
@@ -3571,7 +3571,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint32",
         "--repeats",
@@ -3579,7 +3579,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7433803299936699,
@@ -3599,7 +3599,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -3607,7 +3607,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46459129999857396,
@@ -3627,7 +3627,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol32",
         "--repeats",
@@ -3635,7 +3635,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.743388431990752,
@@ -3655,7 +3655,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ332",
         "--repeats",
@@ -3663,7 +3663,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49194722100219224,
@@ -3683,7 +3683,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative32",
         "--repeats",
@@ -3691,7 +3691,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4657946639927104,
@@ -3711,7 +3711,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol32",
         "--repeats",
@@ -3719,7 +3719,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/32-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.490538142999867,
@@ -3739,7 +3739,7 @@
       "backend": "Flint",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlint64",
         "--repeats",
@@ -3747,7 +3747,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-3-Flint.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-3-Flint.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7963012989930576,
@@ -3767,7 +3767,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -3775,7 +3775,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.46538676899217535,
@@ -3795,7 +3795,7 @@
       "backend": "Flint",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runFlintProtocol64",
         "--repeats",
@@ -3803,7 +3803,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-3-Flint-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Flint-3-Flint-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.7449868630064884,
@@ -3823,7 +3823,7 @@
       "backend": "Z3",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ364",
         "--repeats",
@@ -3831,7 +3831,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-3-Z3.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-3-Z3.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49604334399919026,
@@ -3851,7 +3851,7 @@
       "backend": "Native",
       "protocol": false,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runNative64",
         "--repeats",
@@ -3859,7 +3859,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-3-Native.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-3-Native.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4932774830085691,
@@ -3879,7 +3879,7 @@
       "backend": "Z3",
       "protocol": true,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmExternalBench.runZ3Protocol64",
         "--repeats",
@@ -3887,7 +3887,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-3-Z3-protocol.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-3-Z3-protocol.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4914064999902621,

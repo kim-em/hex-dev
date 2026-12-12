@@ -7,7 +7,7 @@
     "HexRealAlgebraicMathlib/Basic.lean": "b6f0f06f407e2731f1f31908f776382c35dba2d3d3041c6be5cfaf70cc17daaf"
   },
   "executable_sha256": "9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
-  "exact_executable": "/home/kim/.local/state/hex/issue-10577-verification/poly-roots-probes-after/hexrealalgebraic_bench-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+  "exact_executable": "~/.local/state/hex/issue-10577-verification/poly-roots-probes-after/hexrealalgebraic_bench-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
   "classification": "Post-change operational complete-child probes with 60-second cap, including coefficient/input preparation. Not operation-only scientific timings or unchanged reruns.",
   "arms": [
     {
@@ -16,7 +16,7 @@
         "timeout",
         "--signal=TERM",
         "60",
-        "/home/kim/.local/state/hex/issue-10577-verification/poly-roots-probes-after/hexrealalgebraic_bench-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-verification/poly-roots-probes-after/hexrealalgebraic_bench-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "probe-rational16"
       ],
       "exit_code": 0,
@@ -28,7 +28,7 @@
         "timeout",
         "--signal=TERM",
         "60",
-        "/home/kim/.local/state/hex/issue-10577-verification/poly-roots-probes-after/hexrealalgebraic_bench-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
+        "~/.local/state/hex/issue-10577-verification/poly-roots-probes-after/hexrealalgebraic_bench-9268c53cf13f1ecc96b3d293aee61212a821531dc03168ba88c58fead6af0e26",
         "probe-quadratic8"
       ],
       "exit_code": 0,

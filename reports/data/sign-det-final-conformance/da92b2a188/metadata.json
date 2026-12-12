@@ -13,7 +13,7 @@
     {
       "label": "infinitesimal",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_infinitesimal"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_emit_infinitesimal"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -27,11 +27,11 @@
     {
       "label": "infinitesimal-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_z3.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-supplementary-conformance-2/infinitesimal.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_z3.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-supplementary-conformance-2/infinitesimal.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-supplementary-conformance-2/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-supplementary-conformance-2/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -45,7 +45,7 @@
     {
       "label": "infinitesimal-oracle-tests",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
         "-m",
         "unittest",
         "scripts.oracle.test_sign_det_z3"
@@ -62,11 +62,11 @@
     {
       "label": "bytes-native-stress",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_json_stress.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/scripts/oracle/sign_det_json_stress.py",
         "--ci",
         "--exe",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_json_bytes"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection/.lake/build/bin/hexsigndet_json_bytes"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -82,7 +82,7 @@
   "affinity_before": [
     30
   ],
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-replay-collection",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-10377-replay-collection",
   "binary_sha256_before": {
     "hexsigndet_emit_infinitesimal": "8c8a3365da7565bc33106a6c2a05c468bc938b316e91cf5374722d686a966688",
     "hexsigndet_json_bytes": "aaed70d473e9dff8025013cd3cc9ece63cdbe4254caa4737051347ee0e687b8f"
@@ -110,7 +110,7 @@
   ],
   "file_sha256": {
     "source.patch": "fdee144bdf4001f8bd8a8f32c4cc3eae58db1aae1a731629043e086ccc9175a5",
-    "collector.py": "774b475451888a084ca97b54cf97a93e1d1c8adf273c643f0c41b3ac91f0ac30",
+    "collector.py": "c98ffd9b4081f4a2ba7162f8078fda62c8c288ea34eb8dc62713b1533b0e39dd",
     "infinitesimal.stdout": "979d3988d6ca7e18db277e693550192cb349b8e32f144ebde80b9045e9653818",
     "infinitesimal.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "infinitesimal-oracle.stdout": "c209996942eca57f98b99493128096a767b30d32c296348e081bf0452ec1d525",

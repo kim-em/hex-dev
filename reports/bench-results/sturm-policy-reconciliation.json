@@ -34,7 +34,7 @@
   },
   "growing_operand_evidence": {
     "metadata": "reports/bench-results/prerequisite-sturm-growing-operands/metadata.json",
-    "metadata_sha256": "a877f71453d33f4b07835dc085b5440b485aa3051c7cb73480c15712a4a9e9cf",
+    "metadata_sha256": "e6e0d037cb81f182c5ec23ee2b3b75b2db45370a73c0ff5113bda5c91b17e862",
     "registered_source_snapshot_sha256": "f926233755825ca0ee1b6a0f752ff0752e7d5960d92e6e7d9e27d731dbfa3e5e",
     "snapshot_matches_recorded_hash": true,
     "measured_commit": "6d78bf3e1fb1aa23129df83f7888979dd5afeb6d",

@@ -6,4 +6,4 @@ Hex.RealAlgebraicBench.runFlintQuadraticRoots1    [fixed] repeats=1
   observed hash: 0x66f7d3b46f1ee8e
   expected hash: matches
   peak RSS: 68_768 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Flint.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-poly-roots-comparison/Quadratic-1-Flint-3-Flint.json

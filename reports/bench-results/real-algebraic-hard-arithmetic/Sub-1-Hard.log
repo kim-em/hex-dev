@@ -5,4 +5,4 @@ Hex.RealAlgebraicBench.runHardSub    [fixed] repeats=1
   hash: all repeats agree
   observed hash: 0xcfcded9e67ef422a
   peak RSS: 70_404 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-hard-arithmetic/Sub-1-Hard.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-hard-arithmetic/Sub-1-Hard.json

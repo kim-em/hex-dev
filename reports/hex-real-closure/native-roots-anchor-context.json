@@ -13,7 +13,7 @@
     "run",
     "Hex.RealClosure.Bench.runNativeRoots",
     "--export-file",
-    "/home/kim/.codex/tasks/hex-10378/native-roots-timing.json"
+    "~/.codex/tasks/hex-10378/native-roots-timing.json"
   ],
   "sourceCommit": "1fdfd2886dadd6877664aab42d9c9599cfdba995",
   "gitStatus": "",

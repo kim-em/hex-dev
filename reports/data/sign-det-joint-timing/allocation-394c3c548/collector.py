@@ -1,6 +1,6 @@
 from pathlib import Path
 import collections, hashlib, json, os, platform, re, subprocess, sys, time
-root=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence')
+root=Path('~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence')
 sys.path.insert(0,str(root))
 from scripts.bench.structural_tactic_sweep import acquire_cpu
 out=Path('/tmp/issue-10377-joint-allocation-394c3c548')

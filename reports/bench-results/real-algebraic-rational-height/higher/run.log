@@ -85,4 +85,4 @@ Hex.RealAlgebraicBench.runRationalCeil    expected complexity: bits    [warm cac
     32_768  4/4      7.317 µs   6.290 µs   8.874 µs  35.317%
     65_536  4/4     12.139 µs  12.118 µs  16.407 µs  35.332%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-rational-height/higher/results.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-rational-height/higher/results.json

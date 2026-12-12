@@ -41,4 +41,4 @@ Hex.SignDetBench.Joint.runCompletion    expected complexity: n^3    [warm cache]
        63  6/6       1.099 s     1.086 s     1.538 s   41.210%
       127  6/6       7.816 s     7.722 s     8.516 s   10.157%
       255  6/6      58.275 s    57.289 s    92.102 s   59.739%
-exported to /home/kim/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runCompletion.json
+exported to ~/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runCompletion.json

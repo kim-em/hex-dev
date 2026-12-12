@@ -10,7 +10,7 @@
     10.99560546875
   ],
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
     "run",
     "Hex.SturmFrontendBench.runSparseDomain",
     "Hex.SturmFrontendBench.runSparseQuery",
@@ -26,7 +26,7 @@
     "Hex.SturmFrontendBench.runSparseClear",
     "Hex.SturmFrontendBench.runSparseEmbed",
     "--export-file",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/results.json"
+    "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/results.json"
   ],
   "schedule": "Compiled four-rung ladder and four fixed trial-major outer trials. No scientific setting override. Paired comparisons have one trial per adjacent arm, four alternating AB/BA blocks.",
   "source_sha256": {
@@ -40,7 +40,7 @@
   "executable_sha256": "5ce4e65bd7f34a0f1bbff0d9b94808a5999e853c25387316737de4a32ff388c0",
   "lean_bench_commit": "8a37daf1074c3bdbd0da479b55538bad4a0022db",
   "lake_version": "Lake version 5.0.0-src+470d5ce (Lean version 4.35.0-rc3)",
-  "retained_executable": "/home/kim/.local/state/hex/issue-10577-profiles/binaries/hexsturm_bench-5ce4e65bd7f34a0f1bbff0d9b94808a5999e853c25387316737de4a32ff388c0",
+  "retained_executable": "~/.local/state/hex/issue-10577-profiles/binaries/hexsturm_bench-5ce4e65bd7f34a0f1bbff0d9b94808a5999e853c25387316737de4a32ff388c0",
   "exit_code": 0,
   "pairs": [
     {
@@ -51,13 +51,13 @@
       ],
       "arm": "Query",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseQuery",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-0-Query.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-0-Query.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.603630926001642
@@ -70,13 +70,13 @@
       ],
       "arm": "Integer",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-0-Integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-0-Integer.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.9750909810027224
@@ -89,13 +89,13 @@
       ],
       "arm": "Integer",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-1-Integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-1-Integer.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.000012656004401
@@ -108,13 +108,13 @@
       ],
       "arm": "Query",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseQuery",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-1-Query.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-1-Query.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.526571084003081
@@ -127,13 +127,13 @@
       ],
       "arm": "Query",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseQuery",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-2-Query.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-2-Query.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.551363216000027
@@ -146,13 +146,13 @@
       ],
       "arm": "Integer",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-2-Integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-2-Integer.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.0007020689954516
@@ -165,13 +165,13 @@
       ],
       "arm": "Integer",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseInteger",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-3-Integer.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-3-Integer.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.9281483459999436
@@ -184,13 +184,13 @@
       ],
       "arm": "Query",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "run",
         "Hex.SturmFrontendBench.runSparseQuery",
         "--outer-trials",
         "1",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-3-Query.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-3-Query.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 4.551200656998844

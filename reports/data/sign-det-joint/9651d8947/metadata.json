@@ -270,7 +270,7 @@
     9.8720703125
   ],
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint/.lake/build/bin/hexsigndet_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10377-joint/.lake/build/bin/hexsigndet_bench",
     "inspect-joint"
   ],
   "state": "complete",

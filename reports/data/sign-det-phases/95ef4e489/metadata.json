@@ -256,58 +256,58 @@
     [
       "inventory",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "inspect-phases"
       ]
     ],
     [
       "runQueries",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runQueries",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runQueries.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runQueries.json"
       ]
     ],
     [
       "runProducts",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runProducts",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runProducts.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runProducts.json"
       ]
     ],
     [
       "runMatrices",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runMatrices",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runMatrices.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runMatrices.json"
       ]
     ],
     [
       "runSolvers",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runSolvers",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runSolvers.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runSolvers.json"
       ]
     ],
     [
       "runSigns",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runSigns",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runSigns.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runSigns.json"
       ]
     ]
   ],

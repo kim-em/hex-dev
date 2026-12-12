@@ -9,13 +9,13 @@
   ],
   "commands": [
     [
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
       "run",
       "Hex.RealAlgebraicBench.runExactifyRoots",
       "Hex.RealAlgebraicBench.runSortRoots",
       "Hex.RealAlgebraicBench.runLeafChecks",
       "--export-file",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-phases/results.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-root-phases/results.json"
     ]
   ],
   "source_sha256": "a53f8e727946068ea6b61328bc1e7e986af042568420f3c819e8a427664de1dd",

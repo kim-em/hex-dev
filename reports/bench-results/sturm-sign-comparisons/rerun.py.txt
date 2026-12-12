@@ -2,7 +2,7 @@ from pathlib import Path
 import sys,os,json,subprocess,hashlib,platform
 root=Path.cwd();sys.path.insert(0,str(root/'scripts/bench'))
 from cpu_lease import cpu_lease
-base=Path('/home/kim/.local/state/hex/issue-10577-sign-fix');out=base/'rerun';out.mkdir(exist_ok=False)
+base=Path('~/.local/state/hex/issue-10577-sign-fix');out=base/'rerun';out.mkdir(exist_ok=False)
 exe=base/'after-hexsturm_bench'; source=json.loads((base/'after-source.json').read_text())
 assert hashlib.sha256(exe.read_bytes()).hexdigest()==source['binary_sha256']
 for path,sha in source['sources'].items(): assert hashlib.sha256((root/path).read_bytes()).hexdigest()==sha,path

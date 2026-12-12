@@ -259,8 +259,8 @@
     "reports/sign-det-height-model.md": "3022b9cc313f455dcd44493caf0241cf4a8cee03c6f25b7d1ed142d809644262"
   },
   "binary_sha256": "f28e33c27d6567c4d10802773f464bdd6d6ca24c63a54cae01c5fa9c3100c4a1",
-  "binary_path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
-  "binary_resolved_path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+  "binary_path": "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+  "binary_resolved_path": "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
   "freshness_check": "lake build --no-build hexsigndet_bench",
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
@@ -306,7 +306,7 @@
     {
       "name": "inventory",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "inspect-height"
       ],
       "exit_code": 0
@@ -314,7 +314,7 @@
     {
       "name": "phases",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "inspect-height-phases"
       ],
       "exit_code": 0
@@ -322,7 +322,7 @@
     {
       "name": "Height.runReduce",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Height.runReduce",
         "--export-file",
@@ -333,7 +333,7 @@
     {
       "name": "Height.runCheck",
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Height.runCheck",
         "--export-file",

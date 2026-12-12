@@ -14,7 +14,7 @@
     "-p",
     "326189",
     "-o",
-    "/home/kim/.local/state/hex/issue-10577-profiles/rational-interior-preparation-a7e5fb9eb/deep-stack/perf.data",
+    "~/.local/state/hex/issue-10577-profiles/rational-interior-preparation-a7e5fb9eb/deep-stack/perf.data",
     "--",
     "sleep",
     "20"

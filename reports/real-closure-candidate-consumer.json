@@ -10,7 +10,7 @@
     "HexSturmMathlib/Soundness.lean": "d48888d286d47b784ea4c42b3c11df191dd9e9da8f7ac67a1cd78bb91d5f3a36"
   },
   "recipe": "experiments/RealClosureConsumer/CANDIDATES.md",
-  "artifactDirectory": "/home/kim/.codex/tasks/hex-10575/candidates",
+  "artifactDirectory": "~/.codex/tasks/hex-10575/candidates",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "packageCount": 62,
   "checks": {

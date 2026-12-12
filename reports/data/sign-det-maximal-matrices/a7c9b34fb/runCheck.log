@@ -41,4 +41,4 @@ Hex.SignDetBench.MaximalMatrix.runCheck    expected complexity: 27^s    [warm ca
         3  6/6     250.973 µs  249.395 µs  260.839 µs  4.560%
         4  6/6       3.208 ms    3.190 ms    3.217 ms  0.825%
         5  6/6      51.128 ms   50.887 ms   51.322 ms  0.851%
-exported to /home/kim/.local/state/hex/issue-10377-maximal-matrices/a7c9b34fb/runCheck.json
+exported to ~/.local/state/hex/issue-10377-maximal-matrices/a7c9b34fb/runCheck.json

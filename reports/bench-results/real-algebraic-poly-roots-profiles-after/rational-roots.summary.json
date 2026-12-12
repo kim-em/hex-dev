@@ -361,9 +361,9 @@
     "lean-runtime": 30.8,
     "other": 4.8
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/rational-roots-after-717/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/rational-roots-after-717/filtered.json.gz",
   "samples": 1250,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/rational-roots-after-717/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/rational-roots-after-717/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

@@ -50,7 +50,7 @@
     {
       "label": "field-checks",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_field_checks"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_field_checks"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -64,7 +64,7 @@
     {
       "label": "scalars",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_field_signs"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_field_signs"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -78,7 +78,7 @@
     {
       "label": "common",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_common_fields"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_common_fields"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -92,12 +92,12 @@
     {
       "label": "scalars-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/scalars.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/scalars.stdout",
         "--scalars",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -111,11 +111,11 @@
     {
       "label": "common-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/common.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/common.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-number-field-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -128,7 +128,7 @@
     }
   ],
   "state": "complete",
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged",
   "source_clean_before": true,
   "affinity_before": [
     26
@@ -161,12 +161,12 @@
     14.93798828125
   ],
   "file_sha256": {
-    "build.stdout": "fa3cdb04fc92008b05dff342a8fbbfffb711a1953147897b16962a1bfa1df5f9",
+    "build.stdout": "f5a357d5af7a64c0fb20aef4111c0fdbffdf2efd67d68481cf2b8976896832e2",
     "build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "build-freshness.stdout": "31b75f3faeed4c039aef5c83f1bf6081591a81e9399a02eeaba6603ba450d91f",
+    "build-freshness.stdout": "e2a9a89ef1cccf7e64f527c06d607fb734f723ca626e571060569654c8ec5f80",
     "build-freshness.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "source.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "collector.py": "bde34022f99c580d628af978f47b66103c5d2b4db5e0bfe3a71bcec086927564",
+    "collector.py": "53074dd788814d0d866148229ed67015cc01eda90c19d6aefefdb1222a5b4c78",
     "field-checks.stdout": "3f16bc7c17f625dd86328addc71017f3736ecd54ecf3548d967db13f631c26c3",
     "field-checks.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "scalars.stdout": "23927e322214a54f03e62fb47d49d6e9e91d30bb919552dcb4951823b9483781",

@@ -10,7 +10,7 @@
     9.22314453125
   ],
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
     "run",
     "Hex.RealAlgebraicBench.runRationalRecognition",
     "Hex.RealAlgebraicBench.runRationalFloor",
@@ -24,7 +24,7 @@
     "--max-seconds-per-call",
     "600",
     "--export-file",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-rational-height/higher/results.json"
+    "~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-rational-height/higher/results.json"
   ],
   "schedule": "Explicit four-rung larger-height ladder uses four fixed trial-major samples; unchanged arithmetic body and linear model. Canonical preparation has a 600-second operational cap.",
   "source_sha256": {

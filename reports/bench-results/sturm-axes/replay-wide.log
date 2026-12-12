@@ -31,4 +31,4 @@ Hex.SturmBench.runReplay    expected complexity: n ^ 2    [warm cache]
        32  4/4     386.083 µs  379.394 µs  389.992 µs  2.745%
        64  4/4       5.163 ms    5.133 ms    5.174 ms  0.798%
       128  4/4      60.124 ms   59.416 ms   60.334 ms  1.528%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/replay-wide.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-axes/replay-wide.json

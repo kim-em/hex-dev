@@ -2,7 +2,7 @@
   "stage": "second",
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
-  "raw": "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel",
+  "raw": "~/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel",
   "commands": [
     {
       "argv": [
@@ -24,7 +24,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "rev-parse",
         "HEAD"
       ],
@@ -34,7 +34,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "status",
         "--porcelain"
       ],
@@ -56,8 +56,8 @@
         "--no-open",
         "--unstable-presymbolicate",
         "-o",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/samply.json.gz",
-        "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/perf.data"
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/samply.json.gz",
+        "~/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/perf.data"
       ],
       "exit_code": 0
     },
@@ -69,7 +69,7 @@
         "-F",
         "pid,tid,time,event",
         "-i",
-        "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/perf.data"
+        "~/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/perf.data"
       ],
       "exit_code": 0
     },
@@ -78,30 +78,30 @@
         "/run/current-system/sw/bin/python3",
         "scripts/profile/normalize_perf.py",
         "--profile",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/samply.json.gz",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/samply.json.gz",
         "--perf-script",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/perf-samples.txt",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/perf-samples.txt",
         "--spawn-anchor",
-        "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/spawn-anchor.json",
+        "~/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/spawn-anchor.json",
         "--output",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/normalized.json.gz"
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/normalized.json.gz"
       ],
       "exit_code": 0
     },
     {
       "argv": [
         "/run/current-system/sw/bin/python3",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply/scripts/filter_samply.py",
+        "~/.codex/tasks/hex-10378/lean-bench-samply/scripts/filter_samply.py",
         "--samply-json",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/normalized.json.gz",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/normalized.json.gz",
         "--sidecar",
-        "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/timed-1235349.jsonl",
+        "~/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/timed-1235349.jsonl",
         "--spawn-anchor",
-        "/home/kim/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/spawn-anchor.json",
+        "~/.local/share/hex/bench-profiles/real-closure-meti-second-pure-kernel/spawn-anchor.json",
         "--out",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/filtered.json.gz",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/filtered.json.gz",
         "--diagnostics",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/diagnostics.json",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/diagnostics.json",
         "--label-filter",
         "kernel"
       ],
@@ -111,9 +111,9 @@
       "argv": [
         "/run/current-system/sw/bin/python3",
         "scripts/profile/elf_symbols.py",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/filtered.json.gz",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/filtered.json.gz",
         "--output",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/symbols.json"
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/symbols.json"
       ],
       "exit_code": 0
     },
@@ -121,11 +121,11 @@
       "argv": [
         "/run/current-system/sw/bin/python3",
         "scripts/profile/summarize_profile.py",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/filtered.json.gz",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/filtered.json.gz",
         "--symbols",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/symbols.json",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/symbols.json",
         "--diagnostics",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/diagnostics.json",
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.postprocess/diagnostics.json",
         "--thread",
         "hexrealclosure_",
         "--top",
@@ -133,7 +133,7 @@
         "--benchmark",
         "Hex.RealClosure.Bench.runMetiSecond",
         "--output",
-        "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.summary.json"
+        "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/second.summary.json"
       ],
       "exit_code": 0
     },
@@ -157,7 +157,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "rev-parse",
         "HEAD"
       ],
@@ -167,7 +167,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "status",
         "--porcelain"
       ],
@@ -179,8 +179,8 @@
   "commit": "26eda1c3eb2816a5c00f91f34275e326b3150a9f",
   "dirty": false,
   "profiler_commit": "9356baa2f5757ee40320a897bd284914d5bb9f5e",
-  "capture_manifest": "/home/kim/.codex/tasks/hex-10378/phase4-pure-kernel-profiles/second.manifest.json",
-  "capture_manifest_sha256": "c276c4a8929df3e3aa3e7ee4fcf54580acf0181ba12d3828911f1972a1415c58",
+  "capture_manifest": "~/.codex/tasks/hex-10378/phase4-pure-kernel-profiles/second.manifest.json",
+  "capture_manifest_sha256": "6917084ac4bcf3fc341bc57945d9dad69717e1f1725606acc71601f148437167",
   "capture_commit": "52f769a56779ed0efe8a128683405aa29d295623",
   "capture_dirty": false,
   "original_status": "failed",
@@ -252,7 +252,7 @@
     "profile_kernel": true
   },
   "compiled_lean_bench_commit": "8a37daf1074c3bdbd0da479b55538bad4a0022db",
-  "summary_sha256": "90073ed3a7305aa078c8c362f4587839b74d7970f8ce4736425756c66ecb5317",
+  "summary_sha256": "ca698ad69a63455297d5efa7985004e9b189d557598fd419ddeb2d7b8960042f",
   "diagnostics": {
     "schema": 2,
     "stage": "complete",

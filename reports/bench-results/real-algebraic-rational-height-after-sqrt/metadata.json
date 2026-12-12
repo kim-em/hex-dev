@@ -9,7 +9,7 @@
     32.16845703125,
     33.72509765625
   ],
-  "executable": "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
+  "executable": "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
   "executable_sha256": "4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
   "boundary": "Registered operation-only rational recognition/floor/ceil/quotient. Canonical input preparation and the child warmup are excluded from kernel timing. Whole parent invocation elapsed time includes preparation and all children.",
   "schedule": "Each registration uses its declared fixed trial-major schedule, four outer trials at 262144/524288/1048576/2097152 bits, target 100 ms, signal multiplier 1 and 600 s child safeguard. No source or settings overrides, activity rejection or unchanged rerun.",
@@ -27,11 +27,11 @@
     {
       "name": "RationalRecognition",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
         "run",
         "Hex.RealAlgebraicBench.runRationalRecognition",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalRecognition.json"
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalRecognition.json"
       ],
       "exit_code": 0,
       "whole_parent_seconds": 2263.4878541049984,
@@ -40,11 +40,11 @@
     {
       "name": "RationalFloor",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
         "run",
         "Hex.RealAlgebraicBench.runRationalFloor",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalFloor.json"
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalFloor.json"
       ],
       "exit_code": 0,
       "whole_parent_seconds": 2241.8413247920034,
@@ -53,11 +53,11 @@
     {
       "name": "RationalCeil",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
         "run",
         "Hex.RealAlgebraicBench.runRationalCeil",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalCeil.json"
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalCeil.json"
       ],
       "exit_code": 0,
       "whole_parent_seconds": 2153.9090189620038,
@@ -66,11 +66,11 @@
     {
       "name": "RationalQuotient",
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/hexrealalgebraic_bench-4bb656ae81039bb0892d10ab8dca037e325b6e9d59ad75b263f2d83da775e50a",
         "run",
         "Hex.RealAlgebraicBench.runRationalQuotient",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalQuotient.json"
+        "~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalQuotient.json"
       ],
       "exit_code": 0,
       "whole_parent_seconds": 2179.919512804998,
@@ -94,13 +94,13 @@
     "bench-HexRealAlgebraic-Bench.lean.txt": "91f6523fbbd8c6d8af8f53680d7500f0de5e11a245d48622e7ff446fd01555c5",
     "lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
     "lake-manifest.json.txt": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
-    "RationalRecognition.log": "8ba6223657c03319d5e911f659ed85ae3f09e4c176db849c2c178ac298049f37",
+    "RationalRecognition.log": "6f3dcf0f43bd37f793c3571649d465c9d1fde14bb489f48af634d648afc9da26",
     "RationalRecognition.json": "1decbb84bf0f09328c8c337be03dfba5562784a2c965ae18cca2a74c966a90dd",
-    "RationalFloor.log": "8ff511093ba7960730f32377527a324aeef0e017fc98ae2db9b71b98c111817b",
+    "RationalFloor.log": "f12d651c8fd5d5699cc1c94eb131c5b7a49622ddfe6b7c0dd3a33e19f4318ab8",
     "RationalFloor.json": "1d9349bdcc8c5f97f5815415888b6e922da2a05932a2546cc05ab9154d0bba9d",
-    "RationalCeil.log": "3133f17e15295908e141ff1c24969b31409e9418a44af13456df9743ddc877c3",
+    "RationalCeil.log": "2b9b3e1819ede869ab994a6c6a00ef0fea35a5d45e2309c312aecfc64df4978d",
     "RationalCeil.json": "69b9ce8fb67a54cd38e0deef3719a655040c5b13358eb2101984a97fc5c879b2",
-    "RationalQuotient.log": "dc0c1433fceaa34c14c6ee439d67686f580d353da341319b26055bf89e3ac099",
+    "RationalQuotient.log": "3187251a3a890770d235131b1ad0f2dd05ce8c524b3afa07e29d4c02444f41ac",
     "RationalQuotient.json": "9757a02109eee3fc6f764a9641ca9ce681b74781b97316c4312d60ad96143903"
   }
 }

@@ -317,9 +317,9 @@
     "lean-runtime": 16.62,
     "other": 8.52
   },
-  "profile": "/home/kim/.local/state/hex/issue-10377-profiles/issue-10377-joint-profile-394c3c548/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10377-profiles/issue-10377-joint-profile-394c3c548/filtered.json.gz",
   "samples": 716,
-  "symbols": "/home/kim/.local/state/hex/issue-10377-profiles/issue-10377-joint-profile-394c3c548/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10377-profiles/issue-10377-joint-profile-394c3c548/symbols.json",
   "top_inclusive": [
     {
       "function": "start_thread",

@@ -6,4 +6,4 @@ Hex.SturmExternalBench.runZ3Protocol64    [fixed] repeats=1
   observed hash: 0xd0625f22a2413581
   expected hash: matches
   peak RSS: 67_240 kB (across 1 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Z3-protocol.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-external-degree/64-Z3-2-Z3-protocol.json

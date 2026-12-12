@@ -4,7 +4,7 @@ Both arms compute `(1 + X)^(2n)` at the same validated positive root of `2X^n âˆ
 
 ## Capture and analysis
 
-Clean source `d73e2f7e1bb7f29493a22d27c941b0e2e6e543ab`, published tag `issue-10378-normalization-source-d73e2f`. The executable SHA-256 is `a3897599b1607c9fdef3830e4b77e843ec84f7a5bc83b89c25afcf188d6cb739`. The original capture and 120365952-byte snapshot remain at `/home/kim/.codex/tasks/hex-10378/normalization-capture-d73e2f`. The archive copies every command stdout/stderr, original manifest and derived analysis; `archive.json` binds their digests and identifies the retained snapshot omitted from git.
+Clean source `d73e2f7e1bb7f29493a22d27c941b0e2e6e543ab`, published tag `issue-10378-normalization-source-d73e2f`. The executable SHA-256 is `a3897599b1607c9fdef3830e4b77e843ec84f7a5bc83b89c25afcf188d6cb739`. The original capture and 120365952-byte snapshot remain at `~/.codex/tasks/hex-10378/normalization-capture-d73e2f`. The archive copies every command stdout/stderr, original manifest and derived analysis; `archive.json` binds their digests and identifies the retained snapshot omitted from git.
 
 The published packaging branch is rebased onto newer main. Four imported source files gained checked-restoration constructors and associated proofs (`Algebraic`, `Descriptor`, `QueryHandle`, `Sturm.Basic`); existing measured arithmetic and query bodies are unchanged. The timings belong to the retained tagged source and executable, not a later rebuilt binary.
 

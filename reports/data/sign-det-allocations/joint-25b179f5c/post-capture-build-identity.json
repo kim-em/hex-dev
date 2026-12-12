@@ -1,8 +1,8 @@
 {
   "scope": "post-capture inspection repeated after all 55 captures, not a start-of-run observation",
   "binary_sha256": "3beb9e7ca54d5748da0a157e6eea416b2b0307f264d380651f2f066f4858bb28",
-  "executable_realpath": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
-  "build_cache_realpath": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build",
+  "executable_realpath": "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
+  "build_cache_realpath": "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build",
   "device": 2431,
   "inode": 6448605847,
   "link_count": 1,

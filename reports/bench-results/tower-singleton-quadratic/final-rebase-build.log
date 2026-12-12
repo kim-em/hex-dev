@@ -43,7 +43,7 @@ Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
 ✔ [9047/9704] Built HexRoots.SoftPellet (634ms)
 ℹ [9137/9704] Replayed HexPrimality.Table:c.o
 info: stderr:
-/home/kim/worktrees/hex-dev/hex-dev-issue-10074/.lake/build/ir/HexPrimality/Table.c:30:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
+~/worktrees/hex-dev/hex-dev-issue-10074/.lake/build/ir/HexPrimality/Table.c:30:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
 1 warning generated.
 ✔ [9157/9704] Built HexHensel.WordMul (334ms)
 ✔ [9160/9704] Built HexMatrix.Basic (3.0s)

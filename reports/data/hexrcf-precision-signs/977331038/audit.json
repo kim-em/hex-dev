@@ -18,7 +18,7 @@
   },
   "proof_artifacts_unchanged_during_collection": true,
   "compiler_output_encoding": "JSON string of the complete combined original compiler output; decoded UTF-8 bytes have the stated SHA256.",
-  "stdout_sha256": "b8928eff965a8b753c21b31244460d9e4f7cc1a3912003f4e3c74f1db86bb24e",
+  "stdout_sha256": "0b494ed2d514643ab3d3885f97b7ff3a7c0a442fabf8f0bc2019b5be4a6df48f",
   "convention": "Distinct table syntax in the actual timed proof and reachable local declarations; imported bodies are leaves. No physical sharing or expanded-work claim.",
   "proofs": [
     {

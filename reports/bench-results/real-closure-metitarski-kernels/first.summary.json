@@ -335,9 +335,9 @@
     "lean-runtime": 17.65,
     "other": 3.98
   },
-  "profile": "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/first.postprocess/filtered.json.gz",
+  "profile": "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/first.postprocess/filtered.json.gz",
   "samples": 21752,
-  "symbols": "/home/kim/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/first.postprocess/symbols.json",
+  "symbols": "~/.codex/tasks/hex-10378/phase4-committed-postprocess-26eda1/first.postprocess/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

@@ -13,7 +13,7 @@
       "revision": "2d3529be5a4ba775fd2c39f67db37b0a592a99b4",
       "binary_sha256": "286109403b761b75b2a5a95ad36a714e467e84978783ee682c0d1a132915be17",
       "matrix_sha256": "79f45d03cf43c469e67287eeab512b62cfce87ec7733ceb7408c7a3777ce90f4",
-      "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-power-baseline/.lake/build/bin/hexsigndet_bench",
+      "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-power-baseline/.lake/build/bin/hexsigndet_bench",
       "source_sha256": {
         "HexArith/Barrett/Accumulator.lean": "d363f9aaa4ae806083adfdb9c45992f59b9e326c16b32d96d89faa45af30d314",
         "HexArith/Barrett/Context.lean": "4c2f02160593b1e5d5039419a514de92460c87ffd6b31c6314aa26ed5e74b251",
@@ -298,7 +298,7 @@
       "revision": "246bc73c38a8220fac97b9e9b814ab2f3bb01d13",
       "binary_sha256": "6563ae734d28d8411dbf8367304c7b76e9ac114104ccf576711e8758a2812109",
       "matrix_sha256": "84f1b15a672295d37d2db1b89dc880cb5ff7867effddcbdbdd69ddd82e0e0bfd",
-      "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-checker-attribution/.lake/build/bin/hexsigndet_bench",
+      "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-checker-attribution/.lake/build/bin/hexsigndet_bench",
       "source_sha256": {
         "HexArith/Barrett/Accumulator.lean": "d363f9aaa4ae806083adfdb9c45992f59b9e326c16b32d96d89faa45af30d314",
         "HexArith/Barrett/Context.lean": "4c2f02160593b1e5d5039419a514de92460c87ffd6b31c6314aa26ed5e74b251",

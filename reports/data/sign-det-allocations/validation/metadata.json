@@ -36,9 +36,9 @@
       "-DSIGN_DET_CHECK",
       "-DSIGN_DET_RESULT=void*",
       "-DSIGN_DET_CHECK_VALUE=0x12345678u",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/self-check-0"
+      "~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/self-check-0"
     ],
     [
       "cc",
@@ -49,9 +49,9 @@
       "-DSIGN_DET_CHECK",
       "-DSIGN_DET_RESULT=uint8_t",
       "-DSIGN_DET_CHECK_VALUE=0xabu",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/self-check-1"
+      "~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/self-check-1"
     ],
     [
       "cc",
@@ -62,9 +62,9 @@
       "-DSIGN_DET_CHECK",
       "-DSIGN_DET_RESULT=uint64_t",
       "-DSIGN_DET_CHECK_VALUE=0xfedcba9876543210ULL",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/self-check-2"
+      "~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/self-check-2"
     ],
     [
       "cc",
@@ -77,9 +77,9 @@
       "-I/nix/store/hwg6p9q1wnnqa0vf06lqf4ic0fm3mzdv-valgrind-3.27.1-dev/include",
       "-DSIGN_DET_CALLBACK=lp_Hex_Hex_SignDetBench_Joint_runComparison",
       "-DSIGN_DET_RESULT=void*",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-0.so"
+      "~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-0.so"
     ],
     [
       "cc",
@@ -92,9 +92,9 @@
       "-I/nix/store/hwg6p9q1wnnqa0vf06lqf4ic0fm3mzdv-valgrind-3.27.1-dev/include",
       "-DSIGN_DET_CALLBACK=lp_Hex_Hex_SignDetBench_Joint_runCheckReduced",
       "-DSIGN_DET_RESULT=uint8_t",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
+      "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/scripts/bench/sign_det_allocations.c",
       "-o",
-      "/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-1.so"
+      "~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-1.so"
     ]
   ],
   "self_checks": [
@@ -111,8 +111,8 @@
         "gmp_requests": 2,
         "gmp_bytes": 160
       },
-      "log_sha256": "22acf0abf6b0c311b11ec14c41e3e51ed1740889db7a70079ec3e39bb2d90cf8",
-      "dhat_sha256": "6ec8eb6f216b106228c1c707df70cf58fce072f0bd7250d7591778d8b3299cfd"
+      "log_sha256": "80b3cc35b3ee46093d62e882c86640cfc78fb63a00ba1c4f98d6622d8d32534e",
+      "dhat_sha256": "84d18ec79b01e955d170dc20a525eb649f032155dba939a5743ea4fb75f59ca3"
     },
     {
       "result_type": "uint8_t",
@@ -127,8 +127,8 @@
         "gmp_requests": 2,
         "gmp_bytes": 160
       },
-      "log_sha256": "a1cb8f126a4d7d9b21b71233de54a63411c1f1d1ad8d6a460cdd6c0389154edb",
-      "dhat_sha256": "47dc25587bfbd9b76b958659f453100f0889d26e988ae101d528e9d48ea90b9e"
+      "log_sha256": "ddc2d0ae5cdc67c01bc45a64e931eebc7d04fccff14fb5282fcd75b348747e28",
+      "dhat_sha256": "637736f8e83e5569f060a1b67511205f0c5a8f3103646edbe609019a86bd90cf"
     },
     {
       "result_type": "uint64_t",
@@ -143,8 +143,8 @@
         "gmp_requests": 2,
         "gmp_bytes": 160
       },
-      "log_sha256": "ed23b3f5dc55b7dfc52a537c0590bdcace6d84a3febc034d9504799661184bd6",
-      "dhat_sha256": "33991d4a90f1eb447950d3332cf05905fb30dad8a36ea27c22d4a9794abaa3dc"
+      "log_sha256": "052bd08cac919bf766cae2f6f4a7ccfeb3581e6122c4130a67da18838680b48b",
+      "dhat_sha256": "a1c3a9f6319ba9f1bb6265412fbca08e96322ce6b2904ef91e0cdb6e8501983c"
     }
   ],
   "source_sha256": {
@@ -656,7 +656,7 @@
       "parameter": 3,
       "state": "complete",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -664,10 +664,10 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "env LD_PRELOAD=/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-0.so /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=dhat --mode=ad-hoc --dhat-out-file=/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/000.dhat.json --"
+        "env LD_PRELOAD=~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-0.so /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=dhat --mode=ad-hoc --dhat-out-file=~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/000.dhat.json --"
       ],
       "exit_code": 0,
-      "log_sha256": "8a68e91ebcfc687938153d1e7135d6fd78be5d7f64d52fbb8fe900d52d5b582f",
+      "log_sha256": "c5adff2f6fc1f04933e2232eae811243fc02c101e719dee89469282ab3135b7c",
       "result_hash": "0x46e271fbac84ad04",
       "counters": {
         "callbacks": 1,
@@ -680,8 +680,8 @@
         "gmp_bytes": 10490208
       },
       "instrumented_peak_rss_kb": 293976,
-      "native_log_sha256": "df4276bcc8b40faf26ff9299b4eaca25c8f02371421c3418e3520dd9720d0069",
-      "dhat_sha256": "077abd6faa4410f6296bc1bb481a2914596dd904bc6e51138ced23ce5834783d"
+      "native_log_sha256": "dffe79f82914fd1ea97dac10a21b2f502683e0b7c2f2f4970cbb85a19f4ac314",
+      "dhat_sha256": "0a46303bd4c226682350d7686a6930874df62f9f81e3178efab8a3861077cca2"
     },
     {
       "trial": 1,
@@ -689,7 +689,7 @@
       "parameter": 3,
       "state": "complete",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -697,10 +697,10 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "env LD_PRELOAD=/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-1.so /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=dhat --mode=ad-hoc --dhat-out-file=/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/001.dhat.json --"
+        "env LD_PRELOAD=~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/wrapper-1.so /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=dhat --mode=ad-hoc --dhat-out-file=~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d/001.dhat.json --"
       ],
       "exit_code": 0,
-      "log_sha256": "24fe6b0f53f4e5d12f9576ce12e4025c5b3d65fb40bd9dfeb90c77e9e95824ac",
+      "log_sha256": "b22c3bb20eefe2bdb23bce398f1b132eaa1afbf9ef4e91b530bc1668ed1f9144",
       "result_hash": "0xb",
       "counters": {
         "callbacks": 1,
@@ -713,8 +713,8 @@
         "gmp_bytes": 2584336
       },
       "instrumented_peak_rss_kb": 293976,
-      "native_log_sha256": "c04bddd28eba7b0b6b973a81c8502c92b88950f4cf73bcfba8471b35aed4209f",
-      "dhat_sha256": "865572164a8dba912b903e05b25774a477e09177fe92b569a623438d1aee27dd"
+      "native_log_sha256": "cb51438aaef5ab05f99b77283c8ee3b40c4141993aae10e10f62ab9cc8d799f0",
+      "dhat_sha256": "2a9eead9a39d6f3cd6c193970344ddb9edd167929e6c4504b443da053e026444"
     }
   ],
   "load_after": [

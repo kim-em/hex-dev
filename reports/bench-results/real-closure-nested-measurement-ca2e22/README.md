@@ -17,7 +17,7 @@ Captured clean source `ca2e226dd870f247fe9ec5f5ade44989f975ce19`, published tag
 `issue-10378-nested-measurement-source-ca2e22`. Executable SHA-256:
 `84a51d92f2f590a302ab140364a3322f3a147c236552ef6cabbc14fc981174c2`.
 The original complete capture, including the 120771072-byte executable,
-remains at `/home/kim/.codex/tasks/hex-10378/nested-measurement-capture-ca2e22`.
+remains at `~/.codex/tasks/hex-10378/nested-measurement-capture-ca2e22`.
 This archive preserves the original manifest and every command stdout/stderr,
 command JSON and derived analysis. `archive.json` binds all archived files and
 identifies the binary omitted from git. The 395 original records are unchanged;
@@ -137,7 +137,7 @@ the full capture.
 To regenerate the original analysis, use a clean checkout of the published
 capture tag with the **full original capture**, including its executable.
 Move the existing `analysis.json` aside before running
-`python3 scripts/bench/analyze_real_closure_nested.py /home/kim/.codex/tasks/hex-10378/nested-measurement-capture-ca2e22`;
+`python3 scripts/bench/analyze_real_closure_nested.py ~/.codex/tasks/hex-10378/nested-measurement-capture-ca2e22`;
 that analyzer refuses to overwrite the derived file and checks its original
 source keys. Historical absolute argv paths remain provenance, not commands
 redirected by this packaging. The captured executable can emit each endpoint

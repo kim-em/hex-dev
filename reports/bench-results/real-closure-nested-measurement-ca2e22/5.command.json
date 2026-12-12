@@ -2,7 +2,7 @@
   "argv": [
     "git",
     "-C",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-nested-measurement/.lake/packages/lean-bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10378-nested-measurement/.lake/packages/lean-bench",
     "status",
     "--porcelain"
   ],
