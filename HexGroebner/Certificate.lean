@@ -11,7 +11,8 @@ public import HexGroebner.CertificateNode
 
 @[expose] public section
 
-/-! Certificate settings and positive derivation replay. -/
+/-! Certificate settings and positive ideal-membership checks over the shared
+derivations of `CertificateNode`. -/
 
 namespace Hex.Groebner
 

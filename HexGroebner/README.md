@@ -791,10 +791,20 @@ The pure predicates have no operational allowance. The separate
 `Certificate.BasisVerification.verifyWith` wrapper validates and reserves nested
 replay work, coefficient products, degree comparisons, shared derivations,
 term storage and certificate nodes/pairs. Each shared derivation is replayed
-once, node by node after its reservation, by the same `evaluate` as the pure
-checker; the replayed values carry their `replay` equation, so the final
-`checkBasisFrom` reuses them (`checkBasis_eq_from`) instead of evaluating the
-derivations again. Quotient identities are charged for the native accumulator
+once. Compiled replay first calls the approved native evaluator
+`replayAttempt` (`ffi/replay.c`, specification `replayAttemptPortable`) on its
+supported range (`2 ≤ p < 2^32`, canonical inputs and factors, exponents below
+`2^31`): it evaluates the derivation on packed rows of `uint32` exponents with
+the canonical operations of `replay`, within a word-operation cap derived from
+the remaining work, byte and term allowances and checked before each node, and
+returns the root comparison with every value's term count and every product's
+exponent width. Those sizes are then charged exactly as the portable replay
+charges them, so `Usage` is unchanged; native-versus-portable agreement is
+checked by `ReplayNativeConformance`, and equal outcomes and counters by
+`BasisReplayConformance`. On any native refusal or failed charge, the portable
+replay runs node by node after its reservation, by the same `evaluate` as the
+pure checker, from the same counters; `packed := false` selects it directly.
+Quotient identities are charged for the native accumulator
 when every validated exponent is below `2^31`, and for the portable list
 summation otherwise. Repeated
 preflight work is charged on resumption. Each pair entry counts once against
