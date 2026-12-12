@@ -304,6 +304,13 @@ The shared host's 1-minute load average ranged from 25 to 212 during the
 captures. It is recorded per command as context only. The executable SHA-256
 is `b2236855a2fc…`; each manifest records the full hash and its source commit.
 
+The captures ran on development commits based on `7e396f64d`. The branch was
+then rebased onto a `main` with no changes under the libraries this executable
+compiles. Rebuilding the rebased branch reproduced the same executable hash.
+The manifests' source commits are the pre-rebase commits; they differ from the
+merged ones only by that rebase. Hostnames and home paths in the exports were
+replaced with `cloud-desktop`, `$ROOT`, `$DEST` and `$HOME`.
+
 ### Native, trivial and canonical complete roots
 
 Values are median ms, with the full range over six rounds in brackets. Ratios
