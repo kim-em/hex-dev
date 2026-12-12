@@ -10,6 +10,7 @@ public import HexGroebner.Extension
 public import HexGroebnerTheory.CertificateNormalForm
 public import HexGroebnerTheory.Member
 public import HexGroebnerTheory.FieldTable
+public import HexGroebnerTheory.Digits
 public import HexGFqTheory.Basic
 public import HexGF2Theory.Algebra
 
@@ -114,6 +115,37 @@ theorem undigits_eq (k c : Nat) :
       _ = k := by simp
       _ ≤ i := hi
 
+private theorem coeffIndex_digit (k : Nat) (g : FpPoly p) {i : Nat} (hi : i < k) :
+    HexGFqTheory.FpPoly.coeffIndex k g / p ^ i % p = (g.coeff i).toNat := by
+  rw [HexGFqTheory.FpPoly.coeffIndex_eq_ofDigits,
+    HexGFqTheory.FpPoly.ofDigits_div_pow_mod ZMod64.Bounds.pPos _
+      (by simp only [List.mem_map]; rintro _ ⟨j, _, rfl⟩; exact ZMod64.toNat_lt _) i
+      (by simpa using hi)]
+  simp [List.getD_eq_getElem?_getD, List.getElem?_range hi]
+
+/-- Polynomial sums add the coefficient indices digitwise. -/
+theorem coeffIndex_add (k : Nat) (a b : FpPoly p) :
+    HexGFqTheory.FpPoly.coeffIndex k (a + b) =
+      digitAddPortable p k (HexGFqTheory.FpPoly.coeffIndex k a)
+        (HexGFqTheory.FpPoly.coeffIndex k b) := by
+  apply eq_of_digits ZMod64.Bounds.pPos (HexGFqTheory.FpPoly.coeffIndex_lt _ _)
+    (digitAddPortable_lt ZMod64.Bounds.pPos _ _ _)
+  intro i hi
+  rw [digitAddPortable_digit ZMod64.Bounds.pPos _ _ _ _ hi, coeffIndex_digit _ _ hi,
+    coeffIndex_digit _ _ hi, coeffIndex_digit _ _ hi, DensePoly.coeff_add_semiring]
+  exact ZMod64.toNat_add _ _
+
+private theorem size_add_le {k : Nat} {a b : FpPoly p} (ha : a.size ≤ k) (hb : b.size ≤ k) :
+    (a + b).size ≤ k := by
+  by_cases hle : (a + b).size ≤ k
+  · exact hle
+  · exfalso
+    have hpos : 0 < (a + b).size := by omega
+    apply DensePoly.coeff_last_ne_zero_of_pos_size (a + b) hpos
+    rw [DensePoly.coeff_add_semiring, DensePoly.coeff_eq_zero_of_size_le a (by omega),
+      DensePoly.coeff_eq_zero_of_size_le b (by omega)]
+    exact DensePoly.AddZeroLaw.add_zero_zero
+
 variable [ZMod64.PrimeModulus p]
 
 /-- Base-`p` digits of reduced representatives present the `HexGFqField`
@@ -121,6 +153,16 @@ quotient field. -/
 @[expose] noncomputable def gfq (f : FpPoly p) (hf : 0 < FpPoly.degree f) (hp : Hex.Nat.Prime p)
     (hirr : FpPoly.Irreducible f) :
     Presentation (Adapter.gfq f hf hp hirr).coefficients (GFqField.FiniteField f hf hp hirr) :=
+  digits (p := p) (k := FpPoly.degree f) (hsize := by rw [size_tabulate]; rfl) (hadd := fun x y => by
+      show Adapter.digits _ (GFqField.repr (x + y)) =
+        digitAddPortable p _ (Adapter.digits _ (GFqField.repr x)) (Adapter.digits _ (GFqField.repr y))
+      have hx := HexGFqTheory.FpPoly.size_le_degree_succ (GFqField.repr x)
+      have hy := HexGFqTheory.FpPoly.size_le_degree_succ (GFqField.repr y)
+      have dx := GFqField.degree_repr_lt_degree x
+      have dy := GFqField.degree_repr_lt_degree y
+      rw [GFqField.repr_add, GFqRing.reduceMod_eq_self_of_degree_lt f _
+          (HexGFqTheory.FpPoly.degree_lt_of_size_le _ _ (size_add_le (by omega) (by omega)) hf),
+        digits_eq, digits_eq, digits_eq, coeffIndex_add]) <|
   tabulate <| codec (K := GFqField.FiniteField f hf hp hirr) (p ^ FpPoly.degree f)
     (fun x => Adapter.digits (FpPoly.degree f) (GFqField.repr x))
     (fun c => GFqField.ofPoly f hf hp hirr (Adapter.undigits (FpPoly.degree f) c))
@@ -163,27 +205,64 @@ private theorem gf2n_ext {a b : GF2n n irr hn hn64 hirr} (h : a.val = b.val) : a
   cases h
   rfl
 
-private theorem one_val : (1 : GF2n n irr hn hn64 hirr).val = 1 := by
+private theorem reduced_of_lt {w : UInt64} (hw : w.toNat < 2 ^ n) :
+    (GF2Poly.ofUInt64 w).isZero = true ∨ (GF2Poly.ofUInt64 w).natDegree < n := by
+  by_cases hzero : (GF2Poly.ofUInt64 w).isZero = true
+  · exact Or.inl hzero
+  · right
+    have hzeroFalse : (GF2Poly.ofUInt64 w).isZero = false := by
+      cases h : (GF2Poly.ofUInt64 w).isZero <;> simp [h] at hzero ⊢
+    obtain ⟨d, hd⟩ := GF2Poly.degree?_isSome_of_isZero_false hzeroFalse
+    rw [GF2Poly.natDegree_eq_of_degree?_eq_some hd]
+    by_cases hdn : d < n
+    · exact hdn
+    · have hnd : n ≤ d := Nat.le_of_not_gt hdn
+      have htrue := GF2Poly.coeff_eq_true_of_degree?_eq_some hd
+      have hfalse : (GF2Poly.ofUInt64 w).coeff d = false := by
+        by_cases hd64 : d < 64
+        · rw [GF2Poly.coeff_ofUInt64_eq_testBit w hd64]
+          exact Nat.testBit_lt_two_pow
+            (Nat.lt_of_lt_of_le hw (Nat.pow_le_pow_right (by decide) hnd))
+        · exact GF2Poly.coeff_ofUInt64_eq_false_of_ge_64 w (Nat.le_of_not_lt hd64)
+      rw [htrue] at hfalse
+      exact Bool.noConfusion hfalse
+
+/-- Reducing a word that is already below `2^n` leaves it unchanged. -/
+private theorem reduce_val {w : UInt64} (hw : w.toNat < 2 ^ n) :
+    (GF2n.reduce (n := n) (irr := irr) (hn := hn) (hn64 := hn64) (hirr := hirr) w).val = w := by
   apply GF2Poly.ofUInt64_injective
   change GF2Poly.ofUInt64 (GF2Poly.canonicalWordLT n hn64
-    (GF2Poly.packedReduceWord n irr (GF2Poly.ofUInt64 1))) = _
+    (GF2Poly.packedReduceWord n irr (GF2Poly.ofUInt64 w))) = _
   have hcanonical : GF2Poly.canonicalWordLT n hn64
-      (GF2Poly.packedReduceWord n irr (GF2Poly.ofUInt64 1)) =
-        GF2Poly.packedReduceWord n irr (GF2Poly.ofUInt64 1) := by
+      (GF2Poly.packedReduceWord n irr (GF2Poly.ofUInt64 w)) =
+        GF2Poly.packedReduceWord n irr (GF2Poly.ofUInt64 w) := by
     apply UInt64.toNat_inj.mp
     simp [GF2Poly.canonicalWordLT,
       Nat.mod_eq_of_lt (GF2Poly.packedReduceWord_toNat_lt hn64 _)]
-  have hred := GF2Poly.mod_degree_lt (GF2Poly.ofUInt64 1) (GF2Poly.ofUInt64Monic irr n) hirr.1
+  have hred := GF2Poly.mod_degree_lt (GF2Poly.ofUInt64 w) (GF2Poly.ofUInt64Monic irr n) hirr.1
   rw [GF2Poly.natDegree_ofUInt64Monic_of_lt_64 irr hn64] at hred
   rw [hcanonical, GF2Poly.ofUInt64_packedReduceWord_eq_of_degree_lt hn64 _ hred,
-    GF2Poly.ofUInt64_one, GF2Poly.mod_eq_self_of_reduced]
-  rw [GF2Poly.natDegree_ofUInt64Monic_of_lt_64 irr hn64, GF2Poly.natDegree_one]
-  exact Or.inr hn
+    GF2Poly.mod_eq_self_of_reduced]
+  rw [GF2Poly.natDegree_ofUInt64Monic_of_lt_64 irr hn64]
+  exact reduced_of_lt hw
+
+private theorem one_val : (1 : GF2n n irr hn hn64 hirr).val = 1 :=
+  reduce_val (by
+    show 1 < 2 ^ n
+    exact Nat.one_lt_two_pow (by omega))
+
+private theorem add_val (x y : GF2n n irr hn hn64 hirr) : (x + y).val = x.val ^^^ y.val :=
+  reduce_val (by
+    rw [UInt64.toNat_xor]
+    exact Nat.xor_lt_two_pow x.val_lt y.val_lt)
 
 /-- Bit patterns of packed words present the single-word field `GF2n`. -/
 @[expose] noncomputable def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     (hirr : GF2Poly.Irreducible (GF2Poly.ofUInt64Monic irr n)) :
     Presentation (Adapter.gf2n n irr hn hn64 hirr).coefficients (GF2n n irr hn hn64 hirr) :=
+  digits (p := 2) (k := n) (hsize := by rw [size_tabulate]; rfl) (hadd := fun x y => by
+      show (x + y).val.toNat = digitAddPortable 2 n x.val.toNat y.val.toNat
+      rw [digitAddPortable_two x.val_lt y.val_lt, add_val, UInt64.toNat_xor]) <|
   tabulate <| codec (K := GF2n n irr hn hn64 hirr) (2 ^ n) (fun x => x.val.toNat) (fun c => ⟨Adapter.word n hn64 c, Adapter.word_lt n hn64 c⟩)
     (fun x => x.val_lt)
     (fun x => by

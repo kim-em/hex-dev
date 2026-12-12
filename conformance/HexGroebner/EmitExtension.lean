@@ -112,6 +112,9 @@ end Hex.Groebner.EmitExtension
 
 def main (args : List String) : IO Unit := do
   -- Compiled native code arithmetic against the portable definitions.
-  unless Hex.Groebner.ExtensionConformance.fieldCodes do
+  unless Hex.Groebner.ExtensionConformance.fieldCodes &&
+      Hex.Groebner.ExtensionConformance.digitCodes &&
+      Hex.Groebner.ExtensionConformance.digitField &&
+      Hex.Groebner.ExtensionConformance.Replay.native do
     throw (IO.userError "native extension-field code arithmetic mismatch")
   if args == ["--bench"] then Hex.Groebner.EmitExtension.bench else Hex.Groebner.EmitExtension.emit

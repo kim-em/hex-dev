@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexGroebner.Certificate
+public import HexGroebner.CertificateNode
 
 @[expose] public section
 
