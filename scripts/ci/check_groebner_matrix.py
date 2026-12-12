@@ -1534,6 +1534,7 @@ private def checkBinaryBuffers : IO Unit := do
   sparseOffsets false
   if !Hex.Groebner.SparseBinaryConformance.shapeChecks ||
       !Hex.Groebner.SparseBinaryConformance.retryChecks ||
+      !Hex.Groebner.SparseBinaryConformance.retryLateChecks ||
       !Hex.Groebner.SparseBinaryConformance.cardinalityChecks ||
       !Hex.Groebner.SparseBinaryConformance.malformedChecks then
     throw (IO.userError "sparse F2 shape/retry/cardinality/malformed boundary differs")

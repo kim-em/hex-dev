@@ -981,7 +981,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     lean_object *result=lean_alloc_ctor(0,2,0);
     lean_ctor_set(result,0,ok);lean_ctor_set(result,1,stats);
     lean_object *some=lean_alloc_ctor(1,1,0);lean_ctor_set(some,0,result);
-    matrix_cleanup(&c);HEX_GROEBNER_MATRIX_ACCEPTED();return some;
+    matrix_cleanup(&c);return some;
 defer:
 #ifdef HEX_GROEBNER_PARALLEL
     if(concurrent) parallel_stop(&parallel,&c);
@@ -989,22 +989,25 @@ defer:
     group_stop(&group,&c);
     if(c.sparse_binary) HEX_GROEBNER_SPARSE_DEFERRED(c.stats[0]);
     else if(c.delayed) HEX_GROEBNER_DELAYED_DEFERRED(c.stats[0]);
-    matrix_cleanup(&c);HEX_GROEBNER_MATRIX_DEFERRED();return lean_box(0);
+    matrix_cleanup(&c);return lean_box(0);
 }
 
 /* A declined packed F2 frame is retried once as a sparse F2 frame, matching
-   `Elimination.attemptPortable`; the first attempt has released its payload. */
+   `Elimination.attemptPortable`; the first attempt has released its payload.
+   Allocation and pivot hooks also record the declined attempt's work. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
         b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent) {
     lean_obj_res result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,0);
 #if !defined(HEX_GROEBNER_KEEP_PACKED_BINARY) && !defined(HEX_GROEBNER_FORCE_SPARSE_BINARY)
-    if(lean_is_scalar(result) && p==2 && lean_ctor_get_uint8(limits,7*sizeof(void*)+1) &&
+    if(lean_is_scalar(result) && sizeof(void*)==8 && p==2 && lean_ctor_get_uint8(limits,7*sizeof(void*)+1) &&
        lean_is_scalar(column_arg) && lean_unbox(column_arg)<=131072 &&
        lean_array_size(reducers)<=131072 &&
        !matrix_prefer_sparse(limits,column_arg,reducers,targets))
         result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,1);
 #endif
+    /* One outcome per call, after any retry. */
+    if(lean_is_scalar(result)) HEX_GROEBNER_MATRIX_DEFERRED(); else HEX_GROEBNER_MATRIX_ACCEPTED();
     return result;
 }
 
