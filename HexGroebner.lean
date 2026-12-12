@@ -24,6 +24,7 @@ public import HexGroebner.Certificate
 public import HexGroebner.CertificateOrder
 public import HexGroebner.CertificatePair
 public import HexGroebner.CertificateReduction
+public import HexGroebner.CertificatePacked
 public import HexGroebner.CertificateContainment
 public import HexGroebner.CertificateBasis
 public import HexGroebner.CertificateBudget
