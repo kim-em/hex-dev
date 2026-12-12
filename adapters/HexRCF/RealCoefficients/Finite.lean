@@ -440,6 +440,64 @@ private def buildPolynomial (prepared : Prepared)
     return ⟨prepared, proof⟩
   else throwError "rcf: prepared coefficient count differs from the source"
 
+/-- Three-valued truth of one atom from a fixed enclosure of its value.
+Equations and disequations the bounds do not decide count as true: whether they
+name a root is the syntactic `needsRoot` test's question, not this one's. -/
+private def atomTruth (value : Bounds) : Hex.RealFormula.Cmp → Option Bool
+  | .eq => some (value.exactSign?.all (· == 0))
+  | .ne => some (value.exactSign?.all (· != 0))
+  | .lt => if value.upper < 0 then some true else if 0 ≤ value.lower then some false else none
+  | .le => if value.upper ≤ 0 then some true else if 0 < value.lower then some false else none
+  | .gt => if 0 < value.lower then some true else if value.upper ≤ 0 then some false else none
+  | .ge => if 0 ≤ value.lower then some true else if value.upper < 0 then some false else none
+
+/-- Kleene evaluation of the matrix from atom enclosures. -/
+private def formulaTruth {n : Nat} (atom : Hex.RealFormula.Atom n → Option Bool) :
+    Hex.RealFormula.QF n → Option Bool
+  | .atom a => atom a
+  | .tt => some true
+  | .ff => some false
+  | .not p => (formulaTruth atom p).map (!·)
+  | .and p q => match formulaTruth atom p, formulaTruth atom q with
+    | some false, _ | _, some false => some false
+    | some true, some true => some true
+    | _, _ => none
+  | .or p q => match formulaTruth atom p, formulaTruth atom q with
+    | some true, _ | _, some true => some true
+    | some false, some false => some false
+    | _, _ => none
+
+/-- Registered bounds of the source coefficients, when they align. -/
+private def coefficientBounds (prepared : Prepared) :
+    Option (Fin prepared.source.coefficients.size → Bounds) :=
+  if size : prepared.coefficients.size = prepared.source.coefficients.size then
+    some fun i => prepared.coefficients[i.val]'(by omega) |>.bounds
+  else none
+
+/-- Whether the registered bounds refute the matrix at the designated witness.
+Enclosures are sound, so a refuted witness cannot be proved by direct bounds;
+an undecided one may still be. A witness that is itself a source coefficient
+is substituted exactly, so `x - c` at `x = c` is zero rather than an enclosure
+of width twice `c`'s. -/
+private def witnessFails (prepared : Prepared)
+    (formula : Hex.RealFormula.QF (prepared.source.coefficients.size + 1)) : Bool := Id.run do
+  let n := prepared.source.coefficients.size
+  let some bounds := coefficientBounds prepared | return false
+  let some witness := prepared.witness | return false
+  let value := fun (atom : Hex.RealFormula.Poly (n + 1)) =>
+    match prepared.coefficients.findIdx? (· == witness) with
+    | some i =>
+      if h : i < n then
+        let σ : Fin (n + 1) → Fin (n + 1) := fun j => if j = Fin.last n then ⟨i, by omega⟩ else j
+        PolynomialBounds.enclose bounds
+          ((PolynomialBuild.query (MvPoly.rename Hex.Mono.lex σ atom)).coeff 0)
+      else Bounds.singleton 0
+    | none =>
+      (PolynomialBuild.query atom).coeffs.foldr
+        (fun c acc => (PolynomialBounds.enclose bounds c).add (witness.bounds.mul acc))
+        (Bounds.singleton 0)
+  return formulaTruth (fun a => atomTruth (value a.p) a.cmp) formula == some false
+
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
 private def buildCore (prepared : Prepared) : MetaM Certificate := do
@@ -458,7 +516,12 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   -- Only a nonlinear equation names a root the designated witness may miss;
   -- a linear equation beside a quadratic inequality keeps direct bounds.
   let equations := equationDegree (Fin.last prepared.source.coefficients.size) formula
-  if !explicitWitness && ((quantifier == .existsReal && 1 < equations && rootEquation) || 2 < degree) then
+  -- Inequalities do not name roots, but the designated witness must still
+  -- satisfy them: if the bounds refute the matrix there, use cells.
+  let cells := !explicitWitness && (2 < degree ||
+    (quantifier == .existsReal && 1 < equations && rootEquation) ||
+    (quantifier == .existsReal && 1 < degree && witnessFails prepared formula))
+  if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
   -- alias equivalence. Unrelated caller hypotheses cannot settle the search.
