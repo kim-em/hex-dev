@@ -213,7 +213,7 @@ private def cyclic (n : Nat) : Array RawPolynomial :=
 
 /-- What `install` and the sequential reference may differ in: everything they write. -/
 private def snapshot (state : Signature.State) (w : Workspace) :
-    List (Nat × List Signature.Sig) × List (ByteArray × ByteArray) × Statistics × Nat × Nat :=
+    List (Nat × List Signature.Pending) × List (ByteArray × ByteArray) × Statistics × Nat × Nat :=
   (state.pending.toList.map fun (d, b) => (d, b.toList),
    state.syzygies.toList.map fun s => (s.ids, s.masks), w.statistics, w.table.count, w.table.work)
 
@@ -222,8 +222,8 @@ private def same (a b : Except ComputeError Signature.State × Workspace) : Bool
   | (.ok s, v), (.ok t, w) =>
     let (p, q, r, c, k) := snapshot s v
     let (p', q', r', c', k') := snapshot t w
-    let flat := fun (p : List (Nat × List Signature.Sig)) =>
-      p.map fun (d, l) => (d, l.map fun (g : Signature.Sig) => (g.index, g.schreyer))
+    let flat := fun (p : List (Nat × List Signature.Pending)) =>
+      p.map fun (d, l) => (d, l.map fun (g : Signature.Pending) => (g.index, g.a, g.b, g.c))
     flat p == flat p' &&
       q.map (fun (i, m) => (i.toList, m.toList)) == q'.map (fun (i, m) => (i.toList, m.toList)) &&
       r == r' && c == c' && k == k'
