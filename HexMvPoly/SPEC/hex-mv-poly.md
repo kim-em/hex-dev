@@ -455,7 +455,9 @@ neither factor is a single term, `B < s·t` and `B ≤ 2^22`. Then at least
 costs the reference a tree update. Otherwise the reference runs: on small
 sparse products such as `(x + y)(x + z)`, and on scalings `C c * p`, the
 encoding costs more than it saves. The term-count tests come first, because
-`B ≥ max s t` and computing the box costs a pass over both supports.
+`B ≥ max s t` and computing the box costs a pass over both supports; `mulFast`
+is inlined so that a single-term product pays only those tests before the
+reference, and `mulBox` holds the box test.
 
 `leadingTerm` is such a pair. Std's maximum-key query on the term map is
 defined by well-founded recursion on the tree, which the kernel does not

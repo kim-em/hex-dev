@@ -117,30 +117,35 @@ theorem mul_eq_foldl_products [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
   funext acc a
   rw [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map]
 
-/-- Compiled multiplication. When there are at least `32` term products, and
-the exponent box of the product has fewer cells than there are term products (and at most `2^22`), at least
-`s·t - cells` products land on a monomial already present, so the product
-accumulates into a dense coefficient array over the box
+/-- The dense branch of compiled multiplication: when the exponent box of the
+product has fewer cells than there are term products (and at most `2^22`), at
+least `s·t - cells` products land on a monomial already present, so the
+product accumulates into a dense coefficient array over the box
 (`DenseMul.mulDense`) instead of updating the term map once per product.
 Otherwise it runs the reference `mul`. -/
-def mulFast [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
+def mulBox [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
-  let st := p.termCount * q.termCount
-  -- the box has at least `max s t` cells, so small or one-sided products
-  -- never qualify; skip computing it
-  if st < 32 ∨ p.termCount = 1 ∨ q.termCount = 1 then
+  let ds := DenseMul.box p q
+  let cells := DenseMul.size ds.toList
+  if cells < p.termCount * q.termCount ∧ cells ≤ 2 ^ 22 then
+    DenseMul.mulDense ds p q
+  else
+    mul p q
+
+/-- Compiled multiplication. The box has at least `max s t` cells, so a
+product with fewer than `32` term products or a single-term factor runs the
+reference `mul` without computing it; the others go through `mulBox`. The
+test is inlined at each call site. -/
+@[inline] def mulFast [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
+    (p q : MvPoly n R cmp) : MvPoly n R cmp :=
+  if p.termCount * q.termCount < 32 || p.termCount == 1 || q.termCount == 1 then
     mul p q
   else
-    let ds := DenseMul.box p q
-    let cells := DenseMul.size ds.toList
-    if cells < st ∧ cells ≤ 2 ^ 22 then
-      DenseMul.mulDense ds p q
-    else
-      mul p q
+    mulBox p q
 
 @[csimp] theorem mul_eq_fast : @mul = @mulFast := by
   funext n R cmp _ _ _ _ _ _ _ p q
-  simp only [mulFast]
+  simp only [mulFast, mulBox]
   split
   · rfl
   · split
