@@ -6,7 +6,8 @@ import json
 from unittest import mock
 import unittest
 
-from scripts.bench.groebner_cli_measure import read_rss, atomic_json, checkpoint_sample
+from scripts.bench.groebner_cli_measure import (read_rss, atomic_json, checkpoint_sample, check_orders,
+                                                shared_libraries, warm)
 
 
 class RssTests(unittest.TestCase):
@@ -83,6 +84,37 @@ class CheckpointTests(unittest.TestCase):
             self.assertEqual([json.loads(line) for line in
                               (root / 'samples.jsonl').read_text().splitlines()], rows)
             self.assertEqual(json.loads((root / 'metadata.json').read_text()), metadata)
+
+
+class ScheduleTests(unittest.TestCase):
+    def test_balanced_orders(self):
+        check_orders(['AB', 'BA'], 'AB')
+        check_orders(['ABP', 'BPA', 'PAB', 'PBA', 'APB', 'BAP'], 'ABP')
+        check_orders(['ABP', 'BPA', 'PAB'], 'ABP')  # a Latin square also balances positions
+
+    def test_unbalanced_or_foreign_orders(self):
+        for orders, arms in [(['AB'], 'AB'), (['AB', 'AB'], 'AB'), (['ABP', 'BAP'], 'ABP'),
+                             (['AB', 'BA'], 'ABP'), (['ABP', 'BPA', 'PAB'], 'AB'), ([], 'AB')]:
+            with self.assertRaises(ValueError):
+                check_orders(orders, arms)
+
+
+class WarmTests(unittest.TestCase):
+    def test_ldd_parsing(self):
+        output = ('\tlinux-vdso.so.1 (0x00007ffd)\n'
+                  '\tlibneogb.so.4 => /opt/m/src/neogb/.libs/libneogb.so.4 (0x00007f)\n'
+                  '\tlibflint.so.19 => not found\n'
+                  '\t/lib64/ld-linux-x86-64.so.2 (0x00007f)\n')
+        self.assertEqual(shared_libraries(output),
+                         ['/opt/m/src/neogb/.libs/libneogb.so.4', '/lib64/ld-linux-x86-64.so.2'])
+
+    def test_warm_reads_the_executable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            script = Path(directory) / 'tool'
+            script.write_text('#!/bin/sh\n')
+            read = warm(script, {})
+            self.assertEqual(read[0]['path'], str(script.resolve()))
+            self.assertEqual(read[0]['bytes'], 10)
 
 
 if __name__ == '__main__':

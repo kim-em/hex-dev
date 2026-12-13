@@ -8,6 +8,14 @@ and --cases. With --comparator, arm B is msolve, Groebner.jl, Giac or Singular
 (see groebner_comparators.py), reading inputs rendered from the same JSON and
 returning complete reduced grevlex bases. Each campaign uses adjacent AB then
 BA, leased CPUs on the Linux shared host and identical GNU-time wrappers.
+With a comparator, `--previous` adds arm P, a second frozen Hex build (the
+before arm of a before/after comparison), and `--orders` replaces the two
+blocks by trial-major repetitions in the given arm orders, each arm taking
+every position equally often (for example the six orders of A, B and P).
+`--warm` reads each arm's executable, GNU time and the shared libraries the
+dynamic loader resolves for it once before the schedule, untimed, so no arm
+pays a cold page cache that the others do not. Every process records its
+user and system CPU time beside its wall time.
 --threads 1 (default) is the single-thread route; larger counts are a separate
 parallel mode in which Hex still runs its single algorithm thread. Complete outputs are independently
 parsed. Partial campaigns, failures and mismatches are retained and cannot
@@ -61,6 +69,46 @@ def checkpoint_sample(directory, metadata, record):
     atomic_json(directory / "metadata.json", metadata)
 
 
+def check_orders(orders, arms):
+    """Every order is a permutation of `arms`, and every arm takes every position equally often."""
+    if not orders or any(sorted(order) != sorted(arms) for order in orders):
+        raise ValueError(f"each order must be a permutation of {arms}")
+    for position in range(len(arms)):
+        counts = {arm: sum(order[position] == arm for order in orders) for arm in arms}
+        if len(set(counts.values())) != 1:
+            raise ValueError(f"orders do not balance arm positions: {counts}")
+
+
+def shared_libraries(ldd_output):
+    """Absolute paths of the libraries `ldd` reports as resolved, the loader included."""
+    paths = []
+    for line in ldd_output.splitlines():
+        words = line.split()
+        if "=>" in words:
+            target = words[words.index("=>") + 1]
+            if target.startswith("/"):
+                paths.append(target)
+        elif words and words[0].startswith("/"):
+            paths.append(words[0])
+    return paths
+
+
+def warm(path, environment):
+    """Read an executable and its resolved shared libraries once (untimed); return what was read."""
+    files = [Path(path).resolve()]
+    listed = subprocess.run(["ldd", str(path)], env=environment, capture_output=True, text=True)
+    if listed.returncode == 0:
+        files += [Path(p).resolve() for p in shared_libraries(listed.stdout)]
+    read = []
+    for file in dict.fromkeys(files):
+        digest = hashlib.sha256()
+        with file.open("rb") as stream:
+            while chunk := stream.read(1 << 20):
+                digest.update(chunk)
+        read.append({"path": str(file), "bytes": file.stat().st_size, "sha256": digest.hexdigest()})
+    return read
+
+
 def main():
     if not __debug__:
         raise RuntimeError("measurement validation requires Python without -O")
@@ -111,6 +159,13 @@ def main():
     parser.add_argument("--cases", action="append", default=[],
                         help="comma-separated case names to measure (repeatable); default all")
     parser.add_argument("--time", default=shutil.which("time"))
+    parser.add_argument("--previous", type=Path,
+                        help="frozen Hex binary of the before arm P (comparator mode only)")
+    parser.add_argument("--previous-manifest", type=Path, help="freeze manifest of --previous")
+    parser.add_argument("--orders", default="AB,BA",
+                        help="comma-separated arm orders, one repetition each (default AB,BA)")
+    parser.add_argument("--warm", action="store_true",
+                        help="read every arm's executable and shared libraries before the schedule")
     args = parser.parse_args()
     if not 0 <= args.seed < 2**64 or not 1 <= args.block_rows <= 4096 or args.zero_tests < 1 or args.min_targets < 0 or (args.baseline_min_targets is not None and args.baseline_min_targets < 0):
         parser.error("invalid sampling controls")
@@ -160,6 +215,18 @@ def main():
         parser.error("dense pivot controls require the deterministic driver")
     if comparator == "msolve" and not args.msolve_source:
         parser.error("--msolve requires --msolve-source for provenance")
+    if bool(args.previous) != bool(args.previous_manifest):
+        parser.error("--previous and --previous-manifest are required together")
+    if args.previous and (not comparator or args.sampled):
+        parser.error("--previous adds a deterministic Hex arm to a comparator campaign")
+    arms = "AB" + ("P" if args.previous else "")
+    orders = [order for order in args.orders.split(",") if order]
+    try:
+        check_orders(orders, arms)
+    except ValueError as error:
+        parser.error(str(error))
+    if orders != ["AB", "BA"] and not comparator:
+        parser.error("--orders requires a comparator campaign")
     if not args.time:
         parser.error("GNU time is required for child peak RSS")
     time_version = subprocess.check_output([args.time, "--version"], text=True)
@@ -193,8 +260,9 @@ def main():
                           "julia_sysimage": args.julia_sysimage.resolve() if args.julia_sysimage else None,
                           "groebnerjl_linalg": args.groebnerjl_linalg,
                           "singular_algorithm": args.singular_algorithm}
-    if not 0 <= args.start_index <= 4*len(plan["cases"]):
-        parser.error("start index exceeds the fixed two-block process schedule")
+    schedule_size = len(orders) * len(arms) * len(plan["cases"])
+    if not 0 <= args.start_index <= schedule_size:
+        parser.error("start index exceeds the fixed process schedule")
     mode = args.msolve_mode if comparator == "msolve" else None
     out = args.output.resolve()
     out.mkdir(exist_ok=False)
@@ -256,6 +324,11 @@ def main():
             != baseline_manifest["binary_sha256"]["sample" if args.baseline_sampled else "compute"]
         ):
             parser.error("baseline binary differs from its frozen manifest")
+    previous_manifest = None
+    if args.previous:
+        previous_manifest = json.loads(args.previous_manifest.read_text())
+        if sha(args.previous.resolve()) != previous_manifest["binary_sha256"]["compute"]:
+            parser.error("previous binary differs from its frozen manifest")
     inputs = out / "inputs"
     inputs.mkdir()
     shutil.copy2(args.suite, inputs / args.suite.name)
@@ -349,12 +422,20 @@ def main():
         "A": args.hex_binary_pivots if comparator or not args.baseline else args.baseline_binary_pivots,
         "B": None if comparator else args.hex_binary_pivots,
     }
+    if args.previous:
+        # The before arm is the same deterministic driver at another commit,
+        # run with arm A's controls.
+        binaries["P"] = args.previous.resolve()
+        environments["P"] = dict(env)
+        for controls in (scheduling, dense_pivots, delayed_reduction, binary_pivots):
+            controls["P"] = controls["A"]
     if comparator == "msolve":
         library_path = str(args.msolve_source.resolve() / "src/neogb/.libs")
         inherited = environments["B"].get("LD_LIBRARY_PATH", "")
         environments["B"]["LD_LIBRARY_PATH"] = library_path + (
             ":" + inherited if inherited else ""
         )
+    legacy = orders == ["AB", "BA"] and arms == "AB"
     m = {
         **manifest,
         "cpu": cpu,
@@ -375,9 +456,14 @@ def main():
         "load_start": os.getloadavg(),
         "suite_sha256": sha(args.suite),
         "timeout_seconds": timeout_seconds,
-        "schedule": "two fixed blocks, adjacent AB then BA per input; retain all completed samples",
+        "schedule": "two fixed blocks, adjacent AB then BA per input; retain all completed samples"
+        if legacy else
+        f"trial-major repetitions in orders {','.join(orders)}; within a repetition the arms of each "
+        "input run adjacently; retain all completed samples",
+        "arms": arms,
+        "orders": orders,
         "start_index": args.start_index,
-        "expected_schedule_size": 4*len(plan["cases"]),
+        "expected_schedule_size": schedule_size,
         "contract": "Full unchecked reduced candidates; no certificate generation, independent final certification or kernel replay in timing. GNU time wrapper is identical on both arms and supplies post-exec peak RSS; wall time includes wrapper/launch/startup/parse/full output. A/B are ordinary/minimal SDK initialization of identical driver code unless msolve mode is present, then A is the dedicated driver and B is msolve full reduced grevlex output. One algorithm thread; resource caps match. No quiet-host filtering.",
         "baseline_source_fingerprint": (baseline_manifest or manifest)[
             "source_fingerprint"
@@ -412,7 +498,11 @@ def main():
             else "new unchecked candidate driver"
             if args.baseline
             else "identical driver, minimal initialization",
+            **({"P": "Hex unchecked candidate, before arm (previous frozen build)"} if args.previous else {}),
         },
+        "previous_manifest": {key: previous_manifest[key] for key in
+                              ["commit", "source_fingerprint", "binary_sha256"]} if previous_manifest else None,
+        "previous_manifest_sha256": sha(args.previous_manifest) if args.previous_manifest else None,
         "manifest_binary_sha256": manifest["binary_sha256"],
         "helper_sha256": {
             name: sha(ROOT / name)
@@ -503,8 +593,12 @@ def main():
     m["output_bytes_per_file"] = output_bytes
     # Hex runs one algorithm thread, so in parallel mode only the comparator
     # arm sees every leased CPU; Hex stays on the first.
-    affinity = {arm: set(cpus) if comparator and arm == "B" else {cpus[0]} for arm in ["A", "B"]}
+    affinity = {arm: set(cpus) if comparator and arm == "B" else {cpus[0]} for arm in arms}
     m["arm_affinity"] = {arm: sorted(v) for arm, v in affinity.items()}
+    if args.warm:
+        # Untimed: equal page-cache state for every arm before the first timed process.
+        m["warmed"] = {arm: warm(binaries[arm], environments[arm]) for arm in arms}
+        m["warmed"]["time"] = warm(Path(args.time), env)
 
     def limits(arm):
         def apply():
@@ -520,13 +614,13 @@ def main():
     m["campaign_status"] = "running"
     try:
         atomic_json(out / "metadata.json", m)
-        for block, order in enumerate(["AB", "BA"]):
+        for block, order in enumerate(orders):
             for case_index, case in enumerate(plan["cases"]):
                 bases = {}
                 results = {}
                 pair_records = []
                 for arm_index, arm in enumerate(order):
-                    schedule_index = 2*(block*len(plan["cases"])+case_index)+arm_index
+                    schedule_index = len(arms)*(block*len(plan["cases"])+case_index)+arm_index
                     if schedule_index < args.start_index:
                         continue
                     prefix = f"{case['name']}-b{block}-{arm}"
@@ -593,6 +687,9 @@ def main():
                         "schedule_index": schedule_index,
                         "command": command,
                         "wall_nanos": elapsed,
+                        # rusage of the GNU-time wrapper, which includes its reaped child
+                        "user_nanos": round(usage.ru_utime * 1e9),
+                        "system_nanos": round(usage.ru_stime * 1e9),
                         # GNU time reports a child killed by RLIMIT_FSIZE as 128 + SIGXFSZ.
                         "status": "timeout"
                         if timeout
@@ -701,7 +798,7 @@ def main():
                     checkpoint_sample(out, m, record)
                     pair_records.append(record)
                     print(prefix, record["status"], round(elapsed / 1e6, 2), flush=True)
-                equal = len(bases) == 2 and bases["A"] == bases["B"]
+                equal = len(bases) == len(arms) and all(basis == bases["A"] for basis in bases.values())
                 if not comparator and len(results) == 2:
                     if args.sampled and args.baseline and (not args.baseline_sampled or minimum_targets("A") != minimum_targets("B")):
                         common = ["kind","p","variables","order","batchSize"]
@@ -745,21 +842,31 @@ def main():
             atomic_json(out / "metadata.json", m)
         finally:
             lease.close()
+    def sample(name, block, arm):
+        return next((s for s in m["samples"]
+                     if s["case"] == name and s["block"] == block and s["arm"] == arm), None)
+
+    def paired(x, y):
+        """Both processes completed with the same complete basis."""
+        if x is None or y is None or not x["status"] == y["status"] == "ok":
+            return False
+        if legacy:
+            return x["complete_basis_equal"]
+        digest = x.get("canonical_basis_sha256")
+        return digest is not None and digest == y.get("canonical_basis_sha256")
+
+    def cpu_time(s):
+        return s.get("user_nanos", 0) + s.get("system_nanos", 0)
+
     ratios = []
     families = {}
     fields = {}
     inner = {}
+    steps, cpu_families, cpu_steps = {}, {}, {}
     for case in plan["cases"]:
-        for block in [0, 1]:
-            a, b = [
-                next((s
-                    for s in m["samples"]
-                    if s["case"] == case["name"]
-                    and s["block"] == block
-                    and s["arm"] == arm), None)
-                for arm in ["A", "B"]
-            ]
-            if a is not None and b is not None and a["status"] == b["status"] == "ok" and a["complete_basis_equal"]:
+        for block in range(len(orders)):
+            a, b, p = [sample(case["name"], block, arm) for arm in "ABP"]
+            if paired(a, b):
                 r = (
                     a["wall_nanos"] / b["wall_nanos"]
                     if comparator
@@ -771,27 +878,35 @@ def main():
                 if comparator and "comparator_nanos" in b and "statistics" in a:
                     inner.setdefault(case["family"], []).append(
                         a["statistics"]["candidate_nanos"] / b["comparator_nanos"])
+                if comparator and cpu_time(a) > 0 and cpu_time(b) > 0:
+                    cpu_families.setdefault(case["family"], []).append(cpu_time(a) / cpu_time(b))
+            if paired(a, p):
+                steps.setdefault(case["family"], []).append(a["wall_nanos"] / p["wall_nanos"])
+                if cpu_time(a) > 0 and cpu_time(p) > 0:
+                    cpu_steps.setdefault(case["family"], []).append(cpu_time(a) / cpu_time(p))
     g = lambda v: math.exp(sum(map(math.log, v)) / len(v)) if v else None
-    # Solved means completed in both blocks; one-block completions are reported apart.
+    # Solved means completed in every repetition; partial completions are reported apart.
     ok_blocks = {}
     for s in m["samples"]:
         if s["status"] == "ok":
             ok_blocks.setdefault((s["arm"], s["case"]), set()).add(s["block"])
-    solved = {arm: sorted(c["name"] for c in plan["cases"] if ok_blocks.get((arm, c["name"])) == {0, 1})
-              for arm in ["A", "B"]}
-    one_block = {arm: sorted(c["name"] for c in plan["cases"] if len(ok_blocks.get((arm, c["name"]), ())) == 1)
-                 for arm in ["A", "B"]}
+    every = set(range(len(orders)))
+    solved = {arm: sorted(c["name"] for c in plan["cases"] if ok_blocks.get((arm, c["name"])) == every)
+              for arm in arms}
+    one_block = {arm: sorted(c["name"] for c in plan["cases"]
+                             if 0 < len(ok_blocks.get((arm, c["name"]), ())) < len(orders))
+                 for arm in arms}
     summary = {
         "cpu": cpu,
         "samples": len(m["samples"]),
         "complete_bases_equal": sum(s["complete_basis_equal"] for s in m["samples"])
-        // 2,
-        "paired_inputs": len(plan["cases"]) * 2,
-        "missing_processes": 4*len(plan["cases"])-len(m["samples"]),
+        // len(arms),
+        "paired_inputs": len(plan["cases"]) * len(orders),
+        "missing_processes": schedule_size - len(m["samples"]),
         "missing_rss_observations": sum(s["peak_rss_kib"] is None for s in m["samples"]),
         "successful_processes": {
             arm: sum(s["arm"] == arm and s["status"] == "ok" for s in m["samples"])
-            for arm in ["A", "B"]
+            for arm in arms
         },
         "timeouts": sum(s["status"] == "timeout" for s in m["samples"]),
         "output_limits": sum(s["status"] == "output_limit" for s in m["samples"]),
@@ -819,6 +934,17 @@ def main():
             "per_family": {k: g(v) for k, v in inner.items()},
             "family_balanced_geomean": g([g(v) for v in inner.values()]),
         } if inner else None,
+        "cpu_time": {
+            "ratio_direction": f"Hex/{comparator} process user+system CPU time",
+            "per_family": {k: g(v) for k, v in cpu_families.items()},
+            "family_balanced_geomean": g([g(v) for v in cpu_families.values()])
+            if set(cpu_families) == {c["family"] for c in plan["cases"]} else None,
+        } if comparator else None,
+        "previous": {
+            "ratio_direction": "Hex/previous Hex process (A/P)",
+            "per_family": {k: g(v) for k, v in steps.items()},
+            "cpu_time_per_family": {k: g(v) for k, v in cpu_steps.items()},
+        } if args.previous else None,
         "peak_rss_kib": {
             arm: max(
                 (
@@ -828,7 +954,7 @@ def main():
                 ),
                 default=None,
             )
-            for arm in ["A", "B"]
+            for arm in arms
         },
     }
     atomic_json(out / "analysis.json", summary)

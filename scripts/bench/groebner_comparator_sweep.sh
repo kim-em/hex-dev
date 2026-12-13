@@ -16,10 +16,13 @@
 # Singular, which has no parallel route), SPLIT (default primary), CASES
 # (comma-separated subset), CONCURRENT=1 to run the campaigns side by side on
 # distinct leased CPUs, JULIA_SYSIMAGE=0 to run Groebner.jl without its
-# sysimage. Each campaign is an ordinary groebner_cli_measure.py run.
+# sysimage, PREVIOUS (a second freeze directory: its Hex is the before arm P),
+# ORDERS (comma-separated arm orders, default AB,BA) and WARM=1 (read every
+# arm's executable and shared libraries before the schedule, untimed). Each
+# campaign is an ordinary groebner_cli_measure.py run.
 set -uo pipefail
 
-[ $# -ge 3 ] || { sed -n 2,21p "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n 2,24p "$0"; exit 2; }
 FREEZE=$1 SUITE=$2 OUT=$3; shift 3
 COMPARATORS=("$@"); [ ${#COMPARATORS[@]} -gt 0 ] || COMPARATORS=(msolve msolve-f4 groebnerjl giac singular)
 # shellcheck disable=SC1090
@@ -46,6 +49,8 @@ run() {
     --manifest "$FREEZE/manifest.json" --hex "$FREEZE/binaries/compute" --suite "$SUITE" \
     --time "$HEX_CMP_TIME" --hex-scheduling degree --comparator "$engine" "${extra[@]}" \
     --threads "$THREADS" ${SPLIT:+--split "$SPLIT"} ${CASES:+--cases "$CASES"} \
+    ${PREVIOUS:+--previous "$PREVIOUS/binaries/compute" --previous-manifest "$PREVIOUS/manifest.json"} \
+    ${ORDERS:+--orders "$ORDERS"} ${WARM:+--warm} \
     --output "$OUT/$cmp" > "$OUT/$cmp.log" 2>&1
   local status=$?
   echo "$cmp exit $status"
