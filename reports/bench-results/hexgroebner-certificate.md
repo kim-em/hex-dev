@@ -344,3 +344,212 @@ accumulator of `replay`, and nothing measurable above the baseline file with
 the values kept newest first in a `List`: kernel indexing through the nested
 pushes is quadratic in the number of nodes.
 
+
+## Kernel replay and batched S-pair identities
+
+Raw samples are in `hexgroebner-kernel-replay.jsonl`. Records with
+`campaign: "compiled"` are `scripts/bench/groebner_certify.py` runs (`label`
+`base` is the packed native replay branch at `ac130bc71`, `new` this branch),
+in `base, new, new, base` order, pinned to one automatically leased CPU, 900 s
+cap. Records with `campaign: "kernel"` are wall-clock times of `lake env lean`
+on a file stating `checkBasis … = true := by decide +kernel` for an emitted
+certificate (`arm` `before` at `ac130bc71`, `after` this branch), next to a
+baseline file holding the same literal declarations without the check; kernel
+time is the difference. Arms alternate order across the two repeats on one
+pinned CPU. Campaigns `kernel-list-only`, `kernel-stages` and
+`kernel-pair-variants` hold the intermediate measurements described below.
+The host was shared (load 15–46 during these runs), and the `before` arm,
+which allocates far more, varies most.
+
+Three changes for the kernel:
+
+* `checkContainment` and `Setting.checkDerivation` replay into a newest-first
+  `List` (`replayList`) instead of pushing onto an `Array`; every kernel lookup
+  into a chain of `Array.push` terms reduces through the chain again, so the
+  `Array` store was quadratic in the node count. The compiled path still uses
+  `replay` into an `Array`, related by `replayList_reverse`.
+* The S-pair justification table of `checkPairs` is a `Nat` bitset
+  (`Nat.testBit`, `|||`, `<<<`, all evaluated on GMP numbers by the kernel)
+  instead of an `Array Bool` updated with `set!`, whose chain of updates the
+  kernel reduces again on every lookup.
+* `Certificate.sum` adds a row's products in balanced rounds (`sumRounds`)
+  instead of a left fold.
+
+Kernel time, cyclic5 and katsura5 (s, file minus baseline, one value per
+repeat):
+
+| input | before | after |
+|---|---|---|
+| cyclic5 | 90.3, 207.9 | 11.1, 17.2 |
+| katsura5 | 312.6, 663.7 | 60.6, 92.9 |
+
+katsura6 with this branch only: 1185 s for the file against 80 s for its
+baseline, so about 1105 s of kernel time (one sample; resident memory reached
+85 GB). The `before` arm was not run on katsura6.
+
+An earlier campaign with only the `List` store (before at `ac130bc71`, after
+an intermediate build; same method) measured cyclic5 83.1, 120.0 → 20.3, 21.9 s
+and katsura5 230.3, 220.3 → 70.5, 69.5 s. With that store, single stage files
+gave (file times, s), for cyclic5 (baseline 4.1 s): forward containment 8.2, backward 4.4,
+S-pair check 19.4, shape 4.7; and for katsura5 (baseline 10.2 s): forward 17.8,
+backward 10.4, S-pair check 68.0, shape 11.7. The forward arithmetic is
+therefore about 4 s of cyclic5 and 8 s of katsura5 once the store is linear;
+most of the 86 s formerly attributed to forward containment was the store.
+
+The S-pair check alone, by variant (file times, one sample per file, s; baseline 4.2 s on
+cyclic5 and 9.7 s on katsura5, the latter from the `kernel-list-only` baselines, since the variant baseline file failed to elaborate):
+
+| variant | cyclic5 | katsura5 |
+|---|---|---|
+| `Array Bool` table, fold sum | 19.9 | 70.4 |
+| `Array Bool` table, tree sum | 19.0 | 64.0 |
+| `Array Bool` table, `combinationPortable` without the range test | 18.9 | 66.5 |
+| `Array Bool` table, identities not decided | 15.3 | 25.6 |
+| bitset, fold sum | 10.2 | 55.8 |
+| bitset, tree sum (this branch) | 9.1 | 51.2 |
+| bitset, identities not decided | 5.3 | 12.4 |
+
+The `Array Bool` table cost about 10 s on cyclic5. What remains of the S-pair
+check is deciding the quotient identities, `combination`, about 4 s on cyclic5
+and 39 s on katsura5: products and merges of terms whose monomials are
+`List Nat` exponent vectors, compared and added coordinate by coordinate.
+Packing each monomial into one `Nat` (as the compiled packed path does in
+64-bit words) is the natural next step, and would need a packed term order
+with its correspondence to the list order.
+
+For the compiled path, `verifyWith` decides every quotient row of the pair
+check in one native call, `combinationsAttempt` (`ffi/combination.c`), through
+`checkPairsBatched` (proved equal to `checkPairs`). At the base, cyclic7's
+pair check was 620 ms, of which the single-row `combination` provider took
+535 ms, about 500 ms of that converting addressed basis members (10.5M member
+terms over 80805 entries). The batch converts each member once, keys rows that
+fit `64 / n`-bit fields by one packed word, and reduces accumulated
+coefficients modulo `p` only when a 64-bit sum would overflow. On cyclic7 the
+pair check is now 170–250 ms (`--replay-stages`): the native batch 82–100 ms,
+forming the S-polynomial targets 36 ms and the list walk 31 ms. Lazy reduction
+alone, without the batch and packed keys, gave no measurable gain.
+
+Campaign `compiled` (`verifyWith` work is unchanged; the native batch is
+charged like the single-row provider):
+
+| input | arm | samples | traced ms | guided ms | `verifyWith` ms | `verifyWith` work | `certifyWith` ms | `certifyWith` outcome | `basisWith` ms |
+|---|---|---|---|---|---|---|---|---|---|
+| cyclic7 | base | 2 ok | 387–413 | 379–399 | 917–944 | 6.11G | 1719–1787 | success | 1692–1771 |
+| cyclic7 | new | 2 ok | 401–415 | 396–402 | 530–541 | 6.11G | 1390–1478 | success | 1298–1424 |
+| kat8 | base | 2 ok | 70–71 | 67 | 225–226 | 920M | 401–404 | success | 403–409 |
+| kat8 | new | 2 ok | 71–73 | 67–68 | 123–136 | 920M | 305–322 | success | 291–311 |
+| reimer6 | base | 2 ok | 144–145 | 119–121 | 578–579 | 2.69G | 1254–1256 | success | 1276–1283 |
+| reimer6 | new | 2 ok | 148–149 | 121–122 | 301–310 | 2.69G | 985–988 | success | 980–991 |
+| noon7 | base | 2 ok | 563–570 | 512–513 | 1136–1152 | 10.9G | 3495–3520 | success | 3428–3529 |
+| noon7 | new | 2 ok | 540–561 | 515–534 | 1043–1090 | 10.9G | 3474–3656 | success | 3320–3341 |
+| dense-quadratic8 | base | 2 ok | 185–189 | 177–178 | 1521–1526 | 6.19G | 2149–2164 | success | 2086–2096 |
+| dense-quadratic8 | new | 2 ok | 189–190 | 181–183 | 625–629 | 6.19G | 1253–1272 | success | 1231–1251 |
+| minrank_d_2_p_2_q_7_r_2 | base | 2 ok | 345–364 | 342–345 | 5204–10367 | 18.1G | 7250–9335 | success | 6711–12229 |
+| minrank_d_2_p_2_q_7_r_2 | new | 2 ok | 358–362 | 345–346 | 1384–1412 | 18.1G | 3359–3372 | success | 3233–3306 |
+
+The `new` arm of this campaign predates the review fixes to the batch
+(converting every addressed member before any accumulation, small minimum
+tables, and an answer for an empty batch). On cyclic7 (`--replay-stages`, adjacent
+`before, after, after, before` runs) the pair check of the final build is
+199–200 ms against 192–194 ms for that arm. A pre-pass that also validated
+every target and quotient term before accumulation took 223–225 ms against
+189–193 ms and was dropped: a refusal is decided again by the portable path,
+which costs far more than the native work it would have saved.
+
+The ASan/UBSan harness `scripts/ci/check_groebner_rows.sh` now also builds
+`ffi/certificate_native_selftest.c` with `ffi/replay.c` and
+`ffi/combination.c`, linked to the Lean runtime, and checks both against a
+dense reference, including malformed inputs, cap boundaries, both batch key
+paths and table growth.
+
+## Packed monomials and staged kernel checking
+
+Raw samples are in `hexgroebner-kernel-packed.jsonl`. Records with campaign
+`kernel-r1` or `kernel-r2` are wall-clock times and peak resident set sizes
+of `lake env lean` on an emitted literal certificate. In arm `before` the file
+states `checkBasis … = true := by decide +kernel` and runs at the kernel
+replay branch (`861a72430`). Arm `after` is the same file on this branch.
+Arm `staged` is the `--emit-parts 8` file on this branch. Each arm has a
+baseline file with the same literal declarations and no check. All arms run
+adjacently on one pinned CPU, alternating order across repeats. The `staged`
+files of `kernel-r1` came from the first emitter, whose splitter moved each
+part's last pair to the front of that part; they still checked, and they are
+kept and marked. The host was heavily shared (load 40–165).
+
+Two changes:
+
+* `Certificate.Packed.checkPairs` decides the quotient identities with every
+  exponent vector stored as one `Nat`: its digits in base `2M + 1`, where `M`
+  is the largest exponent of the basis and the quotients. Comparison is by
+  `Nat.blt` and the monomial product by `Nat.add`. `cmp_pack` proves that the
+  packed comparison is `expCmp`, and `pack_addExp` proves that packing is
+  additive. `checkPairs_eq` proves the packed check equal to
+  `Certificate.checkPairs`, and `Setting.checkBasis` now uses it.
+* The kernel forms of the term operations (`insertK`, `mergeK`, `mulTermK`,
+  `beqK`, `cmpK`) are `List.rec` and `Nat.rec` folds that branch with
+  `Bool.rec` on `Nat.blt` and `Nat.beq`. Each has a `@[csimp]` equation to
+  its structural form. Compiled code runs `Certificate.checkPairs` itself
+  (`@[csimp] checkPairs_csimp`).
+
+The S-pair check alone, measured as the kernel's `type checking` time under
+`set_option profiler true` (s, one value per run):
+
+| variant | cyclic5 | katsura5 |
+|---|---|---|
+| exponent lists (`Certificate.checkPairs`) | 6.62 | 51.6, 49.8 |
+| packed, structural recursion | — | 45.6, 47.4 |
+| packed, recursor folds | 3.51 | 25.0, 25.8 |
+| packed, recursor folds (this branch) | 3.28 | 29.4 |
+
+Packing alone saves little. Comparing a list of at most 7 small entries costs
+about as much as comparing GMP numbers, once the kernel has unfolded the
+structural-recursion machinery around either. The recursor folds halve the
+cost. On katsura5, the products of quotients with basis members are about
+13 s of the 25 s, and the sum and final comparison about 6 s. A literal base
+and literal modulus, tail-recursive merges, and list-backed arrays gave no
+further gain.
+
+Whole-file kernel time (file minus baseline, s) and peak resident memory:
+
+| input | before | after | staged |
+|---|---|---|---|
+| cyclic5 | 32.3, 17.0, 17.4, 18.1 | 20.9, 13.1, 16.0, 9.9 | 14.8, 15.0 |
+| katsura5 | 138.3, 91.6, 91.2, 68.3 | 47.7, 55.1, 51.9, 51.0 | 40.3, 40.8 |
+| katsura6 | 979 | 458 | 441 |
+| cyclic5 peak RSS | 2.9 GB | 2.4 GB | 1.7 GB |
+| katsura5 peak RSS | 10.6 GB | 7.2 GB | 2.8 GB |
+| katsura6 peak RSS | 86.6 GB | 56.3 GB | 15.6 GB |
+
+The `before` and `after` values are the `kernel-r1` and then the `kernel-r2`
+repeats. The `staged` values for cyclic5 and katsura5 are `kernel-r2` only.
+katsura6 has one sample per arm, against an 80 s baseline.
+
+The katsura6 memory comes from the kernel itself, not from how the checker
+retains values. Checked one conjunct at a time, the exponent-list
+specification peaked at 16 GB for forward containment, 3.6 GB for backward
+containment and 72.7 GB for the S-pair check. Stack samples of the S-pair
+check spend about 30% of their time freeing the type checker's state, and much
+of the rest in its expression-keyed reduction caches. The kernel keeps every
+term reduced within one declaration until that declaration ends, so one
+`decide +kernel` over the whole check holds all intermediate polynomials of
+all 540 pairs at once.
+
+`Setting.checkBasis_of_stages`, `Certificate.Packed.checkPairs_of_stages` and
+`checkPairList_chain` let a literal certificate be checked as separate
+declarations:
+
+* each containment;
+* the shape;
+* the packing base, stated as a literal;
+* consecutive parts of the pair list, each passing the justified-pair bitset
+  to the next as a literal;
+* the final coverage.
+
+`hexgroebner_certify --emit-parts K` writes this form, with at most `K` parts
+of about equal quotient size. With 8 parts, the katsura6 peak is 15.6 GB,
+about the forward containment's alone, and the time is unchanged.
+
+Compiled `Setting.checkBasis` on the extension-field route
+(`hexgroebner_extension`, `checkNanos`; campaigns `compiled-extension-*`) is
+unchanged with `checkPairs_csimp`. Without it, compiled code ran the
+structural packed operations and was 1.1–1.5× slower (`compiled-extension-r1`).

@@ -12,7 +12,7 @@ import LeanBench
 /-!
 Native benchmark registrations for `hex-mv-factor`.
 
-The nine families of the SPEC's "Benchmarking" section (inputs in
+The ten families of the SPEC's "Benchmarking" section (inputs in
 `HexMvFactor.Families`). Every registration is a fixed rung: the families
 change several costs at once as their size moves (point search, univariate
 factorization, lifting and recombination), and the SPEC gives probe counts
@@ -21,9 +21,9 @@ representative time at several sizes and make no scaling claim. Each timed
 body hashes the canonical answer (content, and factors made positive and
 sorted), so the expected hash pins the factorization.
 
-The dense-EEZ rungs have a FLINT `fmpz_mpoly_factor` arm with the same
-canonical answer, so `compare` checks agreement as well as reporting the
-ratio; that is the SPEC's performance target. FLINT is recorded for
+The dense-EEZ and repeated-factor rungs have a FLINT `fmpz_mpoly_factor` arm
+with the same canonical answer, so `compare` checks agreement as well as
+reporting the ratio; that is the SPEC's performance target. FLINT is recorded for
 orientation on the other families, where it runs routes this library does
 not have. Registrations tagged `scheduled-hardware` are the scientific and
 comparator rungs; the merge-gated `verify` runs only the untagged smoke rungs.
@@ -70,6 +70,16 @@ initialize choice : IO.Ref (P 2) ← IO.mkRef mainChoice
 initialize irredDense : IO.Ref (P 2) ← IO.mkRef (irreducibleDense 1 4)
 initialize irredKron : IO.Ref (P 2) ← IO.mkRef kronOnly
 
+initialize repeated2e2m21 : IO.Ref (P 2) ← IO.mkRef (repeated 1 2 [2, 1])
+initialize repeated2e4m21 : IO.Ref (P 2) ← IO.mkRef (repeated 1 4 [2, 1])
+initialize repeated3e2m21 : IO.Ref (P 3) ← IO.mkRef (repeated 2 2 [2, 1])
+initialize repeated3e2m3 : IO.Ref (P 3) ← IO.mkRef (repeated 2 2 [3])
+initialize repeated3e1m123 : IO.Ref (P 3) ← IO.mkRef (repeated 2 1 [1, 2, 3])
+initialize repeated3e3m21 : IO.Ref (P 3) ← IO.mkRef (repeated 2 3 [2, 1])
+initialize repeated4e1m21 : IO.Ref (P 4) ← IO.mkRef (repeated 3 1 [2, 1])
+initialize repeated4e1m123 : IO.Ref (P 4) ← IO.mkRef (repeated 3 1 [1, 2, 3])
+initialize repeated4e2m21 : IO.Ref (P 4) ← IO.mkRef (repeated 3 2 [2, 1])
+
 initialize sparse4 : IO.Ref (P 3) ← IO.mkRef (sparse 4)
 initialize sparse8 : IO.Ref (P 3) ← IO.mkRef (sparse 8)
 
@@ -102,6 +112,22 @@ def runPoints (_ : Unit) : IO Answer := do Flint.hexFactor (← points.get)
 def runCoeff16 (_ : Unit) : IO Answer := do Flint.hexFactor (← coeff16.get)
 def runCoeff64 (_ : Unit) : IO Answer := do Flint.hexFactor (← coeff64.get)
 def runCoeff256 (_ : Unit) : IO Answer := do Flint.hexFactor (← coeff256.get)
+
+/-! # Repeated factors
+
+Rungs are written as variables, per-factor degree and multiplicities: `3e2m21`
+is `f²·g` with `f`, `g` dense of degree 2 in each of 3 variables. Every
+squarefree-decomposition gcd that finds a repeated factor is not coprime. -/
+
+def runRepeated2e2m21 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated2e2m21.get)
+def runRepeated2e4m21 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated2e4m21.get)
+def runRepeated3e2m21 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated3e2m21.get)
+def runRepeated3e2m3 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated3e2m3.get)
+def runRepeated3e1m123 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated3e1m123.get)
+def runRepeated3e3m21 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated3e3m21.get)
+def runRepeated4e1m21 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated4e1m21.get)
+def runRepeated4e1m123 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated4e1m123.get)
+def runRepeated4e2m21 (_ : Unit) : IO Answer := do Flint.hexFactor (← repeated4e2m21.get)
 
 def runSparse4 (_ : Unit) : IO Answer := do Flint.hexFactor (← sparse4.get)
 def runSparse8 (_ : Unit) : IO Answer := do Flint.hexFactor (← sparse8.get)
@@ -169,6 +195,18 @@ def runFlintDense3r2e4 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense
 def runFlintDense4r2e2 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense4r2e2.get)
 def runFlintDense4r2e3 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense4r2e3.get)
 
+/- The repeated-factor rungs carry the same FLINT target as the dense-EEZ
+ones. -/
+def runFlintRepeated2e2m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated2e2m21.get)
+def runFlintRepeated2e4m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated2e4m21.get)
+def runFlintRepeated3e2m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e2m21.get)
+def runFlintRepeated3e2m3 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e2m3.get)
+def runFlintRepeated3e1m123 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e1m123.get)
+def runFlintRepeated3e3m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e3m21.get)
+def runFlintRepeated4e1m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated4e1m21.get)
+def runFlintRepeated4e1m123 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated4e1m123.get)
+def runFlintRepeated4e2m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated4e2m21.get)
+
 def runFlintLeading3 (_ : Unit) : IO Answer := do Flint.flintFactor (← leading3.get)
 def runFlintCount8 (_ : Unit) : IO Answer := do Flint.flintFactor (← count8.get)
 def runFlintRecomb3 (_ : Unit) : IO Answer := do Flint.flintFactor (← recomb3.get)
@@ -189,6 +227,10 @@ rung calls `MvPoly.intSqfDecomp`, the integer form equal to `sqfDecomp` that
 
 def runDenseSqf3r2e2 (_ : Unit) : IO Nat := do
   return (MvPoly.intSqfDecomp (← dense3r2e2.get)).factors.length
+
+/-- `intSqfDecomp` on the repeated-factor subject `3e2m21`. -/
+def runRepeatedSqf3e2m21 (_ : Unit) : IO Nat := do
+  return (MvPoly.intSqfDecomp (← repeated3e2m21.get)).factors.length
 
 def splitOnce {m : Nat} (f : P (m + 1)) : IO Nat :=
   match splitAt (lowerOf m) Config.default 0 f Config.default.rand with
@@ -227,6 +269,7 @@ setup_fixed_benchmark runIrredImageOn where smoke 0x1b5af0659b8ee6c1
 setup_fixed_benchmark runIrredKronOff where smoke 0xc7c58c5b47b8937d
 setup_fixed_benchmark runIrredKronOn where smoke 0x38b14f1f70136734
 setup_fixed_benchmark runSparse4 where smoke 0x8898016825d040d3
+setup_fixed_benchmark runRepeated2e2m21 where smoke 0xdd08d684b84903fa
 
 /- Dense EEZ, Hex and FLINT. The four-variable Hex rungs hit the 60 s cap on
 the recorded host; their expected hash is FLINT's answer. -/
@@ -250,9 +293,30 @@ setup_fixed_benchmark runFlintDense4r2e2 where Flint.flintConfig "dense-eez" 0xe
 setup_fixed_benchmark runFlintDense4r2e3 where Flint.flintConfig "dense-eez" 0x9a93d8d5c293f3ff
 setup_fixed_benchmark Flint.runFlintOverhead where Flint.flintConfig "overhead" 0x0000000000000007
 
+/- Repeated factors, Hex and FLINT. -/
+setup_fixed_benchmark runRepeated2e4m21 where Flint.hexConfig "repeated" 0x2f24dac3275a6bdd
+setup_fixed_benchmark runRepeated3e2m21 where Flint.hexConfig "repeated" 0xfa69f6319ef27cc7
+setup_fixed_benchmark runRepeated3e2m3 where Flint.hexConfig "repeated" 0x45997eb1a664c54c
+setup_fixed_benchmark runRepeated3e1m123 where Flint.hexConfig "repeated" 0x044124fee8f29ede
+setup_fixed_benchmark runRepeated3e3m21 where Flint.hexConfig "repeated" 0x84b26fcedb0fc6e4
+setup_fixed_benchmark runRepeated4e1m21 where Flint.hexConfig "repeated" 0x0a3b2654f16b1570
+setup_fixed_benchmark runRepeated4e1m123 where Flint.hexConfig "repeated" 0x408e6e179bcdb0e4
+setup_fixed_benchmark runRepeated4e2m21 where Flint.hexConfig "repeated" 0x0e24f247a059368c
+
+setup_fixed_benchmark runFlintRepeated2e2m21 where Flint.flintConfig "repeated" 0xdd08d684b84903fa
+setup_fixed_benchmark runFlintRepeated2e4m21 where Flint.flintConfig "repeated" 0x2f24dac3275a6bdd
+setup_fixed_benchmark runFlintRepeated3e2m21 where Flint.flintConfig "repeated" 0xfa69f6319ef27cc7
+setup_fixed_benchmark runFlintRepeated3e2m3 where Flint.flintConfig "repeated" 0x45997eb1a664c54c
+setup_fixed_benchmark runFlintRepeated3e1m123 where Flint.flintConfig "repeated" 0x044124fee8f29ede
+setup_fixed_benchmark runFlintRepeated3e3m21 where Flint.flintConfig "repeated" 0x84b26fcedb0fc6e4
+setup_fixed_benchmark runFlintRepeated4e1m21 where Flint.flintConfig "repeated" 0x0a3b2654f16b1570
+setup_fixed_benchmark runFlintRepeated4e1m123 where Flint.flintConfig "repeated" 0x408e6e179bcdb0e4
+setup_fixed_benchmark runFlintRepeated4e2m21 where Flint.flintConfig "repeated" 0x0e24f247a059368c
+
 /- Phase attribution for the dense-EEZ gap. -/
 setup_fixed_benchmark runDenseSqf3r2e2 where scientific 0x0000000000000001
 setup_fixed_benchmark runDenseSplit4r2e2 where scientific 0x0000000000000002
+setup_fixed_benchmark runRepeatedSqf3e2m21 where scientific 0x0000000000000002
 
 /- The other families' larger rungs. -/
 setup_fixed_benchmark runLeading3 where scientific 0xec8d44816656f025

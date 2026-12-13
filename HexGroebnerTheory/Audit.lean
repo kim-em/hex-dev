@@ -23,6 +23,7 @@ public import HexGroebnerTheory.Member
 public import HexGroebnerTheory.Basis
 public import HexGroebnerTheory.Termination
 public import HexGroebnerTheory.Coverage
+public import HexGroebnerTheory.Signature.Cover
 public import HexGroebnerTheory.Reference
 public import HexGroebnerTheory.LasVegas
 public import HexGroebnerTheory.Reuse
@@ -138,3 +139,7 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.Adapter.divideWith_sound
 /-- info: 'HexGroebnerTheory.Adapter.memberWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Adapter.memberWith_sound
+/-- info: 'HexGroebnerTheory.Signature.sigBasis_of_cover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Signature.sigBasis_of_cover
+/-- info: 'HexGroebnerTheory.Signature.groebner_of_cover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Signature.groebner_of_cover

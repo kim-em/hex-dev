@@ -32,7 +32,7 @@ measurements do not establish a large elimination speedup.
 [measured source](hexgroebner-flat-scan-sources-d42e621f1253.tar.gz) and
 [baseline source](hexgroebner-flat-scan-baseline-723cb50d1fa0.tar.gz) are retained.
 Raw archive SHA256:
-`79bf689c6b1271b84776c5b3fadea5dfc4c657966b870e3a9b84c652fa9f1e44`.
+`bfa534ca4160b07e6986e9d1800ee8c8c8410603f829a2da0addbf9cc106dc35`.
 
 ## Whole-process diagnostic comparison
 

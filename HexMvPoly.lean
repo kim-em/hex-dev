@@ -9,6 +9,7 @@ module
 public import HexMvPoly.Mono
 public import HexMvPoly.BlockOrder
 public import HexMvPoly.Basic
+public import HexMvPoly.DenseMul
 public import HexMvPoly.Operations
 public import HexMvPoly.Query
 public import HexMvPoly.Eval

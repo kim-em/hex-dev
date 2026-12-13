@@ -201,6 +201,29 @@ meta def finiteExpr (ty : Expr) (entries : Array Expr) (fallback : Expr) : MetaM
     let body ← mkAppM ``List.getD #[literals, index, fallback]
     mkLambdaFVars #[i] body
 
+/-- A proof that entry `index` of `finiteExpr ty entries fallback` is
+`entries[index]`: `List.getD [..] i fallback = entries[index]`, where `i`
+is a numeral equal to `index` (written `n + 1` when positive). It is built
+from `List.getD_cons_zero` and `List.getD_cons_succ`, so the kernel never
+compares the list selection with the entry by definitional unfolding, which
+can unfold the entry's own operations first. -/
+meta def finiteEntryEq (ty : Expr) (entries : Array Expr) (fallback : Expr)
+    (index : Nat) : MetaM Expr := do
+  unless index < entries.size do throwError "rcf: finite entry index out of range"
+  -- `suffixes[i]` is the literal list of the entries from position `i` on.
+  let suffixes := entries.foldr (init := #[mkApp (mkConst ``List.nil [Level.zero]) ty])
+    fun entry suffixes =>
+      suffixes.push (mkApp3 (mkConst ``List.cons [Level.zero]) ty entry suffixes.back!)
+  let suffixes := suffixes.reverse
+  let mut proof := mkApp4 (mkConst ``List.getD_cons_zero [Level.zero]) ty entries[index]!
+    suffixes[index+1]! fallback
+  for offset in [:index] do
+    let position := index - 1 - offset
+    let step := mkApp5 (mkConst ``List.getD_cons_succ [Level.zero]) ty entries[position]!
+      suffixes[position+1]! (mkNatLit offset) fallback
+    proof ← mkEqTrans step proof
+  return proof
+
 /-- A finite iterated-quadratic-norm irreducibility certificate as constructor
 data, independent of the certificate search. -/
 meta def quadraticCertExpr (cert : QuadraticNormCertificate) : MetaM Expr :=

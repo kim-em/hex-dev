@@ -284,7 +284,28 @@ Lean's division is total. No inverse is silently cleared from an inequality.
 closed coefficient is first rewritten to multiplication by its inverse. Each
 maximal closed subterm containing a non-rational constant becomes one
 parameter, so `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
-coordinates. The result is a `RealFormula.Prenex` sentence with parameters
+coordinates. When these coordinates fail, the registered-constant handler (see
+[Registered closed constants](#registered-closed-constants)) retries once with
+*shared* registered subjects split, so every goal the maximal coordinates prove
+keeps that proof. A shared subject is an occurrence of a registered subject
+that is reachable, through `+`, `-`, `*`, negation and literal natural
+powers within the reifier's exponent budget, from two or more of those maximal
+subterms. Reachability stops at a whole registered subject and at every other
+operation, such as a root or an inverse; occurrences are compared
+syntactically, as coordinates are substituted. Every maximal subterm that
+reaches a shared occurrence is split through those ring operations, and the
+closed subterms this splitting reaches become the parameters. In
+`x ^ 2 - 2 * π * x + π ^ 2` the parameters are just `π`, so `2 * π` and `π ^ 2`
+are polynomials in one coordinate and identities between them are exact. In
+`x ^ 2 = π + √2` the subject `π` is not shared and `π + √2` remains one
+coordinate; splitting it would only add a variable to the cell construction. A
+registered subject is matched whole and never split, so its own provider is
+used; in particular a registered power beyond the exponent budget, such as
+`(Real.sin 1) ^ 65`, stays one coordinate. A maximal subterm that reaches no
+shared occurrence, such as a purely algebraic coefficient, is never split.
+Splitting loses the bounds of the whole subterms (`(late - 3) ^ 2 + 1` encloses
+more tightly than its expansion), which is why it is only a fallback; the
+algebraic handlers never split. The result is a `RealFormula.Prenex` sentence with parameters
 ordered before the bound variable, the fixed valuation `ρ` of the parameters,
 the ordered divisor guards, and a kernel proof of
 `Prenex.toProp formula ρ ↔ goal`. Bounded domains become the guard atoms
@@ -373,23 +394,41 @@ containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-The tactic refines the request until the proof settles: it tries
-`δ = 2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing,
-building and checking a certificate at each, one transaction per request. A
-request whose frozen enclosures all equal the previous attempt's is not rebuilt,
-but refinement continues, since a provider may improve only at a later request.
-Unresolved signs, guards and failed proof searches are retried at the next
-request. A replayed false verdict and an exactly zero original divisor are
-final, since finer bounds cannot change them. When every request fails, the
-last failure is reported.
+The tactic refines the request until the proof settles: it tries `δ = 2⁻⁴, 2⁻⁸,
+2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing, building and checking
+a certificate at each, one transaction per request. A request whose frozen
+enclosures all equal the previous attempt's is not rebuilt, but refinement
+continues, since a provider may improve only at a later request. Unresolved
+signs, guards and failed proof searches are retried at the next request. A
+replayed false verdict and an exactly zero original divisor are final, since
+finer bounds cannot change them. When every request fails with the maximal
+coordinates, the whole schedule is repeated once in an *extended pass*: shared
+registered subjects are split (see [Frontend](#frontend)), square roots of
+registered non-algebraic radicands are enclosed, and universal tangents go to
+cells, as described below. The first pass is exactly the procedure without these
+three extensions, so every goal it proves keeps its proof. The extended pass
+runs only when one of the extensions applies. When it applies but cannot help,
+as for `√2 · √2 - 2` beside a shared `π`, the failure is reported only after a
+second request schedule. A false verdict or zero divisor from either pass is
+reported at once; otherwise, if the extended pass also fails, the last failure
+of the first pass is reported.
 
-Enclosures prove strict signs (a positive lower or negative upper bound),
-never zero. A zero sign needs an algebraic identity, as in `π - π`. If the
-enclosures leave a needed sign undetermined, the tactic fails with that
-diagnostic rather than reporting a false sentence. Registered constants
-combine with algebraic coefficients, whose enclosures come from selected-root
-replay at the same request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
-request finer than `2⁻⁴` for `√2`.
+Enclosures prove strict signs (a positive lower or negative upper bound), and a
+zero sign only from a checked zero singleton, such as the root `√(π - 4)` of a
+nonpositive radicand bound. An interval that merely contains zero leaves the
+sign unresolved, so `π - π` needs an algebraic identity. If the enclosures leave
+a needed sign undetermined, the tactic fails with that diagnostic rather than
+reporting a false sentence. Registered constants combine with algebraic
+coefficients, whose enclosures come from selected-root replay at the same
+request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a request finer than `2⁻⁴`
+for `√2`. A square root whose radicand mentions a registered subject and is
+outside the exact algebraic syntax, such as `√π`, has no selected-field
+presentation. In the extended pass it is one more coordinate, enclosed from the
+radicand's bounds (`Contains.sqrt`), rounded outward to a dyadic grid of width
+at most `2⁻⁶⁵`, finer when a positive radicand bound needs it; the identity
+`(√π) ^ 2 = π` is not used. As for exact-handler deferral, the goal's syntax
+decides, so a registered algebraic alias under a root keeps the exact algebraic
+route.
 
 ```lean
 example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
@@ -414,20 +453,27 @@ example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 
 These need raised `maxHeartbeats` and `maxRecDepth`
 (`conformance/HexRCF/PolynomialTactic.lean`). The method is chosen from the
-syntax and the registered bounds before any search. An explicit equality
-witness always keeps direct containment. Otherwise cells are used for an atom
-of degree above two, a quadratic existential with a nonlinear equation that
-does not hold definitionally at its designated registered witness, and a
-quadratic existential refuted at that witness, either by the bounds
-(`∃ x, x ^ 2 < π - 3`) or by a strict inequality whose sides agree
-definitionally there (`∃ x, x ^ 2 < π ^ 2`); every other goal keeps direct
-containment. A witness that is a source coefficient is substituted exactly, so
-`x - π` at `x = π` is zero. A witness the bounds leave undecided is not
-refuted, since direct bounds may still prove it. Neither method retries the
+syntax and the registered bounds before any search. An explicit equality witness
+always keeps direct containment. Otherwise cells are used for an atom of degree
+above two, a quadratic existential with a nonlinear equation that does not hold
+definitionally at its designated registered witness, and a quadratic existential
+refuted at that witness, either by the bounds (`∃ x, x ^ 2 < π - 3`) or by a
+strict inequality whose sides agree definitionally there (`∃ x, x ^ 2 < π ^ 2`),
+and a universal goal with a quadratic atom with a rational leading coefficient,
+a constant term in the coordinates and a formally zero discriminant (`∀ x, x ^ 2
+- 2 * π * x + π ^ 2 ≥ 0`, once `π` is shared), the last only in the extended
+pass; every other goal keeps direct containment, including a rational tangent
+such as `x ^ 2 ≥ 0`. A witness that is a source coefficient is substituted
+exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
+not refuted, since direct bounds may still prove it. Neither method retries the
 other after a false verdict, replay failure or exhausted isolation depth.
 
 With finite enclosures the procedure is incomplete: it cannot decide a
-relation that needs an exact identity between constants. A complete mode would
+relation that needs an exact identity between constants, beyond the polynomial
+identities in shared subjects that the frontend exposes. An algebraic
+coordinate is a free variable in this path, so `√2 · √2 - 2` stays formally
+nonzero and its sign is never settled; reducing it would need coefficients over
+the common number field. A complete mode would
 need convergent approximations and transcendence of each constant over the
 field generated by the previous ones (transcendence of π and of e over ℚ does
 not give this for ℚ(π, e)). Such hypotheses are not assumed.
