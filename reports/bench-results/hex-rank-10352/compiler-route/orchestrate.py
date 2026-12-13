@@ -1,6 +1,6 @@
 import json, os, subprocess, hashlib, sys
 from pathlib import Path
-root=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10352')
+root=Path('~/worktrees/hex-dev/hex-dev-issue-10352')
 sys.path.insert(0,str(root))
 from scripts.bench.idle_core import pick
 out=Path('/tmp/hexrank-route-results'); out.mkdir(exist_ok=True)

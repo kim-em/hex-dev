@@ -177,8 +177,8 @@ families, wider field/extension coverage, parallel sweeps, solved coverage,
 matched current open-source contenders and separate certification/native-
 verification/kernel-checking costs. The issue remains open.
 
-[Raw capsule f4-continuation-9ddab5fe4bf1](raw/f4-continuation-9ddab5fe4bf1.tar.gz): SHA-256 `4dbdc0873aa626a0dd25ba4aec981841d6ba20ff2c74e29bd0c80965635b45f3`, 1060 payloads. Every payload was read back and its digest checked.
+[Raw capsule f4-continuation-9ddab5fe4bf1](raw/f4-continuation-9ddab5fe4bf1.tar.gz): SHA-256 `2cd1a520708a4164dec80fddcc4eec986239c2fcecf05e0617c9f0cd9c406b4f`, 1060 payloads. Every payload was read back and its digest checked.
 
-[Raw capsule f4-continuation-a0a3d303d957](raw/f4-continuation-a0a3d303d957.tar.gz): SHA-256 `0075e9e99b165c5ff3dd23d877227d6fd4ce0f3a3148e2944b0e1665c50c8912`, 940 payloads. Every payload was read back and its digest checked.
+[Raw capsule f4-continuation-a0a3d303d957](raw/f4-continuation-a0a3d303d957.tar.gz): SHA-256 `e71da3e25e51b220f051b887742ed91e62a9715b8b9a68a87e6aa42784a003fa`, 940 payloads. Every payload was read back and its digest checked.
 
-[Raw capsule f4-continuation-dispatch-0a7fa663e970](raw/f4-continuation-dispatch-0a7fa663e970.tar.gz): SHA-256 `e4fabe508e8adbe3fc0067895430a5bfd56ec8f093c8f971bfbf8c81a0a95c4d`, 1110 payloads. Every payload was read back and its digest checked.
+[Raw capsule f4-continuation-dispatch-0a7fa663e970](raw/f4-continuation-dispatch-0a7fa663e970.tar.gz): SHA-256 `835c90efcc9c5a587597f41fad1fdf8d5c0ccada2e5c09cd2de1a8393f1f31b3`, 1110 payloads. Every payload was read back and its digest checked.

@@ -14,8 +14,8 @@ namespace Hex.RCF.RealCoefficients.MaximalCoefficientsTests
 /-- Check the whole ordered source inventory and its original-goal equivalence.
 These are pending schemas; retained zero divisors do not become valid inputs. -/
 private meta def check (target : Expr) (coefficients divisors : Array Expr)
-    (registered : Array Expr := #[]) : MetaM Unit := do
-  let .ok source ← Reify.prepare target {} registered
+    (registered : Array Expr := #[]) (split := false) : MetaM Unit := do
+  let .ok source ← Reify.prepare target {} registered split
     | throwError "maximal closed coefficient source was not recognized"
   unless source.coefficients.size == coefficients.size &&
       source.divisors.size == divisors.size do
@@ -88,6 +88,27 @@ elab "#maximal_coefficient_sources" : command => liftTermElabM do
     #[q(Real.pi - 4)] #[]
   check q(∀ x : ℝ, x + (Real.sin 2 + 1) > 0)
     #[q(Real.sin 2 + 1)] #[] #[q(Real.sin 2)]
+  -- With `split`, a registered-subject occurrence reachable through ring
+  -- operations from two or more maximal subterms is shared, and those subterms
+  -- split down to it. Without `split`, the maximal subterms are kept.
+  check q(∀ x : ℝ, x^2 - 2 * Real.pi * x + Real.pi ^ 2 ≥ 0)
+    #[q(2 * Real.pi),q(Real.pi ^ 2)] #[] #[q(Real.pi)]
+  check q(∀ x : ℝ, x^2 - 2 * Real.pi * x + Real.pi ^ 2 ≥ 0)
+    #[q(Real.pi)] #[] #[q(Real.pi)] true
+  check q(∀ x : ℝ, x^2 + (Real.pi + Real.sqrt 2) * x + Real.pi > 0)
+    #[q(Real.pi),q(Real.sqrt 2)] #[] #[q(Real.pi)] true
+  -- An occurrence under a root is not reachable through ring operations, so
+  -- it does not make `π` shared.
+  check q(∀ x : ℝ, x^2 + 2 * Real.pi * x + Real.sqrt Real.pi > 0)
+    #[q(2 * Real.pi),q(Real.sqrt Real.pi)] #[] #[q(Real.pi)] true
+  -- An unshared subject keeps its whole maximal subterm.
+  check q(∀ x : ℝ, x^2 + (Real.pi + Real.sqrt 2) > 0)
+    #[q(Real.pi + Real.sqrt 2)] #[] #[q(Real.pi)] true
+  -- A registered subject is matched whole and keeps its own provider, so a
+  -- registered `π ^ 2`, like a registered power beyond the exponent budget,
+  -- stops reachability: `π` is then not shared.
+  check q(∀ x : ℝ, x^2 - 2 * Real.pi * x + Real.pi ^ 2 ≥ 0)
+    #[q(2 * Real.pi),q(Real.pi ^ 2)] #[] #[q(Real.pi),q(Real.pi ^ 2)] true
   logInfo "maximal closed arithmetic, ordered shared subjects, original guards and kernel equivalences checked"
   addDecl (.thmDecl {
     name := `Hex.RCF.RealCoefficients.MaximalCoefficientsTests.complete

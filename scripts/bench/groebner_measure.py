@@ -27,7 +27,7 @@ from scripts.bench.sweep_freshness import Family, fingerprint, index_listing
 
 FAMILY = Family(
     name="hexgroebner-f4",
-    include=("HexGroebner/", "HexGroebner.lean", "HexGroebnerNative.lean", "HexGroebnerMatrixNative.lean", "HexGroebnerTrieNative.lean", "HexGroebnerInstallNative.lean", "HexGroebnerMonomialNative.lean", "HexGroebnerEliminationNative.lean", "HexGroebnerStateNative.lean", "HexGroebnerCombinationNative.lean", "HexGroebnerFieldNative.lean", "HexGroebnerContainmentNative.lean", "HexGroebnerSignatureNative.lean", "HexArith/", "HexArith.lean",
+    include=("HexGroebner/", "HexGroebner.lean", "HexGroebnerNative.lean", "HexGroebnerMatrixNative.lean", "HexGroebnerTrieNative.lean", "HexGroebnerInstallNative.lean", "HexGroebnerMonomialNative.lean", "HexGroebnerEliminationNative.lean", "HexGroebnerStateNative.lean", "HexGroebnerCombinationNative.lean", "HexGroebnerFieldNative.lean", "HexGroebnerContainmentNative.lean", "HexGroebnerExtensionNative.lean", "HexGroebnerPairsNative.lean", "HexGroebnerSignatureNative.lean", "HexArith/", "HexArith.lean",
              "HexArithNative.lean", "HexModArith/", "HexModArith.lean",
              "HexModArithNative.lean", "HexBasic/", "HexBasic.lean", "HexMvPoly/",
              "HexMvPoly.lean", "bench/HexGroebner/", "lakefile.lean",
@@ -82,6 +82,7 @@ def main():
         metadata.update(returncode=result.returncode, elapsed_seconds=time.monotonic() - start,
                         load_end=os.getloadavg(),
                         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+        # lean-bench prints the absolute export path into the log.
         neutral_file(base.with_suffix(".log"))
         base.with_suffix(".measurement.json").write_text(json.dumps(neutral(metadata), indent=2) + "\n")
         print(base.relative_to(ROOT))

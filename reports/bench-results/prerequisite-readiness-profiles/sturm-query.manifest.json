@@ -70,7 +70,7 @@
         "env",
         "LEAN_BENCH_PROFILE_KERNEL=1",
         "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/issue-10577-perf/sturm-query/timed-%p.jsonl",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexsturm_bench",
         "profile",
         "Hex.SturmFrontendBench.runPreparedHigh",
         "--param",

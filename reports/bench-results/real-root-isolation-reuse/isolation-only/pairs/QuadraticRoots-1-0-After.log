@@ -6,4 +6,4 @@ Hex.RealAlgebraicBench.runQuadraticRoots1    [fixed] repeats=1
   observed hash: 0x66f7d3b46f1ee8e
   expected hash: matches
   peak RSS: 69_556 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10577-root-cache/pairs-fixed/QuadraticRoots-1-0-After.json
+exported to ~/.local/state/hex/issue-10577-root-cache/pairs-fixed/QuadraticRoots-1-0-After.json

@@ -126,7 +126,7 @@ independently reconstructs and validates every retained divisor array while
 preserving the attempt's rejected status and reporting the absent timing export.
 That recheck was generated with validator commit
 `3fb5ae8e4fb975f5d03e3fe01516978eff2809fa` and has SHA-256
-`f500cc845caf5c987ce7a524bb36d49fc1bd85995a866718ce37accf97e1f328`.
+`586b3088cca1155fa92c2e00aced2f3cc588a5fd1bfabf829ec346c0bb74d5f0`.
 The retained busy fractions for CPUs 33/81 were, respectively:
 
 | window | CPU 33 | CPU 81 |
@@ -143,7 +143,7 @@ The retained busy fractions for CPUs 33/81 were, respectively:
 | 10 | 1.033% | 1.867% |
 
 The record has SHA-256
-`217fd2c2c39925b24f83cddf8c8e9df6fd3d623e512bbf1fc291d21149e65893`
+`900b5d3a7579e29da14421544f722759bf53f8c2546f4eb5d864bddba4959cf8`
 and retains exact monotonic intervals, tick-derived busy seconds, host state,
 commands, stdout/stderr, source hashes, executable hash and the full audit.
 Preflight exhaustion is not timed contamination and does not authorize the

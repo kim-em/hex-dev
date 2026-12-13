@@ -65,7 +65,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck65",
@@ -75,7 +75,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck65\",\"repeat_index\":0,\"inner_repeats\":128,\"total_nanos\":19048781,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":66792,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:31Z\",\"timestamp_unix_ms\":1790947231831}}\n",
       "stderr": "",
@@ -109,7 +109,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck256",
@@ -119,7 +119,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck256\",\"repeat_index\":0,\"inner_repeats\":2,\"total_nanos\":10677095,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":68000,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:32Z\",\"timestamp_unix_ms\":1790947232761}}\n",
       "stderr": "",
@@ -153,7 +153,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck512",
@@ -163,7 +163,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck512\",\"repeat_index\":0,\"inner_repeats\":1,\"total_nanos\":20333758,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77432,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:33Z\",\"timestamp_unix_ms\":1790947233665}}\n",
       "stderr": "",
@@ -197,7 +197,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert65",
@@ -207,7 +207,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert65\",\"repeat_index\":0,\"inner_repeats\":16,\"total_nanos\":17122124,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77396,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:34Z\",\"timestamp_unix_ms\":1790947234551}}\n",
       "stderr": "",
@@ -241,7 +241,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert256",
@@ -251,7 +251,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert256\",\"repeat_index\":0,\"inner_repeats\":1,\"total_nanos\":90302360,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76988,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:35Z\",\"timestamp_unix_ms\":1790947235500}}\n",
       "stderr": "",
@@ -285,7 +285,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert512",
@@ -295,7 +295,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert512\",\"repeat_index\":0,\"inner_repeats\":1,\"total_nanos\":541702015,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77256,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:36Z\",\"timestamp_unix_ms\":1790947236907}}\n",
       "stderr": "",
@@ -329,7 +329,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative128",
@@ -339,7 +339,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative128\",\"repeat_index\":0,\"inner_repeats\":1,\"total_nanos\":79721337,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77272,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:38Z\",\"timestamp_unix_ms\":1790947238355}}\n",
       "stderr": "",
@@ -373,7 +373,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative256",
@@ -383,7 +383,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative256\",\"repeat_index\":0,\"inner_repeats\":1,\"total_nanos\":958781088,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76664,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:40Z\",\"timestamp_unix_ms\":1790947240010}}\n",
       "stderr": "",
@@ -417,7 +417,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeCheck",
@@ -427,7 +427,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeCheck\",\"repeat_index\":0,\"inner_repeats\":4,\"total_nanos\":19054090,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77288,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:41Z\",\"timestamp_unix_ms\":1790947241852}}\n",
       "stderr": "",
@@ -461,7 +461,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeConvert",
@@ -471,7 +471,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeConvert\",\"repeat_index\":0,\"inner_repeats\":1,\"total_nanos\":79275286,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76708,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:43Z\",\"timestamp_unix_ms\":1790947243773}}\n",
       "stderr": "",
@@ -505,7 +505,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runParse512",
@@ -515,7 +515,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runParse512\",\"repeat_index\":0,\"inner_repeats\":16,\"total_nanos\":12714468,\"result_hash\":\"0x11\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76460,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:45Z\",\"timestamp_unix_ms\":1790947245821}}\n",
       "stderr": "",
@@ -527,7 +527,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck65",
@@ -537,7 +537,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck65\",\"repeat_index\":1,\"inner_repeats\":128,\"total_nanos\":19409707,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77100,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:45Z\",\"timestamp_unix_ms\":1790947245918}}\n",
       "stderr": "",
@@ -571,7 +571,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck256",
@@ -581,7 +581,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck256\",\"repeat_index\":1,\"inner_repeats\":2,\"total_nanos\":10845175,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76880,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:46Z\",\"timestamp_unix_ms\":1790947246874}}\n",
       "stderr": "",
@@ -615,7 +615,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck512",
@@ -625,7 +625,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck512\",\"repeat_index\":1,\"inner_repeats\":1,\"total_nanos\":20794901,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76880,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:47Z\",\"timestamp_unix_ms\":1790947247780}}\n",
       "stderr": "",
@@ -659,7 +659,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert65",
@@ -669,7 +669,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert65\",\"repeat_index\":1,\"inner_repeats\":16,\"total_nanos\":17700783,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76844,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:48Z\",\"timestamp_unix_ms\":1790947248674}}\n",
       "stderr": "",
@@ -703,7 +703,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert256",
@@ -713,7 +713,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert256\",\"repeat_index\":1,\"inner_repeats\":1,\"total_nanos\":95870929,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76984,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:49Z\",\"timestamp_unix_ms\":1790947249605}}\n",
       "stderr": "",
@@ -747,7 +747,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert512",
@@ -757,7 +757,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert512\",\"repeat_index\":1,\"inner_repeats\":1,\"total_nanos\":575133718,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77260,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:50Z\",\"timestamp_unix_ms\":1790947250666}}\n",
       "stderr": "",
@@ -791,7 +791,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative128",
@@ -801,7 +801,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative128\",\"repeat_index\":1,\"inner_repeats\":1,\"total_nanos\":81173431,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76812,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:52Z\",\"timestamp_unix_ms\":1790947252697}}\n",
       "stderr": "",
@@ -835,7 +835,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative256",
@@ -845,7 +845,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative256\",\"repeat_index\":1,\"inner_repeats\":1,\"total_nanos\":994572211,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":69652,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:53Z\",\"timestamp_unix_ms\":1790947253803}}\n",
       "stderr": "",
@@ -879,7 +879,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeCheck",
@@ -889,7 +889,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeCheck\",\"repeat_index\":1,\"inner_repeats\":4,\"total_nanos\":18618143,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77588,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:56Z\",\"timestamp_unix_ms\":1790947256361}}\n",
       "stderr": "",
@@ -923,7 +923,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeConvert",
@@ -933,7 +933,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeConvert\",\"repeat_index\":1,\"inner_repeats\":1,\"total_nanos\":81762024,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76664,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:20:58Z\",\"timestamp_unix_ms\":1790947258240}}\n",
       "stderr": "",
@@ -967,7 +967,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runParse512",
@@ -977,7 +977,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runParse512\",\"repeat_index\":1,\"inner_repeats\":16,\"total_nanos\":12141798,\"result_hash\":\"0x11\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76960,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:00Z\",\"timestamp_unix_ms\":1790947260274}}\n",
       "stderr": "",
@@ -1033,7 +1033,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck65",
@@ -1043,7 +1043,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck65\",\"repeat_index\":2,\"inner_repeats\":128,\"total_nanos\":18730419,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76436,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:02Z\",\"timestamp_unix_ms\":1790947262087}}\n",
       "stderr": "",
@@ -1077,7 +1077,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck256",
@@ -1087,7 +1087,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck256\",\"repeat_index\":2,\"inner_repeats\":2,\"total_nanos\":10696154,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77116,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:02Z\",\"timestamp_unix_ms\":1790947262981}}\n",
       "stderr": "",
@@ -1121,7 +1121,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck512",
@@ -1131,7 +1131,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck512\",\"repeat_index\":2,\"inner_repeats\":1,\"total_nanos\":20221190,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76880,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:03Z\",\"timestamp_unix_ms\":1790947263855}}\n",
       "stderr": "",
@@ -1165,7 +1165,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert65",
@@ -1175,7 +1175,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert65\",\"repeat_index\":2,\"inner_repeats\":16,\"total_nanos\":16932604,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77732,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:04Z\",\"timestamp_unix_ms\":1790947264743}}\n",
       "stderr": "",
@@ -1209,7 +1209,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert256",
@@ -1219,7 +1219,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert256\",\"repeat_index\":2,\"inner_repeats\":1,\"total_nanos\":94156967,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77136,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:05Z\",\"timestamp_unix_ms\":1790947265700}}\n",
       "stderr": "",
@@ -1253,7 +1253,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert512",
@@ -1263,7 +1263,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert512\",\"repeat_index\":2,\"inner_repeats\":1,\"total_nanos\":552054529,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77936,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:07Z\",\"timestamp_unix_ms\":1790947267140}}\n",
       "stderr": "",
@@ -1297,7 +1297,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative128",
@@ -1307,7 +1307,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative128\",\"repeat_index\":2,\"inner_repeats\":1,\"total_nanos\":80014663,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76952,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:08Z\",\"timestamp_unix_ms\":1790947268649}}\n",
       "stderr": "",
@@ -1341,7 +1341,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative256",
@@ -1351,7 +1351,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative256\",\"repeat_index\":2,\"inner_repeats\":1,\"total_nanos\":975674773,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76660,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:10Z\",\"timestamp_unix_ms\":1790947270294}}\n",
       "stderr": "",
@@ -1385,7 +1385,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeCheck",
@@ -1395,7 +1395,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeCheck\",\"repeat_index\":2,\"inner_repeats\":4,\"total_nanos\":18572114,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77352,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:12Z\",\"timestamp_unix_ms\":1790947272140}}\n",
       "stderr": "",
@@ -1429,7 +1429,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeConvert",
@@ -1439,7 +1439,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeConvert\",\"repeat_index\":2,\"inner_repeats\":1,\"total_nanos\":76309607,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76640,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:14Z\",\"timestamp_unix_ms\":1790947274024}}\n",
       "stderr": "",
@@ -1473,7 +1473,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runParse512",
@@ -1483,7 +1483,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runParse512\",\"repeat_index\":2,\"inner_repeats\":16,\"total_nanos\":11852739,\"result_hash\":\"0x11\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":67120,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:16Z\",\"timestamp_unix_ms\":1790947276017}}\n",
       "stderr": "",
@@ -1495,7 +1495,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck65",
@@ -1505,7 +1505,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck65\",\"repeat_index\":3,\"inner_repeats\":128,\"total_nanos\":18835876,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":66788,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:16Z\",\"timestamp_unix_ms\":1790947276124}}\n",
       "stderr": "",
@@ -1539,7 +1539,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck256",
@@ -1549,7 +1549,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck256\",\"repeat_index\":3,\"inner_repeats\":2,\"total_nanos\":10455616,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77548,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:17Z\",\"timestamp_unix_ms\":1790947277049}}\n",
       "stderr": "",
@@ -1583,7 +1583,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck512",
@@ -1593,7 +1593,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck512\",\"repeat_index\":3,\"inner_repeats\":1,\"total_nanos\":20551841,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76876,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:17Z\",\"timestamp_unix_ms\":1790947277923}}\n",
       "stderr": "",
@@ -1627,7 +1627,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert65",
@@ -1637,7 +1637,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert65\",\"repeat_index\":3,\"inner_repeats\":16,\"total_nanos\":17996992,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77412,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:18Z\",\"timestamp_unix_ms\":1790947278836}}\n",
       "stderr": "",
@@ -1671,7 +1671,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert256",
@@ -1681,7 +1681,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert256\",\"repeat_index\":3,\"inner_repeats\":1,\"total_nanos\":91190697,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76848,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:19Z\",\"timestamp_unix_ms\":1790947279751}}\n",
       "stderr": "",
@@ -1715,7 +1715,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert512",
@@ -1725,7 +1725,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert512\",\"repeat_index\":3,\"inner_repeats\":1,\"total_nanos\":564291056,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77276,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:20Z\",\"timestamp_unix_ms\":1790947280788}}\n",
       "stderr": "",
@@ -1759,7 +1759,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative128",
@@ -1769,7 +1769,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative128\",\"repeat_index\":3,\"inner_repeats\":1,\"total_nanos\":77992903,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77924,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:22Z\",\"timestamp_unix_ms\":1790947282673}}\n",
       "stderr": "",
@@ -1803,7 +1803,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative256",
@@ -1813,7 +1813,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative256\",\"repeat_index\":3,\"inner_repeats\":1,\"total_nanos\":950738077,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76640,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:23Z\",\"timestamp_unix_ms\":1790947283660}}\n",
       "stderr": "",
@@ -1847,7 +1847,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeCheck",
@@ -1857,7 +1857,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeCheck\",\"repeat_index\":3,\"inner_repeats\":4,\"total_nanos\":19070665,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77256,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:26Z\",\"timestamp_unix_ms\":1790947286162}}\n",
       "stderr": "",
@@ -1891,7 +1891,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeConvert",
@@ -1901,7 +1901,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeConvert\",\"repeat_index\":3,\"inner_repeats\":1,\"total_nanos\":77683304,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76668,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:28Z\",\"timestamp_unix_ms\":1790947288033}}\n",
       "stderr": "",
@@ -1935,7 +1935,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runParse512",
@@ -1945,7 +1945,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runParse512\",\"repeat_index\":3,\"inner_repeats\":16,\"total_nanos\":12104573,\"result_hash\":\"0x11\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77544,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:30Z\",\"timestamp_unix_ms\":1790947290042}}\n",
       "stderr": "",
@@ -2001,7 +2001,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck65",
@@ -2011,7 +2011,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck65\",\"repeat_index\":4,\"inner_repeats\":128,\"total_nanos\":18495762,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76876,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:31Z\",\"timestamp_unix_ms\":1790947291751}}\n",
       "stderr": "",
@@ -2045,7 +2045,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck256",
@@ -2055,7 +2055,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck256\",\"repeat_index\":4,\"inner_repeats\":2,\"total_nanos\":10376440,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77264,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:32Z\",\"timestamp_unix_ms\":1790947292642}}\n",
       "stderr": "",
@@ -2089,7 +2089,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runCheck512",
@@ -2099,7 +2099,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runCheck512\",\"repeat_index\":4,\"inner_repeats\":1,\"total_nanos\":20433976,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76872,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:33Z\",\"timestamp_unix_ms\":1790947293511}}\n",
       "stderr": "",
@@ -2133,7 +2133,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert65",
@@ -2143,7 +2143,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert65\",\"repeat_index\":4,\"inner_repeats\":16,\"total_nanos\":17019021,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77276,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:34Z\",\"timestamp_unix_ms\":1790947294387}}\n",
       "stderr": "",
@@ -2177,7 +2177,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert256",
@@ -2187,7 +2187,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert256\",\"repeat_index\":4,\"inner_repeats\":1,\"total_nanos\":91725651,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77520,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:35Z\",\"timestamp_unix_ms\":1790947295339}}\n",
       "stderr": "",
@@ -2221,7 +2221,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runConvert512",
@@ -2231,7 +2231,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runConvert512\",\"repeat_index\":4,\"inner_repeats\":1,\"total_nanos\":542730480,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77284,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:36Z\",\"timestamp_unix_ms\":1790947296758}}\n",
       "stderr": "",
@@ -2265,7 +2265,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative128",
@@ -2275,7 +2275,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative128\",\"repeat_index\":4,\"inner_repeats\":1,\"total_nanos\":76863558,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76900,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:38Z\",\"timestamp_unix_ms\":1790947298208}}\n",
       "stderr": "",
@@ -2309,7 +2309,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative256",
@@ -2319,7 +2319,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNative256\",\"repeat_index\":4,\"inner_repeats\":1,\"total_nanos\":935307011,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77876,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:39Z\",\"timestamp_unix_ms\":1790947299812}}\n",
       "stderr": "",
@@ -2353,7 +2353,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeCheck",
@@ -2363,7 +2363,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeCheck\",\"repeat_index\":4,\"inner_repeats\":4,\"total_nanos\":19201087,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76548,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:41Z\",\"timestamp_unix_ms\":1790947301625}}\n",
       "stderr": "",
@@ -2397,7 +2397,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNativeConvert",
@@ -2407,7 +2407,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runNativeConvert\",\"repeat_index\":4,\"inner_repeats\":1,\"total_nanos\":75870455,\"result_hash\":\"0x1\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":76600,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:43Z\",\"timestamp_unix_ms\":1790947303507}}\n",
       "stderr": "",
@@ -2441,7 +2441,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runParse512",
@@ -2451,7 +2451,7 @@
         "--min-total-nanos",
         "10000000"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10585",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10585",
       "returncode": 0,
       "stdout": "{\"schema_version\":1,\"kind\":\"fixed\",\"function\":\"runParse512\",\"repeat_index\":4,\"inner_repeats\":16,\"total_nanos\":11854572,\"result_hash\":\"0x11\",\"status\":\"ok\",\"error\":null,\"alloc_bytes\":null,\"peak_rss_kb\":77156,\"env\":{\"arch\":\"x86_64\",\"cpu_cores\":96,\"cpu_model\":\"AMD EPYC 9455 48-Core Processor\",\"exe_name\":\"hexecpp_bench\",\"git_commit\":\"df2d457b41bf096fd090e27754c276ada8d0551b\",\"git_dirty\":true,\"hostname\":\"chungus2\",\"lean_bench_version\":\"0.1.0\",\"lean_toolchain\":\"leanprover/lean4:4.35.0-rc3\",\"lean_version\":\"4.35.0-rc3\",\"os\":\"linux\",\"platform_target\":\"x86_64-unknown-linux-gnu\",\"timestamp_iso\":\"2026-10-02T13:21:45Z\",\"timestamp_unix_ms\":1790947305445}}\n",
       "stderr": "",

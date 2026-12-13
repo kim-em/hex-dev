@@ -18,11 +18,65 @@ A `Coefficients` dictionary supplies the code arithmetic used by replay. The
 prime field `ZMod p` uses ordinary residues; finite extensions use the
 canonical encodings of their field adapters. The dictionary carries no laws:
 `HexGroebnerTheory` proves soundness for every dictionary that presents a field
-through an injective, operation-preserving encoding. -/
+through an injective, operation-preserving encoding.
+
+The exponential and logarithm tables of small fields are declared here, ahead of
+the dictionary, so that a dictionary can carry them as data
+(`Coefficients.logs`); `HexGroebner.FieldTable` builds and validates them. -/
 
 namespace Hex.Groebner
 
 open Hex.MvPoly.Kernel
+
+namespace Coefficients
+
+/-- Exponential, logarithm and Zech tables of a field with `size` elements. -/
+structure Table where
+  size : Nat
+  /-- `exp[i]` is the code of `gⁱ`, for `i < 2 (size - 1)`. -/
+  exp : Array Nat
+  /-- `log[a]` is the discrete logarithm of the nonzero code `a`. -/
+  log : Array Nat
+  /-- `zech[d]` is the logarithm of `1 + gᵈ`, or `size - 1` when it is zero. -/
+  zech : Array Nat
+  /-- The logarithm of `-1`. -/
+  negOne : Nat
+  deriving Inhabited
+
+namespace Table
+
+variable (T : Table)
+
+/-- Code product by logarithms. -/
+@[inline] def mul (a b : Nat) : Nat :=
+  if a == 0 || b == 0 then 0 else T.exp.getD (T.log.getD a 0 + T.log.getD b 0) 0
+
+/-- Code sum by Zech logarithms: `gᵃ + gᵇ = gᵃ (1 + gᵇ⁻ᵃ)`. -/
+@[inline] def add (a b : Nat) : Nat :=
+  if a == 0 then b else if b == 0 then a else
+    let m := T.size - 1
+    let la := T.log.getD a 0
+    let lb := T.log.getD b 0
+    let d := if la ≤ lb then lb - la else lb + m - la
+    let z := T.zech.getD d m
+    if z == m then 0 else T.exp.getD (la + z) 0
+
+/-- Code negation: multiplication by `-1`. -/
+@[inline] def neg (a : Nat) : Nat :=
+  if a == 0 then 0 else T.exp.getD (T.log.getD a 0 + T.negOne) 0
+
+/-- Code inverse of a nonzero code. Untrusted: only producers use it. -/
+@[inline] def inv (a : Nat) : Nat :=
+  let m := T.size - 1
+  T.exp.getD ((m - T.log.getD a 0) % m) 0
+
+/-- Tables that the native replay providers read: fewer than `2^31`
+exponential entries, so that every index a product or negation forms fits a
+32-bit word. -/
+def fits : Bool := T.exp.size < 2147483648
+
+end Table
+end Coefficients
 
 /-- Code arithmetic for a finite coefficient field. Codes are the naturals
 below `size`; every operation must return a code. Prime residues are a
@@ -38,6 +92,11 @@ inductive Coefficients where
   product and additive inverse. The sum is the group `(ℤ/p)^k` whatever the
   product, so compiled replay may accumulate sums in any order. -/
   | digits (p k : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat)
+  /-- Codes below `p^k` added digitwise as in `digits`, with the product and
+  additive inverse `T.mul` and `T.neg` of the logarithm tables `T`. As data
+  rather than closures, the tables let compiled replay form products by table
+  lookups. -/
+  | logs (p k : Nat) (T : Hex.Groebner.Coefficients.Table)
 
 namespace Coefficients
 
@@ -46,24 +105,28 @@ namespace Coefficients
   | prime p => p
   | ops size .. => size
   | digits p k .. => p ^ k
+  | logs p k _ => p ^ k
 
 /-- Code of the sum. -/
 @[inline] def add : Coefficients → Nat → Nat → Nat
   | prime p, a, b => residueAdd p a b
   | ops _ add _ _, a, b => add a b
   | digits p k _ _, a, b => digitAdd p k a b
+  | logs p k _, a, b => digitAdd p k a b
 
 /-- Code of the product. -/
 @[inline] def mul : Coefficients → Nat → Nat → Nat
   | prime p, a, b => residueMul p a b
   | ops _ _ mul _, a, b => mul a b
   | digits _ _ mul _, a, b => mul a b
+  | logs _ _ T, a, b => T.mul a b
 
 /-- Code of the additive inverse. -/
 @[inline] def neg : Coefficients → Nat → Nat
   | prime p, a => residueNeg p a
   | ops _ _ _ neg, a => neg a
   | digits _ _ _ neg, a => neg a
+  | logs _ _ T, a => T.neg a
 
 variable (C : Coefficients)
 

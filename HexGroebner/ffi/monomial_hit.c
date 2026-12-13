@@ -2,6 +2,7 @@
    Released under Apache 2.0 license as described in the file LICENSE.
    Authors: Kim Morrison */
 #include <lean/lean.h>
+#include <stdlib.h>
 #ifndef HEX_GROEBNER_HIT_HELPERS
 #define HEX_GROEBNER_NO_LEAN
 #include "row_update.c"
@@ -566,4 +567,121 @@ LEAN_EXPORT lean_obj_res lean_hex_monomial_products_attempt(lean_obj_arg table,
     lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);
     lean_object *deferred=lean_alloc_ctor(1,1,0);lean_ctor_set(deferred,0,table);
     return deferred;
+}
+
+/* Stable decreasing sort of borrowed identifiers, `MonomialTable.sortAttempt`.
+   Admission mirrors `sortAdmits`: a scalar lex/grlex/grevlex order, arity at
+   most 4096, at most 2^32-1 monomials, exact arena and metadata sizes, at most
+   2^22 identifiers, each below the count, with n*(arity+1) at most 2^27.
+   Then `compare` is the cached
+   degree (except for lex) followed by one packed comparison, and a stable sort
+   by that comparator is unique. When the degree and exponents fit a 16-byte
+   big-endian key, the keys are formed once so that ascending keys are
+   decreasing monomials; otherwise, or when the key scratch cannot be
+   allocated, each merge step compares the arena rows.
+   Inputs are borrowed and never modified; the result is a fresh array. */
+typedef struct {uint64_t hi,lo;uint32_t id;} sort_key;
+
+/* Bottom-up stable merge of ascending keys; returns the buffer holding the result. */
+static sort_key *sort_keys(sort_key *a,sort_key *t,size_t n) {
+    for(size_t width=1;width<n;width*=2) {
+        for(size_t start=0;start<n;start+=2*width) {
+            size_t middle=start+width<n?start+width:n,stop=start+2*width<n?start+2*width:n;
+            size_t l=start,r=middle,o=start;
+            while(o<stop) {
+                if(l<middle && (r>=stop || a[l].hi<a[r].hi ||
+                    (a[l].hi==a[r].hi && a[l].lo<=a[r].lo))) t[o++]=a[l++];
+                else t[o++]=a[r++];
+            }
+        }
+        sort_key *s=a;a=t;t=s;
+    }
+    return a;
+}
+
+/* `MonomialTable.compare order a b != .lt` for admitted identifiers. */
+static inline int sort_keep_left(unsigned tag,unsigned width,uint64_t arity,uint32_t a,uint32_t b,
+        const uint8_t *arena,size_t arena_bytes,const uint8_t *metadata) {
+    if(a==b) return 1;
+    if(tag!=0) {
+        uint64_t da=hit_read64(metadata+(size_t)a*24),db=hit_read64(metadata+(size_t)b*24);
+        if(da!=db) return da>db;
+    }
+    return compare_monomials(tag==2?1:0,width,arity,a,b,arena,arena_bytes)!=0;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_sort_ids(b_lean_obj_arg table,b_lean_obj_arg order,
+        b_lean_obj_arg ids) {
+    if(!lean_is_scalar(order)) return lean_box(0);
+    unsigned tag=(unsigned)lean_unbox(order);
+    lean_object *arity_arg=lean_ctor_get(table,0),*count_arg=lean_ctor_get(table,3);
+    if(tag>2 || !lean_is_scalar(arity_arg) || !lean_is_scalar(count_arg)) return lean_box(0);
+    uint64_t arity=lean_unbox(arity_arg),count=lean_unbox(count_arg);
+    size_t n=lean_array_size(ids);
+    if(arity>4096 || count>UINT32_MAX || n>4194304 || n*(arity+1)>134217728) return lean_box(0);
+    uint8_t wtag=lean_ctor_get_uint8(table,8*sizeof(void*));
+    unsigned width=wtag==0?1:wtag==1?2:4;
+    lean_object *exponents=lean_ctor_get(table,1),*metadata=lean_ctor_get(table,2);
+    size_t arena_bytes=lean_sarray_size(exponents);
+    if(arena_bytes!=count*arity*width || lean_sarray_size(metadata)!=count*24) return lean_box(0);
+    lean_object *const *source=lean_array_cptr(ids);
+    for(size_t i=0;i<n;++i)
+        if(!lean_is_scalar(source[i]) || lean_unbox(source[i])>=count) return lean_box(0);
+    const uint8_t *arena=lean_sarray_cptr(exponents),*meta=lean_sarray_cptr(metadata);
+    lean_object *out=lean_alloc_array(n,n);
+    lean_object **target=lean_array_cptr(out);
+    size_t key_bytes=(tag?4:0)+(size_t)arity*width;
+    int keyed=n>1 && key_bytes<=16;
+    for(size_t i=0;keyed && i<n;++i)
+        if(tag && hit_read64(meta+(size_t)lean_unbox(source[i])*24)>UINT32_MAX) keyed=0;
+    /* Keys are optional scratch: without them the packed-row merge below runs. */
+    sort_key *keys=keyed?malloc(2*n*sizeof(sort_key)):NULL;
+    if(n<=1) {
+        for(size_t i=0;i<n;++i) target[i]=source[i];
+    } else if(keys) {
+        uint64_t top=width==4?UINT32_MAX:(UINT64_C(1)<<(8*width))-1;
+        for(size_t i=0;i<n;++i) {
+            uint32_t id=(uint32_t)lean_unbox(source[i]);
+            uint8_t bytes[16]={0};size_t at=0;
+            if(tag) {
+                uint64_t d=UINT32_MAX-hit_read64(meta+(size_t)id*24);
+                bytes[0]=(uint8_t)(d>>24);bytes[1]=(uint8_t)(d>>16);bytes[2]=(uint8_t)(d>>8);bytes[3]=(uint8_t)d;
+                at=4;
+            }
+            const uint8_t *row=arena+(size_t)id*arity*width;
+            for(uint64_t k=0;k<arity;++k) {
+                uint64_t v=read_le(row+(tag==2?arity-1-k:k)*width,width);
+                if(tag!=2) v=top-v;
+                for(unsigned b=width;b-->0;) bytes[at++]=(uint8_t)(v>>(8*b));
+            }
+            uint64_t hi=0,lo=0;
+            for(unsigned b=0;b<8;++b) {hi=hi<<8|bytes[b];lo=lo<<8|bytes[8+b];}
+            keys[i]=(sort_key){hi,lo,id};
+        }
+        sort_key *sorted=sort_keys(keys,keys+n,n);
+        for(size_t i=0;i<n;++i) target[i]=lean_box(sorted[i].id);
+        free(keys);
+    } else {
+        /* 8 bytes per identifier, as the boxed result array itself. */
+        uint32_t *buffer=malloc(2*n*sizeof(uint32_t));
+        if(!buffer) lean_internal_panic_out_of_memory();
+        uint32_t *a=buffer,*t=buffer+n;
+        for(size_t i=0;i<n;++i) a[i]=(uint32_t)lean_unbox(source[i]);
+        for(size_t w=1;w<n;w*=2) {
+            for(size_t start=0;start<n;start+=2*w) {
+                size_t middle=start+w<n?start+w:n,stop=start+2*w<n?start+2*w:n;
+                size_t l=start,r=middle,o=start;
+                while(o<stop) {
+                    if(l<middle && (r>=stop || sort_keep_left(tag,width,arity,a[l],a[r],arena,arena_bytes,meta)))
+                        t[o++]=a[l++];
+                    else t[o++]=a[r++];
+                }
+            }
+            uint32_t *s=a;a=t;t=s;
+        }
+        for(size_t i=0;i<n;++i) target[i]=lean_box(a[i]);
+        free(buffer);
+    }
+    lean_object *some=lean_alloc_ctor(1,1,0);lean_ctor_set(some,0,out);
+    return some;
 }

@@ -128,9 +128,9 @@ samples, comparisons and analyses. Overlay `root-sources` on the recorded
 baseline, point the archived Lake driver at that checkout, and build
 `production_compare`; fixed cases use `hexgroebner_bench`. SHA-256:
 
-- [arena-production-bench-65d5517c4d57.tar.gz](raw/arena-production-bench-65d5517c4d57.tar.gz): `fe2d6a7e1d59346b2b8c7e27e260ad78808f69501bda07096ca401d6e246a25c`
-- [arena-production-records-65d5517c4d57.tar.gz](raw/arena-production-records-65d5517c4d57.tar.gz): `b71bf69c6f7893ba50b1b4f0f7c0e120ec82fda7de9fcb7132214f87e4e9e874`
-- [arena-cache-validation.tar.gz](raw/arena-cache-validation.tar.gz): `f6d160b6fa4d1040f2ebb86a1c1caff49300a65ad7f17f16184973e296ca4535`
+- [arena-production-bench-65d5517c4d57.tar.gz](raw/arena-production-bench-65d5517c4d57.tar.gz): `f04eb1f7296fe1d26ac2c80406572177a44585a6a460f39132c822b91f30f2b8`
+- [arena-production-records-65d5517c4d57.tar.gz](raw/arena-production-records-65d5517c4d57.tar.gz): `53a18f25b692654ec04381a2f8c546fde12483e42040172638e9660e6bb115e5`
+- [arena-cache-validation.tar.gz](raw/arena-cache-validation.tar.gz): `79be6e9954263e0375b0145775d153e4fbc0c3bac33d2968b198108ccca9333d`
 
 The supplemental tests require rejecting a valid in-range mismatch after a
 nonzero slice start and rejecting a cached row whose only wrong product IDs
@@ -143,4 +143,4 @@ now explicitly requires arenas produced by the interning API, and the remaining
 changes are tests, C selftests and documentation. The retained timings therefore
 continue to describe exactly those computational functions.
 
-- [late-product-validation.tar.gz](raw/late-product-validation.tar.gz): `a54032686afc74346b8aa581875f1d4e4003123604e042ea2c727dac9ce40106`
+- [late-product-validation.tar.gz](raw/late-product-validation.tar.gz): `7c468114031157d5a9fe9b9d04b27daf0f58b907cbda8c269a9ddbd1cf9d1d3e`

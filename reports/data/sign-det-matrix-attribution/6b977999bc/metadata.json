@@ -281,7 +281,7 @@
     "scripts/bench/test_sign_det_sparse.py": "7f958cbd87f3cbc68f10986b9e3e7fad646b97aa782540fca068187499811803",
     "scripts/libgraph.py": "2163b5a32839ec076642c365ba66f63baa24072f1c9ce64d0742c6529c9fd0e6"
   },
-  "collector_sha256": "b8d4de7807145d2caec731c9c8c7b5c5a11bf84a2eb2e8ee336843f95c5e240c",
+  "collector_sha256": "1b36b1cf95ffbbdaa7b0b3521c6f31d135f10544fb0b21a24337b18f9183462c",
   "load_before": [
     61.87548828125,
     38.18115234375,
@@ -293,7 +293,7 @@
     {
       "parameter": 243,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.MaximalMatrix.runTensorCheck",
         "--param",
@@ -301,7 +301,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "perf record --clockid mono -e cycles:u -F 2000 --call-graph dwarf -o /home/kim/.local/state/hex/issue-10377-session-progress/matrix-check-attribution-6b977999bc/243/perf.data --"
+        "perf record --clockid mono -e cycles:u -F 2000 --call-graph dwarf -o ~/.local/state/hex/issue-10377-session-progress/matrix-check-attribution-6b977999bc/243/perf.data --"
       ],
       "profile_row": {
         "schema_version": 1,
@@ -351,7 +351,7 @@
     {
       "parameter": 729,
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-matrix-wide/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.MaximalMatrix.runTensorCheck",
         "--param",
@@ -359,7 +359,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "perf record --clockid mono -e cycles:u -F 2000 --call-graph dwarf -o /home/kim/.local/state/hex/issue-10377-session-progress/matrix-check-attribution-6b977999bc/729/perf.data --"
+        "perf record --clockid mono -e cycles:u -F 2000 --call-graph dwarf -o ~/.local/state/hex/issue-10377-session-progress/matrix-check-attribution-6b977999bc/729/perf.data --"
       ],
       "profile_row": {
         "schema_version": 1,

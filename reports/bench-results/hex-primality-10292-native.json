@@ -39,14 +39,14 @@
         152.0712890625,
         79.3623046875
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:05Z, host=chungus2\n  repeat 0  804.578 ms\n  repeat 1  778.470 ms\n  repeat 2  790.573 ms\n  repeat 3  806.036 ms\n  repeat 4  834.445 ms\n  median: 804.578 ms    min: 778.470 ms    max: 834.445 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_832 kB..65_144 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.before.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:05Z, host=chungus2\n  repeat 0  804.578 ms\n  repeat 1  778.470 ms\n  repeat 2  790.573 ms\n  repeat 3  806.036 ms\n  repeat 4  834.445 ms\n  median: 804.578 ms    min: 778.470 ms    max: 834.445 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_832 kB..65_144 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.before.json"
       ],
       "block": 0,
       "case": "construction",
@@ -178,14 +178,14 @@
         152.13671875,
         79.7744140625
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:11Z, host=chungus2\n  repeat 0  732.872 ms\n  repeat 1  787.220 ms\n  repeat 2  787.248 ms\n  repeat 3  766.171 ms\n  repeat 4  774.821 ms\n  median: 774.821 ms    min: 732.872 ms    max: 787.248 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_032 kB..66_972 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.after.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:11Z, host=chungus2\n  repeat 0  732.872 ms\n  repeat 1  787.220 ms\n  repeat 2  787.248 ms\n  repeat 3  766.171 ms\n  repeat 4  774.821 ms\n  median: 774.821 ms    min: 732.872 ms    max: 787.248 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_032 kB..66_972 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.construction.after.json"
       ],
       "block": 0,
       "case": "construction",
@@ -317,14 +317,14 @@
         152.13671875,
         79.7744140625
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:16Z, host=chungus2\n  repeat 0  1.214 ms\n  repeat 1  1.200 ms\n  repeat 2  1.076 ms\n  repeat 3  1.063 ms\n  repeat 4  1.070 ms\n  median: 1.076 ms    min: 1.063 ms    max: 1.214 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 63_312 kB..66_072 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.before.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:16Z, host=chungus2\n  repeat 0  1.214 ms\n  repeat 1  1.200 ms\n  repeat 2  1.076 ms\n  repeat 3  1.063 ms\n  repeat 4  1.070 ms\n  median: 1.076 ms    min: 1.063 ms    max: 1.214 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 63_312 kB..66_072 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.before.json"
       ],
       "block": 0,
       "case": "checker",
@@ -456,14 +456,14 @@
         152.2177734375,
         80.189453125
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:17Z, host=chungus2\n  repeat 0    1.113 ms\n  repeat 1    1.002 ms\n  repeat 2  618.331 \u00b5s  (\u00d72^1, total 1.237 ms)\n  repeat 3    1.076 ms\n  repeat 4    1.042 ms\n  median: 1.042 ms    min: 618.331 \u00b5s    max: 1.113 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_896 kB..66_176 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.after.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:17Z, host=chungus2\n  repeat 0    1.113 ms\n  repeat 1    1.002 ms\n  repeat 2  618.331 \u00b5s  (\u00d72^1, total 1.237 ms)\n  repeat 3    1.076 ms\n  repeat 4    1.042 ms\n  median: 1.042 ms    min: 618.331 \u00b5s    max: 1.113 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_896 kB..66_176 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.0.checker.after.json"
       ],
       "block": 0,
       "case": "checker",
@@ -595,14 +595,14 @@
         152.26416015625,
         80.59130859375
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:18Z, host=chungus2\n  repeat 0  749.017 ms\n  repeat 1  756.743 ms\n  repeat 2  766.674 ms\n  repeat 3  745.447 ms\n  repeat 4  747.018 ms\n  median: 749.017 ms    min: 745.447 ms    max: 766.674 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_460 kB..65_436 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.after.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:18Z, host=chungus2\n  repeat 0  749.017 ms\n  repeat 1  756.743 ms\n  repeat 2  766.674 ms\n  repeat 3  745.447 ms\n  repeat 4  747.018 ms\n  median: 749.017 ms    min: 745.447 ms    max: 766.674 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_460 kB..65_436 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.after.json"
       ],
       "block": 1,
       "case": "construction",
@@ -734,14 +734,14 @@
         152.79150390625,
         81.14697265625
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:23Z, host=chungus2\n  repeat 0  807.611 ms\n  repeat 1  826.042 ms\n  repeat 2  825.420 ms\n  repeat 3  831.280 ms\n  repeat 4  831.876 ms\n  median: 826.042 ms    min: 807.611 ms    max: 831.876 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_364 kB..66_936 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.before.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:23Z, host=chungus2\n  repeat 0  807.611 ms\n  repeat 1  826.042 ms\n  repeat 2  825.420 ms\n  repeat 3  831.280 ms\n  repeat 4  831.876 ms\n  median: 826.042 ms    min: 807.611 ms    max: 831.876 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_364 kB..66_936 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.construction.before.json"
       ],
       "block": 1,
       "case": "construction",
@@ -873,14 +873,14 @@
         152.79150390625,
         81.14697265625
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:29Z, host=chungus2\n  repeat 0    1.037 ms\n  repeat 1    1.035 ms\n  repeat 2  950.308 \u00b5s  (\u00d72^1, total 1.901 ms)\n  repeat 3    1.021 ms\n  repeat 4    1.011 ms\n  median: 1.021 ms    min: 950.308 \u00b5s    max: 1.037 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_824 kB..63_416 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.after.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:29Z, host=chungus2\n  repeat 0    1.037 ms\n  repeat 1    1.035 ms\n  repeat 2  950.308 \u00b5s  (\u00d72^1, total 1.901 ms)\n  repeat 3    1.021 ms\n  repeat 4    1.011 ms\n  median: 1.021 ms    min: 950.308 \u00b5s    max: 1.037 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_824 kB..63_416 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.after.json"
       ],
       "block": 1,
       "case": "checker",
@@ -1012,14 +1012,14 @@
         152.79150390625,
         81.14697265625
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:30Z, host=chungus2\n  repeat 0  1.015 ms  (\u00d72^1, total 2.031 ms)\n  repeat 1  1.241 ms\n  repeat 2  1.241 ms\n  repeat 3  1.223 ms\n  repeat 4  1.163 ms\n  median: 1.223 ms    min: 1.015 ms    max: 1.241 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_816 kB..63_856 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.before.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:30Z, host=chungus2\n  repeat 0  1.015 ms  (\u00d72^1, total 2.031 ms)\n  repeat 1  1.241 ms\n  repeat 2  1.241 ms\n  repeat 3  1.223 ms\n  repeat 4  1.163 ms\n  median: 1.223 ms    min: 1.015 ms    max: 1.241 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_816 kB..63_856 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.1.checker.before.json"
       ],
       "block": 1,
       "case": "checker",
@@ -1151,14 +1151,14 @@
         152.91162109375,
         81.57080078125
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:31Z, host=chungus2\n  repeat 0  817.198 ms\n  repeat 1  834.972 ms\n  repeat 2  832.886 ms\n  repeat 3  841.869 ms\n  repeat 4  856.624 ms\n  median: 834.972 ms    min: 817.198 ms    max: 856.624 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_532 kB..66_540 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.before.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:31Z, host=chungus2\n  repeat 0  817.198 ms\n  repeat 1  834.972 ms\n  repeat 2  832.886 ms\n  repeat 3  841.869 ms\n  repeat 4  856.624 ms\n  median: 834.972 ms    min: 817.198 ms    max: 856.624 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_532 kB..66_540 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.before.json"
       ],
       "block": 2,
       "case": "construction",
@@ -1290,14 +1290,14 @@
         153.26220703125,
         82.0673828125
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:37Z, host=chungus2\n  repeat 0  788.292 ms\n  repeat 1  746.040 ms\n  repeat 2  772.923 ms\n  repeat 3  744.252 ms\n  repeat 4  756.774 ms\n  median: 756.774 ms    min: 744.252 ms    max: 788.292 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_544 kB..66_576 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.after.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:37Z, host=chungus2\n  repeat 0  788.292 ms\n  repeat 1  746.040 ms\n  repeat 2  772.923 ms\n  repeat 3  744.252 ms\n  repeat 4  756.774 ms\n  median: 756.774 ms    min: 744.252 ms    max: 788.292 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_544 kB..66_576 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.construction.after.json"
       ],
       "block": 2,
       "case": "construction",
@@ -1429,14 +1429,14 @@
         153.2080078125,
         82.4326171875
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8, 2026-09-20T08:19:42Z, host=chungus2\n  repeat 0    1.051 ms\n  repeat 1    1.092 ms\n  repeat 2    1.094 ms\n  repeat 3    1.002 ms\n  repeat 4  962.912 \u00b5s  (\u00d72^1, total 1.926 ms)\n  median: 1.051 ms    min: 962.912 \u00b5s    max: 1.094 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_912 kB..64_780 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.before.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8, 2026-09-20T08:19:42Z, host=chungus2\n  repeat 0    1.051 ms\n  repeat 1    1.092 ms\n  repeat 2    1.094 ms\n  repeat 3    1.002 ms\n  repeat 4  962.912 \u00b5s  (\u00d72^1, total 1.926 ms)\n  median: 1.051 ms    min: 962.912 \u00b5s    max: 1.094 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_912 kB..64_780 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.before.json"
       ],
       "block": 2,
       "case": "checker",
@@ -1568,14 +1568,14 @@
         153.2080078125,
         82.4326171875
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:43Z, host=chungus2\n  repeat 0  893.835 \u00b5s  (\u00d72^1, total 1.788 ms)\n  repeat 1  960.138 \u00b5s  (\u00d72^1, total 1.920 ms)\n  repeat 2  951.400 \u00b5s  (\u00d72^1, total 1.903 ms)\n  repeat 3  983.337 \u00b5s  (\u00d72^1, total 1.967 ms)\n  repeat 4  975.120 \u00b5s  (\u00d72^1, total 1.950 ms)\n  median: 960.138 \u00b5s    min: 893.835 \u00b5s    max: 983.337 \u00b5s\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 64_480 kB..68_320 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.after.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:43Z, host=chungus2\n  repeat 0  893.835 \u00b5s  (\u00d72^1, total 1.788 ms)\n  repeat 1  960.138 \u00b5s  (\u00d72^1, total 1.920 ms)\n  repeat 2  951.400 \u00b5s  (\u00d72^1, total 1.903 ms)\n  repeat 3  983.337 \u00b5s  (\u00d72^1, total 1.967 ms)\n  repeat 4  975.120 \u00b5s  (\u00d72^1, total 1.950 ms)\n  median: 960.138 \u00b5s    min: 893.835 \u00b5s    max: 983.337 \u00b5s\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 64_480 kB..68_320 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.2.checker.after.json"
       ],
       "block": 2,
       "case": "checker",
@@ -1707,14 +1707,14 @@
         153.43701171875,
         82.88720703125
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:44Z, host=chungus2\n  repeat 0  766.159 ms\n  repeat 1  772.381 ms\n  repeat 2  771.526 ms\n  repeat 3  795.589 ms\n  repeat 4  798.472 ms\n  median: 772.381 ms    min: 766.159 ms    max: 798.472 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_876 kB..65_392 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.after.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:44Z, host=chungus2\n  repeat 0  766.159 ms\n  repeat 1  772.381 ms\n  repeat 2  771.526 ms\n  repeat 3  795.589 ms\n  repeat 4  798.472 ms\n  median: 772.381 ms    min: 766.159 ms    max: 798.472 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_876 kB..65_392 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.after.json"
       ],
       "block": 3,
       "case": "construction",
@@ -1846,14 +1846,14 @@
         153.46337890625,
         83.27490234375
       ],
-      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8, 2026-09-20T08:19:50Z, host=chungus2\n  repeat 0  787.502 ms\n  repeat 1  797.644 ms\n  repeat 2  787.310 ms\n  repeat 3  775.786 ms\n  repeat 4  762.277 ms\n  median: 787.310 ms    min: 762.277 ms    max: 797.644 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_596 kB..67_712 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.before.json\n",
+      "stdout": "Hex.PrimalityBench.runConstruction    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8, 2026-09-20T08:19:50Z, host=chungus2\n  repeat 0  787.502 ms\n  repeat 1  797.644 ms\n  repeat 2  787.310 ms\n  repeat 3  775.786 ms\n  repeat 4  762.277 ms\n  median: 787.310 ms    min: 762.277 ms    max: 797.644 ms\n  hash: all repeats agree\n  observed hash: 0x1d\n  expected hash: matches\n  peak RSS: 64_596 kB..67_712 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runConstruction",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.construction.before.json"
       ],
       "block": 3,
       "case": "construction",
@@ -1985,14 +1985,14 @@
         153.46337890625,
         83.27490234375
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:55Z, host=chungus2\n  repeat 0    1.129 ms\n  repeat 1  891.286 \u00b5s  (\u00d72^1, total 1.783 ms)\n  repeat 2    1.027 ms\n  repeat 3    1.017 ms\n  repeat 4    1.111 ms\n  median: 1.027 ms    min: 891.286 \u00b5s    max: 1.129 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_756 kB..67_488 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.after.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8-dirty, 2026-09-20T08:19:55Z, host=chungus2\n  repeat 0    1.129 ms\n  repeat 1  891.286 \u00b5s  (\u00d72^1, total 1.783 ms)\n  repeat 2    1.027 ms\n  repeat 3    1.017 ms\n  repeat 4    1.111 ms\n  median: 1.027 ms    min: 891.286 \u00b5s    max: 1.129 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 62_756 kB..67_488 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.after.json\n",
       "stderr": "",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10292/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.after.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.after.json"
       ],
       "block": 3,
       "case": "checker",
@@ -2124,14 +2124,14 @@
         153.46337890625,
         83.27490234375
       ],
-      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8, 2026-09-20T08:19:56Z, host=chungus2\n  repeat 0    1.039 ms\n  repeat 1    1.074 ms\n  repeat 2  744.503 \u00b5s  (\u00d72^1, total 1.489 ms)\n  repeat 3    1.095 ms\n  repeat 4    1.024 ms\n  median: 1.039 ms    min: 744.503 \u00b5s    max: 1.095 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 63_020 kB..64_704 kB (across 5 ok repeat(s))\nexported to /home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.before.json\n",
+      "stdout": "Hex.PrimalityBench.runCurveChecker    [fixed] repeats=5\n  env: lean=4.34.0, os=linux, arch=x86_64, commit=cc2baf8, 2026-09-20T08:19:56Z, host=chungus2\n  repeat 0    1.039 ms\n  repeat 1    1.074 ms\n  repeat 2  744.503 \u00b5s  (\u00d72^1, total 1.489 ms)\n  repeat 3    1.095 ms\n  repeat 4    1.024 ms\n  median: 1.039 ms    min: 744.503 \u00b5s    max: 1.095 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 63_020 kB..64_704 kB (across 5 ok repeat(s))\nexported to ~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.before.json\n",
       "stderr": "",
       "command": [
         "/tmp/hex-10292-before/.lake/build/bin/hexprimality_bench",
         "run",
         "Hex.PrimalityBench.runCurveChecker",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.before.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10292/reports/bench-results/hex-primality-10292-native.3.checker.before.json"
       ],
       "block": 3,
       "case": "checker",

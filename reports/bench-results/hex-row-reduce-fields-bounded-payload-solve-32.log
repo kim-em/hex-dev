@@ -9,4 +9,4 @@ Hex.RowReduceBench.Field.flintSolve32    [fixed] repeats=4
   observed hash: 0x790712b14bebe0c8
   expected hash: matches
   peak RSS: 62_872 kB..68_616 kB (across 4 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-bounded-payload-solve-32.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-bounded-payload-solve-32.json

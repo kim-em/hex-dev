@@ -108,7 +108,7 @@
     13.16796875,
     9.478515625
   ],
-  "executable": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-field-sign/.lake/build/bin/hexsigndet_emit_common_fields",
+  "executable": "~/worktrees/hex-dev/hex-dev-issue-10377-field-sign/.lake/build/bin/hexsigndet_emit_common_fields",
   "executableSha256": "a5d878e4c61e958f079a968a3b1a8da97c975cb2eb9a21ae8342a1735680609e",
   "revision": "d43e81ac4bb39b3bc714694a5d5850558ba60e28",
   "dirty": " M HexManual/Chapters/HexRCF.lean\n M HexRealAlgebraic/FieldSign.lean\n M HexRealAlgebraic/README.md\n M HexRealAlgebraicMathlib/FieldSign.lean\n M conformance-fixtures/HexSignDet/README.md\n M conformance/HexRealAlgebraic/FieldSignConformance.lean\n M conformance/HexSignDet/CommonField.lean\n M conformance/HexSignDet/EmitCommonFields.lean\n M conformance/HexSignDetMathlib/CommonFieldConformance.lean\n M lakefile.lean\n M scripts/bench/field_sign_paired.py\n M scripts/oracle/sign_det_common_fields.py\n?? HexRealAlgebraicMathlib/FieldSignBound.lean\n?? conformance/HexRealAlgebraicMathlib/\n",

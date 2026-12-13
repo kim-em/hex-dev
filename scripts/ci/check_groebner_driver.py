@@ -30,7 +30,7 @@ def check(binary: Path) -> list[dict]:
             value = loads(result.stdout)
             assert value["kind"] == kind, value
             assert "basis" in value if code == 0 else "basis" not in value, value
-            responses.append({key: item for key, item in value.items() if key != "candidateNanos"})
+            responses.append({key: item for key, item in value.items() if key not in ("candidateNanos", "basisNanos")})
             return value
 
         records = [loads(line) for line in
@@ -75,6 +75,13 @@ def check(binary: Path) -> list[dict]:
             assert {k:v for k,v in enabled.items() if k not in ["candidateNanos","delayedReduction"]} == {
                 k:v for k,v in disabled.items() if k not in ["candidateNanos","delayedReduction"]}
 
+        # `--basis-nanos` adds only the basis time, at most the candidate time.
+        assert "basisNanos" not in default
+        timed = invoke(unit, ["--basis-nanos"])
+        assert 0 <= timed.pop("basisNanos") <= timed["candidateNanos"]
+        assert {k: v for k, v in timed.items() if k != "candidateNanos"} == {
+            k: v for k, v in default.items() if k != "candidateNanos"}
+        invoke(unit, ["--work", "--basis-nanos", "100000000"], code=2, kind="invalid_input")
         assert invoke(unit, ["--scheduling", "sugar", "--scheduling", "degree"])["scheduling"] == "degree"
         assert invoke({**unit, "generators": []})["basis"] == []
         assert invoke({**unit, "generators": [[]]})["basis"] == []

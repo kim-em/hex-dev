@@ -49,5 +49,5 @@ certificate generation, independent native verification nor kernel checking.
 It establishes no external-comparator or fastest-open-source milestone. The
 existing F4 route and deterministic reference remain unchanged.
 
-- [Raw capsule](raw/matrix-state-initial-87692e081b76.tar.gz): `04873020a4805fdeecab70bd231d724928fe11a9bb1c8c21bb632b14c0a96ef1`;
+- [Raw capsule](raw/matrix-state-initial-87692e081b76.tar.gz): `07fc2ad48b9b00f40c7bc6156f0631792ca1356de88166541a4cafa0677216de`;
   153 exact Git source blobs and 172 payload digests checked after packing.

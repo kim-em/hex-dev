@@ -188,7 +188,15 @@ private def sourceFunction (entries : Array Entry) (sources : Array Expr)
   let pointwise ← withLocalDeclD `i domain fun i => do
     let actual ← mkAppM ``RealAlgebraicNumber.toReal #[mkApp function i]
     mkForallFVars #[i] (← mkEq actual (mkApp expected i))
-  let identity ← mkAppM ``funext #[← FieldLiteral.proveFinCases pointwise proofs]
+  -- Select each entry from the literal list by rewriting, not by unfolding:
+  -- kernel unfolding would compare the selection with an algebraic
+  -- expression by unfolding that expression's operations first.
+  let mut selected : Array Expr := #[]
+  for index in [:proofs.size] do
+    let entry ← FieldLiteral.finiteEntryEq (mkConst ``RealAlgebraicNumber) values zero index
+    let value ← mkCongrArg (mkConst ``RealAlgebraicNumber.toReal) entry
+    selected := selected.push (← mkEqTrans value proofs[index]!)
+  let identity ← mkAppM ``funext #[← FieldLiteral.proveFinCases pointwise selected]
   Core.checkInterrupted
   return (function, identity)
 

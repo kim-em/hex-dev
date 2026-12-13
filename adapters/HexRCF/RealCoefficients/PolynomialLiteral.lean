@@ -56,6 +56,9 @@ private meta def prove (target : Expr) (script : Syntax) : MetaM Expr := do
   unless remaining.isEmpty do throwError "rcf: polynomial certificate replay left unproved checks"
   Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral target (← instantiateMVars candidate)
 
+/-- The diagnostic for a replayed false verdict. Finer bounds cannot change it. -/
+meta def falseVerdict : String := "rcf: real-coefficient statement is false"
+
 private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : PolynomialBuild.Certificate n)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do
@@ -63,7 +66,7 @@ private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     throwError "rcf: polynomial certificate failed replay"
   match PolynomialBuild.run formula quantifier cert with
   | none => throwError "rcf: polynomial cell evaluation remains unresolved"
-  | some false => throwError "rcf: real-coefficient statement is false"
+  | some false => throwError falseVerdict
   | some true => pure ()
   let literal ← instantiateMVars (← certificateExpr formulaExpr formula cert)
   if literal.hasMVar || literal.hasFVar then

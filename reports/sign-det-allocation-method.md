@@ -75,7 +75,7 @@ python3 scripts/bench/sign_det_allocations.py \
 ```
 
 Pilot records are retained under
-`/home/kim/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d`.
+`~/.local/state/hex/issue-10377-profiles/allocation-final-validated-8e34be08d`.
 A portable copy of the metadata, counters, output and compressed raw events is
 in [the validation data](data/sign-det-allocations/validation/metadata.json).
 The regression suite checks hashes, allocator-frame attribution and native

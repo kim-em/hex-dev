@@ -229,9 +229,9 @@
     "lean-runtime": 18.73,
     "other": 6.71
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/sturm-short-chain-fdaf85977/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/sturm-short-chain-fdaf85977/filtered.json.gz",
   "samples": 283,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/sturm-short-chain-fdaf85977/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/sturm-short-chain-fdaf85977/symbols.json",
   "top_inclusive": [
     {
       "function": "_private.HexSturm.Frontend.0_Hex.SturmFrontendBench.initFn_.lam_1.00_@.HexSturm.Frontend.3003531024__hygCtx_.hyg.37__boxed",

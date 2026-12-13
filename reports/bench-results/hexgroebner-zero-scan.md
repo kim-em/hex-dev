@@ -88,14 +88,14 @@ They retain both complete source families, compiled-driver source, executable
 hashes, measurement and analysis scripts, raw samples and all output comparisons.
 SHA-256:
 
-- [zero-scan-kernels-71a43c11998a.tar.gz](raw/zero-scan-kernels-71a43c11998a.tar.gz): `f388443d08053390429ff31d4562a7facb6fe4270b8db5f02a7b93eec3139b4e`
-- [zero-scan-production-bench-71a43c11998a.tar.gz](raw/zero-scan-production-bench-71a43c11998a.tar.gz): `2d1153e30efcdb33309074f0ef1c6281aaa4b6a98bf9fffaf7715d686f3c40ae`
-- [zero-scan-production-records-71a43c11998a.tar.gz](raw/zero-scan-production-records-71a43c11998a.tar.gz): `ef0c1a3292cc39e4e004f578321823343f5b168c3d3302b04ff50bad77c8824a`
-- [zero-branch-kernels-f3d5acec8365.tar.gz](raw/zero-branch-kernels-f3d5acec8365.tar.gz): `1d3b69bc62361ef68f3e991aa832e9d155b452de59ec68d9f0be63df3ec1f50d`
-- [zero-branch-production-bench-f3d5acec8365.tar.gz](raw/zero-branch-production-bench-f3d5acec8365.tar.gz): `29a86f35300f58c1618f2970b4701ae6e6002988715b200dfdf01b0da3d8043a`
-- [zero-branch-production-records-f3d5acec8365.tar.gz](raw/zero-branch-production-records-f3d5acec8365.tar.gz): `11b97087951c79c662ef539853196132b76ac34b0666ec293bc83de4d786c5a2`
+- [zero-scan-kernels-71a43c11998a.tar.gz](raw/zero-scan-kernels-71a43c11998a.tar.gz): `7762381c394079970c8f9c218595cbb474c5c279105fbf104dc3f6556ede8e01`
+- [zero-scan-production-bench-71a43c11998a.tar.gz](raw/zero-scan-production-bench-71a43c11998a.tar.gz): `0aee40a350b9ee656137da5c50e340c08d5f2ea2c72f4efc93b0e787baf6e4df`
+- [zero-scan-production-records-71a43c11998a.tar.gz](raw/zero-scan-production-records-71a43c11998a.tar.gz): `0392a49d82ccb934d7b5b53067247577f3fec77ebb47afa6f8a3b9ecb44386a4`
+- [zero-branch-kernels-f3d5acec8365.tar.gz](raw/zero-branch-kernels-f3d5acec8365.tar.gz): `98422053782a81d1002dd71463a27ab3fb3946cfd11f4d48f431b6e5fc0915ef`
+- [zero-branch-production-bench-f3d5acec8365.tar.gz](raw/zero-branch-production-bench-f3d5acec8365.tar.gz): `3e565bfaaab12b8b8cc93105d0d3939e1ce1090bc30ba52a81797d9e162480bf`
+- [zero-branch-production-records-f3d5acec8365.tar.gz](raw/zero-branch-production-records-f3d5acec8365.tar.gz): `b68c3351502298ca3aa0364b405cea40558c6c014b72ff9aca5c6ca102c4642f`
 
-- [zero-scan-validation.tar.gz](raw/zero-scan-validation.tar.gz): `84e83a61ac806df7def6a4fde2f544fb42e9f8f6a08f07da5bcf5f16f7a893f8`
+- [zero-scan-validation.tar.gz](raw/zero-scan-validation.tar.gz): `5fb0dcdc67687d13e18b973bec80da7b70dd7f6d803eed35fe24fd4b1573bb0d`
 
 The final boundary tests enumerate all eight starting offsets and reservations
 independently of environment seeds. They also use short active intervals with
@@ -104,4 +104,4 @@ Four sanitizer variants per compiler pass. Isolated C copies with either the
 reservation guard or the active-interval guard removed fail at the new boundary
 check. Production source family `f3d5acec8365` remains unchanged.
 
-[zero-scan-boundary-validation.tar.gz](raw/zero-scan-boundary-validation.tar.gz), SHA-256 `94bc9fdf3d479cd9fac9efb8951f5b50899633b0848b6c3f973c67956fffbfd9`.
+[zero-scan-boundary-validation.tar.gz](raw/zero-scan-boundary-validation.tar.gz), SHA-256 `49d3e9c235e5bb5e8220311e5d75f5072c9129c1e685ea99c4187f38b06d6f4a`.

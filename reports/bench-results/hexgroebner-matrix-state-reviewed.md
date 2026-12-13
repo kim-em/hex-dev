@@ -47,13 +47,13 @@ Small-suite loads are 15.46/17.42/26.76 → 16.70/17.65/26.78 on CPU 14; medium-
 
 Library/theory builds, independent oracles, both 1,134-case drivers, all 36 benchmark checks, DAG/phase/release/header/line checks and four Clang plus four GCC ASan/UBSan variants pass for this source. ASan does not instrument every mimalloc allocation and leak detection is disabled; explicit ownership/snapshot comparisons supplement it. The native/model equations do not prove completed execution equal to the legacy reference; that proof remains required before F4 integration.
 
-- [Raw capsule](raw/matrix-state-c5e1f57fbe8c.tar.gz): SHA256 `2b343ccd8dcdf838b82ab084b6e8831b93e2e3ac027003af638d0561a2b130fb`; 154 measured and 149 baseline Git blobs, 826 verified payload digests.
+- [Raw capsule](raw/matrix-state-c5e1f57fbe8c.tar.gz): SHA256 `24e3c249e5c5f6d229e645250a121e9779b4b371f13d05a2abbbdf604d3ac027`; 154 measured and 149 baseline Git blobs, 826 verified payload digests.
 - [Nineteen-object measurements](hexgroebner-matrix-state-initial.md) use a separate source and capsule.
 
 A [generated-C comparison](raw/matrix-refactor-codegen.tar.gz) retains the direct
 `eliminate` function before/after helper extraction, full C sources and the
 comparison script. SHA256:
-`98350fc141d08b212b156c1295bc11d28947b3b8c12b7c57ff90c7c4ef7cf4e2`;
+`48565824f0b0e00c09d1fc6839c017c67d5aafab0ad80f9cc565cea9f5f302a8`;
 eight payload digests verified. Alpha-renaming local variables and mapping the
 extracted helper symbols does **not** make those bodies identical. This limited
 comparison excludes closed-constant definitions, callees and compiler/linker

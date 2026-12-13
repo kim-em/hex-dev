@@ -1,15 +1,15 @@
 {
-  "source_directory": "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/array-produceDeficient",
+  "source_directory": "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/array-produceDeficient",
   "source_patch_sha256": "48fe195476a3aaf6d387e53c1d3946ed900c9c7072a01cde3514cb4913989b5c",
   "completed_commands": [
     "produceDeficient"
   ],
   "sha256": {
-    "metadata.json": "f22c86d8409eb7d3367380b49f08540f2aa21cc82a9f86f2cfe662c00037203e",
+    "metadata.json": "e42c3498cc1f06b88fd8076a584298da34cae15f58b9147fe089bd8d8f05c56e",
     "completion.json": "69afcb915b733941323cd23ad7acd05a22f264ca980d6b8e7df07a400e04377e",
     "produceDeficient.json": "2c1508594401493dc554e77ccc87489cc54751106ce4fe51a2baec1bdde65c15",
-    "produceDeficient.txt.gz": "cbfc03e88685807ae6a5c456e8219abc5b07405462bb09a9e9cc12090900862a",
+    "produceDeficient.txt.gz": "d098dbe031156dcc184a0efb4781792602655a7eb1f31174b08a66d7883302f9",
     "source.patch.gz": "fd715f13f77426b5395f9471bf14c37e0eb6d757fb49356b8ab6b4328fbc5853",
-    "commands.jsonl": "4e89fc9a887993e375853c90d3a53bca6fd18753a16c186b5193d336bf7f98b7"
+    "commands.jsonl": "486abd5f9fc02af69f7d2a4c8b63f7b55b7f89537aa76aa77c394ba09d396950"
   }
 }

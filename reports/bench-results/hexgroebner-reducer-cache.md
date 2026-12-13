@@ -179,11 +179,11 @@ establish that it has closed.
 
 Retained evidence (SHA-256):
 
-- [cache-production-bench-f4edebd7a46e-repeat.tar.gz](raw/cache-production-bench-f4edebd7a46e-repeat.tar.gz): `8c48627535a87de4fa34a9a3117ff717544667b30af9e3edcc663b120f88f110`
-- [cache-production-bench-f4edebd7a46e.tar.gz](raw/cache-production-bench-f4edebd7a46e.tar.gz): `30b191fc435da64c88b25d7063a163ba456e7c446cdd06f2318deee24da87311`
-- [cache-production-records-f4edebd7a46e.tar.gz](raw/cache-production-records-f4edebd7a46e.tar.gz): `bbc92b1bd8aa219f5c73d16acfaf7489910e1ed96eb8afa69283467ed3159ca7`
-- [cache-production-validation.tar.gz](raw/cache-production-validation.tar.gz): `791c29885bddfabaf8cfbeacbf66d2213b1a0fb72ba87841696f54df1ff387c9`
-- [cache-prototype-evidence.tar.gz](raw/cache-prototype-evidence.tar.gz): `2f26a14d81aa8102780d4cd3b5e561ab8b77a8073258474c44e636e8e65d77a2`
+- [cache-production-bench-f4edebd7a46e-repeat.tar.gz](raw/cache-production-bench-f4edebd7a46e-repeat.tar.gz): `8d4b0e2da39f4bbb3b3727de5c880422bf2a501fd76275c08d285f25fcf99202`
+- [cache-production-bench-f4edebd7a46e.tar.gz](raw/cache-production-bench-f4edebd7a46e.tar.gz): `d582e5a6230bf49f28375306695d59deeca6dea36b5b56527d027ee84a6b79f5`
+- [cache-production-records-f4edebd7a46e.tar.gz](raw/cache-production-records-f4edebd7a46e.tar.gz): `b7ad3d0c98a6a1f930683e908f15a6893385a12aefaede45b89a415e68c876fd`
+- [cache-production-validation.tar.gz](raw/cache-production-validation.tar.gz): `44f9bd451bd7b36eb07413f94f4d91c45c4b92778fda0ec5c49148ef3f36e6de`
+- [cache-prototype-evidence.tar.gz](raw/cache-prototype-evidence.tar.gz): `d6339357b15274729f8cae1ccdeab4f40d2e8d43595def1b5b9ba0f7f971c415`
 
 The combined tree with the calibrated narrow-field SIMD registrations also
 passes the full 14187-job build, all 175/567/1288 oracle cases, all 30 benchmark
@@ -199,8 +199,8 @@ and reference counting remain visible. Kernel symbols are restricted and some
 sampled kernel work does not resolve. This is cost attribution from one retained
 profile, rather than a speed comparison or an external-comparator observation.
 
-- [cache-rebased-validation.tar.gz](raw/cache-rebased-validation.tar.gz): `791abf3b35a8e5fba809a244d8dd6f9be1fb868ce70b43dd3966f259c0c127c6`
-- [cache-production-profile.tar.gz](raw/cache-production-profile.tar.gz): `29475a1daeb3467e03e2406a06d16ea307d5b29a5a20a4100bf1f5d90c5ac364`
+- [cache-rebased-validation.tar.gz](raw/cache-rebased-validation.tar.gz): `e25ecec71e14b877043dda6f0ff945b026bc5da23ba4c693e89482fd815cd998`
+- [cache-production-profile.tar.gz](raw/cache-production-profile.tar.gz): `a9537bf765f551c526192655a585c449aeb6a4fea0f01a6e9e224347c7fc0cd6`
 
 The frozen incremental measurements above precede the explicit context guard.
 They describe their recorded source snapshots; final combined measurements and

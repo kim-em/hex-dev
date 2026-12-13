@@ -4,30 +4,53 @@ on:
   push:
     branches: [main]
   pull_request:
-  # workflow_dispatch is useful for ad-hoc conformance/oracle runs; the
-  # conformance work now lives in this single job (see below), so keep it.
+  # Nightly tier (SPEC/CI.md § Tiers): the unfiltered bench verify including
+  # the ECM factor-policy replay, and HexManual, which pull requests no longer
+  # run. One run a day on the default branch; it saves no caches.
+  schedule:
+    - cron: "23 15 * * *"
+  # Ad-hoc runs of the main tier, plus the opt-in measurements below.
   workflow_dispatch:
+    inputs:
+      groebner_evidence:
+        description: Replay the archived HexGroebner F4 measurement evidence
+        type: boolean
+        default: false
+      conway_rebuild:
+        description: Collect the Conway clean-rebuild measurement
+        type: boolean
+        default: false
+      nightly:
+        description: Run the nightly tier instead of the main tier
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Cancel superseded PR runs, but let main runs finish: the publish
+  # Scheduled and dispatched runs get their own groups, so a nightly run never
+  # displaces a pending main push (a group keeps only its newest pending run)
+  # and is never displaced by one.
+  group: ${{ github.workflow }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-', github.event_name) || '' }}${{ github.ref }}
+  # Cancel superseded PR runs, but let every other run finish: the publish
   # step only runs at the end, and main merges arrive faster than a cold
   # build, so cancelling main would mean the Lake cache never publishes.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # One ubuntu job (SPEC/CI.md § Job-count budget). The build graph is
 # elaborated once here; the two independent verification tails (bench
 # verify and the conformance/oracle suite) then run concurrently as
 # in-job `background:` steps, so a single runner does the work that used
-# to duplicate the whole hex build across two workflows.
+# to duplicate the whole hex build across two workflows. What runs depends
+# on the tier (pull request, main push, nightly, dispatch), decided by the
+# classify step below with `if:` conditions, not extra jobs.
 jobs:
   build:
-    # Same-repository pull requests by kim-em run on the temporary burst
-    # runners while the HEX_BURST_RUNNER repository variable is '1'
-    # (SPEC/CI.md § Runners). Everything else stays GitHub-hosted. The
-    # runner host's job-started guard enforces the same rule, so this
+    # Same-repository pull requests by kim-em, and kim-em's pushes to this
+    # repository's main, run on the temporary burst runners while the
+    # HEX_BURST_RUNNER repository variable is '1' (SPEC/CI.md § Runners).
+    # Everything else stays GitHub-hosted. The burst supervisor and the
+    # runner host's job-started guard enforce the same rule, so this
     # expression is routing, not the trust boundary.
-    runs-on: ${{ (vars.HEX_BURST_RUNNER == '1' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'kim-em' && github.actor == 'kim-em' && github.triggering_actor == 'kim-em') && 'hex-burst' || 'ubuntu-latest' }}
+    runs-on: ${{ (vars.HEX_BURST_RUNNER == '1' && github.actor == 'kim-em' && github.triggering_actor == 'kim-em' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'kim-em') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'kim-em/hex-dev'))) && 'hex-burst' || 'ubuntu-latest' }}
     # Force `shell: bash` on every run step so they all run under
     # `bash --noprofile --norc -eo pipefail` (an unspecified Linux run step is
     # only `bash -e`, without `pipefail`). The fail-closed sentinel logic below
@@ -39,25 +62,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The release-manifest admission check reads release-sync-baseline.
+          # Full history (the change classifier, the line-count and Phase-4
+          # merge bases, the release-sync-baseline admission check, the sweep
+          # freshness and Sturm regression checks all read it), but only the
+          # checked-out tree's file contents: older blobs are fetched on
+          # demand by the few checks that read one. The commits and trees are
+          # tens of MB; the old blobs were half of a full clone.
           fetch-depth: 0
-      # --- Documentation/manual fast paths (SPEC/CI.md) ---
+          filter: blob:none
+      # --- Tier and fast-path classification (SPEC/CI.md § Tiers) ---
       # A pull request whose diff against its merge parent touches only
       # documentation and planning text skips everything from dependency
       # installation onward; the structural lints and Python unit tests
-      # below still run. Pushes to main and manual dispatches always build
-      # in full. The allowlist is deliberately simple and permissive: a
-      # missed edge case costs one slow-to-detect breakage on the next code
-      # PR, not a release. The same pass also decides whether a full-build
-      # PR needs the manual: library/manual Lean and build-configuration
-      # changes do; bench, conformance, example, and automation changes do not.
+      # below still run. Pushes to main, nightly runs and manual dispatches
+      # always build in full. The allowlist is deliberately simple and
+      # permissive: a missed edge case costs one slow-to-detect breakage on
+      # the next code PR, not a release. The same pass decides the tier's
+      # optional work: HexManual on a pull request only for manual or build
+      # configuration changes, the ECM factor-policy replay on a pull request
+      # only for primality changes, and the main-only and nightly-only checks.
       # Manual-only PRs build HexManual and its imports without computational
       # builds or benchmark/oracle verification.
-      - name: Classify the change (docs-only fast path)
+      - name: Classify the change (tier and docs-only fast path)
         id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
+          INPUT_GROEBNER_EVIDENCE: ${{ inputs.groebner_evidence }}
+          INPUT_CONWAY_REBUILD: ${{ inputs.conway_rebuild }}
+          INPUT_NIGHTLY: ${{ inputs.nightly }}
         run: |
+          case "$EVENT_NAME" in
+            pull_request) tier=pr ;;
+            push) tier=main ;;
+            schedule) tier=nightly ;;
+            workflow_dispatch) if [ "$INPUT_NIGHTLY" = true ]; then tier=nightly; else tier=dispatch; fi ;;
+            *) echo "unexpected event $EVENT_NAME" >&2; exit 1 ;;
+          esac
           # On pull_request the checkout is the synthetic merge commit, so
           # HEAD^1 is the base tip this tree was actually built on -- the
           # exact delta under test, even when the payload's base SHA has
@@ -67,15 +107,19 @@ jobs:
           base=
           docs_only=false
           build_manual=true
+          primality_replay=false
+          [ "$tier" != nightly ] || primality_replay=true
           changed_paths="$RUNNER_TEMP/changed-paths"
           if [ "$EVENT_NAME" != pull_request ]; then
             reason="\`$EVENT_NAME\` event; only pull requests take the fast path"
           elif ! git rev-parse -q --verify HEAD^2 >/dev/null; then
             reason="HEAD is not a merge commit"
+            primality_replay=true
           elif ! base="$(git rev-parse --verify HEAD^1)" \
             || ! git diff --no-renames --name-only -z "$base" HEAD > "$changed_paths"; then
             base=
             reason="could not compute the changed paths"
+            primality_replay=true
           else
             mapfile -d '' -t changed < "$changed_paths"
             docs_only=true
@@ -84,45 +128,59 @@ jobs:
             [ "${#changed[@]}" -gt 0 ] || {
               docs_only=false
               build_manual=true
+              primality_replay=true
               reason="no changed files against the merge parent"
             }
             for f in "${changed[@]}"; do
               if [ "$docs_only" = true ]; then
                 case "$f" in
-                  HexConway/SPEC/*) docs_only=false; reason="\`$f\` requires the Conway rebuild observation" ;;
                   *.md|SPEC/*|PLAN/*|docs/*|reports/*|libraries.yml|AGENTS.md|.claude/*|LICENSE|.gitignore) ;;
                   *) docs_only=false; reason="\`$f\` is outside the docs-only allowlist" ;;
                 esac
               fi
+              # A pull request builds the manual only when the manual or the
+              # build configuration changes; library changes that break it
+              # surface on main and nightly, which always build it.
               case "$f" in
                 HexManual.lean|HexManual/*|lakefile.lean|lake-manifest.json|lean-toolchain)
                   build_manual=true ;;
-                *.lean)
-                  case "$f" in
-                    bench/*|conformance/*|Examples/*) ;;
-                    *) build_manual=true ;;
-                  esac ;;
               esac
-            done
-          fi
-          # The archived HexGroebner F4 measurement replays (sparse, buffer,
-          # wide-prime, prime and delayed reports) are pure functions of their
-          # committed archives, reports and Python checkers, and take most of
-          # the oracle tail's longest tuple. A pull request replays them only
-          # when it changes one of those inputs; other events always do.
-          groebner_evidence=true
-          if [ -n "$base" ] && [ "${#changed[@]}" -gt 0 ]; then
-            groebner_evidence=false
-            for f in "${changed[@]}"; do
+              # The ECM factor-policy replay (about 3 minutes) runs nightly,
+              # and on pull requests that touch its inputs.
               case "$f" in
-                reports/bench-results/hexgroebner-*|reports/bench-results/raw/f4-*|scripts/bench/*|scripts/oracle/*|scripts/ci/run_oracles.sh|.github/workflows/ci.yml)
-                  groebner_evidence=true ;;
+                HexPrimality*|bench/HexPrimality*|reports/primality/*|scripts/ci/check_primality_factor_replay.py|scripts/bench/primality_*)
+                  primality_replay=true ;;
               esac
             done
           fi
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-          echo "build_manual=$build_manual" >> "$GITHUB_OUTPUT"
-          echo "groebner_evidence=$groebner_evidence" >> "$GITHUB_OUTPUT"
+          # Pull requests skip the two long HexGroebner oracle tuples (F4 and
+          # the matrix fixtures, about 40 minutes of the oracle tail); every
+          # other tier runs them. The archived F4 measurement-evidence
+          # replays inside the F4 tuple run only on request.
+          oracle_skip_emits=
+          [ "$tier" != pr ] || oracle_skip_emits="hexgroebner_emit_f4 hexgroebner_emit_fixtures"
+          groebner_evidence=false
+          [ "$INPUT_GROEBNER_EVIDENCE" != true ] || groebner_evidence=true
+          # The ECPP/PARI checks run on main pushes and dispatches; the
+          # nightly tier runs no conformance work at all.
+          main_checks=false
+          case "$tier" in main|dispatch) main_checks=true ;; esac
+          conformance=true
+          [ "$tier" != nightly ] || conformance=false
+          conway_rebuild=false
+          if [ "$tier" = main ] || [ "$INPUT_CONWAY_REBUILD" = true ]; then conway_rebuild=true; fi
+          {
+            echo "tier=$tier"
+            echo "base=$base"
+            echo "docs_only=$docs_only"
+            echo "build_manual=$build_manual"
+            echo "primality_replay=$primality_replay"
+            echo "oracle_skip_emits=$oracle_skip_emits"
+            echo "groebner_evidence=$groebner_evidence"
+            echo "main_checks=$main_checks"
+            echo "conformance=$conformance"
+            echo "conway_rebuild=$conway_rebuild"
+          } >> "$GITHUB_OUTPUT"
           python3 scripts/ci/classify_changed_libraries.py \
             --event "$EVENT_NAME" --base "$base" --github-output "$GITHUB_OUTPUT"
           manual_only="$(sed -n 's/^manual_only=//p' "$GITHUB_OUTPUT")"
@@ -139,8 +197,10 @@ jobs:
             path="Full build; HexManual skipped"
             detail="the non-manual graph and verification tails run."
           fi
-          echo "::notice title=CI path::$path: $reason"
-          printf '## CI path\n\n**%s**: %s; %s\n' "$path" "$reason" "$detail" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=CI path::$tier tier; $path: $reason"
+          printf '## CI path\n\n**%s tier, %s**: %s; %s\n\n' "$tier" "$path" "$reason" "$detail" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- ECM factor-policy replay: %s\n- skipped oracle tuples: %s\n- Groebner evidence replays: %s\n- ECPP/PARI checks: %s\n- Conway rebuild measurement: %s\n' \
+            "$primality_replay" "${oracle_skip_emits:-none}" "$groebner_evidence" "$main_checks" "$conway_rebuild" >> "$GITHUB_STEP_SUMMARY"
       # --- Structural + source lints ---
       - run: python3 scripts/check_copyright_headers.py
       - name: Lint Lean file line counts (SPEC/CI.md §Source-file lints)
@@ -168,10 +228,24 @@ jobs:
         run: |
           python3 -m unittest scripts/test_check_phase7.py
           python3 scripts/check_phase7.py
+      # On a pull request the report scan reads only the reports the change
+      # adds or modifies (the base tree passed it on main); every other run
+      # scans all of reports/. The slower library-specific script tests run
+      # when their library is in the change's library scope, which is every
+      # library on main, nightly, dispatch, and any shared-script change.
       - name: Run bench source lints (SPEC/benchmarking.md)
+        env:
+          REPORT_BASE: ${{ steps.classify.outputs.base }}
+          HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
         run: |
+          selected() { [ -z "$HEX_LIBRARY_FILTER" ] || [[ " $HEX_LIBRARY_FILTER " == *" $1 "* ]]; }
           python3 -m unittest scripts/ci/test_check_bench_records.py
-          python3 scripts/ci/check_bench_records.py
+          if [ -n "$REPORT_BASE" ]; then
+            python3 scripts/ci/check_bench_records.py --base "$REPORT_BASE"
+          else
+            python3 scripts/ci/check_bench_records.py
+          fi
+          python3 -m unittest scripts.ci.test_reclaim_runner_disk
           python3 -m unittest scripts/ci/test_check_benches_mathlib_free.py
           python3 -m unittest scripts/ci/test_check_bench_verify_budget.py
           python3 -m unittest scripts/ci/test_classify_changed_libraries.py scripts/ci/test_oracle_build.py
@@ -181,33 +255,37 @@ jobs:
           python3 -m unittest scripts/bench/test_primality_factor_corpus.py
           python3 -m unittest scripts/bench/test_pminusone_reports.py
           python3 -m unittest scripts/bench/test_rationalfn_flint.py scripts/bench/test_rationalfn_constants.py
-          python3 -m unittest scripts/bench/test_sign_det_sparse.py
-          python3 -m unittest scripts/bench/test_sign_det_compare.py
-          python3 -m unittest scripts/bench/test_sign_det_allocations.py
-          python3 -m unittest scripts/bench/test_sign_det_memory.py
-          python3 -m unittest scripts/bench/test_sign_det_maximal.py
-          python3 -m unittest scripts/bench/test_sign_det_maximal_workflow.py
-          python3 -m scripts.bench.sign_det_maximal_workflow_archive
-          python3 -m unittest scripts/bench/test_sign_det_maximal_matrix.py
-          python3 -m unittest scripts/bench/test_sign_det_matrix_wide.py
-          python3 -m unittest scripts/bench/test_sign_det_joint.py
-          python3 -m unittest scripts/bench/test_sign_det_joint_timing.py
-          python3 -m unittest scripts/bench/test_sign_det_nested_trace.py
-          python3 -c "from pathlib import Path; from scripts.bench.sign_det_trace_archive import check_retained; root = Path('reports/bench-results/sign-det-arithmetic-trace'); [check_retained(p) for p in [root / 'observations.jsonl', root / 'initial/observations.jsonl']]"
-          python3 -m scripts.bench.sign_det_operand_archive
-          python3 -m unittest scripts/bench/test_sign_det_nested_signs.py scripts/bench/test_sign_det_nested_tables.py
-          python3 scripts/bench/sign_det_joint.py reports/data/sign-det-joint/9651d8947/inventory.jsonl --retained
-          python3 -m unittest scripts/bench/test_sign_det_retained.py
-          python3 -m unittest scripts/bench/test_sign_det_height.py
+          if selected HexSignDet; then
+            python3 -m unittest scripts/bench/test_sign_det_sparse.py
+            python3 -m unittest scripts/bench/test_sign_det_compare.py
+            python3 -m unittest scripts/bench/test_sign_det_allocations.py
+            python3 -m unittest scripts/bench/test_sign_det_memory.py
+            python3 -m unittest scripts/bench/test_sign_det_maximal.py
+            python3 -m unittest scripts/bench/test_sign_det_maximal_workflow.py
+            python3 -m scripts.bench.sign_det_maximal_workflow_archive
+            python3 -m unittest scripts/bench/test_sign_det_maximal_matrix.py
+            python3 -m unittest scripts/bench/test_sign_det_matrix_wide.py
+            python3 -m unittest scripts/bench/test_sign_det_joint.py
+            python3 -m unittest scripts/bench/test_sign_det_joint_timing.py
+            python3 -m unittest scripts/bench/test_sign_det_nested_trace.py
+            python3 -c "from pathlib import Path; from scripts.bench.sign_det_trace_archive import check_retained; root = Path('reports/bench-results/sign-det-arithmetic-trace'); [check_retained(p) for p in [root / 'observations.jsonl', root / 'initial/observations.jsonl']]"
+            python3 -m scripts.bench.sign_det_operand_archive
+            python3 -m unittest scripts/bench/test_sign_det_nested_signs.py scripts/bench/test_sign_det_nested_tables.py
+            python3 scripts/bench/sign_det_joint.py reports/data/sign-det-joint/9651d8947/inventory.jsonl --retained
+            python3 -m unittest scripts/bench/test_sign_det_retained.py
+            python3 -m unittest scripts/bench/test_sign_det_height.py
+          fi
           python3 -m unittest scripts/bench/test_primality_policy_sweeps.py
           python3 -m unittest scripts/bench/test_primality_replay_attribution.py
           python3 -m unittest scripts/bench/test_primality_negative_sweep.py
           python3 -m unittest scripts/bench/test_primality_mathlib_proof_sweep.py
-          python3 -m unittest scripts/bench/test_intfactor_phase4.py
+          if selected HexIntFactor; then
+            python3 -m unittest scripts/bench/test_intfactor_phase4.py
+            python3 -m unittest scripts/bench/test_core_telemetry.py
+          fi
           python3 -m unittest scripts/profile/test_normalize_perf.py
           python3 -m unittest scripts/profile/test_elf_symbols.py
           python3 -m unittest scripts/profile/test_real_closure.py
-          python3 -m unittest scripts/bench/test_core_telemetry.py
           python3 -m unittest scripts/bench/test_build_nested_normalization_counts.py
           python3 -m unittest scripts/bench/test_real_closure_nested_measurement.py
           python3 -m unittest scripts/bench/test_real_closure_nested_archive.py
@@ -231,15 +309,24 @@ jobs:
       - name: Validate committed CADE-24 inventory (offline)
         run: python3 -m unittest scripts/bench/test_real_closure_cade24.py
       # --- System + Python deps (union of the bench comparator and the oracles) ---
+      # A hosted runner starts with about 77 GB free and a warm-cache run adds
+      # about 36 GB (38 GB used after a full reclaim, 74 GB by the conformance
+      # build in the measured run), so the slow `rm` (2-3 minutes) runs only
+      # when the image starts tighter than that. Burst hosts have their own
+      # 200 GB disk and none of the hosted SDKs.
       - name: Reclaim runner disk for Lean artifacts
-        if: steps.classify.outputs.docs_only != 'true'
+        if: steps.classify.outputs.docs_only != 'true' && runner.environment == 'github-hosted'
         run: |
+          df -h "$GITHUB_WORKSPACE"
+          avail_kib="$(df --output=avail -k "$GITHUB_WORKSPACE" | tail -n 1)"
+          if [ "$avail_kib" -ge $((60 * 1024 * 1024)) ]; then
+            echo "::notice::$((avail_kib / 1024 / 1024)) GiB free; skipping the disk reclaim"
+            exit 0
+          fi
           # These hosted SDKs are unused by Lean and the conformance oracles.
           # Keep room for the unpacked caches and generated native objects.
-          df -h "$GITHUB_WORKSPACE"
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
             /opt/ghc /usr/local/.ghcup /usr/share/swift
-          python3 -m unittest scripts.ci.test_reclaim_runner_disk
           python3 scripts/ci/reclaim_runner_disk.py --apply
           df -h "$GITHUB_WORKSPACE"
       - name: Install system dependencies
@@ -432,42 +519,14 @@ jobs:
       - name: Define the hex-dev cache + build target sets
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
         run: |
-          echo "HEX_LIB_TARGETS=HexBasic HexTruncatedSeries HexTruncatedSeriesTheory HexArith HexPoly HexPolyFast HexRationalFn HexRationalFnTheory HexOrderedFn HexOrderedFnTheory HexOrderedFnTests HexRationalFnKernelProbe HexMvPoly HexGroebner HexModArith HexGF2 HexPolyZ HexRoots HexResultant HexRealRootsTheoryReplayProbe HexSturm HexSignDet HexSignDetTheory HexSignDetTheoryProofProbe HexSignDetTheoryDiagnostics HexSturmTheory HexSturmTheoryTests HexRealClosure HexRealClosureTheory HexRealClosureTests HexRealClosureTheoryTests HexRCFProofProbe HexRealFormula HexRealFormulaTheory HexCoverings HexCoveringsTheory HexRCFRealFormula HexRCFRealCoefficients HexQuerySemantics RealClosureConsumer HexRealFormulaProofProbe HexPolyFp HexGFqRing HexGFqField HexBerlekamp HexHensel HexConway HexGFq HexPrimality HexECPP HexECPPTheory HexIntFactor HexIntFactorTests HexIntFactorMixedFrozen HexPrimalityKernelProbe HexPrimalityElabProbe HexPrimalityTheoryProofProbe HexECPPTheoryProofProbe HexIntFactorKernelProbe HexMvGcdKernelProbe HexMvFactorKernelProbe HexBerlekampZassenhaus HexRealRoots HexMatrix HexRowReduce HexPosDef HexPosDefTheory HexPosDefTheoryTests HexPosDefTheoryProofProbe HexDeterminant HexBareiss HexModularMatrix HexModularMatrixTheory HexRank HexDet HexHermite HexSmith HexCharPoly HexMinPoly HexPolySmith HexGramSchmidt HexLatticeEnum HexLatticeEnumTheory HexLatticeEnumTests HexPermGroup HexPermGroupTheory HexPermGroupTests HexLLL HexMatrixTheory HexRankTheory HexRankTests HexRankTheoryProofProbe HexGenericRank HexGenericRankTheory HexGenericRankTests HexGenericRankTheoryProofProbe HexBareissTheoryProofProbe HexPolyDet HexPolyDetTheory HexHermiteTheory HexSmithTheory HexSmithTests HexDetTheory HexCharPolyTheory HexMinPolyTheory HexStructuralTacticTests HexStructuralTacticProofProbe HexPolySmithTheory HexDeterminantalIdeal HexDeterminantalIdealTheory HexDeterminantalIdealTests HexDeterminantalIdealTheoryProofProbe HexGramSchmidtTheory HexLLLTheory HexBerlekampZassenhausTheory HexBerlekampZassenhausTheoryProofProbe HexBerlekampTheoryProofProbe HexPrimalityTheory HexIntFactorTheory HexIntFactorTheoryTests HexIntFactorTheoryProofProbe HexPolyFpTheory HexFactorizationModules HexRealRootsTheory HexGF2Theory HexGFqTheory HexMvPolyTheory HexMvPolyTheoryProofProbe HexMvPolyBenchSupport HexReflect HexReflectTheory HexKronecker HexKroneckerTheory HexKroneckerTests HexRCF HexRootsTheory HexResultantTheory HexNumberField HexNumberFieldTheory HexRealAlgebraic HexRealAlgebraicTheory HexRealAlgebraicTheoryTests HexNumberFieldTower HexNumberFieldTowerTheory HexReleaseTests HexReleaseExamples HexAggregateCheck HexGraphIsoProofProbe HexGraphIsoSparseProofProbe HexGraphIsoTheoryProofProbe HexPermGroupTheoryProofProbe HexPolyDetTheoryProofProbe HexCharPolyTheoryProofProbe" >> "$GITHUB_ENV"
+          echo "HEX_LIB_TARGETS=HexBasic HexTruncatedSeries HexTruncatedSeriesTheory HexArith HexPoly HexPolyFast HexRationalFn HexRationalFnTheory HexOrderedFn HexOrderedFnTheory HexOrderedFnTests HexRationalFnKernelProbe HexMvPoly HexGroebner HexModArith HexGF2 HexPolyZ HexRoots HexResultant HexRealRootsTheoryReplayProbe HexSturm HexSignDet HexSignDetTheory HexSignDetTheoryProofProbe HexSignDetTheoryDiagnostics HexSturmTheory HexSturmTheoryTests HexRealClosure HexRealClosureTheory HexRealClosureTests HexRealClosureTheoryTests HexRCFProofProbe HexRealFormula HexRealFormulaTheory HexCoverings HexCoveringsTheory HexRCFRealFormula HexRCFRealCoefficients HexQuerySemantics RealClosureConsumer HexRealFormulaProofProbe HexPolyFp HexGFqRing HexGFqField HexBerlekamp HexHensel HexConway HexGFq HexPrimality HexECPP HexECPPTheory HexIntFactor HexIntFactorTests HexIntFactorMixedFrozen HexPrimalityKernelProbe HexPrimalityElabProbe HexPrimalityTheoryProofProbe HexECPPTheoryProofProbe HexIntFactorKernelProbe HexMvGcdKernelProbe HexMvFactorKernelProbe HexBerlekampZassenhaus HexRealRoots HexMatrix HexRowReduce HexPosDef HexPosDefTheory HexPosDefTheoryTests HexPosDefTheoryProofProbe HexDeterminant HexBareiss HexModularMatrix HexModularMatrixTheory HexRank HexDet HexHermite HexSmith HexCharPoly HexMinPoly HexPolySmith HexGramSchmidt HexLatticeEnum HexLatticeEnumTheory HexLatticeEnumTests HexPermGroup HexPermGroupTheory HexPermGroupTests HexLLL HexMatrixTheory HexRankTheory HexRankTests HexRankTheoryProofProbe HexGenericRank HexGenericRankTheory HexGenericRankTests HexGenericRankTheoryProofProbe HexBareissTheoryProofProbe HexPolyDet HexPolyDetTheory HexHermiteTheory HexSmithTheory HexSmithTests HexDetTheory HexCharPolyTheory HexMinPolyTheory HexStructuralTacticTests HexStructuralTacticProofProbe HexPolySmithTheory HexDeterminantalIdeal HexDeterminantalIdealTheory HexDeterminantalIdealTests HexDeterminantalIdealTheoryProofProbe HexGramSchmidtTheory HexLLLTheory HexBerlekampZassenhausTheory HexBerlekampZassenhausTheoryProofProbe HexBerlekampTheoryProofProbe HexPrimalityTheory HexIntFactorTheory HexIntFactorTheoryTests HexIntFactorTheoryProofProbe HexPolyFpTheory HexFactorizationModules HexRealRootsTheory HexGF2Theory HexGFqTheory HexMvPolyTheory HexMvGcdTheory HexMvHenselTheory HexMvFactorTheory HexMvPolyTheoryProofProbe HexMvPolyBenchSupport HexReflect HexReflectTheory HexKronecker HexKroneckerTheory HexKroneckerTests HexRCF HexRootsTheory HexResultantTheory HexNumberField HexNumberFieldTheory HexRealAlgebraic HexRealAlgebraicTheory HexRealAlgebraicTheoryTests HexNumberFieldTower HexNumberFieldTowerTheory HexReleaseTests HexReleaseExamples HexAggregateCheck HexGraphIsoProofProbe HexGraphIsoSparseProofProbe HexGraphIsoTheoryProofProbe HexPermGroupTheoryProofProbe HexPolyDetTheoryProofProbe HexCharPolyTheoryProofProbe" >> "$GITHUB_ENV"
           echo "HEX_EXE_TARGETS=hexgroebner_compute hexgroebner_compute_full hexgroebner_certify hexgroebner_lasvegas hexgroebner_reuse hexgroebner_bench hextruncatedseries_bench hexarith_bench hexpoly_bench hexpolyfast_bench hexrationalfn_bench hexorderedfn_bench hexpolysmith_bench hexmvpoly_bench hexrealformula_bench hexreflect_bench hexmvgcd_bench hexmvhensel_bench hexmvfactor_bench hexsparsepoly_bench hexpolyz_bench hexpolyfp_bench hexmodarith_bench hexmodular_bench hexgf2_bench hexgfqring_bench hexgfqfield_bench hexgfq_bench hexhensel_bench hexprimality_bench hexecpp_bench hexprimality_squfof_measure hexprimality_policy_probe hexprimality_field_probe hexprimality_factor_experiment hexprimality_fuel_probe hexintfactor_bench hexintfactor_field_bench hexberlekamp_bench hexbz_bench hexconway_bench hexconway_replay hexmatrix_bench hexgraphiso_bench hexpermgroup_bench hexstrassen_compare hexrowreduce_bench hexdeterminant_bench hexdeterminantalideal_bench hexbareiss_bench hexposdef_bench hexpolydet_bench hexmodularmatrix_bench hexrank_bench hexgenericrank_bench hexdet_bench hexcharpoly_bench hexminpoly_bench hexgramschmidt_bench hexlatticeenum_bench hexhermite_bench hexsmith_bench hexsigndet_bench hexsigndet_arithmetic_trace hexsigndet_interacting_trace hexsigndet_interacting_bench hexsigndet_nested_trace hexsturm_bench hexrealalgebraic_bench hexrealclosure_bench hexrealclosure_samples_bench hexrealclosure_trivial_bench hexrealclosure_phase4 hexrealclosure_normalization_bench hexrealclosure_nested_normalization hexrealclosure_codec_bytes hexrealroots_bench hexrcf_bench hexroots_bench hexresultant_bench hexnumberfield_bench hexnumberfieldtower_bench tower_factor_diff hexinterval_decision_bench hexroots_demo hex_interval_representation_spike hex_interval_center_spike hex_interval_scale_spike hex_interval_scheduler_spike hex_interval_policy_frontier_spike hex_arith_floor hexlll_bench hexlll_gram_bench hexlll_external_reduction hexbz_factor_service" >> "$GITHUB_ENV"
-      - name: Decide whether to collect Conway rebuild evidence
-        id: conway-rebuild
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          collect=false
-          if [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
-            collect=true
-          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            if [[ -z "$PR_BASE_SHA" || -z "$PR_HEAD_SHA" ]]; then
-              echo "missing pull-request base or head SHA" >&2
-              exit 1
-            fi
-            set +e
-            git diff --quiet "$PR_BASE_SHA...$PR_HEAD_SHA" -- \
-              HexConway/ HexConway.lean HexGFq/ HexGFq.lean \
-              HexGFqTheory/ HexGFqTheory.lean scripts/conway/
-            diff_status=$?
-            set -e
-            case "$diff_status" in
-              0) ;;
-              1) collect=true ;;
-              *) exit "$diff_status" ;;
-            esac
-          fi
-          echo "collect=$collect" >> "$GITHUB_OUTPUT"
-      # On main pushes and Conway-touching PRs, warm external dependencies
-      # outside the measurement, then perform each clean build once before the
-      # rest of the graph. Hosted limits bound regressions; the 300-second
-      # acceptance ceiling belongs to the named machine.
+      # On main pushes, and on dispatches that ask for it, warm external
+      # dependencies outside the measurement, then perform each clean build
+      # once before the rest of the graph. Hosted limits bound regressions;
+      # the 300-second acceptance ceiling belongs to the named machine.
       - name: Collect Conway rebuild evidence
-        if: ${{ steps.conway-rebuild.outputs.collect == 'true' }}
+        if: ${{ steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true' }}
         run: |
           python3 scripts/conway/measure.py ci-conway --runs 1 --threads 4 \
             --warm-dependencies --ceiling 1800 --max-rss-kib 14680064
@@ -487,6 +546,8 @@ jobs:
       # mappings can be counted in several processes.
       - name: Build hex libraries + bench exes
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        env:
+          HEX_ORACLE_FILTER: ${{ steps.classify.outputs.oracle_filter }}
         run: |
           df -h "$GITHUB_WORKSPACE"
           lake build ${HEX_LIB_TARGETS} ${HEX_EXE_TARGETS} HexTruncatedSeriesTests \
@@ -497,7 +558,21 @@ jobs:
           python3 scripts/ci/check_rank_compiler.py
           lake build hexsturm_compare_exports
           python3 -m unittest scripts/bench/test_sturm_compare_exports.py
-          python3 scripts/bench/test_sturm_regression.py
+          # The retained Sturm regression checks (about a minute) run when
+          # HexSturm or a library it depends on is in the change's scope.
+          if [ -z "$HEX_ORACLE_FILTER" ] || [[ " $HEX_ORACLE_FILTER " == *" HexSturm "* ]]; then
+            python3 scripts/bench/test_sturm_regression.py
+          fi
+          # Recorded so the cost of caching the linked executables can be
+          # judged: they are not cached, so every run relinks them.
+          du -sh .lake/build/bin
+      # The exact rational and algebraic selected-root oracles for the
+      # HexRealClosure smoke modules (a few seconds).
+      - name: Check real-closure selected-root smoke tests
+        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        run: |
+          python3 HexRealClosure/verify.py
+          python3 HexRealClosure/verify_algebraic.py
       - name: Verify Conway generation and compiled certificates
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
         run: |
@@ -506,10 +581,10 @@ jobs:
           python3 scripts/conway/minimality.py --check
           .lake/build/bin/hexconway_replay > reports/conway/ci-runtime.jsonl
       - name: Verify Conway rebuild provenance
-        if: ${{ steps.conway-rebuild.outputs.collect == 'true' }}
+        if: ${{ steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true' }}
         run: python3 scripts/conway/verify_provenance.py reports/conway/ci-conway.json reports/conway/ci-bridge.json --commit HEAD
       - name: Upload Conway rebuild evidence
-        if: ${{ always() && steps.conway-rebuild.outputs.collect == 'true' }}
+        if: ${{ always() && steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: conway-rebuild-evidence
@@ -520,7 +595,9 @@ jobs:
       - name: Build conformance + emit-fixture targets
         if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
         env:
-          HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
+          HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.oracle_filter }}
+          HEX_ORACLE_SKIP_EMITS: ${{ steps.classify.outputs.oracle_skip_emits }}
+          MAIN_CHECKS: ${{ steps.classify.outputs.main_checks }}
         run: |
           python3 scripts/rcf/selected_literals.py --check
           free -h
@@ -564,52 +641,29 @@ jobs:
             hexnumberfieldtower_emit_fixtures hexgraphiso_emit_trace hexgraphiso_emit_campaign
           if [ -z "$HEX_LIBRARY_FILTER" ] || [[ " $HEX_LIBRARY_FILTER " == *" HexIntFactor "* ]]; then
             lake build HexIntFactorFieldConformance HexIntFactorTests
-            python3 scripts/ci/check_intfactor_pari.py --large --gp "$(command -v gp)"
           fi
           .lake/build/bin/hexorderedfn_liouville_test
           .lake/build/bin/hexsigndet_field_checks
-          python3 scripts/ci/check_ecpp_pari.py
-          python3 scripts/ci/check_ecpp_native.py
+          # The PARI and native ECPP cross-checks (about 2 minutes) run on
+          # main pushes and dispatches, not on pull requests.
+          if [ "$MAIN_CHECKS" = true ]; then
+            python3 scripts/ci/check_intfactor_pari.py --large --gp "$(command -v gp)"
+            python3 scripts/ci/check_ecpp_pari.py
+            python3 scripts/ci/check_ecpp_native.py
+            lake build hexecpp_native
+            python3 scripts/ci/check_ecpp_auto.py
+          fi
           # Build every selected oracle target before the parallel tails,
           # using the runner's tuple registry rather than another target list.
           bash scripts/ci/run_oracles.sh --build-only
-      - name: Check real-closure architecture experiments
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
-        env:
-          MATHLIB_NO_CACHE_ON_UPDATE: "1"
-        run: |
-          python3 HexRealClosure/verify.py
-          python3 HexRealClosure/verify_algebraic.py
-          python3 experiments/RealClosureAlgebraic/audit.py --live
-          lake -d experiments/RealClosureRepresentation build representationPrototype HexRationalFn.Field
-          lake -d experiments/RealClosureAlgebraic build \
-            Tests Transfer algebraicCheck algebraicBench policyCheck policyBench policyTrace refinementCheck
-          lake -d experiments/NestedReplay build
-          lake build hexsigndet_kernel_replay_probe hexsigndet_inprocess_replay_probe KernelReplay.LowerProof KernelReplay.PackingProbe KernelReplay.Inverse KernelReplay.ValueSigns KernelReplay.InverseDemand KernelReplay.FiniteTower KernelReplay.FiniteTowerProbe KernelReplay.FiniteTowerThom KernelReplay.FiniteTowerUse KernelReplay.FiniteTowerReal \
-            KernelReplay.FiniteSupport KernelReplay.FiniteOperands KernelReplay.FiniteLift \
-            KernelReplay.FiniteBase KernelReplay.BaseLookup KernelReplay.CoefficientLookup KernelReplay.CoefficientSuffix KernelReplay.CoefficientMembers KernelReplay.CoefficientEntry KernelReplay.FiniteDependencies KernelReplay.FiniteReconstruction KernelReplay.LookupReplay KernelReplay.ProofAudit KernelReplay.AxiomClosureTest KernelReplay.AxiomClosureImports KernelReplay.SupportAudit KernelReplay.ProviderHistoryAudit KernelReplay.RationalCodecAudit KernelReplay.FiniteRange KernelReplay.FiniteChecks \
-            KernelReplay.FiniteThomJoint KernelReplay.FiniteChain KernelReplay.NativePackets \
-            KernelReplay.NativeModels KernelReplay.NativeReplay \
-            KernelReplay.NativeValues KernelReplay.NativeFactory KernelReplay.NativeChildren \
-            KernelReplay.NativeReaders KernelReplay.NativeAssembly KernelReplay.NativeAssemblyModels \
-            KernelReplay.NativeAssemblyStaged KernelReplay.NativeAssemblyUse KernelReplay.FrameOperand KernelReplay.FramePublic KernelReplay.GuardDependencyControls KernelReplay.AxiomClosureNative \
-            KernelReplay.FiniteData KernelReplay.FiniteWitness KernelReplay.FiniteJoint
-          experiments/RealClosureRepresentation/.lake/build/bin/representationPrototype
-          probe_dir=$(mktemp -d)
-          python3 experiments/NestedReplay/run.py "$probe_dir/nested-replay"
-          python3 experiments/KernelReplay/run.py "$probe_dir/kernel-replay"
-          .lake/build/bin/hexsigndet_inprocess_replay_probe
-          experiments/RealClosureAlgebraic/.lake/build/bin/algebraicCheck > "$probe_dir/algebraic.jsonl"
-          python3 experiments/RealClosureAlgebraic/verify.py < "$probe_dir/algebraic.jsonl"
-          experiments/RealClosureAlgebraic/.lake/build/bin/policyCheck > "$probe_dir/checks.jsonl"
-          experiments/RealClosureAlgebraic/.lake/build/bin/refinementCheck > "$probe_dir/refinement.jsonl"
-          python3 experiments/RealClosureAlgebraic/verify_policy.py --results "$probe_dir"
-          python3 experiments/RealClosureAlgebraic/audit.py --live
-      # By this point every Mathlib-importing executable has been linked, so
-      # the dependency object set is complete. Saved once per toolchain and
-      # manifest, only after the build steps all succeeded, so a partial set
-      # is never frozen under the immutable key. Restore and save list exactly
-      # the same paths (SPEC/CI.md § Hex build cache).
+      # Main's caches are saved here, right after the library, exe and
+      # conformance builds and before the verification tails, so a slow or
+      # failing test cannot stop a `main` push from seeding pull requests
+      # (SPEC/CI.md § Hex build cache). By this point every
+      # Mathlib-importing executable has been linked, so the dependency
+      # object set is complete. Saved once per toolchain and manifest, only
+      # after the build steps all succeeded, so a partial set is never frozen
+      # under the immutable key. Restore and save list exactly the same paths.
       - name: Save dependency native objects (main only)
         if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.dep-native-cache.outcome == 'success' && steps.dep-native-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v4
@@ -621,15 +675,14 @@ jobs:
       - name: Build HexManual
         if: steps.classify.outputs.build_manual == 'true'
         run: lake build HexManual
-      # Save main's build as soon as the build steps end, before the
-      # verification tails and whether or not anything failed. Lake rebuilds
-      # any restored module whose inputs changed, so oleans from a red or
-      # partial build are safe to reuse, and every PR restores the newest
-      # snapshot: saving only after a fully green run left PRs rebuilding
-      # hours of main whenever main was red or verification was slow.
-      # The key carries the run and attempt, because cache entries are
-      # immutable: a rerun of the same commit must be able to save a more
-      # complete snapshot, which restore then prefers as the newest match.
+      # Save main's build as soon as the library, conformance and manual
+      # builds end, before the verification tails, and whether or not
+      # anything failed. Lake rebuilds any restored module whose inputs
+      # changed, so oleans from a red or partial build are safe to reuse, and
+      # every PR restores the newest snapshot.
+      # The key carries the commit, run and attempt: cache entries are
+      # immutable, so every main run, and every rerun of one, saves a fresh
+      # entry, which restore then prefers as the newest match.
       # Pull-request caches are scoped to their merge ref and cannot help
       # another PR, so only main saves.
       - name: Save .lake/build (project and TauCeti modules; main only)
@@ -661,6 +714,7 @@ jobs:
           # slow one, so the cap must sit above the slow figure.
           BENCH_VERIFY_HARD_CAP_SECONDS: "600"
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
+          PRIMALITY_REPLAY: ${{ steps.classify.outputs.primality_replay }}
         run: |
           # Whatever the outcome, tell the oracle pool it may use every CPU.
           trap 'touch "$RUNNER_TEMP/bench.done"' EXIT
@@ -726,28 +780,37 @@ jobs:
             python3 -m unittest scripts.bench.test_sign_det_operand_work
           fi
           .lake/build/bin/hexprimality_field_probe verify-ecm2
-          python3 scripts/ci/check_primality_factor_replay.py
+          # The ECM factor-policy replay (about 3 minutes) runs nightly and on
+          # pull requests that touch its inputs (SPEC/CI.md § Tiers).
+          if [ "$PRIMALITY_REPLAY" = true ]; then
+            python3 scripts/ci/check_primality_factor_replay.py
+          else
+            echo "SKIP: ECM factor-policy replay (nightly, or a pull request touching its inputs)"
+          fi
           touch "$RUNNER_TEMP/bench.ok"
       - name: Conformance oracles + BZ gates
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true' && steps.classify.outputs.conformance == 'true'
         id: conformance
         background: true
         env:
-          # Bench verify runs concurrently under a hard wallclock cap.
-          # While it runs, keep one oracle and one emitter worker: two
-          # concurrent emitters with two workers each can occupy all four
-          # runner CPUs themselves. Once bench verify has finished, the pool
-          # widens to four workers (two emitter threads per later tuple).
-          HEX_ORACLE_JOBS: "1"
+          # Bench verify runs concurrently under a hard wallclock cap. While
+          # it runs, the pool uses half the CPUs with single-threaded
+          # emitters, leaving the rest to bench verify; once bench verify has
+          # finished, it widens to one worker per CPU (two emitter threads
+          # per later tuple). The worker counts are set from `nproc` below.
           HEX_EMIT_JOBS: "1"
-          HEX_ORACLE_WIDE_JOBS: "4"
           HEX_EMIT_WIDE_JOBS: "2"
           HEX_ORACLE_WIDEN_FILE: ${{ runner.temp }}/bench.done
           # Missing comparator packages are release failures, not green skips.
           HEX_REQUIRE_ORACLES: "1"
-          HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
+          # The changed libraries and every library downstream of them.
+          HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.oracle_filter }}
+          HEX_ORACLE_SKIP_EMITS: ${{ steps.classify.outputs.oracle_skip_emits }}
           HEX_GROEBNER_EVIDENCE: ${{ steps.classify.outputs.groebner_evidence }}
         run: |
+          cpus="$(nproc)"
+          export HEX_ORACLE_JOBS=$(( cpus >= 4 ? cpus / 2 : 1 ))
+          export HEX_ORACLE_WIDE_JOBS="$cpus"
           selected() { [ -z "$HEX_LIBRARY_FILTER" ] || [[ " $HEX_LIBRARY_FILTER " == *" $1 "* ]]; }
           echo "Conformance check library filter: ${HEX_LIBRARY_FILTER:-all libraries (no filter)}"
           if selected HexGraphIso; then
@@ -781,7 +844,9 @@ jobs:
         env:
           DOCS_ONLY: ${{ steps.classify.outputs.docs_only }}
           MANUAL_ONLY: ${{ steps.classify.outputs.manual_only }}
+          CONFORMANCE: ${{ steps.classify.outputs.conformance }}
         run: |
+          df -h "$GITHUB_WORKSPACE"
           if [ "$DOCS_ONLY" = true ]; then
             echo "docs-only fast path: verification tails were not run"; exit 0
           fi
@@ -790,7 +855,12 @@ jobs:
           fi
           rc=0
           [ -f "$RUNNER_TEMP/bench.ok" ] || { echo "::error::Bench verify did not complete successfully"; rc=1; }
-          [ -f "$RUNNER_TEMP/conformance.ok" ] || { echo "::error::Conformance/oracles did not complete successfully"; rc=1; }
+          # The nightly tier runs no conformance tail; every other tier must.
+          if [ "$CONFORMANCE" != false ]; then
+            [ -f "$RUNNER_TEMP/conformance.ok" ] || { echo "::error::Conformance/oracles did not complete successfully"; rc=1; }
+          else
+            echo "nightly tier: the conformance tail is not part of this run"
+          fi
           exit $rc
       # Publish only after every verification gate passes. R2 remains a
       # cross-runner fallback for a GitHub cache miss and for external consumers.

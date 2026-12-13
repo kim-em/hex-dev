@@ -41,7 +41,7 @@ for source in SOURCES:
         raise SystemExit(f'Missing source fingerprint input: {source}')
 cpu, lease = cpu_lease()
 os.sched_setaffinity(0, {cpu})
-archive = Path('/home/kim/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs')
+archive = Path('~/.local/state/hex/issue-10577-measurements/real-algebraic-root-rejection-pairs')
 archive.mkdir(parents=True, exist_ok=True)
 if digest(BEFORE) != BEFORE_META['executable_sha256']:
     raise SystemExit('Historical executable checksum mismatch')

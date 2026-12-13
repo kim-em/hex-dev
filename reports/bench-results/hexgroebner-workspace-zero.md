@@ -108,10 +108,10 @@ F4 systems, the row-count limit, probabilistic/parallel elimination and remainin
 SPEC correctness/field/performance milestones still require work. The measured byte-by-byte zeroing cost is removed for buffers up to one MiB;
 larger buffers retain that implementation.
 
-[Raw capsule f4-workspace-zero-a3938be198b4](raw/f4-workspace-zero-a3938be198b4.tar.gz): SHA-256 `8bdb317815f7bbda719e80e509bced0a5924bacfd01b7bec289448975cac80fb`, 479 payloads, each read back and digest checked.
+[Raw capsule f4-workspace-zero-a3938be198b4](raw/f4-workspace-zero-a3938be198b4.tar.gz): SHA-256 `a527abce3e92f66b6d7d4a5ca33e70d1f8fc70dbc2708a4c94ba346107b96298`, 479 payloads, each read back and digest checked.
 
-[Raw capsule f4-symbolic-hash-342b8877ccca](raw/f4-symbolic-hash-342b8877ccca.tar.gz): SHA-256 `46138b727fd822e5e8deee0450d9fdee936220b478f11ba4aad7bdca6b346d61`, 396 payloads, each read back and digest checked.
+[Raw capsule f4-symbolic-hash-342b8877ccca](raw/f4-symbolic-hash-342b8877ccca.tar.gz): SHA-256 `eb8f91a269da30769970cffe04b4f10221ded826e8b7ed63587ebb6322147cfe`, 396 payloads, each read back and digest checked.
 
-[Raw capsule f4-workspace-order-03eb28702ea8](raw/f4-workspace-order-03eb28702ea8.tar.gz): SHA-256 `c7e23ac19157836751789a3188be6a618e66f2c022bb645f044368c7992c4949`, 221 payloads, each read back and digest checked.
+[Raw capsule f4-workspace-order-03eb28702ea8](raw/f4-workspace-order-03eb28702ea8.tar.gz): SHA-256 `5c7acd5f16f252372f81f6615c42ad4615dd327be1d0a5b43d8a73b5ede66ce5`, 221 payloads, each read back and digest checked.
 
-[Supplementary source, native-boundary and loader audit](raw/f4-followup-audit-a3938be198b4.tar.gz): SHA-256 `de837be4725c97920a96d8d308823b66700e8eef3357c782d3a51892a9f30c5a`, 50 payloads, read back and digest checked. This includes the added workspace-boundary checks and eight final native configurations, post-capture GamBa medians/totals, both help outputs and actual loaded-file/priority/thread audit. Timed raw outputs and the original capture scripts remain unchanged in the original capsules.
+[Supplementary source, native-boundary and loader audit](raw/f4-followup-audit-a3938be198b4.tar.gz): SHA-256 `adf61ab4d8c69c3cc8d19fde490f907005392e16791e9dd489e93b4180369854`, 50 payloads, read back and digest checked. This includes the added workspace-boundary checks and eight final native configurations, post-capture GamBa medians/totals, both help outputs and actual loaded-file/priority/thread audit. Timed raw outputs and the original capture scripts remain unchanged in the original capsules.

@@ -39,4 +39,4 @@ The guarded implementation passes all library/theory/conformance builds, indepen
 
 `advance_spec` and `finish_spec` prove the Lean phase model equations. Agreement with C remains an audited native obligation. Completed execution has not yet been proved equal to `Elimination.reference`; that proof is required before selecting the continuation in F4. The kernel replay example audits to `propext` and `Quot.sound`; the [range-loop reproduction](hexgroebner-range-replay.md) records its module visibility workaround and upstream request.
 
-[Raw capsule](raw/matrix-state-85acda276a94.tar.gz): SHA256 `ba6f00821b1ddf1b4172528f1e68ffef9f1aae01fd62b0f23d29eaeb85cb211d`; 155 Git source blobs and 256 payload digests verified after packing.
+[Raw capsule](raw/matrix-state-85acda276a94.tar.gz): SHA256 `6d2fd09573bbdbe767dcf6c00bcfa436042dbde86fb65b9315008d7a67f86d84`; 155 Git source blobs and 256 payload digests verified after packing.

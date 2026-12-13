@@ -346,4 +346,4 @@ Hex.SturmFrontendBench.runInfinite    expected complexity: n ^ 4    [warm cache]
       512  4/4     462.461 ms  451.107 ms  463.245 ms  2.625%
     1_024  4/4       1.974 s     1.924 s     2.003 s   3.988%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/frontend.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-head-wide/frontend.json

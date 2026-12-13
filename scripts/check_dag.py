@@ -67,7 +67,8 @@ SEALED_IMPORT_ALL_ALLOWLIST: dict[str, frozenset[Path]] = {
         Path("HexGroebnerTheory/Refines/MatrixPhaseScan.lean"),
         Path("HexGroebnerTheory/Refines/MatrixPhases.lean"),
         Path("HexGroebnerTheory/Refines/MatrixStep.lean"),
-        Path("HexGroebnerTheory/Refines/MatrixErrors/Step.lean")}),
+        Path("HexGroebnerTheory/Refines/MatrixErrors/Step.lean"),
+        Path("HexGroebnerTheory/Refines/Thresholds/Step.lean")}),
     # `interreduce_spec` and `decode_spec` are about private `F4` phases, so they
     # are private too; only the driver composition of `computeWith_refines`
     # reaches them.
