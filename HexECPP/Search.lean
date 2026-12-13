@@ -135,6 +135,21 @@ def public256Budget : SearchBudget := {
   maxDepth := 21, maxRows := some 20, maxNodes := some 32
   backtrackOutput := true }
 
+/-- Search limits of the optional automatic `primality?` fallback for a subject
+of `bits` bits. Through 256 bits it is the default policy with the public
+20-row depth clamp; above that it is `public512Budget` with polynomial and root
+work capped at 1048576. Both then share at most 1024 candidates, 8192 roots,
+4096 nonresidue draws, 4096 point draws, 4096 factor-work units and 1000000
+scalar additions. The caller rejects subjects above 512 bits before search. -/
+def autoBudget (bits : Nat) : SearchBudget :=
+  let base : SearchBudget := if bits ≤ 256 then { maxDepth := 20 } else
+    { public512Budget with maxPolynomialWork := 1048576, maxRootWork := 1048576 }
+  { base with maxCandidates := 1024, maxRoots := 8192, maxNonresidues := 4096
+              maxPoints := 4096, maxFactorWork := 4096, maxScalarWork := 1000000 }
+
+/-- The fixed seed of the automatic fallback, used for every subject. -/
+def autoSeed : Nat := 0
+
 /-- An integer whose primality certificate was not found, together with the
 work limit or search stage that stopped the attempt. -/
 structure SearchError where

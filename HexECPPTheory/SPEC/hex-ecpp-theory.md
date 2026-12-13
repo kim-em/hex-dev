@@ -251,22 +251,51 @@ total to 33.
 ## Automatic native fallback
 
 `HexECPPTheory.Auto` is a separate optional module. Importing it enables a
-bounded native ECPP fallback for ordinary `primality?` on both `Nat.Prime` and
+bounded native ECPP route for ordinary `primality?` on both `Nat.Prime` and
 `Hex.Nat.Prime` goals, via the upstream version-1 `SuggestionExtension`
-boundary. The ordinary ECPPMathlib umbrella, `Native`, `Pari`, core ECPP and
+boundary; it imports the `Nat.Prime` companion handler so both predicates
+work. The ordinary ECPP-theory umbrella, `Native`, `Pari`, core ECPP and
 upstream primality umbrellas do not import Auto. Enablement follows transitive
 imports, so a downstream public import of Auto enables it in its own importers.
-Register Auto in the monorepo Lake roots and the release manifest build modules.
-It introduces no GP invocation,
+Auto is registered in the monorepo Lake roots and the release manifest build
+modules. It introduces no GP invocation,
 `norm_num` handler, ordinary `primality` handler, integer-factorization route,
 or change to SQUFOF dispatch. This fallback does not depend on publication.
 
-Pocklington construction and its registered factor providers run first with
-their existing policies. A success retains its certificate and exact suggestion.
-Only ordinary non-composite exhaustion permits ECPP. An exhausted 521-bit
-construction remains outside ECPP's 512-bit production ceiling; the extension
-must decline before search and explain its ceiling. All other validation and
-interruption rules at the upstream boundary apply unchanged.
+Without Auto, `primality?` is unchanged: its outcomes and exact suggestions
+are those of Pocklington construction and its registered factor providers.
+With Auto, `Hex.ECPP.Auto.suggestionExtension` declares `earlyBits := 160`:
+
+- A probable prime of at most 160 bits runs construction first with its
+  existing policies. A success retains its certificate and exact suggestion.
+  Only ordinary non-composite exhaustion then permits ECPP.
+- A probable prime of more than 160 bits runs ECPP first. A success is the
+  suggestion and construction does not run, so for these subjects the
+  suggestion can differ from the Pocklington suggestion that construction
+  would have found. If ECPP declines or exhausts its allocation, construction
+  runs unchanged, and its success keeps its exact suggestion. ECPP is not
+  retried after construction.
+- Before construction, a result with no elliptic row is declined: it is a
+  terminal Pocklington certificate that construction finds directly.
+- A 513–521-bit subject is outside ECPP's 512-bit production ceiling; the
+  extension declines before search, explains its ceiling, and construction runs.
+
+The 160-bit threshold is chosen from whole-tactic measurements on the frozen
+portfolio corpus under default Lean options, recorded in
+[the automatic-fallback report](../../reports/ecpp/auto/README.md#threshold).
+Construction proves every corpus subject of at most 133 bits. From the
+164-bit band upward it fails on some p−1-hard and random subjects, and a full
+construction exhaustion consumes about ten times the default heartbeat
+allowance before returning, so the following phase check stops the late
+fallback with a heartbeat timeout. Running ECPP first on the 164–256-bit
+subjects proves 10 more of them and loses none. Below 160 bits construction
+already proves every subject with a median tactic time of at most 0.1 s, and
+ECPP first would only replace those Pocklington suggestions. Below
+the threshold the late fallback is reached after construction exhausts a
+reduced `maxAttempts` or under a user-raised finite `maxHeartbeats`; the
+manual documents this.
+All other validation and interruption rules at the upstream boundary apply
+unchanged.
 
 A single Mathlib-free `Hex.ECPP.autoBudget (bits : Nat)` definition owns the
 automatic allocation and is shared by Auto and its compiled experiment driver.
@@ -280,12 +309,14 @@ additions. The 512-bit policy additionally caps polynomial and root work at
 1048576 each. Retain their existing finite depth, memo, output, row, total-node,
 terminal, order and local retry limits; do not enlarge smaller-input limits.
 A zero Pocklington attempt limit disables automatic ECPP. A larger desired
-ECPP allocation uses explicit `primality? (method := ecpp)` instead; show that
-hint only for shared-allocation exhaustion, not local/portfolio decline.
+ECPP allocation uses explicit `primality? (method := ecpp)` instead; the
+diagnostic shows that hint only for shared-allocation exhaustion, not
+local/portfolio decline.
 There is no new tactic budget option. Replay limits remain unchanged. Search
 retains its initial bounded terminal-construction call, charging its reserved
 factor package even if the preceding larger construction failed. This can
-produce a terminal-only success; a genuine elliptic success has at least one row.
+produce a terminal-only success after construction exhausts; a genuine
+elliptic success has at least one row.
 
 All recursive native work consumes one allocation. Return its charged counters,
 resource cause and unresolved subject on bounded exhaustion. The final diagnostic
@@ -300,49 +331,58 @@ with no separate `checkWithKernel`. Syntax elaboration retains the existing
 bounded internal data-recursion ceiling of 65536 used by Compact and Elab;
 final auxiliary-theorem acceptance runs outside that internal override under
 the caller's recursion setting. Preserve caller heartbeats and cancellation,
-with system checks at the phase boundaries specified upstream. Do not create
+with system checks at the phase boundaries specified upstream; the search is
+one effect that completes before the following check. Do not create
 a fresh task/process to escape accounting or silently raise arithmetic evaluator
-thresholds. User-controlled finite resource settings must be documented for
+thresholds. The search runs as native code from the precompiled HexECPP
+library. User-controlled finite resource settings must be documented for
 acceptance examples which require them. No evidence with `maxHeartbeats 0`
 attests automatic acceptance.
 
 The generated suggestion contains `ecpp using (ecpp_cert% "rows" using leaf)`
 for `Nat.Prime`, or the existing `Hex.Nat.prime_iff` transport for the core
 predicate. It contains every replay row and its explicit terminal `PrimeCert`;
-it invokes neither Auto nor native production. Exact `#guard_msgs` examples
-must pin the complete suggestions for both predicates, including a genuine
-elliptic success where full current Pocklington/ECM construction exhausts.
-Replay those verbatim in fresh modules importing Compact without Auto or Native,
-with GP unavailable. Preserve exact successful Pocklington suggestions.
+it invokes neither Auto nor native production.
+`conformance/HexECPPTheory/AutoConformance.lean` pins with exact `#guard_msgs`
+the complete suggestions for both predicates on a genuine elliptic success
+where full current Pocklington/ECM construction exhausts (corpus random-80-2),
+a fallback after construction exhausts, and portfolio and shared-allocation
+exhaustion. `AutoReplay.lean` replays those suggestions verbatim, importing
+only Compact and checking that neither Auto nor native production is loaded,
+so no search or GP can run. Construction successes of at most 160 bits keep
+their exact Pocklington suggestions.
 
-Before claiming the initial policy as an accepted automatic route, retain
-experiments over the frozen native512 tuning/holdout corpus and existing
-128/256-bit corpus, including bounded unsuccessful cases. Register the
-allocation and fixed seed before runs. Retain every completed shared-host
-sample with its CPU and host context; compare construction alone with the
-complete optional portfolio using adjacent alternating arms. Measure native
-search, compact conversion/preflight, and kernel proof/replay separately using
-the existing proof-probe discipline, and include the complete fresh-module cost and phase heartbeat deltas.
-The explicit 512-bit production evidence alone does not attest this smaller
-policy. Require at least one held-out genuine elliptic success beyond full
-current construction; if the declared allocation fails this gate, record the
-result and revise the SPEC before changing the policy. Native unsuccessful holdout search must finish within a preregistered 5-second
-operational cap on the measurement host, retaining all completed observations
-regardless of activity. The claim reports both coverage and the full failure-cost
-distribution; this is not a universal wall-clock guarantee. Kernel replay must pass
-with declared finite Lean options and existing syntax, row and node ceilings. The initial fixed-seed reduced512
-computational feasibility evidence is retained in
-[the automatic-fallback report](../../reports/ecpp/auto/README.md); it does not
-replace whole-portfolio and finite-option proof acceptance.
+The initial policy's evidence is retained over the frozen portfolio corpus
+`reports/ecpp/auto/portfolio-corpus-v1.tsv`: 145 subjects of at most 512 bits
+(random, p−1-hard and special-form) plus eight above the ceiling. The allocation
+and fixed seed were registered before the runs. The report retains every
+completed shared-host sample with its CPU and host context. It compares
+construction alone with the complete optional portfolio using adjacent
+alternating arms of whole-tactic fresh modules, measures the compiled native
+search separately, and replays each suggestion in a fresh module importing only
+Compact against an import-only baseline, with phase heartbeat deltas from the
+`hex.primality.suggestion` trace. The explicit 512-bit production evidence
+alone does not attest this smaller policy. At least one held-out genuine
+elliptic success beyond full current construction is required; if the declared
+allocation fails this gate, record the result and revise the SPEC before
+changing the policy. Native unsuccessful search must finish within a
+preregistered 5-second operational cap on the measurement host, retaining all
+completed observations regardless of activity. The claim reports both coverage
+and the full failure-cost distribution; this is not a universal wall-clock
+guarantee. Kernel replay must pass with declared finite Lean options and
+existing syntax, row and node ceilings. The earlier fixed-seed reduced512
+computational feasibility evidence is also retained in the report directory.
 
-Conformance must cover absent registrations, wrong ABI/type/missing producers,
+Conformance covers absent registrations, wrong ABI/type/missing producers,
 both supported goal predicates, unsupported/open subject rejection, input-bit
-boundaries, zero construction allowance and finite search allocations, composite refusal, exhausted construction,
-ECPP bounded exhaustion, pre-invocation cancellation and interruption at phase boundaries, failed
-preflight/replay, power-expression goals and their arithmetic warnings, and
-unchanged explicit `using`/`factor :=`/ECPP/PARI routes. Verify that already
-successful construction does not invoke the optional producer. Extend the
-existing single CI job and declared proof/conformance targets.
+boundaries, zero construction allowance and finite search allocations,
+composite refusal, exhausted construction, ECPP bounded exhaustion,
+heartbeat interruption at a phase boundary, rejected proposals, power-expression
+goals and their arithmetic warnings, and unchanged explicit
+`using`/`factor :=`/ECPP routes. It verifies that successful construction below
+the threshold does not invoke the optional producer. The compiled corpus check
+`scripts/ci/check_ecpp_auto.py` and the conformance modules extend the existing
+single CI job.
 
 Construction-exhaustion evidence identifies the factor provider, allocation and
 source revision. When the automatic provider changes, re-attest the relevant

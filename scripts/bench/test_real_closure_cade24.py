@@ -142,7 +142,10 @@ class SourceTests(unittest.TestCase):
         step = workflow.split('      - name: Validate committed CADE-24 inventory (offline)\n', 1)[1]
         step = step.split('\n      - ', 1)[0]
         self.assertIn('run: python3 -m unittest scripts/bench/test_real_closure_cade24.py', step)
-        self.assertNotIn('\n        if:', step)
+        # The only condition allowed is the main-push guard, which every step
+        # after it carries; a docs-only pull request must still run this one.
+        conditions = [line for line in step.splitlines() if line.startswith('        if:')]
+        self.assertLessEqual(set(conditions), {"        if: steps.guard.outputs.skip != 'true'"})
 
     def test_committed_inventory_and_summary(self):
         manifest = json.loads((REPORT / 'source.json').read_text())

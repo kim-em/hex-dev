@@ -135,6 +135,165 @@ meta def constructionExtension? (n : Name) : MetaM (Option ConstructionExtension
       {n} has unexpected type{indentExpr factor.type}"
   return some ext
 
+/-- Phase heartbeats and times of optional proof-producing extensions. -/
+meta initialize registerTraceClass `hex.primality.suggestion
+
+/-- ABI version of the optional proof-producing suggestion boundary. -/
+meta def suggestionVersion : Nat := 1
+
+/-- The goal and Pocklington ledger offered to a proof-producing extension. -/
+meta structure SuggestionRequest where
+  /-- The numeral whose primality is requested. -/
+  subject : Nat
+  /-- The goal's original subject expression. -/
+  expression : Expr
+  /-- The goal predicate, `Nat.Prime` or `Hex.Nat.Prime`. -/
+  predicate : Name
+  /-- The caller's total Pocklington construction allowance. -/
+  constructionLimit : Nat
+  /-- Construction attempts already spent; zero before construction. -/
+  constructionAttempts : Nat
+  /-- The unresolved construction obligation; the subject before construction. -/
+  unresolved : Nat
+  /-- Whether the producer is consulted before construction runs. -/
+  early : Bool
+
+/-- A producer's answer. Neither `declined` nor `exhausted` establishes
+compositeness; `proposed` carries a complete replacement tactic. -/
+meta inductive SuggestionResult where
+  | declined (diagnostic : String)
+  | exhausted (diagnostic : String)
+  | proposed (replacement : TSyntax `tactic)
+
+/-- A bounded proof-producing extension. It only proposes syntax; the caller
+elaborates it and checks the proof in the kernel. -/
+meta abbrev SuggestionProducer := SuggestionRequest → MetaM SuggestionResult
+
+/-- A downstream proof-producing registration. -/
+meta structure SuggestionExtension where
+  /-- Version of the suggestion ABI implemented by this registration. -/
+  version : Nat
+  /-- A public meta definition of type `SuggestionProducer`. -/
+  producer : Name
+  /-- Subjects with more bits than this are offered to the producer before
+  construction rather than after construction exhausts. -/
+  earlyBits : Nat
+
+/-- Fixed discovery order of proof-producing extensions. Adding or reordering
+an entry requires a HexPrimality release. -/
+meta def suggestionExtensionNames : List Name :=
+  [`Hex.ECPP.Auto.suggestionExtension]
+
+private meta unsafe def evalSuggestionExtensionUnsafe (n : Name) :
+    MetaM SuggestionExtension :=
+  evalConst SuggestionExtension n
+
+@[implemented_by evalSuggestionExtensionUnsafe]
+private meta opaque evalSuggestionExtension (n : Name) : MetaM SuggestionExtension
+
+private meta unsafe def evalSuggestionProducerUnsafe (n : Name) :
+    MetaM SuggestionProducer :=
+  evalConst SuggestionProducer n
+
+@[implemented_by evalSuggestionProducerUnsafe]
+private meta opaque evalSuggestionProducer (n : Name) : MetaM SuggestionProducer
+
+/-- Validate a present proof-producing registration before invocation.
+Absence is allowed; a malformed registration is an error naming it. -/
+meta def suggestionExtension? (n : Name) : MetaM (Option SuggestionExtension) := do
+  let env ← getEnv
+  let some info := env.find? n | return none
+  unless info.type.isConstOf ``SuggestionExtension do
+    throwError "primality?: suggestion extension {n} has unexpected type{indentExpr info.type}"
+  let ext ← evalSuggestionExtension n
+  unless ext.version == suggestionVersion do
+    throwError "primality?: suggestion extension {n} uses ABI version \
+      {ext.version}; expected {suggestionVersion}"
+  let some producer := env.find? ext.producer
+    | throwError "primality?: suggestion extension {n} names missing producer {ext.producer}"
+  unless ← isDefEq producer.type (mkConst ``SuggestionProducer) do
+    throwError "primality?: producer {ext.producer} from suggestion extension {n} \
+      has unexpected type{indentExpr producer.type}"
+  return some ext
+
+/-- Present proof-producing registrations, validated, in discovery order. -/
+meta def suggestionExtensions : MetaM (List SuggestionExtension) :=
+  suggestionExtensionNames.filterMapM suggestionExtension?
+
+/-- Heartbeats spent by `act`, for phase evidence. -/
+meta def spent {α : Type} (act : Tactic.TacticM α) : Tactic.TacticM (α × Nat) := do
+  let beats ← IO.getNumHeartbeats
+  let a ← act
+  return (a, (← IO.getNumHeartbeats) - beats)
+
+/-- Accept a proposed replacement: elaborate exactly that tactic against a fresh
+goal of `target`, reject remaining goals, open terms and unfinished proofs, then
+kernel-check one auxiliary theorem synchronously under the caller's limits.
+Returns the checked constant. -/
+meta def acceptProposal (target : Expr) (replacement : TSyntax `tactic) :
+    Tactic.TacticM Expr := do
+  let fresh ← mkFreshExprSyntheticOpaqueMVar target
+  let (remaining, beats) ← spent do
+    try
+      Term.withoutErrToSorry <| Tactic.run fresh.mvarId! (Tactic.evalTactic replacement)
+    catch e =>
+      throwError "primality?: proposed replacement failed to elaborate: {e.toMessageData}"
+  trace[hex.primality.suggestion] "elaboration: {beats} heartbeats"
+  unless remaining.isEmpty do
+    throwError "primality?: proposed replacement left {remaining.length} goals"
+  let proof ← instantiateMVars fresh
+  if proof.hasMVar || proof.hasFVar then
+    throwError "primality?: proposed replacement produced an open proof"
+  if proof.hasSorry then
+    throwError "primality?: proposed replacement contains an unfinished proof"
+  Core.checkSystem "primality? kernel acceptance"
+  let (name, beats) ← spent do
+    try
+      withOptions (Elab.async.set · false) <| mkAuxLemma [] target proof
+    catch e =>
+      throwError "primality?: kernel rejected the proposed proof: {e.toMessageData}"
+  trace[hex.primality.suggestion] "kernel acceptance: {beats} heartbeats"
+  return mkConst name
+
+/-- Offer the goal to one registration. State is restored on decline,
+exhaustion and error; an accepted proposal returns its checked proof. -/
+meta def offerSuggestion (ext : SuggestionExtension) (request : SuggestionRequest)
+    (target : Expr) : Tactic.TacticM (Except String (Expr × TSyntax `tactic)) := do
+  Core.checkSystem "primality? optional producer"
+  let saved ← Tactic.saveState
+  try
+    let producer ← evalSuggestionProducer ext.producer
+    let (result, beats) ← spent do
+      try producer request
+      catch e => throwError "primality?: producer {ext.producer} failed: {e.toMessageData}"
+    let note := s!"{ext.producer} (early {request.early}): {beats} heartbeats"
+    match result with
+    | .declined d =>
+        saved.restore
+        trace[hex.primality.suggestion] "{note}, declined"
+        return .error s!"{ext.producer} declined: {d}"
+    | .exhausted d =>
+        saved.restore
+        trace[hex.primality.suggestion] "{note}, exhausted"
+        return .error s!"{ext.producer} exhausted: {d}"
+    | .proposed replacement =>
+        trace[hex.primality.suggestion] "{note}, proposed"
+        return .ok (← acceptProposal target replacement, replacement)
+  catch e =>
+    saved.restore
+    throw e
+
+/-- Offer the goal to registrations in order until one proposal is accepted,
+collecting the others' diagnostics. -/
+meta def offerAll (exts : List SuggestionExtension) (request : SuggestionRequest)
+    (target : Expr) : Tactic.TacticM (Option (Expr × TSyntax `tactic) × Array String) := do
+  let mut notes := #[]
+  for ext in exts do
+    match ← offerSuggestion ext request target with
+    | .ok accepted => return (some accepted, notes)
+    | .error note => notes := notes.push note
+  return (none, notes)
+
 /-- Select the first registered construction provider before searching, or the
 core provider when none is imported. Table primes, composites, invalid sizes
 and zero allowances return without inspecting registrations. A single run
@@ -508,8 +667,25 @@ meta def suggestPrime (predicate head : Name) (stx : Syntax) : Tactic.TacticM Un
     | _ => Elab.throwUnsupportedSyntax
     if n.log2 + 1 > budget.maxBits then
       throwError "primality?: input has {n.log2 + 1} bits; construction limit is {budget.maxBits} bits"
-    let cert ← match stx with
-      | `(tactic| primality? using $source:term) => suppliedCertificate source n
+    -- Only ordinary `primality?` with a nonzero allowance may consult the
+    -- optional proof-producing extensions; absent registrations cost nothing.
+    let ordinary := match stx with
+      | `(tactic| primality? $[(maxAttempts := $_:num)]? $[(pMinusOneStage2 := $_:ident)]?) => true
+      | _ => false
+    let extensions ← if ordinary && budget.maxAttempts > 0 then suggestionExtensions else pure []
+    let request (early : Bool) (attempts unresolved : Nat) : SuggestionRequest :=
+      { subject := n, expression := nE, predicate, constructionLimit := budget.maxAttempts,
+        constructionAttempts := attempts, unresolved, early }
+    -- A registration may ask for large subjects before construction runs.
+    -- Each registration is consulted at most once.
+    let (early, late) := if Hex.Nat.isProbablePrime n then
+        extensions.partition (n.log2 + 1 > ·.earlyBits)
+      else ([], extensions)
+    let (offered, notes) ← offerAll early (request true 0 n) tgt
+    let result ← match offered with
+      | some accepted => pure (Sum.inr accepted)
+      | none => match stx with
+      | `(tactic| primality? using $source:term) => do pure (Sum.inl (← suppliedCertificate source n))
       | _ => do
         let factor ← match stx with
           | `(tactic| primality? (factor := $source:term)) => suppliedFactor source
@@ -534,18 +710,28 @@ meta def suggestPrime (predicate head : Name) (stx : Syntax) : Tactic.TacticM Un
         | .error f =>
             if f.stop == .composite then
               throwError "primality?: {n} is not prime"
-            throwError "primality?: certificate construction for {n} exhausted after \
-              {f.attempts} attempts (seed {n}; {description}{allocation}); unresolved obligation {f.obligation.getD n}"
+            let unresolved := f.obligation.getD n
+            let (offered, misses) ← offerAll late (request false f.attempts unresolved) tgt
+            match offered with
+            | some accepted => pure (Sum.inr accepted)
+            | none =>
+              let extra := String.join ((notes ++ misses).toList.map (s!"; " ++ ·))
+              throwError "primality?: certificate construction for {n} exhausted after \
+                {f.attempts} attempts (seed {n}; {description}{allocation}); unresolved \
+                obligation {unresolved}{extra}"
         | .ok success =>
             let cert := success.cert.raw
             unless cert.subject == n && Hex.Nat.checkPrime cert do
               throwError "primality?: the constructed certificate failed its check"
-            pure cert
-    let proof := mkApp3 (mkConst head) nE (reifyPrimeCert cert) reflTrue
-    let literal ← certificateSyntax cert
-    let name := mkIdent ((← unresolveNameGlobalAvoidingLocals? head
-      (fullNames := true)).getD head)
-    let replacement ← `(tactic| exact $name (c := $literal) (by decide +kernel))
+            pure (Sum.inl cert)
+    let (proof, replacement) ← match result with
+      | .inr accepted => pure accepted
+      | .inl cert => do
+        let literal ← certificateSyntax cert
+        let name := mkIdent ((← unresolveNameGlobalAvoidingLocals? head
+          (fullNames := true)).getD head)
+        pure (mkApp3 (mkConst head) nE (reifyPrimeCert cert) reflTrue,
+          ← `(tactic| exact $name (c := $literal) (by decide +kernel)))
     goal.assign proof
     Tactic.replaceMainGoal []
     withOptions (fun _ =>

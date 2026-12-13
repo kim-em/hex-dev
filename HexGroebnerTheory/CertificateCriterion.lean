@@ -237,8 +237,8 @@ variable (basis : Array Polynomial)
 
 variable (n) in
 /-- Every recorded pair has an LCM representation. -/
-def Justified (table : Array Bool) : Prop :=
-  ∀ i j (hi : i < basis.size) (hj : j < basis.size), table[i * basis.size + j]? = some true →
+def Justified (table : Nat) : Prop :=
+  ∀ i j (hi : i < basis.size) (hj : j < basis.size), table.testBit (i * basis.size + j) = true →
     PairRep (Set.range fun k : Fin basis.size => denote basis[k])
       (denote basis[i]) (denote basis[j])
 
@@ -276,7 +276,7 @@ private theorem mem_range {i : Nat} (hi : i < basis.size) :
     denote basis[i] ∈ Set.range fun k : Fin basis.size => denote basis[k] := ⟨⟨i, hi⟩, rfl⟩
 
 /-- Diagonal, recorded and coprime pairs all have LCM representations. -/
-theorem known_sound (hh : Heads C n order basis) {table : Array Bool} (ht : Justified L n order basis table)
+theorem known_sound (hh : Heads C n order basis) {table : Nat} (ht : Justified L n order basis table)
     {i j : Nat} (hi : i < basis.size) (hj : j < basis.size)
     (h : known (basis.map (leading order)) table i j = true) :
     PairRep (Set.range fun k : Fin basis.size => denote basis[k])
@@ -284,8 +284,7 @@ theorem known_sound (hh : Heads C n order basis) {table : Array Bool} (ht : Just
   simp only [known, Bool.or_eq_true, beq_iff_eq, Array.size_map] at h
   rcases h with (rfl | h) | h
   · rw [MonomialOrder.sPolynomial_self]; exact RepBelow.zero _
-  · apply ht i j hi hj
-    cases hc : table[i * basis.size + j]? <;> simp_all
+  · exact ht i j hi hj h
   · obtain ⟨a, ha, -⟩ := hh.monic i hi
     obtain ⟨b, hb, -⟩ := hh.monic j hj
     simp only [Array.getElem?_map, Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hj,
@@ -294,24 +293,23 @@ theorem known_sound (hh : Heads C n order basis) {table : Array Bool} (ht : Just
     obtain ⟨lb, db⟩ := head_degree (L := L) hh hj hb
     exact RepBelow.coprime _ (mem_range (L := L) hi) (mem_range (L := L) hj) (by rw [da, db]; exact coprime_eq la lb h)
 
-private theorem record_sound {table : Array Bool}
+private theorem record_sound {table : Nat}
     (ht : Justified L n order basis table) {i j : Nat} (hi : i < basis.size) (hj : j < basis.size)
     (hr : PairRep (Set.range fun k : Fin basis.size => denote basis[k])
       (denote basis[i]) (denote basis[j])) :
     Justified L n order basis (record basis.size table i j) := by
   intro a b ha hb h
-  simp only [record, Array.set!_eq_setIfInBounds, Array.getElem?_setIfInBounds,
-    Array.size_setIfInBounds] at h
-  split at h
-  · obtain ⟨rfl, rfl⟩ := slot_inj hb hi (by omega)
+  simp only [record, Nat.testBit_or, Nat.one_shiftLeft, Nat.testBit_two_pow, Bool.or_eq_true,
+    decide_eq_true_eq] at h
+  rcases h with (h | h) | h
+  · exact ht a b ha hb h
+  · obtain ⟨rfl, rfl⟩ := slot_inj hj hb h.symm
+    exact hr
+  · obtain ⟨rfl, rfl⟩ := slot_inj hi hb h.symm
     exact RepBelow.symm hr
-  · split at h
-    · obtain ⟨rfl, rfl⟩ := slot_inj hb hj (by omega)
-      exact hr
-    · exact ht a b ha hb h
 
 /-- Each accepted entry preserves the justification invariant. -/
-theorem checkPair_sound (hh : Heads C n order basis) {table table' : Array Bool}
+theorem checkPair_sound (hh : Heads C n order basis) {table table' : Nat}
     (ht : Justified L n order basis table) {pair : Pair}
     (h : checkPair C n order basis (basis.map (leading order)) table pair = some table') :
     Justified L n order basis table' := by
@@ -369,7 +367,7 @@ theorem checkPair_sound (hh : Heads C n order basis) {table table' : Array Bool}
     · simp at h
 
 theorem checkPairList_sound (hh : Heads C n order basis) :
-    ∀ {table table' : Array Bool} {pairs : List Pair}, Justified L n order basis table →
+    ∀ {table table' : Nat} {pairs : List Pair}, Justified L n order basis table →
       checkPairList C n order basis (basis.map (leading order)) table pairs = some table' →
         Justified L n order basis table'
   | _, _, [], ht, h => by simp only [checkPairList, Option.some.injEq] at h; exact h ▸ ht
@@ -394,13 +392,12 @@ theorem checkPairs_sound {pairs : List Pair} (h : checkPairs C n order basis pai
     cases ha : leading order basis[i] with
     | none => simp [ha] at this
     | some a => exact ⟨a, rfl, by simpa [ha] using this⟩
-  cases hl : checkPairList C n order basis (basis.map (leading order))
-      (Array.replicate (basis.size * basis.size) false) pairs with
+  cases hl : checkPairList C n order basis (basis.map (leading order)) 0 pairs with
   | none => simp [hl] at h
   | some table =>
     simp only [hl] at h
-    have ht := checkPairList_sound (L := L) hh (table := Array.replicate _ false)
-      (fun a b _ _ h => by simp [Array.getElem?_replicate] at h) hl
+    have ht := checkPairList_sound (L := L) hh (table := 0)
+      (fun a b _ _ h => by simp at h) hl
     have hi := List.all_eq_true.mp h i (by simp)
     exact known_sound hh ht i.isLt j.isLt (List.all_eq_true.mp hi j (by simp))
 

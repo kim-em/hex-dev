@@ -322,20 +322,17 @@ def missingBoundary (expression : Expr) : MetaM (Option Expr) := do
   missingRedex stuck
 
 /-- Discover a demanded missing record before checking a Boolean result.
-Missing outcomes assert no equation. Complete expressions are checked with
-the ordinary kernel. Supplied
-simplification equations are themselves audited and kernel checked. This
-function uses no native coefficient evaluation. The caller must retain the
-supplied-fact packing boundary to prevent sign production during reduction. -/
+Missing outcomes assert no equation, so their simplification equation is
+never used or checked. Complete expressions are checked with the ordinary
+kernel: the simplification equation is audited and kernel checked once, as
+part of the returned proof. This function uses no native coefficient
+evaluation. The caller must retain the supplied-fact packing boundary to
+prevent sign production during reduction. -/
 def assemble (expression : Expr) (context : Simp.Context) :
     MetaM (Outcome × Simp.Stats) := do
   if expression.hasSorry || expression.hasMVar || expression.hasFVar then
     throwError "incomplete input"
   let (simplified, stats) ← Meta.simp expression context
-  let equation ← simplified.getProof' expression
-  let equationType ← mkEq expression simplified.expr
-  let _ ← auditProof equation equationType
-  kernelCheck `__kernelReplaySimplification equationType equation
   if let some redex ← missingRedex simplified.expr then
     return (.missing redex, stats)
   let options := (← getOptions).setBool `debug.skipKernelTC false
@@ -354,6 +351,7 @@ def assemble (expression : Expr) (context : Simp.Context) :
         type := comparisonType
         value := reflexivity })
     if ← acceptKernel checked then
+      let equation ← simplified.getProof' expression
       let resultProof := mkAppN (mkConst ``of_decide_eq_true)
         #[proposition, decisionInstance, reflexivity]
       let proof := mkAppN (mkConst ``Eq.trans [.succ .zero])
@@ -374,15 +372,27 @@ structure Collection where
   outcome : Outcome
   requests : Array Request
 
+/-- Audit and kernel check a collection program applied to its initial
+evidence once, before discovery. `assemble` checks a simplification equation
+only inside a returned proof, so this keeps a missing outcome from carrying
+an unchecked program or initial inventory. -/
+private def checkInput (input : Expr) : MetaM Unit := do
+  let equation ← mkEq input input
+  let proof ← mkEqRefl input
+  let _ ← auditProof proof equation
+  kernelCheck `__kernelReplayCollectionInput equation proof
+
 /-- Producer-side collection follows the demanded computations of the actual
 checker. The supplier may produce evidence; `assemble` itself never does.
-Each supplied fact is closed, audited and kernel checked before use. Fuel
-bounds a faulty supplier that repeatedly supplies irrelevant facts. -/
+The program and initial facts, and each supplied fact, are closed, audited
+and kernel checked before use. Fuel bounds a faulty supplier that repeatedly
+supplies irrelevant facts. -/
 def collect (fuel : Nat) (program initial : Expr) (context : Simp.Context)
     (supply : Request → MetaM (Option Expr)) : MetaM Collection := do
   if program.hasSorry || program.hasMVar || program.hasFVar ||
       initial.hasSorry || initial.hasMVar || initial.hasFVar then
     throwError "incomplete collection input"
+  checkInput (mkApp program initial)
   go fuel initial #[]
 where
   go (remaining : Nat) (facts : Expr) (requests : Array Request) : MetaM Collection := do
@@ -475,6 +485,7 @@ def collectMany (fuel : Nat) (program : Expr) (initial : Array Inventory)
   check expression
   unless ← isDefEq (← inferType expression) (mkConst ``Bool) do
     throwError "collection program must return Bool with these inventories"
+  checkInput expression
   go fuel initial types #[]
 where
   go (remaining : Nat) (inventories : Array Inventory) (types : Array Expr)

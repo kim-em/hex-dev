@@ -79,8 +79,7 @@ jobs:
       # actions/cache folds the paths into each entry's version, so a
       # different list never matches any saved snapshot. Restore the previous
       # deploy's snapshot, else the newest CI snapshot of this manifest, then
-      # of this toolchain; the last line restores the CI snapshots saved
-      # before the toolchain and manifest hashes were split.
+      # of this toolchain.
       - name: Restore .lake/build (project and TauCeti modules)
         id: hex-build-cache
         uses: actions/cache/restore@v4
@@ -95,7 +94,6 @@ jobs:
             lake-manual-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
-            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       # Render through the interpreter. Verso's own modules are precompiled,
       # so rendering runs native code, while nothing imported by `Main`
       # (Mathlib and every Hex library) has to be compiled to C, as a native

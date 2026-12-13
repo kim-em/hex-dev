@@ -1,0 +1,29 @@
+Hex.MvPolyBench.runDenseMultiplication    expected complexity: (n + 1) ^ 8    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=6a7c5e5-dirty, 2026-12-12T07:21:34Z, host=dev-desktop
+  param  per-call    repeats  C
+      1  134.054 µs  ×2^10    C=   —     [trial 1/3]
+      2    5.187 ms  ×2^5     C= 794.719 [trial 1/3]
+      3   60.288 ms  ×2^1     C= 929.390 [trial 1/3]
+      4  418.815 ms  ×2^0     C=1081.140 [trial 1/3]
+      5    2.009 s   ×2^0     C=1196.401 [trial 1/3]
+      1  132.374 µs  ×2^10    C=   —     [trial 2/3]
+      2    5.284 ms  ×2^5     C= 794.719 [trial 2/3]
+      3   60.909 ms  ×2^1     C= 929.390 [trial 2/3]
+      4  422.320 ms  ×2^0     C=1081.140 [trial 2/3]
+      5    2.026 s   ×2^0     C=1196.401 [trial 2/3]
+      1  134.639 µs  ×2^10    C=   —     [trial 3/3]
+      2    5.214 ms  ×2^5     C= 794.719 [trial 3/3]
+      3   61.485 ms  ×2^1     C= 929.390 [trial 3/3]
+      4  424.782 ms  ×2^0     C=1081.140 [trial 3/3]
+      5    2.003 s   ×2^0     C=1196.401 [trial 3/3]
+  verdict: inconclusive (cMin=794.719, cMax=1196.401, β=—)
+  per-spawn floor (harness self-measurement): 31.192 ms
+  peak RSS: 66_328 kB..68_656 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        1  3/3     134.054 µs  132.374 µs  134.639 µs  1.690%
+        2  3/3       5.214 ms    5.187 ms    5.284 ms  1.861%
+        3  3/3      60.909 ms   60.288 ms   61.485 ms  1.964%
+        4  3/3     422.320 ms  418.815 ms  424.782 ms  1.413%
+        5  3/3       2.009 s     2.003 s     2.026 s   1.145%
+exported to /tmp/mvpbench/out/mvpoly-runDenseMultiplication-blk2-A.json

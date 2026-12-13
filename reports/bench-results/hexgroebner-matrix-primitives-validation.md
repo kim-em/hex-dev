@@ -46,7 +46,7 @@ measurements remain separate. No certification or kernel-checking timing is
 claimed here.
 
 [Validation capsule](raw/matrix-primitives-final-validation.tar.gz), SHA256
-`fbf2594639c06d1b8aa78197143e75983ebfbdf8350413bc9f4a2a709419cc61`; 41 verified payload digests,
+`43908996de72a97c7fc5631afc6a4cc16099de68c52269ffd6c2866ca8b93b5f`; 41 verified payload digests,
 including generated probe/wrapper sources, compiled artifact hashes, source
 files, full check logs and the retained initial failed test log.
 
@@ -68,7 +68,7 @@ zero calls. The primitive C implementation is unchanged from the timed source;
 these stronger test sources have separate validation artifacts.
 
 [Boundary validation capsule](raw/matrix-primitives-boundary-validation.tar.gz),
-SHA256 `4ef1c342112080eaf3f1218525b5e53506ba7f17f98af4a7ce0bb239d0dc2026`;
+SHA256 `5a34922bd5b30282950d70c6ee068cf2ffabf5a6b872fb2bd3c69932afda026c`;
 42 verified payload digests, including exact sources, generated native wrappers,
 artifact hashes and full logs. [Short-row kernel evidence](hexgroebner-matrix-primitives-short.md)
 records the separate nine-size schedule and its complete observations.
@@ -82,7 +82,7 @@ commit `7137dd275734d5f79d5ab406206eab14af882fac` have the identical complete
 source tree `2bc6724daa0ef2cb93f6f70793c6b1f8a11af940`.
 
 [Combined validation capsule](raw/matrix-primitives-reviewed-base-validation.tar.gz),
-SHA256 `e7956796fed601847c725e575c21eecd94d21ee70d07098c4b7180f8b80bdfae`;
+SHA256 `ffa8c922e61a960085e900a515f08dc3fa80451389f76925aa81e6a50dd1bfea`;
 158 source blobs and 187 payload digests verified, including exact sources,
 generated wrappers, artifact hashes and full logs. This validates the combined
 implementation; it adds no performance-timing claim.

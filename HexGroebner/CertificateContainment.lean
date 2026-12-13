@@ -20,16 +20,18 @@ structure Containment where
   deriving Repr, BEq, Inhabited
 
 /-- Replay a shared derivation and compare every target with its explicit root.
-Malformed references, noncanonical polynomials and mismatched root counts fail. -/
+Malformed references, noncanonical polynomials and mismatched root counts fail.
+The values are kept newest first (`replayList`) for kernel reduction;
+`checkContainment_eq_from` restates the check through `replay`. -/
 def checkContainment (C : Coefficients) (n : Nat) (generators targets : Array Polynomial)
     (certificate : Containment) : Bool :=
   if !generators.toList.all (C.isCanonical n) ||
       !targets.toList.all (C.isCanonical n) ||
       certificate.roots.size != targets.size then false else
-    match replay C n generators certificate.nodes #[] with
+    match replayList C n generators certificate.nodes [] 0 with
     | none => false
-    | some values => (List.finRange targets.size).all fun i =>
-      match values[certificate.roots[i.val]?.getD values.size]? with
+    | some (values, size) => (List.finRange targets.size).all fun i =>
+      match fetch values size (certificate.roots[i.val]?.getD size) with
       | none => false
       | some value => Hex.MvPoly.Kernel.beq value targets[i]
 
@@ -54,6 +56,7 @@ theorem checkContainment_eq_from {C : Coefficients} {n : Nat}
     (h : replay C n generators certificate.nodes #[] = some values) :
     checkContainment C n generators targets certificate =
       checkContainmentFrom C n generators targets certificate.roots values := by
-  simp only [checkContainment, checkContainmentFrom, checkRoots, h]
+  simp only [checkContainment, checkContainmentFrom, checkRoots, replayList_nil, h, Option.map_some,
+    fetch_reverse]
 
 end Hex.Groebner.Certificate

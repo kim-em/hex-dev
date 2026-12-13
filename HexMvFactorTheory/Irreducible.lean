@@ -164,8 +164,7 @@ theorem kronCert?_good {k : Nat} {cmp : Mono k → Mono k → Ordering}
     · cases h
     · split at h
       · cases h
-      · try dsimp only at h
-        split at h
+      · split at h
         · cases h
         · rename_i scalar uni hverdict
           split at h

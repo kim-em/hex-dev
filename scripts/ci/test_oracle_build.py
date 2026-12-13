@@ -17,7 +17,7 @@ class OracleBuildTests(unittest.TestCase):
         return [row.split("|")[1] for row in registry.splitlines()
                 if owners is None or row.split("|")[0] in owners]
 
-    def prepare(self, owners="", status=0):
+    def prepare(self, owners="", status=0, skip=""):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             calls = root / "calls"
@@ -31,6 +31,7 @@ class OracleBuildTests(unittest.TestCase):
             python.chmod(0o755)
             env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}",
                        HEX_LIBRARY_FILTER=owners, HEX_REQUIRE_ORACLES="1",
+                       HEX_ORACLE_SKIP_EMITS=skip,
                        BUILD_ONLY_LOG=str(calls), BUILD_ONLY_STATUS=str(status))
             result = subprocess.run(["bash", str(RUNNER), "--build-only"],
                                     env=env, text=True, capture_output=True)
@@ -53,6 +54,14 @@ class OracleBuildTests(unittest.TestCase):
                                "hexgroebner_compute", "hexgroebner_compute_full",
                                "hexgroebner_sample", "hexgroebner_sample_full",
                                "hexgroebner_sampling_checks"])
+
+    def test_skipped_groebner_tuples(self):
+        skip = "hexgroebner_emit_f4 hexgroebner_emit_fixtures"
+        result, args = self.prepare("HexGroebner", skip=skip)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # Skipped tuples are still built, only not run.
+        _, unskipped = self.prepare("HexGroebner")
+        self.assertEqual(args, unskipped)
 
     def test_selected_factorization_emitter(self):
         result, args = self.prepare("HexIntFactor")
