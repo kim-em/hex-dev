@@ -86,6 +86,7 @@ WORKERS.update({
     'Hex_RealClosure_Algebraic_Context_adjoin': ('child_adjoins', False),
     'Hex_SignDet_Thom_compareSigns': ('thom_comparisons', False),
     'Hex_SignDet_RawDescriptor_check': ('descriptor_replays', False),
+    'Hex_SignDet_Descriptor_buildSignsFrom': ('selected_sign_builds', False),
 })
 KINDS = tuple(dict.fromkeys(kind for kind, _ in WORKERS.values()))
 
