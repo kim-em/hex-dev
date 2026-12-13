@@ -128,7 +128,10 @@ private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : lim
     · cases hx
     · split at hx
       · rename_i hs
-        exact absurd hs (by rw [hroute]; cases b.2.checkpoint.phase <;> decide)
+        exact absurd hs (by
+          rw [hroute]
+          have hf : (Route.f4 != Route.f4) = false := by decide
+          simp [hf])
       · split at hx
         split at hx
         · cases hx
@@ -146,7 +149,10 @@ private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : lim
       revert hph; cases b.2.checkpoint.phase <;> intro h <;> first | rfl | exact absurd h (by decide)
     · split at hx
       · rename_i hs
-        exact absurd hs (by rw [hroute]; cases b.2.checkpoint.phase <;> decide)
+        exact absurd hs (by
+          rw [hroute]
+          have hf : (Route.f4 != Route.f4) = false := by decide
+          simp [hf])
       · split at hx
         split at hx
         · cases hx
@@ -198,8 +204,12 @@ private theorem trace {context : Context} {limits : Limits} {generators : Array 
   have e : { limits with scheduling := limits.scheduling } = limits := rfl
   dsimp only at ht hd
   rw [e] at ht hd
-  have e' : ({ table := { arity := context.variables }, statistics := { route := limits.route } } :
-      Workspace) = start context := by rw [route]; rfl
+  have e' : ({ table := { arity := context.variables },
+               statistics := { route := limits.route,
+                               signature.handover :=
+                                 if (limits.route == .auto && !Signature.supports context) = true
+                                 then some .context else none } } : Workspace) = start context := by
+    rw [route]; rfl
   rw [e'] at ht
   exact ⟨s, cp, ht, hp, hd⟩
 

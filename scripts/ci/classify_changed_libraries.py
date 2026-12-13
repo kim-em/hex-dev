@@ -40,6 +40,9 @@ class Classification:
     libraries: tuple[str, ...]
     all_libraries: bool
     reason: str
+    # The owners plus every library that transitively depends on one of them
+    # (libraries.yml `deps`); scopes the oracle tail.
+    downstream: tuple[str, ...] = ()
 
     @property
     def manual_only(self) -> bool:
@@ -49,6 +52,10 @@ class Classification:
     def library_filter(self) -> str:
         # The verification scripts define an empty filter as the full suite.
         return "" if self.all_libraries else " ".join(self.libraries)
+
+    @property
+    def oracle_filter(self) -> str:
+        return "" if self.all_libraries else " ".join(self.downstream or self.libraries)
 
 
 def _normalise(name: str) -> str:
@@ -64,6 +71,45 @@ def _closest_library(name: str, library_names: set[str]) -> str | None:
         if normalised.startswith(_normalise(library))
     ]
     return max(matches, key=len, default=None)
+
+
+def _script_owner(path: str, library_names: set[str]) -> str | None:
+    """Return the library a single-library CI or bench script is named after.
+
+    `scripts/ci/check_<lib>_*.{py,sh}` and `scripts/bench/[test_]<lib>_*` belong
+    to the library their name starts with (`check_groebner_matrix.py` is
+    HexGroebner's); shared helpers (`check_bench_records.py`, `neutral.py`)
+    match no library and stay shared infrastructure.
+    """
+    parts = Path(path).parts
+    if len(parts) != 3 or parts[0] != "scripts" or Path(path).suffix not in (".py", ".sh"):
+        return None
+    stem = Path(path).stem
+    if parts[1] == "ci":
+        if not stem.startswith("check_"):
+            return None
+        stem = stem.removeprefix("check_")
+    elif parts[1] == "bench":
+        stem = stem.removeprefix("test_")
+    else:
+        return None
+    return _closest_library(f"Hex{stem}", library_names)
+
+
+def downstream_closure(selected: set[str], libraries) -> set[str]:
+    """`selected` plus every library that transitively depends on one of them."""
+    reverse: dict[str, set[str]] = {name: set() for name in libraries}
+    for name, info in libraries.items():
+        for dep in info.deps:
+            reverse.setdefault(dep, set()).add(name)
+    closure = set(selected)
+    frontier = list(selected)
+    while frontier:
+        for child in reverse.get(frontier.pop(), ()):
+            if child not in closure:
+                closure.add(child)
+                frontier.append(child)
+    return closure
 
 
 def _is_documentation(path: str) -> bool:
@@ -106,9 +152,14 @@ def classify_paths(
         if path == "HexManual.lean" or path.startswith("HexManual/"):
             manual_changed = True
             continue
+        script_owner = _script_owner(path, library_names)
+        if script_owner is not None:
+            selected.add(script_owner)
+            reasons.append(f"{path} -> {script_owner}")
+            continue
         if path in SHARED_PATHS or path.startswith(SHARED_PREFIXES):
             return Classification((), True, f"shared infrastructure changed: {path}")
-        if _is_documentation(path) and not path.startswith("HexConway/SPEC/"):
+        if _is_documentation(path):
             continue
 
         owner = library_owner_for_path(Path(path), libraries)
@@ -166,9 +217,12 @@ def classify_paths(
             return Classification((), False, "only manual and documentation paths changed")
         return Classification((), True, "no changed path mapped to a library")
 
-    ordered = tuple(name for name in topological_order(libraries) if name in selected)
+    order = topological_order(libraries)
+    ordered = tuple(name for name in order if name in selected)
+    closure = downstream_closure(selected, libraries)
+    downstream = tuple(name for name in order if name in closure)
     detail = "; ".join(reasons)
-    return Classification(ordered, False, detail)
+    return Classification(ordered, False, detail, downstream)
 
 
 def changed_paths(base_sha: str, head: str = "HEAD") -> list[str]:
@@ -191,6 +245,7 @@ def changed_paths(base_sha: str, head: str = "HEAD") -> list[str]:
 def write_github_output(path: Path, classification: Classification) -> None:
     with path.open("a", encoding="utf-8") as output:
         output.write(f"library_filter={classification.library_filter}\n")
+        output.write(f"oracle_filter={classification.oracle_filter}\n")
         output.write(f"manual_only={str(classification.manual_only).lower()}\n")
 
 
@@ -217,6 +272,8 @@ def main() -> int:
     if classification.manual_only:
         scope = "none (manual build only)"
     print(f"CI verification library scope: {scope}")
+    if not classification.all_libraries and classification.libraries:
+        print(f"Oracle scope (with downstream dependents): {classification.oracle_filter}")
     print(f"Reason: {classification.reason}")
     return 0
 

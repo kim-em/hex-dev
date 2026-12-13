@@ -109,7 +109,7 @@ near neutral. This is the single allowed unchanged diagnostic repeat; no
 further repeat is used. CPU 76 loads are 0.63/1.44/6.70 at start and end.
 
 [Repeat capsule](raw/matrix-primitives-small-repeat-600ccbc2016f.tar.gz), SHA256
-`0ac06e034f691777410d29045828b5c535d3eb3c0a95cd29f89808361a8120c7`;
+`4cba0339d36cdff7a56e25f1082432a744a07dba138ee39de0e634bf5526bc8d`;
 230 verified payload digests. It retains all observations, inputs, full
 outputs, RSS and metadata; exact source blobs remain in the main capsule.
 

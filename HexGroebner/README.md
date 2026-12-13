@@ -105,7 +105,7 @@ reuse, and the complete base payload identifies the basis polynomial. A cache
 hit checks the complete base polynomial, comparing at most 4096 bytes per native
 call; basis changes cannot silently reuse a different row. Sugar and certificate
 derivations are rebuilt from the current basis. The private cache retains at most
-16384 entries, charges eight logical key bytes per insertion and all comparison
+65536 entries, charges eight logical key bytes per insertion and all comparison
 work to the parent allowance, and shares already charged polynomial buffers.
 When key storage would not fit, multiplication continues without caching that
 product. Every hit also validates all product exponents against the current
@@ -595,16 +595,17 @@ Exponent storage widens from 8 to 16 to 32 bits before overflow, preserving
 identifiers and hashes. Larger exponents produce representation exhaustion.
 Divisibility masks only reject candidates; trie paths inspect exact exponents.
 Immutable reducer indices also retain a validated packed tree when small enough.
-The validated format admits at most 16384 nodes and 16383 edges. Lookup preserves
+The validated format admits at most 2^20 nodes and 2^20-1 edges. Lookup preserves
 sparse-row preference, higher-degree tie breaking and LIFO traversal ties.
 Lean assigns explicit priorities once; native lookup selects the least admitted
 priority without implementing the F4 preference policy. Checked descendant
 priority bounds skip non-improving subtrees; a divisor attaining the root bound
 ends the search because no remaining leaf can improve its priority.
-Its fixed 16384-entry stack and 32768-unit query quantum cover every complete
-walk of at most 32767 node/edge visits. Unsupported formats decline before
-traversal; larger indices retain ordinary traversal under the parent allowance.
-Validation separately inspects at most 32767 node/edge records.
+Its stack of at most 32768 entries (inline up to 16384 nodes) and 32768-unit
+query quantum cover every walk of at most 32768 node/edge charges; a longer
+walk declines and the query retains ordinary traversal under the parent
+allowance, as do unsupported formats. Trees of at most 16384 nodes never reach
+the quantum. Validation separately inspects each node/edge record once.
 Encoding and validation charge the parent work and packed-byte allowances;
 insufficient preparation allowances and larger trees retain ordinary traversal.
 Queries use the current arena and exponent width, so stable IDs remain valid
@@ -1246,11 +1247,41 @@ Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 
 `Limits.route := .signature` selects signature-based F4
 (`HexGroebner/Signature/`) for degree reverse lexicographic order over primes
-`2 < p < 2^31`; other contexts return `.invalid .route`. The default route is
-plain F4. The route and the labelled phase's batch size are fixed when a computation
-starts: resuming with a different route is `ComputeError.route`, and the
-resuming limits' batch size is ignored in the labelled phase. Handover to plain
-F4 is not implemented, so a signature run never hands over.
+`2 < p < 2^31` without handover, for testing; other contexts return
+`.invalid .route`. `Limits.route := .auto` runs the same route under a handover
+policy, and runs plain F4 at once on other contexts (handover `.context`). The
+default route is plain F4. The route and the labelled phase's batch size are
+fixed when a computation starts: resuming with a different route is
+`ComputeError.route`, and the resuming limits' batch size is ignored in the
+labelled phase.
+
+The handover policy follows msolve's `sg_hand_over` (`src/neogb/sigf4.c`,
+037477e3). A handover discards the labelled state and, as msolve does, restarts
+plain F4 from the input generators within the remaining allowances, charging the
+abandoned work; plain F4 repeats the input echelonization rather than starting
+from the indexed generators.
+`Signature.F4.handover` states the gate; its counters are summed over a degree
+class (the rounds that take one selection degree's pending signatures, a single
+round unless the batch size caps it):
+
+| reason | test |
+|---|---|
+| `dense` | before elimination: at least 1000 signature rows and 10% of row-column positions nonzero |
+| `work` | elimination stops once a class exceeds 24 times the work of the previous class, and `2^30` work |
+| `early` | first class with Schreyer-minus-lead degree 2: at least 25 new elements and zero reductions under 25% of them, or over 60% divisible |
+| `gap` | first class with degree gap 4: zero reductions under half the new elements, or over 60% divisible |
+| `outgrown` | at least 5 new elements, at least 80% divisible |
+| `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for elimination work `w` |
+
+A new element is divisible when an element older than its class has a leading
+monomial dividing its own. Two points differ from msolve:
+- the counters span a degree class, not a round;
+- Hex elimination work units stand in for multiply-adds, so msolve's least
+  stopped round of `2^27` multiply-adds becomes `2^30` units, the factor that
+  makes the stops on kat12 (none) and cyclic9 agree with msolve's.
+
+`Statistics.signature.handover` and `handoverRound` record the reason and the
+committed labelled round that ended the phase.
 
 Input generators are brought to reduced row echelon form and sorted by
 increasing leading monomial; they are the indexed generators `fᵢ` with
@@ -1308,9 +1339,11 @@ F4 and Singular on driver inputs. The
 compare zero reductions, matrix sizes and candidate time with plain F4 and
 default msolve; the
 [native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
-compare this route's native frames with the first slice and msolve, and the
+compare this route's native frames with the first slice and msolve, the
 [elimination measurements](../reports/bench-results/hexgroebner-signature-elimination.md)
-the elimination and decoding changes after them.
+the elimination and decoding changes after them, and the
+[handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
+compare `auto` with plain and signature-only F4 over the corpus.
 
 ## Standalone candidate computation
 
@@ -1357,7 +1390,7 @@ states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
-`--route f4` is the default; `--route signature` selects signature-based F4.
+`--route f4` is the default; `--route signature` selects signature-based F4 without handover and `--route auto` with handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work

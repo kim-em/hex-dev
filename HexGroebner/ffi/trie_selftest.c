@@ -134,6 +134,60 @@ static void large(unsigned end) {
     require(r.status==1 && r.key==2 && r.work==n+1,"filtered large tree completes");
     release(nodes);release(edges);release(arena);release(metadata);
 }
+/* Trees above 16384 nodes are admitted up to the format cap. A filtered walk
+   completes; a walk crossing the 32768-unit quantum declines without work. */
+static void beyond(unsigned end) {
+    const unsigned n=HEX_GROEBNER_TRIE_NODES;
+    struct buffer nodes=buffer_new((size_t)n*24,end),edges=buffer_new((size_t)(n-1)*8,end);
+    struct buffer arena=buffer_new(2*8,end),metadata=buffer_new(2*24,end);
+    /* Root: edges to node 1 (exponent 0) and node 2 (exponent 1). Node 1 has the
+       single leaf 3; node 2 has the leaves 4..n-1. */
+    put(nodes.data+8,4,2);
+    put(edges.data,4,0);put(edges.data+4,4,1);put(edges.data+8,4,1);put(edges.data+12,4,2);
+    put(nodes.data+24,4,1);put(nodes.data+24+4,4,2);put(nodes.data+24+8,4,1);
+    put(edges.data+16,4,0);put(edges.data+20,4,3);
+    put(nodes.data+48,4,1);put(nodes.data+48+4,4,3);put(nodes.data+48+8,4,n-4);
+    for(unsigned i=3;i<n;++i) {
+        uint8_t *record=nodes.data+(size_t)i*24;
+        put(record,4,2);put(record+4,4,n-1);put(record+12,4,i+1);
+        put(record+16,4,n-i);put(record+20,4,i%2);
+        if(i>3) {put(edges.data+(size_t)(i-1)*8,4,0);put(edges.data+(size_t)(i-1)*8+4,4,i);}
+    }
+    require(trie_valid(2,nodes.data,nodes.size,edges.data,edges.size,1),"maximum-size tree");
+    readonly(&nodes);readonly(&edges);
+    put(arena.data+8,4,1);put(arena.data+12,4,1);
+    readonly(&arena);readonly(&metadata);
+    struct trie_result r=trie_lookup(2,1,4,2,0,arena.data,arena.size,metadata.data,metadata.size,
+        nodes.data,nodes.size,edges.data,edges.size,UINT64_MAX);
+    require(r.status==1 && r.key==4 && r.work==6,"filtered walk in a maximum-size tree");
+    r=trie_lookup(2,1,4,2,1,arena.data,arena.size,metadata.data,metadata.size,
+        nodes.data,nodes.size,edges.data,edges.size,UINT64_MAX);
+    require(r.status==3 && !r.work,"walk beyond the quantum declines");
+    release(nodes);release(edges);release(arena);release(metadata);
+}
+/* A complete star walk of 16385 nodes charges 32769 and declines at the quantum;
+   with a smaller parent allowance it reports the exact exhaustion prefix. */
+static void crossing(unsigned end) {
+    const unsigned n=16385;
+    struct buffer nodes=buffer_new(n*24,end),edges=buffer_new((n-1)*8,end);
+    struct buffer arena=buffer_new(n,end),metadata=buffer_new(n*24,end);
+    put(nodes.data+8,4,n-1);
+    for(unsigned i=1;i<n;++i) {
+        uint8_t *record=nodes.data+i*24;
+        put(record,4,1);put(record+4,4,n-1);put(record+12,4,i+1);
+        put(record+16,4,n-i);put(record+20,4,i);
+        put(edges.data+(i-1)*8,4,0);put(edges.data+(i-1)*8+4,4,i);
+    }
+    require(trie_valid(1,nodes.data,nodes.size,edges.data,edges.size,n-1),"16385-node star");
+    readonly(&nodes);readonly(&edges);readonly(&arena);readonly(&metadata);
+    struct trie_result r=trie_lookup(1,n-1,1,n,n-1,arena.data,arena.size,
+        metadata.data,metadata.size,nodes.data,nodes.size,edges.data,edges.size,UINT64_MAX);
+    require(r.status==3 && !r.work,"star walk crossing the quantum declines");
+    r=trie_lookup(1,n-1,1,n,n-1,arena.data,arena.size,
+        metadata.data,metadata.size,nodes.data,nodes.size,edges.data,edges.size,20000);
+    require(r.status==2 && r.work==20000,"star walk parent exhaustion");
+    release(nodes);release(edges);release(arena);release(metadata);
+}
 static void constant(unsigned end) {
     struct buffer nodes=buffer_new(24,end),edges=buffer_new(0,end);
     struct buffer arena=buffer_new(0,end),metadata=buffer_new(24,end);
@@ -145,10 +199,9 @@ static void constant(unsigned end) {
     require(r.status==1 && r.key==1 && r.work==1,"zero-variable lookup");
     release(nodes);release(edges);release(arena);release(metadata);
 }
-/* Removing the node-limit guard from the validator makes the final child
-   overrun its fixed parents array; ASan must catch that mutation. */
+/* A star one node past the format cap is rejected before any record is read. */
 static void oversized(unsigned end) {
-    const unsigned n=16385;
+    const unsigned n=HEX_GROEBNER_TRIE_NODES+1;
     struct buffer nodes=buffer_new(n*24,end),edges=buffer_new((n-1)*8,end);
     put(nodes.data+8,4,n-1);
     for(unsigned i=1;i<n;++i) {
@@ -158,7 +211,7 @@ static void oversized(unsigned end) {
         put(edges.data+(i-1)*8+4,4,i);
     }
     readonly(&nodes);readonly(&edges);
-    require(!trie_valid(1,nodes.data,nodes.size,edges.data,edges.size,0),"16385-node tree rejected");
+    require(!trie_valid(1,nodes.data,nodes.size,edges.data,edges.size,0),"oversized tree rejected");
     release(nodes);release(edges);
 }
 /* Two depth-two branches: the first visited leaf has priority one. A
@@ -204,6 +257,8 @@ int main(void) {
         constant(end);
         large(end);
         oversized(end);
+        beyond(end);
+        crossing(end);
         for(unsigned width=1;width<=4;width*=2) {
             bush(2048,width,end);bush(2049,width,end);bush(16384,width,end);
         }

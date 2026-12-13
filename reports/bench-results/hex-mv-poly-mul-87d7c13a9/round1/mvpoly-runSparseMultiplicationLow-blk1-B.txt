@@ -1,0 +1,45 @@
+Hex.MvPolyBench.runSparseMultiplicationLow    expected complexity: n * n * Nat.log2 (n * n + 1)    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=6a7c5e5-dirty, 2026-12-12T07:21:49Z, host=dev-desktop
+  param  per-call    repeats  C
+      8   29.660 µs  ×2^12    C=76.210 [trial 1/3] †
+     12   79.153 µs  ×2^11    C=73.690 [trial 1/3]
+     16  149.737 µs  ×2^10    C=71.247 [trial 1/3]
+     24  368.507 µs  ×2^9     C=72.174 [trial 1/3]
+     32  718.059 µs  ×2^8     C=71.604 [trial 1/3]
+     48    1.910 ms  ×2^6     C=75.366 [trial 1/3]
+     64    3.613 ms  ×2^5     C=73.507 [trial 1/3]
+     96    9.278 ms  ×2^4     C=77.441 [trial 1/3]
+    128   17.541 ms  ×2^3     C=75.190 [trial 1/3]
+      8   28.096 µs  ×2^12    C=76.210 [trial 2/3] †
+     12   72.504 µs  ×2^11    C=73.690 [trial 2/3]
+     16  145.913 µs  ×2^10    C=71.247 [trial 2/3]
+     24  378.007 µs  ×2^9     C=72.174 [trial 2/3]
+     32  753.627 µs  ×2^8     C=71.604 [trial 2/3]
+     48    1.945 ms  ×2^6     C=75.366 [trial 2/3]
+     64    3.678 ms  ×2^5     C=73.507 [trial 2/3]
+     96    9.074 ms  ×2^4     C=77.441 [trial 2/3]
+    128   17.247 ms  ×2^3     C=75.190 [trial 2/3]
+      8   29.264 µs  ×2^12    C=76.210 [trial 3/3] †
+     12   74.279 µs  ×2^11    C=73.690 [trial 3/3]
+     16  140.847 µs  ×2^10    C=71.247 [trial 3/3]
+     24  374.150 µs  ×2^8     C=72.174 [trial 3/3]
+     32  733.225 µs  ×2^8     C=71.604 [trial 3/3]
+     48    1.910 ms  ×2^6     C=75.366 [trial 3/3]
+     64    3.556 ms  ×2^5     C=73.507 [trial 3/3]
+     96    9.376 ms  ×2^4     C=77.441 [trial 3/3]
+    128   16.997 ms  ×2^3     C=75.190 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=71.247, cMax=77.441, β=+0.024)
+  per-spawn floor (harness self-measurement): 31.925 ms
+  peak RSS: 66_040 kB..68_772 kB (across 27 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        8  3/3      29.264 µs   28.096 µs   29.660 µs  5.344%
+       12  3/3      74.279 µs   72.504 µs   79.153 µs  8.950%
+       16  3/3     145.913 µs  140.847 µs  149.737 µs  6.093%
+       24  3/3     374.150 µs  368.507 µs  378.007 µs  2.539%
+       32  3/3     733.225 µs  718.059 µs  753.627 µs  4.851%
+       48  3/3       1.910 ms    1.910 ms    1.945 ms  1.825%
+       64  3/3       3.613 ms    3.556 ms    3.678 ms  3.385%
+       96  3/3       9.278 ms    9.074 ms    9.376 ms  3.261%
+      128  3/3      17.247 ms   16.997 ms   17.541 ms  3.153%
+exported to /tmp/mvpbench/out/mvpoly-runSparseMultiplicationLow-blk1-B.json

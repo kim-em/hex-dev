@@ -112,5 +112,5 @@ The fastest-open-source milestone, finite-extension/parallel coverage,
 probabilistic/trace support and remaining producer proofs remain required. No
 compiler/runtime impossibility is established, and the issue stays open.
 
-- [compact-current-e6135b9c755a.tar.gz](raw/compact-current-e6135b9c755a.tar.gz): `0e1082c1faa24b2a6c885cab34cde304abc2ff4104730aee24f72d5acd7dd574`.
+- [compact-current-e6135b9c755a.tar.gz](raw/compact-current-e6135b9c755a.tar.gz): `8c3cb9b8fd445e08aecffa6487905e58546bd32f8efac5382b8f676f7c06dd13`.
 - [compact-validated-78e8924c19cb.tar.gz](raw/compact-validated-78e8924c19cb.tar.gz): `adc741590e74529a76154e769a7833d37c6d84a2be544c69f59747d53634e2a4`.

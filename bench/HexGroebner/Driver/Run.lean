@@ -14,7 +14,7 @@ open Lean
 
 namespace Hex.Groebner.Driver
 
-private def usage := "hexgroebner_compute [--route f4|signature] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] [--basis-nanos] input.json"
+private def usage := "hexgroebner_compute [--route f4|signature|auto] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] [--basis-nanos] input.json"
 
 /-- The input filename, the limits and whether `--basis-nanos` was given. -/
 private def parse : List String → Limits → Bool → Except String (String × Limits × Bool)
@@ -31,6 +31,7 @@ private def parse : List String → Limits → Bool → Except String (String ×
     let route ← match value with
       | "f4" => pure Route.f4
       | "signature" => pure Route.signature
+      | "auto" => pure Route.auto
       | _ => throw s!"unknown route {value}; {usage}"
     parse rest { limits with route } timed
   | "--delayed-reduction"::value::rest, limits, timed => do
@@ -79,30 +80,34 @@ private def options (args : List String) (limits : Limits) : Except String (Stri
 private def message (kind text : String) (stats : Statistics := {}) : Json :=
   Json.mkObj [("kind",toJson kind),("message",toJson text),("statistics",Driver.statistics stats)]
 
-private def appendNat (out : String) (n : Nat) : String :=
-  if n < 10 then out.push (Char.ofNat (48+n)) else out ++ toString n
+/-- Decimal digits of `n`, most significant first. -/
+private def pushNat (out : ByteArray) (n : Nat) : ByteArray :=
+  if h : n < 10 then out.push (48 + n).toUInt8 else (pushNat out (n / 10)).push (48 + n % 10).toUInt8
+termination_by n
+decreasing_by omega
 
-/-- Write the numeric interchange basis directly into the owned output string.
-Only fixed JSON punctuation and natural numbers occur here; the metadata still
-uses Lean's JSON encoder. This avoids an intermediate tree for every exponent. -/
+/-- Write the numeric interchange basis directly into an owned byte buffer.
+Only fixed ASCII JSON punctuation and natural numbers occur here; the metadata
+still uses Lean's JSON encoder. This avoids an intermediate tree for every
+exponent and the per-character UTF-8 encoding of `String.push`. -/
 private def appendBasis (out : String) (polynomials : Array RawPolynomial) : String := Id.run do
-  let mut out := out.push '['
+  let mut out := out.toUTF8.push '['.toUInt8
   for i in [:polynomials.size] do
-    if i != 0 then out := out.push ','
-    out := out.push '['
+    if i != 0 then out := out.push ','.toUInt8
+    out := out.push '['.toUInt8
     let polynomial := polynomials[i]!
     for j in [:polynomial.size] do
-      if j != 0 then out := out.push ','
-      out := (out.push '[').push '['
+      if j != 0 then out := out.push ','.toUInt8
+      out := (out.push '['.toUInt8).push '['.toUInt8
       let term := polynomial[j]!
       for k in [:term.exponents.size] do
-        if k != 0 then out := out.push ','
-        out := appendNat out term.exponents[k]!
-      out := (out.push ']').push ','
-      out := appendNat out term.coefficient.toNat
-      out := out.push ']'
-    out := out.push ']'
-  return out.push ']'
+        if k != 0 then out := out.push ','.toUInt8
+        out := pushNat out term.exponents[k]!
+      out := (out.push ']'.toUInt8).push ','.toUInt8
+      out := pushNat out term.coefficient.toNat
+      out := out.push ']'.toUInt8
+    out := out.push ']'.toUInt8
+  return String.fromUTF8! (out.push ']'.toUInt8)
 
 /-- Run `action` between two clock reads; `force` keeps the value observable. -/
 @[noinline] private def time (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do
