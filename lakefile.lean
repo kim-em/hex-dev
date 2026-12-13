@@ -2517,6 +2517,12 @@ lean_exe hexcoverings_replay_profile where
   root := `HexCoverings.ReplayProfile
   supportInterpreter := true
 
+-- The `vs_coverage` analysis of `scripts/bench/virtual_subst_coverage.py`.
+-- ci: none
+lean_lib HexVirtualSubstCoverage where
+  srcDir := "conformance"
+  globs := #[.one `HexVirtualSubstTheory.Coverage]
+
 -- Manual coverage sweep of `nra` over SMT-LIB and corpus instances.
 -- ci: none
 lean_exe hexcoverings_sweep where

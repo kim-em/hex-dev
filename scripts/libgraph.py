@@ -91,6 +91,7 @@ BUILD_ONLY_LIBS = {
     "HexVirtualSubstTests",
     "HexVirtualSubstTheoryProofProbe",
     "HexVirtualSubstRouteProbes",
+    "HexVirtualSubstCoverage",
     "HexIntervalTheoryExperiment",
     "HexIntervalPntFks2Local",
     "HexIntervalPntFks2ConformanceLocal",

@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexVirtualSubst.Substitution
+public import HexVirtualSubst.Gauss
 
 @[expose] public section
 
@@ -60,11 +61,22 @@ inductive ElimResult (α : Type) where
 
 namespace Kernel
 
-/-- Validate, normalize, check degrees and the step budget, and substitute.
-The output size is not yet checked. -/
-def elimCore (n : Nat) (φ : Formula) (budget : Budget) : ElimResult Formula :=
+/-- Validate and normalize; then substitute the root of the first Gauss pivot
+within the work budget `maxTerms` whose result fits the node and term budgets,
+at any degree, or else check degrees and the step budget and substitute the
+test points. With `neg`, the caller negates the result, and the pivot's result
+must fit after that negation. The output size is not yet checked. -/
+def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
+    ElimResult Formula :=
   if ¬ φ.Valid (n + 1) then .declined .malformed else
   let φ := Formula.normalizeAtoms φ
+  let fits ψ :=
+    let χ := if neg then mkNot ψ else ψ
+    decide (Formula.nodeCount χ ≤ budget.maxNodes) &&
+      decide (Formula.termCount χ ≤ budget.maxTerms)
+  match (if 0 < budget.maxSteps then Gauss.eliminate? n budget.maxTerms fits φ else none) with
+  | some ψ => .success ψ
+  | none =>
   match Formula.offending? n 2 φ with
   | some (_, d) => .declined (.degreeExceeded n d 2)
   | none =>
@@ -79,7 +91,8 @@ def checkSize (budget : Budget) (ψ : Formula) : ElimResult Formula :=
   else .success ψ
 
 /-- Eliminate `∃ x` from a list-form formula of arity `n + 1`, `x` being the
-last coordinate. Every atom must have degree at most two in `x`. -/
+last coordinate. Unless a Gauss pivot applies, every atom must have degree at
+most two in `x`. -/
 def elim (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
   match elimCore n φ budget with
   | .success ψ => checkSize budget ψ
@@ -87,7 +100,7 @@ def elim (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :
 
 /-- Eliminate `∀ x` as `¬ ∃ x, ¬ φ`. -/
 def elimForall (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
-  match elimCore n (.not φ) budget with
+  match elimCore n (.not φ) budget true with
   | .success ψ => checkSize budget (mkNot ψ)
   | .declined r => .declined r
 

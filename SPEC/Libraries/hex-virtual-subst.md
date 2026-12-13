@@ -1,7 +1,8 @@
 # hex-virtual-subst
 
 Virtual substitution for real polynomial formulas, eliminating one variable
-of degree at most two in every atom at a time. The output is a formula in
+at a time: of degree at most two in every atom, or of any degree when an
+equation is linear in it with an integer coefficient (a Gauss pivot). The output is a formula in
 the remaining variables with no radicals, reciprocals, infinitesimals, or
 infinities. The shared language is the separate
 [hex-real-formula](hex-real-formula.md) library. This document also specifies
@@ -114,6 +115,39 @@ optimized generator is identical. Its
 `VSGeneral` preserves semantics; that alone does not assert that every
 arbitrary-degree input is reduced to a quantifier-free formula.
 
+### Gauss pivots
+
+Before the degree check, the eliminator looks for a **Gauss pivot**: a
+top-level equational conjunct `b*x + c = 0` of the existential matrix with `b`
+a nonzero integer. Top-level is polarity-aware, so it reaches an equation
+through negation, a conjunction, or a negated disjunction (`¬ (p ≠ 0 ∨ ψ)`).
+Then `∃ x, φ ↔ φ[x := -c/b]` with no test points, and the substitution is
+exact at every degree. Each atom `p ⋈ 0` becomes `b^e * p(-c/b) ⋈ 0`, where `e`
+is the degree of `p` in `x` rounded up to even. That makes the result an
+integer polynomial with the sign of `p(-c/b)`. The pivot therefore lifts the
+quadratic bound for every atom of the step; without a pivot, `x³ = y` is
+still refused. The rule is proved separately from `elim_correct`
+(`Gauss.exists_iff`): any witness satisfies the equation, so it is the root.
+
+The power `(-c)^k` is formed by repeated squaring, and each atom's rows are
+merged in balanced rounds. A power `b^j` of a unit `b = ±1` is formed without
+`Nat.pow`, which the kernel declines at a large exponent. A pivot is tried only when a capped estimate of its
+expansion work fits what remains of `maxTerms`. For a term of degree `k` in
+`x`, the estimate charges `tc^k` (where `tc` is the term count of `c`, at least
+one), times the `2 log k + 1` products of the squaring, times the machine
+words of the coefficients: those of `b` for each of the `e - k` powers of `b`,
+and those of `tc` times the largest coefficient of `c` for each of the `k`
+powers of `c`, where `e` is the atom's scaling exponent. The arithmetic
+saturates, so no large power is formed. The work of every pivot tried is
+deducted from one shared allowance, and a pivot whose output fails the node or
+term check falls through to the next. For `∀ x`, eliminated as `¬ ∃ x, ¬ φ`,
+that check applies after the outer negation. Without a pivot that fits, the quadratic
+test points apply. The step counts as one test point against `maxSteps`.
+
+A parametric coefficient `b(ȳ)*x + c` is not a pivot. It needs the case split
+`(b ≠ 0 ∧ φ[-c/b]) ∨ (b = 0 ∧ c = 0 ∧ ∃ x, φ)`, whose second disjunct still
+needs elimination at its own degree.
+
 ## Substitution tables
 
 All displayed expressions below are abbreviations for integer-polynomial
@@ -202,8 +236,9 @@ polynomial require no limiting argument.
 The public reflection API `elim : QF (n+1) → Budget → ElimResult n` has
 constructors `success (ψ : QF n)` and `declined (reason : Reason)`. Reasons
 distinguish unsupported input from budget exhaustion; the caller retains
-the original input. It validates degree, generates the entire guarded set,
-substitutes, and performs only proved exact local reductions. `elim_sound` states
+the original input. It substitutes the root of a Gauss pivot when one
+applies; otherwise it validates degree, generates the entire guarded set, and
+substitutes. It performs only proved exact local reductions. `elim_sound` states
 
 ```text
 elim φ budget = success ψ →
@@ -591,7 +626,7 @@ It must revise the degree and complexity contracts and gain independent
 fixtures before the tactic accepts degree three. It is not enabled by
 silently increasing the quadratic degree check. Relation-sensitive test
 points, local guard pruning, and broader real-closed-field semantics are
-separate proved improvements to the reference design.
+separate proved improvements to the reference design, as Gauss pivots are.
 
 ## References
 
