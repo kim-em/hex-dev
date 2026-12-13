@@ -81,17 +81,17 @@ validation logs. All twelve archive hashes and 2794 source blobs were
 verified against the recorded Git IDs. The measured current source is identical
 to the production source after the later conformance-only coverage changes.
 
-- [inspect-production-bench-03abfd63909b.tar.gz](raw/inspect-production-bench-03abfd63909b.tar.gz): `4def1eca0e5da8ab4e62de15245f7d58ae4884436dcc0018ee4a3be4058eed78`
-- [inspect-production-records-03abfd63909b.tar.gz](raw/inspect-production-records-03abfd63909b.tar.gz): `2e5f102781cb68b737ede5af384e4eaae9f60b09f9d9cc3e2a5e1592af3da789`
-- [inspect-validation.tar.gz](raw/inspect-validation.tar.gz): `4371cdf60861ea4f7c9c4459400a507f0cea7c07422cc92f5bc1925316a75e6b`
-- [inspect-span-production-bench-7ad863391bb7.tar.gz](raw/inspect-span-production-bench-7ad863391bb7.tar.gz): `05d5f3bd3553f1d37d41a7ab04e1b17ebd7215fe3f2e9842c9712aa433ad61cd`
-- [inspect-span-production-bench-7ad863391bb7-repeat.tar.gz](raw/inspect-span-production-bench-7ad863391bb7-repeat.tar.gz): `d28f22aea74f0b40514cb5e44266017397a1f04d3b34235843e55511fae8264b`
-- [inspect-span-production-records-7ad863391bb7.tar.gz](raw/inspect-span-production-records-7ad863391bb7.tar.gz): `19203a1258091b2e85cd8854dcff19cd4a766eb3f5c6542e1e42663a56d91e29`
-- [inspect-span-production-records-7ad863391bb7-repeat.tar.gz](raw/inspect-span-production-records-7ad863391bb7-repeat.tar.gz): `3e83ab326848f7bd969ae78e50627f3181c077fdc9f892fe78741d17e2908d7a`
-- [inspect-span-validation.tar.gz](raw/inspect-span-validation.tar.gz): `e787d619a4a907de7cbbab51d22022aa407ae281d438496baa1056aabb6145fe`
+- [inspect-production-bench-03abfd63909b.tar.gz](raw/inspect-production-bench-03abfd63909b.tar.gz): `a8338a90d8f7c95beac51361ab19a37fd54b80a832d0b47733d96f4951c33754`
+- [inspect-production-records-03abfd63909b.tar.gz](raw/inspect-production-records-03abfd63909b.tar.gz): `dd032656fb3fedc8d1a3fcc210bccb92b1baced96521402ef08250f7c046c4c8`
+- [inspect-validation.tar.gz](raw/inspect-validation.tar.gz): `82afa80714a6206a70c82f1f215bf3227f49deae42a366e4069eb3354dc9b4e4`
+- [inspect-span-production-bench-7ad863391bb7.tar.gz](raw/inspect-span-production-bench-7ad863391bb7.tar.gz): `e8ff66d9dc56afef91977c3351e2b59cde764eacf91590071dce68c9963ab0bc`
+- [inspect-span-production-bench-7ad863391bb7-repeat.tar.gz](raw/inspect-span-production-bench-7ad863391bb7-repeat.tar.gz): `d42fbe06421183d31829bba6dafc822569a872bc5ac86b075729852e7acc7d43`
+- [inspect-span-production-records-7ad863391bb7.tar.gz](raw/inspect-span-production-records-7ad863391bb7.tar.gz): `059d0572fc32696ef3224e57803aa0743a3791292a1f34c48364a29aecc63905`
+- [inspect-span-production-records-7ad863391bb7-repeat.tar.gz](raw/inspect-span-production-records-7ad863391bb7-repeat.tar.gz): `5f6cf8b6cd2ffe2c56de137013ccdae2ab2699e2d6992133bba5c419010f6f3e`
+- [inspect-span-validation.tar.gz](raw/inspect-span-validation.tar.gz): `8f0ef10aa7ddd7c95cd7ced11bd88725e20d0eecb2586b1a04b7453a3a6e4046`
 
-- [typed-compare-production-bench-802ae51122d7.tar.gz](raw/typed-compare-production-bench-802ae51122d7.tar.gz): `7287fe65a4929b797a9cf8bfded4554a8d8962bed7de31c7bff0a1b98f77fc61`
-- [typed-compare-production-records-802ae51122d7.tar.gz](raw/typed-compare-production-records-802ae51122d7.tar.gz): `635fece8c60beb74e0734d3c193332dc0e313aaeb93682fe272ec56f3d714c52`
-- [typed-compare-validation.tar.gz](raw/typed-compare-validation.tar.gz): `faa3a33523a914c8dcc00dcfa830f3da22f287e5fa8021de580b898c4cae34e5`
+- [typed-compare-production-bench-802ae51122d7.tar.gz](raw/typed-compare-production-bench-802ae51122d7.tar.gz): `e57dfa5ef0e98b05a5daba6c2770c66aaf09b4a4c84eae1fb9a60497fa6972d3`
+- [typed-compare-production-records-802ae51122d7.tar.gz](raw/typed-compare-production-records-802ae51122d7.tar.gz): `afe2030cae815c929f2504e41dfdb9c90f74f447e25c00d6970f7c50a23e76f4`
+- [typed-compare-validation.tar.gz](raw/typed-compare-validation.tar.gz): `b3e6ce50f0e402e35dac496c387d01e26f7b47b4a09e3819311d5eff9615df16`
 
-- [monomial-comparison-final-coverage.tar.gz](raw/monomial-comparison-final-coverage.tar.gz): `99104ed5f9df161dcd85fc07e09b0a27141cebf2127939b395a3502464c9b93d`
+- [monomial-comparison-final-coverage.tar.gz](raw/monomial-comparison-final-coverage.tar.gz): `addcc4612f9f309744174e7c172a787485a01f9495c434525535d4e26b31b95c`

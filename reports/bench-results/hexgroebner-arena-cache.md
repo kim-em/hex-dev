@@ -143,4 +143,4 @@ now explicitly requires arenas produced by the interning API, and the remaining
 changes are tests, C selftests and documentation. The retained timings therefore
 continue to describe exactly those computational functions.
 
-- [late-product-validation.tar.gz](raw/late-product-validation.tar.gz): `a54032686afc74346b8aa581875f1d4e4003123604e042ea2c727dac9ce40106`
+- [late-product-validation.tar.gz](raw/late-product-validation.tar.gz): `7c468114031157d5a9fe9b9d04b27daf0f58b907cbda8c269a9ddbd1cf9d1d3e`

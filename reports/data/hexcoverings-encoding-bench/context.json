@@ -1,0 +1,22 @@
+{
+  "cpu": 189,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "lean": "4.35.0-rc3",
+  "host": "shared development host",
+  "command": [
+    "lake",
+    "env",
+    "taskset",
+    "-c",
+    "189",
+    ".lake/build/bin/hexcoverings_encoding_bench",
+    "6"
+  ],
+  "runs": {
+    "run6.csv": "six paired trials, AB/BA alternating; arm A raw list, arm B candidate",
+    "smoke-trial1.csv": "one-trial smoke run, retained"
+  },
+  "source_sha256": {
+    "conformance/HexCoverings/EncodingBench.lean": "f20916b01e48743d9dc26fdd45bdd60c20cc03fc4369e267c4321b44eba192bd"
+  }
+}

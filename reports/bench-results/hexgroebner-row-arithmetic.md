@@ -42,7 +42,7 @@ on this route is the unsigned subtraction correction mask.
 [manifest](hexgroebner-row-arithmetic-cbca23e34e93.manifest) and
 [exact measured source](hexgroebner-row-arithmetic-sources-cbca23e34e93.tar.gz)
 are retained. Raw archive SHA256:
-`d7153ce3fa2c599ddb0dd4df3d6b10aa1678558c4c319eebaf3d772558439042`.
+`624953708d71d4ebe8a8e274e6b26f2397fb880ac00504c7585115040bb1d2cb`.
 
 ## Frozen whole-process diagnostic comparison
 

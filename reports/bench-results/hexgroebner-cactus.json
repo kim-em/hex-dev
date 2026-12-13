@@ -158,6 +158,18 @@
       "order": 5453,
       "capsule": "raw/f4-cactus-6c13000ad-034945f4c909.tar.xz",
       "capsule_sha256": "aa283a0ce1eb9ce39e80d985fca754f304be33117e1ba142c22fdb702698924d"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
+      "commit": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
+      "pr": 11229,
+      "pr_commit": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
+      "subject": "perf(groebner): 32 Montgomery lanes for grouped elimination below 2^16 (#11229)",
+      "date": "2026-12-13",
+      "order": 5488,
+      "capsule": "raw/f4-cactus-4c5777c05-bcca5924eb60.tar.xz",
+      "capsule_sha256": "9578822cff76eff3a75bfb96b7c18653238e77f51ab353b6db0c5cb1ccea7382"
     }
   ],
   "comparators": {

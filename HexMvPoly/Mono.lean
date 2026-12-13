@@ -72,6 +72,19 @@ def gcd (a b : Mono n) : Mono n :=
 def degree (m : Mono n) : Nat :=
   (List.finRange n).foldl (fun acc i => acc + m[i]) 0
 
+/-- Total degree as one pass over the exponent array, the compiled form of
+`degree`. -/
+def degreeFast (m : Mono n) : Nat :=
+  m.toArray.foldl (· + ·) 0
+
+@[csimp] theorem degree_eq_fast : @degree = @degreeFast := by
+  funext n m
+  unfold degree degreeFast
+  rw [← Array.foldl_toList, Vector.toList_toArray]
+  have hm : m.toList = (List.finRange n).map (fun i => m[i]) := by
+    apply List.ext_getElem <;> simp
+  rw [hm, List.foldl_map]
+
 /-- Exponent of variable `i` in a monomial. -/
 def degreeOf (i : Fin n) (m : Mono n) : Nat :=
   m[i]
@@ -180,6 +193,15 @@ significant. -/
 def lex (a b : Mono n) : Ordering :=
   List.compareLex compare a.toList b.toList
 
+/-- Lexicographic comparison of the exponent arrays in place, the compiled
+form of `lex`; the reference converts both arrays to lists first. -/
+def lexFast (a b : Mono n) : Ordering :=
+  Array.compareLex compare a.toArray b.toArray
+
+@[csimp] theorem lex_eq_fast : @lex = @lexFast := by
+  funext n a b
+  exact (Vector.compareLex_eq_compareLex_toList (cmp := compare)).symm
+
 /-- Graded lexicographic comparison: total degree first, then `lex`. -/
 def grlex (a b : Mono n) : Ordering :=
   compareLex (fun x y => compare (degree x) (degree y)) lex a b
@@ -187,6 +209,42 @@ def grlex (a b : Mono n) : Ordering :=
 /-- Reverse-lexicographic tie breaker used by `grevlex`. -/
 def revlex (a b : Mono n) : Ordering :=
   List.compareLex (fun x y => compare y x) a.toList.reverse b.toList.reverse
+
+/-- Reverse-lexicographic comparison scanning the exponent arrays from the
+last variable down, the compiled form of `revlex`. -/
+def revlexFast (a b : Mono n) : Ordering :=
+  go n (Nat.le_refl n)
+where
+  /-- Compare the first `i` exponents, last one first. -/
+  go : (i : Nat) → i ≤ n → Ordering
+    | 0, _ => .eq
+    | i + 1, h =>
+        match compare b[i] a[i] with
+        | .eq => go i (Nat.le_of_succ_le h)
+        | o => o
+
+private theorem revlexFast_go (a b : Mono n) (i : Nat) (h : i ≤ n) :
+    revlexFast.go a b i h =
+      List.compareLex (fun x y : Nat => compare y x)
+        (a.toList.take i).reverse (b.toList.take i).reverse := by
+  induction i with
+  | zero => simp [revlexFast.go, List.compareLex_nil_nil]
+  | succ i ih =>
+    have hi : i < n := h
+    rw [List.take_succ_eq_append_getElem (by simpa using hi),
+      List.take_succ_eq_append_getElem (by simpa using hi)]
+    simp only [List.reverse_append, List.reverse_cons, List.reverse_nil,
+      List.nil_append, List.cons_append, List.compareLex_cons_cons,
+      Vector.getElem_toList]
+    unfold revlexFast.go
+    rw [ih]
+    cases compare b[i] a[i] <;> rfl
+
+@[csimp] theorem revlex_eq_fast : @revlex = @revlexFast := by
+  funext n a b
+  unfold revlex revlexFast
+  rw [revlexFast_go, List.take_of_length_le (by simp),
+    List.take_of_length_le (by simp)]
 
 /-- Graded reverse lexicographic comparison: total degree first; among
 equal-degree monomials, the monomial with the larger exponent in the last

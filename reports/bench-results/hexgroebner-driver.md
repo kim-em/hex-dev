@@ -168,40 +168,40 @@ Raw artifacts, each with SHA256:
   `a0a38090a86e06ad45530986a41f3bb2b41bb904df33ccb2da2596f74c69d68a`.
 
 - [cli-validation-e0b1cbd73ebf.tar.gz](raw/cli-validation-e0b1cbd73ebf.tar.gz):
-  `828c69090cd41c2c80efc92c4a53d2ace8e56fd787e95277baf4a026ccb21414`.
+  `62f4cb506c787df69348f9e6fca1339290660ea3a784fc121d01d5df70d2e6e1`.
 
 - [cli-initialization-reproduction.tar.gz](raw/cli-initialization-reproduction.tar.gz):
   `7de522c348dbc6c7ef7f8935d8f6d184405bb2b81e835c58ed142a66a9e1eb9d`.
 
 - [cli-reviewed-msolve-l2-production-records-b42ce333603b.tar.gz](raw/cli-reviewed-msolve-l2-production-records-b42ce333603b.tar.gz):
-  `ccea5488e66bdb4482d6907ecc40ea87bf6b90e823995d2a0b6a0b2569691d1f`.
+  `9182eb02140068dc2cbb7e6a411cec35d90916ada98e35e5970a2039c73e6682`.
 
 - [cli-reviewed-msolve-l42-production-records-b42ce333603b.tar.gz](raw/cli-reviewed-msolve-l42-production-records-b42ce333603b.tar.gz):
-  `5347ebd171a9853f93d9b6e2e751e3a328be34c69c88abffb05d8ba61a4bf4ad`.
+  `55ee963c93ae7adc791f326c93388bc2315c0d796c6a7140943cecb916363b5b`.
 
 - [cli-reviewed-production-records-b42ce333603b.tar.gz](raw/cli-reviewed-production-records-b42ce333603b.tar.gz):
-  `764f8799df9b24aec9b991ac76628aa98e3880ef45427f8441e5f72d8e90b87e`.
+  `59c8bd57a5f3eb0bcc29aadbfec3c300730d35beeb03830999e508b90f845550`.
 
 - [cli-reviewed-validation-b42ce333603b.tar.gz](raw/cli-reviewed-validation-b42ce333603b.tar.gz):
   `8c123942e69c2f619523ddc61df9c869bff5814812a3fafa01dc8b7597fb3504`.
 
 - [cli-direct-msolve-l2-production-records-1bc68da7b1c1.tar.gz](raw/cli-direct-msolve-l2-production-records-1bc68da7b1c1.tar.gz):
-  `ec6205e7cac3ef4aaae3f0785b509cc6705c2bd40643ba5cfebd22ea27ffcb9f`.
+  `24cc93e697799bc3d6f688d2804549997ba43ebf7ef7b76ceb4a944bd8493474`.
 
 - [cli-direct-msolve-l42-production-records-1bc68da7b1c1.tar.gz](raw/cli-direct-msolve-l42-production-records-1bc68da7b1c1.tar.gz):
-  `124ca42f7840263d81e8ee9cf724b91bcab2d6ddb6c643b14ca3643dd42fa3cc`.
+  `453e4f00f5462fbe9f568f3e93dd3753308cce859ba814cdbe4c1e7c360b6a15`.
 
 - [cli-direct-production-records-1bc68da7b1c1.tar.gz](raw/cli-direct-production-records-1bc68da7b1c1.tar.gz):
-  `8a498a15c0ab4661d84752dd23f1a17ff975c60bccc82cbb91a4db5f65f25fb3`.
+  `db6dde641ede1f19551137518cbfd8018d03ec98ef1ca59ad8664d46a9090ec0`.
 
 - [cli-startup-diagnostic-records-1bc68da7b1c1.tar.gz](raw/cli-startup-diagnostic-records-1bc68da7b1c1.tar.gz):
-  `cd47a9dffaa68272ad4d2c7315452b2044a161e8009dab1e92f4568c03d8fce3`.
+  `248d3a77ba444c25a8de88deef0fe001b649c9e4b653fac69d9df41760a62afc`.
 
 - [cli-direct-validation-1bc68da7b1c1.tar.gz](raw/cli-direct-validation-1bc68da7b1c1.tar.gz):
   `ca24b1c6152feeb81c42a47f4ec741222932f730995644d38fb0e56965556bfc`.
 
 - [cli-build-provenance-f663c8bac968.tar.gz](raw/cli-build-provenance-f663c8bac968.tar.gz):
-  `b0b47d87c387fc3f0a4fd725b177e9cc5882c1f2a37d90477af5f3ba8f4db2ac`.
+  `9af71f0c384d986f7006114fe49409d8f36e3527525cb350badff63ece4359f9`.
 
 - [msolve-native-l2-records-17aa8e10ff23.tar.gz](raw/msolve-native-l2-records-17aa8e10ff23.tar.gz):
   `04c331b560c8102a480d8d5f77015aafa60bdac170cf942c84960de72740661d`.
@@ -210,7 +210,7 @@ Raw artifacts, each with SHA256:
   `5edd7567cb094dd45202b8978cb02651e65fd565a2428582d1b1b8c2cb264238`.
 
 - [cli-fresh-build-validation-17aa8e10ff23.tar.gz](raw/cli-fresh-build-validation-17aa8e10ff23.tar.gz):
-  `c68c3292f180356e5fd56e748eb0afe22f287c6fe9ffc3655778fdf5c493650d`.
+  `a65c9758a882ed954604573f979c6bc92f5dd71d3b705356f97961182f993bd8`.
 
 - [msolve-native-startup-records-17aa8e10ff23.tar.gz](raw/msolve-native-startup-records-17aa8e10ff23.tar.gz):
   `5774fbdeaaed7de3588dcb9ac1ae74920bda2a169b8eea7781cd8f322e565a0e`.

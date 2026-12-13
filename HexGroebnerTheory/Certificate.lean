@@ -160,11 +160,12 @@ theorem checkDerivation_sound (s : Hex.Groebner.Setting) (L : Presentation s.coe
     have canon : generators.toList.all (s.coefficients.isCanonical s.variables) = true ∧
         s.coefficients.isCanonical s.variables target = true := by
       simpa using hc
+    rw [Hex.Groebner.Certificate.replayList_nil] at h
     cases hr : Hex.Groebner.Certificate.replay s.coefficients s.variables
         generators certificate.nodes #[] with
     | none => simp [hr] at h
     | some values =>
-      simp only [hr] at h
+      simp only [hr, Option.map_some, Hex.Groebner.Certificate.fetch_reverse] at h
       cases hv : values[certificate.root]? with
       | none => simp [hv] at h
       | some value =>

@@ -13,6 +13,7 @@ corpus in `bench/HexMvPolyBench/Corpus.lean`; no random seed is involved.
 | `runSparseAdditionGrevlex` | `sparse-addition` | `n * log₂ (n + 1)` |
 | `runSparseMultiplicationLow` | `sparse-multiplication` | `n² * log₂ (n² + 1)` |
 | `runSparseMultiplicationHigh` | `sparse-multiplication` | `n² * log₂ (n + 1)` |
+| `runDenseMultiplication` | `dense-multiplication` | `(n + 1)⁸` |
 | `runCancellationInt` | `cancellation-arithmetic` | `n² * log₂ (n² + 1)` |
 | `runCancellationRat` | `cancellation-arithmetic` | `n² * log₂ (n² + 1)` |
 | `runRenameCollisions` | `structural-collisions` | `n` |
@@ -341,5 +342,58 @@ The native and comparator captures use the final clean source commit and the
 corrected shared `collisionMono` generator at every structural rung. The
 committed JSON exports, report tables, and five SVGs are therefore generated
 from the same corpus and are byte-identifiable by the hashes above.
+
+## Dense multiplication and in-place comparators
+
+Before this change one term product cost about 1 µs. A microprofile of a
+product of two dense four-variable lex factors (255 × 254 terms, 2 401 output
+terms) put about 90% of that in the term map's comparisons: `Mono.lex`
+converted both exponent arrays to lists on every comparison, about 85 ns each,
+and an `alter` makes about 11 of them. `Mono.mul` took about 56 ns and the
+coefficient arithmetic about 2 ns.
+
+Two compiled forms, each proved equal to its reference definition through
+`@[csimp]`, address this:
+
+- `lexFast`, `revlexFast` and `degreeFast` compare and sum the exponent arrays
+  in place, so every tree operation under `lex`, `grlex` and `grevlex` gets
+  cheaper.
+- `mulFast` accumulates into a dense array over the product's exponent box,
+  in mixed radix, when the box has fewer cells than there are term products
+  (`HexMvPoly/DenseMul.lean`). This is the dense and array multiplication of
+  FLINT's `fmpz_mpoly_mul`. Small, one-sided and sparse products keep the
+  reference.
+
+Measured on the shared host (`dev-desktop`), pinned to one leased CPU, in the
+order A B B A. A is `54b75978a` with the new `runDenseMultiplication`
+registration and B is `87d7c13a9`. Records are in
+`reports/bench-results/hex-mv-poly-mul-87d7c13a9/round2/`, and an earlier round
+on `93a678a89` is in `round1/`. Medians per call, A and B each the mean of
+their two arms; every result hash agrees across arms.
+
+| target | n | A | B | B/A |
+|---|---:|---:|---:|---:|
+| `runDenseMultiplication` | 3 | 80.8 ms | 2.02 ms | 0.025 |
+| `runDenseMultiplication` | 4 | 565 ms | 7.28 ms | 0.013 |
+| `runDenseMultiplication` | 5 | 2.64 s | 23.3 ms | 0.009 |
+| `runSparseMultiplicationLow` | 128 | 93.2 ms | 22.1 ms | 0.237 |
+| `runSparseMultiplicationHigh` | 512 | 468 ms | 163 ms | 0.349 |
+| `runCancellationInt` | 256 | 671 ms | 249 ms | 0.371 |
+| `runCancellationRat` | 256 | 1.52 s | 545 ms | 0.359 |
+| `runSumOfSquaresArithmetic` | 512 | 3.97 s | 1.58 s | 0.398 |
+| `runSparseAdditionLex` | 4096 | 9.05 ms | 3.84 ms | 0.424 |
+| `runSparseAdditionGrevlex` | 4096 | 10.2 ms | 3.30 ms | 0.324 |
+| `runRenameCollisions` | 1024 | 468 µs | 233 µs | 0.497 |
+| `runPartialEvalCollisions` | 1024 | 1.35 ms | 899 µs | 0.666 |
+| `runSubstCollisions` | 1024 | 4.80 ms | 4.62 ms | 0.962 |
+
+`runDenseMultiplication` at `n = 5` forms 1.68 million term products, about
+14 ns each against 1.57 µs before. The comparator change alone accounts for
+the sparse rows, where the dense branch does not apply.
+
+`runSubstCollisions` multiplies single-term polynomials. In round 1, where
+`mulFast` was an ordinary call, it was 2–4% slower than A at the two largest
+sizes in both the run and its rerun. Inlining the small-product test removed
+that: round 2 is 2–5% faster at every size.
 
 ## Concerns

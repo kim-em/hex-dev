@@ -6,7 +6,7 @@ sha256 `b7805574861c…`). All Hex ceilings at `2^50`, prime `2^31 - 1`, degree
 reverse lexicographic order, route `signature` in both Hex arms. Raw samples,
 the measurement scripts, profiles and the corpus check are in
 [`raw/hexgroebner-signature-elimination.tar.xz`](raw/hexgroebner-signature-elimination.tar.xz)
-(sha256 `16ecd95ecd678da349ffa2b5ef3eeacf45dc1f3bd28b1eeb426c6ff3191aefec`).
+(sha256 `2aa2ef82ac43bbdcfa5a67a87a0e0af7ab264130de5b71abe6bb9088daf98a38`).
 Inputs are those of the [first-slice measurements](hexgroebner-signature.md).
 
 ## Method

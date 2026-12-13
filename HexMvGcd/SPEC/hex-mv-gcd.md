@@ -1434,18 +1434,41 @@ substitutions, each proved equal to the operation it replaces:
   On the pair `(f, ∂f)` the dispatcher's first steps are slow: the one-step
   remainder prepass, then the small primes that divide the derivative's
   leading coefficient or leave content folds inconclusive.
+  If that image is inconclusive, `wordGcdCert?` proposes the gcd before
+  the dispatcher runs; see below.
 - `intQuotient` skips the division loop when the divisor is `1` or the
   dividend itself.
 - `intContentIn` returns `1` without the coefficient fold when some
   coefficient is a unit. The dense subjects have a constant leading
   coefficient.
-- `intYunLoop` is `yunLoop` with `intGcd` and `intQuotient`.
+- `intGcdCof` is `intGcd` together with the quotients of both arguments by
+  it (`intGcdCof_eq`). When a certificate decides the gcd, the quotients are
+  its cofactors. `intYunLoop` is `yunLoop` with `intGcdCof`, and the first
+  step uses it too, so no exact division is repeated after the gcd.
+
+**The non-coprime route.** On inputs with repeated factors the gcds that
+find them are not coprime, and the dispatcher pays for that: its route-2
+and route-3 candidates are certified by `checkedCandidate?`, whose witness
+for the coprime cofactors is the PRS certificate. On `f²g` with `f` and `g`
+dense of degree 2 in three variables, that PRS took 2.5 of the gcd's 3.4 s,
+while a route-1 image certificate for the same cofactors takes 3 ms.
+`wordGcdCert?` therefore proposes a heuristic (GCDHEU) candidate from the
+dispatcher's first evaluation base, with at most three larger bases under
+the same bit budget, and certifies it with `wordCertify?`: the cofactors'
+coprimality witness is a route-1 certificate at `coprimePrime`, and
+`checkGcd` is the acceptance gate. The candidate is computed as route 2's,
+but the Kronecker evaluation is Horner's rule over the terms in decreasing
+position (`kroneckerEval`), and the cofactors are read off the same images,
+`f(ξ) / g(ξ)`, rather than by exact division. Proposed cofactors that fail
+the checker are replaced by exact division before the candidate is given up.
+If every base declines, `intGcd` calls `gcd`, so the route affects only
+speed. Any accepted certificate names the canonical gcd, and that is the
+whole proof of `intGcd_eq`.
 
 `intSqfDecomp_eq` proves the two decompositions equal, so every statement
 here is about `sqfDecomp`. hex-mv-factor's driver calls it through
-`@[csimp]`. A non-coprime pair falls through `intGcd` to the dispatcher
-after one image gcd, so inputs with repeated factors still pay the full
-non-coprime gcd.
+`@[csimp]`. The public `gcd` over `Int` still runs the dispatcher, so it
+keeps the PRS cofactor witness on non-coprime pairs.
 
 ### Future extension: decomposition in positive characteristic
 
@@ -1683,6 +1706,10 @@ gap:
   Yun runs one level at a time.
 - **Cofactor-heavy**, where the gcd is small and the cofactors are large,
   which stresses `divExact?` rather than the interpolation.
+- **Repeated factors**, `gcd(p, ∂₀p)` for `p = ∏ f_j^{m_j}` with dense
+  factors `f_j` in 2 to 4 variables (`f²g`, `f³`, `f·g²·h³`), the first gcd
+  of the squarefree decomposition. It is not coprime. The Hex arm is
+  `intGcd`, the gcd `intSqfDecomp` runs, against FLINT's `fmpz_mpoly.gcd`.
 
 **Comparators.** Every family has two matched endpoints and three arms: Hex,
 FLINT, and Singular. The arms return Hex's ascending canonical term list (or
@@ -1716,7 +1743,8 @@ for hex-mv-poly's
 theorem gcd_dvd_left  : e (gcd f h) ∣ e f
 theorem gcd_dvd_right : e (gcd f h) ∣ e h
 theorem dvd_gcd (d) : d ∣ e f → d ∣ e h → d ∣ e (gcd f h)
-theorem gcd_normalized : normalize (e (gcd f h)) = e (gcd f h)
+theorem gcd_associated (g) : g ∣ e f → g ∣ e h →
+    (∀ d, d ∣ e f → d ∣ e h → d ∣ g) → Associated (e (gcd f h)) g
 
 theorem contentIn_dvd_coeff (k) :
     e (contentIn i cmp' p) ∣ e ((toUnivariate i cmp' p).coeff k)
@@ -1725,8 +1753,31 @@ theorem dvd_contentIn (d) :
 
 theorem squarefree_spec :
     Hex.MvPoly.Squarefree p ↔ _root_.Squarefree (e (primPart p))
-theorem sqfDecomp_unique : ...   -- up to units, from unique factorization
+theorem squarefree_iff_field :   -- over a field
+    Hex.MvPoly.Squarefree p ↔ _root_.Squarefree (e p)
+theorem sqfDecomp_unique (hp : p ≠ 0)
+    (hprod : e p = C c * (fs.map fun x => x.1 ^ x.2).prod)
+    (hfs : ∀ x ∈ fs, Squarefree x.1 ∧ 0 < x.1.totalDegree ∧ 0 < x.2 ∧
+      ∀ r : ℤ, C r ∣ x.1 → IsUnit r)
+    (hpair : fs.Pairwise fun x y => x.2 ≠ y.2 ∧ IsRelPrime x.1 y.1) :
+    Associated c (sqfDecomp p).content ∧
+      (∀ x ∈ fs, ∃ y ∈ (sqfDecomp p).factors,
+        x.2 = y.multiplicity ∧ Associated x.1 (e y.factor)) ∧
+      (∀ y ∈ (sqfDecomp p).factors, ∃ x ∈ fs,
+        x.2 = y.multiplicity ∧ Associated x.1 (e y.factor))
 ```
+
+These statements are made at `R = ℤ` (and the squarefree one also over a
+field). The executable coefficient laws for `Int` are stated against Lean
+core's `Lean.Grind.CommRing Int`, which is not definitionally the instance
+derived from Mathlib's `CommRing ℤ`, so a statement generic in a Mathlib
+`CommRing R` could not be instantiated at `ℤ`. Uniqueness needs `p ≠ 0`:
+for `p = 0` any factor list with `c = 0` reconstructs `p`.
+
+`normalize (e (gcd f h)) = e (gcd f h)` is not stated: Mathlib has no
+`NormalizationMonoid` on `MvPolynomial`, so the expression does not
+typecheck. The normalization fact stays the Mathlib-free `gcd_normalized`,
+and `gcd_associated` is its Mathlib-facing content.
 
 Mathlib has `Polynomial.content` for `R[X]` over a `NormalizedGCDMonoid`
 and no multivariate counterpart, so the content correspondence is the two
@@ -1837,7 +1888,7 @@ HexMvGcdTheory/
 HexMvGcdTheory.lean
 ```
 
-`libraries.yml` records the active core library and the planned companion:
+`libraries.yml` records the core library and its companion:
 
 ```yaml
   HexMvGcd:
@@ -1848,8 +1899,8 @@ HexMvGcdTheory.lean
   HexMvGcdTheory:
     deps: [HexMvGcd, HexMvPolyTheory]
     mathlib: true
-    done_through: 0
-    status: planned
+    done_through: 1
+    status: active
 ```
 
 `HexPolyZGcd` is the arity-one case, called rather than reimplemented;
@@ -1865,8 +1916,7 @@ bundled bounded-prime stream.
 
 All dependencies named above are active. `HexMvGcd` is registered as active
 at `done_through: 1`; the prerequisite and coefficient-kernel milestone is
-complete. `HexMvGcdTheory` remains a planned companion and is not yet
-registered in `libraries.yml`.
+complete. `HexMvGcdTheory` is registered as active at `done_through: 1`.
 
 ## Why gcd and squarefree decomposition are one library
 
