@@ -10,7 +10,9 @@
     "B": "a3972ac59 (constant remainders signed without a certificate)",
     "C": "a44508735 (linear remainders signed from endpoint signs; not merged, measured against B)",
     "D": "rebased coverage-sweep head on main, the baseline of pairs-reifier",
-    "E": "D with the reifier change (atom semantics by a stated lemma, shared proof-node charges, one valuation equality per scope)"
+    "E": "D with the reifier change (atom semantics by a stated lemma, shared proof-node charges, one valuation equality per scope)",
+    "F": "10d3b8b5f (main with the reifier change, Lean 4.35.0, the baseline of pairs-factor)",
+    "G": "F with factoring in the coordinates a polynomial uses and prepared atom factors reused"
   },
   "runs": {
     "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
@@ -21,7 +23,8 @@
     "profile-gen15*.csv": "hexcoverings_replay_profile on zankl/gen-15: components of tree A, with fact parts, and of tree B; the first shared its CPU with another job",
     "pairs-linear-remainder.jsonl": "paired B/C: the 63 instances proved by tree A, 3 trials, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is B and arm B is C",
     "profile-gen15-linear.csv": "hexcoverings_replay_profile on zankl/gen-15 with tree C, value checks labelled by the branch that signs them",
-    "pairs-reifier.jsonl": "paired D/E: the 63 instances proved by tree A and the 27 the reifier declined in results-final, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is D and arm B is E"
+    "pairs-reifier.jsonl": "paired D/E: the 63 instances proved by tree A and the 27 the reifier declined in results-final, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is D and arm B is E",
+    "pairs-factor.jsonl": "paired F/G: the 70 instances E proved and the 39 it left undecided, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 12 concurrent pairs; arm A is F and arm B is G"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",
