@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth1.prepare    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T05:03:35Z, host=cloud-desktop
+  repeat 0  146.460 µs  (×2^11, total 299.950 ms)
+  median: 146.460 µs    min: 146.460 µs    max: 146.460 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_496 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-depth1-prepare.json

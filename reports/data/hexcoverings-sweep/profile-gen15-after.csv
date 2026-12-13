@@ -1,0 +1,904 @@
+kind,level,detail,ns
+whole,0,checkRefutation,10676667125
+projection,0,3 members, 8 factors,397518072
+sample,1,deg m 2,39668483
+fact,1,j 1, chain 3,182907805
+fact-specialize,1,,8235799
+fact-chain,1,,62077982
+fact-value,1,deg m 2, deg F 1,68761536
+fact-value,1,deg m 2, deg F 1,66171027
+fact-value,1,deg m 2, deg F 0,3947514
+fact-value,1,deg m 2, deg F 0,3516453
+fact-value,1,deg m 2, deg F 0,3485233
+fact-value,1,deg m 2, deg F 0,3777664
+fact-value,1,deg m 2, deg F 0,3675393
+fact-value,1,deg m 2, deg F 0,3724994
+fact-value,1,deg m 2, deg F 2,6816304
+fact,1,j 1, chain 2,173908854
+fact-specialize,1,,5428069
+fact-chain,1,,14691311
+fact-value,1,deg m 2, deg F 1,69060156
+fact-value,1,deg m 2, deg F 1,62058123
+fact-value,1,deg m 2, deg F 0,3992225
+fact-value,1,deg m 2, deg F 0,3284472
+fact-value,1,deg m 2, deg F 0,3709463
+fact-value,1,deg m 2, deg F 0,3610114
+fact-value,1,deg m 2, deg F 1,44193817
+fact,1,j 1, chain 3,204385274
+fact-specialize,1,,8743822
+fact-chain,1,,35682916
+fact-value,1,deg m 2, deg F 1,72017439
+fact-value,1,deg m 2, deg F 1,66880639
+fact-value,1,deg m 2, deg F 0,3674113
+fact-value,1,deg m 2, deg F 0,3123061
+fact-value,1,deg m 2, deg F 0,3431153
+fact-value,1,deg m 2, deg F 0,3656023
+fact-value,1,deg m 2, deg F 0,3597203
+fact-value,1,deg m 2, deg F 0,3601464
+fact-value-zero,1,deg m 2, deg F 2,6210902
+sample,1,deg m 2,41011537
+fact,1,j 1, chain 3,214133445
+fact-specialize,1,,8793722
+fact-chain,1,,35751059
+fact-value,1,deg m 2, deg F 1,69435058
+fact-value,1,deg m 2, deg F 1,67725782
+fact-value,1,deg m 2, deg F 0,3882954
+fact-value,1,deg m 2, deg F 0,3272802
+fact-value,1,deg m 2, deg F 0,3279972
+fact-value,1,deg m 2, deg F 0,3711534
+fact-value,1,deg m 2, deg F 0,3753953
+fact-value,1,deg m 2, deg F 0,3740414
+fact-value-zero,1,deg m 2, deg F 2,6670824
+fact,1,j 1, chain 2,157313411
+fact-specialize,1,,5283939
+fact-chain,1,,14468003
+fact-value,1,deg m 2, deg F 1,69883400
+fact-value,1,deg m 2, deg F 1,65578245
+fact-value,1,deg m 2, deg F 0,4026304
+fact-value,1,deg m 2, deg F 0,3540252
+fact-value,1,deg m 2, deg F 0,3592282
+fact-value,1,deg m 2, deg F 0,3481882
+fact-value,1,deg m 2, deg F 1,40330346
+fact,1,j 1, chain 3,217655389
+fact-specialize,1,,8965623
+fact-chain,1,,34775923
+fact-value,1,deg m 2, deg F 1,66468518
+fact-value,1,deg m 2, deg F 1,68520806
+fact-value,1,deg m 2, deg F 0,3444312
+fact-value,1,deg m 2, deg F 0,3133161
+fact-value,1,deg m 2, deg F 0,3397562
+fact-value,1,deg m 2, deg F 0,3595203
+fact-value,1,deg m 2, deg F 0,3710333
+fact-value,1,deg m 2, deg F 0,3652973
+fact-value,1,deg m 2, deg F 2,6763354
+sample,1,deg m 1,22544389
+fact,1,j 1, chain 3,92292961
+fact-specialize,1,,9453013
+fact-chain,1,,32962359
+fact-value,1,deg m 1, deg F 0,2949681
+fact-value,1,deg m 1, deg F 0,2899380
+fact-value,1,deg m 1, deg F 0,3314832
+fact-value,1,deg m 1, deg F 0,3097051
+fact-value,1,deg m 1, deg F 0,3471023
+fact-value,1,deg m 1, deg F 0,3073660
+fact-value,1,deg m 1, deg F 0,3331862
+fact-value,1,deg m 1, deg F 0,3246472
+fact-value,1,deg m 1, deg F 0,3364151
+fact,1,j 1, chain 2,53075391
+fact-specialize,1,,6398343
+fact-chain,1,,19815591
+fact-value,1,deg m 1, deg F 0,3477592
+fact-value,1,deg m 1, deg F 0,3446532
+fact-value,1,deg m 1, deg F 0,3131062
+fact-value,1,deg m 1, deg F 0,3361222
+fact-value,1,deg m 1, deg F 0,3128952
+fact-value,1,deg m 1, deg F 0,3195691
+fact-value-zero,1,deg m 1, deg F 0,2072538
+fact,1,j 1, chain 3,106266120
+fact-specialize,1,,11814153
+fact-chain,1,,39539402
+fact-value,1,deg m 1, deg F 0,3753363
+fact-value,1,deg m 1, deg F 0,3305611
+fact-value,1,deg m 1, deg F 0,3702843
+fact-value,1,deg m 1, deg F 0,3422362
+fact-value,1,deg m 1, deg F 0,2967461
+fact-value,1,deg m 1, deg F 0,3413072
+fact-value,1,deg m 1, deg F 0,3387382
+fact-value,1,deg m 1, deg F 0,3300962
+fact-value,1,deg m 1, deg F 0,3381023
+sample,1,deg m 2,51311234
+fact,1,j 1, chain 3,224106111
+fact-specialize,1,,9143774
+fact-chain,1,,35951658
+fact-value,1,deg m 2, deg F 1,67713262
+fact-value,1,deg m 2, deg F 1,55255268
+fact-value,1,deg m 2, deg F 0,3264642
+fact-value,1,deg m 2, deg F 0,3321231
+fact-value,1,deg m 2, deg F 0,3585974
+fact-value,1,deg m 2, deg F 0,3587633
+fact-value,1,deg m 2, deg F 0,3624743
+fact-value,1,deg m 2, deg F 0,3594023
+fact-value-zero,1,deg m 2, deg F 2,6017812
+fact,1,j 1, chain 2,152304255
+fact-specialize,1,,5259799
+fact-chain,1,,14491282
+fact-value,1,deg m 2, deg F 1,69459480
+fact-value,1,deg m 2, deg F 1,54229444
+fact-value,1,deg m 2, deg F 0,3600543
+fact-value,1,deg m 2, deg F 0,3331753
+fact-value,1,deg m 2, deg F 0,3489262
+fact-value,1,deg m 2, deg F 0,3359053
+fact-value,1,deg m 2, deg F 1,34685422
+fact,1,j 1, chain 3,210129055
+fact-specialize,1,,8508540
+fact-chain,1,,33180269
+fact-value,1,deg m 2, deg F 1,62504904
+fact-value,1,deg m 2, deg F 1,57361755
+fact-value,1,deg m 2, deg F 0,3355933
+fact-value,1,deg m 2, deg F 0,3034931
+fact-value,1,deg m 2, deg F 0,3215722
+fact-value,1,deg m 2, deg F 0,3515733
+fact-value,1,deg m 2, deg F 0,3659243
+fact-value,1,deg m 2, deg F 0,3819223
+fact-value,1,deg m 2, deg F 2,7631947
+sample,1,deg m 2,46715378
+fact,1,j 1, chain 3,196715154
+fact-specialize,1,,7935748
+fact-chain,1,,29076546
+fact-value,1,deg m 2, deg F 1,59111831
+fact-value,1,deg m 2, deg F 1,60721307
+fact-value,1,deg m 2, deg F 0,3732344
+fact-value,1,deg m 2, deg F 0,3550573
+fact-value,1,deg m 2, deg F 0,3536522
+fact-value,1,deg m 2, deg F 0,3802034
+fact-value,1,deg m 2, deg F 0,3755243
+fact-value,1,deg m 2, deg F 0,3733493
+fact-value,1,deg m 2, deg F 2,6662234
+fact,1,j 1, chain 2,156546142
+fact-specialize,1,,5832452
+fact-chain,1,,16470038
+fact-value,1,deg m 2, deg F 1,72164998
+fact-value,1,deg m 2, deg F 1,61782711
+fact-value,1,deg m 2, deg F 0,4210855
+fact-value,1,deg m 2, deg F 0,3310353
+fact-value,1,deg m 2, deg F 0,3427382
+fact-value,1,deg m 2, deg F 0,3102262
+fact-value,1,deg m 2, deg F 1,44291308
+fact,1,j 1, chain 3,189238158
+fact-specialize,1,,8028659
+fact-chain,1,,29910427
+fact-value,1,deg m 2, deg F 1,59537233
+fact-value,1,deg m 2, deg F 1,58557379
+fact-value,1,deg m 2, deg F 0,3030350
+fact-value,1,deg m 2, deg F 0,2997611
+fact-value,1,deg m 2, deg F 0,3183081
+fact-value,1,deg m 2, deg F 0,3253162
+fact-value,1,deg m 2, deg F 0,3425972
+fact-value,1,deg m 2, deg F 0,3733373
+fact-value-zero,1,deg m 2, deg F 2,6094522
+sample,1,deg m 1,20325255
+fact,1,j 1, chain 3,82198053
+fact-specialize,1,,8795501
+fact-chain,1,,28412934
+fact-value,1,deg m 1, deg F 0,2636320
+fact-value,1,deg m 1, deg F 0,2508589
+fact-value,1,deg m 1, deg F 0,2791619
+fact-value,1,deg m 1, deg F 0,3040661
+fact-value,1,deg m 1, deg F 0,2951260
+fact-value,1,deg m 1, deg F 0,2879550
+fact-value,1,deg m 1, deg F 0,3083650
+fact-value,1,deg m 1, deg F 0,2832389
+fact-value,1,deg m 1, deg F 0,2895661
+fact,1,j 1, chain 2,43866618
+fact-specialize,1,,5711560
+fact-chain,1,,17593072
+fact-value,1,deg m 1, deg F 0,3221412
+fact-value,1,deg m 1, deg F 0,2946621
+fact-value,1,deg m 1, deg F 0,3262212
+fact-value,1,deg m 1, deg F 0,2884850
+fact-value,1,deg m 1, deg F 0,2941191
+fact-value,1,deg m 1, deg F 0,2699100
+fact-value,1,deg m 1, deg F 0,3356542
+fact,1,j 1, chain 3,97572988
+fact-specialize,1,,10246617
+fact-chain,1,,37598635
+fact-value,1,deg m 1, deg F 0,3652423
+fact-value,1,deg m 1, deg F 0,3247972
+fact-value,1,deg m 1, deg F 0,3426012
+fact-value,1,deg m 1, deg F 0,3475122
+fact-value,1,deg m 1, deg F 0,3209912
+fact-value,1,deg m 1, deg F 0,3090281
+fact-value,1,deg m 1, deg F 0,3083262
+fact-value,1,deg m 1, deg F 0,3038831
+fact-value,1,deg m 1, deg F 0,3077901
+conflict-sign,1,2 terms,12798277
+sample,1,deg m 1,27172756
+fact,1,j 1, chain 3,97079259
+fact-specialize,1,,11865592
+fact-chain,1,,37259864
+fact-value,1,deg m 1, deg F 0,3297122
+fact-value,1,deg m 1, deg F 0,3021981
+fact-value,1,deg m 1, deg F 0,3084401
+fact-value,1,deg m 1, deg F 0,3518892
+fact-value,1,deg m 1, deg F 0,3628773
+fact-value,1,deg m 1, deg F 0,3260231
+fact-value,1,deg m 1, deg F 0,3165062
+fact-value,1,deg m 1, deg F 0,3319581
+fact-value,1,deg m 1, deg F 0,3603333
+fact,1,j 1, chain 2,54073884
+fact-specialize,1,,6121452
+fact-chain,1,,20061472
+fact-value,1,deg m 1, deg F 0,3534743
+fact-value,1,deg m 1, deg F 0,3233002
+fact-value,1,deg m 1, deg F 0,2948481
+fact-value,1,deg m 1, deg F 0,2885121
+fact-value,1,deg m 1, deg F 0,3068861
+fact-value,1,deg m 1, deg F 0,3337312
+fact-value-zero,1,deg m 1, deg F 0,1918807
+fact,1,j 1, chain 3,100218978
+fact-specialize,1,,11844324
+fact-chain,1,,39578600
+fact-value,1,deg m 1, deg F 0,3189652
+fact-value,1,deg m 1, deg F 0,3627743
+fact-value,1,deg m 1, deg F 0,3699574
+fact-value,1,deg m 1, deg F 0,3610803
+fact-value,1,deg m 1, deg F 0,3267402
+fact-value,1,deg m 1, deg F 0,3269332
+fact-value,1,deg m 1, deg F 0,3079921
+fact-value,1,deg m 1, deg F 0,3244662
+fact-value,1,deg m 1, deg F 0,3393222
+conflict-sign,1,2 terms,9139112
+sample,1,deg m 1,26128163
+fact,1,j 1, chain 3,90348105
+fact-specialize,1,,8983583
+fact-chain,1,,28044850
+fact-value,1,deg m 1, deg F 0,2877200
+fact-value,1,deg m 1, deg F 0,2495100
+fact-value,1,deg m 1, deg F 0,3041211
+fact-value,1,deg m 1, deg F 0,3015021
+fact-value,1,deg m 1, deg F 0,2982371
+fact-value,1,deg m 1, deg F 0,2841940
+fact-value,1,deg m 1, deg F 0,2696540
+fact-value,1,deg m 1, deg F 0,2958671
+fact-value,1,deg m 1, deg F 0,3049410
+fact,1,j 1, chain 2,41991560
+fact-specialize,1,,5335119
+fact-chain,1,,15901737
+fact-value,1,deg m 1, deg F 0,2826950
+fact-value,1,deg m 1, deg F 0,2700239
+fact-value,1,deg m 1, deg F 0,2711989
+fact-value,1,deg m 1, deg F 0,2798860
+fact-value,1,deg m 1, deg F 0,3063101
+fact-value,1,deg m 1, deg F 0,2752599
+fact-value,1,deg m 1, deg F 0,2800790
+fact,1,j 1, chain 3,81704574
+fact-specialize,1,,8133369
+fact-chain,1,,28585530
+fact-value,1,deg m 1, deg F 0,2828880
+fact-value,1,deg m 1, deg F 0,2701360
+fact-value,1,deg m 1, deg F 0,2897671
+fact-value,1,deg m 1, deg F 0,2898350
+fact-value,1,deg m 1, deg F 0,2994831
+fact-value,1,deg m 1, deg F 0,2776321
+fact-value,1,deg m 1, deg F 0,2981010
+fact-value,1,deg m 1, deg F 0,3072951
+fact-value,1,deg m 1, deg F 0,2969721
+conflict-sign,1,2 terms,10273667
+sample,1,deg m 2,36950791
+fact,1,j 1, chain 3,193153773
+fact-specialize,1,,8499281
+fact-chain,1,,29729295
+fact-value,1,deg m 2, deg F 1,58672880
+fact-value,1,deg m 2, deg F 1,52044997
+fact-value,1,deg m 2, deg F 0,3297652
+fact-value,1,deg m 2, deg F 0,3158681
+fact-value,1,deg m 2, deg F 0,3177842
+fact-value,1,deg m 2, deg F 0,3216601
+fact-value,1,deg m 2, deg F 0,3354513
+fact-value,1,deg m 2, deg F 0,3429242
+fact-value-zero,1,deg m 2, deg F 2,5596671
+fact,1,j 1, chain 2,147563998
+fact-specialize,1,,5770841
+fact-chain,1,,16395489
+fact-value,1,deg m 2, deg F 1,73101393
+fact-value,1,deg m 2, deg F 1,73076752
+fact-value,1,deg m 2, deg F 0,4591916
+fact-value,1,deg m 2, deg F 0,4092505
+fact-value,1,deg m 2, deg F 0,3999874
+fact-value,1,deg m 2, deg F 0,3835683
+fact-value,1,deg m 2, deg F 1,42792975
+fact,1,j 1, chain 3,195124698
+fact-specialize,1,,8184869
+fact-chain,1,,33716843
+fact-value,1,deg m 2, deg F 1,66890159
+fact-value,1,deg m 2, deg F 1,68510695
+fact-value,1,deg m 2, deg F 0,3746693
+fact-value,1,deg m 2, deg F 0,3653692
+fact-value,1,deg m 2, deg F 0,3689893
+fact-value,1,deg m 2, deg F 0,3899284
+fact-value,1,deg m 2, deg F 0,3928045
+fact-value,1,deg m 2, deg F 0,3867444
+fact-value,1,deg m 2, deg F 2,7577668
+projection,1,2 members, 9 factors,261562927
+sample,2,deg m 4,95976525
+fact,2,j 1, chain 3,316038322
+fact-specialize,2,,8613011
+fact-chain,2,,30994261
+fact-value,2,deg m 4, deg F 3,131680062
+fact-value,2,deg m 4, deg F 3,131747031
+fact-value,2,deg m 4, deg F 0,3413662
+fact-value,2,deg m 4, deg F 0,2893801
+fact-value,2,deg m 4, deg F 0,3181751
+fact-value,2,deg m 4, deg F 0,3512792
+fact-value,2,deg m 4, deg F 0,3221792
+fact-value,2,deg m 4, deg F 0,3326272
+fact-value,2,deg m 4, deg F 6,13646890
+fact,2,j 1, chain 2,281052145
+fact-specialize,2,,5985091
+fact-chain,2,,16457721
+fact-value,2,deg m 4, deg F 3,145707031
+fact-value,2,deg m 4, deg F 3,152646838
+fact-value,2,deg m 4, deg F 0,3556613
+fact-value,2,deg m 4, deg F 0,2649010
+fact-value,2,deg m 4, deg F 0,2772900
+fact-value,2,deg m 4, deg F 0,3018161
+fact-value,2,deg m 4, deg F 3,101011681
+fact,2,j 2, chain 3,370800659
+fact-specialize,2,,13313179
+fact-chain,2,,39320679
+fact-value,2,deg m 4, deg F 3,156860303
+fact-value,2,deg m 4, deg F 3,147684399
+fact-value,2,deg m 4, deg F 0,3389353
+fact-value,2,deg m 4, deg F 0,2818720
+fact-value,2,deg m 4, deg F 0,2985331
+fact-value,2,deg m 4, deg F 0,3129952
+fact-value,2,deg m 4, deg F 0,3041321
+fact-value,2,deg m 4, deg F 0,2937160
+fact-value-zero,2,deg m 4, deg F 6,12880525
+fact,2,j 2, chain 2,537039634
+fact-specialize,2,,16851419
+fact-chain,2,,30700172
+fact-value,2,deg m 4, deg F 3,145932582
+fact-value,2,deg m 4, deg F 3,144096527
+fact-value,2,deg m 4, deg F 3,156452410
+fact-value,2,deg m 4, deg F 0,3923404
+fact-value,2,deg m 4, deg F 3,147220279
+fact-value,2,deg m 4, deg F 0,3726394
+fact-value,2,deg m 4, deg F 3,102092596
+sample,2,deg m 2,49233825
+fact,2,j 1, chain 3,206704501
+fact-specialize,2,,9048092
+fact-chain,2,,32534867
+fact-value,2,deg m 2, deg F 1,67393852
+fact-value,2,deg m 2, deg F 1,76378593
+fact-value,2,deg m 2, deg F 0,4123284
+fact-value,2,deg m 2, deg F 0,3795363
+fact-value,2,deg m 2, deg F 0,4104834
+fact-value,2,deg m 2, deg F 0,4053634
+fact-value,2,deg m 2, deg F 0,3980275
+fact-value,2,deg m 2, deg F 0,4091125
+fact-value,2,deg m 2, deg F 2,7908119
+fact,2,j 1, chain 2,162900912
+fact-specialize,2,,5807741
+fact-chain,2,,16009998
+fact-value,2,deg m 2, deg F 1,72902022
+fact-value,2,deg m 2, deg F 1,73248212
+fact-value,2,deg m 2, deg F 0,4368755
+fact-value,2,deg m 2, deg F 0,3719603
+fact-value,2,deg m 2, deg F 0,3709593
+fact-value,2,deg m 2, deg F 0,3611522
+fact-value,2,deg m 2, deg F 1,41022259
+fact,2,j 2, chain 3,246647103
+fact-specialize,2,,13613758
+fact-chain,2,,39211082
+fact-value,2,deg m 2, deg F 1,74598116
+fact-value,2,deg m 2, deg F 1,71641527
+fact-value,2,deg m 2, deg F 0,3775584
+fact-value,2,deg m 2, deg F 0,3522263
+fact-value,2,deg m 2, deg F 0,3515723
+fact-value,2,deg m 2, deg F 0,3468482
+fact-value,2,deg m 2, deg F 0,3712294
+fact-value,2,deg m 2, deg F 0,3678333
+fact-value,2,deg m 2, deg F 2,6792263
+fact,2,j 2, chain 2,220952862
+fact-specialize,2,,11892402
+fact-chain,2,,19484571
+fact-value,2,deg m 2, deg F 1,64468760
+fact-value,2,deg m 2, deg F 1,57566676
+fact-value,2,deg m 2, deg F 1,58971622
+fact-value,2,deg m 2, deg F 0,3022841
+fact-value,2,deg m 2, deg F 1,59000091
+fact-value,2,deg m 2, deg F 0,3321573
+fact-value-zero,2,deg m 2, deg F 0,1938687
+sample,2,deg m 4,101211653
+fact,2,j 1, chain 3,353092885
+fact-specialize,2,,10275076
+fact-chain,2,,38834650
+fact-value,2,deg m 4, deg F 3,149204202
+fact-value,2,deg m 4, deg F 3,147035979
+fact-value,2,deg m 4, deg F 0,3477883
+fact-value,2,deg m 4, deg F 0,2832070
+fact-value,2,deg m 4, deg F 0,2858040
+fact-value,2,deg m 4, deg F 0,3383782
+fact-value,2,deg m 4, deg F 0,3222911
+fact-value,2,deg m 4, deg F 0,3406522
+fact-value,2,deg m 4, deg F 6,14143000
+fact,2,j 1, chain 2,303703791
+fact-specialize,2,,5871421
+fact-chain,2,,17337164
+fact-value,2,deg m 4, deg F 3,144024571
+fact-value,2,deg m 4, deg F 3,145209537
+fact-value,2,deg m 4, deg F 0,3585823
+fact-value,2,deg m 4, deg F 0,2938250
+fact-value,2,deg m 4, deg F 0,3062772
+fact-value,2,deg m 4, deg F 0,3052531
+fact-value,2,deg m 4, deg F 3,98052812
+fact,2,j 2, chain 3,364627224
+fact-specialize,2,,12349715
+fact-chain,2,,41216114
+fact-value,2,deg m 4, deg F 3,172910156
+fact-value,2,deg m 4, deg F 3,161286016
+fact-value,2,deg m 4, deg F 0,3702864
+fact-value,2,deg m 4, deg F 0,3090041
+fact-value,2,deg m 4, deg F 0,3289742
+fact-value,2,deg m 4, deg F 0,3852245
+fact-value,2,deg m 4, deg F 0,3597953
+fact-value,2,deg m 4, deg F 0,3612663
+fact-value-zero,2,deg m 4, deg F 6,14939045
+fact,2,j 2, chain 2,557268407
+fact-specialize,2,,16747592
+fact-chain,2,,32536049
+fact-value,2,deg m 4, deg F 3,166922206
+fact-value,2,deg m 4, deg F 3,149965913
+fact-value,2,deg m 4, deg F 3,150507875
+fact-value,2,deg m 4, deg F 0,3543773
+fact-value,2,deg m 4, deg F 3,155191063
+fact-value,2,deg m 4, deg F 0,3628733
+fact-value,2,deg m 4, deg F 3,99727748
+sample,2,deg m 2,38164719
+fact,2,j 1, chain 3,197500699
+fact-specialize,2,,8492771
+fact-chain,2,,33337432
+fact-value,2,deg m 2, deg F 1,73420761
+fact-value,2,deg m 2, deg F 1,75637240
+fact-value,2,deg m 2, deg F 0,3907955
+fact-value,2,deg m 2, deg F 0,3319582
+fact-value,2,deg m 2, deg F 0,3571343
+fact-value,2,deg m 2, deg F 0,3681524
+fact-value,2,deg m 2, deg F 0,3715873
+fact-value,2,deg m 2, deg F 0,3706364
+fact-value,2,deg m 2, deg F 2,7189356
+fact,2,j 1, chain 2,173895703
+fact-specialize,2,,5366260
+fact-chain,2,,15591997
+fact-value,2,deg m 2, deg F 1,75436279
+fact-value,2,deg m 2, deg F 1,72828806
+fact-value,2,deg m 2, deg F 0,4300396
+fact-value,2,deg m 2, deg F 0,3835965
+fact-value,2,deg m 2, deg F 0,3888924
+fact-value,2,deg m 2, deg F 0,3571973
+fact-value,2,deg m 2, deg F 1,50550247
+fact,2,j 2, chain 3,114407052
+fact-specialize,2,,13954901
+fact-chain,2,,39192037
+fact-value,2,deg m 2, deg F 0,3894624
+fact-value,2,deg m 2, deg F 0,3586204
+fact-value,2,deg m 2, deg F 0,3438852
+fact-value,2,deg m 2, deg F 0,3662854
+fact-value,2,deg m 2, deg F 0,3862114
+fact-value,2,deg m 2, deg F 0,3858954
+fact-value,2,deg m 2, deg F 0,3787994
+fact-value,2,deg m 2, deg F 0,3671724
+fact-value,2,deg m 2, deg F 0,3878104
+fact,2,j 2, chain 2,162294028
+fact-specialize,2,,14345254
+fact-chain,2,,24711620
+fact-value,2,deg m 2, deg F 0,3611843
+fact-value,2,deg m 2, deg F 0,3683633
+fact-value,2,deg m 2, deg F 1,69924398
+fact-value,2,deg m 2, deg F 0,4067866
+fact-value,2,deg m 2, deg F 1,62216038
+fact-value,2,deg m 2, deg F 0,4186366
+fact-value,2,deg m 2, deg F 1,52310794
+conflict-sign,2,2 terms,10430588
+sample,2,deg m 2,52413902
+fact,2,j 1, chain 3,220490133
+fact-specialize,2,,9665387
+fact-chain,2,,37985111
+fact-value,2,deg m 2, deg F 1,74969096
+fact-value,2,deg m 2, deg F 1,104153964
+fact-value,2,deg m 2, deg F 0,3939035
+fact-value,2,deg m 2, deg F 0,3318063
+fact-value,2,deg m 2, deg F 0,3496073
+fact-value,2,deg m 2, deg F 0,3693124
+fact-value,2,deg m 2, deg F 0,3742114
+fact-value,2,deg m 2, deg F 0,3763084
+fact-value,2,deg m 2, deg F 2,7041416
+fact,2,j 1, chain 2,167272445
+fact-specialize,2,,6103213
+fact-chain,2,,17237095
+fact-value,2,deg m 2, deg F 1,80298255
+fact-value,2,deg m 2, deg F 1,77369077
+fact-value,2,deg m 2, deg F 0,4433816
+fact-value,2,deg m 2, deg F 0,3612433
+fact-value,2,deg m 2, deg F 0,3850004
+fact-value,2,deg m 2, deg F 0,3498383
+fact-value,2,deg m 2, deg F 1,42538009
+fact,2,j 2, chain 3,112854206
+fact-specialize,2,,12979667
+fact-chain,2,,35987672
+fact-value,2,deg m 2, deg F 0,3698314
+fact-value,2,deg m 2, deg F 0,3215852
+fact-value,2,deg m 2, deg F 0,3595793
+fact-value,2,deg m 2, deg F 0,3631743
+fact-value,2,deg m 2, deg F 0,3491253
+fact-value,2,deg m 2, deg F 0,3685533
+fact-value,2,deg m 2, deg F 0,3699263
+fact-value,2,deg m 2, deg F 0,3738364
+fact-value,2,deg m 2, deg F 0,3613604
+fact,2,j 2, chain 2,176808102
+fact-specialize,2,,13659400
+fact-chain,2,,20899916
+fact-value,2,deg m 2, deg F 0,3108592
+fact-value,2,deg m 2, deg F 0,3351462
+fact-value,2,deg m 2, deg F 1,64680859
+fact-value,2,deg m 2, deg F 0,3923935
+fact-value,2,deg m 2, deg F 1,58094255
+fact-value,2,deg m 2, deg F 0,3732383
+fact-value,2,deg m 2, deg F 1,54597250
+conflict-sign,2,2 terms,67397570
+sample,2,deg m 2,45913948
+fact,2,j 1, chain 3,200222439
+fact-specialize,2,,9095083
+fact-chain,2,,37716121
+fact-value,2,deg m 2, deg F 1,70980680
+fact-value,2,deg m 2, deg F 1,74061584
+fact-value,2,deg m 2, deg F 0,4164545
+fact-value,2,deg m 2, deg F 0,4001245
+fact-value,2,deg m 2, deg F 0,3579783
+fact-value,2,deg m 2, deg F 0,4034135
+fact-value,2,deg m 2, deg F 0,4044235
+fact-value,2,deg m 2, deg F 0,3973895
+fact-value,2,deg m 2, deg F 2,7835398
+fact,2,j 1, chain 2,169518037
+fact-specialize,2,,6135893
+fact-chain,2,,16965882
+fact-value,2,deg m 2, deg F 1,68344573
+fact-value,2,deg m 2, deg F 1,66063212
+fact-value,2,deg m 2, deg F 0,4075985
+fact-value,2,deg m 2, deg F 0,3460503
+fact-value,2,deg m 2, deg F 0,3717494
+fact-value,2,deg m 2, deg F 0,3347943
+fact-value,2,deg m 2, deg F 1,42720619
+fact,2,j 2, chain 3,108666961
+fact-specialize,2,,14070501
+fact-chain,2,,39022083
+fact-value,2,deg m 2, deg F 0,3517243
+fact-value,2,deg m 2, deg F 0,3116532
+fact-value,2,deg m 2, deg F 0,3142592
+fact-value,2,deg m 2, deg F 0,3128912
+fact-value,2,deg m 2, deg F 0,3323853
+fact-value,2,deg m 2, deg F 0,3630414
+fact-value,2,deg m 2, deg F 0,3707523
+fact-value,2,deg m 2, deg F 0,3670944
+fact-value,2,deg m 2, deg F 0,3802944
+fact,2,j 2, chain 2,157312329
+fact-specialize,2,,14164182
+fact-chain,2,,23503759
+fact-value,2,deg m 2, deg F 0,3117152
+fact-value,2,deg m 2, deg F 0,3424322
+fact-value,2,deg m 2, deg F 1,66689754
+fact-value,2,deg m 2, deg F 0,3827994
+fact-value,2,deg m 2, deg F 1,59391340
+fact-value,2,deg m 2, deg F 0,3713293
+fact-value,2,deg m 2, deg F 1,47396674
+conflict-sign,2,2 terms,58725948
+sample,1,deg m 2,47328353
+fact,1,j 1, chain 3,255224113
+fact-specialize,1,,8665022
+fact-chain,1,,32922141
+fact-value,1,deg m 2, deg F 1,70339300
+fact-value,1,deg m 2, deg F 1,68064470
+fact-value,1,deg m 2, deg F 0,3514763
+fact-value,1,deg m 2, deg F 0,3094102
+fact-value,1,deg m 2, deg F 0,3500803
+fact-value,1,deg m 2, deg F 0,3600734
+fact-value,1,deg m 2, deg F 0,3583824
+fact-value,1,deg m 2, deg F 0,3551963
+fact-value-zero,1,deg m 2, deg F 2,6642505
+fact,1,j 1, chain 2,159879538
+fact-specialize,1,,5550521
+fact-chain,1,,15687837
+fact-value,1,deg m 2, deg F 1,73013581
+fact-value,1,deg m 2, deg F 1,71474005
+fact-value,1,deg m 2, deg F 0,4052095
+fact-value,1,deg m 2, deg F 0,3465692
+fact-value,1,deg m 2, deg F 0,3758413
+fact-value,1,deg m 2, deg F 0,3448303
+fact-value,1,deg m 2, deg F 1,46509860
+fact,1,j 1, chain 3,190046861
+fact-specialize,1,,7887189
+fact-chain,1,,31479756
+fact-value,1,deg m 2, deg F 1,61262697
+fact-value,1,deg m 2, deg F 1,55659837
+fact-value,1,deg m 2, deg F 0,3279712
+fact-value,1,deg m 2, deg F 0,3166182
+fact-value,1,deg m 2, deg F 0,3254542
+fact-value,1,deg m 2, deg F 0,3508403
+fact-value,1,deg m 2, deg F 0,3507133
+fact-value,1,deg m 2, deg F 0,3516933
+fact-value,1,deg m 2, deg F 2,6613174
+projection,1,2 members, 9 factors,247024390
+sample,2,deg m 4,90736306
+fact,2,j 1, chain 2,262728479
+fact-specialize,2,,5753502
+fact-chain,2,,15347997
+fact-value,2,deg m 4, deg F 3,141050650
+fact-value,2,deg m 4, deg F 3,138884331
+fact-value,2,deg m 4, deg F 0,3574474
+fact-value,2,deg m 4, deg F 0,2692339
+fact-value,2,deg m 4, deg F 0,2879730
+fact-value,2,deg m 4, deg F 0,3013221
+fact-value,2,deg m 4, deg F 3,89179850
+fact,2,j 1, chain 3,307605105
+fact-specialize,2,,8984833
+fact-chain,2,,31252967
+fact-value,2,deg m 4, deg F 3,139261074
+fact-value,2,deg m 4, deg F 3,144975563
+fact-value,2,deg m 4, deg F 0,3556943
+fact-value,2,deg m 4, deg F 0,2896750
+fact-value,2,deg m 4, deg F 0,3094842
+fact-value,2,deg m 4, deg F 0,3512283
+fact-value,2,deg m 4, deg F 0,3223991
+fact-value,2,deg m 4, deg F 0,3358842
+fact-value,2,deg m 4, deg F 6,14499655
+fact,2,j 2, chain 3,428987282
+fact-specialize,2,,13013408
+fact-chain,2,,37996229
+fact-value,2,deg m 4, deg F 3,157966883
+fact-value,2,deg m 4, deg F 3,156098905
+fact-value,2,deg m 4, deg F 0,3861514
+fact-value,2,deg m 4, deg F 0,3229112
+fact-value,2,deg m 4, deg F 0,3487493
+fact-value,2,deg m 4, deg F 0,3499703
+fact-value,2,deg m 4, deg F 0,3198522
+fact-value,2,deg m 4, deg F 0,3307552
+fact-value-zero,2,deg m 4, deg F 6,14875964
+fact,2,j 2, chain 2,513274434
+fact-specialize,2,,15118085
+fact-chain,2,,27967135
+fact-value,2,deg m 4, deg F 3,141975992
+fact-value,2,deg m 4, deg F 3,146201389
+fact-value,2,deg m 4, deg F 3,130816164
+fact-value,2,deg m 4, deg F 0,3293362
+fact-value,2,deg m 4, deg F 3,128094823
+fact-value,2,deg m 4, deg F 0,3396933
+fact-value,2,deg m 4, deg F 3,100558031
+sample,2,deg m 2,40106287
+fact,2,j 1, chain 2,137053196
+fact-specialize,2,,4863238
+fact-chain,2,,12979150
+fact-value,2,deg m 2, deg F 1,53378855
+fact-value,2,deg m 2, deg F 1,45938270
+fact-value,2,deg m 2, deg F 0,3074902
+fact-value,2,deg m 2, deg F 0,2787161
+fact-value,2,deg m 2, deg F 0,2989541
+fact-value,2,deg m 2, deg F 0,2817661
+fact-value,2,deg m 2, deg F 1,30758982
+fact,2,j 1, chain 3,161745406
+fact-specialize,2,,8389592
+fact-chain,2,,30710543
+fact-value,2,deg m 2, deg F 1,59827109
+fact-value,2,deg m 2, deg F 1,60520715
+fact-value,2,deg m 2, deg F 0,3437053
+fact-value,2,deg m 2, deg F 0,3507133
+fact-value,2,deg m 2, deg F 0,3504893
+fact-value,2,deg m 2, deg F 0,3760353
+fact-value,2,deg m 2, deg F 0,3769874
+fact-value,2,deg m 2, deg F 0,3772204
+fact-value,2,deg m 2, deg F 2,6953506
+fact,2,j 2, chain 3,194055026
+fact-specialize,2,,11820584
+fact-chain,2,,37485478
+fact-value,2,deg m 2, deg F 1,71629234
+fact-value,2,deg m 2, deg F 1,68695764
+fact-value,2,deg m 2, deg F 0,3946315
+fact-value,2,deg m 2, deg F 0,3538983
+fact-value,2,deg m 2, deg F 0,3541573
+fact-value,2,deg m 2, deg F 0,4021455
+fact-value,2,deg m 2, deg F 0,4013874
+fact-value,2,deg m 2, deg F 0,3996565
+fact-value,2,deg m 2, deg F 2,7525878
+fact,2,j 2, chain 2,241972902
+fact-specialize,2,,14791026
+fact-chain,2,,26069306
+fact-value,2,deg m 2, deg F 1,75633548
+fact-value,2,deg m 2, deg F 1,63823565
+fact-value,2,deg m 2, deg F 1,73222051
+fact-value,2,deg m 2, deg F 0,4103605
+fact-value,2,deg m 2, deg F 1,79206153
+fact-value,2,deg m 2, deg F 0,4172615
+fact-value-zero,2,deg m 2, deg F 0,2336509
+sample,2,deg m 4,117667414
+fact,2,j 1, chain 2,311234418
+fact-specialize,2,,6266593
+fact-chain,2,,15266145
+fact-value,2,deg m 4, deg F 3,127268508
+fact-value,2,deg m 4, deg F 3,114892533
+fact-value,2,deg m 4, deg F 0,3274332
+fact-value,2,deg m 4, deg F 0,2757290
+fact-value,2,deg m 4, deg F 0,2730320
+fact-value,2,deg m 4, deg F 0,2692150
+fact-value,2,deg m 4, deg F 3,86954501
+fact,2,j 1, chain 3,299502856
+fact-specialize,2,,9539795
+fact-chain,2,,34859197
+fact-value,2,deg m 4, deg F 3,138481562
+fact-value,2,deg m 4, deg F 3,120165213
+fact-value,2,deg m 4, deg F 0,3152251
+fact-value,2,deg m 4, deg F 0,2705830
+fact-value,2,deg m 4, deg F 0,2779091
+fact-value,2,deg m 4, deg F 0,2905940
+fact-value,2,deg m 4, deg F 0,2758200
+fact-value,2,deg m 4, deg F 0,2819621
+fact-value,2,deg m 4, deg F 6,13068498
+fact,2,j 2, chain 3,348551365
+fact-specialize,2,,11709283
+fact-chain,2,,30677465
+fact-value,2,deg m 4, deg F 3,120708115
+fact-value,2,deg m 4, deg F 3,117745364
+fact-value,2,deg m 4, deg F 0,3227542
+fact-value,2,deg m 4, deg F 0,2678549
+fact-value,2,deg m 4, deg F 0,2896451
+fact-value,2,deg m 4, deg F 0,2849661
+fact-value,2,deg m 4, deg F 0,2809370
+fact-value,2,deg m 4, deg F 0,2727800
+fact-value-zero,2,deg m 4, deg F 6,10173117
+fact,2,j 2, chain 2,466644369
+fact-specialize,2,,15883006
+fact-chain,2,,27530961
+fact-value,2,deg m 4, deg F 3,131032420
+fact-value,2,deg m 4, deg F 3,120563324
+fact-value,2,deg m 4, deg F 3,123070316
+fact-value,2,deg m 4, deg F 0,3425352
+fact-value,2,deg m 4, deg F 3,139113650
+fact-value,2,deg m 4, deg F 0,3319872
+fact-value,2,deg m 4, deg F 3,91348579
+sample,2,deg m 2,39005742
+fact,2,j 1, chain 2,155341647
+fact-specialize,2,,6319094
+fact-chain,2,,15586787
+fact-value,2,deg m 2, deg F 1,61739001
+fact-value,2,deg m 2, deg F 1,48799886
+fact-value,2,deg m 2, deg F 0,3269891
+fact-value,2,deg m 2, deg F 0,2878330
+fact-value,2,deg m 2, deg F 0,3089071
+fact-value,2,deg m 2, deg F 0,2976971
+fact-value,2,deg m 2, deg F 1,32538169
+fact,2,j 1, chain 3,160986918
+fact-specialize,2,,7315586
+fact-chain,2,,28727145
+fact-value,2,deg m 2, deg F 1,54485645
+fact-value,2,deg m 2, deg F 1,45869595
+fact-value,2,deg m 2, deg F 0,2832100
+fact-value,2,deg m 2, deg F 0,2739110
+fact-value,2,deg m 2, deg F 0,2710480
+fact-value,2,deg m 2, deg F 0,2918251
+fact-value,2,deg m 2, deg F 0,2991031
+fact-value,2,deg m 2, deg F 0,2979331
+fact-value,2,deg m 2, deg F 2,5362860
+fact,2,j 2, chain 3,73617034
+fact-specialize,2,,9912996
+fact-chain,2,,25220871
+fact-value,2,deg m 2, deg F 0,2699899
+fact-value,2,deg m 2, deg F 0,2630330
+fact-value,2,deg m 2, deg F 0,2845650
+fact-value,2,deg m 2, deg F 0,2691939
+fact-value,2,deg m 2, deg F 0,2606629
+fact-value,2,deg m 2, deg F 0,2679740
+fact-value,2,deg m 2, deg F 0,2691849
+fact-value,2,deg m 2, deg F 0,2714930
+fact-value,2,deg m 2, deg F 0,2811840
+fact,2,j 2, chain 2,113439490
+fact-specialize,2,,10450267
+fact-chain,2,,16038038
+fact-value,2,deg m 2, deg F 0,2721580
+fact-value,2,deg m 2, deg F 0,2870781
+fact-value,2,deg m 2, deg F 1,44861812
+fact-value,2,deg m 2, deg F 0,2914690
+fact-value,2,deg m 2, deg F 1,39794004
+fact-value,2,deg m 2, deg F 0,2751210
+fact-value,2,deg m 2, deg F 1,33075368
+conflict-sign,2,2 terms,8610872
+sample,2,deg m 2,38465479
+fact,2,j 1, chain 2,128436022
+fact-specialize,2,,4967808
+fact-chain,2,,13153687
+fact-value,2,deg m 2, deg F 1,55651571
+fact-value,2,deg m 2, deg F 1,49523928
+fact-value,2,deg m 2, deg F 0,3279162
+fact-value,2,deg m 2, deg F 0,3096561
+fact-value,2,deg m 2, deg F 0,3216152
+fact-value,2,deg m 2, deg F 0,3012741
+fact-value,2,deg m 2, deg F 1,33960071
+fact,2,j 1, chain 3,161673373
+fact-specialize,2,,7947599
+fact-chain,2,,28938883
+fact-value,2,deg m 2, deg F 1,52910272
+fact-value,2,deg m 2, deg F 1,45087172
+fact-value,2,deg m 2, deg F 0,2864390
+fact-value,2,deg m 2, deg F 0,2721620
+fact-value,2,deg m 2, deg F 0,2823950
+fact-value,2,deg m 2, deg F 0,2877751
+fact-value,2,deg m 2, deg F 0,2975511
+fact-value,2,deg m 2, deg F 0,2899541
+fact-value,2,deg m 2, deg F 2,5308039
+fact,2,j 2, chain 3,69915191
+fact-specialize,2,,9864114
+fact-chain,2,,25684173
+fact-value,2,deg m 2, deg F 0,2766660
+fact-value,2,deg m 2, deg F 0,2742130
+fact-value,2,deg m 2, deg F 0,2597680
+fact-value,2,deg m 2, deg F 0,2633349
+fact-value,2,deg m 2, deg F 0,2832781
+fact-value,2,deg m 2, deg F 0,2654619
+fact-value,2,deg m 2, deg F 0,2819191
+fact-value,2,deg m 2, deg F 0,2719090
+fact-value,2,deg m 2, deg F 0,2840630
+fact,2,j 2, chain 2,111652210
+fact-specialize,2,,10994650
+fact-chain,2,,16977692
+fact-value,2,deg m 2, deg F 0,2754090
+fact-value,2,deg m 2, deg F 0,2698680
+fact-value,2,deg m 2, deg F 1,44946072
+fact-value,2,deg m 2, deg F 0,3034481
+fact-value,2,deg m 2, deg F 1,38828059
+fact-value,2,deg m 2, deg F 0,2877110
+fact-value,2,deg m 2, deg F 1,37273976
+conflict-sign,2,2 terms,39535221
+sample,2,deg m 2,32776009
+fact,2,j 1, chain 2,122901981
+fact-specialize,2,,4781808
+fact-chain,2,,12329645
+fact-value,2,deg m 2, deg F 1,51478635
+fact-value,2,deg m 2, deg F 1,44122577
+fact-value,2,deg m 2, deg F 0,2935640
+fact-value,2,deg m 2, deg F 0,2693210
+fact-value,2,deg m 2, deg F 0,2844141
+fact-value,2,deg m 2, deg F 0,2806260
+fact-value,2,deg m 2, deg F 1,30351591
+fact,2,j 1, chain 3,153050591
+fact-specialize,2,,7544966
+fact-chain,2,,28613614
+fact-value,2,deg m 2, deg F 1,51847426
+fact-value,2,deg m 2, deg F 1,45684466
+fact-value,2,deg m 2, deg F 0,2901690
+fact-value,2,deg m 2, deg F 0,2706550
+fact-value,2,deg m 2, deg F 0,2720699
+fact-value,2,deg m 2, deg F 0,2899750
+fact-value,2,deg m 2, deg F 0,2895721
+fact-value,2,deg m 2, deg F 0,2944040
+fact-value,2,deg m 2, deg F 2,5304849
+fact,2,j 2, chain 3,71534437
+fact-specialize,2,,9673856
+fact-chain,2,,26000775
+fact-value,2,deg m 2, deg F 0,2650989
+fact-value,2,deg m 2, deg F 0,2503649
+fact-value,2,deg m 2, deg F 0,2575949
+fact-value,2,deg m 2, deg F 0,2526889
+fact-value,2,deg m 2, deg F 0,2705000
+fact-value,2,deg m 2, deg F 0,2853550
+fact-value,2,deg m 2, deg F 0,2717339
+fact-value,2,deg m 2, deg F 0,2693800
+fact-value,2,deg m 2, deg F 0,2750920
+fact,2,j 2, chain 2,120040314
+fact-specialize,2,,11370680
+fact-chain,2,,17364771
+fact-value,2,deg m 2, deg F 0,2704279
+fact-value,2,deg m 2, deg F 0,2694059
+fact-value,2,deg m 2, deg F 1,49882990
+fact-value,2,deg m 2, deg F 0,2989590
+fact-value,2,deg m 2, deg F 1,39519695
+fact-value,2,deg m 2, deg F 0,2834880
+fact-value,2,deg m 2, deg F 1,38846558
+conflict-sign,2,2 terms,46321108

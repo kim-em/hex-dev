@@ -17,8 +17,8 @@ import all HexGroebner.Symbolic
 the support queue with the initial reducers and targets, then runs the closure
 loop for `limits.monomials` iterations and returns the cache, the cursor and
 the reducers. `prepareWith_eq` states that `prepareWith` is `close` followed by
-the check `cursor < queue.size`, which throws `.exhausted .monomials`, and the
-column sort. -/
+the check `cursor < queue.size`, which throws `.exhausted .monomials`, the
+column sort and the recorded reducer choices. -/
 
 namespace HexGroebnerTheory.Refines.Settle.Fuel
 open Hex.Groebner Computation
@@ -26,7 +26,7 @@ open Hex.Groebner Computation
 /-- `SymbolicMatrix.prepareWith` up to its fuel check. -/
 def close (context : Context) (limits : Limits) (index : ReducerIndex)
     (basis : Array BasisElement) (targets : Array BasisElement)
-    (cache : ReducerCache) (initial : Array SymbolicReducer) :
+    (cache : ReducerCache) (initial : Array SymbolicReducer) (choices : Std.HashMap Nat Nat) :
     Hex.Groebner.Computation (ReducerCache × Nat × Array SymbolicReducer) := do
   let mut cache := cache
   resetSupport limits
@@ -49,7 +49,7 @@ def close (context : Context) (limits : Limits) (index : ReducerIndex)
     let monomial := (← get).support.queue[cursor]!
     cursor := cursor + 1
     if seeded && closed.contains monomial then continue
-    if let some reducer ← index.find context limits basis monomial then
+    if let some reducer ← index.choose context limits basis choices monomial then
       let g := basis[reducer]!.polynomial
       let multiplier ← combine limits .quotient monomial (g.monomial 0)
       let (p, nextCache) ← cache.multiply context limits g multiplier
@@ -64,12 +64,15 @@ def close (context : Context) (limits : Limits) (index : ReducerIndex)
 column sort. -/
 theorem prepareWith_eq (context : Context) (limits : Limits) (index : ReducerIndex)
     (basis targets : Array BasisElement) (cache : ReducerCache)
-    (initial : Array SymbolicReducer) :
-    SymbolicMatrix.prepareWith context limits index basis targets cache initial = (do
-      let (cache, cursor, reducers) ← close context limits index basis targets cache initial
+    (initial : Array SymbolicReducer) (choices : Std.HashMap Nat Nat) (record : Bool) :
+    SymbolicMatrix.prepareWith context limits index basis targets cache initial choices record = (do
+      let (cache, cursor, reducers) ← close context limits index basis targets cache initial choices
       if cursor < (← get).support.queue.size then throw (.exhausted .monomials)
       let columns ← sortSupport context limits
-      return ⟨columns, reducers, targets, cache⟩ : Hex.Groebner.Computation SymbolicMatrix) := by
+      spend limits (if record then choices.size + reducers.size else 0)
+      return ⟨columns, reducers, targets, cache, if record then
+        reducers.foldl (fun m r => m.insert (r.polynomial.monomial 0) r.basis) choices else {}⟩ :
+        Hex.Groebner.Computation SymbolicMatrix) := by
   unfold SymbolicMatrix.prepareWith close
   simp only [LawfulMonad.bind_assoc, LawfulMonad.pure_bind]
   rfl

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount2.canonical    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:49:16Z, host=cloud-desktop
+  repeat 0  210.719 ms
+  median: 210.719 ms    min: 210.719 ms    max: 210.719 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_200 kB (across 1 ok repeat(s))
+exported to $DEST/compare/04-realcount2-canonical.json

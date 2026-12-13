@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth1.complete    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T05:04:16Z, host=cloud-desktop
+  repeat 0  1.251 ms  (×2^8, total 320.276 ms)
+  median: 1.251 ms    min: 1.251 ms    max: 1.251 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_492 kB (across 1 ok repeat(s))
+exported to $DEST/compare/05-depth1-complete.json

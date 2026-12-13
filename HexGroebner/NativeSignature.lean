@@ -31,7 +31,13 @@ abbrev skippedKind : UInt8 := 3
 /-- One bounded call of ordered elimination. `kinds` has one byte per processed
 row `start ≤ r < next`; each row of kind `installed` or `reduced` contributes
 one monic pivot to `columns`/`values`, in row order. Status 1 is success and 0
-rejects invalid input, returning no rows. -/
+rejects invalid input, returning no rows. `subs` counts the multiply-adds of
+the pivot applications as msolve's signature F4 counts them (`nsubs` in
+`src/neogb/sigf4.c`): each applied pivot's entries, its leading entry included,
+times the rows applying it. `stop` is `0` while `subs` stays within the call's
+bound `cap`; once a band, or a single row, takes it past `cap`, the call ends
+after that band and `stop` is the row after the band's first row: msolve tests
+its bound before each row, and charges a band at its first row. -/
 structure Step where
   kinds : ByteArray := {}
   columns : Array ByteArray := #[]
@@ -39,6 +45,8 @@ structure Step where
   next : Nat := 0
   work : Nat := 0
   reductions : Nat := 0
+  subs : Nat := 0
+  stop : Nat := 0
   status : UInt8 := 0
   deriving Inhabited
 
@@ -103,10 +111,11 @@ the column, or, if an earlier band row owns the column, makes `b` subtract that
 multiple of the owner. Returns each row's remainder entries, the work (the
 scanned columns from the least leading column to the last column reached, for
 each applied pivot its entries times the rows applying it, and one unit per
-entry corrected by an earlier band row) and the number of row-pivot
-applications, a band row reduced by an earlier one included. -/
+entry corrected by an earlier band row), the number of row-pivot
+applications, a band row reduced by an earlier one included, and the
+multiply-adds `Step.subs` of the applied pivots. -/
 def bandPortable (p columns : Nat) (pivots pivotVs : Array ByteArray) (slot : ByteArray) (w : Nat)
-    (band : Array (ByteArray × ByteArray)) : Array (Array (Nat × Nat)) × Nat × Nat := Id.run do
+    (band : Array (ByteArray × ByteArray)) : Array (Array (Nat × Nat)) × Nat × Nat × Nat := Id.run do
   let nb := band.size
   let mut dense : Array (Array Nat) := Array.replicate nb (Array.replicate columns 0)
   let mut first := columns
@@ -125,6 +134,7 @@ def bandPortable (p columns : Nat) (pivots pivotVs : Array ByteArray) (slot : By
   let mut out : Array (Array (Nat × Nat)) := Array.replicate nb #[]
   let mut work := 0
   let mut reductions := 0
+  let mut subs := 0
   for k in [first:columns] do
     if k > last then break
     if (Array.range nb).all fun b => dense[b]![k]! == 0 then continue
@@ -143,6 +153,7 @@ def bandPortable (p columns : Nat) (pivots pivotVs : Array ByteArray) (slot : By
           let j := read pc 4 (4*i)
           dense := dense.modify b fun d => d.set! j ((d[j]! + (p - v) * read pv w (w*i)) % p)
       work := work + m * nz
+      subs := subs + m * nz
       reductions := reductions + nz
       last := max last (read pc 4 (4*(m-1)))
       continue
@@ -164,7 +175,7 @@ def bandPortable (p columns : Nat) (pivots pivotVs : Array ByteArray) (slot : By
         inv := inv.set! b (inverse p v)
       e := e.set! b v
       if v != 0 then out := out.modify b (·.push (k, v))
-  return (out, work + (last + 1 - first), reductions)
+  return (out, work + (last + 1 - first), reductions, subs)
 
 /-- Portable reference of ordered elimination over the prime `p < 2^31`, with
 residues of width `Native.width p`. Rows `start, start+1, …` are processed in
@@ -179,20 +190,23 @@ rows are grouped, since a remainder modulo pivots of distinct leading columns
 is unique; the counters do. A row to be reduced starts a band of at most
 `bandRows` rows reduced together by `bandPortable`: it and the next rows to be
 reduced, skipping duplicate rows whose leading column has a pivot, up to an
-empty row, a row whose leading column has no pivot and would be installed, or
-the work reaching `budget`. Work is one unit per row plus its entries, and
-`bandPortable`'s work per band. The call stops before the first row, or band,
-at which the work has reached `budget`, taken to be at most `2^40`. Invalid
+empty row or a row whose leading column has no pivot and would be installed,
+so bands do not depend on how calls are bounded. Work is one unit per row plus
+its entries, and `bandPortable`'s work per band. The call stops before the
+first row, or band, at which the work has reached `budget`, taken to be at most
+`2^40`, and after the band whose multiply-adds take `subs` past `cap`, taken to
+be at most `2^62`, recording `stop`. Invalid
 geometry, a noncanonical row or pivot, a pivot that is not monic or not the
 pivot of its slot's column, a mode above 2, or a leading residue `v` with
 `v · v^(p-2) ≢ 1` (possible only for composite `p`, where units can be
 rejected too), rejects the call. -/
 def stepCore (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
     (modes : ByteArray) (start : Nat) (pivotColumns pivotValues : Array ByteArray)
-    (slots : ByteArray) (budget : Nat) : Step := Id.run do
+    (slots : ByteArray) (budget cap : Nat) : Step := Id.run do
   let p := p.toNat
   let w := width p
   let budget := min budget (2^40)
+  let cap := min cap (2^62)
   if p < 3 || p ≥ 2147483648 ||
       values.size != rows.size || modes.size != rows.size || start > rows.size ||
       pivotValues.size != pivotColumns.size || slots.size != 4 * columns then return {}
@@ -209,6 +223,8 @@ def stepCore (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
   let mut kinds : ByteArray := ByteArray.mk (Array.replicate (rows.size - start) 0)
   let mut work := 0
   let mut reductions := 0
+  let mut subs := 0
+  let mut stop := 0
   let mut next := rows.size
   let mut r := start
   for _ in [:rows.size + 1] do
@@ -244,7 +260,7 @@ def stepCore (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
     let mut band : Array Nat := #[r]
     let mut l := r + 1
     for _ in [:rows.size] do
-      if band.size ≥ bandRows || l ≥ rows.size || work ≥ budget then break
+      if band.size ≥ bandRows || l ≥ rows.size then break
       let c2 := rows[l]!
       let v2 := values[l]!
       let m2 := modes[l]!
@@ -257,10 +273,11 @@ def stepCore (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
       else
         band := band.push l
       l := l + 1
-    let (outs, bandWork, bandReductions) :=
+    let (outs, bandWork, bandReductions, bandSubs) :=
       bandPortable p columns pivots pivotVs slot w (band.map fun b => (rows[b]!, values[b]!))
     work := work + bandWork
     reductions := reductions + bandReductions
+    subs := subs + bandSubs
     for b in [:band.size] do
       let entries := outs[b]!
       if entries.isEmpty then continue
@@ -275,18 +292,22 @@ def stepCore (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
       pivots := pivots.push oc
       pivotVs := pivotVs.push ov
       kinds := kinds.set! (band[b]! - start) reducedKind
+    if subs > cap then
+      stop := r + 1
+      next := l
+      break
     r := l
   let fresh := pivotColumns.size
   return { kinds := kinds.extract 0 (next - start),
            columns := pivots.extract fresh pivots.size, values := pivotVs.extract fresh pivotVs.size,
-           next, work, reductions, status := 1 }
+           next, work, reductions, subs, stop, status := 1 }
 
 /-- `stepCore` on frames within `admitted`; any other frame is rejected. -/
 def stepPortable (p : UInt64) (columns : @& Nat) (rows values : @& Array ByteArray)
     (modes : @& ByteArray) (start : @& Nat) (pivotColumns pivotValues : @& Array ByteArray)
-    (slots : @& ByteArray) (budget : @& Nat) : Step :=
+    (slots : @& ByteArray) (budget cap : @& Nat) : Step :=
   if admitted columns rows.size pivotColumns.size then
-    stepCore p columns rows values modes start pivotColumns pivotValues slots budget
+    stepCore p columns rows values modes start pivotColumns pivotValues slots budget cap
   else {}
 
 /-- Native ordered elimination in `ffi/signature.h`, equal to `stepPortable`.
@@ -297,8 +318,8 @@ Its work is that of `stepPortable`: at most `budget` plus one band's work. -/
 @[extern "lean_hex_groebner_signature_step"]
 def step (p : UInt64) (columns : @& Nat) (rows values : @& Array ByteArray)
     (modes : @& ByteArray) (start : @& Nat) (pivotColumns pivotValues : @& Array ByteArray)
-    (slots : @& ByteArray) (budget : @& Nat) : Step :=
-  stepPortable p columns rows values modes start pivotColumns pivotValues slots budget
+    (slots : @& ByteArray) (budget cap : @& Nat) : Step :=
+  stepPortable p columns rows values modes start pivotColumns pivotValues slots budget cap
 
 
 /-! # Syzygy signatures and pair installation

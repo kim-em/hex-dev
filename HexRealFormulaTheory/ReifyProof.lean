@@ -38,6 +38,12 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
   funext i
   cases σ i <;> simp
 
+/-- The semantics of a single scoped atom, by definition. Stating it lets the
+reifier compose proofs without a definitional-equality search, which can
+unfold the atom's polynomial instead of reducing the structure projection. -/
+theorem Scoped.toProp_atom {n : Nat} (p : Poly n) (c : Cmp) (ρ : Fin n → ℝ) :
+    Scoped.toProp (.matrix (.atom ⟨p, c⟩)) ρ ↔ c.toProp (p.eval ρ) := Iff.rfl
+
 /-- Source comparisons use the same orientation as integer atom differences. -/
 def Cmp.rel (c : Cmp) (a b : ℝ) : Prop :=
   match c with
