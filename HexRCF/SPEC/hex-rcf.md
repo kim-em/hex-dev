@@ -394,11 +394,12 @@ containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-When the proof search on the original target throws a failure other than a
-final verdict, the handler tries a reduced target once. A replayed false verdict
-and a zero divisor are final verdicts; a decline and a returned failure (source
-admission, budget, missing registration) stand as well. The reduced target replaces each closed algebraic subterm whose
-minimal polynomial is linear by its rational value (`AlgebraicBounds.rational?`),
+When every provider request fails on the original target, the handler tries a
+reduced target once. Every other outcome stands: a final verdict (a replayed
+false verdict or a zero divisor), a decline, a returned failure (source
+admission, budget, missing registration) and any other exception, such as an
+elaboration or kernel error. The reduced target replaces each closed algebraic
+subterm whose minimal polynomial is linear by its rational value (`AlgebraicBounds.rational?`),
 with the equality proved by the exact algebraic frontend and the proof
 transported back.
 

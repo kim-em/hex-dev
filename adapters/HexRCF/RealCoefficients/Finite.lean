@@ -863,8 +863,10 @@ private def final (error : Exception) : MetaM Bool := do
   return #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
     (← error.toMessageData.toString)
 
-/-- Enclosure-based proof for one target. -/
-private def handleCore : Hex.RCF.Handler := fun target => do
+/-- Enclosure-based proof for one target. `exhausted` is set exactly when the
+thrown exception is the failure of every provider request, so admission,
+elaboration and kernel errors are never mistaken for it. -/
+private def handleCore (exhausted : IO.Ref Bool) : Hex.RCF.Handler := fun target => do
   let entries ← Registration.candidates
   let source ← match ← Reify.prepare target {} (entries.map Prod.snd) with
     | .ok source => pure source
@@ -925,11 +927,14 @@ private def handleCore : Hex.RCF.Handler := fun target => do
     | .ok split => pure split
     | .error _ => pure source
   unless split.coefficients != source.coefficients || (← extensible entries split) do
+    exhausted.set true
     throw firstError
   match ← refine split (extended := true) with
   | .ok proof => return .proved proof
   -- Report the maximal coordinates' failure, as before splitting existed.
-  | .error _ => throw firstError
+  | .error _ =>
+    exhausted.set true
+    throw firstError
 
 /-- Registered-constant entry point. The original target is tried first, so
 every goal it proves keeps its proof and every final verdict stands. After any
@@ -939,18 +944,20 @@ reduced target is tried once. If that also fails, the original failure is
 reported. -/
 def handle : Hex.RCF.Handler := fun target => do
   let saved ← saveState
-  -- Only a thrown, non-final proof failure is retried; a decline, a `.failed`
-  -- result such as a source-admission error, and a final verdict stand.
+  -- Only the failure of every provider request is retried; a decline, a
+  -- `.failed` result such as a source-admission error, a final verdict and any
+  -- other exception stand.
+  let exhausted ← IO.mkRef false
   let failure ← try
-      return ← handleCore target
+      return ← handleCore exhausted target
     catch error =>
-      if error.isInterrupt || error.isRuntime || (← final error) then throw error
+      unless ← exhausted.get do throw error
       pure error
   saved.restore
   let attempt : MetaM (Option Expr) := do
     let (reduced, back) ← reduceRational (← Registration.candidates) target
     if reduced == target then return none
-    match ← handleCore reduced with
+    match ← handleCore (← IO.mkRef false) reduced with
     | .proved proof => return some (← back proof)
     | _ => return none
   -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
