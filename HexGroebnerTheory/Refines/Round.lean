@@ -126,7 +126,7 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
       ht₄ ▸ h.ideal, fun k hk => ht₄ ▸ (hres k hk).1, ⟨lev, ht₄ ▸ hq⟩⟩
   rename_i hpe
   refine holds_bind_ok fun rows s₅ hrows => ?_
-  have hR := PairRows.prepare_spec (ht₄ ▸ h.table) (ht₄ ▸ h.cache) (ht₄ ▸ hB.canonical) hrows
+  have hR := PairRows.prepare_spec (ht₄ ▸ h.table) (ht₄ ▸ h.cache.enter _ _) (ht₄ ▸ hB.canonical) hrows
   refine holds_spend_bind _ _ _ _ (fun s₆ hf₆ => ?_) (fun _ _ => trivial)
   refine holds_bind_ok fun M s₇ hpw => ?_
   have hx₅ : Extends s.table s₅.table := ht₄ ▸ hR.extend
@@ -141,7 +141,7 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   simp only []
   refine holds_bind_ok fun N s₈ hel => ?_
   obtain ⟨hf₈, hE⟩ := eliminate_spec hM.valid hel
-  generalize hc : (F4.commit context limits cp Q' pairs M.cache N).run s₈ = r
+  generalize hc : (F4.commit context limits cp Q' pairs M.cache M.choices N).run s₈ = r
   rcases r with ⟨_ | cp'', s₉⟩
   · trivial
   have hx7 : Extends s.table s₇.table := hx₅.trans (hf₆.1 ▸ hM.extend)

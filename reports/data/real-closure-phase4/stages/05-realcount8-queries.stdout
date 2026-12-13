@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount8.queries    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:57:27Z, host=cloud-desktop
+  repeat 0  143.049 µs  (×2^11, total 292.966 ms)
+  median: 143.049 µs    min: 143.049 µs    max: 143.049 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 69_128 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-realcount8-queries.json

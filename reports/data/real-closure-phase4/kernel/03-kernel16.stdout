@@ -1,0 +1,2394 @@
+overlappingInstancesLinter took 0.0244ms
+tacticAnalysis took 0.126ms
+linting took 2.71ms
+attribute application took 0.00437ms
+typeclass inference of Zero took 0.391ms
+typeclass inference of DecidableEq took 0.648ms
+typeclass inference of LT took 0.152ms
+typeclass inference of DecidableLT took 0.229ms
+typeclass inference of Zero took 0.205ms
+typeclass inference of DecidableEq took 0.109ms
+typeclass inference of LT took 0.0248ms
+typeclass inference of DecidableLT took 0.107ms
+typeclass inference of OfNat took 0.0691ms
+typeclass inference of Zero took 0.00352ms
+typeclass inference of DecidableEq took 0.0188ms
+typeclass inference of One took 0.293ms
+typeclass inference of Add took 0.0313ms
+typeclass inference of Sub took 0.0248ms
+typeclass inference of Mul took 0.0259ms
+typeclass inference of NatCast took 0.0224ms
+typeclass inference of DecidableEq took 0.0835ms
+instantiate metavars took 0.00373ms
+instantiate metavars took 0.00034ms
+typeclass inference of Zero took 0.00582ms
+typeclass inference of DecidableEq took 0.0214ms
+typeclass inference of Zero took 0.132ms
+typeclass inference of DecidableEq took 0.269ms
+typeclass inference of OfNat took 0.00482ms
+typeclass inference of Zero took 0.109ms
+typeclass inference of DecidableEq took 0.238ms
+typeclass inference of OfNat took 0.0551ms
+typeclass inference of OfNat took 0.122ms
+typeclass inference of OfNat took 0.0468ms
+typeclass inference of Neg took 0.0495ms
+typeclass inference of OfNat took 0.051ms
+typeclass inference of OfNat took 0.111ms
+typeclass inference of OfNat took 0.0395ms
+typeclass inference of OfNat took 0.0612ms
+typeclass inference of OfNat took 0.0425ms
+typeclass inference of Neg took 0.00333ms
+typeclass inference of OfNat took 0.211ms
+typeclass inference of OfNat took 0.0807ms
+typeclass inference of OfNat took 0.0398ms
+typeclass inference of OfNat took 0.0498ms
+typeclass inference of OfNat took 0.0407ms
+typeclass inference of Neg took 0.00324ms
+typeclass inference of OfNat took 0.0449ms
+typeclass inference of OfNat took 0.0694ms
+typeclass inference of OfNat took 0.0372ms
+typeclass inference of OfNat took 0.0486ms
+typeclass inference of OfNat took 0.0408ms
+typeclass inference of Neg took 0.00305ms
+typeclass inference of OfNat took 0.0426ms
+typeclass inference of OfNat took 0.0709ms
+typeclass inference of OfNat took 0.0395ms
+typeclass inference of OfNat took 0.0477ms
+typeclass inference of OfNat took 0.0387ms
+typeclass inference of Neg took 0.003ms
+typeclass inference of OfNat took 0.0448ms
+typeclass inference of OfNat took 0.0707ms
+typeclass inference of OfNat took 0.0383ms
+typeclass inference of OfNat took 0.051ms
+typeclass inference of OfNat took 0.0412ms
+typeclass inference of Neg took 0.00312ms
+typeclass inference of OfNat took 0.0419ms
+typeclass inference of OfNat took 0.0696ms
+typeclass inference of OfNat took 0.037ms
+typeclass inference of OfNat took 0.0469ms
+typeclass inference of OfNat took 0.0413ms
+typeclass inference of Neg took 0.00308ms
+typeclass inference of OfNat took 0.0394ms
+typeclass inference of OfNat took 0.0687ms
+typeclass inference of OfNat took 0.0369ms
+typeclass inference of OfNat took 0.0459ms
+typeclass inference of OfNat took 0.0381ms
+typeclass inference of Neg took 0.0032ms
+typeclass inference of OfNat took 0.0481ms
+typeclass inference of Zero took 0.141ms
+typeclass inference of DecidableEq took 0.108ms
+typeclass inference of OfNat took 0.0788ms
+typeclass inference of OfNat took 0.0529ms
+typeclass inference of OfNat took 0.0384ms
+typeclass inference of OfNat took 0.049ms
+typeclass inference of OfNat took 0.0416ms
+typeclass inference of OfNat took 0.0408ms
+typeclass inference of OfNat took 0.0398ms
+typeclass inference of HDiv took 0.171ms
+typeclass inference of HDiv took 0.14ms
+typeclass inference of OfNat took 0.0694ms
+typeclass inference of OfNat took 0.0556ms
+typeclass inference of OfNat took 0.00433ms
+typeclass inference of OfNat took 0.037ms
+typeclass inference of OfNat took 0.0487ms
+typeclass inference of OfNat took 0.0409ms
+typeclass inference of OfNat took 0.0392ms
+typeclass inference of OfNat took 0.037ms
+typeclass inference of HDiv took 0.00397ms
+typeclass inference of HDiv took 0.0367ms
+typeclass inference of Zero took 0.00527ms
+typeclass inference of DecidableEq took 0.021ms
+typeclass inference of OfNat took 0.0494ms
+typeclass inference of OfNat took 0.00328ms
+type checking took 0.138ms
+compilation (LCNF base) took 2.53ms
+compilation (LCNF mono) took 0.489ms
+compilation (LCNF mono) took 0.931ms
+compilation (LCNF impure) took 0.674ms
+compilation (IR) took 0.168ms
+interpretation of _private._stdin.0._tmp._@._stdin.1387232071._hygCtx._hyg.103 took 0.231ms
+congr simp thm took 0.0477ms
+congr simp thm took 0.167ms
+congr simp thm took 0.0729ms
+congr simp thm took 0.0572ms
+congr simp thm took 0.0306ms
+congr simp thm took 0.03ms
+congr simp thm took 0.00054ms
+congr simp thm took 0.0302ms
+congr simp thm took 0.00055ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0304ms
+congr simp thm took 0.0284ms
+congr simp thm took 0.0505ms
+congr simp thm took 0.00069ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.122ms
+congr simp thm took 0.0916ms
+congr simp thm took 0.0282ms
+congr simp thm took 0.00065ms
+congr simp thm took 0.00037ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.165ms
+congr simp thm took 0.0596ms
+congr simp thm took 0.0556ms
+congr simp thm took 0.00071ms
+congr simp thm took 0.00101ms
+congr simp thm took 0.00059ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.0647ms
+congr simp thm took 0.0911ms
+congr simp thm took 0.00081ms
+congr simp thm took 0.00045ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.031ms
+congr simp thm took 0.0267ms
+congr simp thm took 0.029ms
+congr simp thm took 0.027ms
+congr simp thm took 0.0217ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.0199ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.000241ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0341ms
+congr simp thm took 0.00045ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0339ms
+congr simp thm took 0.00056ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00107ms
+congr simp thm took 0.00076ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00038ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00067ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.112ms
+congr simp thm took 0.00086ms
+congr simp thm took 0.00042ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.0766ms
+congr simp thm took 0.00078ms
+congr simp thm took 0.00037ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00041ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0098ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00041ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0787ms
+congr simp thm took 0.00073ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.0007ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00056ms
+congr simp thm took 0.0296ms
+congr simp thm took 0.00047ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0709ms
+congr simp thm took 0.00113ms
+congr simp thm took 0.00089ms
+congr simp thm took 0.00067ms
+congr simp thm took 0.00045ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.0693ms
+congr simp thm took 0.00071ms
+congr simp thm took 0.00053ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00075ms
+congr simp thm took 0.00099ms
+congr simp thm took 0.00046ms
+congr simp thm took 0.0603ms
+congr simp thm took 0.0436ms
+congr simp thm took 0.00098ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0885ms
+congr simp thm took 0.00081ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00074ms
+congr simp thm took 0.00094ms
+congr simp thm took 0.00091ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00037ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.0008ms
+congr simp thm took 0.0009ms
+congr simp thm took 0.0523ms
+congr simp thm took 0.00099ms
+congr simp thm took 0.00057ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00097ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00064ms
+congr simp thm took 0.00086ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.00061ms
+congr simp thm took 0.00095ms
+congr simp thm took 0.00043ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.0389ms
+congr simp thm took 0.00065ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00109ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00125ms
+congr simp thm took 0.00049ms
+congr simp thm took 0.00102ms
+congr simp thm took 0.00901ms
+congr simp thm took 0.00109ms
+congr simp thm took 0.00034ms
+simp took 44.4ms
+simp took 0.0809ms
+instantiate metavars took 0.00311ms
+instantiate metavars took 0.00041ms
+instantiate metavars took 0.00041ms
+instantiate metavars took 0.00024ms
+instantiate metavars took 0.00026ms
+share common exprs took 2.64ms
+fix level params took 0.398ms
+let-to-have transformation took 0.0196ms
+let-to-have transformation took 0.107ms
+attribute application took 0.00666ms
+attribute application took 0.00091ms
+process pre-definitions took 148ms
+elaboration took 6.6s
+type checking took 0.162ms
+type checking took 0.223ms
+type checking took 0.0646ms
+type checking took 0.0453ms
+type checking took 0.0391ms
+type checking took 0.0397ms
+type checking took 0.0445ms
+type checking took 0.0405ms
+type checking took 0.0322ms
+type checking took 0.0282ms
+type checking took 0.0305ms
+type checking took 0.0316ms
+type checking took 0.0302ms
+type checking took 0.0399ms
+type checking took 0.0297ms
+type checking took 0.0277ms
+type checking took 0.0314ms
+type checking took 0.0289ms
+type checking took 0.0327ms
+type checking took 0.0341ms
+type checking took 0.0285ms
+type checking took 0.0269ms
+type checking took 0.0297ms
+type checking took 0.0266ms
+type checking took 0.0287ms
+type checking took 0.0324ms
+type checking took 0.0275ms
+type checking took 0.154ms
+type checking took 0.0557ms
+type checking took 0.0374ms
+type checking took 0.501ms
+type checking took 0.0504ms
+type checking took 0.0408ms
+type checking took 0.454ms
+type checking took 0.0363ms
+type checking took 0.0309ms
+type checking took 0.351ms
+type checking took 0.0474ms
+type checking took 0.0384ms
+type checking took 0.415ms
+type checking took 0.121ms
+type checking took 0.104ms
+type checking took 0.121ms
+type checking took 0.0945ms
+type checking took 0.115ms
+type checking took 0.0897ms
+type checking took 0.11ms
+type checking took 0.0862ms
+type checking took 0.109ms
+type checking took 0.0858ms
+type checking took 0.111ms
+type checking took 0.0855ms
+type checking took 0.105ms
+type checking took 0.0968ms
+type checking took 0.108ms
+type checking took 0.0857ms
+type checking took 0.107ms
+type checking took 0.0854ms
+type checking took 0.247ms
+type checking took 0.108ms
+type checking took 0.0957ms
+type checking took 0.0936ms
+type checking took 0.0391ms
+type checking took 0.0556ms
+type checking took 0.403ms
+type checking took 0.804ms
+type checking took 0.354ms
+type checking took 0.752ms
+type checking took 0.0484ms
+type checking took 0.504ms
+type checking took 0.0502ms
+type checking took 0.837ms
+type checking took 0.0821ms
+type checking took 0.0672ms
+type checking took 2.43ms
+type checking took 0.104ms
+type checking took 0.163ms
+type checking took 0.121ms
+type checking took 0.124ms
+type checking took 0.108ms
+type checking took 0.121ms
+type checking took 0.0936ms
+type checking took 0.116ms
+type checking took 0.0904ms
+type checking took 0.112ms
+type checking took 0.0928ms
+type checking took 0.11ms
+type checking took 0.0892ms
+type checking took 0.107ms
+type checking took 0.0885ms
+type checking took 0.107ms
+type checking took 0.248ms
+type checking took 0.105ms
+type checking took 0.0911ms
+type checking took 0.114ms
+type checking took 0.098ms
+type checking took 0.0991ms
+type checking took 0.121ms
+type checking took 0.0963ms
+type checking took 0.113ms
+type checking took 0.0899ms
+type checking took 0.111ms
+type checking took 0.0911ms
+type checking took 0.111ms
+type checking took 0.0912ms
+type checking took 0.109ms
+type checking took 0.0883ms
+type checking took 0.109ms
+type checking took 0.232ms
+type checking took 0.116ms
+type checking took 0.107ms
+type checking took 0.0883ms
+type checking took 0.116ms
+type checking took 0.113ms
+type checking took 0.0886ms
+type checking took 0.11ms
+type checking took 0.0867ms
+type checking took 0.107ms
+type checking took 0.0856ms
+type checking took 0.111ms
+type checking took 0.105ms
+type checking took 0.0924ms
+type checking took 0.107ms
+type checking took 0.0868ms
+type checking took 0.107ms
+type checking took 0.233ms
+type checking took 0.101ms
+type checking took 0.0924ms
+type checking took 0.116ms
+type checking took 12.5ms
+type checking took 0.145ms
+type checking took 0.112ms
+type checking took 0.13ms
+type checking took 0.129ms
+type checking took 0.0996ms
+type checking took 0.119ms
+type checking took 0.0944ms
+type checking took 0.114ms
+type checking took 0.0914ms
+type checking took 0.119ms
+type checking took 0.124ms
+type checking took 0.0932ms
+type checking took 0.11ms
+type checking took 0.245ms
+type checking took 0.127ms
+type checking took 0.117ms
+type checking took 0.0997ms
+type checking took 0.115ms
+type checking took 0.093ms
+type checking took 0.113ms
+type checking took 0.0937ms
+type checking took 0.0877ms
+type checking took 0.114ms
+type checking took 0.0919ms
+type checking took 0.112ms
+type checking took 0.089ms
+type checking took 0.11ms
+type checking took 0.234ms
+type checking took 0.101ms
+type checking took 0.118ms
+type checking took 0.0934ms
+type checking took 0.115ms
+type checking took 0.0919ms
+type checking took 0.111ms
+type checking took 0.0874ms
+type checking took 0.108ms
+type checking took 0.0904ms
+type checking took 0.108ms
+type checking took 0.207ms
+type checking took 0.123ms
+type checking took 0.113ms
+type checking took 0.101ms
+type checking took 0.107ms
+type checking took 0.122ms
+type checking took 0.115ms
+type checking took 0.0937ms
+type checking took 0.113ms
+type checking took 0.0954ms
+type checking took 0.0893ms
+type checking took 0.112ms
+type checking took 0.0891ms
+type checking took 0.109ms
+type checking took 0.215ms
+type checking took 0.106ms
+type checking took 0.0934ms
+type checking took 0.115ms
+type checking took 0.0965ms
+type checking took 0.0876ms
+type checking took 0.112ms
+type checking took 0.0903ms
+type checking took 0.109ms
+type checking took 0.0893ms
+type checking took 0.108ms
+type checking took 0.192ms
+type checking took 0.12ms
+type checking took 0.114ms
+type checking took 0.0949ms
+type checking took 0.114ms
+type checking took 0.11ms
+type checking took 0.0906ms
+type checking took 0.116ms
+type checking took 0.0928ms
+type checking took 0.112ms
+type checking took 0.184ms
+type checking took 0.0991ms
+type checking took 0.0981ms
+type checking took 0.121ms
+type checking took 0.346ms
+type checking took 0.158ms
+type checking took 0.106ms
+type checking took 0.125ms
+type checking took 0.163ms
+type checking took 0.128ms
+type checking took 0.118ms
+type checking took 0.0926ms
+type checking took 0.114ms
+type checking took 0.108ms
+type checking took 0.0911ms
+type checking took 0.087ms
+type checking took 0.11ms
+type checking took 0.164ms
+type checking took 0.0969ms
+type checking took 0.088ms
+type checking took 0.11ms
+type checking took 0.0878ms
+type checking took 0.11ms
+type checking took 0.13ms
+type checking took 0.117ms
+type checking took 0.107ms
+type checking took 0.0891ms
+type checking took 0.107ms
+type checking took 0.125ms
+type checking took 0.0962ms
+type checking took 0.0882ms
+type checking took 0.112ms
+type checking took 0.106ms
+type checking took 0.122ms
+type checking took 0.0945ms
+type checking took 0.043ms
+type checking took 0.096ms
+type checking took 0.0951ms
+type checking took 0.0867ms
+type checking took 0.0894ms
+type checking took 0.0948ms
+type checking took 0.0857ms
+type checking took 0.0893ms
+type checking took 0.0856ms
+type checking took 0.088ms
+type checking took 0.0874ms
+type checking took 0.0874ms
+type checking took 0.087ms
+type checking took 0.0846ms
+type checking took 0.0876ms
+type checking took 0.0902ms
+type checking took 0.0845ms
+type checking took 0.0863ms
+type checking took 0.0839ms
+type checking took 0.0874ms
+type checking took 0.084ms
+type checking took 0.0871ms
+type checking took 0.0839ms
+type checking took 0.0862ms
+type checking took 0.0838ms
+type checking took 0.0878ms
+type checking took 0.0839ms
+type checking took 0.0868ms
+type checking took 0.0831ms
+type checking took 1.69ms
+type checking took 3.04ms
+type checking took 0.0943ms
+type checking took 0.656ms
+type checking took 0.0513ms
+type checking took 0.0697ms
+type checking took 0.675ms
+type checking took 2.6ms
+type checking took 2.93ms
+type checking took 7ms
+type checking took 1.16s
+type checking took 940ms
+type checking took 1.13s
+type checking took 2.06s
+type checking took 1.04s
+compilation (LCNF base) took 18.6ms
+compilation (LCNF mono) took 4.59ms
+compilation (LCNF mono) took 9.67ms
+compilation (LCNF impure) took 8.13ms
+compilation (IR) took 1.78ms
+overlappingInstancesLinter took 0.44ms
+tacticAnalysis took 1.05ms
+linting took 5.1ms
+elaboration took 0.0458ms
+overlappingInstancesLinter took 0.0999ms
+tacticAnalysis took 0.326ms
+linting took 9.38ms
+module linting took 0.00223ms

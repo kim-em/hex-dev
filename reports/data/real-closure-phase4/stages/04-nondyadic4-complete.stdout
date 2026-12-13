@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic4.complete    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:49:24Z, host=cloud-desktop
+  repeat 0  2.021 ms  (×2^7, total 258.634 ms)
+  median: 2.021 ms    min: 2.021 ms    max: 2.021 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_136 kB (across 1 ok repeat(s))
+exported to $DEST/stages/04-nondyadic4-complete.json

@@ -20,8 +20,8 @@ import all HexGroebner.Runtime
 `prepareWith_spec`: from a valid arena (`TableValid`), valid support scratch
 (`SupportValid`) and a valid reducer cache, with a reducer index of a canonical
 basis built over an arena `T₀` that the current one extends (`Index.Indexes`),
-initial reducers that are basis multiples (`RowMultiple`) and canonical targets, a
-successful `SymbolicMatrix.prepareWith` returns a matrix `M` described by
+initial reducers that are basis multiples (`RowMultiple`) and canonical targets,
+and any recorded reducer choices, a successful `SymbolicMatrix.prepareWith` returns a matrix `M` described by
 `Prepared`:
 
 * `M` is `Solve.Valid`: its columns are the queued support identifiers in
@@ -31,7 +31,10 @@ successful `SymbolicMatrix.prepareWith` returns a matrix `M` described by
 * the targets are unchanged, the reducers extend the initial reducers, and every
   reducer is a monomial multiple of a nonzero basis member;
 * **closure**: every column divisible by the leading monomial of a nonzero basis
-  member is the leading identifier of a reducer. The executable checks that the
+  member is the leading identifier of a reducer. A recorded choice is used only
+  after the executable rechecks that its basis member is nonzero and divides the
+  column, and otherwise the index answers (`Index.choose_answer`). The
+  executable checks that the
   support queue is exhausted after its `limits.monomials` iterations, so closure
   holds on every successful run;
 * the arena is a valid extension, the scratch and the returned cache are valid.
@@ -228,6 +231,15 @@ structure Prepared (context : Context) (s s' : Workspace) (basis targets : Array
       mono s'.table context.variables M.columns[c]! →
     ∃ r ∈ M.reducers, lead r = M.columns[c]!
 
+/-- `Prepared` reads only the arena and the support scratch of the final workspace. -/
+theorem Prepared.frame {context : Context} {s w w' : Workspace} {basis targets : Array BasisElement}
+    {initial : Array SymbolicReducer} {M : SymbolicMatrix}
+    (h : Prepared context s w basis targets initial M) (hf : Frame w w') :
+    Prepared context s w' basis targets initial M := by
+  obtain ⟨e1, e2⟩ := hf
+  exact ⟨e1 ▸ h.table, e1 ▸ h.extend, e2 ▸ h.support, e2 ▸ h.queue, e1 ▸ h.cache, e1 ▸ h.valid,
+    h.targets, h.initial, e1 ▸ h.reducer, e1 ▸ h.closed⟩
+
 theorem product_quotient {n : Nat} {a l q : Hex.Mono n} (hq : q = combineVec .quotient a l)
     (hadm : ∀ i : Fin n, Admits .quotient a[i] l[i]) : combineVec .product l q = a := by
   apply Vector.ext
@@ -247,7 +259,7 @@ and which is closed: every column divisible by a basis leading monomial is a
 reducer's leading identifier. -/
 theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerIndex}
     {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
-    {s s' : Workspace} {M : SymbolicMatrix} {T₀ : MonomialTable}
+    {choices : Std.HashMap Nat Nat} {record : Bool} {s s' : Workspace} {M : SymbolicMatrix} {T₀ : MonomialTable}
     (hT : TableValid s.table context.variables) (hS : SupportValid s.support)
     (hC : Cache.Valid s.table context.variables cache)
     (hT₀ : Coherent T₀ context.variables) (hx₀ : Extends T₀ s.table)
@@ -255,7 +267,7 @@ theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerI
     (hB : ∀ g ∈ basis, Canonical context T₀ g.polynomial)
     (hI : ∀ r ∈ initial, RowMultiple s.table context.variables basis r)
     (htar : ∀ t ∈ targets, Canonical context s.table t.polynomial)
-    (h : (SymbolicMatrix.prepareWith context limits index basis targets cache initial).run s =
+    (h : (SymbolicMatrix.prepareWith context limits index basis targets cache initial choices record).run s =
       (.ok M, s')) :
     Prepared context s s' basis targets initial M := by
   have hA₀ : T₀.arity = context.variables := hT₀.arity
@@ -365,11 +377,11 @@ theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerI
         simp [hne, (hc _).mpr hm]
       have hA : w.table.arity = context.variables := hI.table.arity
       rw [holds_bind]
-      rcases hf : (ReducerIndex.find context limits index basis w.support.queue[cur]!).run w with
+      rcases hf : (ReducerIndex.choose context limits index basis choices w.support.queue[cur]!).run w with
         ⟨_ | o, w1⟩
       · trivial
       rw [holds_ok]
-      obtain ⟨hch, -, hans⟩ := Index.find_answer hidx rfl hT₀ hI.table.coherent
+      obtain ⟨hch, -, hans⟩ := Index.choose_answer hidx rfl hT₀ hI.table.coherent
         (hx₀.trans hI.extend) hL (hI.lt _ hmq) hf
       have hans := hans o rfl
       cases o with
@@ -442,7 +454,11 @@ theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerI
       rw [holds_bind]
       rcases hso : (Computation.sortSupport context limits).run w with ⟨_ | cols, w'⟩
       · trivial
-      rw [holds_ok, holds_pure]
+      rw [holds_ok]
+      refine holds_spend_bind _ _ _ _ (fun w'' h'' => ?_) (fun _ _ => trivial)
+      rw [holds_pure]
+      refine Prepared.frame ?_ h''
+      clear h''
       obtain ⟨hmem, -, hdec, hsv', hq', ht'⟩ :=
         sortSupport_columns hI.table.coherent hI.support hI.lt hso
       have hA := hI.table.arity

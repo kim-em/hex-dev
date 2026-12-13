@@ -19,12 +19,14 @@ Covered properties: equal results, counters and work; bounded calls resumed
 from their own outputs equal one call; each row's remainder and kind equal
 those of reducing the rows one after the other.
 Covered edge cases: empty rows, nonmonic rows, every row mode, free and taken
-leading columns, duplicates, zero budgets, all three residue widths, invalid
-geometry, noncanonical rows, modes above 2, inconsistent slots, nonmonic
-pivots and a leading residue without inverse (rejected); a band row cancelled
-by an earlier band row; syzygy queries with exponents at and above `2^32`
-(tested, and rejected only when inserted or pending); ranks of `2^63` and
-above (rejected); contexts with no variables or more than `maxArity`.
+leading columns, duplicates, zero work and multiply-add bounds, all three
+residue widths, invalid geometry, noncanonical rows, modes above 2,
+inconsistent slots, nonmonic pivots and a leading residue without inverse
+(rejected); a band row cancelled by an earlier band row; a band, a last row and
+an equal count at the multiply-add bound; syzygy queries with exponents at and
+above `2^32` (tested, and rejected only when inserted or pending); ranks of
+`2^63` and above (rejected); contexts with no variables or more than
+`maxArity`.
 -/
 
 namespace Hex.Groebner.SignatureNativeConformance
@@ -53,7 +55,7 @@ private def randomRow (p columns density : Nat) (seed : Nat) : ByteArray × Byte
 private def same (a b : Step) : Bool :=
   a.kinds.data == b.kinds.data && a.columns.map (·.data) == b.columns.map (·.data) &&
     a.values.map (·.data) == b.values.map (·.data) && a.next == b.next && a.work == b.work &&
-    a.reductions == b.reductions && a.status == b.status
+    a.reductions == b.reductions && a.subs == b.subs && a.stop == b.stop && a.status == b.status
 
 /-- Row-by-row ordered elimination: the semantics of `stepPortable` without bands. -/
 private def sequential (p columns : Nat) (rows values : Array ByteArray) (modes : ByteArray) :
@@ -98,9 +100,10 @@ private def sequential (p columns : Nat) (rows values : Array ByteArray) (modes 
     kinds := kinds.push reducedKind
   return (kinds, pivots)
 
-/-- Run calls of `budget` from the start, feeding each call its predecessors' pivots. -/
+/-- Run calls of `budget` and multiply-add bound `cap` from the start, feeding
+each call its predecessors' pivots. -/
 private def chunked (native : Bool) (p columns : Nat) (rows values : Array ByteArray) (modes : ByteArray)
-    (budget : Nat) : Option Step := Id.run do
+    (budget cap : Nat) : Option Step := Id.run do
   let mut pc : Array ByteArray := #[]
   let mut pv : Array ByteArray := #[]
   let mut slots := ByteArray.mk (Array.replicate (4 * columns) 0)
@@ -108,8 +111,8 @@ private def chunked (native : Bool) (p columns : Nat) (rows values : Array ByteA
   let mut start := 0
   for _ in [:rows.size + 1] do
     if start ≥ rows.size then break
-    let s := if native then step p.toUInt64 columns rows values modes start pc pv slots budget
-      else stepPortable p.toUInt64 columns rows values modes start pc pv slots budget
+    let s := if native then step p.toUInt64 columns rows values modes start pc pv slots budget cap
+      else stepPortable p.toUInt64 columns rows values modes start pc pv slots budget cap
     if s.status != 1 || s.next ≤ start then return none
     for i in [:s.columns.size] do
       slots := write slots 4 (4 * read s.columns[i]! 4 0) (pc.size + i + 1)
@@ -117,7 +120,7 @@ private def chunked (native : Bool) (p columns : Nat) (rows values : Array ByteA
     pv := pv ++ s.values
     total := { total with kinds := total.kinds ++ s.kinds, columns := total.columns ++ s.columns,
                           values := total.values ++ s.values, work := total.work + s.work,
-                          reductions := total.reductions + s.reductions }
+                          reductions := total.reductions + s.reductions, subs := total.subs + s.subs }
     start := s.next
   return some { total with next := rows.size }
 
@@ -140,8 +143,8 @@ private def elimination : Bool := Id.run do
         modeList := modeList.push (pick seed 3).toUInt8
       let modes := ByteArray.mk modeList
       let empty := ByteArray.mk (Array.replicate (4 * columns) 0)
-      let a := step p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40)
-      let b := stepPortable p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40)
+      let a := step p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40) (2^40)
+      let b := stepPortable p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40) (2^40)
       if !same a b || a.status != 1 || a.next != nrows then return false
       let (kinds, pivots) := sequential p columns rows vals modes
       if kinds.data != a.kinds.data then return false
@@ -150,9 +153,10 @@ private def elimination : Bool := Id.run do
         (Array.range (a.columns[i]!.size / 4)).map fun j =>
           (read a.columns[i]! 4 (4*j), read a.values[i]! w (w*j))
       if decoded != pivots then return false
-      for budget in [0, 1, 40, 500] do
-        let some x := chunked true p columns rows vals modes budget | return false
-        let some y := chunked false p columns rows vals modes budget | return false
+      for (budget, cap) in [(0, 2^40), (1, 2^40), (40, 2^40), (500, 2^40), (2^40, 0), (2^40, 30),
+          (500, 200)] do
+        let some x := chunked true p columns rows vals modes budget cap | return false
+        let some y := chunked false p columns rows vals modes budget cap | return false
         if !same x y || x.kinds.data != a.kinds.data ||
             x.columns.map (·.data) != a.columns.map (·.data) then return false
   return true
@@ -177,21 +181,63 @@ private def rejection : Bool := Id.run do
     (#[row], #[vals], ByteArray.mk #[0], #[row], #[monic], write empty 4 0 2),
     (#[row], #[vals], ByteArray.mk #[0, 0], #[], #[], empty)]
   for (rows, vs, modes, pc, pv, slots) in cases do
-    let a := step p.toUInt64 4 rows vs modes 0 pc pv slots 100
-    let b := stepPortable p.toUInt64 4 rows vs modes 0 pc pv slots 100
+    let a := step p.toUInt64 4 rows vs modes 0 pc pv slots 100 (2^40)
+    let b := stepPortable p.toUInt64 4 rows vs modes 0 pc pv slots 100 (2^40)
     if !same a b || a.status != 0 then return false
-  let good := step p.toUInt64 4 #[row] #[vals] (ByteArray.mk #[2]) 0 #[row] #[monic] (write empty 4 4 1) 100
+  let good := step p.toUInt64 4 #[row] #[vals] (ByteArray.mk #[2]) 0 #[row] #[monic] (write empty 4 4 1) 100 (2^40)
   -- A leading residue without inverse modulo a composite `p` rejects.
-  let three := step 9 4 #[u32s #[0]] #[ByteArray.mk #[3]] (ByteArray.mk #[1]) 0 #[] #[] empty 100
-  let three' := stepPortable 9 4 #[u32s #[0]] #[ByteArray.mk #[3]] (ByteArray.mk #[1]) 0 #[] #[] empty 100
+  let three := step 9 4 #[u32s #[0]] #[ByteArray.mk #[3]] (ByteArray.mk #[1]) 0 #[] #[] empty 100 (2^40)
+  let three' := stepPortable 9 4 #[u32s #[0]] #[ByteArray.mk #[3]] (ByteArray.mk #[1]) 0 #[] #[] empty 100 (2^40)
   -- A band row cancelled by an earlier band row counts one reduction.
   let twice := step 7 1 #[u32s #[0], u32s #[0]] #[ByteArray.mk #[1], ByteArray.mk #[1]]
-    (ByteArray.mk #[1, 1]) 0 #[] #[] (ByteArray.mk #[0,0,0,0]) 100
+    (ByteArray.mk #[1, 1]) 0 #[] #[] (ByteArray.mk #[0,0,0,0]) 100 (2^40)
   return good.status == 1 && good.kinds.data == #[skippedKind] && three.status == 0 &&
     same three three' && twice.status == 1 && twice.kinds.data == #[reducedKind, zeroKind] &&
     twice.reductions == 1
 
 #guard rejection
+
+/-- The multiply-add bound: a band, or single row, taking `subs` past `cap`
+ends the call with `stop` the row after its first row; at `cap` it does not. -/
+private def bound : Bool := Id.run do
+  let p := 7
+  let pc := #[u32s #[0, 1, 2]]
+  let pv := #[ByteArray.mk #[1, 1, 1]]
+  let slots := write (ByteArray.mk (Array.replicate 12 0)) 4 0 1
+  let row := u32s #[0, 1]
+  let vs := ByteArray.mk #[1, 3]
+  for native in [true, false] do
+    let run (rows : Nat) (cap : Nat) :=
+      let rs := Array.replicate rows row
+      let ws := Array.replicate rows vs
+      let ms := ByteArray.mk (Array.replicate rows selectedMode)
+      if native then step p.toUInt64 3 rs ws ms 0 pc pv slots (2^40) cap
+      else stepPortable p.toUInt64 3 rs ws ms 0 pc pv slots (2^40) cap
+    -- each row applies the three-entry pivot once
+    let two := run 2 2
+    let one := run 1 2
+    let equal := run 2 6
+    let three := run 3 2
+    if !(two.status == 1 && two.subs == 6 && two.stop == 1 && two.next == 2) then return false
+    if !(one.status == 1 && one.subs == 3 && one.stop == 1 && one.next == 1) then return false
+    if !(equal.status == 1 && equal.subs == 6 && equal.stop == 0 && equal.next == 2) then return false
+    if !(three.status == 1 && three.stop == 1 && three.next == 3) then return false
+    -- From row 1: the band of rows 1 and 3, skipping the duplicate row 2 and
+    -- ending at the reducer row 4 of free leading column, crosses the bound;
+    -- the call ends after it, before rows 4 and 5.
+    let rs := #[row, row, row, row, u32s #[2], row]
+    let ws := #[vs, vs, vs, vs, ByteArray.mk #[1], vs]
+    let ms := ByteArray.mk #[selectedMode, selectedMode, duplicateMode, selectedMode, reducerMode,
+      selectedMode]
+    let cut := if native then step p.toUInt64 3 rs ws ms 1 pc pv slots (2^40) 2
+      else stepPortable p.toUInt64 3 rs ws ms 1 pc pv slots (2^40) 2
+    if !(cut.status == 1 && cut.subs == 6 && cut.stop == 2 && cut.next == 4 &&
+        cut.kinds.data == #[reducedKind, skippedKind, zeroKind] &&
+        cut.columns.map (·.data) == #[(u32s #[1, 2]).data] &&
+        cut.values.map (·.data) == #[#[1, 3]]) then return false
+  return true
+
+#guard bound
 
 /-- Random packed exponent vector with small entries, as u32 words. -/
 private def vector (arity bound seed : Nat) : ByteArray × Nat := Id.run do
