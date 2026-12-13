@@ -835,7 +835,7 @@ def maxRow : List (Nat × Polynomial) → Nat
 def maxPairs : List Pair → Nat
   | [] => 0
   | .reduce _ _ quotients :: pairs => Nat.max (maxRow quotients) (maxPairs pairs)
-  | .chain .. :: pairs => maxPairs pairs
+  | .chain .. :: pairs | .divide .. :: pairs => maxPairs pairs
 
 /-- Largest exponent of a list of members. -/
 def maxPolys : List Polynomial → Nat
@@ -1122,7 +1122,7 @@ theorem checkPair_reduce {order : TermOrder} {basis : Array Polynomial}
     checkPair C n order basis (basis.map (leading order)) (2 * M + 1)
         (basis.map (packPoly (2 * M + 1))) table (.reduce i j quotients) =
       Certificate.checkPair C n order basis (basis.map (leading order)) table (.reduce i j quotients) := by
-  simp only [checkPair, Certificate.checkPair, Array.getElem?_map]
+  simp only [checkPair, Certificate.checkPair, Certificate.checkReduce, Array.getElem?_map]
   cases hf : basis[i]? with
   | none => rfl
   | some f =>
@@ -1172,6 +1172,12 @@ theorem checkPairList_eq {order : TermOrder} {basis : Array Polynomial}
     simp only [maxPairs] at h
     simp only [checkPairList, Certificate.checkPairList, checkPair]
     cases Certificate.checkPair C n order basis (basis.map (leading order)) table (.chain i j k) with
+    | none => rfl
+    | some t => exact checkPairList_eq hb t pairs h
+  | table, .divide i j steps :: pairs, h => by
+    simp only [maxPairs] at h
+    simp only [checkPairList, Certificate.checkPairList, checkPair]
+    cases Certificate.checkPair C n order basis (basis.map (leading order)) table (.divide i j steps) with
     | none => rfl
     | some t => exact checkPairList_eq hb t pairs h
 

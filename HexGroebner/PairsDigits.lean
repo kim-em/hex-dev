@@ -33,12 +33,13 @@ def pairFits (f : Polynomial) : Bool :=
 def pairsTerms (basis : Array Polynomial) (pairs : List Pair) : Nat :=
   basis.foldl (fun k f => k + f.length) 0 + pairs.foldl (fun k pair => match pair with
     | .reduce _ _ quotients => quotients.foldl (fun k e => k + e.2.length) k
-    | .chain .. => k) 0
+    | .chain .. | .divide .. => k) 0
 
 /-- Static part of the native range: `2 ≤ p < 2^32`, `p^k < 2^32`, at most 4096
 variables, lexicographic or graded order, fewer than 4096 basis members, fewer
 than `2^24` exponents in all terms of the basis and the quotient rows, which
-bounds the provider's storage, and every exponent below `2^31`. -/
+bounds the provider's storage, every exponent below `2^31`, and no division
+entry. -/
 def pairsDigitsFits (p k n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (pairs : List Pair) : Bool :=
   2 ≤ p && p < 4294967296 && p ^ k < 4294967296 && n ≤ 4096 &&
@@ -47,6 +48,7 @@ def pairsDigitsFits (p k n : Nat) (order : TermOrder) (basis : Array Polynomial)
     pairs.all fun
       | .reduce _ _ quotients => quotients.all (pairFits ·.2)
       | .chain .. => true
+      | .divide .. => false
 
 /-- Every code the check forms is below `q`: `mul 1 c` for every basis code `c`
 and its negation when nonzero (the S-polynomial terms of monic leading
@@ -62,7 +64,7 @@ def pairsDigitsClosed (q : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat)
       match basis[e.1]? with
       | some g => e.2.all fun s => g.all fun t => Nat.blt (mul s.2 t.2) q
       | none => true
-    | .chain .. => true
+    | .chain .. | .divide .. => true
 
 /-- `checkPairs` over digit codes on the native range, `none` outside it. -/
 def pairsDigitsAttemptPortable (p k : Nat) (mul : Nat → Nat → Nat) (neg : Nat → Nat) (n : Nat)

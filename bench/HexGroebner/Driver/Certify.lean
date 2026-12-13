@@ -66,7 +66,7 @@ private def nodeTerms (nodes : List Certificate.Node) : Nat :=
 private def quotientTerms (pairs : List Certificate.Pair) : Nat :=
   pairs.foldl (fun n pair => match pair with
     | .reduce _ _ qs => n+qs.foldl (fun m e => m+e.2.length) 0
-    | .chain .. => n) 0
+    | .chain .. | .divide .. => n) 0
 
 /-- Lean source for a term order; a block order's validity proof is left to
 its `by decide` auto-parameter. -/
@@ -236,7 +236,9 @@ def run (args : List String) : IO UInt32 := do
   let (backward,backwardNanos) ← time "backward"
     (fun _ => (Producer.containment context budget basis candidate.generators).run {})
     fun (r,_) => match r with | .ok c => c.nodes.length+1 | .error _ => 1
-  let (pairs,pairNanos) ← time "pairs" (fun _ => (Producer.pairWitnesses context budget basis).run {})
+  -- Emitted kernel certificates keep explicit quotient rows.
+  let divide := opts.lean.isNone && opts.base.isNone
+  let (pairs,pairNanos) ← time "pairs" (fun _ => (Producer.pairWitnesses context budget basis divide).run {})
     fun (r,_) => match r with | .ok ps => ps.length+1 | .error _ => 1
   let (.ok backward,backwardUsage) := backward | do IO.eprintln "reverse containment failed"; return 3
   let (.ok pairs,pairUsage) := pairs | do IO.eprintln "pair witnesses failed"; return 3
@@ -299,6 +301,7 @@ def run (args : List String) : IO UInt32 := do
   let (basisOk,basisWork) := match complete with | .success _ u => (true,u.work) | _ => (false,0)
   let reduce := pairs.countP fun | .reduce .. => true | _ => false
   let chain := pairs.countP fun | .chain .. => true | _ => false
+  let divided := pairs.countP fun | .divide .. => true | _ => false
   let s := basis.size
   let emit := decide (terms basis ≤ opts.maxTerms)
   if emit then
@@ -329,8 +332,8 @@ def run (args : List String) : IO UInt32 := do
     ("backwardNodes",toJson backward.nodes.length),
     ("backwardFactorTerms",toJson (nodeTerms backward.nodes)),
     ("unorderedPairs",toJson (s*(s-1)/2)),("denseCofactorSlots",toJson (s*s*s)),
-    ("reduceEntries",toJson reduce),("chainEntries",toJson chain),
-    ("coprimePairs",toJson (s*(s-1)/2-reduce-chain)),
+    ("reduceEntries",toJson reduce),("chainEntries",toJson chain),("divideEntries",toJson divided),
+    ("coprimePairs",toJson (s*(s-1)/2-reduce-chain-divided)),
     ("quotientTerms",toJson (quotientTerms pairs))]).compress
   return 0
 

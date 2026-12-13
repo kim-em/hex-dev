@@ -121,8 +121,8 @@ private def precheck (context : Context) (budget : Certificate.Budget)
   if !Certificate.checkShape context.order candidate then throw .rejected
   let some inputs ← canonicalInputs context budget generators | return none
   let backward ← containment context budget candidate inputs
-  let pairs ← pairWitnesses context budget candidate
-  return some ⟨inputs,candidate,backward,pairs⟩
+  let (pairs, divided) ← pairWitnessesWith context budget candidate (confirm := true)
+  return some ⟨inputs,candidate,backward,pairs,divided⟩
 
 /-- Derivation nodes of retained candidate-first witnesses. They are charged
 once at assembly, so the traced run's node allowance excludes them. -/

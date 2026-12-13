@@ -571,7 +571,10 @@ of add, scale and monomial-multiply operations. Validate node order, every
 index and every referenced polynomial. S-pair witnesses may be leading-term
 division traces: each step checks the nonzero divisor, leading monomial
 divisibility, coefficient quotient and exact subtraction, terminating at
-zero. An alternative standard representation must enforce the monomial
+zero. An S-pair entry may also name only the pair and a step bound and leave
+the division to the checker, which divides the S-polynomial by the basis with
+a fixed divisor rule and checks the quotients it obtains as an explicit
+quotient row. An alternative standard representation must enforce the monomial
 bounds required by Buchberger's criterion. An arbitrary ideal-membership
 identity for an S-polynomial is insufficient, since such an identity always
 exists even for a non-Gröbner generating set.

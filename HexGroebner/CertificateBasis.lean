@@ -17,8 +17,9 @@ namespace Hex.Groebner
 namespace Certificate
 
 /-- Both ideal containments and an ordered list of S-pair justifications.
-Each justification is a sparse quotient row strictly below the pair LCM or a
-chain-criterion reference to earlier justified pairs; pairs with coprime
+Each justification is a sparse quotient row strictly below the pair LCM, a
+division that the checker performs itself and whose quotients form such a row,
+or a chain-criterion reference to earlier justified pairs; pairs with coprime
 leading monomials and diagonal pairs need no entry. -/
 structure Basis where
   forward : Containment
