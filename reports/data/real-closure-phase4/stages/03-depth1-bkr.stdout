@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth1.bkr    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:47:34Z, host=cloud-desktop
+  repeat 0  4.676 µs  (×2^16, total 306.491 ms)
+  median: 4.676 µs    min: 4.676 µs    max: 4.676 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 69_652 kB (across 1 ok repeat(s))
+exported to $DEST/stages/03-depth1-bkr.json

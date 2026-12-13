@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount4.bkr    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e8cc50c, 2026-12-12T04:19:06Z, host=cloud-desktop
+  repeat 0  4.750 µs  (×2^16, total 311.301 ms)
+  median: 4.750 µs    min: 4.750 µs    max: 4.750 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 67_436 kB (across 1 ok repeat(s))
+exported to $DEST/stages/00-realcount4-bkr.json

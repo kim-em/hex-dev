@@ -268,13 +268,17 @@ whose leading column is free is installed unreduced, any other duplicate row is
 skipped, and every other row, including each selected row, is reduced in
 leading and tail terms by the pivots of earlier rows. Each pivot is returned as
 its row, its leading monomial and, when `keep row leading` holds, the decoded
-monic pivot; rows with no pivot reduced to zero or were skipped. Native and
-portable steps return the same rows and counters; each call does at most
-`2^29` units of work plus one band of rows. Frames beyond
+monic pivot; rows with no pivot reduced to zero or were skipped. Also returns
+the multiply-adds of the processed rows (`Native.Signature.Step.subs`). When
+they exceed a given `cap` before the last row (`Native.Signature.Step.stop`),
+elimination stops there and returns no pivots, as msolve stops a signature
+round whose `nsubs` exceeds its bound.
+Native and portable steps return the same rows and counters; each call does at
+most `2^29` units of work plus one band of rows. Frames beyond
 `Native.Signature.admitted` run `stepCore`. -/
 def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
-    (modes : ByteArray) (keep : Nat → Nat → Bool) :
-    Computation (Array (Nat × Nat × Option Polynomial)) := do
+    (modes : ByteArray) (keep : Nat → Nat → Bool) (cap : Option Nat := none) :
+    Computation (Option (Array (Nat × Nat × Option Polynomial)) × Nat) := do
   if !matrix.targets.isEmpty || modes.size != matrix.reducers.size then throw (.matrix .dimensions)
   let input ← translate context limits matrix true
   let ml ← matrixLimits limits matrix.columns.size input.reducers input.entries input.inputBytes
@@ -287,15 +291,17 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
   let mut kinds : ByteArray := {}
   let mut stats : MatrixStats := { inputEntries := input.entries, packedBytes := input.inputBytes }
   let mut start := 0
+  let mut subs := 0
+  let mut stopped := false
   let mut failure : Option MatrixError := none
   for _ in [:rows.size + 1] do
-    if start ≥ rows.size then break
+    if start ≥ rows.size || stopped then break
     let budget := min (2^29) (ml.work - stats.work)
     let step := if limits.nativeRows && Native.Signature.admitted columns rows.size pivotColumns.size then
         Native.Signature.step context.field.modulus columns rows values modes start
-          pivotColumns pivotValues slots budget
+          pivotColumns pivotValues slots budget (cap.elim (2^62) (· - subs))
       else Native.Signature.stepCore context.field.modulus columns rows values modes start
-          pivotColumns pivotValues slots budget
+          pivotColumns pivotValues slots budget (cap.elim (2^62) (· - subs))
     if step.status != 1 || step.next ≤ start then
       failure := some .dimensions
       break
@@ -323,11 +329,14 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
       pivotColumns := pivotColumns.push step.columns[i]!
       pivotValues := pivotValues.push step.values[i]!
     kinds := kinds ++ step.kinds
+    subs := subs + step.subs
+    stopped := cap.isSome && step.stop != 0 && step.stop < rows.size
     start := step.next
   let s ← get
   set { s with statistics := (s.statistics.recordMatrix stats
     (inputBytes := input.inputBytes) (rows := input.reducers.size) (targets := 0)) }
   if let some e := failure then let _ ← matrixOutcome (α := Unit) (.error e)
+  if stopped then return (none, subs)
   let mut output := #[]
   let mut pivot := 0
   spend limits kinds.size
@@ -342,7 +351,7 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
       pure (some (← decode context limits matrix.columns row 1 r).polynomial)
       else pure none
     output := output.push (r, lead, p)
-  return output
+  return (some output, subs)
 
 end SymbolicMatrix
 

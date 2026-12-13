@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth3.canonical    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:48:31Z, host=cloud-desktop
+  repeat 0  8.483 s
+  median: 8.483 s    min: 8.483 s    max: 8.483 s
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 69_652 kB (across 1 ok repeat(s))
+exported to $DEST/compare/03-depth3-canonical.json

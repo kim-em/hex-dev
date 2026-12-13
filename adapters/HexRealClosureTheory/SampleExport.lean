@@ -14,8 +14,9 @@ the obligations it reached as data: every value whose native sign it consulted
 and every selected-sign replay it accepted. The exporter submits exactly those
 obligations to `Live.Collection.realizeReplayWith`, so the realized family
 covers every check the run reached by construction, and every claim holds at
-one ordinary reader. Coverage is of the submitted checks: the arithmetic that
-produced the checked values is not recorded.
+one ordinary reader. A `Term` claim also records the arithmetic producing its
+value, and `Native` routes the `Algebraic.Packing` records native arithmetic
+retained into packing claims through `Packing.ofAlgebraic`.
 -/
 
 public section
@@ -29,11 +30,253 @@ variable {registry : BaseContext.Registry}
 
 namespace Sample
 
-/-- One sign claim of a sample in one context: the sign of a value, the
+/-- An arithmetic expression over a context's values, recorded by the
+operations a consumer performs. Its native value is computed by the context's
+own operations; `Term.real` is the same expression in ℝ over the read leaves. -/
+inductive Term (parent : Context registry) where
+  | value (a : parent.Value)
+  | nat (n : Nat)
+  | add (a b : Term parent)
+  | sub (a b : Term parent)
+  | mul (a b : Term parent)
+  | neg (a : Term parent)
+  | inv (a : Term parent)
+  | div (a b : Term parent)
+
+instance {parent : Context registry} : Add (Term parent) := ⟨.add⟩
+instance {parent : Context registry} : Sub (Term parent) := ⟨.sub⟩
+instance {parent : Context registry} : Mul (Term parent) := ⟨.mul⟩
+instance {parent : Context registry} : Neg (Term parent) := ⟨.neg⟩
+instance {parent : Context registry} : Inv (Term parent) := ⟨.inv⟩
+instance {parent : Context registry} : Div (Term parent) := ⟨.div⟩
+instance {parent : Context registry} : NatCast (Term parent) := ⟨.nat⟩
+instance {parent : Context registry} {n : Nat} : OfNat (Term parent) n := ⟨.nat n⟩
+
+/-- The native value of an expression. -/
+@[expose] def Term.eval {parent : Context registry} : Term parent → parent.Value
+  | .value a => a
+  | .nat n => n
+  | .add a b => a.eval + b.eval
+  | .sub a b => a.eval - b.eval
+  | .mul a b => a.eval * b.eval
+  | .neg a => -a.eval
+  | .inv a => a.eval⁻¹
+  | .div a b => a.eval / b.eval
+
+/-- The expression in ℝ, reading each leaf with `read`. -/
+@[expose] noncomputable def Term.real {parent : Context registry} (read : parent.Value → ℝ) :
+    Term parent → ℝ
+  | .value a => read a
+  | .nat n => n
+  | .add a b => a.real read + b.real read
+  | .sub a b => a.real read - b.real read
+  | .mul a b => a.real read * b.real read
+  | .neg a => -a.real read
+  | .inv a => (a.real read)⁻¹
+  | .div a b => a.real read / b.real read
+
+/-- Evaluate an expression natively in one pass, returning its value and the
+guards its arithmetic reached: every leaf, each negation's, inverse's and
+quotient's native result, and each quotient's divisor. Each negation, inverse
+and quotient must satisfy its native identity `-a + a = 0`, `a⁻¹ * a - 1 = 0`
+or `(a / b) * b - a = 0`, with a nonzero divisor. An inverse of zero or a division by zero is rejected. -/
+@[expose] def Term.check? {parent : Context registry} :
+    Term parent → Option (parent.Value × List parent.Value)
+  | .value a => some (a, [a])
+  | .nat n => some ((n : parent.Value), [])
+  | .add a b =>
+    match a.check?, b.check? with
+    | some (x, gx), some (y, gy) => some (x + y, gx ++ gy)
+    | _, _ => none
+  | .sub a b =>
+    match a.check?, b.check? with
+    | some (x, gx), some (y, gy) => some (x - y, gx ++ gy)
+    | _, _ => none
+  | .mul a b =>
+    match a.check?, b.check? with
+    | some (x, gx), some (y, gy) => some (x * y, gx ++ gy)
+    | _, _ => none
+  | .neg a =>
+    match a.check? with
+    | some (x, gx) =>
+      let y := -x
+      if y + x = 0 then some (y, gx ++ [y]) else none
+    | none => none
+  | .inv a =>
+    match a.check? with
+    | some (x, gx) =>
+      let y := x⁻¹
+      if y * x - 1 = 0 then some (y, gx ++ [y]) else none
+    | none => none
+  | .div a b =>
+    match a.check?, b.check? with
+    | some (x, gx), some (y, gy) =>
+      if y = 0 then none else
+        let q := x / y
+        if q * y - x = 0 then some (q, gx ++ gy ++ [y, q]) else none
+    | _, _ => none
+
+section
+variable {parent : Context registry} {read : parent.Value → ℝ} {domain : parent.Value → Prop}
+
+private theorem agreement_left {xs ys : List parent.Value}
+    (agree : Transport.Inventory.Agreement read domain parent.sign
+      (fun x : ℝ => (SignType.sign x : Int)) (xs ++ ys)) :
+    Transport.Inventory.Agreement read domain parent.sign
+      (fun x : ℝ => (SignType.sign x : Int)) xs :=
+  agree.mono fun _ inside => List.mem_append_left _ inside
+
+private theorem agreement_right {xs ys : List parent.Value}
+    (agree : Transport.Inventory.Agreement read domain parent.sign
+      (fun x : ℝ => (SignType.sign x : Int)) (xs ++ ys)) :
+    Transport.Inventory.Agreement read domain parent.sign
+      (fun x : ℝ => (SignType.sign x : Int)) ys :=
+  agree.mono fun _ inside => List.mem_append_right _ inside
+
+/-- A closed reader agreeing on the guards of an accepted expression reads its
+native value as the expression in ℝ. -/
+theorem Term.read_check (closed : Transport.Closed read domain) :
+    ∀ (t : Term parent) {v : parent.Value} {gs : List parent.Value}, t.check? = some (v, gs) →
+      Transport.Inventory.Agreement read domain parent.sign
+        (fun x : ℝ => (SignType.sign x : Int)) gs →
+      v = t.eval ∧ domain v ∧ read v = t.real read
+  | .value a, v, gs, accepted, agree => by
+    simp only [Term.check?, Option.some.injEq, Prod.mk.injEq] at accepted
+    obtain ⟨rfl, rfl⟩ := accepted
+    exact ⟨rfl, (agree a (List.mem_singleton_self a)).1, rfl⟩
+  | .nat n, v, gs, accepted, _ => by
+    simp only [Term.check?, Option.some.injEq, Prod.mk.injEq] at accepted
+    obtain ⟨rfl, rfl⟩ := accepted
+    exact ⟨rfl, closed.natCast n, closed.read_natCast n⟩
+  | .add a b, v, gs, accepted, agree => by
+    cases ha : a.check? with
+    | none => simp [Term.check?, ha] at accepted
+    | some first =>
+      cases hb : b.check? with
+      | none => simp [Term.check?, ha, hb] at accepted
+      | some second =>
+        obtain ⟨x, gx⟩ := first
+        obtain ⟨y, gy⟩ := second
+        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        obtain ⟨rfl, rfl⟩ := accepted
+        obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
+        obtain ⟨ey, dy, ry⟩ := Term.read_check closed b hb (agreement_right agree)
+        refine ⟨by subst ex ey; rfl, closed.add _ _ dx dy, ?_⟩
+        rw [closed.read_add _ _ dx dy, rx, ry]
+        rfl
+  | .sub a b, v, gs, accepted, agree => by
+    cases ha : a.check? with
+    | none => simp [Term.check?, ha] at accepted
+    | some first =>
+      cases hb : b.check? with
+      | none => simp [Term.check?, ha, hb] at accepted
+      | some second =>
+        obtain ⟨x, gx⟩ := first
+        obtain ⟨y, gy⟩ := second
+        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        obtain ⟨rfl, rfl⟩ := accepted
+        obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
+        obtain ⟨ey, dy, ry⟩ := Term.read_check closed b hb (agreement_right agree)
+        refine ⟨by subst ex ey; rfl, closed.sub _ _ dx dy, ?_⟩
+        rw [closed.read_sub _ _ dx dy, rx, ry]
+        rfl
+  | .mul a b, v, gs, accepted, agree => by
+    cases ha : a.check? with
+    | none => simp [Term.check?, ha] at accepted
+    | some first =>
+      cases hb : b.check? with
+      | none => simp [Term.check?, ha, hb] at accepted
+      | some second =>
+        obtain ⟨x, gx⟩ := first
+        obtain ⟨y, gy⟩ := second
+        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        obtain ⟨rfl, rfl⟩ := accepted
+        obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
+        obtain ⟨ey, dy, ry⟩ := Term.read_check closed b hb (agreement_right agree)
+        refine ⟨by subst ex ey; rfl, closed.mul _ _ dx dy, ?_⟩
+        rw [closed.read_mul _ _ dx dy, rx, ry]
+        rfl
+  | .neg a, v, gs, accepted, agree => by
+    cases ha : a.check? with
+    | none => simp [Term.check?, ha] at accepted
+    | some first =>
+      obtain ⟨x, gx⟩ := first
+      simp only [Term.check?, ha] at accepted
+      split at accepted
+      · next zero =>
+        simp only [Option.some.injEq, Prod.mk.injEq] at accepted
+        obtain ⟨rfl, rfl⟩ := accepted
+        obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
+        have dv := (agree (-x) (by simp)).1
+        have sum : read (-x + x) = 0 := by rw [zero, closed.read_zero]
+        rw [closed.read_add _ _ dv dx] at sum
+        refine ⟨by subst ex; rfl, dv, ?_⟩
+        change read (-x) = -a.real read
+        rw [← rx]
+        linarith
+      · cases accepted
+  | .inv a, v, gs, accepted, agree => by
+    cases ha : a.check? with
+    | none => simp [Term.check?, ha] at accepted
+    | some first =>
+      obtain ⟨x, gx⟩ := first
+      simp only [Term.check?, ha] at accepted
+      split at accepted
+      · next zero =>
+        simp only [Option.some.injEq, Prod.mk.injEq] at accepted
+        obtain ⟨rfl, rfl⟩ := accepted
+        obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
+        have dv := (agree x⁻¹ (by simp)).1
+        have unit : read (x⁻¹ * x - 1) = 0 := by rw [zero, closed.read_zero]
+        rw [closed.read_sub _ _ (closed.mul _ _ dv dx) closed.one, closed.read_mul _ _ dv dx,
+          closed.read_one, sub_eq_zero] at unit
+        refine ⟨by subst ex; rfl, dv, ?_⟩
+        change read x⁻¹ = (a.real read)⁻¹
+        rw [← rx]
+        exact eq_inv_of_mul_eq_one_left unit
+      · cases accepted
+  | .div a b, v, gs, accepted, agree => by
+    cases ha : a.check? with
+    | none => simp [Term.check?, ha] at accepted
+    | some first =>
+      cases hb : b.check? with
+      | none => simp [Term.check?, ha, hb] at accepted
+      | some second =>
+        obtain ⟨x, gx⟩ := first
+        obtain ⟨y, gy⟩ := second
+        simp only [Term.check?, ha, hb] at accepted
+        split at accepted
+        · cases accepted
+        next divisorZero =>
+        split at accepted
+        · next residual =>
+          simp only [Option.some.injEq, Prod.mk.injEq] at accepted
+          obtain ⟨rfl, rfl⟩ := accepted
+          obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha
+            (agreement_left (agreement_left agree))
+          obtain ⟨ey, dy, ry⟩ := Term.read_check closed b hb
+            (agreement_right (agreement_left agree))
+          have divisor := agree y (by simp)
+          have dv := (agree (x / y) (by simp)).1
+          have product : read (x / y * y - x) = 0 := by rw [residual, closed.read_zero]
+          rw [closed.read_sub _ _ (closed.mul _ _ dv dy) dx, closed.read_mul _ _ dv dy,
+            sub_eq_zero] at product
+          have nonzero : read y ≠ 0 := fun zero => divisorZero (divisor.2.2.mp zero)
+          refine ⟨by subst ex ey; rfl, dv, ?_⟩
+          change read (x / y) = a.real read / b.real read
+          rw [← rx, ← ry]
+          exact eq_div_of_mul_eq nonzero product
+        · cases accepted
+
+end
+
+/-- One sign claim of a sample in one context: the sign of a value, the sign
+of an arithmetic expression together with its native value's reading, the
 signs of further queries at the selected root of a checked descriptor, or a
 packing record reached at the level adjoining a checked descriptor's root. -/
 inductive Claim (parent : Context registry) where
   | sign (value : parent.Value) (expected : Int)
+  | term (t : Term parent) (expected : Int)
   | selected (descriptor : Descriptor parent.Value Signature parent.sign parent.signature)
       (queries : List parent.Poly) (expected : List Int)
   | packing {descriptor : Descriptor parent.Value Signature parent.sign parent.signature}
@@ -61,6 +304,10 @@ root, accepting only a zero difference. -/
 consulted value, or the selected-sign replay built for the queries. -/
 @[expose] def Claim.check? {parent : Context registry} : Claim parent → Option (Obligations parent)
   | .sign a expected => if parent.sign a = expected then some { guards := [a] } else none
+  | .term t expected =>
+    match t.check? with
+    | some (v, gs) => if parent.sign v = expected then some { guards := gs ++ [v] } else none
+    | none => none
   | .selected d queries expected =>
     match d.buildSigns queries with
     | .ok signs =>
@@ -81,6 +328,7 @@ consulted value, or the selected-sign replay built for the queries. -/
 @[expose] noncomputable def Claim.Holds {parent : Context registry} (read : parent.Value → ℝ) :
     Claim parent → Prop
   | .sign a expected => (SignType.sign (read a) : Int) = expected
+  | .term t expected => read t.eval = t.real read ∧ (SignType.sign (t.real read) : Int) = expected
   | .selected d queries expected =>
     ∃! x, x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper (d.raw.queries ++ queries)
       (d.raw.signs ++ expected)
@@ -126,6 +374,24 @@ theorem Claim.holds {parent : Context registry} (claim : Claim parent)
       cases accepted
       have entry := satisfied.1 a (List.mem_append_left _ (List.mem_singleton_self a))
       exact entry.2.1.trans same
+    · cases accepted
+  | term t expected =>
+    simp only [Claim.check?] at accepted
+    split at accepted
+    · next v gs traced =>
+      split at accepted
+      · next same =>
+        simp only [Option.some.injEq] at accepted
+        subst accepted
+        have agree : Transport.Inventory.Agreement read domain parent.sign
+            (fun x : ℝ => (SignType.sign x : Int)) (gs ++ [v]) := satisfied.1.mono
+          fun _ inside => List.mem_append_left _ inside
+        obtain ⟨evaluated, -, real⟩ := Term.read_check closed t traced (agreement_left agree)
+        subst evaluated
+        refine ⟨real, ?_⟩
+        rw [← real]
+        exact (agree _ (by simp)).2.1.trans same
+      · cases accepted
     · cases accepted
   | selected d queries expected =>
     simp only [Claim.check?] at accepted
@@ -179,7 +445,112 @@ theorem holds {parent : Context registry} (claims : List (Claim parent))
           exact claim.holds checked closed satisfied.left
         · exact ih later satisfied.right claim inside
 
+/-- A kernel-assembly packing record (`Algebraic.Packing`) at the native level
+adjoining `d`: the record native arithmetic in the extension by `d` retains
+for one packing, binding its original polynomial to the actual native
+reduction and packed value. -/
+@[expose] def Native {parent : Context registry}
+    (d : Descriptor parent.Value Signature parent.sign parent.signature) : Type := by
+  cases parent with
+  | @pack E _ _ _ _ _ _ _ _ _ _ sign clean codec binding chain =>
+    exact Algebraic.Packing (Algebraic.Context.adjoin (d : Descriptor E Signature sign binding) clean)
+
+/-- The native reduction at the level adjoining `d`. -/
+@[expose] def reduce {parent : Context registry}
+    (d : Descriptor parent.Value Signature parent.sign parent.signature) :
+    parent.Poly → parent.Poly := by
+  cases parent with
+  | @pack E _ _ _ _ _ _ _ _ _ _ sign clean codec binding chain =>
+    exact (Algebraic.Context.adjoin (d : Descriptor E Signature sign binding) clean).reduce
+
+/-- Route a retained native record into a tower packing record through
+`Packing.ofAlgebraic`. -/
+@[expose] def Native.toPacking {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature} :
+    Native d → Packing d := by
+  cases parent with
+  | pack chain => exact Packing.ofAlgebraic chain d
+
+/-- Retain the native record of packing `p` at the level adjoining `d`: the
+native reduction, its scalar sign and the joint replay binding the original. -/
+@[expose] def Native.build? {parent : Context registry}
+    (d : Descriptor parent.Value Signature parent.sign parent.signature) (p : parent.Poly) :
+    Option (Native d) := by
+  cases parent with
+  | @pack E _ _ _ _ _ _ _ _ _ _ sign clean codec binding chain =>
+    exact
+      let native := Algebraic.Context.adjoin (d : Descriptor E Signature sign binding) clean
+      let r := native.reduce p
+      Algebraic.Packing.build? native.reduce rfl [⟨r, native.signPoly r, rfl⟩] p
+
+/-- The packing claims of retained native records. -/
+@[expose] def Native.claims {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature}
+    (entries : List (Native d)) : List (Claim parent) :=
+  entries.map fun entry => .packing entry.toPacking
+
+/-- A routed record's representative is the native reduction of its original
+polynomial, not a caller-supplied representative. -/
+theorem Native.reduced {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature} (entry : Native d) :
+    entry.toPacking.representative = reduce d entry.toPacking.original := by
+  cases parent with
+  | pack chain =>
+    obtain ⟨original, representative, -⟩ := Packing.ofAlgebraic_original chain d entry
+    change (Packing.ofAlgebraic chain d entry).representative =
+      reduce d (Packing.ofAlgebraic chain d entry).original
+    rw [original, representative]
+    exact Algebraic.Packing.reduced entry
+
+/-- The native packed value a retained record binds, as a value of the
+extension by `d`. -/
+@[expose] def Native.value {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature} :
+    Native d → (parent.adjoin d).context.Value := by
+  cases parent with
+  | pack chain =>
+    exact fun entry => cast (congrArg Context.Value (Context.adjoin_native chain d).1).symm
+      (Algebraic.Packing.value entry)
+
+private theorem cast_apply {A B C : Type} (h : C = B) (f : A → B) (g : A → C)
+    (same : HEq f g) (x : A) : cast h (g x) = f x := by
+  subst h
+  cases same
+  rfl
+
+/-- A retained record's value is the extension's native packing of its
+original polynomial, the operation behind the extension's arithmetic. -/
+theorem Native.value_eq {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature} (entry : Native d) :
+    entry.value = (parent.adjoin d).pack entry.toPacking.original := by
+  cases parent with
+  | pack chain =>
+    obtain ⟨original, -, -⟩ := Packing.ofAlgebraic_original chain d entry
+    show cast _ (Algebraic.Packing.value entry) =
+      ((Context.pack chain).adjoin d).pack (Packing.ofAlgebraic chain d entry).original
+    rw [original, Algebraic.Packing.native entry]
+    exact cast_apply _ _ _
+      (Context.pack_spec chain d _ (Context.adjoin_some (.pack chain) d)) _
+
+/-- A routed native record's claim, wherever it holds, equates at the selected
+root the original polynomial with its native reduction, with the native sign. -/
+theorem Native.holds {parent : Context registry}
+    {d : Descriptor parent.Value Signature parent.sign parent.signature} (entry : Native d)
+    {read : parent.Value → ℝ} (holds : (Claim.packing entry.toPacking).Holds read) :
+    ∀ x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs,
+      entry.toPacking.Equation read x ∧
+        entry.toPacking.representative = reduce d entry.toPacking.original :=
+  fun x root => ⟨holds.2 x root, entry.reduced⟩
+
 end Sample
+
+/-- Packing records at every level of a context's stored suffix, routed from
+the native records retained at each level descriptor. -/
+@[expose] def Origin.Packings.ofNative {context : Context registry}
+    (records : ∀ {parent : Context registry},
+      (d : Descriptor parent.Value Signature parent.sign parent.signature) → List (Sample.Native d))
+    (origin : Origin context) : origin.Packings :=
+  Origin.Packings.build (fun d => (records d).map Sample.Native.toPacking) origin
 
 namespace Live
 
@@ -557,3 +928,15 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Live.Collection.packed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Live.Collection.packed
+
+/-- info: 'Hex.RealClosure.Tower.Sample.Term.read_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Sample.Term.read_check
+
+/-- info: 'Hex.RealClosure.Tower.Sample.Native.reduced' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Sample.Native.reduced
+
+/-- info: 'Hex.RealClosure.Tower.Sample.Native.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Sample.Native.value_eq

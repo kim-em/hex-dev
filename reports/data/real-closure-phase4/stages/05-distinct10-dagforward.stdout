@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.dagforward    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:59:38Z, host=cloud-desktop
+  repeat 0  21.819 ms  (×2^4, total 349.109 ms)
+  median: 21.819 ms    min: 21.819 ms    max: 21.819 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 364_696 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-distinct10-dagforward.json

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic2.serialize    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:39:05Z, host=cloud-desktop
+  repeat 0  7.316 ms  (×2^5, total 234.107 ms)
+  median: 7.316 ms    min: 7.316 ms    max: 7.316 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 81_688 kB (across 1 ok repeat(s))
+exported to $DEST/stages/02-algebraic2-serialize.json

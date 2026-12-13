@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount4.isolate    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e8cc50c, 2026-12-12T04:19:00Z, host=cloud-desktop
+  repeat 0  2.383 ms  (×2^7, total 305.041 ms)
+  median: 2.383 ms    min: 2.383 ms    max: 2.383 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 65_740 kB (across 1 ok repeat(s))
+exported to $DEST/stages/00-realcount4-isolate.json
