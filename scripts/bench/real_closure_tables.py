@@ -231,6 +231,8 @@ def paired(args):
     destination = fresh(args.destination)
     binaries = {'before': Path(args.before).resolve(), 'after': Path(args.after).resolve()}
     cases, stages = args.cases.split(','), args.stages.split(',')
+    if len(set(cases)) != len(cases) or len(set(stages)) != len(stages):
+        raise SystemExit('a case or stage is named twice')
     cpu, lease = cpu_lease()
     affinity = os.sched_getaffinity(0)
     try:
@@ -475,8 +477,13 @@ def analyze(args):
     rows = []
     if len({d.resolve() for d in args.directories}) != len(args.directories):
         raise SystemExit('a capture directory is named twice')
-    for index, directory in enumerate(args.directories):
-        manifest = json.loads((directory / 'manifest.json').read_text())
+    manifests = [json.loads((d / 'manifest.json').read_text()) for d in args.directories]
+    pairs = {json.dumps({k: v['sha256'] for k, v in m['binaries'].items()}, sort_keys=True)
+             for m in manifests if m['kind'] == 'paired'}
+    if pairs and (len(pairs) > 1 or any(m['kind'] != 'paired' for m in manifests)):
+        raise SystemExit('paired captures combine only with captures of the same executables')
+    baseline = args.baseline or ('before' if pairs else 'canonical')
+    for index, (directory, manifest) in enumerate(zip(args.directories, manifests)):
         for item in manifest['commands']:
             if 'trial' not in item:
                 continue
@@ -516,7 +523,6 @@ def analyze(args):
                 raise RuntimeError(f'duplicate arm {r["arm"]} in {key}')
             rounds[key][r['arm']] = r['ns']
     ratios = {}
-    baseline = args.baseline
     for case, arms in summary.items():
         for arm in [a for a in arms if a != baseline]:
             pairs = [group[arm] / group[baseline] for (_, c, _), group in rounds.items()
@@ -563,7 +569,8 @@ def main():
     p = sub.add_parser('analyze')
     p.add_argument('directories', type=Path, nargs='+')
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--baseline', default='canonical', help='arm in each ratio denominator')
+    p.add_argument('--baseline', help='arm in each ratio denominator '
+                   "(default: `before` for paired captures, else `canonical`)")
     args = parser.parse_args()
     {'records': records, 'timings': timings, 'counts': counts, 'kernel': kernel,
      'signatures': signatures, 'paired': paired, 'analyze': analyze}[args.command](args)

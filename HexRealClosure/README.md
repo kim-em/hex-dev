@@ -789,8 +789,8 @@ adjoined algebraic parents through both native materialization APIs.
 
 ### Bound selection and whole-line dispatch
 
-`Isolation.search? sign p` follows the fixed finite dyadic bound policy. On an
-accepted bound it prepares `(-B, B)` and calls capped refinement once. If every
+`Isolation.search? sign p` takes its bound from `Bounds.find?`: the finite
+dyadic candidates, then the coefficient-height candidate. On an accepted bound it prepares `(-B, B)` and calls capped refinement once. If every
 bound candidate fails, it prepares the shared Sturm producer on the whole line.
 The private `Search` constructor retains the actual dispatch trace; its bounded
 route contains the accepted bound and actual returned frontier, and its whole
