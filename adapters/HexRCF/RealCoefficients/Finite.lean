@@ -825,6 +825,17 @@ private partial def selectRational (entries : Array (Name × Expr)) (key : Name)
       return .continue
     return .done e)
 
+/-- The whole registered subjects occurring in `e`, outermost first. -/
+private def wholeSubjects (entries : Array (Name × Expr)) (e : Expr) : MetaM (Array Expr) := do
+  let found ← IO.mkRef #[]
+  discard <| Meta.transform e (pre := fun s => do
+    for (_, subject) in entries do
+      if ← Registration.sameSubject s subject then
+        found.modify (·.push s)
+        return .done s
+    return .continue)
+  found.get
+
 /-- Replace exactly the occurrences `selectRational` selects by their rational
 values: the minimal polynomial is linear, so the reduction is exact and needs no
 coordinate. Returns the reduced target and a map from its proofs back to proofs
@@ -855,6 +866,12 @@ private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
     for (_, _, _, proof) in holes do
       equality ← mkCongr equality proof
     let reduced := (mkAppN motive (holes.map (·.2.2.1))).headBeta
+    -- Source admission inventories divisors inside a whole registered subject
+    -- by a separate scan; a reduction must not expose a new whole subject that
+    -- contains a divisor, so every original divisor keeps its guard.
+    let before ← wholeSubjects entries target
+    for subject in ← wholeSubjects entries reduced do
+      if !before.contains subject && (← hasDivisor subject) then return (target, pure)
     let step := equality
     return (reduced, fun proof => mkAppM ``Eq.mpr #[step, proof])
 

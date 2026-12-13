@@ -404,9 +404,12 @@ transported back.
 
 A candidate subterm contains no registered subject and no divisor other than a
 rational literal, counting real-algebraic carrier divisions as source admission
-does. The search descends through ring operations, through subterms
-containing registered subjects and into numerators. It stops at whole
-registered subjects and at every other leaf, and takes the outermost candidate.
+does. The search descends through ring operations and through subterms
+containing registered subjects. A division node is kept and searched only
+through its numerator; an inverse is a leaf. The search stops at whole
+registered subjects and at every other leaf, and otherwise takes the outermost
+candidate. A reduction that would expose a new whole registered subject
+containing a divisor is not made.
 
 So in `π * (√2 * √2 - 2)` and `(√2 * √3 - √6) * π` the algebraic factor is
 exactly zero rather than enclosed. If the reduced target also fails, the

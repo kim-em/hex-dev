@@ -197,6 +197,35 @@ example : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) +
 
 theorem originalFirst : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 * Real.sqrt 2) * Real.pi > 0 := by rcf
 
+-- A reduction never exposes a new whole registered subject containing a
+-- divisor. Bounds for the carrier `1` contain zero, so the original guard on
+-- the carrier division stays unresolved; reducing `√2 * √2 - 2` to `0` would
+-- turn the sum into the registered subject below, whose scan has no guard.
+@[expose] def carrierOneBounds : Bounds := ⟨0, 2, by decide⟩
+@[rcf_constant, expose] def carrierOneRegistration :
+    Registration (1 : RealAlgebraicNumber).toReal where
+  version := 1
+  approximation _ := carrierOneBounds
+  containment _ _ := by
+    norm_num [Contains, carrierOneBounds, RealAlgebraicNumber.one_toReal]
+
+@[expose] def carrierSubjectBounds : Bounds := ⟨3, 4, by decide⟩
+@[rcf_constant, expose] def carrierSubjectRegistration :
+    Registration (Real.pi + (0 + (RealAlgebraicNumber.div 0 1).toReal)) where
+  version := 1
+  approximation _ := carrierSubjectBounds
+  containment _ _ := by
+    have h : (RealAlgebraicNumber.div 0 1).toReal = 0 := by
+      change ((0 : RealAlgebraicNumber) / 1).toReal = 0
+      simp
+    norm_num [Contains, carrierSubjectBounds, h]
+    constructor <;> linarith [Real.pi_gt_three, Real.pi_lt_four]
+
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
 #print axioms root
 #print axioms repeated
 #print axioms interval
