@@ -35,6 +35,7 @@ import sys
 import tarfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -84,8 +85,8 @@ def scan_archive(path: Path, data: bytes) -> list[str]:
     return findings(name, data) + findings(name, opener(data))
 
 
-def scan(name: str) -> list[str]:
-    path = ROOT / name
+def scan(name: str, root: Path = ROOT) -> list[str]:
+    path = root / name
     try:
         data = path.read_bytes()
     except (FileNotFoundError, IsADirectoryError):
@@ -127,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         names = args.paths or tracked(DIRECTORY)
     with ProcessPoolExecutor() as pool:
-        hits = [hit for found in pool.map(scan, names, chunksize=16) for hit in found]
+        hits = [hit for found in pool.map(partial(scan, root=ROOT), names, chunksize=16) for hit in found]
     for hit in hits:
         print(f"identifying string in report: {hit}", file=sys.stderr)
     if hits:

@@ -25,11 +25,21 @@ on:
         type: boolean
         default: false
 
+# The guard step reads other runs of this workflow; everything else needs
+# only to read the repository.
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
-  # Scheduled and dispatched runs get their own groups, so a nightly run never
-  # displaces a pending main push (a group keeps only its newest pending run)
-  # and is never displaced by one.
-  group: ${{ github.workflow }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-', github.event_name) || '' }}${{ github.ref }}
+  # A group keeps only its newest pending run, so in a shared `main` group each
+  # merge replaced the pending run, the replacement queued again behind every
+  # pull request, and `main` rarely ran or saved the cache. Every `main` push
+  # therefore gets its own group and keeps its place in the queue; the guard
+  # step below makes the superseded ones exit at once. Scheduled and
+  # dispatched runs get their own groups too, so a nightly run never displaces
+  # a pending dispatch or is displaced by one.
+  group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && format('{0}-main-{1}', github.workflow, github.run_id) || format('{0}-{1}{2}', github.workflow, (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-', github.event_name) || '', github.ref) }}
   # Cancel superseded PR runs, but let every other run finish: the publish
   # step only runs at the end, and main merges arrive faster than a cold
   # build, so cancelling main would mean the Lake cache never publishes.
@@ -60,8 +70,97 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      # --- Main-push guard (SPEC/CI.md § Main-push guard) ---
+      # Main pushes queue in arrival order, one run each. When one starts, it
+      # reads the current tip of main and exits at once (green, every later
+      # step skipped) only if another main push run, in progress or
+      # successful, is building or has built a commit that contains that tip.
+      # Otherwise it builds the tip, not the commit that triggered it, and
+      # records that commit at once as a `main-building-<sha>` artifact for
+      # later guards. Every other event builds `github.sha`. API errors never
+      # skip: they fall through to a build.
+      - name: Decide what this run builds (main-push guard)
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          skip=false
+          sha="$GITHUB_SHA"
+          reason="\`$EVENT_NAME\` event builds the triggering commit"
+          # The commit a run builds: its `main-building-<sha>` artifact, or,
+          # for runs from before the guard recorded one, its triggering commit.
+          built_by() {
+            local built
+            built="$(gh api "repos/$REPO/actions/runs/$1/artifacts" \
+              --jq '[.artifacts[].name | select(startswith("main-building-") or startswith("main-built-"))][0] // "" | ltrimstr("main-building-") | ltrimstr("main-built-")' || true)"
+            [ -n "$built" ] || built="$(gh api "repos/$REPO/actions/runs/$1" --jq .head_sha || true)"
+            echo "$built"
+          }
+          # Whether commit $1 contains (equals or descends from) the tip.
+          contains_tip() {
+            local status
+            status="$(gh api "repos/$REPO/compare/$sha...$1" --jq .status 2>/dev/null || true)"
+            [ "$status" = identical ] || [ "$status" = ahead ]
+          }
+          if [ "$EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            tip="$(gh api "repos/$REPO/commits/main" --jq .sha || true)"
+            if [[ "$tip" =~ ^[0-9a-f]{40}$ ]]; then
+              sha="$tip"
+              reason="building the tip of main"
+            else
+              reason="could not read the tip of main; building the triggering commit"
+            fi
+            runs="repos/$REPO/actions/workflows/ci.yml/runs?event=push&branch=main&per_page=30"
+            for id in $(gh api "$runs&status=in_progress" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" || true); do
+              built="$(built_by "$id")"
+              if [ -n "$built" ] && contains_tip "$built"; then
+                skip=true
+                reason="run $id is building $built, which contains $sha"
+                break
+              fi
+            done
+            if [ "$skip" = false ]; then
+              for id in $(gh api "$runs&status=success" --jq '.workflow_runs[].id' || true); do
+                # A run the guard skipped is green but built nothing, so only
+                # runs whose library build succeeded count.
+                built_ok="$(gh api "repos/$REPO/actions/runs/$id/jobs" \
+                  --jq '[.jobs[].steps[] | select(.name == "Build hex libraries + bench exes") | .conclusion][0] // ""' || true)"
+                [ "$built_ok" = success ] || continue
+                built="$(built_by "$id")"
+                if [ -n "$built" ] && contains_tip "$built"; then
+                  skip=true
+                  reason="run $id already built $built, which contains $sha"
+                  break
+                fi
+              done
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # Only a main push names a commit for checkout and records it; every
+          # other event keeps the checkout action's default ref.
+          if [ "$EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "ref=$sha" >> "$GITHUB_OUTPUT"
+            [ "$skip" = true ] || { echo "$sha" > "$RUNNER_TEMP/main-building-sha"; echo "record=true" >> "$GITHUB_OUTPUT"; }
+          fi
+          echo "::notice title=Main-push guard::skip=$skip; $reason"
+          printf '## Commit\n\n- triggered by: `%s`\n- built: `%s`\n- %s\n\n' \
+            "$GITHUB_SHA" "$([ "$skip" = true ] && echo none || echo "$sha")" "$reason" >> "$GITHUB_STEP_SUMMARY"
+      # Visible through the API while this run is still in progress.
+      - name: Record the commit this main run builds
+        if: steps.guard.outputs.record == 'true'
+        uses: actions/upload-artifact@v4
         with:
+          name: main-building-${{ steps.guard.outputs.sha }}
+          path: ${{ runner.temp }}/main-building-sha
+          retention-days: 30
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          # The tip of main on a main push; empty (the default ref) otherwise.
+          ref: ${{ steps.guard.outputs.ref }}
           # Full history (the change classifier, the line-count and Phase-4
           # merge bases, the release-sync-baseline admission check, the sweep
           # freshness and Sturm regression checks all read it), but only the
@@ -84,6 +183,7 @@ jobs:
       # Manual-only PRs build HexManual and its imports without computational
       # builds or benchmark/oracle verification.
       - name: Classify the change (tier and docs-only fast path)
+        if: steps.guard.outputs.skip != 'true'
         id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -203,9 +303,12 @@ jobs:
             "$primality_replay" "${oracle_skip_emits:-none}" "$groebner_evidence" "$main_checks" "$conway_rebuild" >> "$GITHUB_STEP_SUMMARY"
       # --- Structural + source lints ---
       - run: python3 scripts/check_copyright_headers.py
+        if: steps.guard.outputs.skip != 'true'
       - name: Lint Lean file line counts (SPEC/CI.md §Source-file lints)
+        if: steps.guard.outputs.skip != 'true'
         run: python3 scripts/check_file_line_counts.py
       - name: Check dependency DAG and trusted-internals imports
+        if: steps.guard.outputs.skip != 'true'
         run: |
           python3 -m unittest scripts/test_check_dag.py
           python3 -m unittest scripts/test_status.py
@@ -213,18 +316,24 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p test_check_named_admissions.py
           python3 scripts/ci/check_named_admissions.py
       - name: Check the released manifest and Phase-7 admission state
+        if: steps.guard.outputs.skip != 'true'
         run: |
           python3 -m unittest scripts/release/test_check_released_manifest.py
           python3 scripts/release/check_released_manifest.py
       - name: Check the manual's released/unreleased split matches released.yml
+        if: steps.guard.outputs.skip != 'true'
         run: python3 scripts/release/check_manual_split.py
       - run: python3 -m unittest scripts/release/test_sync_released.py
+        if: steps.guard.outputs.skip != 'true'
       - run: python3 scripts/release/check_trust_surface.py
+        if: steps.guard.outputs.skip != 'true'
       - name: Cross-check every compiled clmul path (HexGF2/SPEC/hex-gf2.md)
-        if: steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.manual_only != 'true') }}
         run: bash scripts/ci/check_clmul_paths.sh
       - run: python3 scripts/check_phase4.py
+        if: steps.guard.outputs.skip != 'true'
       - name: Check Phase 7 chapters and anchored tutorials (PLAN/Phase7.md)
+        if: steps.guard.outputs.skip != 'true'
         run: |
           python3 -m unittest scripts/test_check_phase7.py
           python3 scripts/check_phase7.py
@@ -234,6 +343,7 @@ jobs:
       # when their library is in the change's library scope, which is every
       # library on main, nightly, dispatch, and any shared-script change.
       - name: Run bench source lints (SPEC/benchmarking.md)
+        if: steps.guard.outputs.skip != 'true'
         env:
           REPORT_BASE: ${{ steps.classify.outputs.base }}
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.library_filter }}
@@ -298,9 +408,10 @@ jobs:
       # Walks the import graph of every Lean bench source, so it is the one
       # slow lint; nothing it reads changes on a docs-only PR.
       - name: Check benches are Mathlib-free (SPEC/benchmarking.md)
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: python3 scripts/ci/check_benches_mathlib_free.py
       - name: Verify conformance matrix invariant
+        if: steps.guard.outputs.skip != 'true'
         run: python3 scripts/conformance_targets.py --check
       # Every lakefile target states its CI membership (SPEC/CI.md § Target
       # lists); the derived lists replace hand lists in this workflow.
@@ -309,10 +420,12 @@ jobs:
           python3 scripts/ci/lake_targets.py --check
           python3 -m unittest scripts/ci/test_lake_targets.py
       - name: Validate committed PNT+ inventory (offline)
+        if: steps.guard.outputs.skip != 'true'
         run: |
           python3 -m unittest scripts/maintenance/test_pnt_inventory.py
           python3 scripts/maintenance/pnt_inventory.py --check
       - name: Validate committed CADE-24 inventory (offline)
+        if: steps.guard.outputs.skip != 'true'
         run: python3 -m unittest scripts/bench/test_real_closure_cade24.py
       # --- System + Python deps (union of the bench comparator and the oracles) ---
       # A hosted runner starts with about 77 GB free and a warm-cache run adds
@@ -321,7 +434,7 @@ jobs:
       # when the image starts tighter than that. Burst hosts have their own
       # 200 GB disk and none of the hosted SDKs.
       - name: Reclaim runner disk for Lean artifacts
-        if: steps.classify.outputs.docs_only != 'true' && runner.environment == 'github-hosted'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && runner.environment == 'github-hosted') }}
         run: |
           df -h "$GITHUB_WORKSPACE"
           avail_kib="$(df --output=avail -k "$GITHUB_WORKSPACE" | tail -n 1)"
@@ -336,14 +449,14 @@ jobs:
           python3 scripts/ci/reclaim_runner_disk.py --apply
           df -h "$GITHUB_WORKSPACE"
       - name: Install system dependencies
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1.6.3
         with:
           packages: gap libgmp-dev libntl-dev pkg-config libpari-dev pari-gp singular
           version: "1.0"
           execute_install_scripts: true
       - name: Install Python dependencies (bench comparator + oracles)
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: |
           python3 -m pip install --user -r scripts/conway/requirements.txt \
             python-flint==0.9.0 z3-solver==4.15.4.0 sympy==1.14.0 mpmath==1.3.0 gmpy2 cypari2 conway-polynomials matplotlib==3.11.1
@@ -370,7 +483,7 @@ jobs:
 
           python3 -m unittest scripts/oracle/test_real_closure_repr.py
       - name: Verify performance measurements and figures are current
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: |
           python3 -m unittest scripts/bench/test_sweep_freshness.py
           python3 -m unittest scripts/bench/test_check_factor_sweep_freshness.py
@@ -391,10 +504,10 @@ jobs:
           python3 scripts/bench/check_graphiso_sweep_freshness.py
           python3 scripts/bench/graphiso_pernode_fit.py --check 0.2
       - name: Set up pinned Lean toolchain (no build)
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         run: bash scripts/ci/setup_lean_toolchain.sh
       - name: Fetch Mathlib cache
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         # The cache endpoint flakes occasionally; a failed fetch costs a
         # whole CI lap, so retry before giving up. The populated-cache
         # hard-fail check below still rejects a triple failure.
@@ -405,11 +518,11 @@ jobs:
             sleep 30
           done
       - name: Verify Mathlib cache populated (hard fail on miss)
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         run: |
           bash scripts/ci/check_no_mathlib_rebuild.sh
       - name: Reclaim downloaded dependency caches
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         run: |
           # clean! removes downloaded .ltar archives, preserving extracted imports.
           lake exe cache 'clean!'
@@ -418,14 +531,14 @@ jobs:
           fi
           df -h "$GITHUB_WORKSPACE"
       - name: Configure Lean shared library path
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         run: |
           lean_prefix="$(lean --print-prefix)"
           test -d "$lean_prefix/lib/lean"
           echo "LD_LIBRARY_PATH=$lean_prefix/lib/lean:${LD_LIBRARY_PATH:-}" \
             >> "$GITHUB_ENV"
       - name: Restore .lake/build (project and TauCeti modules)
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         id: hex-build-cache
         uses: actions/cache/restore@v4
         with:
@@ -434,15 +547,13 @@ jobs:
             .lake/build/ir
             .lake/packages/TauCeti/.lake/build/lib/lean
             .lake/packages/TauCeti/.lake/build/ir
-          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ steps.guard.outputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           # Newest snapshot of this commit, then of this manifest, then of
-          # this toolchain under any manifest; the last line restores the
-          # snapshots saved before the toolchain and manifest hashes were split.
+          # this toolchain under any manifest.
           restore-keys: |
-            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-
+            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ steps.guard.outputs.sha }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-
             lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
-            lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       # Compiled objects of the downloaded dependencies (Mathlib, Batteries,
       # Aesop, ...). `lake exe cache get` supplies their oleans and C sources
       # but not the objects, and every executable that imports Mathlib must
@@ -455,7 +566,7 @@ jobs:
       # `cache get` restores anyway. TauCeti's objects are already in the
       # project snapshot above.
       - name: Restore dependency native objects
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         id: dep-native-cache
         uses: actions/cache/restore@v4
         with:
@@ -465,7 +576,6 @@ jobs:
           key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
           restore-keys: |
             dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
-            dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       # --- Lake artifact cache (dormant unless the LAKE_CACHE_*_PUBLIC repo
       # variables are set). A rev-precise, cross-runner fallback to the
       # actions/cache restore above: when that misses (eviction, a new branch),
@@ -473,7 +583,7 @@ jobs:
       # recompiles only changed modules. Mathlib still comes from `lake exe
       # cache get`. ---
       - name: Configure Lake artifact cache (no-op unless endpoints set)
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         env:
           PUBLIC_ARTIFACT_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
           PUBLIC_REVISION_ENDPOINT: ${{ vars.LAKE_CACHE_REVISION_ENDPOINT_PUBLIC }}
@@ -500,21 +610,30 @@ jobs:
             echo "::notice::Lake artifact cache not configured (set the LAKE_CACHE_*_PUBLIC repo variables to enable)"
           fi
       - name: Restore hex-dev oleans from the Lake cache (anonymous; non-fatal)
-        if: ${{ steps.classify.outputs.docs_only != 'true' && steps.hex-build-cache.outputs.cache-matched-key == '' && env.HEX_CACHE_ENABLED == '1' }}
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.hex-build-cache.outputs.cache-matched-key == '' && env.HEX_CACHE_ENABLED == '1') }}
         run: |
-          # The fetch can hang rather than fail; bound it so a stalled endpoint
-          # costs a source build instead of the whole job.
-          timeout 20m lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
+          # Lake downloads every artifact in one parallel `curl` run with
+          # retries but no stall timeout, so one stalled transfer used to hold
+          # the step until its outer timeout. curl still reads `.curlrc`
+          # (Lake does not pass `-q`), so abort a transfer that is slower than
+          # 1 KB/s for 60 s; `--retry 3` then retries it. The outer bound
+          # sits far above a healthy restore (hundreds of artifacts in about
+          # 5 s).
+          export CURL_HOME="$RUNNER_TEMP/r2-curl"
+          mkdir -p "$CURL_HOME"
+          printf '%s\n' 'connect-timeout = 30' 'speed-limit = 1024' 'speed-time = 60' \
+            > "$CURL_HOME/.curlrc"
+          timeout 10m lake cache get --max-revs=20 --service hex-public --repo kim-em/hex-dev \
             || echo "::warning::lake cache miss or timeout for this revision; building from source"
       - name: Disable implicit Lake cache restores during build
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         run: echo "LAKE_NO_CACHE=true" >> "$GITHUB_ENV"
       # With the cache env now active, assert the entire Mathlib graph is already
       # up to date. `--no-build` reports stale targets and exits non-zero instead
       # of building them, so this fails loudly (never silently rebuilds) if the
       # cache wiring ever invalidates the prebuilt Mathlib oleans.
       - name: Assert Mathlib will not rebuild (lake build --no-build)
-        if: steps.classify.outputs.docs_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         run: lake build --no-build Mathlib
       # The target sets come from the `-- ci:` markers on the declarations in
       # lakefile.lean (SPEC/CI.md § Target lists), so a new library edits only
@@ -527,7 +646,7 @@ jobs:
       # HEX_CONFORMANCE_TARGETS feeds the conformance build and
       # HEX_BENCH_VERIFY_PAIRS the bench verify tail.
       - name: Define the hex-dev cache + build target sets
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: |
           python3 scripts/ci/lake_targets.py --env >> "$GITHUB_ENV"
       # On main pushes, and on dispatches that ask for it, warm external
@@ -535,7 +654,7 @@ jobs:
       # once before the rest of the graph. Hosted limits bound regressions;
       # the 300-second acceptance ceiling belongs to the named machine.
       - name: Collect Conway rebuild evidence
-        if: ${{ steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true' }}
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true') }}
         run: |
           python3 scripts/conway/measure.py ci-conway --runs 1 --threads 4 \
             --warm-dependencies --ceiling 1800 --max-rss-kib 14680064
@@ -554,7 +673,7 @@ jobs:
       # reuses their outputs. The RSS guard is conservative because shared
       # mappings can be counted in several processes.
       - name: Build hex libraries + bench exes
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         env:
           HEX_ORACLE_FILTER: ${{ steps.classify.outputs.oracle_filter }}
         run: |
@@ -578,31 +697,31 @@ jobs:
       # The exact rational and algebraic selected-root oracles for the
       # HexRealClosure smoke modules (a few seconds).
       - name: Check real-closure selected-root smoke tests
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: |
           python3 HexRealClosure/verify.py
           python3 HexRealClosure/verify_algebraic.py
       - name: Verify Conway generation and compiled certificates
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: |
           python3 -m unittest scripts/conway/test_tools.py
           python3 scripts/conway/generate.py --check
           python3 scripts/conway/minimality.py --check
           .lake/build/bin/hexconway_replay > reports/conway/ci-runtime.jsonl
       - name: Verify Conway rebuild provenance
-        if: ${{ steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true' }}
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true') }}
         run: python3 scripts/conway/verify_provenance.py reports/conway/ci-conway.json reports/conway/ci-bridge.json --commit HEAD
       - name: Upload Conway rebuild evidence
-        if: ${{ always() && steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true' }}
+        if: ${{ steps.guard.outputs.skip != 'true' && (always() && steps.classify.outputs.conway_rebuild == 'true' && steps.classify.outputs.docs_only != 'true') }}
         uses: actions/upload-artifact@v4
         with:
           name: conway-rebuild-evidence
           path: reports/conway/ci-*
       - name: Verify deterministic HexPrimality table regeneration
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: python3 scripts/bench/check_prime_table.py
       - name: Build conformance + emit-fixture targets
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         env:
           HEX_LIBRARY_FILTER: ${{ steps.classify.outputs.oracle_filter }}
           HEX_ORACLE_SKIP_EMITS: ${{ steps.classify.outputs.oracle_skip_emits }}
@@ -650,7 +769,7 @@ jobs:
       # after the build steps all succeeded, so a partial set is never frozen
       # under the immutable key. Restore and save list exactly the same paths.
       - name: Save dependency native objects (main only)
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.dep-native-cache.outcome == 'success' && steps.dep-native-cache.outputs.cache-hit != 'true' }}
+        if: ${{ steps.guard.outputs.skip != 'true' && (github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.dep-native-cache.outcome == 'success' && steps.dep-native-cache.outputs.cache-hit != 'true') }}
         uses: actions/cache/save@v4
         with:
           path: |
@@ -658,7 +777,7 @@ jobs:
             !.lake/packages/TauCeti/**
           key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
       - name: Build HexManual
-        if: steps.classify.outputs.build_manual == 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.build_manual == 'true') }}
         run: lake build HexManual
       # Save main's build as soon as the library, conformance and manual
       # builds end, before the verification tails, and whether or not
@@ -671,7 +790,7 @@ jobs:
       # Pull-request caches are scoped to their merge ref and cannot help
       # another PR, so only main saves.
       - name: Save .lake/build (project and TauCeti modules; main only)
-        if: ${{ !cancelled() && steps.hex-build-cache.outcome == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.hex-build-cache.outputs.cache-hit != 'true' }}
+        if: ${{ steps.guard.outputs.skip != 'true' && (!cancelled() && steps.hex-build-cache.outcome == 'success' && github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.hex-build-cache.outputs.cache-hit != 'true') }}
         uses: actions/cache/save@v4
         with:
           path: |
@@ -679,7 +798,7 @@ jobs:
             .lake/build/ir
             .lake/packages/TauCeti/.lake/build/lib/lean
             .lake/packages/TauCeti/.lake/build/ir
-          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ steps.guard.outputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       # --- Parallel verification tails (single job, in-job parallel steps) ---
       # Both tails only read the already-built .lake/build; they write to
       # disjoint outputs, so they are safe to run concurrently. Each touches a
@@ -690,7 +809,7 @@ jobs:
       # propagation, so gating never depends on background-step exit codes.
       # (`shell: bash` is set job-wide, so these run under `-eo pipefail`.)
       - name: Bench verify (smoke gate per SPEC/benchmarking.md §CI integration)
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         id: bench
         background: true
         env:
@@ -742,7 +861,7 @@ jobs:
           fi
           touch "$RUNNER_TEMP/bench.ok"
       - name: Conformance oracles + BZ gates
-        if: steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true' && steps.classify.outputs.conformance == 'true'
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true' && steps.classify.outputs.conformance == 'true') }}
         id: conformance
         background: true
         env:
@@ -794,6 +913,7 @@ jobs:
           touch "$RUNNER_TEMP/conformance.ok"
       - wait-all:
       - name: Gate on parallel verification results (fail-closed)
+        if: steps.guard.outputs.skip != 'true'
         env:
           DOCS_ONLY: ${{ steps.classify.outputs.docs_only }}
           MANUAL_ONLY: ${{ steps.classify.outputs.manual_only }}
@@ -818,7 +938,7 @@ jobs:
       # Publish only after every verification gate passes. R2 remains a
       # cross-runner fallback for a GitHub cache miss and for external consumers.
       - name: Publish hex-dev oleans to the Lake cache (main only)
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && env.HEX_CACHE_ENABLED == '1' }}
+        if: ${{ steps.guard.outputs.skip != 'true' && (github.ref == 'refs/heads/main' && github.event_name == 'push' && env.HEX_CACHE_ENABLED == '1') }}
         env:
           LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}
           S3_ARTIFACT_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT }}
@@ -843,7 +963,7 @@ jobs:
           echo "mapping entries: $(wc -l < .lake/outputs.jsonl)"
           lake cache put .lake/outputs.jsonl --service hex-r2 --repo kim-em/hex-dev
       - name: Upload failure records
-        if: failure()
+        if: ${{ steps.guard.outputs.skip != 'true' && (failure()) }}
         uses: actions/upload-artifact@v4
         with:
           name: conformance-failures

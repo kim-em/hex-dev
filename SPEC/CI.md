@@ -64,13 +64,60 @@ runs that will all eventually pick up runners — pure waste.
 flip it to `false` without a documented reason. Conformance "almost
 finished" on a now-superseded commit is not worth keeping.
 
-`ci.yml` documents two deviations. It cancels in progress only for pull
-requests: a `main` run must finish to save the build cache and publish the
-Lake artifact cache, and merges arrive faster than a cold build. Scheduled
-and dispatched runs use their own groups (`<workflow>-schedule-<ref>`,
-`<workflow>-workflow_dispatch-<ref>`): a group keeps only its newest
-pending run, so sharing `main`'s group would let a nightly run displace a
-pending `main` push, or be displaced by one.
+`ci.yml` documents three deviations.
+
+- It cancels in progress only for pull requests: a `main` run must finish to
+  save the build cache and publish the Lake artifact cache, and merges arrive
+  faster than a cold build.
+- Every `main` push gets its own group (`<workflow>-main-<run id>`). A group
+  keeps only its newest pending run, so with one shared `main` group each
+  merge replaced the pending run, the replacement went to the back of the
+  hosted queue behind every pull request, and `main` almost never ran or saved
+  the cache. With one group per push, each `main` run keeps its place in the
+  queue, and the main-push guard below makes the redundant ones cheap.
+- Scheduled and dispatched runs use their own groups
+  (`<workflow>-schedule-<ref>`, `<workflow>-workflow_dispatch-<ref>`), so a
+  nightly run neither displaces a pending dispatch nor is displaced by one.
+
+### Main-push guard
+
+The first step of a `main` push run, before checkout, reads the current tip of
+`main` through the GitHub API (read-only `actions` and `contents`
+permissions). It exits green, with every later step skipped, only if another
+`ci.yml` push run on `main`, in progress or successful, is building or has
+built a commit that contains that tip (the GitHub compare API reports
+`identical` or `ahead`). Runs the guard skipped are green but built nothing,
+so a successful run counts only if its library build step succeeded.
+
+Otherwise the run records the tip at once as an artifact named
+`main-building-<sha>`, which the API lists while the run is still in progress,
+checks the tip out, and builds, tests, saves and publishes that commit, not the
+one that triggered it: the cache keys, the Lake artifact-cache revision (the
+checked-out `HEAD`), the Conway provenance and every other commit-derived
+record use it. Runs without the artifact, from before the guard, count as
+building their triggering commit. The job summary records both the
+triggering and the built commit. API errors never skip a run: they fall
+through to a build of the tip, or of the triggering commit if the tip cannot be
+read. Other events build `github.sha` as before.
+
+Because a run skips only when the tip it would build is already covered, the
+newest commit on `main` is always built by some run.
+
+Races, all benign:
+
+- Two `main` runs starting together can both build, since the in-progress
+  check is best-effort. Their snapshot keys carry the run ID, so both saves
+  succeed as separate entries; the dependency-object key is shared, and the
+  second save of an existing key is refused by `actions/cache` with a warning,
+  not overwritten. Publishing the same revision twice uploads identical
+  content-addressed artifacts.
+- The tip can move after the guard reads it. The run builds the commit it
+  checked out; the newer push has its own queued run.
+- A revert is an ordinary new commit on `main`: it descends from what it
+  reverts, so no earlier success covers it and it is built.
+- Between a run's guard and its artifact upload there are a few seconds in
+  which a second run sees it building only its triggering commit. The second
+  run may then build too, which is the acceptable duplicate above.
 
 ## Job-count budget
 
@@ -448,7 +495,8 @@ re-elaborates any module whose source has changed and reuses
 anything that hasn't.
 
 The key is layered: runner OS, runner architecture, the hash of
-`lean-toolchain`, the hash of `lake-manifest.json`, the commit SHA, the run
+`lean-toolchain`, the hash of `lake-manifest.json`, the built commit's SHA
+(the tip of `main` a `main` push checked out, § Main-push guard), the run
 ID and the run attempt. Cache entries are immutable, so a rerun of the same
 commit needs its own key to save a more complete snapshot. Restore tries, in
 order, the commit's prefix, the manifest's prefix and the toolchain's prefix,
@@ -538,6 +586,11 @@ may lose prerelease artifacts that remain present in the canonical release.
 The helper owns no whole-`.lake` cache; the explicit Hex cache below owns this
 policy and Mathlib's cache is managed separately. The public R2/Lake artifact
 cache is a fallback only when the GitHub cache has no compatible match.
+Lake fetches its artifacts in one parallel `curl` run with retries but no
+stall timeout, so the fallback step gives curl a `.curlrc` (through
+`CURL_HOME`) that aborts any transfer slower than 1 KB/s for 60 s, and
+bounds the whole fetch at 10 minutes. A stalled transfer is then retried
+or dropped instead of holding the job until the outer timeout.
 The GitHub snapshot is saved as above; the R2 artifact cache is published
 by successful trusted `main` builds after all verification gates pass.
 

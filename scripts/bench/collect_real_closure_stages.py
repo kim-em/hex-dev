@@ -59,10 +59,8 @@ def main() -> None:
                     result = subprocess.run(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
                                             env={**os.environ, 'LEAN_ABORT_ON_PANIC': '1'})
                 observation.update(exit_code=result.returncode, load_after=list(os.getloadavg()))
-                # lean-bench records the hostname; keep the record neutral.
-                for record in (export, destination / f'{name}.log'):
-                    if record.exists():
-                        neutral.neutral_file(record)
+                # lean-bench prints the absolute export path into the log.
+                neutral.neutral_file(destination / f'{name}.log')
                 metadata['observations'].append(observation)
                 manifest.write_text(json.dumps(neutral.neutral(metadata), indent=2) + '\n')
                 print(f'{name}: exit {result.returncode}', flush=True)
