@@ -7,7 +7,7 @@ Authors: Kim Morrison
 import HexMvFactor
 
 /-!
-Deterministic inputs for the nine `hex-mv-factor` benchmark families, and the
+Deterministic inputs for the ten `hex-mv-factor` benchmark families, and the
 canonical answer form shared by the Hex and FLINT arms.
 
 Every subject is the product of known factors. `canonical` turns any
@@ -217,6 +217,16 @@ def kronOnly : P 2 :=
   let x : P 2 := X 0
   let y : P 2 := X 1
   x ^ 2 - y * (y * y - 1) * (y * y - 4) * x - 1
+
+/-! # Repeated factors
+
+`∏ f_j ^ m_j` for distinct dense factors `f_j = denseFactor n e (2j + 1)`
+with the multiplicities `m_j`. The other families are squarefree, so in the
+squarefree decomposition `gcd(f, ∂f)` is coprime there; here it is the
+nontrivial `∏ f_j ^ (m_j - 1)`. -/
+def repeated (n e : Nat) (multiplicities : List Nat) : P (n + 1) :=
+  multiplicities.zipIdx.foldl
+    (fun acc entry => acc * denseFactor n e (2 * entry.2 + 1) ^ entry.1) 1
 
 /-! # Sparse targets
 
