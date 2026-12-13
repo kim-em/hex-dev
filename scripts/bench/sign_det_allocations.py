@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.cpu_lease import cpu_lease as acquire_cpu
+from scripts.bench import neutral  # noqa: E402
 
 ALLOCATORS = {
     "lean_alloc_small_object_core": "lean", "lean_alloc_object": "lean",
@@ -182,7 +183,7 @@ def main():
         if re.search(r"[\s\"']", path):
             parser.error("lean-bench profiler commands do not support quoted or whitespace-containing paths")
     out.mkdir(parents=True, exist_ok=False)
-    metadata = {"schema": "hex-sign-det-allocation-v1", "host": platform.node(), "state": "initializing"}
+    metadata = {"schema": "hex-sign-det-allocation-v1", "host": neutral.host(), "state": "initializing"}
     samples = []
     lease = None
     sources = {}

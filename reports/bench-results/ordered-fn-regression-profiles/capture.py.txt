@@ -1,7 +1,7 @@
 """Replay the existing perf/timed-region pipeline for the named guard findings."""
 from pathlib import Path
 import hashlib,json,os,platform,subprocess,sys,time
-ROOT=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10575');TASK=Path('/home/kim/.codex/tasks/hex-10575');SAMPLER=Path('/home/kim/.local/state/hex/issue-10377-profiles/lean-bench-samply')
+ROOT=Path('~/worktrees/hex-dev/hex-dev-issue-10575');TASK=Path('~/.codex/tasks/hex-10575');SAMPLER=Path('~/.local/state/hex/issue-10377-profiles/lean-bench-samply')
 sys.path.insert(0,str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 out=TASK/'orderedfn-perf-profiles';out.mkdir(exist_ok=False)

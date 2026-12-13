@@ -1,7 +1,7 @@
 import hashlib,json,subprocess,re
 from pathlib import Path
-root=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-reuse')
-baseline=Path('/home/kim/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline')
+root=Path('~/worktrees/hex-dev/hex-dev-issue-10378-root-reuse')
+baseline=Path('~/worktrees/hex-dev/hex-dev-issue-10378-gather-baseline')
 out=root/'reports/bench-results/real-closure-gather-reuse-depth-checks'
 out.mkdir(exist_ok=True)
 if (out/'results.json').exists():raise RuntimeError('checks already recorded')

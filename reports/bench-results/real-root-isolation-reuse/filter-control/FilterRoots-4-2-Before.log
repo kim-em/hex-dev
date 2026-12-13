@@ -5,4 +5,4 @@ Hex.RealAlgebraicBench.runFilterRoots    [fixed] repeats=1
   hash: all repeats agree
   observed hash: 0x3f0adfb8107401d5
   peak RSS: 69_152 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10577-root-cache/filter-factor/FilterRoots-4-2-Before.json
+exported to ~/.local/state/hex/issue-10577-root-cache/filter-factor/FilterRoots-4-2-Before.json

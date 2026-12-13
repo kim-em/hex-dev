@@ -69,21 +69,21 @@ theorem mergeRuns_eq (T : MonomialTable) (order : TermOrder) (src : Array Nat) (
     ∀ (k : Nat) (dst : Array Nat) (left right out : Nat), stop - out = k → left ≤ middle →
       middle ≤ right → right ≤ stop → dst.size = src.size →
       out + (middle - left) + (stop - right) = stop →
-      (Computation.mergeRuns T order src middle stop dst left right out).toList =
+      (MonomialTable.mergeRuns T order src middle stop dst left right out).toList =
         dst.toList.take out ++ List.merge (run src left middle) (run src right stop) (descending T order) ++
           dst.toList.drop stop := by
   intro k
   induction k with
   | zero =>
     intro dst left right out hk hl hm hr hd hc
-    rw [Computation.mergeRuns]
+    rw [MonomialTable.mergeRuns]
     simp only [show ¬ out < stop by omega, ite_false]
     rw [ run_nil src (by omega), run_nil src (by omega)]
     simp only [List.merge_right, List.append_nil]
     rw [show out = stop by omega, List.take_append_drop]
   | succ k ih =>
     intro dst left right out hk hl hm hr hd hc
-    rw [Computation.mergeRuns]
+    rw [MonomialTable.mergeRuns]
     simp only [show out < stop by omega, ite_true]
     split
     · rename_i hcond
@@ -160,7 +160,7 @@ theorem run_pairwise {r : Nat → Nat → Bool} {w : Nat} {src : Array Nat} {c :
 /-- Merge of block `b` in the pass with run width `w` over an array of size `N`. -/
 def passStep (T : MonomialTable) (order : TermOrder) (src : Array Nat) (N w : Nat)
     (d : Array Nat) (b : Nat) : Array Nat :=
-  Computation.mergeRuns T order src (min (b * 2 * w + w) N) (min (b * 2 * w + 2 * w) N) d
+  MonomialTable.mergeRuns T order src (min (b * 2 * w + w) N) (min (b * 2 * w + 2 * w) N) d
     (b * 2 * w) (min (b * 2 * w + w) N) (b * 2 * w)
 
 /-- Invariant after the first blocks of a pass: the merged prefix `d[:c]` permutes
@@ -194,7 +194,7 @@ theorem passStep_inv {T : MonomialTable} {n : Nat} (hT : Coherent T n) (order : 
     _ d start (min (start + w) N) start rfl (by omega) (Nat.le_refl _) (by omega)
     (by rw [hinv.size, hN]) (by omega)
   simp only [passStep, hs]
-  generalize Computation.mergeRuns T order src (min (start + w) N) (min (start + 2 * w) N) d start
+  generalize MonomialTable.mergeRuns T order src (min (start + w) N) (min (start + 2 * w) N) d start
     (min (start + w) N) start = d' at hm ⊢
   generalize hM : List.merge (run src start (min (start + w) N))
     (run src (min (start + w) N) (min (start + 2 * w) N)) (descending T order) = M at hm
@@ -346,7 +346,8 @@ theorem sortIds_eq (T : MonomialTable) (order : TermOrder) (ids : Array Nat) :
     Computation.sortIds T order ids =
       (forIn (m := Id) (List.range' 0 (ids.size.log2 + 1)) (ids, Array.replicate ids.size 0, 2 ^ 0)
         (sortStep T order ids.size)).run.1 := by
-  unfold Computation.sortIds
+  rw [Computation.sortIds, MonomialTable.sortDescending_eq]
+  unfold MonomialTable.sortPortable
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
     Nat.add_sub_cancel, Nat.div_one, List.forIn_pure_yield_eq_foldl, pure_bind, Nat.pow_zero]
   rfl

@@ -97,7 +97,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-metitarski-scaling/.lake/packages/lean-bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-metitarski-scaling/.lake/packages/lean-bench",
         "rev-parse",
         "HEAD"
       ],
@@ -119,7 +119,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-metitarski-scaling/.lake/packages/lean-bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-metitarski-scaling/.lake/packages/lean-bench",
         "status",
         "--porcelain"
       ],
@@ -160,7 +160,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
+        "~/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
         "-c",
         "import flint; print(flint.__version__,flint.__FLINT_VERSION__)"
       ],
@@ -180,7 +180,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
         "metitarski",
         "scaling",
         "3"
@@ -201,7 +201,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
         "meti-input",
         "3"
       ],
@@ -221,9 +221,9 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
+        "~/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
         "scripts/oracle/real_closure_metitarski_scaling.py",
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/8.stdout"
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/8.stdout"
       ],
       "stdout": "10.stdout",
       "stderr": "10.stderr",
@@ -241,7 +241,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
         "metitarski",
         "scaling",
         "5"
@@ -262,7 +262,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
         "meti-input",
         "5"
       ],
@@ -282,9 +282,9 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
+        "~/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
         "scripts/oracle/real_closure_metitarski_scaling.py",
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/11.stdout"
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/11.stdout"
       ],
       "stdout": "13.stdout",
       "stderr": "13.stderr",
@@ -302,7 +302,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
         "metitarski",
         "scaling",
         "7"
@@ -323,7 +323,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
         "meti-input",
         "7"
       ],
@@ -343,9 +343,9 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
+        "~/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
         "scripts/oracle/real_closure_metitarski_scaling.py",
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/14.stdout"
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/14.stdout"
       ],
       "stdout": "16.stdout",
       "stderr": "16.stderr",
@@ -363,7 +363,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_phase4",
         "metitarski",
         "scaling",
         "9"
@@ -384,7 +384,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
         "meti-input",
         "9"
       ],
@@ -404,9 +404,9 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
+        "~/.codex/tasks/hex-10378/bisection-oracle-venv/bin/python",
         "scripts/oracle/real_closure_metitarski_scaling.py",
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/17.stdout"
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/17.stdout"
       ],
       "stdout": "19.stdout",
       "stderr": "19.stderr",
@@ -464,7 +464,7 @@
     },
     {
       "argv": [
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.measureMetiSecond",
         "--outer-trials",
@@ -474,7 +474,7 @@
         "--signal-floor-multiplier",
         "1",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/measurements.json"
+        "~/.codex/tasks/hex-10378/metitarski-scaling-capture-14b03f/measurements.json"
       ],
       "stdout": "22.stdout",
       "stderr": "22.stderr",
@@ -625,7 +625,7 @@
     "4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "5.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "5.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "6.stdout": "ce4a332c222cbe79dd6fb0c4e643d4a1374412c2eddd0bcdc5e26947c110754d",
+    "6.stdout": "1fa15316ba0d7bcbd6c651f4215fa813b3a7d788b0979b17fab5fdcb14c243bd",
     "6.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "hexrealclosure_bench": "99aab7b9b257ddc847786187d70555b0d1346750bf2b09661a73bf62fc94a14b",
     "hexrealclosure_phase4": "e24d53a494a8df3dd12f4e543fe468f855f858ef5d9dd49517ee5df29dab265c",
@@ -659,7 +659,7 @@
     "20.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "21.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "21.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "22.stdout": "c5c49ad63629d503ab9631972d754fb0621c5e39903b22e5b389c48ed3b45120",
+    "22.stdout": "0e64b1c268063a82557903f0a17b84fb4a53ba9f2d15128be7c5b31d37389c67",
     "22.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "measurements.json": "677cfd83680ded3c7d0786b877d5ddc5a4712f1a2aea92caefa894a9ab360fa5",
     "23.stdout": "73accb18322c596e56a17f11519d9cc4dc478993679b506f292812e7755dd0fe",

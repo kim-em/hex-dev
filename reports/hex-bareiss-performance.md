@@ -188,7 +188,7 @@ calculation and serialization path is unchanged. The collector now emits
 package and source metadata directly; `--pilot` retains an existing functional
 export when one is supplied.
 The retained export SHA-256 is
-`67d5edfa026fe0a4db79955559c43f09f54432a041485bee47ec5d189d960be5`.
+`bbd669a33870ce4a658c53e941a28bec4f16b6f8812cb444addbe1a09befe0f3`.
 To reproduce the registered sweep after building `hexbareiss_bench`:
 
 ```sh

@@ -29,13 +29,14 @@ from pathlib import Path
 import re
 import signal
 import shlex
-import socket
 import statistics
 import struct
 import subprocess
 import sys
 import tempfile
 import time
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 try:
     import idle_core
@@ -389,7 +390,7 @@ def main() -> int:
         "schema": "hex-primality-table-policy/2",
         "measurement": "standard generator, fresh emitted replay, and linked native-literal readback",
         "environment": {
-            "hostname": socket.gethostname(), "platform": platform.platform(),
+            "hostname": neutral.host(), "platform": platform.platform(),
             "python": platform.python_version(), "commit": git(["rev-parse", "HEAD"]),
             "dirty": bool(dirty), "dirty_status": dirty,
             "lean": lean_version(), "command": shlex.join(sys.argv),

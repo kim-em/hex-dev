@@ -5,4 +5,4 @@ Hex.SignDetBench.InteractingBench.depthTwo    [fixed] repeats=1
   hash: all repeats agree
   observed hash: 0x4ec4a5d92cf54cfb
   peak RSS: 85_604 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10377-session-progress/interacting-one-paired/4-depthTwo-A.json
+exported to ~/.local/state/hex/issue-10377-session-progress/interacting-one-paired/4-depthTwo-A.json

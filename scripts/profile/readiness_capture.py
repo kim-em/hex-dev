@@ -17,6 +17,7 @@ import time
 
 sys.path.insert(0, str(Path.cwd()))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path.cwd()
 CASES = {
@@ -46,7 +47,7 @@ def main():
     exe_name, name, param, duration = CASES[args.family]
     exe = ROOT / '.lake/build/bin' / exe_name
     record = dict(family=args.family, function=name,
-                  parameter=param, cpu=cpu, load=os.getloadavg(), host=platform.node(),
+                  parameter=param, cpu=cpu, load=os.getloadavg(), host=neutral.host(),
                   platform=platform.platform(), raw=str(args.raw), commands=[],
                   executable_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(),
                   driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

@@ -141,25 +141,31 @@ def checkedRecordProof (original : Expr) : MetaM (Expr × Expr) := withExporting
   let result ← withOptions (fun options => smartUnfolding.set options false) do
     withTransparency .all (reduce simplified.expr)
   diagnostic "record: data reduction complete"
-  let equation ← mkEq original result
-  let locals := (← getLCtx).getFVarIds.map mkFVar
-  let closedProof ← mkLambdaFVars locals proof (usedOnly := true)
-  let statement ← mkForallFVars locals equation (usedOnly := true)
-  let _ ← auditProof closedProof statement
-  kernelCheck `__nativeRecordPacket statement closedProof
-  diagnostic "record: reader conversion kernel checked"
   unless result.getAppFn.isConstOf ``Option.some do
     throwError "literal reader rejected or remained at {← blocked result 128}"
+  let locals := (← getLCtx).getFVarIds.map mkFVar
+  let closedProof ← mkLambdaFVars locals proof (usedOnly := true)
+  let statement ← mkForallFVars locals (← mkEq original result) (usedOnly := true)
+  let _ ← auditProof closedProof statement
+  -- Callers rely only on the equation naming the returned record, so the
+  -- conversion is kernel checked once, against that statement.
   let record ← retainParameters original result.getAppArgs.back!
   let type ← inferType record
   if !record.hasFVar &&
       #[``SignFact, ``Packing, ``ValueSign, ``InverseFact].any type.getAppFn.isConstOf then
-    let record ← retainRecord record
-    let retainedEquation ← mkEq original (← mkAppM ``Option.some #[record])
-    let retainedStatement ← mkForallFVars locals retainedEquation (usedOnly := true)
-    let _ ← auditProof closedProof retainedStatement
-    kernelCheck `__nativeRetainedRecordConversion retainedStatement closedProof
-    return (record, proof)
+    -- Any failure, including interruption, must not leave the retained
+    -- record behind without a checked conversion.
+    let environment ← getEnv
+    let (result, _) ← tryFinally' (do
+        let record ← retainRecord record
+        let retainedEquation ← mkEq original (← mkAppM ``Option.some #[record])
+        let retainedStatement ← mkForallFVars locals retainedEquation (usedOnly := true)
+        let _ ← auditProof closedProof retainedStatement
+        kernelCheck `__nativeRetainedRecordConversion retainedStatement closedProof
+        return (record, proof))
+      fun result => do
+        if result.isNone then setEnv environment
+    return result
   let retainedEquation ← mkEq original (← mkAppM ``Option.some #[record])
   let retainedStatement ← mkForallFVars locals retainedEquation (usedOnly := true)
   let _ ← auditProof closedProof retainedStatement

@@ -1,0 +1,12 @@
+run: 1 fixed benchmark(s) failed expectedHash check: Hex.MvFactorBench.runRepeated3e3m21
+Hex.MvFactorBench.runRepeated3e3m21    [fixed] repeats=5
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=21ab1c4-dirty, 2026-12-12T06:48:12Z, host=dev-desktop
+  repeat 0  —  [killed at cap]
+  repeat 1  —  [killed at cap]
+  repeat 2  —  [killed at cap]
+  repeat 3  —  [killed at cap]
+  repeat 4  —  [killed at cap]
+  median: — (no successful repeats)
+  hash: all repeats agree
+  expected hash: FAIL — expected 0x84b26fcedb0fc6e4, got no observed hash (no `ok` repeat produced one)
+exported to reports/bench-results/hex-mv-factor-repeated-21ab1c486/ab-Repeated3e3m21-blk2-A.json

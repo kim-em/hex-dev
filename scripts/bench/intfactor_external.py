@@ -17,6 +17,9 @@ import subprocess
 import tempfile
 import time
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SUPPORT = r'''
@@ -113,7 +116,7 @@ def main():
     cpu, lease = cpu_lease()
     os.sched_setaffinity(0, {cpu})
     report = {'plan_sha256': hashlib.sha256(plan_file.read_bytes()).hexdigest(),
-              'host': platform.node(), 'platform': platform.platform(), 'cpu': cpu,
+              'host': neutral.host(), 'platform': platform.platform(), 'cpu': cpu,
               'load_start': list(os.getloadavg()), 'revision': subprocess.check_output(
                   ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
               'gp': str(Path(args.gp).resolve()), 'outcomes': []}

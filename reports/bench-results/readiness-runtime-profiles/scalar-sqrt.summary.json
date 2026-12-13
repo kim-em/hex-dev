@@ -405,9 +405,9 @@
     "lean-runtime": 31.13,
     "other": 4.33
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/scalar-sqrt-current/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/scalar-sqrt-current/filtered.json.gz",
   "samples": 970,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/scalar-sqrt-current/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/scalar-sqrt-current/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

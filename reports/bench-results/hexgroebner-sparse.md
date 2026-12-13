@@ -27,7 +27,7 @@ Verification records all nine project gates and 36 strict Clang/GCC ASan/UBSan c
 
 Certificate generation, independent native certification, kernel checking and full checked calls are excluded from these candidate timings. Finite-extension adapters, deterministic producer correctness/termination, full balanced and held-out comparator acceptance, equal-thread parallel comparisons and the overall-fastest gap remain open under issue #10987. Scientific claims use manual shared-host observations, never CI timings.
 
-Raw capsule `f4-sparse-production-5fd07b982681.tar.xz` has SHA-256 `40fbf83897c6d2fb1472a7fe72f867ba937849cf9b7328cf5b0003b9a505d3b2`. Its per-payload hashes, exact runtime/check-source manifests, all 64 full-output comparisons and actual gate receipts are replayed by this generator. `--current` additionally requires the checkout’s runtime and verification sources to match the recorded snapshot. CI uses `--current-runtime` to bind runtime sources while replaying the recorded verification snapshot; updated gate receipts are assembled after those gates finish.
+Raw capsule `f4-sparse-production-5fd07b982681.tar.xz` has SHA-256 `3365eec4f4fe424984d09a3b4a02da69e26fca0251b6b1913f2db9cf343d5576`. Its per-payload hashes, exact runtime/check-source manifests, all 64 full-output comparisons and actual gate receipts are replayed by this generator. `--current` additionally requires the checkout’s runtime and verification sources to match the recorded snapshot. CI uses `--current-runtime` to bind runtime sources while replaying the recorded verification snapshot; updated gate receipts are assembled after those gates finish.
 Seeded sparse frames exercise dozens of reducers and targets, reducer chains, reused target pivots and independent remainders. The committed profile generator records its source identity, probe compiler version, exact probe variant flags and hashes of generated drivers, probe source and Lake configuration.
 
 
@@ -45,7 +45,7 @@ These are seven distinct private executables and source snapshots, with 28 succe
 
 The retry experiment’s discarded-work counter covers only its sparse retry. A separate production admission trace records 202062207 charged units discarded by the preceding packed attempts across 15 frames; the last of 16 packed refusals occurs before charged work. The upfront selector avoids those preceding attempts. The prototype counts do not substitute for current-production instrumentation.
 
-Experimental capsule `f4-sparse-experiments-e36a6d3dba87.tar.xz` has SHA-256 `5f7a502708c2ef3e664df1c7de29ec8f4f604289484e14a1e31e6fd5b8643299`. Source blobs, all complete prototype outputs, input bindings, schedules, failed launches and admission accounting are independently replayed.
+Experimental capsule `f4-sparse-experiments-e36a6d3dba87.tar.xz` has SHA-256 `7635e2d3f07fc7424a9ea233c208bbfe9881a5596a09699ed61f19d71311516f`. Source blobs, all complete prototype outputs, input bindings, schedules, failed launches and admission accounting are independently replayed.
 
 | Held-out family | Hex/msolve process ratio |
 |---|---:|
@@ -57,4 +57,4 @@ The complete held-out sweep contains all 27 fixed inputs in three families acros
 
 The comparator is msolve commit `3672113ee2c696a2ac9c637636e0f7214f500ba1`, built with Clang 23.1.3, `-O3 -march=native`, full reduced output (`-g 2`), linear algebra mode 2 and one thread. Both arms use the same GNU time wrapper and adjacent AB/BA scheduling on one automatically leased CPU. Ratios include process startup, parsing and complete output; checking lies outside candidate timing. Field/order/output contracts, comparator engine hashes and recorded compile commands are retained.
 
-Held-out archive stream SHA-256 is `bdd2789a17fdda7f84f0c780dc5c5b64bb820dcb40405d632264914d2abdf65b`. Parts index `f4-sparse-heldout-5fd07b982681.parts.json` has SHA-256 `f6f2d5f75268348c7e1bd395b60701af3f3aef839cb5ea96e0bc3126cd0cc0fd`. All complete bases, source/executable/compiler bindings, fixed inputs, samples, memory observations and family ratios are replayed independently. Full primary balanced acceptance and parallel comparisons remain outstanding.
+Held-out archive stream SHA-256 is `bdc3d863835177ccc11f734eef2aa5d21c52b74f264ad99ae683d1664c6a7af5`. Parts index `f4-sparse-heldout-5fd07b982681.parts.json` has SHA-256 `265c60c4a631533998340e6a0d48c15fe84c5cbbf40f40821b2d8a960a8e8f19`. All complete bases, source/executable/compiler bindings, fixed inputs, samples, memory observations and family ratios are replayed independently. Full primary balanced acceptance and parallel comparisons remain outstanding.

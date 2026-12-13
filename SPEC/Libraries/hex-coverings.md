@@ -336,11 +336,43 @@ Candidates from Vasily Ilin's
 - a producer-supplied table of small per-entry slack bounds, each checked
   locally, with one small sum of them.
 
-The packed literal, the shared power-of-two scale, per-index `Fin` checks and
-supplied products and cofactors are benchmarked against the raw-list
-encoding.
+Measured against the raw-list encoding (`hexcoverings_encoding_bench`, data in
+`reports/data/hexcoverings-encoding-bench`, six
+paired AB/BA trials on one pinned CPU, ratios of medians, candidate over raw
+list):
 
-Measured on coverings projection replay (`hexcoverings_det_bench`, paired
+- Packed `Nat` coefficients, checking a dense product `p * q = r` of degree
+  4–32 with coefficients of at most 8 or 53 bits by decoding each coefficient
+  by index inside a structural `sumUp`: 1.30–1.46 times in every case.
+- One shared power-of-two scale, for homogenized Horner signs of a degree
+  4–16 polynomial at 4–16 dyadic points with precisions up to `2⁻⁷⁷`:
+  0.75–0.88 times.
+- `∀ i : Fin n, xs[i] < ys[i]` over array literals closed by kernel `decide`,
+  against `List.all` over the pairs: 8.2 times at `n = 16`, 32 times at
+  `n = 64` and 113 times at `n = 256`.
+- A supplied product `∏ fᵢ ^ eᵢ` of 2–4 bivariate quadratic factors, checked
+  once by equality and reused in 4–16 identities `c · q = d · ∏ fᵢ ^ eᵢ`,
+  against passing the product expression to each identity: 0.93–1.03 times.
+  The kernel caches reductions of the identical closed product term within
+  one declaration, so this measures the two checks as written, not a forced
+  recomputation per identity.
+
+Of the four, only the shared power-of-two scale is faster in every case.
+
+Applied to the checker's root-count facts, with both bracket endpoints over
+one shared denominator `2 ^ K` read off the dyadic instead of through `Rat`,
+the end-to-end kernel time (`hexcoverings_replay_time`, data in
+`reports/data/hexcoverings-replay-time`, the `KernelRefutations` theorems and
+the succeeding `TacticTests` goals, twelve paired AB/BA trials on one pinned
+CPU) shows no consistent difference: the median per-trial total is 1.00
+times the current checker (0.83–1.26, six trials faster and six slower), 1.00
+on the refutations and 1.00 on the goals. The root-count facts of the
+`KernelRefutations` certificates already have both endpoints over the same
+`2 ^ 8`, so that subtotal does not exercise unequal denominators. The checker
+keeps its per-endpoint fractions.
+
+Measured on coverings projection replay (`hexcoverings_det_bench`, data in
+`reports/data/hexcoverings-det-bench`, paired
 AB/BA runs on one pinned CPU): the Laplace determinant against a
 kernel-reducible fraction-free Bareiss elimination on row lists, with a
 fuel-bounded exact quotient that reads leading terms off the increasing term

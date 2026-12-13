@@ -13,6 +13,9 @@ import tempfile
 import time
 
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 FAILURE = 325201940467712409581766354955805106229098916130042842589140035735389409205180013414465418744822299840352633258734186556814478386800626664214444960969771
@@ -53,7 +56,7 @@ def main():
     sources = ['HexIntFactor/Construction.lean', 'HexPrimality/Construction.lean',
                'bench/HexPrimality/FactorExperiment.lean']
     selected = cases()
-    report = dict(complete=False, host=os.uname().nodename, cpu=cpu,
+    report = dict(complete=False, host=neutral.host(), cpu=cpu,
                   source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                   sources={p: digest(ROOT / p) for p in sources},
                   toolchain=(ROOT / 'lean-toolchain').read_text().strip(),

@@ -47,8 +47,8 @@ proof holes and use only `propext` and `Quot.sound`.
 
 No Mathlib, hex-interval, transcendental provider, universal tower construction,
 BKR, infinite-endpoint root isolation, or production caching is introduced
-by this experiment. The existing CI job builds the experiments and runs the
-independent finite checks; scientific timing remains a local shared-host run. Dyadic isolating intervals here belong to the
+by this experiment. CI does not build the experiment; build it and run the
+independent finite checks locally, as is scientific timing on the shared host. Dyadic isolating intervals here belong to the
 existing real-root code; they do not require hex-interval.
 
 ## Storage policy and context refinement

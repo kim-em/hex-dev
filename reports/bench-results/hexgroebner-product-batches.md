@@ -65,7 +65,7 @@ width growth, shared workspace aliases and original scalar-loop allowance
 prefixes remain covered. Kernel axiom audits contain no new axioms.
 
 [Raw capsule](raw/product-batches-cac2d00b46b7.tar.gz), SHA256
-`c521a9e752f4341e9a91886c5ee564b72684722306d1ebff6d50f122423bb7fd`; 158 baseline / 159 candidate family
+`f86b97133902ea57023b36d17742e3a1a95b548162667afa359341fc932a3f3f`; 158 baseline / 159 candidate family
 source blobs, 153 verification source blobs and 1025 verified payload digests.
 No fastest-open-source milestone or external leadership is demonstrated.
 

@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.cpu_lease import cpu_lease as acquire_cpu
+from scripts.bench import neutral  # noqa: E402
 
 PARAMS = [1, 2, 3, 4, 5]
 TRIALS = 6
@@ -138,7 +139,7 @@ def main():
     metadata = {"revision": subprocess.check_output(["git", "rev-parse", "HEAD"],
                     cwd=ROOT, text=True).strip(), "status": status, "source_sha256": sources,
                 "binary_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
-                "host": platform.node(), "platform": platform.platform(), "cpu": cpu,
+                "host": neutral.host(), "platform": platform.platform(), "cpu": cpu,
                 "affinity": sorted(os.sched_getaffinity(0)), "load_before": os.getloadavg(),
                 "harness_revision": subprocess.check_output(["git", "rev-parse", "HEAD"],
                     cwd=ROOT / ".lake/packages/lean-bench", text=True).strip(),

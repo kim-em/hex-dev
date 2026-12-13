@@ -76,7 +76,7 @@ checking costs. The timing data identify a remaining gap; they do not attribute
 it to a specific algorithm, representation, generated-code or runtime cost.
 
 The [complete archive](raw/f4-msolve-dd2370a9e993.tar.gz) has SHA-256
-`64eee38080a797688d93bff7bd322e6a5caaadf6da7b163be89607e3c9a6631b` and 644 payloads. It includes a per-payload digest
+`32f7edc258e594d8d9277939f3f221302d0981a0303e5edede04a5099d6f1e92` and 644 payloads. It includes a per-payload digest
 manifest, both complete campaigns and analysis, frozen Hex source blobs,
 msolve source and build identity, inputs, full outputs, failures, memory and
 host-load context. All archived payloads were read back and checked.

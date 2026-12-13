@@ -2,15 +2,15 @@
   "environment": {
     "LEAN_ABORT_ON_PANIC": "1",
     "LD_LIBRARY_PATH": "/nix/store/chqq8mpmpyfi9kgsngya71akv5xicn03-gcc-15.2.0-lib/lib",
-    "PYTHONPATH": "/home/kim/.local/state/hex/issue-10577-oracles/lib/python3.14/site-packages",
+    "PYTHONPATH": "~/.local/state/hex/issue-10577-oracles/lib/python3.14/site-packages",
     "HEX_PARI_BENCH_PYTHON": "/nix/store/n2vg4iqpkgrrjwqqgnjxilbp0xsllyrc-python3-3.14.7-env/bin/python3",
-    "HEX_FLINT_BENCH_PYTHON": "/home/kim/.local/state/hex/issue-10577-oracles/bin/python"
+    "HEX_FLINT_BENCH_PYTHON": "~/.local/state/hex/issue-10577-oracles/bin/python"
   },
   "core_dumps_disabled": true,
   "runs": [
     {
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after/hexrealalgebraic_bench",
         "verify"
       ],
       "compiled_commit": "4dcae979fe2590f1097f2d59964acb346d8111dd",
@@ -18,11 +18,11 @@
       "exit_code": -6,
       "expected": "failure",
       "log": "after-hexrealalgebraic_bench.log",
-      "log_sha256": "7a6ed403a481208907c623ccfca081f7fc582cbbc8e4121f6fa7e245a5696c27"
+      "log_sha256": "e135830385429a549f0aee03e26320df4a0fc51edceb8818b633ec3d66f75b3b"
     },
     {
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexrealalgebraic_bench",
         "verify"
       ],
       "compiled_commit": "630a40345b62d9ed6ce6503d0770ba6d62d47809",
@@ -34,7 +34,7 @@
     },
     {
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
+        "~/.local/state/hex/issue-10577-parent-isolation/after-fixed/hexnumberfield_bench",
         "verify"
       ],
       "compiled_commit": "630a40345b62d9ed6ce6503d0770ba6d62d47809",

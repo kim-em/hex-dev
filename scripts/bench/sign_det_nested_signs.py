@@ -7,7 +7,6 @@ import json
 import math
 import os
 from pathlib import Path
-import platform
 import subprocess
 import sys
 import time
@@ -18,6 +17,7 @@ from scripts.bench.cpu_lease import cpu_lease
 from scripts.bench.sign_det_compare import archive_sources
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.sign_det_joint_timing import harness_binding
+from scripts.bench import neutral  # noqa: E402
 
 LEGACY_DEPTHS = [2, 4, 6, 8, 10, 12]
 DEPTHS = [4, 6, 9, 12]
@@ -117,7 +117,7 @@ def main():
         sources[name] = digest(ROOT / name)
     m = {"kind": "nested-coefficient-sign-timing", "revision": revision,
          "source_sha256": sources, "binary_sha256": digest(executable), "harness_binding": harness_binding(ROOT),
-         "host": platform.node(), "cpu": cpu, "load_before": os.getloadavg(),
+         "host": neutral.host(), "cpu": cpu, "load_before": os.getloadavg(),
          "runs": [], "state": "running"}
     def save(): (out / "metadata.json").write_text(json.dumps(m, indent=2) + "\n")
     def run(label, arguments):

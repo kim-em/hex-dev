@@ -131,7 +131,8 @@ static void delayed_update_wide_avx512(matrix_context *c,const delayed_pivot *pi
 }
 #endif
 
-/* Small fields receive at most columns products and stay below 2^50.
+/* Small fields receive at most columns products; at 2^20 columns and
+   p < 2^16 each cell stays below 2^52.
    Wider fields keep residues modulo p^2; each step is below 2*p^2 < 2^63,
    so one correction restores acc<p^2 and preserves the residue modulo p. */
 static int delayed_scan(matrix_context *c,uint64_t first,uint64_t *last,

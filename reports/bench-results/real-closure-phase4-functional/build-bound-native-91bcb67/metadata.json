@@ -8,7 +8,7 @@
     "build",
     "hexrealclosure_phase4"
   ],
-  "build_log_sha256": "e1b21be4f379a4eebaebfdf6bc2046fe62a875d1d32d73cf9b1c260731cc1671",
+  "build_log_sha256": "26119c42ac2eb12f7134de8ed7982131c81f36f00ba9f2dfe856005a8999b965",
   "executable_sha256": "d5b10c63a1edaa05a05459415cea7b225834788276b9493d0a01f721795c9bad",
   "host": "chungus2",
   "kernel": "6.12.111",
@@ -117,7 +117,7 @@
     "taskset",
     "-c",
     "25",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-phase4/.lake/build/bin/hexrealclosure_phase4",
+    "~/worktrees/hex-dev/hex-dev-issue-10378-phase4/.lake/build/bin/hexrealclosure_phase4",
     "metitarski",
     "native"
   ],

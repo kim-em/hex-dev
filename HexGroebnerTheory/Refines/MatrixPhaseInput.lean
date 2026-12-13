@@ -238,8 +238,7 @@ theorem step_input (s : State) (hphase : s.phase = .input) (hinv : Inv s) :
               ¬Packed.read Width.u32 s.slots (Packed.read Width.u32 (rowOf s).columns 0).toNat = 0 :=
             by assumption
           mvcgen
-          rename_i tt
-          simp only [tt, Inv]
+          simp only [Inv]
           refine ⟨fun _ => trivial, hall, hcore, hin, hpos, ?_, ?_⟩
           · intro h hz
             apply hne h

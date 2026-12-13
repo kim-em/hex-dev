@@ -2,7 +2,7 @@
   "stage": "quadratic8",
   "host": "chungus2",
   "platform": "Linux-7.3.0-rc7-x86_64-with-glibc2.42",
-  "raw": "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1",
+  "raw": "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1",
   "commands": [
     {
       "argv": [
@@ -24,7 +24,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "rev-parse",
         "HEAD"
       ],
@@ -34,7 +34,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "status",
         "--porcelain"
       ],
@@ -44,7 +44,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-measurements/.lake/packages/lean-bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-root-measurements/.lake/packages/lean-bench",
         "rev-parse",
         "HEAD"
       ],
@@ -54,7 +54,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-root-measurements/.lake/packages/lean-bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-root-measurements/.lake/packages/lean-bench",
         "status",
         "--porcelain"
       ],
@@ -111,11 +111,11 @@
         "--call-graph",
         "dwarf,65528",
         "-o",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf.data",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf.data",
         "--",
         "env",
-        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/timed-%p.jsonl",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/hexrealclosure_trivial_bench",
+        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/timed-%p.jsonl",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/hexrealclosure_trivial_bench",
         "profile",
         "Hex.RealClosure.TrivialMeasurements.Quadratic8.generic",
         "--target-inner-nanos",
@@ -141,8 +141,8 @@
         "--no-open",
         "--unstable-presymbolicate",
         "-o",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/samply.json.gz",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf.data"
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/samply.json.gz",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf.data"
       ],
       "exit_code": 0
     },
@@ -154,7 +154,7 @@
         "-F",
         "pid,tid,time,event",
         "-i",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf.data"
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf.data"
       ],
       "exit_code": 0
     },
@@ -163,30 +163,30 @@
         "/run/current-system/sw/bin/python3",
         "scripts/profile/normalize_perf.py",
         "--profile",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/samply.json.gz",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/samply.json.gz",
         "--perf-script",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf-samples.txt",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/perf-samples.txt",
         "--spawn-anchor",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/spawn-anchor.json",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/spawn-anchor.json",
         "--output",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/normalized.json.gz"
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/normalized.json.gz"
       ],
       "exit_code": 0
     },
     {
       "argv": [
         "/run/current-system/sw/bin/python3",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply/scripts/filter_samply.py",
+        "~/.codex/tasks/hex-10378/lean-bench-samply/scripts/filter_samply.py",
         "--samply-json",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/normalized.json.gz",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/normalized.json.gz",
         "--sidecar",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/timed-2836189.jsonl",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/timed-2836189.jsonl",
         "--spawn-anchor",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/spawn-anchor.json",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/spawn-anchor.json",
         "--out",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
         "--diagnostics",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/diagnostics.json",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/diagnostics.json",
         "--label-filter",
         "kernel"
       ],
@@ -196,9 +196,9 @@
       "argv": [
         "/run/current-system/sw/bin/python3",
         "scripts/profile/elf_symbols.py",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
         "--output",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/symbols.json"
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/symbols.json"
       ],
       "exit_code": 0
     },
@@ -206,11 +206,11 @@
       "argv": [
         "/run/current-system/sw/bin/python3",
         "scripts/profile/summarize_profile.py",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/filtered.json.gz",
         "--symbols",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/symbols.json",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/symbols.json",
         "--diagnostics",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/diagnostics.json",
+        "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/diagnostics.json",
         "--thread",
         "hexrealclosure_",
         "--top",
@@ -218,7 +218,7 @@
         "--benchmark",
         "Hex.RealClosure.TrivialMeasurements.Quadratic8.generic",
         "--output",
-        "/home/kim/.codex/tasks/hex-10378/distinct-profiles-v1/quadratic8.summary.json"
+        "~/.codex/tasks/hex-10378/distinct-profiles-v1/quadratic8.summary.json"
       ],
       "exit_code": 0
     },
@@ -242,7 +242,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "rev-parse",
         "HEAD"
       ],
@@ -252,7 +252,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.codex/tasks/hex-10378/lean-bench-samply",
+        "~/.codex/tasks/hex-10378/lean-bench-samply",
         "status",
         "--porcelain"
       ],
@@ -269,7 +269,7 @@
   "lean_version": "Lean (version 4.35.0-rc3, x86_64-unknown-linux-gnu, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
   "lake_version": "Lake version 5.0.0-src+470d5ce (Lean version 4.35.0-rc3)",
   "executable_sha256": "0db09da465ff0c79f637581955f2148b71f985271e7549bbe9f69ee25f9df1de",
-  "executable_snapshot": "/home/kim/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/hexrealclosure_trivial_bench",
+  "executable_snapshot": "~/.codex/tasks/hex-10378/distinct-profile-quadratic8-v1/hexrealclosure_trivial_bench",
   "cpu": 17,
   "affinity": [
     17
@@ -349,7 +349,7 @@
     "profile_kernel": true
   },
   "pinned_lean_bench_commit": "8a37daf1074c3bdbd0da479b55538bad4a0022db",
-  "summary_sha256": "a17aac1411e420678fb317fd4dde2710cf5a7fa504911dfa8cdb98d2220e7607",
+  "summary_sha256": "f44d453c27f74919928274930736d800aa64a667e021dedd4d969ef38aef24c1",
   "diagnostics": {
     "schema": 2,
     "stage": "complete",

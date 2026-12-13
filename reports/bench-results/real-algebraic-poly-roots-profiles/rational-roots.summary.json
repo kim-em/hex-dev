@@ -333,9 +333,9 @@
     "lean-runtime": 26.97,
     "other": 4.49
   },
-  "profile": "/home/kim/.local/state/hex/issue-10577-profiles/rational-roots-c6b821d7b/filtered.json.gz",
+  "profile": "~/.local/state/hex/issue-10577-profiles/rational-roots-c6b821d7b/filtered.json.gz",
   "samples": 801,
-  "symbols": "/home/kim/.local/state/hex/issue-10577-profiles/rational-roots-c6b821d7b/symbols.json",
+  "symbols": "~/.local/state/hex/issue-10577-profiles/rational-roots-c6b821d7b/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

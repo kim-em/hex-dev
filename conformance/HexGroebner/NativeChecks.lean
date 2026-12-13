@@ -13,6 +13,7 @@ import HexGroebner.SearchConformance
 import HexGroebner.HitConformance
 import HexGroebner.MonomialConformance
 import HexGroebner.MonomialCompareConformance
+import HexGroebner.SortConformance
 import HexGroebner.TrieConformance
 import HexGroebner.ScanConformance
 import HexGroebner.GatherConformance
@@ -102,6 +103,8 @@ def run : IO Unit := do
     throw (IO.userError "compiled monomial table order mismatch")
   if !MonomialCompareConformance.runtimeChecks seed then
     throw (IO.userError "packed monomial comparison mismatch")
+  if !SortConformance.checks seed || !SortConformance.boundChecks then
+    throw (IO.userError "native identifier sort mismatch")
   if !PolynomialBatchConformance.checks seed then
     throw (IO.userError "compiled polynomial batch/scalar mismatch")
   if !ProductBatchConformance.capacityChecks then

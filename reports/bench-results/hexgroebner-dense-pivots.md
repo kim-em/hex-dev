@@ -155,21 +155,21 @@ The prefix-update integration preserves bulk-frame eligibility for M31 matrices 
 
 An earlier unselected C-local row-shape cache retains 112 process samples / 56 matched deterministic and sampled comparisons in the experiment capsule. Its process ratios are 1.0035 (deterministic) and 0.9965 (sampled). Its complete outputs agree and it establishes no benefit; that cache is absent from the implementation. The diagnostic profiles and all native-check snapshots are retained with their exact source manifests.
 
-Kernel and unselected experiments: [f4-dense-experiments-afec08f91ee7.tar.xz](raw/f4-dense-experiments-afec08f91ee7.tar.xz), SHA-256 `e03503434f4b649f176e36e5c9adc73d525d88d3c50de0962cbdd68915146421`, 2753 payloads plus manifest.
+Kernel and unselected experiments: [f4-dense-experiments-afec08f91ee7.tar.xz](raw/f4-dense-experiments-afec08f91ee7.tar.xz), SHA-256 `5c569342c86ce6bdddd52bfef950e791638b1ca2573e2685c2c71560edc60da1`, 2753 payloads plus manifest.
 
-First integration: [f4-dense-state-6ebe0f52c27e.tar.xz](raw/f4-dense-state-6ebe0f52c27e.tar.xz), SHA-256 `d16c332fc72857732e451ee80eaac7007d3eef139ade6c02b8c0167587dbd028`, 927 payloads plus manifest.
+First integration: [f4-dense-state-6ebe0f52c27e.tar.xz](raw/f4-dense-state-6ebe0f52c27e.tar.xz), SHA-256 `d946df9e1fbe85bc8e551278fa69cbb163333a6469456f4dffaaed5c7ed4dcdc`, 927 payloads plus manifest.
 
-Second integration: [f4-dense-active-7af81facc404.tar.xz](raw/f4-dense-active-7af81facc404.tar.xz), SHA-256 `732eacb39cdf95188f458cfc8b76e4d0aae0fc3d933fb3f664215d7a7b6d4592`, 928 payloads plus manifest.
+Second integration: [f4-dense-active-7af81facc404.tar.xz](raw/f4-dense-active-7af81facc404.tar.xz), SHA-256 `de51591f261313369547b6f8cfb67f04a8f7780c66e59ef81de2dc692f3420fe`, 928 payloads plus manifest.
 
-Second verification: [f4-dense-checks-20fb9d9dfc65.tar.xz](raw/f4-dense-checks-20fb9d9dfc65.tar.xz), SHA-256 `08fde2ae3af724a6e5726019245add3eab5230b2a131d51b9f9e0f2e249ea92d`, 337 payloads plus manifest.
+Second verification: [f4-dense-checks-20fb9d9dfc65.tar.xz](raw/f4-dense-checks-20fb9d9dfc65.tar.xz), SHA-256 `9dd1c781298a7dd4433a760df888514a0e4ef6ca21a7e7dc51374e43bd145ba1`, 337 payloads plus manifest.
 
-Trie baseline: [f4-trie-format-20c0f7e7df0d.tar.xz](raw/f4-trie-format-20c0f7e7df0d.tar.xz), SHA-256 `8c32eeb18a5546dcceabe4f0c5e96ee041696f85c738663c3d1848fd669e05de`, 604 payloads plus manifest.
+Trie baseline: [f4-trie-format-20c0f7e7df0d.tar.xz](raw/f4-trie-format-20c0f7e7df0d.tar.xz), SHA-256 `6e824d2e4ceac070d2acbacc225e6b0a05ce0e7153bd8352def49719ce5faa99`, 604 payloads plus manifest.
 
-Earlier production baseline: [f4-sampling-a1eb7697c27d.tar.xz](raw/f4-sampling-a1eb7697c27d.tar.xz), SHA-256 `99a522cf1785f60cf2541b438c1d0f2758b8a70dab0b30de81163488236784b1`, 601 payloads plus manifest.
+Earlier production baseline: [f4-sampling-a1eb7697c27d.tar.xz](raw/f4-sampling-a1eb7697c27d.tar.xz), SHA-256 `f5688c8b66ed8d43fe0cfe88fd2f8c1d1d5e26c31720b64c27bd0256014b64f1`, 601 payloads plus manifest.
 
-Prefix-update integration: [f4-dense-review-b672e7fcc65e.tar.xz](raw/f4-dense-review-b672e7fcc65e.tar.xz), SHA-256 `b8e4bfef30b89c09b214e77896829e5557144a24343e0389465e3859450940d8`, 1205 payloads plus manifest.
+Prefix-update integration: [f4-dense-review-b672e7fcc65e.tar.xz](raw/f4-dense-review-b672e7fcc65e.tar.xz), SHA-256 `79ad05aa24d67d49d29f88d71b1855db753b61350aabe543884f11c0dd9cf011`, 1205 payloads plus manifest.
 
-Prefix-update verification: [f4-dense-checks-467877f9757b.tar.xz](raw/f4-dense-checks-467877f9757b.tar.xz), SHA-256 `5448a2cc2366fb9c67dea21af6289cce246ae9b450b4dbed5ab72fcb26751bd2`, 527 payloads plus manifest.
+Prefix-update verification: [f4-dense-checks-467877f9757b.tar.xz](raw/f4-dense-checks-467877f9757b.tar.xz), SHA-256 `172a98c7a59299f89d0d624dffa1133ac9699a9fc30ade8f7893d3a6e413399c`, 527 payloads plus manifest.
 
 A separate default-off diagnostic compares the same continuation drivers in prior production and the current binary over p=65537. Five fixed sizes use adjacent AB then BA; all 40 invocations / 20 pairs are retained, and complete consumed results and counters agree. These kernels exclude parsing and full F4 and cannot by themselves attribute the process-control difference.
 
@@ -192,12 +192,12 @@ The first bulk-integration campaigns are strongly inconclusive: their process-co
 
 Bulk elimination now preserves ordinary frame eligibility. Its known canonical monic rows determine the same optional preparation work and packed-payload reservations as the reference; refused preparations charge zero. Unused cache buffers are not materialized. Consequently `allocatedBytes` here records the shared logical packed-payload reservation rather than actual process allocation; peak RSS is recorded separately, and the factory-call counts describe actual materializations. Exact public-dispatch comparisons cover 128/129/174 columns, 127/128 entries, independent targets and parent work/byte boundaries. A separate 512/1024-reducer comparison checks acceptance and rejection when preparation charges cross the fixed bulk work quantum. Out-of-range continuation rows skip the factory call.
 
-Bulk integration: [f4-dense-bulk-c51287ca48e9.tar.xz](raw/f4-dense-bulk-c51287ca48e9.tar.xz), SHA-256 `9e0690c3ae391dd87556e363a405c1e031f8fe92b40c05757762f138dec6fdfa`, 1862 payloads plus manifest.
+Bulk integration: [f4-dense-bulk-c51287ca48e9.tar.xz](raw/f4-dense-bulk-c51287ca48e9.tar.xz), SHA-256 `81b509c5cc0ad2366e06c78c63ca0cf4e4ce070c5dc5dbdc017cfe0ccde90478`, 1862 payloads plus manifest.
 
-Bulk verification: [f4-dense-checks-402474ae1f77.tar.xz](raw/f4-dense-checks-402474ae1f77.tar.xz), SHA-256 `e8e8d103149ebb8eb9f54f6f0cc5488ee9b14166cf109c7c1149a8873072512b`, 530 payloads plus manifest.
+Bulk verification: [f4-dense-checks-402474ae1f77.tar.xz](raw/f4-dense-checks-402474ae1f77.tar.xz), SHA-256 `509b3a81d9862ae6e9010327834d6efeb78b5136698391d7361e0007a01a4fde`, 530 payloads plus manifest.
 
 Final verification adds native normalization/refusal and continuation checks and corrects the per-frame decline contract. The verifier checks that the measured and final runtime sources differ only in comments in the two contract files; executable text is unchanged. Timings remain attached to their original source manifests, and no further unchanged timing repeat was taken.
 
-Final verification: [f4-dense-checks-a736d03697b6.tar.xz](raw/f4-dense-checks-a736d03697b6.tar.xz), SHA-256 `9e2d4983eab6bfbeb0e357d5ebc2aed158fe6f75995d963790de61e10a539161`, 530 payloads plus manifest.
+Final verification: [f4-dense-checks-a736d03697b6.tar.xz](raw/f4-dense-checks-a736d03697b6.tar.xz), SHA-256 `7105a11d8b1bf3fd0870f5318c72a62162a27c5fae6b0f00a93a2209e7a887c7`, 530 payloads plus manifest.
 
 Regenerate with `python3 scripts/bench/groebner_dense_report.py --experiments reports/bench-results/raw/f4-dense-experiments-afec08f91ee7.tar.xz --first reports/bench-results/raw/f4-dense-state-6ebe0f52c27e.tar.xz --final reports/bench-results/raw/f4-dense-active-7af81facc404.tar.xz --baseline reports/bench-results/raw/f4-trie-format-20c0f7e7df0d.tar.xz --old-baseline reports/bench-results/raw/f4-sampling-a1eb7697c27d.tar.xz --guards reports/bench-results/raw/f4-dense-checks-20fb9d9dfc65.tar.xz --report reports/bench-results/hexgroebner-dense-pivots.md --reviewed reports/bench-results/raw/f4-dense-review-b672e7fcc65e.tar.xz --reviewed-guards reports/bench-results/raw/f4-dense-checks-467877f9757b.tar.xz --bulk reports/bench-results/raw/f4-dense-bulk-c51287ca48e9.tar.xz --bulk-guards reports/bench-results/raw/f4-dense-checks-402474ae1f77.tar.xz --verified-guards reports/bench-results/raw/f4-dense-checks-a736d03697b6.tar.xz --check`. Add `--current` to require the present runtime and verification sources. Collectors include host-specific commands and paths; adapt those locations when replaying on another host.

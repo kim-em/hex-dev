@@ -15,6 +15,8 @@ import sys
 import time
 
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PARAMETERS = [(depth, steps) for depth in (1, 2) for steps in (2, 4, 8, 16)]
@@ -76,7 +78,7 @@ def main():
     destination.mkdir(parents=True, exist_ok=False)
     os.chdir(ROOT)
     manifest = destination / 'manifest.json'
-    record = dict(status='running', host=platform.node(), platform=platform.platform(),
+    record = dict(status='running', host=neutral.host(), platform=platform.platform(),
                   parameters=PARAMETERS, trials=TRIALS, target_inner_nanos=TARGET_NANOS,
                   child_timeout_seconds=600, warmup_first_iter=True,
                   schedule='trial-major; depth1 then depth2; steps2/4/8/16; adjacent alternating AB/BA',

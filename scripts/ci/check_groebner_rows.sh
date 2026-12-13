@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Check bounded monomial operations, pair-installation plans, modular reduction
-# and exact optional SIMD.
+# Check bounded monomial operations, pair-installation plans, modular reduction,
+# signature elimination bands and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -62,6 +62,13 @@ fi
 "$row_probe_dir/trie"
 "$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/pair_install_selftest.c -o "$row_probe_dir/install"
 "$row_probe_dir/install"
+# Signature elimination bands (AVX-512 where available, scalar always) and
+# masked syzygy sets, in native and bytewise byte order.
+"$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/signature_selftest.c -o "$row_probe_dir/signature"
+"$row_probe_dir/signature"
+"$row_probe_cc" "${trie_probe_flags[@]}" -U__BYTE_ORDER__ HexGroebner/ffi/signature_selftest.c \
+  -o "$row_probe_dir/signature-portable"
+"$row_probe_dir/signature-portable"
 
 # Multithreaded matrix frames against the sequential frame, linked to the Lean
 # runtime. HEX_GROEBNER_TSAN=1 adds a ThreadSanitizer build.
@@ -85,6 +92,17 @@ for variant in "${parallel_variants[@]}"; do
     -Wl,-rpath,"$lean_prefix/lib/lean" -lpthread
   ASAN_OPTIONS=detect_leaks=0 TSAN_OPTIONS=halt_on_error=1 "$row_probe_dir/parallel-$variant"
 done
+
+# Certificate replay and quotient combination against a dense reference,
+# linked to the Lean runtime.
+certificate_flags=(-O2 -std=c11 -Wall -Wextra -Werror -I"$lean_prefix/include")
+if [ "${HEX_GROEBNER_SANITIZE:-0}" = 1 ]; then
+  certificate_flags+=(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+fi
+"$row_probe_cc" "${certificate_flags[@]}" HexGroebner/ffi/certificate_native_selftest.c \
+  HexGroebner/ffi/replay.c HexGroebner/ffi/combination.c -o "$row_probe_dir/certificate" \
+  -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+"$row_probe_dir/certificate"
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then
   for matrix_profile in forced packed; do

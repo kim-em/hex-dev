@@ -82,9 +82,39 @@ inductive Scheduling where
 
 /-- Candidate route, fixed when a computation starts. Signature-based F4
 (`HexGroebner/Signature/F4.lean`) supports degree reverse lexicographic order over
-primes `2 < p < 2^31`; other contexts reject it with `ComputeError.route`. -/
+primes `2 < p < 2^31`.
+- `f4`: plain F4.
+- `signature`: signature-based F4 that never hands over, for testing; other
+  contexts reject it with `ComputeError.route`.
+- `auto`: signature-based F4 with the handover policy of
+  `Signature.F4.handover`, which restarts plain F4 from the indexed generators;
+  other contexts run plain F4 at once. -/
 inductive Route where
-  | f4 | signature
+  | f4 | signature | auto
+  deriving BEq, DecidableEq, Repr, Inhabited
+
+/-- Why a signature run handed over to plain F4. -/
+inductive Handover where
+  /-- The context is not supported by signature-based F4. -/
+  | context
+  /-- A matrix of at least 1000 signature rows with density at least 10%. -/
+  | dense
+  /-- A degree class's multiply-adds exceeded `Signature.F4.workBound` of the
+  previous class's. -/
+  | work
+  /-- The first degree class reaching signature-minus-lead degree 2 made few zero
+  reductions or mostly divisible elements. -/
+  | early
+  /-- The first degree class reaching signature-minus-lead degree 4 made few zero
+  reductions or mostly divisible elements. -/
+  | gap
+  /-- At least 80% of a degree class's new elements have a divisible leading monomial. -/
+  | outgrown
+  /-- At least 50 new elements of a degree class, zero reductions under 25% of
+  them and at least 30% divisible: a Hex test, not one of msolve's. -/
+  | divisible
+  /-- The pairs of a degree class's new elements outweigh its multiply-adds. -/
+  | pairs
   deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- Absolute cumulative allowances, also used when resuming a computation.
@@ -128,8 +158,8 @@ structure Limits where
   within the parent work/memory bounds. Certificate and sampled routes retain
   their existing sparse pivots. -/
   densePivots : Bool := false
-  /-- Optional private packed F2 pivots in bounded untraced matrix frames. -/
-  binaryPivots : Bool := false
+  /-- Private packed F2 pivots in bounded untraced matrix frames. -/
+  binaryPivots : Bool := true
   /-- Exact delayed reduction, with grouped known-pivot reduction, for untraced
   prime-field matrices whose shape passes `Elimination.prefersDelayed`. Traced and
   certificate-producing matrices keep the immediate route; both produce the same
@@ -164,8 +194,12 @@ structure SignatureStatistics where
   rewritten : Nat := 0
   /-- Selected signatures discarded by the syzygy criterion. -/
   syzygySignatures : Nat := 0
-  /-- Signature rows consumed by the 1-singular rule after reduction. -/
+  /-- Signatures consumed by the 1-singular rule, after reduction or in an
+  inert round. -/
   singular : Nat := 0
+  /-- Rounds whose selected signatures are all consumed by the 1-singular rule
+  without a matrix (`Signature.prepare`). -/
+  inertRounds : Nat := 0
   /-- Rows of labelled-phase matrices, and the selected signature rows among them. -/
   rows : Nat := 0
   signatureRows : Nat := 0
@@ -180,6 +214,10 @@ structure SignatureStatistics where
   syzygies : Nat := 0
   /-- Labelled basis elements, including the indexed generators. -/
   elements : Nat := 0
+  /-- The handover to plain F4, if any, and the committed labelled round it ended
+  (zero for a handover before the first round); retried rounds are not counted. -/
+  handover : Option Handover := none
+  handoverRound : Nat := 0
   deriving Repr, BEq, Inhabited
 
 /-- Cumulative counters survive failure and resumption. -/
@@ -396,37 +434,11 @@ def inverse (field : PrimeField) (limits : Limits) (a : UInt64) : Computation UI
       a := ctx.mulMod a a
   return result
 
-/-- Merge the decreasing runs `source[left:middle]` and `source[right:stop]` into
-`destination[out:stop]`, preferring the left run on ties. Explicit arguments
-replace the `for` loop's tuple of mutable state. -/
-private def mergeRuns (table : @& MonomialTable) (order : TermOrder) (source : @& Array Nat)
-    (middle stop : Nat) (destination : Array Nat) (left right out : Nat) : Array Nat :=
-  if out < stop then
-    if left < middle && (right ≥ stop || table.compare order source[left]! source[right]! != .lt) then
-      mergeRuns table order source middle stop (destination.set! out source[left]!) (left+1) right (out+1)
-    else
-      mergeRuns table order source middle stop (destination.set! out source[right]!) left (right+1) (out+1)
-  else destination
-termination_by stop - out
-
-/-- Bottom-up stable merge sort of identifiers. Reserves the worst-case number
-of exponent comparisons before sorting; it never allocates exponent vectors. -/
-private def sortIds (table : MonomialTable) (order : TermOrder) (ids : Array Nat) : Array Nat := Id.run do
-  let mut source := ids
-  let mut destination := Array.replicate ids.size 0
-  let mut width := 1
-  for _ in [:ids.size.log2 + 1] do
-    if width ≥ ids.size then break
-    for block in [:((ids.size + 2 * width - 1) / (2 * width))] do
-      let start := block * 2 * width
-      let middle := min (start + width) ids.size
-      let stop := min (start + 2 * width) ids.size
-      destination := mergeRuns table order source middle stop destination start middle start
-    let old := source
-    source := destination
-    destination := old
-    width := width * 2
-  return source
+/-- Stable decreasing sort of identifiers, natively when admitted. Reserves the
+worst-case number of exponent comparisons before sorting; it never allocates
+exponent vectors. -/
+private def sortIds (table : MonomialTable) (order : TermOrder) (ids : Array Nat) : Array Nat :=
+  table.sortDescending order ids
 
 /-- Reserve comparisons before moving identifiers into the stable sort. -/
 def sort (context : Context) (limits : Limits) (ids : Array Nat) : Computation (Array Nat) := do

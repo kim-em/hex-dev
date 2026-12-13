@@ -41,4 +41,4 @@ Hex.SignDetBench.Joint.runComparison    expected complexity: n^3    [warm cache]
        63  6/6       28.216 s     27.949 s     29.405 s   5.161% 
       127  6/6      220.943 s    218.232 s    225.522 s   3.300% 
       255  6/6     1750.338 s   1745.107 s   1912.365 s   9.556% 
-exported to /home/kim/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runComparison.json
+exported to ~/.local/state/hex/issue-10377-session-progress/joint-wide-timing/runComparison.json

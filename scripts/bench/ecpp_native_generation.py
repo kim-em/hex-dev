@@ -15,6 +15,8 @@ from cpu_lease import cpu_lease
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/ci"))
 from check_ecpp_pari import scratch_modules
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main() -> None:
@@ -47,7 +49,7 @@ def main() -> None:
         confirmations = [line for line in output.splitlines() if "NATIVE_KERNEL" in line]
         report = dict(source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"],
                                                             cwd=ROOT, text=True).strip(),
-                      host=os.uname().nodename, cpu=cpu, loadavg=list(os.getloadavg()),
+                      host=neutral.host(), cpu=cpu, loadavg=list(os.getloadavg()),
                       lean=subprocess.check_output(["lake", "--version"], cwd=ROOT, text=True).strip(),
                       source=source, returncode=result.returncode,
                       wall_ns=time.monotonic_ns() - start, confirmations=confirmations)

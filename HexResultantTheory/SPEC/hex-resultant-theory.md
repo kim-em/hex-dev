@@ -256,14 +256,14 @@ theorem toPolynomial_disc [CommRing R] [DecidableEq R]
     disc f = Polynomial.discr (HexPolyTheory.toPolynomial f)
 
 /-- Positive-degree characteristic-zero product identity. -/
-theorem disc_mul [CommRing R] [IsDomain R] [IsAddTorsionFree R]
+theorem disc_mul [CommRing R] [IsDomain R] [HasUniqueDiv R]
     [DecidableEq R] [Div R] [Hex.ExactDivLaws R]
     (f g : DensePoly R) (hf : 0 < f.natDegree)
     (hg : 0 < g.natDegree) :
     disc (f * g) = disc f * disc g * resultant f g ^ 2
 
 /-- Positive-degree squarefreeness criterion over characteristic-zero fields. -/
-theorem disc_ne_zero_iff_separable [Field R] [IsAddTorsionFree R]
+theorem disc_ne_zero_iff_separable [Field R] [HasUniqueDiv R]
     [DecidableEq R] [Hex.ExactDivLaws R]
     (f : DensePoly R) (hf : 0 < f.natDegree) :
     disc f ≠ 0 ↔ (HexPolyTheory.toPolynomial f).Separable

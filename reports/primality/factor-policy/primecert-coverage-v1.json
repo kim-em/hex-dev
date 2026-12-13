@@ -3,7 +3,7 @@
   "argv": [
     "scripts/bench/primality_factor_experiment.py",
     "--output",
-    "/home/kim/tmp/hex-issue-10586/factor-experiment/primecert-coverage-v1.json",
+    "~/tmp/hex-issue-10586/factor-experiment/primecert-coverage-v1.json",
     "--profiles",
     "primecert",
     "--mode",
@@ -15,7 +15,7 @@
     "--jobs",
     "4",
     "--primecert",
-    "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream"
+    "~/tmp/hex-issue-10586/primecert-holdout/upstream"
   ],
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
@@ -55,7 +55,7 @@
         "-c",
         "0",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "12655077169514309177840953837335225568096061334897322610772679501937608896257370675750838605329022124937902809437637812352386386288931562255682923262789457"
       ],
       "state": "timeout",
@@ -85,7 +85,7 @@
         "-c",
         "1",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "9986469477461227236297032357576770205187594166721571008639276947291337800911954408382969654722958411779797278459797122393484324627666956953110783660534527"
       ],
       "state": "timeout",
@@ -115,7 +115,7 @@
         "-c",
         "2",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "8571264759555315372348010082442274194069867427746201433997814545265837907876981978907042538426162976951961603333589030343749146132783046574809026374417799"
       ],
       "state": "timeout",
@@ -145,7 +145,7 @@
         "-c",
         "3",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "7065189838482317911507479868798535730570068332444669726683537376311597879857917999853299197262244131953963424316801120147570853989595570812519051510818097"
       ],
       "state": "timeout",
@@ -175,7 +175,7 @@
         "-c",
         "0",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "8303243761314623153536298383293640890258824928930362945199766069795505229347391151296947598482864968712933522433529495861410413812952831043952026306423823"
       ],
       "state": "finished",
@@ -209,7 +209,7 @@
         "-c",
         "2",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "8032821287539556212074164696549123017250509133319140340031237667965920416426063738961807763024706672875406191540699841025469370062473964579267558803022279"
       ],
       "state": "timeout",
@@ -239,7 +239,7 @@
         "-c",
         "4",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114163"
       ],
       "state": "finished",
@@ -273,7 +273,7 @@
         "-c",
         "1",
         "/run/current-system/sw/bin/python3",
-        "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
+        "~/tmp/hex-issue-10586/primecert-holdout/upstream/scripts/prime_cert.py",
         "6902938387248156607571525707275206579648570861651265506361592516565329769454220188224773412767665279269278013639395044635675156490121157546093849105028791"
       ],
       "state": "timeout",
@@ -295,7 +295,7 @@
   ],
   "complete": true,
   "primecert": {
-    "path": "/home/kim/tmp/hex-issue-10586/primecert-holdout/upstream",
+    "path": "~/tmp/hex-issue-10586/primecert-holdout/upstream",
     "commit": "0803c2f6bd289c09704c7d352bb8fcf770cbb9b2",
     "source": "#!/usr/bin/env python3\n\"\"\"Generate prime_cert% Lean 4 certificates using pock3 (cube-root Pocklington).\n\nUsage:\n    # Auto-factor N-1 (for small-to-medium primes):\n    python3 scripts/prime_cert.py 16290860017\n\n    # Supply factorisation of N-1 (for large primes, use alpertron.com.ar/ECM.HTM):\n    python3 scripts/prime_cert.py 16290860017 '2^4 * 3 * 339392917'\n\nFor small primes, N-1 is factored automatically using sympy (via uv), GNU\ncoreutils factor, or built-in trial division + Pollard rho. For large primes,\nsupply the complete factorisation of N-1 as a second argument.\n\"\"\"\nimport math, random, re, shutil, subprocess, sys\n\nSMALL = 3000  # SmallPrimes.lean covers primes up to 3000\nALPERTRON = \"https://www.alpertron.com.ar/ECM.HTM\"\n\n# -- Primality testing --\n\ndef is_prime(n):\n    \"\"\"Deterministic Miller-Rabin, correct for all n < 3.3 \u00d7 10^24.\n    Only used internally on small numbers (QNR witnesses, rho cofactors).\"\"\"\n    if n < 2: return False\n    if n in (2, 3, 5, 7, 11, 13): return True\n    if any(n % p == 0 for p in (2, 3, 5, 7, 11, 13)): return False\n    d, r = n - 1, 0\n    while d % 2 == 0: d //= 2; r += 1\n    for a in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):\n        if a >= n: continue\n        x = pow(a, d, n)\n        if x in (1, n - 1): continue\n        for _ in range(r - 1):\n            x = pow(x, 2, n)\n            if x == n - 1: break\n        else: return False\n    return True\n\n# -- Factoring backends --\n\ndef _sympy_factor(n):\n    \"\"\"Factor via sympy (uses ECM for large numbers).\"\"\"\n    out = subprocess.check_output(\n        [\"uv\", \"run\", \"--with\", \"sympy\", \"python3\", \"-c\",\n         f\"from sympy import factorint; print(factorint({n}))\"],\n        text=True, timeout=300)\n    return eval(out.strip())\n\ndef _gnu_factor(n):\n    \"\"\"Factor via GNU coreutils `factor`.\"\"\"\n    out = subprocess.check_output([\"factor\", str(n)], text=True, timeout=60)\n    fs = {}\n    for p in out.split(\":\")[1].split():\n        p = int(p); fs[p] = fs.get(p, 0) + 1\n    return fs\n\ndef _rho(n):\n    \"\"\"Brent-Pollard rho. Practical for factors up to ~14 digits.\"\"\"\n    if n % 2 == 0: return 2\n    for _ in range(50):\n        y = c = random.randrange(1, n)\n        m = random.randrange(1, n)\n        g = q = r = 1\n        while g == 1:\n            x = y\n            for _ in range(r): y = (y * y + c) % n\n            k = 0\n            while k < r and g == 1:\n                ys = y\n                for _ in range(min(m, r - k)):\n                    y = (y * y + c) % n\n                    q = q * abs(x - y) % n\n                g = math.gcd(q, n)\n                k += m\n            r <<= 1\n        if g == n:\n            while True:\n                ys = (ys * ys + c) % n\n                g = math.gcd(abs(x - ys), n)\n                if g > 1: break\n        if g != n: return g\n    return None\n\ndef _py_factor(n):\n    \"\"\"Trial division + Pollard rho. Pure Python fallback.\"\"\"\n    fs = {}\n    for p in (2, 3, 5):\n        while n % p == 0: fs[p] = fs.get(p, 0) + 1; n //= p\n    p = 7\n    while p <= 10**6 and p * p <= n:\n        for q in (p, p + 4):\n            while n % q == 0: fs[q] = fs.get(q, 0) + 1; n //= q\n        p += 6\n    if n <= 1: return fs\n    if is_prime(n): fs[n] = 1; return fs\n    stack = [n]\n    while stack:\n        m = stack.pop()\n        if m <= 1: continue\n        if is_prime(m): fs[m] = fs.get(m, 0) + 1; continue\n        d = _rho(m)\n        if d is None:\n            raise ValueError(\n                f\"Cannot factor {m} ({len(str(m))} digits) with built-in methods.\\n\"\n                f\"Either install uv (https://docs.astral.sh/uv/), or supply the\\n\"\n                f\"factorisation of N-1 as a second argument.\\n\"\n                f\"Use {ALPERTRON} to factor large numbers.\")\n        stack.extend([d, m // d])\n    return fs\n\n# Detect available backends once at import time\n_HAS_UV = shutil.which(\"uv\") is not None\n_HAS_GNU_FACTOR = shutil.which(\"factor\") is not None\n\ndef factor(n):\n    \"\"\"Factor n using the best available method.\"\"\"\n    if _HAS_UV:\n        try: return _sympy_factor(n)\n        except (subprocess.TimeoutExpired, subprocess.CalledProcessError): pass\n    if _HAS_GNU_FACTOR:\n        try: return _gnu_factor(n)\n        except (subprocess.TimeoutExpired, subprocess.CalledProcessError): pass\n    return _py_factor(n)\n\ndef icbrt(n):\n    \"\"\"Exact integer cube root: largest x with x^3 <= n (Newton's method).\"\"\"\n    if n <= 0: return 0\n    x = 1 << ((n.bit_length() + 2) // 3)\n    while True:\n        y = (2 * x + n // (x * x)) // 3\n        if y >= x: return x\n        x = y\n\ndef parse_factorisation(s):\n    \"\"\"Parse '2^4 * 3 * 29' or '2^4 3 29'. Returns {prime: exponent}.\"\"\"\n    fs = {}\n    for m in re.finditer(r'(\\d+)(?:\\^(\\d+))?', s):\n        p, e = int(m[1]), int(m[2] or 1); fs[p] = fs.get(p, 0) + e\n    return fs\n\n# -- Certificate generation --\n\ndef certify(N, nm1_factors=None, pool=None):\n    \"\"\"Return a prime_cert% Lean term certifying N is prime.\n\n    `pool` is an optional `{prime: {factor: exponent}}` map of *already-proven* factorisations\n    of `prime - 1`, consulted at every level of the recursion. This lets a certificate be\n    rebuilt from an existing ladder without re-factoring any large `p - 1` (only enough of each\n    `p - 1` to build the cube-root `F` is needed).\"\"\"\n    smalls, steps, done = set(), [], set()\n    pool = pool or {}\n\n    def go(p):\n        if p <= SMALL: smalls.add(p); return\n        if p in done: return\n        done.add(p)\n\n        fs = (dict(pool[p]) if p in pool\n              else dict(nm1_factors) if (p == N and nm1_factors)\n              else factor(p - 1))\n        e = fs.pop(2, 0)\n\n        # Select smallest odd factors until F > p^(1/3)\n        F, target = 1 << e, icbrt(p)\n        sel = []\n        for q in sorted(fs):\n            sel.append((q, fs[q])); F *= q ** fs[q]\n            if F > target: break\n\n        R = (p - 1) // F\n        twoF = 2 * F\n        r, s = R % twoF, R // twoF\n\n        m = 1\n        while 2*s + m*m >= (twoF + r)*m + 2: m += 1\n\n        if s == 0: mode = \"0\"\n        elif r*r < 8*s: mode = \"<\"\n        else:\n            v = r*r - 8*s\n            for w in range(3, 10000, 2):\n                if is_prime(w) and pow(v, (w-1)//2, w) == w - 1:\n                    smalls.add(w); mode = str(w); break\n            else: raise ValueError(f\"no QNR witness for r={r}, s={s}\")\n\n        for q, _ in sel: go(q)\n        exps = [(p - 1) // q for q in [2] + [q for q, _ in sel]]\n        for a in range(2, 10000):\n            if all(math.gcd(pow(a, ex, p) - 1, p) == 1 for ex in exps):\n                break\n        else: raise ValueError(f\"no root for {p}\")\n\n        def pp(b, e): return str(b) if e == 1 else f\"{b} ^ {e}\"\n        f = \" * \".join(pp(q, x) for q, x in [(2, e)] + sel)\n        steps.append(f\"pock3 ({p}, {a}, {m}, {mode}, {f})\")\n\n    go(N)\n    ss = \"; \".join(str(s) for s in sorted(smalls))\n    body = \",\\n   \".join([f\"small {{{ss}}}\"] + steps)\n    return f\"theorem prime_{N} : Nat.Prime {N} := prime_cert%\\n  [{body}]\"\n\ndef load_pool(path):\n    \"\"\"Load a factor pool. Each line is `prime: factorisation` (e.g.\n    `339392917: 2^2 * 3^4 * 29`); blank lines and `#` comments are ignored. The factorisation\n    need only cover enough of `prime - 1` to build a cube-root `F`.\"\"\"\n    pool = {}\n    with open(path) as fh:\n        for line in fh:\n            line = line.split(\"#\", 1)[0].strip()\n            if not line: continue\n            p, fac = line.split(\":\", 1)\n            pool[int(p)] = parse_factorisation(fac)\n    return pool\n\nif __name__ == \"__main__\":\n    pos = [a for a in sys.argv[1:] if not a.startswith(\"--\")]\n    pool_path = next((a.split(\"=\", 1)[1] for a in sys.argv[1:] if a.startswith(\"--pool=\")), None)\n    if not pos: print(__doc__); sys.exit(1)\n    N = int(pos[0])\n    pool = load_pool(pool_path) if pool_path else None\n    fs = parse_factorisation(pos[1]) if len(pos) >= 2 else None\n    if fs: assert math.prod(p**e for p, e in fs.items()) == N - 1, \\\n        f\"factorisation product doesn't match N-1 = {N-1}\"\n    print(certify(N, fs, pool))\n"
   },

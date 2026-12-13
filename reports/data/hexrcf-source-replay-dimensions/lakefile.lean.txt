@@ -1,7 +1,7 @@
 import Lake
 open Lake DSL
 package rcfManualRender
-require Hex from "/home/kim/worktrees/hex-dev/hex-dev-issue-10358"
+require Hex from "~/worktrees/hex-dev/hex-dev-issue-10358"
 lean_lib Render
 
 lean_lib FullRender

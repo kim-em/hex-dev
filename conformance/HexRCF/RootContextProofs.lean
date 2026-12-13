@@ -7,6 +7,7 @@ import HexRCF.RootContextConformance
 import HexRCF.ProofEvidence
 import KernelReplay.AxiomClosure
 import HexRCF.SelectedRoot.KernelCheck
+import HexRCF.RootHeaderProofs
 meta section
 
 /-! Fresh importing body and axiom audits for native context assembly. -/
@@ -41,6 +42,8 @@ run_meta do
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0
+    let mut skipped : Nat := 0
+    let delegated ← Hex.RCF.RootHeaderProofs.delegated
     for name in dependencies.toArray do
       let some index := (← getEnv).getModuleIdxFor? name | continue
       unless allowed.contains modules[index]! do continue
@@ -52,6 +55,14 @@ run_meta do
           definitions := definitions+1
           pure (Declaration.defnDecl {info with name := ← mkFreshUserName `__publicPacketData})
         | _ => continue
+      let extra := #[``ScalarPacket.build,``ScalarPacket.buildLiteral,``Algebraic.Element.codec,
+        ``Descriptor.ofReplay?] ++ if modules[index]! == `HexRCF.RootContextConformance then
+          #[``Tower.rootData,``Dag.encode] else #[]
+      -- Importing `RootHeaderProofs` rechecked these bodies against a superset denylist.
+      if modules[index]! == `HexRCF.RootHeaderPacket && delegated.contains name &&
+          extra.all Hex.RCF.RootHeaderProofs.denied.contains then
+        skipped := skipped+1
+        continue
       let options := (← getOptions).setBool `debug.skipKernelTC false
       let environment := Kernel.enableDiag (Kernel.resetDiag (← getEnv)) true
       let checked ← ofExceptKernelException <| environment.addDeclCore
@@ -59,14 +70,11 @@ run_meta do
         declaration none (doCheck := true)
       let diagnostics := Kernel.getDiagnostics checked
       unless diagnostics.enabled do throwError "root context body diagnostics are disabled"
-      let extra := #[``ScalarPacket.build,``ScalarPacket.buildLiteral,``Algebraic.Element.codec,
-        ``Descriptor.ofReplay?] ++ if modules[index]! == `HexRCF.RootContextConformance then
-          #[``Tower.rootData,``Dag.encode] else #[]
       if let some (producer,count) := Hex.RCF.SelectedRootTests.KernelCheck.violation? diagnostics extra then
         throwError "root context reduced producer/encoder {producer}: {count}; body={name}"
       if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-    unless theorems == 674 && definitions == 68 && traces == 727 do
-      throwError "root context body inventory changed: {theorems}/{definitions}/{traces}"
+    unless theorems == 674 && definitions == 68 && traces == 82 && skipped == 653 do
+      throwError "root context body inventory changed: {theorems}/{definitions}/{traces}/{skipped}"
     unless (← (← getEnv).getLocalConstantInfos).map (·.name) == originalNames do
       throwError "root context audit retained declarations"
-    logInfo m!"root context actual bodies: {theorems} theorems/{definitions} definitions; nonempty traces={traces}; full axioms={axioms}"
+    logInfo m!"root context actual bodies: {theorems} theorems/{definitions} definitions; nonempty traces={traces}; delegated to RootHeaderProofs={skipped}; full axioms={axioms}"

@@ -79,10 +79,10 @@ archival verifier and needs the recorded external worktrees and artifact
 archives. The Lean command above reproduces the mathematical checks from this
 repository; the archive verifier is a separate provenance check.
 
-The complete original fixture is a local validation target. The existing CI job
-compiles shared finite/staged reconstruction helpers and the public arithmetic
-helper. CI also compiles the shared dependency auditor and its small controls,
-using the existing public-frame dependencies. Its source-only admission scan
+The complete original fixture is a local validation target, as are the shared
+finite/staged reconstruction helpers, the public arithmetic helper, and the
+shared dependency auditor and its small controls, which use the existing
+public-frame dependencies; CI does not build the experiments. Its source-only admission scan
 discovers every Lean module beneath an `experiments/KernelReplay/Guard*` file
 or directory and checks its import cone; root discovery and source-shadowing
 checks have their own regression. The complete 3773-guard fixture is compiled
@@ -99,7 +99,7 @@ validation remain separate.
 
 This is a fixed two-level fixture over two successive infinitesimals. It does
 not complete the recursive exporter for arbitrary interleaved live collections,
-general `Sample.realizeReplay`, strict compiled missing-inventory rejection or
+strict compiled missing-inventory rejection or
 the required Phase-4 tower measurements. Original π/e workloads remain
 unsupported without their specified caller providers; no substitute prefix is
 counted as the original workload. Issue #10378 remains open for its full scope.

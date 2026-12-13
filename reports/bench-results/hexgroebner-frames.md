@@ -36,7 +36,7 @@ All twelve Clang/GCC ASan/UBSan variants and all nine project checks passed. The
 
 Conformance checks both sides of each size cap, adjacent conservative-work bounds 2²⁸ and 2²⁸+1, ordinary F₂ and odd-characteristic frames above the former column limit, nonempty dense preparation beyond the former work quantum, and exact aliases/counters. The 66-input dense F4 fixture must enter a whole frame; a 1025-input variant must exercise dense continuation updates. A separate 1025-input F₇ example checks successful continuation reductions, zero rows and non-unit inverses. Earlier failed attempts with obsolete old-cap route assertions are retained as diagnostics; the final complete test suite requires both newly admitted frames and continuation coverage. The driver gate was replayed with an isolated output file after an outer runner log collided with the gate log; both the original log and the complete isolated replay are retained, and the final gate record binds the isolated replay.
 
-Raw capsule `f4-scalar-frames-9d150346fe62.tar.xz`: SHA-256 `1df3b5b252988364eeeefcadf2e4522809cd555242d7509e85dc9b05778f0b3d`.
+Raw capsule `f4-scalar-frames-9d150346fe62.tar.xz`: SHA-256 `78db576da9bd044bef97b6fdec1dd9311808dbe6a5597475dd6123e1e73b8b39`.
 
 ```bash
 python3 scripts/bench/groebner_frames_report.py \

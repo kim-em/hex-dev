@@ -81,6 +81,6 @@ fixture changes are restricted to `work`, `serialWork` and `referenceWork`.
 Dependency, phase, released-manifest and copyright checks pass.
 
 - [prototype-trie-compare-3949a0dadd7a.tar.gz](raw/prototype-trie-compare-3949a0dadd7a.tar.gz):
-  `da343f8e76d17f8688b02b9942c46b43e27d91b40da19aef923f54870df6fcdf`.
+  `1863f1a0b67753e1188b1a4727919c8b59b7c3446a633e9bb1ee5d280a31c7b2`.
 - [trie-validation-9e0ab9d9c2d6.tar.gz](raw/trie-validation-9e0ab9d9c2d6.tar.gz):
-  `fd854c5b1b2a19d9564967430694bc41f7d58d3f5f9a59d7a895905c7a11db48`.
+  `3921d2b6838540c1d8613b7371dae00424df0fb5d1097c864df23fcb598d5575`.

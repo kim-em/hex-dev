@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import platform
 import subprocess
 import sys
 
@@ -12,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import run
+from scripts.bench import neutral  # noqa: E402
 
 SOURCE = '''module
 public import HexPrimality.Sieve
@@ -61,7 +61,7 @@ def main():
     source.write_text(SOURCE)
     try:
         row = run(['lake', 'build', '+'+module+':olean'], ROOT, 60, cpu)
-        row.update(cpu=cpu, host=platform.node(), source=SOURCE,
+        row.update(cpu=cpu, host=neutral.host(), source=SOURCE,
                    execution_mode='Lean #eval interpreter; oldScan is the historical structural bit scan',
                    commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                    diff_sha256=hashlib.sha256(subprocess.check_output(['git', 'diff', 'HEAD'], cwd=ROOT)).hexdigest(),

@@ -14,6 +14,8 @@ import platform
 import subprocess
 import sys
 import time
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = {
@@ -51,7 +53,7 @@ def main():
     name, param, duration = CASES[args.family]
     exe = ROOT / '.lake/build/bin/hexrealformula_bench'
     record = dict(family=args.family, function='Hex.RealFormula.Bench.' + name,
-                  parameter=param, cpu=cpu, load=os.getloadavg(), host=platform.node(),
+                  parameter=param, cpu=cpu, load=os.getloadavg(), host=neutral.host(),
                   platform=platform.platform(), raw=str(args.raw), commands=[],
                   executable_sha256=hashlib.sha256(exe.read_bytes()).hexdigest())
     def run(command):
