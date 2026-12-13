@@ -229,6 +229,9 @@ def tryGrouped {cmp' : Mono n → Mono n → Ordering}
               | .error (.reconstruct _) => tryGrouped cfg i target probe r rest
               | .error failure => .error ⟨.lift failure, r⟩
 
+/-- Lift or recombine at one accepted probe. A probe with a single image
+factor returns `target` as irreducible; that is sound only because `target` is
+primitive in `x_i` and the probe preserved its degree in `x_i`. -/
 def tryProbe {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')

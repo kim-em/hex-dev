@@ -748,7 +748,18 @@ A candidate `a : Fin n → Int` is admissible when:
    [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md) fixes under "What squarefree means
    here".
 3. **A usable leading-coefficient distribution exists**, in the sense
-   of the next section.
+   of the next section. A point whose image has exactly one irreducible
+   factor needs none and is admissible on conditions 1 and 2 alone: the
+   probe records the image and the whole leading coefficient as its
+   single piece. Both conditions are what make that one factor decisive.
+   With the degree in `x_i` preserved and the image squarefree, a
+   factorization `s = u · v` of the primitive subject into nonconstant
+   factors gives `F = u(a) · v(a)` with both factors of positive degree,
+   since neither `u` nor `v` is constant in `x_i`, so `F` would have at
+   least two irreducible factors. Requiring the assignment here would be
+   harmful as well as unnecessary: it cannot succeed when the evaluated
+   pieces of `Λ` are units, as they are for a product of variables at every
+   point whose coordinates in those variables are `±1`.
 
 Condition 2 is load-bearing in three separate places, which is why it
 is an admissibility condition rather than something discovered later.
@@ -771,9 +782,10 @@ identity in a variable whose coordinate is zero, so a point with many
 zeros keeps the target sparse.
 
 **Prime coordinates.** Small coordinates share small primes with each
-other and with the content of the image, and Wang's assignment needs every
-evaluated factor of `Λ` to keep a prime of its own. When `Λ` is a product of
-several variables, every point of the small shells can fail that, as
+other and with the content of the image, and Wang's assignment, which every
+probe with two or more image factors needs, requires every evaluated factor
+of `Λ` to keep a prime of its own. When `Λ` is a product of several
+variables, every such point of the small shells can fail that, as
 `.degreeDrop` where a coordinate is `0` and as `.leadingSplit` elsewhere.
 Small coordinates can also make an irreducible target split at every shell
 point, as for resultants of quadrics whose images at coordinates in
@@ -809,8 +821,11 @@ admissible points give different counts. The search examines up to
 the fewest factors, which is Wang's own rule. The count is only ever an
 upper bound for the number of true factors, so a point achieving the
 minimum over the scouted set is a heuristic and never a proof; a point
-whose image is irreducible is different, and that case exits
-immediately through the `image` certificate.
+whose image is irreducible is different: the subject is returned as an
+irreducible factor at once. A certificate, if one is wanted, comes from
+`completeWith`, which searches again; its image-certificate route uses
+shell points only, so it can stop with a checked partial answer even where
+this search succeeded.
 
 Randomness is an explicit `Rand` argument and the advanced state comes
 back with the result, following the convention

@@ -240,6 +240,9 @@ private def emitPointCases : IO Unit := do
     (((y + 1) * x + 1) * ((y + 2) * x + 3))
   emitFactor "factor/leading-unit-value" "lex"
     (((y + 1) * x + 1) * ((y + 2) * x + 3))
+  /- One image factor needs no assignment, although the leading
+  coefficient `y + 1` evaluates to the unit `1`. -/
+  emitPoint "point/one-factor-unit-value" atZero ((y + 1) * x + 1)
   emitPoint "point/split-leading-content" atFive
     ((C 2 * y * x + 1) * (C 3 * x + y))
 

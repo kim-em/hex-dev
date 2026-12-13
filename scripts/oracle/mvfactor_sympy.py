@@ -319,6 +319,26 @@ def _point_value(record: dict[str, Any]) -> dict[str, Any]:
     f = _dmp(record["terms"], generators, indices)
     point = record["point"]
     leading = dmp_LC(f, ZZ)
+    if not dmp_eval_tail(leading, point, level - 1, ZZ):
+        return {"reject": "degreeDrop"}
+    image = dmp_eval_tail(f, point, level, ZZ)
+    if not dup_sqf_p(image, ZZ):
+        return {"reject": "notSquarefree"}
+    _, image_factors = dup_zz_factor_sqf(image, ZZ)
+    if len(image_factors) == 1:
+        # One irreducible image factor of a squarefree image with the degree
+        # preserved: the probe needs no leading-coefficient assignment.
+        return {
+            "images": [list(reversed([int(c) for c in image]))],
+            "leading": [
+                _side_terms(
+                    leading,
+                    arity=arity - 1,
+                    side_indices=side_indices,
+                    order=record["order"],
+                )
+            ],
+        }
     scalar, factors = dmp_zz_factor(leading, level - 1, ZZ)
     try:
         image_scalar, image, values = test_points(f, factors, scalar, point, level, ZZ)
