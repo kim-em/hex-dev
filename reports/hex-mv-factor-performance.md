@@ -50,6 +50,45 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 
 ## hex-mv-factor
 
+**Performance target.** The SPEC requires every dense-EEZ and
+repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
+cap to finish in at most 25 times FLINT's time. At `180977736` (main, after
+#11181, #11208 and #11236) every such rung meets it. The largest ratio is 19.5×,
+on 2, 3, 4. The run was one binary on the shared host (`dev-desktop`), an
+AMD EPYC 9R14, pinned by `taskset` to CPU 16, chosen by
+`scripts/bench/idle_core.py`. The load average was 111–145 during the run. Each
+rung is one `compare` of the Hex and FLINT arms, with five repeats per arm and
+a 60 s cap per call. Every arm matched its expected hash, and the two arms
+agreed on every rung. Records are in
+`reports/bench-results/hex-mv-factor-target-180977736/`, and `run.sh` there is
+the exact schedule. The previous ratio comes from the tables below, measured
+at `2be53b8ff` for dense EEZ and at `21ab1c486` for repeated factors.
+
+| rung | Hex | FLINT | ratio | previous ratio |
+|---|---:|---:|---:|---:|
+| dense 2, 2, 2 | 2.42 ms | 0.262 ms | 9.3× | 10× |
+| dense 2, 2, 4 | 8.43 ms | 0.464 ms | 18× | 20× |
+| dense 2, 2, 6 | 15.0 ms | 0.878 ms | 17× | 22× |
+| dense 2, 3, 4 | 16.6 ms | 0.851 ms | 19.5× | 25× |
+| dense 3, 2, 2 | 7.11 ms | 0.646 ms | 11× | 13× |
+| dense 3, 2, 3 | 18.7 ms | 1.67 ms | 11× | 18× |
+| dense 3, 2, 4 | 40.4 ms | 2.56 ms | 16× | 29× |
+| dense 4, 2, 2 | 32.6 ms | 1.99 ms | 16× | 27× |
+| dense 4, 2, 3 | 143 ms | 8.61 ms | 17× | 46× |
+| `2e2m21` | 2.29 ms | 0.210 ms | 11× | 12× |
+| `2e4m21` | 7.40 ms | 0.583 ms | 13× | 17× |
+| `3e2m21` | 8.93 ms | 1.63 ms | 5.5× | 7.7× |
+| `3e2m3` | 6.17 ms | 0.906 ms | 6.8× | 9.7× |
+| `3e1m123` | 4.78 ms | 0.855 ms | 5.6× | 7.6× |
+| `3e3m21` | 25.8 ms | 2.87 ms | 9.0× | 21× |
+| `4e1m21` | 3.66 ms | 0.797 ms | 4.6× | 5.7× |
+| `4e1m123` | 31.5 ms | 3.67 ms | 8.6× | 16× |
+| `4e2m21` | 58.4 ms | 7.28 ms | 8.0× | 19× |
+
+On dense EEZ the ratio still rises with arity, but more slowly than before.
+At per-factor degree 2 it is 9.3×, 11× and 16× at two, three and four
+variables, against 10×, 13× and 27× at `2be53b8ff`.
+
 **Dense EEZ against FLINT** (`fmpz_mpoly_factor` through the persistent
 python-flint driver; the protocol overhead is 18.7 µs per call). Rungs are
 written as variables, factors and per-factor degree. The table is measured at
@@ -72,8 +111,8 @@ ratio is the one measured at `3c2306ee2`
 | 4, 2, 2 | 50.5 ms | 1.89 ms | 27× | 56× |
 | 4, 2, 3 | 345 ms | 7.49 ms | 46× | 90× |
 
-Every rung finishes and agrees with FLINT by hash. The SPEC's performance
-target is still **not met**: the ratio still grows with arity and degree.
+Every rung finishes and agrees with FLINT by hash. At `2be53b8ff` the
+performance target was not met: the ratio grew with arity and degree.
 
 **Squarefree decomposition (#11066).** On a squarefree input, `sqfDecomp`
 does one expensive gcd, `gcd(f, ∂f)`, and the pair is coprime. Route 1
