@@ -29,8 +29,8 @@ the *cleared substitution*
 
 satisfies `F(θ) = (∏ᵢ dᵢ^{Eᵢ}) · f(x)`. A sign witness supplies `c > 0`,
 `q` and `r` with `c · F = m · q + r`, so `sign f(x) = sign r(θ)`, and a
-Tarski certificate for `TaQ(m, r; lo, hi) = sign r(θ)` (the zero remainder
-has sign zero without a certificate). Every check multiplies and compares;
+Tarski certificate for `TaQ(m, r; lo, hi) = sign r(θ)` (a zero or nonzero
+constant remainder has its own sign without a certificate). Every check multiplies and compares;
 none divides.
 
 Polynomials are the canonical kernel term lists of `HexRealFormula.Kernel`,
@@ -115,15 +115,23 @@ def check (s : LiteralSample) : Bool :=
   | some I => IntTarskiCertificate.check s.m (constZ 1) I 1 s.count
   | none => false
 
+/-- `sign r(θ) = sign` at the (checked) sample: zero for the zero polynomial,
+the sign of the constant for a nonzero constant, and otherwise by the Tarski
+certificate `TaQ(m, r; lo, hi) = sign`. -/
+def remainderOK (s : LiteralSample) (r : ZPoly) (sign : Int) (cert : IntTarskiCertificate) :
+    Bool :=
+  if r.isZero then sign == 0 else
+  if r.size == 1 then sign == (r.coeff 0).sign else
+  match s.interval? with
+  | some I => IntTarskiCertificate.check s.m r I sign cert
+  | none => false
+
 /-- The witness establishes `sign f(x) = w.sign` at the (checked) sample. -/
 def checkSign (s : LiteralSample) (f : KPoly) (w : SignWitness) : Bool :=
   decide (0 < w.scale) &&
   DensePoly.beqCoeffs (DensePoly.scale w.scale (clearedSubst s.coords f))
     (s.m * w.quotient + w.remainder) &&
-  if w.remainder.isZero then w.sign == 0 else
-  match s.interval? with
-  | some I => IntTarskiCertificate.check s.m w.remainder I w.sign w.cert
-  | none => false
+  s.remainderOK w.remainder w.sign w.cert
 
 end LiteralSample
 

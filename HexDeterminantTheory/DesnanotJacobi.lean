@@ -112,15 +112,16 @@ private lemma aux_adjugate_m_m1n_id (M : Matrix (Fin (n + 2)) (Fin (n + 2)) R) :
 private lemma mul_aux_adjugate_m_eq_aux_p (M : Matrix (Fin (n + 2)) (Fin (n + 2)) R) :
     M * auxAdjugateM M = auxP M := by
   ext i j
-  simp only [auxAdjugateM, auxP, mul_apply]
+  simp only [auxAdjugateM, auxP, Matrix.mul_apply]
   rcases eq_or_ne j 0 with rfl | hj0
   · have h := congr_fun (congr_fun (mul_adjugate M) i) 0
-    simpa only [smul_eq_mul, Matrix.smul_apply, one_apply, mul_boole, ite_true, mul_apply] using h
+    simpa only [smul_eq_mul, Matrix.smul_apply, Matrix.one_apply, mul_boole, ite_true,
+      Matrix.mul_apply] using h
   · rcases eq_or_ne j (Fin.last (n + 1)) with rfl | hjk
     · have h := congr_fun (congr_fun (mul_adjugate M) i) (Fin.last (n + 1))
       have hlast : (Fin.last (n + 1) : Fin (n + 2)) ≠ 0 := by
         simp [Fin.ext_iff, Fin.val_last]
-      simpa only [smul_eq_mul, Matrix.smul_apply, one_apply, mul_boole, mul_apply,
+      simpa only [smul_eq_mul, Matrix.smul_apply, Matrix.one_apply, mul_boole, Matrix.mul_apply,
         ite_true, ite_eq_right hlast] using h
     · simp only [hj0, hjk, mul_ite, mul_one, mul_zero]
       rw [sum_eq_single j]

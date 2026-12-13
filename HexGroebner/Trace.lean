@@ -140,7 +140,7 @@ private def row (r : SymbolicReducer) : Row := ⟨r.basis,r.multiplier,r.sugar�
 /-- One learned F4 batch, mirroring `F4.round` and recording its rows. -/
 private def learnRound (context : Context) (limits : Limits) (checkpoint : F4.Checkpoint) :
     Computation (F4.Checkpoint × Option Round) := do
-  if checkpoint.queue.heap.isEmpty then return ({ checkpoint with phase := .interreduce },none)
+  if checkpoint.queue.heap.isEmpty then return ({ checkpoint with phase := .interreduce, choices := {} },none)
   let s ← get
   if s.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   set { s with statistics.rounds := s.statistics.rounds+1 }
@@ -148,15 +148,19 @@ private def learnRound (context : Context) (limits : Limits) (checkpoint : F4.Ch
   let (pairs,queue) ← checkpoint.queue.select context limits index checkpoint.basis
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return ({ checkpoint with queue },none)
-  let rows ← PairRows.prepare context limits checkpoint.basis pairs checkpoint.cache
+  let same := checkpoint.priority == pairs[0]!.priority
+  let more := queue.heap.first?.any (·.priority == pairs[0]!.priority)
+  let cache := checkpoint.cache.enter same more
+  let rows ← PairRows.prepare context limits checkpoint.basis pairs cache
   spend limits rows.targets.size
   let targets := rows.targets.map fun r => BasisElement.mk r.polynomial r.sugar
   let matrix ← SymbolicMatrix.prepareWith context limits index checkpoint.basis targets rows.cache rows.reducers
+    (if same then checkpoint.choices else {}) more
   let new ← matrix.eliminate context limits
   spend limits (matrix.reducers.size+rows.targets.size+new.size+1)
   let round : Round := ⟨matrix.columns,matrix.reducers.map row,rows.targets.map row,
     new.map (·.polynomial.support),new.map (·.sugar)⟩
-  return (← F4.commit context limits checkpoint queue pairs matrix.cache new,some round)
+  return (← F4.commit context limits checkpoint queue pairs matrix.cache matrix.choices new,some round)
 
 private def learnRun (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
     Computation (Array BasisElement × Array ByteArray × Array BasisElement × Array Round × Bool) := do
@@ -236,7 +240,8 @@ private def applyRound (context : Context) (limits : Limits) (basis : Array Basi
   let columns : Std.HashSet Nat := round.columns.foldl (·.insert ·) {}
   let reducers ← round.reducers.mapM (rebuild context limits basis index columns)
   let targets ← round.targets.mapM (rebuild context limits basis index columns)
-  let matrix : SymbolicMatrix := ⟨round.columns,reducers,targets.map fun r => ⟨r.polynomial,r.sugar⟩,.empty⟩
+  let matrix : SymbolicMatrix :=
+    { columns := round.columns, reducers, targets := targets.map (fun r => ⟨r.polynomial,r.sugar⟩) }
   let new ← (matrix.eliminate context limits : Computation (Array BasisElement))
   if !(← same limits (labels new) (round.basis.zip round.sugars)) then throw (.basis index)
   return new

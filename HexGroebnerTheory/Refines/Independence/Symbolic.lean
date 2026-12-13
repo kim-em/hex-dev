@@ -128,17 +128,17 @@ end Rel
 
 private theorem solve_cache (context : Context) (limits : Limits) (columns : Array Nat)
     (reducers : Array SymbolicReducer) (targets : Array BasisElement) (cache : ReducerCache)
-    (monic independent : Bool) :
-    SymbolicMatrix.solve context limits ⟨columns, reducers, targets, cache⟩ monic independent =
-      SymbolicMatrix.solve context limits ⟨columns, reducers, targets, .empty⟩ monic independent := rfl
+    (choices : Std.HashMap Nat Nat) (monic independent : Bool) :
+    SymbolicMatrix.solve context limits ⟨columns, reducers, targets, cache, choices⟩ monic independent =
+      SymbolicMatrix.solve context limits ⟨columns, reducers, targets, .empty, {}⟩ monic independent := rfl
 
 private theorem solve_same (context : Context) (L₁ L₂ : Limits) (h : L₁.nativeRows = L₂.nativeRows)
     (m₁ m₂ : SymbolicMatrix) (hc : m₁.columns = m₂.columns) (hr : m₁.reducers = m₂.reducers)
     (ht : m₁.targets = m₂.targets) (monic independent : Bool) :
     Rel (SymbolicMatrix.solve context L₁ m₁ monic independent)
       (SymbolicMatrix.solve context L₂ m₂ monic independent) := by
-  obtain ⟨c, r, t, k₁⟩ := m₁
-  obtain ⟨c', r', t', k₂⟩ := m₂
+  obtain ⟨c, r, t, k₁, h₁⟩ := m₁
+  obtain ⟨c', r', t', k₂, h₂⟩ := m₂
   simp only at hc hr ht
   subst hc hr ht
   rw [solve_cache, solve_cache _ L₂]
@@ -146,7 +146,7 @@ private theorem solve_same (context : Context) (L₁ L₂ : Limits) (h : L₁.na
 
 /-- Joint symbolic elimination does not depend on the numeric allowances: two
 successful runs on matrices with the same columns, reducers and targets (their
-reducer caches are not read), with the same native-row route and from
+reducer caches and choices are not read), with the same native-row route and from
 workspaces with the same values, return the same rows and leave workspaces with
 the same values. -/
 theorem eliminate_same (context : Context) (L₁ L₂ : Limits) (h : L₁.nativeRows = L₂.nativeRows)

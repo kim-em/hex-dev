@@ -125,6 +125,21 @@ theorem combine_clean (limits : Limits) (operation : MonomialTable.Operation) (a
   spec_of (find_clean context limits index basis monomial) Q
 
 set_option linter.deprecated.syntax false in
+theorem choose_clean (context : Context) (limits : Limits) (index : ReducerIndex)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial : Nat) :
+    NoMatrix (ReducerIndex.choose context limits index basis choices monomial) := by
+  apply of_triple
+  unfold ReducerIndex.choose Computation.spend
+  clean_tac
+
+@[spec] theorem choose_spec (context : Context) (limits : Limits) (index : ReducerIndex)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial : Nat)
+    (Q : PostCond (Option Nat) (.except ComputeError (.arg Workspace .pure))) :
+    Triple (ReducerIndex.choose context limits index basis choices monomial)
+      (Pre (ReducerIndex.choose context limits index basis choices monomial) Q) Q :=
+  spec_of (choose_clean context limits index basis choices monomial) Q
+
+set_option linter.deprecated.syntax false in
 set_option maxRecDepth 20000 in
 theorem multiply_clean (context : Context) (limits : Limits) (p : Hex.Groebner.Polynomial) (monomial : Nat) :
     NoMatrix (p.multiply context limits monomial) := by
@@ -272,13 +287,14 @@ open Solve (holds_ite holds_throw holds_forIn') in
 `SymbolicMatrix.prepareWith` never fails with a matrix error. -/
 public theorem prepareWith_ne_matrix {context : Context} {limits : Limits} {index : ReducerIndex}
     {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
-    {s s' : Workspace} {e : ComputeError}
+    {choices : Std.HashMap Nat Nat} {record : Bool} {s s' : Workspace} {e : ComputeError}
     (hnz : ∀ r ∈ initial, 0 < r.polynomial.size)
     (hdistinct : (initial.toList.map Preprocess.lead).Nodup)
-    (h : (SymbolicMatrix.prepareWith context limits index basis targets cache initial).run s =
+    (h : (SymbolicMatrix.prepareWith context limits index basis targets cache initial choices record).run s =
       (.error e, s')) :
     ∀ m, e ≠ .matrix m := by
-  have H : Holds ((SymbolicMatrix.prepareWith context limits index basis targets cache initial).run s)
+  have H : Holds ((SymbolicMatrix.prepareWith context limits index basis targets cache initial
+      choices record).run s)
       (fun _ _ => True) Clean := by
     unfold SymbolicMatrix.prepareWith
     simp only [← Array.forIn_toList]

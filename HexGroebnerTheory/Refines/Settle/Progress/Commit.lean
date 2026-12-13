@@ -46,8 +46,9 @@ private theorem install_none {limits : Limits} {B : Array BasisElement} {q q' : 
 arena; with no new rows it keeps the heap of the selection. -/
 private theorem commit_shape {limits : Limits} {s s' : Workspace} {cp cp' : F4.Checkpoint}
     {Q : PairQueue} {pairs : Array CriticalPair} {cache : ReducerCache} {N : Array BasisElement}
+    {choices : Std.HashMap Nat Nat}
     (h : Batch context F s cp Q pairs cache N)
-    (hrun : (F4.commit context limits cp Q pairs cache N).run s = (.ok cp', s'))
+    (hrun : (F4.commit context limits cp Q pairs cache choices N).run s = (.ok cp', s'))
     (hphase : cp'.phase = .pairs) :
     cp'.basis = cp.basis ++ N ∧ Extends s.table s'.table ∧ (N = #[] → cp'.queue.heap = Q.heap) := by
   refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' => cp'.phase = .pairs →

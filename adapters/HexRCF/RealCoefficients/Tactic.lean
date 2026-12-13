@@ -27,7 +27,10 @@ private meta def same (left right : Expr) : MetaM Bool := do
 meta def positiveLowerBound (s : Q(DyadicSquare)) : MetaM Expr := do
   let goal : Q(Prop) := q(0 < ((($s).re - ($s).radiusHi).toRat : ℝ))
   let proof ← mkFreshExprMVar goal
-  let remaining ← Lean.Elab.runTactic' proof.mvarId! (← `(tactic| norm_num; decide))
+  -- Decide the bound in `ℚ`: since Mathlib's v4.37 bump, `norm_num` pushes the
+  -- `Dyadic.toRat` casts into `ℝ`, where `<` is only classically decidable.
+  let remaining ← Lean.Elab.runTactic' proof.mvarId!
+    (← `(tactic| exact Rat.cast_pos.mpr (by decide)))
   unless remaining.isEmpty do
     throwError "rcf: selected square has no checked positive lower bound"
   return ← instantiateMVars proof

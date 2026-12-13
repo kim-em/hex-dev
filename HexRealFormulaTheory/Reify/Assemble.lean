@@ -58,6 +58,27 @@ def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   accountProof proof
   return proof
 
+/-- The valuation equality `F = V` between the projected valuation `F` and the
+ring batch's valuation `V`, proved once per pair and then reused. -/
+def valuationEq (F V : Expr) : ReifyM Expr := do
+  for (F', V', h) in (← get).coordinates do
+    if F' == F && V' == V then return h
+  let h ← prove (← mkEq F V)
+    (← `(tactic| (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl)))
+  modify fun s => { s with coordinates := s.coordinates.push (F, V, h) }
+  return h
+
+/-- A proof of `rhs = lhs`, where `rhs` is `Poly.eval p F` and `lhs` is the ring
+batch's `MvPoly.eval₂ Int.cast V p`, which `Poly.eval` unfolds to. The polynomial
+is the same on both sides, so only the valuations need to agree. -/
+def coordinate (rhs lhs : Expr) : ReifyM Expr := do
+  if rhs.isAppOfArity ``Poly.eval 3 && lhs.getAppFn.isConstOf ``MvPoly.eval₂ &&
+      rhs.appFn!.appArg! == lhs.appArg! then
+    let h ← mkCongrArg rhs.appFn! (← valuationEq rhs.appArg! lhs.appFn!.appArg!)
+    return ← mkExpectedTypeHint h (← mkEq rhs lhs)
+  prove (← mkEq rhs lhs)
+    (← `(tactic| (unfold Poly.eval; congr 1 <;> (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl))))
+
 structure ScopedResult where
   expr : Expr
   proof : Expr
@@ -81,20 +102,20 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
     | abort (.internal "projection proof is not an equality")
   let some (_, lhs, _) := (← inferType ringProof).eq?
     | abort (.internal "ring proof is not an equality")
-  let hρ ← prove (← mkEq rhs lhs)
-    (← `(tactic| (unfold Poly.eval; congr 1 <;> (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl))))
+  let hρ ← coordinate rhs lhs
   let evalProof ← mkEqTrans hp (← mkEqTrans hρ ringProof)
   let clearProof ← mkEqTrans view.proof (← mkEqSymm evalProof)
   let dQ : Q(ℕ) := toExpr view.denominator
   let hd ← mkDecideProof q(0 < $dQ)
   let proof ← mkAppM ``Cmp.clear_correct #[quoteCmp cmp, hd, clearProof]
+  let proof ← mkAppM ``Iff.trans #[← mkAppM ``Scoped.toProp_atom #[p, quoteCmp cmp, ρ], proof]
   let a ← mkAppM ``Atom.mk #[p, quoteCmp cmp]
   let qf ← mkAppM ``QF.atom #[a]
   let expr ← mkAppM ``Scoped.matrix #[qf]
   let target := mkApp2 (mkConst ``Iff) (← mkAppM ``Scoped.toProp #[expr, ρ]) source
   unless ← isDefEq (← inferType proof) target do
     abort (.unsupported source "comparison or arithmetic instances differ from real arithmetic")
-  accountProof proof
+  accountShared proof
   return ⟨expr, ← mkExpectedTypeHint proof target, some qf⟩
 
 def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult

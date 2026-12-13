@@ -203,7 +203,7 @@ theorem rat_basis_row_eq_gramSchmidt (b : Matrix Rat n m) (i : Fin n) :
           InnerProductSpace.gramSchmidt ℝ (ratRowFamily b) ⟨k, hk⟩ := by
     intro k
     induction k using Nat.strong_induction_on with
-    | h k ih =>
+    | ind k ih =>
         intro hk
         let ik : Fin n := ⟨k, hk⟩
         have hprev :

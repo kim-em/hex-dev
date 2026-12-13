@@ -277,6 +277,22 @@ def find (context : Context) (limits : Limits) (index : ReducerIndex)
         state.statistics.work+native.work)
     (result, { state with statistics.work := work })
 
+/-- The reducer of `monomial`: its earlier choice in `choices` while that basis
+element is nonzero and its leading monomial divides `monomial`, otherwise `find`.
+Choices from earlier batches of a round keep their reducer rows, so the cached
+products are reused; any nonzero basis divisor is a valid reducer. -/
+def choose (context : Context) (limits : Limits) (index : ReducerIndex)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial : Nat) :
+    Computation (Option Nat) :=
+  match (if choices.isEmpty then none else choices[monomial]?) with
+  | some r => do
+    spend limits (context.variables + 1)
+    let table := (← get).table
+    if r < basis.size && basis[r]!.polynomial.size != 0 &&
+        table.divides (basis[r]!.polynomial.monomial 0) monomial then pure (some r)
+    else index.find context limits basis monomial
+  | none => index.find context limits basis monomial
+
 /-- Depth-first divisor enumeration with explicit loop state and local work.
 `fuel` bounds the visited nodes; each trie node has one parent. -/
 private def collect (variables : Nat) (index : @& ReducerIndex) (table : @& MonomialTable)
