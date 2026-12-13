@@ -329,7 +329,9 @@ def parse_counts(stderr: str):
 
 def counts(args):
     destination = fresh(args.destination)
+    policy = ['whole'] if args.whole else []
     log = Log(destination, dict(schema=1, kind='counts', kinds=list(KINDS),
+                                policy='whole' if args.whole else 'standard',
                                 **provenance(args.dirty_ok)))
     ordinary = destination / 'ordinary'
     shutil.copy2(BINARY, ordinary)
@@ -337,8 +339,8 @@ def counts(args):
     cases = args.cases.split(',') if args.cases else CASES
     log.record['rows'] = []
     for case in cases:
-        control = log.run([ordinary, 'counts', case], f'ordinary-{case}')
-        observed = log.run([diagnostic, 'counts', case], f'counted-{case}')
+        control = log.run([ordinary, 'counts', case, *policy], f'ordinary-{case}')
+        observed = log.run([diagnostic, 'counts', case, *policy], f'counted-{case}')
         row = dict(case=case, ordinary_exit=control['exit_code'], counted_exit=observed['exit_code'])
         if control['exit_code'] == 0 and observed['exit_code'] == 0:
             same = ((destination / f'ordinary-{case}.stdout').read_text() ==
@@ -545,6 +547,9 @@ def main():
         p.add_argument('--cases', default='')
         if name == 'kernel':
             p.add_argument('--rounds', type=int, default=6)
+        if name == 'counts':
+            p.add_argument('--whole', action='store_true',
+                           help='count the whole-line policy instead of the standard route')
         if name in ['kernel', 'signatures']:
             p.add_argument('--timeout', type=int, default=3600)
         if name == 'timings':

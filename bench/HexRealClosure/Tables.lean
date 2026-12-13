@@ -485,7 +485,7 @@ private def fingerprint {c : Context registry} (entries : List (RootEntry c)) : 
 /-- Run one case's complete native root computation between the markers read
 by the counting observer, then print its record and the exact result of that
 counted computation. -/
-private def counted (name : String) : IO Unit := do
+private def counted (name : String) (whole := false) : IO Unit := do
   let case ← prepareCase name
   match case? name with
   | .error message => throw (IO.userError message)
@@ -494,7 +494,10 @@ private def counted (name : String) : IO Unit := do
     let error ← IO.getStderr
     error.putStr "METI BEGIN\n"
     error.flush
-    match input.level.context.roots? (← poly.get) with
+    let c := input.level.context
+    let q ← poly.get
+    let produced := if whole then c.rootsWith? .whole q else c.roots? q
+    match produced with
     | .ok (.finite entries) =>
       error.putStr "METI END\n"
       error.flush
@@ -539,6 +542,7 @@ def main (args : List String) : IO UInt32 := do
       IO.println (← prepareCase name).record.compress
     return 0
   | ["counts", name] => counted name; return 0
+  | ["counts", name, "whole"] => counted name (whole := true); return 0
   | ["intervals", name] => intervals name; return 0
   | _ =>
     -- Prepare only the cases a command names; `list` prepares all of them.
