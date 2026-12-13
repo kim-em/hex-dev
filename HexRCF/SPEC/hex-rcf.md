@@ -445,13 +445,15 @@ completed square. In `x ^ 2 - 2 · √2 · π · x + 2 · π ^ 2 ≥ 0`, a tange
 `x = √2 · π`, the coefficients `1` and `2` are rational, but the tangent needs
 `(√2) ^ 2 = 2` across the coefficient `-2 · √2` of `π · x`. If the coefficient
 reduction also fails, a universal target is tried once more with every
-inequality whose difference is quadratic in the variable, `A · x ^ 2 + B · x + C`
-with `A` a nonzero rational and `B`, `C` free of the variable, rewritten to
+inequality whose collected difference is quadratic in the variable,
+`A · x ^ 2 + B · x + C` with `A` a nonzero rational in the collected polynomial
+itself (an `x ^ 2` term with another atom declines) and `B`, `C` free of the
+variable, rewritten to
 `A · (x + β) ^ 2 + R` with `β = B / (2 · A)` and `R = C - A · β ^ 2` collected over
 the atoms. The rational coefficients of `R` are reduced as above, and the
 comparison is rewritten only when one was. Here `R = (2 - (√2) ^ 2) · π ^ 2` is
 exactly zero, so the target becomes `(x + -1 · (√2 · π)) ^ 2 ≥ 0`, where the
-closed `β` is one coordinate. The same gates apply. Equalities, disequalities,
+closed `β` is one coordinate. The same gates and collection bounds apply, to `β` and `R` as well. Equalities, disequalities,
 existential targets and differences of higher degree in the variable are not
 completed.
 

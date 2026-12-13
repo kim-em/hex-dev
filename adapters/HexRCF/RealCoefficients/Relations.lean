@@ -326,9 +326,9 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     else return none
   if leading == 0 then return none
   let shift := linear.scale (2 * leading)⁻¹
-  if shift.size * shift.size > maxTerms then return none
+  unless shift.small && shift.size * shift.size ≤ maxTerms do return none
   let residue := constant.add ((shift.mul shift).scale (-leading))
-  unless shift.small && residue.small do return none
+  unless residue.small do return none
   let some (collected, final, reduction) ← coefficients memo residue atoms | return none
   let coefficient ← literal leading
   let squared ← mkAppM ``HPow.hPow
