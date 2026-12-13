@@ -1,15 +1,15 @@
 {
   "source_revision": "39066b34e16620946959796b86d60c4af5b29e29",
   "source_base": "7d59cacdc887a0e770f556bb7ef55a5da1c478db",
-  "source_tree": "eca74829a44b000b0eb2a955dae64633d373d34e",
-  "whole_source_patch_sha256": "65a38e68719fada08f0cb41fc317ec8a7cccf2d29d849e074dfc1f8c36fab587",
+  "source_tree": "ac506b1788f35e16177482a51b52e164ebe32d6d",
+  "whole_source_patch_sha256": "9a69d3e15bc2058cef0892dce81c8498cfb84d69f97660d352ca0aa39bf22d97",
   "metadata_policy": "original metadata bytes unchanged; every completed point retained",
   "schedule": "two fixed depths, five query counts, two operations, six trial-major rounds",
   "unchanged_reruns": 1,
   "timing_collections": [
     {
       "label": "first",
-      "original_directory": "/home/kim/.local/state/hex/issue-10377-session-progress/nested-tables-timing",
+      "original_directory": "~/.local/state/hex/issue-10377-session-progress/nested-tables-timing",
       "files": {
         "committed-source.patch": {
           "file": "first/committed-source.patch.gz",
@@ -28,8 +28,8 @@
         },
         "metadata.json": {
           "file": "first/metadata.json",
-          "sha256": "0c46c6e3d6334db4fd68066d90c2f0e4cac7688581ff9e0130b975b64ed0d7f2",
-          "stored_sha256": "0c46c6e3d6334db4fd68066d90c2f0e4cac7688581ff9e0130b975b64ed0d7f2"
+          "sha256": "af10d5c36b0126544be69ed23d532dc21362077c9a86367d384f730f263508b3",
+          "stored_sha256": "af10d5c36b0126544be69ed23d532dc21362077c9a86367d384f730f263508b3"
         },
         "runProduce1.json": {
           "file": "first/runProduce1.json.gz",
@@ -43,8 +43,8 @@
         },
         "runProduce1.stdout": {
           "file": "first/runProduce1.stdout.gz",
-          "sha256": "790a5d384e897cb23475687b7ae5ca3a320c1de6526747fd6e365d0c7b3b3ccd",
-          "stored_sha256": "19a2ba80fc3cf41b0fdd6b98c88459422af1a1437bcd1985bdf015fbdda3a868"
+          "sha256": "d333cf19bc93f90ab79a0d02e6b5fdcb93d3f019c680a057c54fda9a95e02eb5",
+          "stored_sha256": "ce4556738afb4a603784cc65e1176c71b1e02c60a70008fbb90254db37f72004"
         },
         "runProduce2.json": {
           "file": "first/runProduce2.json.gz",
@@ -58,8 +58,8 @@
         },
         "runProduce2.stdout": {
           "file": "first/runProduce2.stdout.gz",
-          "sha256": "0923a7ee154524b2880e535863b8e21f47bc2e4111e93c9a924a4074c037a829",
-          "stored_sha256": "d093958c3d4612ad10cea4a3becd27220bf65d1e434d514ee0413f541245441f"
+          "sha256": "de3ceb38b0a17395c79bf6d9084892fa6f694909fbdb34ca5492cc65f24f0d18",
+          "stored_sha256": "b61861beed8348ea1d234afcabfa2fb670fdcd1809da99fd5e4ebad11ade995e"
         },
         "runTree1.json": {
           "file": "first/runTree1.json.gz",
@@ -73,8 +73,8 @@
         },
         "runTree1.stdout": {
           "file": "first/runTree1.stdout.gz",
-          "sha256": "611820c2fffd4acc24358a7a04ed4f3bd967adb8ed40a426ed791b1896ffa1f2",
-          "stored_sha256": "155819c9a40ee2d49a6fbf9a554978971bc77e2a25691724bd41e236bf58b2e5"
+          "sha256": "8e49be7c1105672ef3e11e9617c9551f6a2bf1d774c36a72029ec325604c0c30",
+          "stored_sha256": "995bafa2baad05cd8682422156fbd82658ad020efe8d22d0d6d800ef1b33670f"
         },
         "runTree2.json": {
           "file": "first/runTree2.json.gz",
@@ -88,8 +88,8 @@
         },
         "runTree2.stdout": {
           "file": "first/runTree2.stdout.gz",
-          "sha256": "7bd12a96c98dfd5c281a92baeebaf21b28e2092e82367477fd7777d437cbbe01",
-          "stored_sha256": "ce0692276aef70eef7402f5a7d53f3071b40a5e7ed1517210a29b7b848f16dd4"
+          "sha256": "6d9d953c91246080be8e6fbdf4761e4bf7096963b223ffb38dbc0ed02e406ec8",
+          "stored_sha256": "8766ba9be9452b01ef56c66739032cf792a0f5cdd92a0d6fa6750dd571efee50"
         },
         "summary.json": {
           "file": "first/summary.json.gz",
@@ -154,7 +154,7 @@
     },
     {
       "label": "unchanged-rerun",
-      "original_directory": "/home/kim/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun",
+      "original_directory": "~/.local/state/hex/issue-10377-session-progress/nested-tables-timing-rerun",
       "files": {
         "committed-source.patch": {
           "file": "unchanged-rerun/committed-source.patch.gz",
@@ -173,8 +173,8 @@
         },
         "metadata.json": {
           "file": "unchanged-rerun/metadata.json",
-          "sha256": "cf9bf24b552c972e5197fb13c4a6ecdfca00d75fa4283164803ef16da25bbc06",
-          "stored_sha256": "cf9bf24b552c972e5197fb13c4a6ecdfca00d75fa4283164803ef16da25bbc06"
+          "sha256": "52e994f7cd511d4fc47c2bc85323b25773b834bf2c2087d341a98caacfc4dcd9",
+          "stored_sha256": "52e994f7cd511d4fc47c2bc85323b25773b834bf2c2087d341a98caacfc4dcd9"
         },
         "runProduce1.json": {
           "file": "unchanged-rerun/runProduce1.json.gz",
@@ -188,8 +188,8 @@
         },
         "runProduce1.stdout": {
           "file": "unchanged-rerun/runProduce1.stdout.gz",
-          "sha256": "6e78b16855a78521c59cb10bd6907499f0ec9c60e6276233ecc5f0d4bc1476bd",
-          "stored_sha256": "29265ed194af89afec44a53ae00528bd4080033e3c96d62c68630371177f2b33"
+          "sha256": "fad8d3e63d434723e8b07bfa157dc2058073ee486c9ff6dc3d2533b9f6042329",
+          "stored_sha256": "7da8495366b6e36f5e26e7da1e17d101c78aaccb51e341b447586fdcb32ec89b"
         },
         "runProduce2.json": {
           "file": "unchanged-rerun/runProduce2.json.gz",
@@ -203,8 +203,8 @@
         },
         "runProduce2.stdout": {
           "file": "unchanged-rerun/runProduce2.stdout.gz",
-          "sha256": "6a48f1bfafc775c052f9a1c87c8e9e6a873d0a98c5a12862885c8e759524c580",
-          "stored_sha256": "16985ed65261829278b26c747a751fb7255c29b7c5e2a6da7aee93f58c63b970"
+          "sha256": "84d3e5d2b85919f34038f6ff2d5ee15a30df7201686694fc72e6bed90f5954d1",
+          "stored_sha256": "db09e7f1c71cb52ba898fe4745560eb1c08304d329d563b16e7ebd68f2f4ee5e"
         },
         "runTree1.json": {
           "file": "unchanged-rerun/runTree1.json.gz",
@@ -218,8 +218,8 @@
         },
         "runTree1.stdout": {
           "file": "unchanged-rerun/runTree1.stdout.gz",
-          "sha256": "9322c95aa4b8a4ccc3c7a747ccd43a95e11c3235ed9325e737da1eedec138c48",
-          "stored_sha256": "8bbc4224a6a4b8f74dbeff7d16c07c43d3f5e45d08378847e373e51d1f2cd6e5"
+          "sha256": "34933d9d7e7d2a3f137507a18fb030b5bf4601380d5172350e1abc9336285026",
+          "stored_sha256": "e4a68d5cfc4518ffbe7e704356a7ac38bbdad3e52e043c6bac26db42fa545db4"
         },
         "runTree2.json": {
           "file": "unchanged-rerun/runTree2.json.gz",
@@ -233,8 +233,8 @@
         },
         "runTree2.stdout": {
           "file": "unchanged-rerun/runTree2.stdout.gz",
-          "sha256": "f3b92f0fd1ab735fa5782dd82a6b4db704604d4b948a8f2345a25a3c92bd3c2d",
-          "stored_sha256": "067f58b2335e122966432ebe4f389dd19f94a6bac6a344585b8aae1512eb0735"
+          "sha256": "6413ac5531f9d527037450063901e3f2672b0fbc415a03a8aa15eb3a9cfd653d",
+          "stored_sha256": "63e227abfd67281ef5666e221c12d4d84c3f05254b323411662cbbd50d8a9830"
         },
         "summary.json": {
           "file": "unchanged-rerun/summary.json.gz",

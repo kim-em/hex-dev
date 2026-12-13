@@ -7,7 +7,7 @@
     "HexECPPMathlib.CoreAuditLint"
   ],
   "returncode": 0,
-  "output": "\u2139 [112/179] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2139 [179/179] Built HexECPPMathlib.CoreAuditLint (872ms)\ninfo: HexECPPMathlib/CoreAuditLint.lean:4:0: -- Found 0 errors in 261 declarations (plus 439 automatically generated ones) in HexECPP with 11 linters\n\n\n-- All linting checks passed!\nBuild completed successfully (179 jobs).\n",
+  "output": "\u2139 [112/179] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10585/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2139 [179/179] Built HexECPPMathlib.CoreAuditLint (872ms)\ninfo: HexECPPMathlib/CoreAuditLint.lean:4:0: -- Found 0 errors in 261 declarations (plus 439 automatically generated ones) in HexECPP with 11 linters\n\n\n-- All linting checks passed!\nBuild completed successfully (179 jobs).\n",
   "source_hashes": {
     "HexECPP/Affine.lean": "e1a749485731b258030c61ecdb769b697f6b1877434ec589a27a920c164e5c6b",
     "HexECPP/CM.lean": "05a06a0dafb457e5831f0b6bba2abd2c9c9c2f5a8319772673e0140f858a8de3",

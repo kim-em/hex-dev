@@ -5,4 +5,4 @@ Hex.SignDetBench.maximalOne    [fixed] repeats=1
   hash: all repeats agree
   observed hash: 0x903b20106906143a
   peak RSS: 67_812 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10377-session-progress/maximal-workflow-9c6565e68e/3-maximalOne.json
+exported to ~/.local/state/hex/issue-10377-session-progress/maximal-workflow-9c6565e68e/3-maximalOne.json

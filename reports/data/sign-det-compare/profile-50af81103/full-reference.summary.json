@@ -237,9 +237,9 @@
     "lean-runtime": 20.63,
     "other": 6.61
   },
-  "profile": "/home/kim/.local/share/hex-bench/sign-det-full-50af81103/filtered.json.gz",
+  "profile": "~/.local/share/hex-bench/sign-det-full-50af81103/filtered.json.gz",
   "samples": 4780,
-  "symbols": "/home/kim/.local/share/hex-bench/sign-det-full-50af81103/symbols.json",
+  "symbols": "~/.local/share/hex-bench/sign-det-full-50af81103/symbols.json",
   "top_inclusive": [
     {
       "function": "lean_apply_2",

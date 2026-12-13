@@ -44,7 +44,7 @@ Design-level fixes applied to the specs:
   bivariate instantiation, unified `subresultant`/`resultant` naming,
   fixed the wrong claim that HexRootsMathlib needs
   `disc_ne_zero_of_squarefree`.
-- Citation fixes throughout, verified against /home/kim/mathlib4 and
+- Citation fixes throughout, verified against ~/mathlib4 and
   the v4.32.0-rc1 toolchain: `cbv_decide` does not exist (now
   `decide`); `Dyadic.invAtPrec` and its two lemmas do exist (and
   `divAtPrec` exists, contradicting the old "hypothetical" remark);

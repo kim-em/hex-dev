@@ -58,7 +58,7 @@
     {
       "label": "field-checks",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_field_checks"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_field_checks"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -72,7 +72,7 @@
     {
       "label": "rational",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_fixtures"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_fixtures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -86,7 +86,7 @@
     {
       "label": "scalars",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_field_signs"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_field_signs"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -100,7 +100,7 @@
     {
       "label": "common",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_common_fields"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_common_fields"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -114,7 +114,7 @@
     {
       "label": "nested",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_nested_fields"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_nested_fields"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -128,11 +128,11 @@
     {
       "label": "rational-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_flint.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/rational.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_flint.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/rational.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -146,12 +146,12 @@
     {
       "label": "scalars-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/scalars.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/scalars.stdout",
         "--scalars",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -165,11 +165,11 @@
     {
       "label": "common-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/common.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_common_fields.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/common.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -183,11 +183,11 @@
     {
       "label": "nested-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_nested_z3.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/nested.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_nested_z3.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/nested.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -201,7 +201,7 @@
     {
       "label": "infinitesimal",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_infinitesimal"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_emit_infinitesimal"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -215,11 +215,11 @@
     {
       "label": "infinitesimal-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_z3.py",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/infinitesimal.stdout",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_z3.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/infinitesimal.stdout",
         "--failure-dir",
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
+        "~/.local/state/hex/issue-10377-session-progress/final-merged-conformance/failures"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -233,11 +233,11 @@
     {
       "label": "bytes-native-stress",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_json_stress.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_json_stress.py",
         "--ci",
         "--exe",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_json_bytes"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_json_bytes"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -251,10 +251,10 @@
     {
       "label": "bytes-oracle",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_json_bytes.py",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/scripts/oracle/sign_det_json_bytes.py",
         "--exe",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_json_bytes"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged/.lake/build/bin/hexsigndet_json_bytes"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -268,7 +268,7 @@
     {
       "label": "oracle-adversarial-tests",
       "command": [
-        "/home/kim/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
+        "~/.local/state/hex/issue-10377-session-progress/final-oracle-venv/bin/python",
         "-m",
         "unittest",
         "scripts.oracle.test_sign_det_flint",
@@ -288,7 +288,7 @@
     }
   ],
   "state": "complete",
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-final-merged",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-10377-final-merged",
   "source_clean_before": true,
   "affinity_before": [
     20
@@ -329,12 +329,12 @@
     8.5205078125
   ],
   "file_sha256": {
-    "build.stdout": "1c0f2887a5ee2569a83d675536046ef3d01b216160e628dd9a9cb07aaba364bf",
+    "build.stdout": "a2393fc3793a0b00ea3a8bb49166ff58691a3dc37943a9fe215f13e1b7b10382",
     "build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "build-freshness.stdout": "6ab1c119d436d7d159868164b47d2705da99cc9a63d85029f90b8265ce98ad81",
+    "build-freshness.stdout": "7b999c2600014ed704beac589f6df8e412f52b793ba056bd7c614c05dfc10f4b",
     "build-freshness.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "source.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "collector.py": "ffbb95f1b98688d1836f0c886db941642bfdeb4e1c9825dbc9cd901da113b183",
+    "collector.py": "6ba025a2bb74ef174b59c99f9f7a2fb033e8e50e15ae12f722a5ee3244ec686f",
     "field-checks.stdout": "3f16bc7c17f625dd86328addc71017f3736ecd54ecf3548d967db13f631c26c3",
     "field-checks.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "rational.stdout": "acd865d8447d8cf57ff85863f889e90a2aa7ced65e38baf71f0a6b260a499751",

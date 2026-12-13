@@ -118,12 +118,12 @@
   "protocol": "ordinary registered after ladder; paired trial-major alternating AB/BA",
   "arms": {
     "before": {
-      "binary": "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+      "binary": "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
       "binary_sha256": "253d6a4b736a5254725ec38038263ef49968acf6684a93aa9300fb14dbeec45a",
       "source_manifest": "before-source.json"
     },
     "after": {
-      "binary": "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+      "binary": "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
       "binary_sha256": "55640ad98ad3cf2323b93922272b28fec5d0c093115cfd29df8e11590d6ddc57",
       "source_manifest": "after-source.json"
     }
@@ -131,7 +131,7 @@
   "commands": [
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "verify",
         "Hex.SturmBench.runSigns"
       ],
@@ -152,7 +152,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "verify",
         "Hex.SturmBench.runSigns"
       ],
@@ -173,11 +173,11 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "run",
         "Hex.SturmBench.runSigns",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/capture/after-ladder.json"
+        "~/.local/state/hex/issue-10577-sign-fix/capture/after-ladder.json"
       ],
       "stdout": "after-ladder.stdout",
       "stderr": "after-ladder.stderr",
@@ -196,7 +196,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -224,7 +224,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -252,7 +252,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -280,7 +280,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -308,7 +308,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -336,7 +336,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -364,7 +364,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -392,7 +392,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -420,7 +420,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -448,7 +448,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -476,7 +476,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -504,7 +504,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -532,7 +532,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -560,7 +560,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -588,7 +588,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -616,7 +616,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -644,7 +644,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -672,7 +672,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -700,7 +700,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -728,7 +728,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -756,7 +756,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -784,7 +784,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -812,7 +812,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -840,7 +840,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -868,7 +868,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -896,7 +896,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -924,7 +924,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -952,7 +952,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -980,7 +980,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -1008,7 +1008,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -1036,7 +1036,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",
@@ -1064,7 +1064,7 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
+        "~/.local/state/hex/issue-10577-sign-fix/before-hexsturm_bench",
         "_child",
         "--bench",
         "Hex.SturmBench.runSigns",

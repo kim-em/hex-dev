@@ -65,4 +65,4 @@ The full-system observations remain in [the separate report](hexgroebner-matrix-
 no external leadership claim follows.
 
 [Raw capsule](raw/matrix-primitives-short-d16e17592b4a.tar.gz), SHA256
-`2f6fbce031bf8a2976f93b79377e004886f2130f3b4748dc9e24620d1be9c37b`; 158 verified source blobs and 185 verified payload digests.
+`c93a5d5dafb8453d685e827d80e24017188787dc53323c0659e622cb99f81e0f`; 158 verified source blobs and 185 verified payload digests.

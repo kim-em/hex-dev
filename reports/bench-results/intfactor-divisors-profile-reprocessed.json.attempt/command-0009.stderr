@@ -7,4 +7,4 @@ retained samples:   2908 on bench thread (2 rejected outside windows)
 other-thread noise: 0 samples on non-bench threads within timed windows (informational)
 sensitivity ±5 ms: passed (leaf functions; configured total-variation floor 0.10)
 confidence:         passed
-filtered profile:   /home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-profile-reprocessed.json.attempt/filtered.json.gz
+filtered profile:   ~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-divisors-profile-reprocessed.json.attempt/filtered.json.gz

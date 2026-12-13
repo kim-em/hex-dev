@@ -3,13 +3,13 @@
   "files": {
     "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.massif.gz",
-      "raw_sha256": "c3de0aa3c07ca31c6af8ab7407b238910172d49e14dbba1dffb2c38b53fdfdbf",
-      "stored_sha256": "728e0dc3c473dfa5ef49c3fa6fff56266fdcbf3bd36dee701bca07e359d0b8ba"
+      "raw_sha256": "d6b931fb0fd485cb83f16cec8ccbdf4f676197813b9132f3816b52104201d570",
+      "stored_sha256": "368a73aa710dabe3589310ec6552b76d8f405b5367faae43efd167553838fe9b"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.stderr.gz",
-      "raw_sha256": "a83bb45f7f76336d76daf68b3dc893018bbd33933727d989d89b5486d21753cc",
-      "stored_sha256": "16d4bf9d9bf79dd0c285edf8d24f3f6b6c56fdc40c925874949a469a8ea5c2ca"
+      "raw_sha256": "cd891d89823ac016607602dda16cffffce84551846035731f14a81dd32aa867d",
+      "stored_sha256": "023345a686c8200529d624e8c300c849336d42e4162d2c8cc9b7340161ffb134"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.stdout.gz",
@@ -18,8 +18,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-0-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-0-native.stderr.gz",
-      "raw_sha256": "a5f6974828befef966261fb14b6f15c1fb2fd6b366542643bc275d6f614c354b",
-      "stored_sha256": "bcffd3fbac90d6e6074d1cbedff72153c9e087d0dd5c31bcdcc9b52149b81286"
+      "raw_sha256": "f84a2c7d32c861763c51f984c9957ec3e7a928b274b55cc294dc9f0403913977",
+      "stored_sha256": "9aaaff3ccb9d7605bc25c7231eab6e5a5da960ffe81f1d3d2090b98d52d7358b"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-0-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-0-native.stdout.gz",
@@ -28,13 +28,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.massif.gz",
-      "raw_sha256": "092f17aa381a932bd26ff58df1cf23f38f1a4f6ac10c651dbd6952da786aea8d",
-      "stored_sha256": "81f0160ac6f3bdce7ce575576c368fe8f021da25bf4fb711c0e14543c8020a61"
+      "raw_sha256": "96736398e451547f1537551173a667a37b18fec13b4f054f35cb247013800729",
+      "stored_sha256": "7690a622543bc6d6689a8c18cc3a22df44aa1345e1fa42459c7387ecf481680a"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.stderr.gz",
-      "raw_sha256": "ae02ff60cafb905fc4c053481786033f7be2e750a5e1ff17ba22de2888f953b0",
-      "stored_sha256": "38ec7223b57305b4b9c0ccc366008d4573e67ffd86669e8863572e417beaf961"
+      "raw_sha256": "3b9a1fbeacd83428cdaf6c572534e21369a073b3f73f213c44436f6cd7602aef",
+      "stored_sha256": "12235201f91501e490bb07c0cf69502da17c25ea04d20f0b63244a5bcc36544e"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.stdout.gz",
@@ -43,8 +43,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-1-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-1-native.stderr.gz",
-      "raw_sha256": "21d1c47ddf80dd381f7a06a762050dd57d48bd4e2253692ebf11803ec5b4f4f9",
-      "stored_sha256": "05945729b580821c24da948db414e02e59727274d82401192b14fb304817fdb2"
+      "raw_sha256": "6aee145a5adc36be9f004aaf7dd1f357f4404d38c473c5b0e8863e439432592f",
+      "stored_sha256": "20ed791088aeaa6bf0dedf45aa95c5440834bf5780ea6a89592fde724eff6850"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-1-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-1-native.stdout.gz",
@@ -53,13 +53,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.massif.gz",
-      "raw_sha256": "96639d1392b836a29d971d23936a66c79b72f6fc4e91b004c94d5ced941bbd17",
-      "stored_sha256": "d359b8cc46d608d00afda770ef726112f687a565cd15c4d3014333cbf42e88c7"
+      "raw_sha256": "1e91e437c8fbcd4059237f0056c787e4ec8f708bc825d613b7ed485c656c1d53",
+      "stored_sha256": "916eb9672a72bff1d686d3318eb46d2b7bcc530dd734e9fb2d4c71c6dc44f766"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.stderr.gz",
-      "raw_sha256": "70e3214cb134354f2e83882c560df8d0d09115d47a1707c59456f26b6496bf94",
-      "stored_sha256": "cf38495473a9312603ec9865550795d89bcfec0538b37bcc502e3b07364c3f55"
+      "raw_sha256": "a502a6fb81232e9c576a2104fd36542b33794c1f14742c56fba7c6375146f65b",
+      "stored_sha256": "dac04a85d3ed12f110bb729ab9204566d8a9a5af8cd675c4fbd2c79f43b8cd74"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.stdout.gz",
@@ -68,8 +68,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-2-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-2-native.stderr.gz",
-      "raw_sha256": "511d89e36d6e3a93bdf3cab89b2a79486fb976d1e9fd96898e7e11894f1b167e",
-      "stored_sha256": "4a0a234d8a7f3b33dc98cab01e736d9ef66adc5dabff1806dfb8ce765325e9b2"
+      "raw_sha256": "a7f57e4536a8354b25787105ac6fcceabd16f07f3666be407861ab85e59518fe",
+      "stored_sha256": "50896e315f23b53bf46420c673f029f2f960cd6b99c599e738314f0776e01937"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-15-2-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-15-2-native.stdout.gz",
@@ -78,13 +78,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.massif.gz",
-      "raw_sha256": "ca0880d55e2cee250c5e250fcd2160979638ad85ed41390ab5e1c956fb26eed2",
-      "stored_sha256": "d298e7a42475cad43aae8431a77f788dcd014265c4b10eb63f73eff6a8f7318c"
+      "raw_sha256": "2228db7ae14b1c818f4606dfb35c5d3da2768261291dd67434e5407e87ce1bf1",
+      "stored_sha256": "1806b02eb0f6a7a4529388c343d13421a45d7073ed733f3ff0d4721f1e3c4240"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.stderr.gz",
-      "raw_sha256": "b6164169b87c66220cc3911048ae2c247ef2432058ffb879690579b621191292",
-      "stored_sha256": "6bd631f091136c45e6586354e1b351f5a8eb2a0fde332021eeaa0889ba4f6b21"
+      "raw_sha256": "bf5c8b3bc4eb0b5f0b6b0e259f0c0e506a1330ab4194b867c8e0fff91e230d15",
+      "stored_sha256": "419b2b38108778901a2651ca6823bdf0d18612527647b3a6c5493195f92e1466"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.stdout.gz",
@@ -93,8 +93,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-0-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-0-native.stderr.gz",
-      "raw_sha256": "ac1ddf887ad139a582f1356a63bc57f9607fc939bab824467bb157a1e4565c6c",
-      "stored_sha256": "1be7db7c775a417c12a9a919cb95a5932e98accd3f9df60ba24e025537fe37ed"
+      "raw_sha256": "bf8db6132c065a61f893ffcde70e7d273dccf155808689b8fbcd77249c997c9c",
+      "stored_sha256": "b73d1495b6185d6e28d655ec92818337e9b56e6c6a981c3b8ef4d4e3f972491a"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-0-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-0-native.stdout.gz",
@@ -103,13 +103,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.massif.gz",
-      "raw_sha256": "52a20955692d439fbff2fcac7482718d9ce6c54af03a60df63840eb3f506129e",
-      "stored_sha256": "7a67b8e1a3fb324e5cf54cc038865c749e93dee07c9099308b413c08771a8c9b"
+      "raw_sha256": "1f9e02efaeb45711d0b4d0e312457b41e238379ec8b50163c5afc9870fb7ccf1",
+      "stored_sha256": "65d597ce15300c60ea2f86fd66036b4572924f475897a366c98f386c48aef59f"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.stderr.gz",
-      "raw_sha256": "517ecc1bcb784ed6ed889a070012a7cdb477569c238d7f094ed441165e6fd4ce",
-      "stored_sha256": "833f505ce7bea49f63e778644ffffc85cae8ac5221162d04dc639b8537eddc4b"
+      "raw_sha256": "0cba7cbee8f2e88c2838a5ea44c3ed1fe8ba11c9fd7eae5e9c698866096ebebc",
+      "stored_sha256": "0a41269e5323ae3e0ea4093fefeadc9c91c621a53b440031651ecf6b387cce85"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.stdout.gz",
@@ -118,8 +118,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-1-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-1-native.stderr.gz",
-      "raw_sha256": "16c99b516c7397f68b2a5c5d12f24fee0ff6d79c7c2f4511c0f9d7cbeead899c",
-      "stored_sha256": "c700482c7ef07a8e497de296459dd8489d254437693d667c1f45e5188d911a3b"
+      "raw_sha256": "98f0109e4bf5bee8f20d781d81ec370293c0396ea0280e0d1facfb279e3d7b70",
+      "stored_sha256": "a5f1af9b06e39c7a79accc70dc36c947ffdc46967436b0bb68c912e4e04fa979"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-1-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-1-native.stdout.gz",
@@ -128,13 +128,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.massif.gz",
-      "raw_sha256": "6a022949a5f90fb4e8115153a2d19ea28737288ba09027ee7cdbebd5328f484a",
-      "stored_sha256": "b9cfb80e2442d123b02f8dc3e7930286666965be1145752e5accbe06bb8784da"
+      "raw_sha256": "1fb0242070a4b29b33328175b906776855724b3333e30729f549ddafcaa99343",
+      "stored_sha256": "1b276b09298a5de81a74bee46c6c133a97bc9482cc80badd30905aa630d5b606"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.stderr.gz",
-      "raw_sha256": "667e975c58b6e10c285baf90d16033a652740308a78c38abdf0b61ab2cb6cbde",
-      "stored_sha256": "f337ebd17d576ba07205efcc77d1961d84fb6eeadd7361a08ebfa921852b34c5"
+      "raw_sha256": "ff06c619319aaf3150c5e97db8db04160195f81e85fe62072dc9239b57eed015",
+      "stored_sha256": "9ab486919039d687f302c7c3ad65a5c552e4796e1c039dc5e3411d6c1b749c40"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.stdout.gz",
@@ -143,8 +143,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-2-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-2-native.stderr.gz",
-      "raw_sha256": "587ec0785b6d6aa17eaf64fe0bec34991ecb5fbca2789bc612ead287b5d61777",
-      "stored_sha256": "a9ccf305f23af413ae97cf19a33d30dddcf2d9310082d01dccdc46fdaecad73b"
+      "raw_sha256": "11ad1753dcb464c317d1deab216ab02e293a9d31114a5c55a93c50e999af261a",
+      "stored_sha256": "045bbfec4adf30008f68d958068cb3c3e09cdc7c29a8ba830dd110f4a55ca265"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-3-2-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-3-2-native.stdout.gz",
@@ -153,13 +153,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.massif.gz",
-      "raw_sha256": "45b717f58e0a527a4997e88beac5f4657cfdf3addee711e5b68ab695d333fe15",
-      "stored_sha256": "218cebdab693c98fbf81db01b6f5191cf612d192f4434e4a0af2bfa5177f6fd1"
+      "raw_sha256": "f35b8d16e74361d7d53d6e1a46182174849e990c97fcb6af3f7be2d84f3b2cb3",
+      "stored_sha256": "7ab8a904cfc4bf0803e978ddef1b97e970ccebfaa237a22088b0680e06b383f6"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.stderr.gz",
-      "raw_sha256": "47963e1a7f3739d14b7a57cb8623daae4306793336c884d4d4fb9845d46c7572",
-      "stored_sha256": "5375178e78e336625dd4af3a258c734ec2f4d236e888212a608a9459780dfa55"
+      "raw_sha256": "39cc0ac7b7a756dead4eaf489b99d35f91afe64145798520fe8a1f8cb1b35b03",
+      "stored_sha256": "435a6f467e4e2121fe2ebafe4706e4bf2bea438d49f74d5bf3af0d6a211f9463"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.stdout.gz",
@@ -168,8 +168,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-0-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-0-native.stderr.gz",
-      "raw_sha256": "c90e4ab8503c478b0ad90a7fb957b38335c9a9db7e0127b4dd7b3e1eaf23e302",
-      "stored_sha256": "cfcaf84640c045bd38daf5be5bf67680c5ca50e82c9959dfed23a1d6646afdab"
+      "raw_sha256": "f78c15cafbe2976da737322af5ec233e4083adb99f956db46dfab39be6ecb9d9",
+      "stored_sha256": "18ee004cb04edaaf90c7ea54631e77e905d409e637a3b06364839254c960b61b"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-0-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-0-native.stdout.gz",
@@ -178,13 +178,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.massif.gz",
-      "raw_sha256": "2fee0343c5481d5b9d485898aa91ad4da67899f74421cf5c0f9e31a709724a03",
-      "stored_sha256": "d5ea5f000e958bcf16d2d5010693edf33fbb90f722ad6510004418c4b8c85360"
+      "raw_sha256": "68afc6a101b49c7cb0b9c0d83e38f54f144a5a2c23095c5246eb32f13b15797e",
+      "stored_sha256": "5d386bbbcbd0c4b467f6c42b047369c0a5d4e7dedbc45f1f8ff785f1199ca68b"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.stderr.gz",
-      "raw_sha256": "2f35ba0bfbdbbc9550f9e3b84057009b0b450c2199069794cab295fd25ebbaed",
-      "stored_sha256": "4d4f901ff06f512a25a337def8b4700b1d01f05c61c54fc52fcbd072c7fd926c"
+      "raw_sha256": "6c5f8db7af38dfcda49c4a9499a68f9d99e9152f6e2ffd0126f27091c4aba2f0",
+      "stored_sha256": "96207122fe856eca9c3e6a3f5a83e6b740daf11c749a4e8cbd25ea886ca4566d"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.stdout.gz",
@@ -193,8 +193,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-1-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-1-native.stderr.gz",
-      "raw_sha256": "e0a13a8fedd761fc8be66046c6bdf24c4e5616822080dd7d2c278b266dff61d6",
-      "stored_sha256": "7473c907d833560888679e743242ddb95f94388f8974b96ba230c0883d9fbda3"
+      "raw_sha256": "31e443f0f42734ec85dfc5d1d6df9b1ce5685e78b74571ef858217c9425fe48c",
+      "stored_sha256": "9d50b1fa8eab73754734902aae9b9ee3f8fbdb467abf4e29e98e11f697867b7a"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-1-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-1-native.stdout.gz",
@@ -203,13 +203,13 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.massif.gz",
-      "raw_sha256": "ca035113d5d56e96b8890e17d15679564e6ac051385d8ec714ddeb049507d6d9",
-      "stored_sha256": "6ee998e6a15133bc52e2309fdd10d087b3b3e067395cf661d2a32563308bd62c"
+      "raw_sha256": "031db421230f479c58c6e8e0e3880969a64b5bbed3bdf90387249db24c53836a",
+      "stored_sha256": "6fb98d5a3cedf28daefbc2060a8f8403d9aa757296fadc20b226e76d2115abac"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.stderr.gz",
-      "raw_sha256": "e742c0d95acc3d53885c089d38f8926aa2f6e0bf89e618f5516408158ec4dc1f",
-      "stored_sha256": "58762ab2c381cd37c45848b4785be4b04d36bcadb0d150fb1c6519f2cf462c81"
+      "raw_sha256": "4d6c854597c30450bc95ff68d26633fb9611d3b537477fd705d3b07ad76683ae",
+      "stored_sha256": "fa16114acada41b71bd6cd60938f5f3c786ba4b45499bec443fd735e442160b8"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.stdout.gz",
@@ -218,8 +218,8 @@
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-2-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-2-native.stderr.gz",
-      "raw_sha256": "fd5567eb0f7e69739c82b7afdf875aee181925f74d5d82f43f3dcbbe22673619",
-      "stored_sha256": "a4abe2457ea944881b4687ea44773f4048771842ab970d67d019aa7bc3189381"
+      "raw_sha256": "dfe09402d0c9bda2e2dc61f782e1e05d97c359918af6992ab7c1de5b64494e38",
+      "stored_sha256": "e598d6945e79667ee734e44714d7ceed852cae70214ce4d14c58be3fa36d5d4a"
     },
     "Hex.SignDetBench.Joint.runCheckReduced-7-2-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runCheckReduced-7-2-native.stdout.gz",
@@ -228,13 +228,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-15-0-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-0-massif.massif.gz",
-      "raw_sha256": "0437a4afe45ecc034422445bf4307899bbb2b4e25af7312bf27cfc9be0b16160",
-      "stored_sha256": "54dcde65e1a6b4e56267b9772f57e15631261cc8baf8fc2e9f2a964b83b36940"
+      "raw_sha256": "1366e4277c50c12eb2cfdaed16f6b5b251b86e918913dcd0549de16f6f7577cd",
+      "stored_sha256": "54b76d69688bed3a52f086e844d923384457586de1d132a1f572bf635eba228b"
     },
     "Hex.SignDetBench.Joint.runComparison-15-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-0-massif.stderr.gz",
-      "raw_sha256": "afdbde1ec19a2bb5ddc50e304b8d3c1cc1d2d847f1071a3baf56d0eb5169c3d5",
-      "stored_sha256": "1c0cec3128834074fe06e1f1f97eb41dac18a01c4746a206d03763ba6a6d729d"
+      "raw_sha256": "772298bc51065f11a3386d15fbe1bf9657007a2decb429917d62ba136db3be74",
+      "stored_sha256": "aa1d3d915c47f98c6dbd995b6d7d8e07efbf500c1d9a82078c60f0e92da0eaea"
     },
     "Hex.SignDetBench.Joint.runComparison-15-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-0-massif.stdout.gz",
@@ -243,8 +243,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-15-0-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-0-native.stderr.gz",
-      "raw_sha256": "333497e67953af0de5ab04aed0c8ee1d0f2e9159ea5701e48d1c4a5abf2d1d8c",
-      "stored_sha256": "67338a0174723be500445ff459b7d96f45ba4e079413cd31f16d0b1418eb23b3"
+      "raw_sha256": "f15f86fc1f41068ad08db4c015520bc5bebc531c37abc01f8b9fd7a5a7210117",
+      "stored_sha256": "4dfa183b5749125b86cbd7747e5e7596e1a0f30c63e20206e9c702f78efd3c7f"
     },
     "Hex.SignDetBench.Joint.runComparison-15-0-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-0-native.stdout.gz",
@@ -253,13 +253,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-15-1-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-1-massif.massif.gz",
-      "raw_sha256": "bbf6ce56e92433c95ac85a38809d3cdd43999efb3f29cef3e6cef972c01d71ad",
-      "stored_sha256": "fd8071746107bb712ebe8c4f34be3dc2a69ddc7a134be3fa083117591014c79a"
+      "raw_sha256": "9e867181519042a26321636bd474e26baee5c83c3a269c12fbfa4fdfeed1c297",
+      "stored_sha256": "9258a5a459ad6d9632b73447a88898810e10a8cf699c52aaa8ba6e17e56c6718"
     },
     "Hex.SignDetBench.Joint.runComparison-15-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-1-massif.stderr.gz",
-      "raw_sha256": "c0d00820b4d109503a1afd3402b6fe86bc8bc8980628cbc814684570db39ee71",
-      "stored_sha256": "2aa638c11899cf7c24f90477de56427a08f9e8e5d44a4c97293a205e6ce5e3de"
+      "raw_sha256": "ffebee58ad9208581857e193fe507fe40e0dce66669ed6ff4293424dd298f1b1",
+      "stored_sha256": "b9fd4f73eafc5013dad6f4f056251f3df8f535f18713eb4e76e0a61aa4af7f3e"
     },
     "Hex.SignDetBench.Joint.runComparison-15-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-1-massif.stdout.gz",
@@ -268,8 +268,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-15-1-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-1-native.stderr.gz",
-      "raw_sha256": "79ca012a7599cd21654c5443b700e907e0ede8d8e88badffa847db0e7ba83be0",
-      "stored_sha256": "14df274a667e68ad67463f53134018a750d5277f95c201ae3959c94ea3298bee"
+      "raw_sha256": "85bf58b8513ede9925dcb0f43d678bfe0923603f62a90bb5af9b7d205bd7b5f6",
+      "stored_sha256": "72bf49d7c60e2fd30af3f1785d471475aab42fd69dc290d81657da827a0a4ab9"
     },
     "Hex.SignDetBench.Joint.runComparison-15-1-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-1-native.stdout.gz",
@@ -278,13 +278,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-15-2-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-2-massif.massif.gz",
-      "raw_sha256": "46e6a35e92a6faf215d582f8d0a3686a0c3c45fddc708cfda6a987fd499f7a0e",
-      "stored_sha256": "724fb3f7c39388b2bccd102418f2192eb5be4a043a7c89c447924b2b1ce9a14a"
+      "raw_sha256": "fc40d32714bd3e3db073304cb79314ad1e8aa68f0463ae4600785d6420c637a9",
+      "stored_sha256": "b6abb52a320e118bcd01d88cd0fcde0357f78bb134c0f80754dd0f2dcd453c7a"
     },
     "Hex.SignDetBench.Joint.runComparison-15-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-2-massif.stderr.gz",
-      "raw_sha256": "0cbbba43878acbe094eca63aded413550aa901397c1ab2ac2c6f771e668f8ca4",
-      "stored_sha256": "e56107c0129566bdd3889c64844bebf736a8a84d1a9b7a0e58ce82e839438878"
+      "raw_sha256": "a08bdf738a52e521a3be0ad98539517f1004064c161f51009581716902b0d3b8",
+      "stored_sha256": "f019fd3431ce807b627d5ffc10cccc154e154ec106f2cfa09d352a583110fcf1"
     },
     "Hex.SignDetBench.Joint.runComparison-15-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-2-massif.stdout.gz",
@@ -293,8 +293,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-15-2-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-2-native.stderr.gz",
-      "raw_sha256": "207af520f47b191ef2f80c6c4fab589caf7667d87baa711cdbf3b42f336b3c1b",
-      "stored_sha256": "fb3c5cfe425960b0a4e78b2ada9d9c56e2f950bb838ce878a79e3f51f83ad8eb"
+      "raw_sha256": "8452e2738c1ba4f01c4602d722a7f9874011d20dd8ffd88f284ac1fbd199d92e",
+      "stored_sha256": "07e5dba76d7e97515a2183a37aea39ea630319e1dec9315a48dd6db462fe60e8"
     },
     "Hex.SignDetBench.Joint.runComparison-15-2-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-15-2-native.stdout.gz",
@@ -303,13 +303,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-3-0-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-0-massif.massif.gz",
-      "raw_sha256": "3e74509298e389921840854319b281788fb414e51e37688ad5b86ecc38883204",
-      "stored_sha256": "d6247aa333978bb483a0ab32d71b52981d90e1d1279c1a2fc5746446f7c4367c"
+      "raw_sha256": "15995ad056b8176d41168135f33afae8e1181fff08760ba0fc5ab95ddbdcfd4f",
+      "stored_sha256": "3183e176cad887b190a8e64d8ccf6b1cdd79d0c642c7885f2e8c3d71ca3819ca"
     },
     "Hex.SignDetBench.Joint.runComparison-3-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-0-massif.stderr.gz",
-      "raw_sha256": "e845738422a3549bb1198a33ce83d7ffeec5ce1d6b5c36d7e68b3585728d1a39",
-      "stored_sha256": "9c6d19907b0d054a9a5d6a5a6431989392a5b35af286ae177ea109cd104fce85"
+      "raw_sha256": "46382927d2642eb818e7f2fb8c4a386d6717cb05c623451a54d33988a3c569de",
+      "stored_sha256": "36ba9929b62dd9421a99525cdecfb25668df984e1d7ec8a4471dcb5f667770ba"
     },
     "Hex.SignDetBench.Joint.runComparison-3-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-0-massif.stdout.gz",
@@ -318,8 +318,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-3-0-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-0-native.stderr.gz",
-      "raw_sha256": "9f4b3ec39d655dbf58e1523c4b8c91e57c08bcfef74943433a2f8cc9a672035d",
-      "stored_sha256": "7c8f9bc73375602ed83ee524791c9d027ca16eff5f163ed73de14b3952e65971"
+      "raw_sha256": "e2891427493c07d8f4eb743af01cc578d530d286c50117633f0be165f9f8596d",
+      "stored_sha256": "4751b788605ab548e7c5c85119951b4a201acd244d655b8f81583b4959dfed46"
     },
     "Hex.SignDetBench.Joint.runComparison-3-0-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-0-native.stdout.gz",
@@ -328,13 +328,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-3-1-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-1-massif.massif.gz",
-      "raw_sha256": "44f99934445f32b7adc5150ee29fe103e02984dc0880ea0345247950634e18a9",
-      "stored_sha256": "fc81ad694fd29e86970f410a018b2773930dcff4e20634c17fac99b60309cb72"
+      "raw_sha256": "6e59641174eb8d23e3e36e25be0b9b8d2803931b6dac23f9e782f390d8b81bd5",
+      "stored_sha256": "98ca0705c0d0e49d25786ef26562fe2b9d791db4abff132494a1cc0d42f3fdbb"
     },
     "Hex.SignDetBench.Joint.runComparison-3-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-1-massif.stderr.gz",
-      "raw_sha256": "f35c375264508a21c7a9c6fa457d6086cecfcd7c71c2045dc11a24b82c02bf07",
-      "stored_sha256": "b6603c54fbdd7bd5828847b92225478341a7424ca4a6051aa49596a49808394b"
+      "raw_sha256": "33500a26e7f487e7cfd2544451fd2f2f71fe96529bd3b8616b4935de9ce82ca3",
+      "stored_sha256": "40a24e0276ab697d956412f73afb47ee909f0a03b740250edbb2b587d0688a6a"
     },
     "Hex.SignDetBench.Joint.runComparison-3-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-1-massif.stdout.gz",
@@ -343,8 +343,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-3-1-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-1-native.stderr.gz",
-      "raw_sha256": "ee29b5ce2e05710f30d05694218c9a2d9992822e3c6e54fc258d2b3505130d0a",
-      "stored_sha256": "dca47f0c4d67094049f2713a0d64fd8e99cccf20237b28513824115cb5ddd725"
+      "raw_sha256": "98715abe3d90a947d27c91ab1150c824850940a6bb9f467748a55ffde914d3e4",
+      "stored_sha256": "7421dc169d6e21235be3ae0b4054f2c772a38e8abbcf0a27afbcbc9e2da4fbb1"
     },
     "Hex.SignDetBench.Joint.runComparison-3-1-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-1-native.stdout.gz",
@@ -353,13 +353,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-3-2-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-2-massif.massif.gz",
-      "raw_sha256": "a4bb8df5fa13b9efb4ad8c82b298f836c36b70ec751d50b18fe8d6bd6f01bb35",
-      "stored_sha256": "832ad8075c8e5a0f55f76b59e8c543ad50172a868b3af783aee44acd2af9a28e"
+      "raw_sha256": "e011a972e09137137720857f963c085f3d32670c46385b2c806163f5e7253b5a",
+      "stored_sha256": "92fc2731ee50e1dc8b0e31c650eb616bbcc5541dda965784b8e9d3a6749884a7"
     },
     "Hex.SignDetBench.Joint.runComparison-3-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-2-massif.stderr.gz",
-      "raw_sha256": "11f66565bce75b16495fd975e94207fb1dbe2c8cad7d2258b762017902bc0dfb",
-      "stored_sha256": "b54d81adaa2206af565bc2b4997302db824b13ef391666186d44d864b9a9a8fa"
+      "raw_sha256": "4214dd6ed5222214fa5250afa12c781ee73e7e03c01fc4ce38e5d9c1ab7d3d09",
+      "stored_sha256": "ae4b67e7e40688b1d10f8b92f6876c75c21ef2aeb19b7f9a3affdcd7b067c345"
     },
     "Hex.SignDetBench.Joint.runComparison-3-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-2-massif.stdout.gz",
@@ -368,8 +368,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-3-2-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-2-native.stderr.gz",
-      "raw_sha256": "adf0df20433f41004511690e51e46f3e4030c840479ab6971545ab77c646cd36",
-      "stored_sha256": "4278ce015b3f1a7d1d176d790c67779be9af2ce6c2b8d4516bb58febcf8bae44"
+      "raw_sha256": "d7e56edd9b5605703ead08fae16c352f8059618ace4e8039f4fb8e2b68de0618",
+      "stored_sha256": "021956a2c38c11c46dd55ac72a1c8190e77eed10cf9da41aa2c05fad11472722"
     },
     "Hex.SignDetBench.Joint.runComparison-3-2-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-3-2-native.stdout.gz",
@@ -378,13 +378,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-7-0-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-0-massif.massif.gz",
-      "raw_sha256": "8ec77ac817ec814b0b043205d62610c99c790bdf81bcf65849b075f3676cd381",
-      "stored_sha256": "59b644e3efb9211778f2475808b8eea70c99c89655b488877ef94e9617554544"
+      "raw_sha256": "8a035256004662ad8ab20d427add67c39779b67e44641d6bd18ab643fc9d77c3",
+      "stored_sha256": "086bdbac47682e18b901d2c44e6102d6cb209e3de13b03b3d1b1799c23f97838"
     },
     "Hex.SignDetBench.Joint.runComparison-7-0-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-0-massif.stderr.gz",
-      "raw_sha256": "c648c02e7d98e42b280aaf8cc29e3636d795a06bfd8fa8234a9a4fc46a7967d9",
-      "stored_sha256": "1d94e2d5aab8f7da3e379ad21e1047c27090a295562433c06a6fd7653997bd51"
+      "raw_sha256": "2395d5c2d732c2be74c7add1741c3ad123c548c48c3328529a744f93ef196eae",
+      "stored_sha256": "388e83d3d0eba5e4a45c677892549591ef0a1a20351352472f7bde1d4f22def5"
     },
     "Hex.SignDetBench.Joint.runComparison-7-0-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-0-massif.stdout.gz",
@@ -393,8 +393,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-7-0-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-0-native.stderr.gz",
-      "raw_sha256": "febd77b2623d91847ebc6b27525a273529bff3a0d0c0cca622f9e5325039deb0",
-      "stored_sha256": "b5c629768eec9dc0aa6adcae99be7ac184f8e00f974c895970cf43590c8c3294"
+      "raw_sha256": "23f0b6f95ee2ba8181435cab12965fbe257e958efe707bdec81e4f06fb0ce194",
+      "stored_sha256": "c23198542d267a8d987b0534fbaabe19f155913fd401a7c8b8c7982f3238a475"
     },
     "Hex.SignDetBench.Joint.runComparison-7-0-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-0-native.stdout.gz",
@@ -403,13 +403,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-7-1-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-1-massif.massif.gz",
-      "raw_sha256": "a0c61d62ec33e8a4460f7a4ce4bbf81e411a088c6e9e834690a8decdf35515ea",
-      "stored_sha256": "f768acf32a187f0c99a2d9a424e47ea3ecf91ee870d347df6062264515e73dfb"
+      "raw_sha256": "73c3bc5c55543b6de167859e664189fb72ca803da7d6cc79d5f6d7e289af6092",
+      "stored_sha256": "92862f4e18a7fcbb61bdb3b4acaae5bf6fa7fc31b7f5b9f96f1ce54267a86cdf"
     },
     "Hex.SignDetBench.Joint.runComparison-7-1-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-1-massif.stderr.gz",
-      "raw_sha256": "2a2e0464ce75cdfd902a5b9853756fb5dde47aede986823aea655ca38e21a2fa",
-      "stored_sha256": "29206dee46cbab40baaac6c8902cf1329d51cbda99dc6b7e1d9aa8810a9cc399"
+      "raw_sha256": "81787c74855bbb85688e7ad507355351c53b736c6cd10d6c900e992946a0d5f0",
+      "stored_sha256": "9802832743e325fa56b88e4d29e8a327caa610f080d2e15550832e0300729f0a"
     },
     "Hex.SignDetBench.Joint.runComparison-7-1-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-1-massif.stdout.gz",
@@ -418,8 +418,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-7-1-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-1-native.stderr.gz",
-      "raw_sha256": "d8850ebe91ddfc5ca9bd953f1b7ce642ae46ad5e07c0bc75e0a97c988dcdd27e",
-      "stored_sha256": "0ace4d6ab6f8a0e4ec735449b2db34a2561c9ba3c2165dcf274029f6d089c570"
+      "raw_sha256": "c082acb89f07c96d951aa1ca964ca57f8a2d176d1f9e9c9ec2a9ac9b015972be",
+      "stored_sha256": "12ebb5892dec702867cb40e84a0e621eab60ffa94c8645ac0d345f2530fde39d"
     },
     "Hex.SignDetBench.Joint.runComparison-7-1-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-1-native.stdout.gz",
@@ -428,13 +428,13 @@
     },
     "Hex.SignDetBench.Joint.runComparison-7-2-massif.massif": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-2-massif.massif.gz",
-      "raw_sha256": "658cc31c282ab99827dc9ece7963a9947a0a7768161c73b6be8a7e908c978835",
-      "stored_sha256": "359402b302a1c184685926a769b962cd0351ce5ac0fff1df1b5fcbaea93340ac"
+      "raw_sha256": "b0b30b1f1450fa358cb592363936963b3406d95b0a4e1a71f09f8d504cc65ba2",
+      "stored_sha256": "3f8cd1a1bef83e66da5ebc2feae0fd6731012260599554efe03221ee67da9782"
     },
     "Hex.SignDetBench.Joint.runComparison-7-2-massif.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-2-massif.stderr.gz",
-      "raw_sha256": "3a8c93c2688bcc60d5836466478744371e0423b97b6681b958a3f66111933e4c",
-      "stored_sha256": "5ecc84fa50d0057011105bf99a3a76d4239123ce09384dcc29237f03702da0c5"
+      "raw_sha256": "09ce71a5efa408e5b3d9c412676c218898bc0358d046ed423a8e6dbf75d33738",
+      "stored_sha256": "975028b77d62fbdad96cdd3bcbe38a9fd2577f7134992f09ab7ed05247c988aa"
     },
     "Hex.SignDetBench.Joint.runComparison-7-2-massif.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-2-massif.stdout.gz",
@@ -443,8 +443,8 @@
     },
     "Hex.SignDetBench.Joint.runComparison-7-2-native.stderr": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-2-native.stderr.gz",
-      "raw_sha256": "a72d74e21a9b9be266aad81b63a13eccf08b7f73934a39289694ad6ca98c38a2",
-      "stored_sha256": "5a3a4a20200c010406363fbb5681a9121d12ec2d7905a69b93d0c0f251f0a5af"
+      "raw_sha256": "85581d7be900d0f34b4b031f0ad77dcfa0943f13a64d36564d82b05cecfd88b4",
+      "stored_sha256": "45d090510e5994f600ec196d42cb78d33be14ea8adbbba6cfd9e72084afae337"
     },
     "Hex.SignDetBench.Joint.runComparison-7-2-native.stdout": {
       "stored": "Hex.SignDetBench.Joint.runComparison-7-2-native.stdout.gz",
@@ -518,8 +518,8 @@
     },
     "metadata.json": {
       "stored": "metadata.json",
-      "raw_sha256": "b95520fd04924f84c76e3683aec42024f61c810e686cec2a3e3450c5f57d412f",
-      "stored_sha256": "b95520fd04924f84c76e3683aec42024f61c810e686cec2a3e3450c5f57d412f"
+      "raw_sha256": "fbca11a980713678123fd6706d5900c08d959aaa9e010c4435a9cac3c49d0887",
+      "stored_sha256": "fbca11a980713678123fd6706d5900c08d959aaa9e010c4435a9cac3c49d0887"
     }
   }
 }

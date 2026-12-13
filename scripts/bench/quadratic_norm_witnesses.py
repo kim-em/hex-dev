@@ -38,11 +38,12 @@ import hashlib
 import json
 import platform
 import random
-import socket
 import subprocess
 import sys
 from math import isqrt
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVICE = ROOT / ".lake" / "build" / "bin" / "hexbz_factor_service"
@@ -254,7 +255,7 @@ def main(argv: list[str]) -> int:
         "env": {
             "git_commit": git("rev-parse", "HEAD"),
             "git_dirty": source_dirty(),
-            "hostname": socket.gethostname(),
+            "hostname": neutral.host(),
             "arch": platform.machine(),
             "service_sha256": hashlib.sha256(SERVICE.read_bytes()).hexdigest(),
         },

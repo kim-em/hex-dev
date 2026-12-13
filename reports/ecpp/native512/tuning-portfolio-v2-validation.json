@@ -175,7 +175,7 @@
       "fresh_kernel_ns": 12892246607,
       "source_sha256": "40bf2598c7f293ff5e8f33676e9007861fe9a5b0e4721d28067dd64927c8d006",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchoz2bbd25.Checked (11s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchoz2bbd25.Checked (11s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 809288
     },
@@ -216,7 +216,7 @@
       "fresh_kernel_ns": 20461163284,
       "source_sha256": "310793a16883ed11c71ef0225ecacebc30eb913099a4298c26996498ddc88604",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchj4186bbj.Checked (19s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchj4186bbj.Checked (19s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 1266019
     },
@@ -260,7 +260,7 @@
       "fresh_kernel_ns": 20395539340,
       "source_sha256": "757c1eef831f1cb6326b2e16a1149294aa94b7cfe7f5480e1705e0352638224d",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchsybbjl9r.Checked (19s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchsybbjl9r.Checked (19s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 1277626
     },
@@ -305,7 +305,7 @@
       "fresh_kernel_ns": 16837257848,
       "source_sha256": "9e36a62872252ce8e49c8fc70c40dd644a8a3b458a0dd4115c825a4e75254a20",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchtatbj6df.Checked (15s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchtatbj6df.Checked (15s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 1044375
     },
@@ -346,7 +346,7 @@
       "fresh_kernel_ns": 17368811762,
       "source_sha256": "e1f516b1c4494473cef3cadc37e507d1861068d0d3af10a4804ad446a74332eb",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchieomcjmj.Checked (16s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchieomcjmj.Checked (16s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 1051620
     },
@@ -385,7 +385,7 @@
       "fresh_kernel_ns": 15558653852,
       "source_sha256": "e2ab271f8ec6814005048d9bf56c7e68eedcbf6b4bee80d01207146720fc31a1",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratch4kj86m3t.Checked (14s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratch4kj86m3t.Checked (14s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 978832
     },
@@ -426,7 +426,7 @@
       "fresh_kernel_ns": 24318318121,
       "source_sha256": "4683e8d359811cb25a853a9f4af32c79b658b8ff1e5733223d9a4851c0746834",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratch1c3n70e5.Checked (16s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratch1c3n70e5.Checked (16s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 1013936
     },
@@ -468,7 +468,7 @@
       "fresh_kernel_ns": 17333892652,
       "source_sha256": "84cccf1e34e51288f5aed27c0b868e49cd060b08d5bbdb2e41fc2f2e24bb1cff",
       "returncode": 0,
-      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchgcdtfkd1.Checked (16s)\nBuild completed successfully (156 jobs).\n",
+      "stdout": "\u2139 [115/156] Replayed HexPrimality.Table:c.o\ninfo: stderr:\n~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/ir/HexPrimality/Table.c:37:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]\n1 warning generated.\n\u2714 [156/156] Built HexECPP.Native512Scratchgcdtfkd1.Checked (16s)\nBuild completed successfully (156 jobs).\n",
       "stderr": "",
       "proof_source_bytes": 1027437
     }

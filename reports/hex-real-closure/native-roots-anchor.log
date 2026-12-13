@@ -15,4 +15,4 @@ Hex.RealClosure.Bench.runNativeRoots    [fixed] repeats=10
   observed hash: 0x1
   expected hash: matches
   peak RSS: 69_268 kB..70_036 kB (across 10 ok repeat(s))
-exported to /home/kim/.codex/tasks/hex-10378/native-roots-timing.json
+exported to ~/.codex/tasks/hex-10378/native-roots-timing.json

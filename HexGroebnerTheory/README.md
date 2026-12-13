@@ -158,8 +158,14 @@ larger index), and `interreduce_spec` minimizes and fully reduces the result.
 - `f4_eq`: `{g | g ∈ f4 m F}` equals every reduced Gröbner basis of the same
   ideal (`reduced_unique`).
 
-The executable statement, `computeWith_refines`, is required but not yet
-stated in Lean. Its proof plan is [PLAN-refines.md](PLAN-refines.md).
+The executable statement, `computeWith_refines`, covers the plain F4 route and is stated in
+`Refines/Statement`. Its output clause is reduced to `CandidateSpec` (a reduced
+Gröbner basis of the input ideal in strictly decreasing order) by
+`output_of_spec` and `f4_eq`. `candidate_spec` proves that property for every
+candidate (`Refines/Driver`), and `eventually_settled` proves termination: each
+non-complete phase of `F4.step` is `Stable` (`Refines/Settle/Phase`), and
+`Settle.eventually_settled_of` assembles them. Its proof plan is
+[PLAN-refines.md](PLAN-refines.md).
 `Refines/Basic` holds the shared denotations: `denoteRaw` for raw interchange
 polynomials, through the certificate term lists and the residue presentation;
 `vec` and `mono` for arena identifiers; `Coherent` and `Extends` for the
@@ -171,12 +177,13 @@ executable applies to its final basis. Fix a valid `context` with `n := context.
 `toMvPoly` and the `HexMvPolyTheory` equivalence. For valid `generators`, with
 `F := generators.toList.map ⟦·⟧`:
 
-1. if `computeWith context limits generators randomState = .candidate c stats`,
+1. if `limits.route = .f4` and
+   `computeWith context limits generators randomState = .candidate c stats`,
    then `{g | g ∈ c.polynomials.toList.map ⟦·⟧} = {g | g ∈ f4 m F}` and the
    leading monomials of `c.polynomials` strictly decrease;
 2. there are allowances `L₀`, depending on `context`, `generators` and
    `randomState`, such that every `limits` whose `Nat` fields dominate `L₀`
-   componentwise, with any `scheduling` and flags, gives `.candidate` or
+   componentwise, with `route = .f4` and any `scheduling` and flags, gives `.candidate` or
    `.representation` with a hard-cap error, never `.exhausted`, `.internal` or
    `.invalid`.
 

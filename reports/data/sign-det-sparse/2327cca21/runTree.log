@@ -48,4 +48,4 @@ Hex.SignDetBench.runTree    expected complexity: s * (Nat.log2 s + 1)    [warm c
       512  6/6      66.810 ms   66.728 ms   67.111 ms  0.573%
     1_024  6/6     139.989 ms  139.458 ms  140.574 ms  0.797%
     2_048  6/6     291.376 ms  287.990 ms  294.099 ms  2.097%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runTree.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runTree.json

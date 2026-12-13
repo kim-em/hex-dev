@@ -16,6 +16,9 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main() -> int:
@@ -53,7 +56,7 @@ def main() -> int:
     metadata = {
         "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
         "source_sha256": {p: hashlib.sha256((root / p).read_bytes()).hexdigest() for p in sources},
-        "cpu": cpu, "hostname": os.uname().nodename,
+        "cpu": cpu, "hostname": neutral.host(),
         "load_before": Path("/proc/loadavg").read_text().strip(),
         "phase": args.phase,
         "schedule": {"scientific": "fixed trial-major", "comparisons": "four adjacent AB/BA blocks",

@@ -136,4 +136,4 @@ Validation/setup failures and their corrected logs remain in the capsule.
 Windows/macOS native execution is unverified. Parallel scaling, extension adapters, larger native matrices, probabilistic/trace features, remaining theory and broader held-out/comparator coverage remain required. The issue stays open. These measurements establish neither leadership nor a language/runtime impossibility.
 
 
-- [column-index-9449e25be93d.tar.gz](raw/column-index-9449e25be93d.tar.gz): `0fe6fded5e42b717259358e8983e54d719f03d3e619498725275eb79c65a54ab`; measured, baseline, final and kernel source blobs plus all raw observations and final validation.
+- [column-index-9449e25be93d.tar.gz](raw/column-index-9449e25be93d.tar.gz): `7523a80de0677572ab14c7ea4d8ab80b04929d3c3349a3034c2605ebff7042a2`; measured, baseline, final and kernel source blobs plus all raw observations and final validation.

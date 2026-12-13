@@ -3,7 +3,7 @@
   "argv": [
     "scripts/bench/primality_factor_experiment.py",
     "--output",
-    "/home/kim/tmp/hex-issue-10586/factor-experiment/screen-v1.json",
+    "~/tmp/hex-issue-10586/factor-experiment/screen-v1.json",
     "--profiles",
     "baseline",
     "fixed",
@@ -56,7 +56,7 @@
         "taskset",
         "-c",
         "5",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "baseline",
         "231392247121855978133901766920235943779795090217764365202095841950595408010261529694920315912705259316767035574545980825506006625180389834577710156"
@@ -70,7 +70,7 @@
       "returncode": 1,
       "wall_ns": 159183888,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -87,7 +87,7 @@
         "taskset",
         "-c",
         "6",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "baseline",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114162"
@@ -101,7 +101,7 @@
       "returncode": 1,
       "wall_ns": 159636418,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -118,7 +118,7 @@
         "taskset",
         "-c",
         "5",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "fixed",
         "231392247121855978133901766920235943779795090217764365202095841950595408010261529694920315912705259316767035574545980825506006625180389834577710156"
@@ -132,7 +132,7 @@
       "returncode": 1,
       "wall_ns": 260894156,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -149,7 +149,7 @@
         "taskset",
         "-c",
         "6",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "fixed",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114162"
@@ -163,7 +163,7 @@
       "returncode": 1,
       "wall_ns": 350972443,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -180,7 +180,7 @@
         "taskset",
         "-c",
         "5",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "short",
         "231392247121855978133901766920235943779795090217764365202095841950595408010261529694920315912705259316767035574545980825506006625180389834577710156"
@@ -194,7 +194,7 @@
       "returncode": 1,
       "wall_ns": 216622516,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -211,7 +211,7 @@
         "taskset",
         "-c",
         "6",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "short",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114162"
@@ -225,7 +225,7 @@
       "returncode": 1,
       "wall_ns": 130860356,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -242,7 +242,7 @@
         "taskset",
         "-c",
         "5",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "staged",
         "231392247121855978133901766920235943779795090217764365202095841950595408010261529694920315912705259316767035574545980825506006625180389834577710156"
@@ -256,7 +256,7 @@
       "returncode": 1,
       "wall_ns": 142761686,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -273,7 +273,7 @@
         "taskset",
         "-c",
         "6",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "staged",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114162"
@@ -287,7 +287,7 @@
       "returncode": 1,
       "wall_ns": 144472603,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -304,7 +304,7 @@
         "taskset",
         "-c",
         "5",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "random",
         "231392247121855978133901766920235943779795090217764365202095841950595408010261529694920315912705259316767035574545980825506006625180389834577710156"
@@ -318,7 +318,7 @@
       "returncode": 1,
       "wall_ns": 255051456,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,
@@ -335,7 +335,7 @@
         "taskset",
         "-c",
         "6",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
+        "~/worktrees/hex-dev/hex-dev-issue-10586/.lake/build/bin/hexprimality_factor_experiment",
         "factor",
         "random",
         "7983226596738841058766325436315975273752711604126516516644200892341180092058466758226580125510711294302178552878759289723290167401444678034498033356114162"
@@ -349,7 +349,7 @@
       "returncode": 1,
       "wall_ns": 101184149,
       "stdout": "",
-      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n/home/kim/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
+      "stderr": "uncaught exception: unknown module prefix 'factor'\n\nNo directory 'factor' or file 'factor.olean' in the search path entries:\n~/.elan/toolchains/leanprover--lean4---v4.35.0-rc3/lib/lean\n",
       "loadavg_end": [
         112.33349609375,
         39.3681640625,

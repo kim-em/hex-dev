@@ -32,10 +32,11 @@ import platform
 from pathlib import Path
 import shlex
 import signal
-import socket
 import statistics
 import subprocess
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 try:
     import idle_core
@@ -321,7 +322,7 @@ def main() -> int:
             "exhaustion consumes bounded work and makes no primality claim"
         ),
         "environment": {
-            "hostname": socket.gethostname(),
+            "hostname": neutral.host(),
             "platform": platform.platform(),
             "python": platform.python_version(),
             "commit": git(["rev-parse", "HEAD"]),

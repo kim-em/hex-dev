@@ -69,7 +69,7 @@
         "--",
         "env",
         "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/tmp/rf-perf-final-monomials/timed-%p.jsonl",
-        "/home/kim/worktrees/hex-dev/hex-dev-hex-real-formula/.lake/build/bin/hexrealformula_bench",
+        "~/worktrees/hex-dev/hex-dev-hex-real-formula/.lake/build/bin/hexrealformula_bench",
         "profile",
         "Hex.RealFormula.Bench.decodeTerms",
         "--param",

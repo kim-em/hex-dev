@@ -581,7 +581,7 @@ theorem isGroebnerBasis_iff_isRemainder_sPolynomial_zero (G : Set (MvPolynomial 
     (fun g ↦ m.leadingTerm (f g) * g) (by simp_intro .. [degFgEqA, Finset.mem_filter]) <| by
       simp only [← sub_eq_iff_eq_add.mpr hp]
       apply lt_of_le_of_lt m.degree_sub_le
-      simp? [ha] says simp only [sup_lt_iff, ha, true_and]
+      simp? [ha] says simp only [max_lt_iff, ha, true_and]
       apply lt_of_le_of_lt m.degree_sum_le
       simp only [Finset.sup_lt_iff h_a_gt_zero, lt']
       intro g hg
@@ -605,7 +605,7 @@ theorem isGroebnerBasis_iff_isRemainder_sPolynomial_zero (G : Set (MvPolynomial 
     - if $sPoly(g₁, g₂) = 0$ then $q_{g₁, g₂} = 0$. -/
   simp? [isRemainder_def', -Subtype.forall, -withBotDegree_mul, ← map_add, ← m.withBotDegree_mul,
       withBotDegree_le_withBotDegree_iff]  at hsPoly says
-    simp only [isRemainder_def', add_zero, ← map_add, ← m.withBotDegree_mul,
+    simp only [isRemainder_def', ge_iff_le, add_zero, ← map_add, ← m.withBotDegree_mul,
       withBotDegree_le_withBotDegree_iff, mul_eq_zero, support_zero, Finset.notMem_empty, ne_eq,
       IsEmpty.forall_iff, implies_true, and_true] at hsPoly
     -- simp only [isRemainder_def', add_zero, withBotDegree_le_withBotDegree_iff, mul_eq_zero,
@@ -703,7 +703,7 @@ theorem isGroebnerBasis_iff_isRemainder_sPolynomial_zero (G : Set (MvPolynomial 
   -/
   clear hp h_sum_sPoly -- remove them since they're long and will not be used anymore
   simp? [ha, Finset.sup_lt_iff h_a_gt_zero, add_mul] says
-    simp only [Finset.univ_eq_attach, add_mul, sup_lt_iff, ha, Finset.sup_lt_iff h_a_gt_zero,
+    simp only [Finset.univ_eq_attach, add_mul, max_lt_iff, ha, Finset.sup_lt_iff h_a_gt_zero,
       true_and]
   intro g hg'
   apply lt_of_le_of_lt degree_add_le

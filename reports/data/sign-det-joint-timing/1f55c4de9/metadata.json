@@ -276,7 +276,7 @@
     {
       "label": "inputs",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
         "inspect-joint"
       ],
       "state": "complete",
@@ -291,7 +291,7 @@
     {
       "label": "callbacks",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
         "inspect-joint-timings"
       ],
       "state": "complete",
@@ -306,7 +306,7 @@
     {
       "label": "runCompletion",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Joint.runCompletion",
         "--export-file",
@@ -324,7 +324,7 @@
     {
       "label": "runComparison",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.Joint.runComparison",
         "--export-file",

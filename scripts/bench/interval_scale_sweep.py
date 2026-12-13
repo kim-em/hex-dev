@@ -18,13 +18,14 @@ import os
 import platform
 import re
 import shutil
-import socket
 import statistics
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -722,7 +723,7 @@ def environment() -> dict[str, object]:
         "git_status": dirty,
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
         "lake_version": command_version(["lake", "--version"]),
-        "hostname": socket.gethostname(),
+        "hostname": neutral.host(),
         "platform": platform.platform(),
         "cpu_model": cpu_model(),
         "logical_cpus": os.cpu_count(),

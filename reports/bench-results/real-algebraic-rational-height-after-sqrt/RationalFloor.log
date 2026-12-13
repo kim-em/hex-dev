@@ -26,4 +26,4 @@ Hex.RealAlgebraicBench.runRationalFloor    expected complexity: b    [warm cache
       524_288  4/4      6.118 µs   6.074 µs   6.187 µs  1.846%
     1_048_576  4/4     12.451 µs  12.395 µs  12.484 µs  0.713%
     2_097_152  4/4     24.643 µs  23.820 µs  24.853 µs  4.192%
-exported to /home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalFloor.json
+exported to ~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalFloor.json

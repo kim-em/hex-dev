@@ -21,6 +21,9 @@ import subprocess
 import time
 import idle_core
 import pminusone_stage2_fixtures as fixtures
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = fixtures.ROOT
 PRIMALITY = ROOT / '.lake/build/bin/hexprimality_bench'
@@ -77,7 +80,7 @@ def main() -> None:
                    'lean-toolchain', 'lake-manifest.json']
         budget = json.loads(subprocess.check_output(
             [str(frozen / PRIMALITY.name), 'construction-budget'], text=True))
-        metadata = {'type': 'metadata', 'mode': args.mode, 'partition':args.partition, 'case':args.case, 'controls':args.controls, 'seed':args.seed, 'cpu': cpu, 'host': platform.node(),
+        metadata = {'type': 'metadata', 'mode': args.mode, 'partition':args.partition, 'case':args.case, 'controls':args.controls, 'seed':args.seed, 'cpu': cpu, 'host': neutral.host(),
               'load': os.getloadavg(), 'platform': platform.platform(),
               'source_sha256': {p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in sources},
               'executable_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (PRIMALITY, FACTOR)},

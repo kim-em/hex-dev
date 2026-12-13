@@ -7,7 +7,6 @@ import json
 import math
 import os
 from pathlib import Path
-import platform
 import subprocess
 import sys
 import time
@@ -19,6 +18,7 @@ from scripts.bench.sign_det_compare import archive_sources
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.sign_det_joint_timing import harness_binding
 from scripts.bench.sign_det_nested_signs import constant
+from scripts.bench import neutral  # noqa: E402
 
 DEPTHS = [1, 2]
 SHORT_SIZES = [8, 16, 32, 64, 128]
@@ -158,7 +158,7 @@ def main():
     os.sched_setaffinity(0, {cpu})
     metadata = {"kind": "nested-table-timing", "revision": revision, "source_sha256": sources,
                 "binary_sha256": digest(executable), "harness_binding": harness_binding(ROOT),
-                "host": platform.node(), "cpu": cpu, "affinity": sorted(os.sched_getaffinity(0)),
+                "host": neutral.host(), "cpu": cpu, "affinity": sorted(os.sched_getaffinity(0)),
                 "load_before": os.getloadavg(), "runs": [], "state": "running"}
     def save():
         temporary = out/"metadata.tmp"

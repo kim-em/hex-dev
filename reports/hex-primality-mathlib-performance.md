@@ -53,10 +53,10 @@ The shared policy-selection evidence for the seed, fuel, and budget is
 `0d772cb92479b0b8b8e0852491af42ec361bfb0cf02c729df79623001b8e7269`).
 The bridge's earlier complete policy evidence remains in
 `hex-primality-elaborator-policy-issue-9779-chungus2.json` (SHA-256
-`7a6e169cdfc91b35d404c77b15271f6cfa8d8d8ad7f9e4bc7f54c627106a78a9`),
+`6f59b6a228db59caf81d8abb962f8d3569de81c371050511b0f3ba3802d5e7a9`),
 and bounded composite evidence remains in
 `hex-primality-negative-policy-issue-9803-chungus2.json` (SHA-256
-`87d9e2a2e958e197a5ee445183cd40254bde6dbeed3cef6985f3a65f022d2906`).
+`e436c2a8fd43e8035fc462f35a7824908ea1e89dee98f14c860530303697b43b`).
 
 Build and structural reproduction:
 
@@ -159,7 +159,7 @@ comparator ratio.
 Timed-region sampling does not apply to this proof track; the fresh-module
 record supplies the required profile evidence. The primary artifact is
 `reports/bench-results/hex-primality-mathlib-proof-probes-issue-9765-chungus2.json`,
-SHA-256 `7f202b08f1a7ebc5d7ae26cb4b2f6ba0e3b1d2e3123aed4c4565fd45b302f71c`.
+SHA-256 `d70bc2a579642b3e0a8ac0171f33aa2cb46537f0126ae6ecfb6a65f99ed9113d`.
 It records every build, process-accounting observation, rejected attempt,
 preflight window, source hash, dependency checkout, axiom set, and artifact
 size. Every raw sample below is `orientation; reference / candidate / signed

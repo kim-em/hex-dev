@@ -17,6 +17,8 @@ from cpu_lease import cpu_lease
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "oracle"))
 from primality_squfof import prime64
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def digest(path):
@@ -52,7 +54,7 @@ def main():
             handle.write(json.dumps(value, separators=(",", ":")) + "\n")
             handle.flush()
 
-        write(dict(type="context", host=platform.node(), platform=platform.platform(),
+        write(dict(type="context", host=neutral.host(), platform=platform.platform(),
                    cpu=cpu, load_start=os.getloadavg(), started=datetime.now(timezone.utc).isoformat(),
                    git=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                    source_dirty=bool(subprocess.check_output(["git", "status", "--porcelain"], text=True)),

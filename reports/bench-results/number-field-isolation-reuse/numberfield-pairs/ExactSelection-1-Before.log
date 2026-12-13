@@ -6,4 +6,4 @@ Hex.NumberFieldBench.runExactSelection    [fixed] repeats=1
   observed hash: 0xd5512fda51bc6ff6
   expected hash: matches
   peak RSS: 68_904 kB (across 1 ok repeat(s))
-exported to /home/kim/.local/state/hex/issue-10577-proposals/isolation-reuse/numberfield-pairs/ExactSelection-1-Before.json
+exported to ~/.local/state/hex/issue-10577-proposals/isolation-reuse/numberfield-pairs/ExactSelection-1-Before.json

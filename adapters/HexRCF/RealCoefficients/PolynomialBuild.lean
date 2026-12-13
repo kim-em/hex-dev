@@ -37,6 +37,8 @@ structure Certificate (n : Nat) where
 inductive Error where
   | radical
   | query
+  /-- No isolation was proposed within the search limits. The proposal oracle
+  reads an unresolved bound sign as zero, so coarse bounds also end here. -/
   | isolation
   | signs
   | replay

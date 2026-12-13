@@ -9,6 +9,9 @@ import platform
 import statistics
 import subprocess
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -22,7 +25,7 @@ def main():
     with lease:
         previous = sorted(os.sched_getaffinity(0)); os.sched_setaffinity(0,{cpu})
         metadata = {'trials':6, 'cases':['depthOne','depthTwo'], 'order':'AB/BA alternating',
-                    'host':platform.node(), 'platform':platform.platform(), 'cpu':cpu,
+                    'host':neutral.host(), 'platform':platform.platform(), 'cpu':cpu,
                     'originalAffinity':previous, 'loadBefore':os.getloadavg(),
                     'binaries':{k:{'path':str(v),'sha256':hashlib.sha256(v.read_bytes()).hexdigest()}
                                 for k,v in binaries.items()},

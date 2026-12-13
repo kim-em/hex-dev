@@ -20,4 +20,4 @@ Hex.RealAlgebraicBench.runCloseExact    [fixed] repeats=4
 
 relative median: baseline Hex.RealAlgebraicBench.runCloseCompare has no successful repeats
 agreement: all functions agree on output
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/shift-20.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/shift-20.json

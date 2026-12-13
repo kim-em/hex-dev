@@ -47,7 +47,6 @@ import json
 import math
 import os
 import re
-import socket
 import subprocess
 import sys
 import tempfile
@@ -61,6 +60,8 @@ RESULTS = REPO_ROOT / "reports" / "bench-results"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sweep_freshness as freshness  # noqa: E402
 from graphiso_sweep import run_group  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 # The measured source is the cactus sweep's family, so a kernel record
 # and a sweep record at the same fingerprint describe the same code.
@@ -290,7 +291,7 @@ def main() -> int:
         print("warning: uncommitted changes under the measured paths; the "
               "fingerprint names the index, not what is measured:\n" + dirty,
               file=sys.stderr)
-    host = socket.gethostname().split(".")[0]
+    host = neutral.host()
     load_at_start = round(os.getloadavg()[0], 2)
     results = []
     for record in pairs:

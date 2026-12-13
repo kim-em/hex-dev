@@ -17,7 +17,7 @@
   "commands": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
         "list"
       ],
       "artifact": "verified-list.txt",
@@ -32,7 +32,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
         "verify"
       ],
       "artifact": "verified-smoke.txt",
@@ -47,7 +47,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10352/.lake/build/bin/hexrank_bench",
         "verify",
         "Hex.RankBench.Comparison.RatPoly.Deficient.second4",
         "Hex.RankBench.Comparison.RatPoly.Full.second8",

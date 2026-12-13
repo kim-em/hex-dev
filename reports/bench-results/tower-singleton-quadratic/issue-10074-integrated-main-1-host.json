@@ -10,7 +10,7 @@
         "taskset",
         "-c",
         "34",
-        "/home/kim/.cache/hex-bench/issue-10074/baseline-064902321",
+        "~/.cache/hex-bench/issue-10074/baseline-064902321",
         "run",
         "Hex.NumberTowerBench.runTowerFactorPair2",
         "Hex.NumberTowerBench.runTowerFactorPair3",

@@ -9,23 +9,23 @@
   "files": [
     {
       "path": "budget-prototype.log.gz",
-      "decoded_sha256": "8585ddbd800317d9ebf74c9c63354b920f754158672c3be6fea2c883da3031ed",
-      "decoded_bytes": 114590,
-      "original_path": "/home/kim/.codex/tasks/hex-10358/supplied-instance-budget-prototype-oct10.log",
+      "decoded_sha256": "b04cd27fd31db9913a6672542f9aa92d649f7a017abe921fdbfdc0f80306e3e8",
+      "decoded_bytes": 114582,
+      "original_path": "~/.codex/tasks/hex-10358/supplied-instance-budget-prototype-oct10.log",
       "completion_evidence": "Lake log reports Build completed successfully (11053 jobs); execution-session exit not recovered after compaction"
     },
     {
       "path": "budget-build.log.gz",
-      "decoded_sha256": "03ced1a2386a363940a0c147e7cd0bbd43fb17bd3d8d14e445af35752ce0a7a1",
-      "decoded_bytes": 114580,
-      "original_path": "/home/kim/.codex/tasks/hex-10358/supplied-budget-repo-oct10.log",
+      "decoded_sha256": "310dcff7842a600fbe2eb26aed29e27d91b534646c26a58320adc5541fb6eeda",
+      "decoded_bytes": 114572,
+      "original_path": "~/.codex/tasks/hex-10358/supplied-budget-repo-oct10.log",
       "worker_observed_exit_code": 0
     },
     {
       "path": "budget-final.log.gz",
-      "decoded_sha256": "baa644f8149549f844bdab3795d9781d259957395a02acf475739f6adfb46d36",
-      "decoded_bytes": 114580,
-      "original_path": "/home/kim/.codex/tasks/hex-10358/supplied-budget-final-oct10.log",
+      "decoded_sha256": "f8452a9104a7b35b09ec2a4233cbf2549a40c5d3680e7644554ab2b72e2a991d",
+      "decoded_bytes": 114572,
+      "original_path": "~/.codex/tasks/hex-10358/supplied-budget-final-oct10.log",
       "worker_observed_exit_code": 0
     }
   ],

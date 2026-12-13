@@ -21,12 +21,13 @@ import os
 import platform
 import re
 import shutil
-import socket
 import statistics
 import subprocess
 import sys
 import time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,7 +120,7 @@ def environment() -> dict[str, object]:
         # untracked files in a shared worktree when reporting tracked dirtiness.
         "git_dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
         "toolchain": toolchain,
-        "hostname": socket.gethostname(),
+        "hostname": neutral.host(),
         "platform": platform.platform(),
         "python": platform.python_version(),
     }

@@ -375,4 +375,4 @@ Hex.SturmFrontendBench.runSparseEmbed    expected complexity: n    [warm cache]
      65_536  4/4      5.174 ms   5.124 ms   5.305 ms  3.499%
     131_072  4/4     10.882 ms  10.555 ms  11.000 ms  4.097%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/results.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/results.json

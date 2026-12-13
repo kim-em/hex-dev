@@ -1,0 +1,325 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexGroebnerTheory.Refines.Settle.Close.Loop
+import all HexGroebner.Symbolic
+import all HexGroebner.Runtime
+
+@[expose] public section
+
+/-! Run facts for the phases of `Close.prepareWith_eq`.
+
+`seed_ok`: on the input of `Close.Input`, a successful seeding phase leaves the
+closure-loop invariant `Preprocess.Closing` at cursor `0`, every queued
+identifier inside the closure `Fuel.hull`, and the set of initial leading
+identifiers. `body_ok`: an iteration of the closure loop keeps that invariant
+and advances the cursor, or stops with the cursor at the end of the queue. -/
+
+noncomputable section
+
+namespace HexGroebnerTheory.Refines.Settle.Close
+open Hex.Groebner Support Preprocess Fuel
+open scoped Solve
+open Solve (holds_ok holds_ite holds_get holds_throw holds_get_bind holds_forIn')
+
+variable {context : Context} {limits : Limits} {index : ReducerIndex}
+  {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
+  {s : Workspace}
+
+/-- **Seeding.** On the input of `Input`, a successful seeding phase ends in the
+closure-loop invariant at cursor `0`, with the queue inside the closure
+`Fuel.hull` and the returned set holding exactly the initial leading
+identifiers. -/
+theorem seed_ok (h : Input context index basis targets cache initial s) :
+    Holds ((seedQueue limits initial targets).run s) (fun closed w =>
+      Closing context s.table basis targets initial w cache 0 initial ∧
+      Hulled (hull context s.table basis initial targets) w ∧
+      ∀ m, closed.contains m ↔ m ∈ initial.toList.map lead) (fun _ _ => True) := by
+  have hT := h.table
+  have hS := h.support
+  have hC := h.cached
+  obtain ⟨T₀, hT₀, hx₀, -, hB⟩ := h.base
+  have hI := h.multiples
+  have htar := h.target
+
+  have hA₀ : T₀.arity = context.variables := hT₀.arity
+  have hAs : s.table.arity = context.variables := hT.arity
+  have hL : Index.Leads T₀ basis := fun b hb =>
+    (hB _ (by rw [getElem!_pos basis b hb.1]; exact Array.getElem_mem _)).ids 0
+      (Nat.pos_of_ne_zero hb.2)
+  have hBs : ∀ {T' : MonomialTable}, Extends T₀ T' → ∀ g ∈ basis, Canonical context T' g.polynomial :=
+    fun hx g hg => (hB g hg).extend hA₀ hx
+  have hB₀ := hBs hx₀
+  have hspec := Reducers.hull_spec (m := order context)
+    (generators context s.table basis) (seed context s.table initial targets)
+  have hseedH : seed context s.table initial targets ⊆ hull context s.table basis initial targets :=
+    hspec.1
+  have hclosedH : ∀ x ∈ hull context s.table basis initial targets,
+      ∀ g ∈ generators context s.table basis, (order context).degree g ≤ x →
+        (MvPolynomial.monomial (x - (order context).degree g) (1 : Rows.K context.field) * g).support ⊆
+          hull context s.table basis initial targets := hspec.2
+  clear hspec
+  generalize hull context s.table basis initial targets = H at hseedH hclosedH ⊢
+  unfold seedQueue
+  simp only [holds_bind, ← Array.forIn_toList]
+  rcases hr : (Computation.resetSupport limits).run s with ⟨_ | _, s1⟩
+  · trivial
+  rw [holds_ok]
+  obtain ⟨hv1, hq1, -, -, ht1, -⟩ := resetSupport_ok hS hr
+  have hs1 : Scratch s.table s1 := ⟨ht1, hv1, by simp [hq1]⟩
+  refine holds_mono (Q := fun c w => ∃ done, done = initial.toList ∧ Scratch s.table w ∧
+    (∀ m, c.contains m ↔ m ∈ done.map lead) ∧ (done.map lead).Nodup ∧
+    (∀ r ∈ done, ∀ id ∈ Support.ids r.polynomial.support, id ∈ w.support.queue) ∧ Hulled H w)
+    (holds_forIn' _ _ _ (fun xs c w => ∃ done, done ++ xs = initial.toList ∧ Scratch s.table w ∧
+    (∀ m, c.contains m ↔ m ∈ done.map lead) ∧ (done.map lead).Nodup ∧
+    (∀ r ∈ done, ∀ id ∈ Support.ids r.polynomial.support, id ∈ w.support.queue) ∧ Hulled H w)
+    _ (fun _ _ => True)
+    ?_ (fun c w ⟨done, hd, h⟩ => ⟨done, by simpa using hd, h⟩) s1
+    ⟨[], rfl, hs1, by simp, by simp, by simp, fun id hid => by simp [hq1] at hid⟩) ?_
+    (fun _ _ _ => trivial)
+  · rintro x xs c w ⟨done, hd, hw, hc, hnd, hcov, hH⟩
+    unfold seedStep
+    have hxI : x ∈ initial := Array.mem_toList_iff.mp (hd ▸ List.mem_append_right _ List.mem_cons_self)
+    rw [holds_ite]
+    split
+    · rw [holds_bind, holds_throw]; trivial
+    rename_i hx
+    simp only [Bool.or_eq_true, beq_iff_eq, not_or, Bool.not_eq_true] at hx
+    refine holds_spend_bind _ _ _ _ (fun w1 h1 => ?_) (fun _ _ => trivial)
+    rw [holds_bind]
+    rcases hq : (Computation.queueSupport limits x.polynomial.support).run w1 with ⟨_ | _, w2⟩
+    · trivial
+    rw [holds_ok, holds_pure]
+    obtain ⟨hw2, hpre, hids⟩ := queue_step (hw.frame h1) hq
+    obtain ⟨-, hq2, -, ht2, -⟩ := queueSupport_ok (h1.2 ▸ hw.2.1) hq
+    refine ⟨done ++ [x], by simpa using hd, hw2, fun m => ?_, ?_, fun r hr id hid => ?_,
+      fun id hid => ?_⟩
+    · rw [Std.HashSet.contains_insert, Bool.or_eq_true, hc]
+      simp only [beq_iff_eq, List.map_append, List.map_cons, List.map_nil, List.mem_append,
+        List.mem_singleton]
+      constructor <;> rintro (h | h) <;> first | exact .inl h.symm | exact .inr h | exact .inr h.symm | exact .inl h
+    · rw [List.map_append, List.nodup_append]
+      refine ⟨hnd, List.nodup_singleton _, fun a ha b hb => ?_⟩
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hb
+      subst hb
+      intro he; subst he
+      exact absurd ((hc _).mpr ha) (by simpa using hx.2)
+    · rcases List.mem_append.mp hr with hr | hr
+      · have := hcov r hr id hid
+        rw [Array.mem_def] at this ⊢
+        exact hpre.subset (h1.2 ▸ this)
+      · simp only [List.mem_singleton] at hr; subst hr; exact hids id hid
+    · rw [Array.mem_def, hq2, mem_enqueue] at hid
+      rw [ht2, h1.1]
+      rcases hid with hid | hid
+      · exact hH id (h1.2 ▸ Array.mem_def.mpr hid)
+      · rw [hw.1]
+        exact hseedH (mem_seed (List.mem_append_left _ (List.mem_map_of_mem
+          (f := fun r => denotePoly context s.table r.polynomial) (Array.mem_toList_iff.mpr hxI)))
+          (mem_support ((hI x hxI).canonical hB₀) hAs hid))
+  · rintro c w ⟨done, rfl, hw, hc, hnd, hcov, hH⟩
+    refine holds_mono (Q := fun _ w => Scratch s.table w ∧
+        (∀ r ∈ initial.toList, ∀ id ∈ Support.ids r.polynomial.support, id ∈ w.support.queue) ∧
+        (∀ t ∈ targets.toList, ∀ id ∈ Support.ids t.polynomial.support, id ∈ w.support.queue) ∧
+        Hulled H w)
+      (holds_forIn' _ _ _ (fun xs _ w => ∃ done, done ++ xs = targets.toList ∧ Scratch s.table w ∧
+        (∀ r ∈ initial.toList, ∀ id ∈ Support.ids r.polynomial.support, id ∈ w.support.queue) ∧
+        (∀ t ∈ done, ∀ id ∈ Support.ids t.polynomial.support, id ∈ w.support.queue) ∧
+        Hulled H w) _ (fun _ _ => True)
+        ?_ (fun _ w ⟨done, hd, h1, h2, h3, h4⟩ => ⟨h1, h2, by simp at hd; subst hd; exact h3, h4⟩) w
+        ⟨[], rfl, hw, hcov, by simp, hH⟩) ?_ (fun _ _ _ => trivial)
+    · rintro x xs _ w ⟨done, hd, hw, hcov, htc, hH⟩
+      unfold targetStep
+      have hxT : x ∈ targets :=
+        Array.mem_toList_iff.mp (hd ▸ List.mem_append_right _ List.mem_cons_self)
+      refine holds_spend_bind _ _ _ _ (fun w1 h1 => ?_) (fun _ _ => trivial)
+      rw [holds_bind]
+      rcases hq : (Computation.queueSupport limits x.polynomial.support).run w1 with ⟨_ | _, w2⟩
+      · trivial
+      rw [holds_ok, holds_pure]
+      obtain ⟨hw2, hpre, hids⟩ := queue_step (hw.frame h1) hq
+      obtain ⟨-, hq2, -, ht2, -⟩ := queueSupport_ok (h1.2 ▸ hw.2.1) hq
+      have mono : ∀ id ∈ w.support.queue, id ∈ w2.support.queue := fun id hid => by
+        rw [Array.mem_def] at hid ⊢; exact hpre.subset (h1.2 ▸ hid)
+      refine ⟨done ++ [x], by simpa using hd, hw2, fun r hr id hid => mono _ (hcov r hr id hid),
+        fun t ht id hid => ?_, fun id hid => ?_⟩
+      · rcases List.mem_append.mp ht with ht | ht
+        · exact mono _ (htc t ht id hid)
+        · simp only [List.mem_singleton] at ht; subst ht; exact hids id hid
+      · rw [Array.mem_def, hq2, mem_enqueue] at hid
+        rw [ht2, h1.1]
+        rcases hid with hid | hid
+        · exact hH id (h1.2 ▸ Array.mem_def.mpr hid)
+        · rw [hw.1]
+          exact hseedH (mem_seed (List.mem_append_right _ (List.mem_map_of_mem
+            (f := fun x : BasisElement => denotePoly context s.table x.polynomial)
+            (Array.mem_toList_iff.mpr hxT))) (mem_support (htar x hxT) hAs hid))
+    rintro _ w ⟨hw, hcov', htc, hH⟩
+    rw [holds_pure]
+    have hwt : w.table = s.table := hw.1
+    refine ⟨⟨hwt ▸ hT, hwt ▸ Extends.refl _, hw.2.1, hwt ▸ hC,
+      fun b hb => hwt ▸ Nat.lt_of_lt_of_le (hL b hb) hx₀.count, fun id hid => hwt ▸ hw.2.2 id hid,
+      Nat.zero_le _, ⟨[], by simp, by simp⟩, hnd, fun r hr => hwt ▸ hI r hr,
+      fun r hr => hcov' r (Array.mem_toList_iff.mpr hr), fun t ht => htc t (Array.mem_toList_iff.mpr ht),
+      fun k hk => absurd hk (Nat.not_lt_zero _)⟩, hH, hc⟩
+
+
+/-- **One closure iteration.** From the closure-loop invariant over the arena of
+`s` and the set of initial leading identifiers, a successful iteration either
+advances the cursor keeping the invariant, or stops at the end of the queue
+without changing the workspace. -/
+theorem body_ok (h : Input context index basis targets cache initial s) {closed : Std.HashSet Nat}
+    (hc : ∀ m, closed.contains m ↔ m ∈ initial.toList.map lead) (i : Nat) (st : State) {w : Workspace}
+    (hI : Closing context s.table basis targets initial w st.1 st.2.1 st.2.2)
+    (hH : Hulled (hull context s.table basis initial targets) w) :
+    Holds ((body context limits index basis (!initial.isEmpty) closed i st).run w)
+      (fun r w' => match r with
+        | .yield b => Closing context s.table basis targets initial w' b.1 b.2.1 b.2.2 ∧
+            Hulled (hull context s.table basis initial targets) w' ∧ b.2.1 = st.2.1 + 1
+        | .done b => b = st ∧ w' = w ∧ w.support.queue.size ≤ st.2.1) (fun _ _ => True) := by
+  have hT := h.table
+  obtain ⟨T₀, hT₀, hx₀, hidx, hB⟩ := h.base
+  have hA₀ : T₀.arity = context.variables := hT₀.arity
+  have hAs : s.table.arity = context.variables := hT.arity
+  have hL : Index.Leads T₀ basis := fun b hb =>
+    (hB _ (by rw [getElem!_pos basis b hb.1]; exact Array.getElem_mem _)).ids 0
+      (Nat.pos_of_ne_zero hb.2)
+  have hBs : ∀ {T' : MonomialTable}, Extends T₀ T' → ∀ g ∈ basis, Canonical context T' g.polynomial :=
+    fun hx g hg => (hB g hg).extend hA₀ hx
+  have hB₀ := hBs hx₀
+  have hspec := Reducers.hull_spec (m := order context)
+    (generators context s.table basis) (seed context s.table initial targets)
+  have hseedH : seed context s.table initial targets ⊆ hull context s.table basis initial targets :=
+    hspec.1
+  have hclosedH : ∀ x ∈ hull context s.table basis initial targets,
+      ∀ g ∈ generators context s.table basis, (order context).degree g ≤ x →
+        (MvPolynomial.monomial (x - (order context).degree g) (1 : Rows.K context.field) * g).support ⊆
+          hull context s.table basis initial targets := hspec.2
+  clear hspec
+  generalize hull context s.table basis initial targets = H at hseedH hclosedH hH ⊢
+  obtain ⟨cache, cur, red⟩ := st
+  unfold body
+  dsimp only at hI ⊢
+  rw [holds_get_bind, holds_ite]
+  split
+  · rename_i hge
+    rw [holds_pure]; exact ⟨rfl, rfl, by omega⟩
+  rename_i hcur
+  have hcur : cur < w.support.queue.size := by omega
+  have hmq : w.support.queue[cur]! ∈ w.support.queue := Solve.mem_columns hcur
+  rw [holds_get_bind, holds_ite]
+  split
+  · rename_i hsd
+    rw [holds_pure]
+    refine ⟨hI.skip hcur rfl rfl fun _ _ _ => ?_, hH, rfl⟩
+    simp only [Bool.and_eq_true] at hsd
+    obtain ⟨r, hr, hl⟩ := List.mem_map.mp ((hc _).mp hsd.2)
+    obtain ⟨extra, he, -⟩ := hI.extra
+    exact ⟨r, by rw [← Array.mem_toList_iff, he]; exact List.mem_append_left _ hr, hl⟩
+  rename_i hsd
+  have hnew : w.support.queue[cur]! ∉ initial.toList.map lead := by
+    intro hm
+    apply hsd
+    have hne : initial.isEmpty = false := by
+      rcases initial with ⟨_ | _⟩
+      · simp at hm
+      · rfl
+    simp [hne, (hc _).mpr hm]
+  have hA : w.table.arity = context.variables := hI.table.arity
+  rw [holds_bind]
+  rcases hf : (ReducerIndex.find context limits index basis w.support.queue[cur]!).run w with
+    ⟨_ | o, w1⟩
+  · trivial
+  rw [holds_ok]
+  obtain ⟨hch, -, hans⟩ := Index.find_answer hidx rfl hT₀ hI.table.coherent
+    (hx₀.trans hI.extend) hL (hI.lt _ hmq) hf
+  have hans := hans o rfl
+  cases o with
+  | none =>
+    dsimp only
+    rw [holds_pure]
+    refine ⟨hI.skip hcur hch.table hch.support fun b hb hd => absurd hd (hans b hb), ?_, rfl⟩
+    intro id hid
+    rw [hch.table]; exact hH id (hch.support ▸ hid)
+  | some b =>
+    dsimp only
+    obtain ⟨hb, hdiv⟩ := hans
+    have hgm : basis[b]! ∈ basis := by rw [getElem!_pos basis b hb.1]; exact Array.getElem_mem _
+    have hv1 : TableValid w1.table context.variables := hch.table ▸ hI.table
+    rw [holds_bind]
+    rcases hcb : (Computation.combine limits .quotient w.support.queue[cur]!
+        (basis[b]!.polynomial.monomial 0)).run w1 with ⟨_ | u, w2⟩
+    · trivial
+    rw [holds_ok, holds_bind]
+    have hcomb := Table.run_combine hv1 limits .quotient w.support.queue[cur]!
+      (basis[b]!.polynomial.monomial 0)
+    simp only [StateT.run, hcb] at hcomb
+    obtain ⟨hv2, hx2, hs2, -, hu⟩ := hcomb
+    obtain ⟨hm1, hl1, hu2, hvec, hadm, -⟩ := hu u rfl
+    have hx02 : Extends T₀ w2.table := (hx₀.trans hI.extend).trans (hch.table ▸ hx2)
+    have hg2 := hBs hx02 _ hgm
+    rcases hmu : (ReducerCache.multiply context limits cache basis[b]!.polynomial u).run w2 with
+      ⟨_ | ⟨p, cache'⟩, w3⟩
+    · trivial
+    rw [holds_ok, holds_get_bind]
+    obtain ⟨hv3, hx3, hs3, hc3, hmul⟩ := Cache.multiply_ok hv2
+      ((hI.cached.extend hA (hch.table ▸ hx2))) hg2.support hg2.ids hu2 hmu
+    refine holds_spend_bind _ _ _ _ (fun w4 h4 => ?_) (fun _ _ => trivial)
+    rw [holds_bind]
+    rcases hq : (Computation.queueSupport limits p.support).run w4 with ⟨_ | _, w5⟩
+    · trivial
+    rw [holds_ok, holds_pure]
+    have hsup : w4.support = w.support := h4.2.trans (hs3.trans (hs2.trans hch.support))
+    obtain ⟨hsv5, hq5, hids5, ht5, -⟩ := queueSupport_ok (hsup ▸ hI.support) hq
+    have ht35 : w5.table = w3.table := ht5.trans h4.1
+    have hx5 : Extends w.table w5.table := by
+      rw [ht35]; exact (hch.table ▸ hx2).trans hx3
+    have hpre : w.support.queue.toList <+: w5.support.queue.toList := by
+      rw [hq5, hsup]; exact prefix_enqueue _ _
+    have h0 : 0 < basis[b]!.polynomial.size := Nat.pos_of_ne_zero hb.2
+    have hm3 : w.support.queue[cur]! < w3.table.count :=
+      Nat.lt_of_lt_of_le hm1 (hx2.trans hx3).count
+    have hred : RowMultiple w3.table context.variables basis ⟨b, u, p,
+        basis[b]!.sugar + w3.table.degree u⟩ := ⟨hb.1, h0, hmul⟩
+    -- the reducer lifts `basis[b]` to the processed monomial
+    have hlift : Lift w3.table context.variables basis ⟨b, u, p,
+        basis[b]!.sugar + w3.table.degree u⟩ b w.support.queue[cur]! := by
+      refine ⟨hred, rfl, hm3, ?_⟩
+      have hq := mono_quotient hvec hadm
+      rw [← mono_ext hv2.arity hx3 hu2, ← mono_ext hv1.arity (hx2.trans hx3) hl1,
+        ← mono_ext hv1.arity (hx2.trans hx3) hm1] at hq
+      exact hq
+    have hx03 : Extends T₀ w3.table := hx02.trans hx3
+    have hxs3 : Extends s.table w3.table := hI.extend.trans (hch.table ▸ (hx2.trans hx3))
+    have hden := Lift.denote hv3.arity (Extends.refl _) (hBs hx03) hm3 hlift
+    rw [denotePoly_extend context hAs hxs3 (hB₀ _ hgm).ids,
+      mono_ext hA (hch.table ▸ (hx2.trans hx3)) (hI.lt _ hmq)] at hden
+    have hdeg : (order context).degree (denotePoly context s.table basis[b]!.polynomial) ≤
+        mono w.table context.variables w.support.queue[cur]! := by
+      rw [(hB₀ _ hgm).degree hAs h0, ← mono_ext hAs hI.extend ((hB₀ _ hgm).ids 0 h0)]
+      exact hdiv
+    have hsub := hclosedH _ (hH _ hmq) _ (mem_generators hgm) hdeg
+    refine ⟨hI.push hcur hnew (ht35 ▸ hv3) hx5 hsv5 hpre (fun id hid => ?_) (ht35 ▸ hc3)
+      (r := ⟨b, u, p, basis[b]!.sugar + w3.table.degree u⟩) (by rw [ht35]; exact hred) ?_ (fun id hid => ?_),
+      hH.step hA hx5 hI.lt fun id hid => ?_, rfl⟩
+    · rw [Array.mem_def, hq5, mem_enqueue, hsup] at hid
+      rcases hid with hid | hid
+      · exact Nat.lt_of_lt_of_le (hI.lt id (Array.mem_def.mpr hid)) hx5.count
+      · rw [ht5]; exact hids5 id hid
+    · exact hlift.lead_eq hv3.coherent
+    · rw [Array.mem_def, hq5]; exact mem_enqueue.mpr (.inr hid)
+    · rw [Array.mem_def, hq5, mem_enqueue, hsup] at hid
+      rcases hid with hid | hid
+      · exact .inl (Array.mem_def.mpr hid)
+      · refine .inr ?_
+        rw [ht35]
+        have := mem_support (hred.canonical (hBs hx03)) hv3.arity hid
+        rw [hden] at this
+        exact hsub this
+
+end HexGroebnerTheory.Refines.Settle.Close

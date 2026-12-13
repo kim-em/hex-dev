@@ -30,7 +30,7 @@
   "commands": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/bin/hexecpp_bench",
         "run",
         "runNative512",
         "runNative512Check",
@@ -40,7 +40,7 @@
         "--export-file",
         "reports/ecpp/native512/endpoints-v2.artifacts/endpoints.json"
       ],
-      "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-10600",
+      "cwd": "~/worktrees/hex-dev/hex-dev-issue-10600",
       "returncode": 0,
       "stdout": "runNative512    [fixed] repeats=5\n  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=31e4cfe, 2026-10-03T14:01:53Z, host=chungus2\n  repeat 0  1.560 s\n  repeat 1  1.552 s\n  repeat 2  1.571 s\n  repeat 3  1.606 s\n  repeat 4  1.554 s\n  median: 1.560 s    min: 1.552 s    max: 1.606 s\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 71_068 kB..71_612 kB (across 5 ok repeat(s))\n\nrunNative512Check    [fixed] repeats=5\n  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=31e4cfe, 2026-10-03T14:02:03Z, host=chungus2\n  repeat 0  28.417 ms\n  repeat 1  28.765 ms\n  repeat 2  28.244 ms\n  repeat 3  28.404 ms\n  repeat 4  28.448 ms\n  median: 28.417 ms    min: 28.244 ms    max: 28.765 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 71_344 kB..71_840 kB (across 5 ok repeat(s))\n\nrunNative512Convert    [fixed] repeats=5\n  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=31e4cfe, 2026-10-03T14:02:12Z, host=chungus2\n  repeat 0  139.247 ms\n  repeat 1  142.303 ms\n  repeat 2  142.405 ms\n  repeat 3  148.235 ms\n  repeat 4  162.623 ms\n  median: 142.405 ms    min: 139.247 ms    max: 162.623 ms\n  hash: all repeats agree\n  observed hash: 0x1\n  expected hash: matches\n  peak RSS: 70_828 kB..74_072 kB (across 5 ok repeat(s))\n\nexported to reports/ecpp/native512/endpoints-v2.artifacts/endpoints.json\n",
       "stderr": "",

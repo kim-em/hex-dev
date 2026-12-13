@@ -1,5 +1,5 @@
 
-/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench:     file format elf64-x86-64
+~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench:     file format elf64-x86-64
 
 
 Disassembly of section .text:

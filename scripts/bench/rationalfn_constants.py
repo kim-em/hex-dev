@@ -7,7 +7,6 @@ import json
 import math
 import os
 from pathlib import Path
-import platform
 import statistics
 import subprocess
 import sys
@@ -16,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 from scripts.bench.sign_det_nested_signs import constant
+from scripts.bench import neutral  # noqa: E402
 
 # Declared before collection. No activity-dependent filtering or retries.
 TRIALS = 6
@@ -132,7 +132,7 @@ def main():
     os.sched_setaffinity(0, {cpu})
     metadata = {"protocol": {"trials": TRIALS, "cases": cases, "target_nanos": TARGET_NANOS,
                              "arm_order": "AB/BA", "child_timeout_seconds": 30},
-                "bindings": bindings, "host": platform.node(), "cpu": cpu,
+                "bindings": bindings, "host": neutral.host(), "cpu": cpu,
                 "load_before": os.getloadavg(), "runner_sha256": digest(Path(__file__)), "state": "running"}
     save = lambda: (out / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     save()

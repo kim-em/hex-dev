@@ -19,11 +19,11 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
           "sha256": "9082389aaaa17b633cc96f300f694994453c5d8d45ed7ac2af3910817dbdaffc"
         },
         "hexnumberfield_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexnumberfield_bench",
+          "path": "~/.local/state/hex/issue-10577-fixed-conversion/before/hexnumberfield_bench",
           "sha256": "b524fc9a3e8678c61ab47253c63fb8be7f4edc41b984a9652ae278978839f4d7"
         }
       }
@@ -47,11 +47,11 @@
       },
       "binaries": {
         "hexrealalgebraic_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+          "path": "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
           "sha256": "9beaa01bfe01cbc075557e325826a6e820777f1439dddfa2798056d6ca483f5c"
         },
         "hexnumberfield_bench": {
-          "path": "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexnumberfield_bench",
+          "path": "~/.local/state/hex/issue-10577-fixed-conversion/after/hexnumberfield_bench",
           "sha256": "c991f1f8741fa253333fe36c729a84abe1cf1b6bbcc458bb24fb67b1873f145a"
         }
       }
@@ -90,7 +90,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -98,7 +98,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-0-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4116790529951686,
@@ -114,7 +114,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -122,7 +122,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-0-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4105181699997047,
@@ -138,7 +138,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -146,7 +146,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4869111979933223,
@@ -162,7 +162,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -170,7 +170,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-0-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.48611426599381957,
@@ -186,7 +186,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -194,7 +194,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-0-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.314769332006108,
@@ -210,7 +210,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -218,7 +218,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-0-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.7952869629953057,
@@ -234,7 +234,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -242,7 +242,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-0-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.45716297200124245,
@@ -258,7 +258,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -266,7 +266,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-0-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.54761109300307,
@@ -282,7 +282,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -290,7 +290,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-0-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.5938830039958702,
@@ -306,7 +306,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -314,7 +314,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-0-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.5615770029980922,
@@ -330,7 +330,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -338,7 +338,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-0-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-0-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 60.01898185099708,
@@ -354,7 +354,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -362,7 +362,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-0-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-0-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 59.534674484995776,
@@ -378,7 +378,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -386,7 +386,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-1-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.770704750000732,
@@ -402,7 +402,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -410,7 +410,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-1-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7545091429929016,
@@ -426,7 +426,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -434,7 +434,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-1-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.9491741329984507,
@@ -450,7 +450,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -458,7 +458,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7406407579983352,
@@ -474,7 +474,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -482,7 +482,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-1-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.21015295899997,
@@ -498,7 +498,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -506,7 +506,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-1-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.241391912000836,
@@ -522,7 +522,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -530,7 +530,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-1-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5889888599922415,
@@ -546,7 +546,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -554,7 +554,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-1-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.6857160810031928,
@@ -570,7 +570,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -578,7 +578,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-1-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.5324452280037804,
@@ -594,7 +594,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -602,7 +602,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-1-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.897404772011214,
@@ -618,7 +618,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -626,7 +626,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-1-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-1-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 54.10979552999197,
@@ -642,7 +642,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -650,7 +650,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-1-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-1-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 115.72415244900913,
@@ -666,7 +666,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -674,7 +674,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-2-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.9406033230043249,
@@ -690,7 +690,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -698,7 +698,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-2-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1789729739975883,
@@ -714,7 +714,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -722,7 +722,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-2-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.9155184489936801,
@@ -738,7 +738,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -746,7 +746,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-2-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8152405419969,
@@ -762,7 +762,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -770,7 +770,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-2-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 6.01824132699403,
@@ -786,7 +786,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -794,7 +794,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-2-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 7.292007060008473,
@@ -810,7 +810,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -818,7 +818,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-2-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1298332100122934,
@@ -834,7 +834,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -842,7 +842,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-2-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.8567406960064545,
@@ -858,7 +858,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -866,7 +866,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-2-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.303537628991762,
@@ -882,7 +882,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -890,7 +890,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-2-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.494103703997098,
@@ -906,7 +906,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -914,7 +914,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-2-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-2-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 94.13424556099926,
@@ -930,7 +930,7 @@
         "After"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -938,7 +938,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-2-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-2-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 45.98685026000021,
@@ -954,7 +954,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -962,7 +962,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-3-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.49227791199518833,
@@ -978,7 +978,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd2",
         "--repeats",
@@ -986,7 +986,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-3-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-2-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5271137320087291,
@@ -1002,7 +1002,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -1010,7 +1010,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-3-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.7177306249941466,
@@ -1026,7 +1026,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd4",
         "--repeats",
@@ -1034,7 +1034,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-3-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-4-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5507987279997906,
@@ -1050,7 +1050,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -1058,7 +1058,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-3-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 3.076684089988703,
@@ -1074,7 +1074,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runAdd8",
         "--repeats",
@@ -1082,7 +1082,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-3-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Add-8-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 2.7311129790032282,
@@ -1098,7 +1098,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -1106,7 +1106,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-3-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.4461981420026859,
@@ -1122,7 +1122,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt2",
         "--repeats",
@@ -1130,7 +1130,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-3-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-2-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 0.5230477589939255,
@@ -1146,7 +1146,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -1154,7 +1154,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-3-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.1615623649995541,
@@ -1170,7 +1170,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--repeats",
@@ -1178,7 +1178,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-3-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-4-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 1.30710352800088,
@@ -1194,7 +1194,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/after/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -1202,7 +1202,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-3-After.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-3-After.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 73.4033473150048,
@@ -1218,7 +1218,7 @@
         "Before"
       ],
       "command": [
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
+        "~/.local/state/hex/issue-10577-fixed-conversion/before/hexrealalgebraic_bench",
         "run",
         "Hex.RealAlgebraicScaling.runSqrt8",
         "--repeats",
@@ -1226,7 +1226,7 @@
         "--min-total-seconds",
         "0.05",
         "--export-file",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-3-Before.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/pairs/Sqrt-8-3-Before.json"
       ],
       "exit_code": 0,
       "elapsed_seconds": 49.99901127300109,
@@ -1265,101 +1265,101 @@
     "After-lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
     "After-lake-manifest.json.txt": "726a5dd281c6e6970e84883d8bf3f6d6cc48d86b4e4dc519510dd2a07a3cfa0e",
     "collector.py": "42ae833fe23459cddb7b800875ea78026adbd7393ffa29fd42baa5453b23c72f",
-    "Add-2-0-Before.log": "c4aeb6e7dcd3ab21da9faa37a654da453405ac1b97241249217ba1ee9f8f2e71",
+    "Add-2-0-Before.log": "8e8458351767c1e58e018e49d7bd533d4993b3c790216af38aa5309f59615ae4",
     "Add-2-0-Before.json": "cc20a63ca24d94bd5244102e57f234afd69846bfa65004fc7b331263c2e159ea",
-    "Add-2-0-After.log": "44ad058c474ff84003dff0f85ff7486c411da3fc3ae3d8bfae1fa2e890a82daf",
+    "Add-2-0-After.log": "cfbf049cfa1b385705978aa5ab75dba83c5427da46d9da67ac14f490610e9f95",
     "Add-2-0-After.json": "79613509dc330a1bde41a9ebcfdefb4a4af804bf19a2a5a5898f5fb8dd43278a",
-    "Add-4-0-Before.log": "7d1194c307877bc12fd33e6378de81fe9d6d28d588073523a515b1f90d80f255",
+    "Add-4-0-Before.log": "04b1b04a6c3f015e72d24fd90aa337f7f8cfaf0fe14007839eb792d357ef97f4",
     "Add-4-0-Before.json": "c6c3a24382bfb6dd7ddea78941bec88770ea68d97408afdeda8a48a9aa534728",
-    "Add-4-0-After.log": "3f941d977dd63b169a7be429e52d6bb3e68d0391682f78c18999eb2cc8510a39",
+    "Add-4-0-After.log": "68b616378f8c28703f043542f3b952825359e6387fc9fb0b1af36875d1785e8d",
     "Add-4-0-After.json": "1206e5f4d198fc32d889185679953e4ea9f9f61f9b49050bd1183e59cc026173",
-    "Add-8-0-Before.log": "940832a20d699f5767b0355369f668d8cbb78682f7f9a8952ad7cf3de34a9abf",
+    "Add-8-0-Before.log": "327ea7bc3e81cc2c5c1a0bb0e16c21ff82cf69cb808451f7a7ccd24efb108d85",
     "Add-8-0-Before.json": "cdd1f722726ac9ce1c3f07c56292ed46db1e6aad7159c68846a917be6670a32d",
-    "Add-8-0-After.log": "54e05faa4e4139c18d0d68e24764fe114f0743e5e515fecbece0a4b3d26493f2",
+    "Add-8-0-After.log": "470da34f60a22f7d9f4af56f3f96e7048f3a2f3f647c08f81eb40b8f24933cd9",
     "Add-8-0-After.json": "d65eecddc76492c2ef7e0d8bc1cde2e5a8862cf9540778c8c96bac64247a6744",
-    "Sqrt-2-0-Before.log": "82ec28e6f2c113213186434e5ceec6e91ddc3966fae4e4a66e80bed56f091d08",
+    "Sqrt-2-0-Before.log": "12d598e12df39e020f34cef419b67f2cb2c8af7e24f400cbbebabdd121e8106e",
     "Sqrt-2-0-Before.json": "ccd44dcf14eb9c8368d0f98dc2cabf9170b753a759fe162e377be3be0978b5e8",
-    "Sqrt-2-0-After.log": "f7a204ebcadb848ca883c4972cdbc9c0baf0ae835288dcbf293cf55b72989495",
+    "Sqrt-2-0-After.log": "d49a21a1dc3bc61264bd4f5ea3a8a5f9850b960741c3b7f0aff0be62961931a2",
     "Sqrt-2-0-After.json": "8b2dce103eab94e2b6b9a5ccf7921317d205b35e1489022f20f5a405a0ef6e46",
-    "Sqrt-4-0-Before.log": "47e2f35383b8bb0ad468ef9523c8805b1e3ea30b0fbf85c30b8b3e934d1b7ef8",
+    "Sqrt-4-0-Before.log": "7063cbaf23e55e719e1a788e3e18fd966d6b39e9d9a7f968416beab2d96f0124",
     "Sqrt-4-0-Before.json": "91a49a57606da2ddda473ee32cc7b3b49a59886fbf4717c5268971780b9fa1c6",
-    "Sqrt-4-0-After.log": "2a1c637f5117f730f55e248e96e2fc7bb2bebfbb89afcf3e5c517e4b180dceaa",
+    "Sqrt-4-0-After.log": "b2c6f9cc9738704da21d60a4ba509782abdc4544dab7e1472128cfec979788da",
     "Sqrt-4-0-After.json": "ef41e13f51f111b99f50f00306bbdc947acdd6bb8ac3c5483400aaa870f80e12",
-    "Sqrt-8-0-Before.log": "5a4df30522eaa698ce9b030ef8edf56431203a17a706761e9ff94505d7a1c622",
+    "Sqrt-8-0-Before.log": "a38ba449d1f674804b88c2e911699bc52ac2027ca0e685e5a3aba1c6b4c22836",
     "Sqrt-8-0-Before.json": "184e895a47b77f6ea4b81cbb05cac09bc211f044525354250460f22fa8dad00c",
-    "Sqrt-8-0-After.log": "38473b053801819cc928673c1af01b7baffea1ff35c1699750a801b9de9370f2",
+    "Sqrt-8-0-After.log": "4808f6117059ec3397711d7c44608feb782fd7cafc455d4a3a669e718d7631e6",
     "Sqrt-8-0-After.json": "d95d5e5b2c11c2863c584c4cf827ef09a9de6913c2db173e0e79147948a37ed9",
-    "Add-2-1-After.log": "eee2e52601a509fd863624386c27934829aa5c371cd14d6cc7d8efc547b9b78e",
+    "Add-2-1-After.log": "26291b11376dd42b46d96e5bd45779fc4391fc8d9d925c659a262a32cb5375a9",
     "Add-2-1-After.json": "69bfb87de050e27ccc1e33503b96f69774590003995950a6056fe9d5b5067017",
-    "Add-2-1-Before.log": "21808178a8f5d25bbea85e0cf48bb0b23e29e2d202acd542ebd1c8a4b8337163",
+    "Add-2-1-Before.log": "3f2cb0960f8310d9c91e746d903c516d72856fd2aa8b0eff32fb22bc89d2b3b9",
     "Add-2-1-Before.json": "1a5e6f96620571da0570042c9c2c6211a981eca1e4cdac8118aeeb1ccbaf95f2",
-    "Add-4-1-After.log": "bbe6caa7e77c6f35cd983e89a942e633ab9c6c3a016c59e7148a90599ce6c2b0",
+    "Add-4-1-After.log": "4eb6ec87923e8733a8765a99eee18746f5dbb14801921f4d54911530c29eb8d7",
     "Add-4-1-After.json": "9f60c7cd64d185617d0078e3506978842ce5540d0a4e8b3895dfd4e6e7134865",
-    "Add-4-1-Before.log": "11dd302eeb46b6846a4033d1a08193df31fb14cbbfd9a31bcde780fb2463981c",
+    "Add-4-1-Before.log": "0282166a3cd30daa6075a85b77cf0c5834784994974a3712740bab8dda421265",
     "Add-4-1-Before.json": "eeed1ea863541c07dfc557ed18a58d59a365ef1f7413db7dd21c1c337f811448",
-    "Add-8-1-After.log": "0052c13171401884bfc22bc344c8925d11d718e7270896082f9f828bf5db2796",
+    "Add-8-1-After.log": "8565b1cc1b2ee52453f77775876878fcd83a3970364fa93fcc20c9b6d42dd1e6",
     "Add-8-1-After.json": "b442498e5db595a6653965d6d1e83c18ab0221ef8bdd3de5eba2de76544ab958",
-    "Add-8-1-Before.log": "76c09ba0bea594100271fa457a565a02917beb1f8bfa2775d171109345800b4c",
+    "Add-8-1-Before.log": "775d14d5bb5021aa5bbb0d15be7ab0f8d68b33f4551bb25da915e1c3c23b7fb4",
     "Add-8-1-Before.json": "b013ea6bac630faad0a9b37b1c79ac7ca030d5f3132b29131af6134f9eb78462",
-    "Sqrt-2-1-After.log": "629cdd5103000af7630a98678544e29cef5d06ad3c056cbc6a0eb1c198967c67",
+    "Sqrt-2-1-After.log": "bb134d0c83f60d6124b56705dd25366e3e4fa460220031ac9a96aab3872f8beb",
     "Sqrt-2-1-After.json": "a7acae5835288597ed346171d6d6ccc5fcb117bd03125e39dd2600febb7e6a2d",
-    "Sqrt-2-1-Before.log": "d799caac72b7deb1b83d7f1bfd49398abdb5a39e6841e0861b17ffd665627dd7",
+    "Sqrt-2-1-Before.log": "e8b68b6849a66c5ca712e9e75c5e2888e6ec7c839fd3c79865bf7b0abb7465fb",
     "Sqrt-2-1-Before.json": "891e4286b03b99d0a50306bfa844382b542526358efc703cbc6012daead295e7",
-    "Sqrt-4-1-After.log": "64b94321eab9a7aa54599234d75e8d0761355caf440aef0012565ad3c374f47f",
+    "Sqrt-4-1-After.log": "0ba9ce449ed0959db1d8bbe428165e5a98be3862591eb343944a10927b29bea7",
     "Sqrt-4-1-After.json": "1b784c1d6d5d91aaae85229460235423e13201150a57fb310902f6701578d487",
-    "Sqrt-4-1-Before.log": "2a25b9df1cc01856be01a520f578100718ad5f1b382febe654ba2da2ae3a8a5f",
+    "Sqrt-4-1-Before.log": "740c915a5844da7e4d5072952e17b40747782e656593f31b24354e59fd4366b9",
     "Sqrt-4-1-Before.json": "fb7a43297c429c69d015d7a582622cb9d0987966ba303d5492c6f83bd190cd91",
-    "Sqrt-8-1-After.log": "c3d9249718fe2cd7e19709ea4592d427a452052d95a704ef227c7ea7670c124b",
+    "Sqrt-8-1-After.log": "819efced4b32129dcb90d29d4c304a3379961bf6f2b563e78620a312bae93c4a",
     "Sqrt-8-1-After.json": "bc4411a6b0e036c60a4467e9be3df29a430e43fedc02c97396d4298a5e6bee3a",
-    "Sqrt-8-1-Before.log": "58d79564b68daad088059178f87fb1167b96f5d0b8a5cd6fb88f9f038dd3f3f0",
+    "Sqrt-8-1-Before.log": "d2cbb2c5779a0a72bb42f328198580ccf85b0c90e46d3e42fbad8eb97b6e729b",
     "Sqrt-8-1-Before.json": "2b2958c245b376e9edf1d15e9965976e639232b8501485200d34ffa7d5ce9237",
-    "Add-2-2-Before.log": "b6125eae033a4809e4b3a0996bb4100619e7815fb6ab98f1efceb2a5d85c0951",
+    "Add-2-2-Before.log": "94c58e111768da5c5b1c3128b0c8f1005690b599717ac3f1641735fd297fc8f0",
     "Add-2-2-Before.json": "64c4349aad14ab0eac7079a84a06e15fa5f67a35d912becd436dae474d4d34f9",
-    "Add-2-2-After.log": "b598e07201ffa0705bcf2b3ef4d3dde9b3bf2ff5d36b80d023b70149888a1aaa",
+    "Add-2-2-After.log": "dbf1463b1acebd62865d76cae60cb46ba42911d3a5e5dc67ded8b51bb83cdaa5",
     "Add-2-2-After.json": "d306bfcfa520b29f5904f7bb92f4eb674626ee4b393729705fe5f09e79845ac6",
-    "Add-4-2-Before.log": "3b9dc2503733f64f758a43f465ff700fef897c6da63e590349dc5b016cd76e89",
+    "Add-4-2-Before.log": "f1f0d324f298a2fbd6b92b967eaf47fa2e43b5542dc6f4491ad57937e3d05c07",
     "Add-4-2-Before.json": "4011b6485beae9bf452c193a4fe269cb9f5f932d8c8d41c4454dfbb678345e80",
-    "Add-4-2-After.log": "db58ee4257ac31a506ae5d276fa8bf2cfbb867730c14352ef8df8b2a9973abae",
+    "Add-4-2-After.log": "b960473d30772ae4240ba7bdd05fa419866a62337db3aa9a37c2e00af1521c33",
     "Add-4-2-After.json": "398e4582edcafabb7205f0c4114656be50915691fab3f679c0d27d69a7fd1344",
-    "Add-8-2-Before.log": "32db101b9b89b5992a6f44952d28c1175ba25e17730fa9182f0d8fc78fc5a823",
+    "Add-8-2-Before.log": "6b06eaee3b94a7f58a2c891dcd1aba258f9794b40c8fca5191eebf1edc058bb8",
     "Add-8-2-Before.json": "6e9f09cc9faa7cac91f77189620241f523e4300e081eac006f0ed74380c5d703",
-    "Add-8-2-After.log": "908968b8c78b4b1f70682b0176b2d75db73bc82f1256f905a1ab6a72d265adaa",
+    "Add-8-2-After.log": "ff5912d7cdd43fa8fa4e0bde560096df48997d7946379a4d936c0fda864acee2",
     "Add-8-2-After.json": "320c6aa739ce1e91b76d2ac42fe91f4d1b352691c09e807cf43e16ecd09d5bfa",
-    "Sqrt-2-2-Before.log": "86e68908c43b44e93745d8ce2d78ad113957011d8df9a7d94b2a35348a456640",
+    "Sqrt-2-2-Before.log": "cd134d772e43fa81318f51ce5b412776c56fe96f96d602993c00a45cfd47724d",
     "Sqrt-2-2-Before.json": "ddc59cf77be42d83c8160caa826888c090b479855efe41605f878b61212d01fa",
-    "Sqrt-2-2-After.log": "dd5be91fa4fdca777e162f6f6e57c8b6c82ca89ef8b56518d4a4aa6f43089497",
+    "Sqrt-2-2-After.log": "34d2ffe0bb48b9f533c938f3c9b67ecefb30eb87a3dfadc85ba0b134020ed659",
     "Sqrt-2-2-After.json": "efe844387db1d5dc0c04918a3ded77ae6aadb846ed6761f467809fda26f82ca4",
-    "Sqrt-4-2-Before.log": "5f242ee4b166e9803dbc0bd9d999e5ffb5ca3c8d8c5ae67e2f3fd6121b4d7c58",
+    "Sqrt-4-2-Before.log": "90ab67ec183f35e8e76423251be51f43802c4d543acd870d0fdc71bea7bf9c98",
     "Sqrt-4-2-Before.json": "4f77afb909e6514635628a5729b894918ba45ceab81f0b1fe5a4c8818608f743",
-    "Sqrt-4-2-After.log": "3ad25b4ae429c8d5e84c036baf61cf8347b9c441b076e8b4f00641f1d8427e74",
+    "Sqrt-4-2-After.log": "2d2859d96b9415ad8ba7750399e88aa3873c7ca007d34707cd99006afb4e9234",
     "Sqrt-4-2-After.json": "3b7275a7683f6fb4ba0fe3fbaabd8c6c389ca4e0f57059ba4c14f75cfef006b2",
-    "Sqrt-8-2-Before.log": "f378d6856c6146d0516d381b8a1e1aed0254e6beb2a1b1db572df8de93960169",
+    "Sqrt-8-2-Before.log": "d0e368f3086d7b734a9b7ce41936c83252f5797798b25abee2dbfbc62bc3221a",
     "Sqrt-8-2-Before.json": "40d4ae21337bee423d55dbefae516a62d1ce929c96bce8613a9aad0b477bdda3",
-    "Sqrt-8-2-After.log": "f4189c7595ed2ad0471e1d7e85120d08419c1929f5d80050da9c5cbeb792dbfe",
+    "Sqrt-8-2-After.log": "822cda20ee26765b4b8bcb6c5deb2e68761cb576541fe171af4e03905237817c",
     "Sqrt-8-2-After.json": "f8c75d5e89133782e08b2302fb8d1d39da7d1a55bbf140692214dc2b62152542",
-    "Add-2-3-After.log": "c3b8624344c11b60205fcb3019c8dda43b38e9276abaac33c302dbda1d0b5b78",
+    "Add-2-3-After.log": "45d90555feab1dab4d1c9fae1f2652dbaa5e2c5190350fdfb037b7287d36c6dc",
     "Add-2-3-After.json": "f7addedbeb310882af8aa571c9d1f0ca63b403b96bbfa07fcd401e5034d0a258",
-    "Add-2-3-Before.log": "2ceb515412faa6fab7194a5728471810cef1ae461254d6d601256a1fe12398a1",
+    "Add-2-3-Before.log": "8074c0fdc53c4e17486c51c59a3205858d99531679d7c618e95c3a8a3988ed5a",
     "Add-2-3-Before.json": "f171e7b0bdb3f1270617bd34389332da1db6cb56c0ece41f276a32aa7094fc34",
-    "Add-4-3-After.log": "2c4d11db25603540e498a13720d1d9c9a07bd718b8799f3794f971bc2d5e0194",
+    "Add-4-3-After.log": "86bed4027370d41fc36746c1841bb6b4e5a4a414399db63167ec0b396329712d",
     "Add-4-3-After.json": "558c480fae4d37a18d9845bb212bd5967061cc44dcc51bdd1fe57ac04ed4fc91",
-    "Add-4-3-Before.log": "277e17e80ab51e075c51f038ed37073f4a60c0dd008a89442acf961a155aaf7a",
+    "Add-4-3-Before.log": "47bf7efb7ebfe964ffc2c33ed6519cc95593822487aaed97eaeed5fa95090fb7",
     "Add-4-3-Before.json": "c07a5dde16113e80422acb87f1606e62a6aacef9094733f7253730662bfabb02",
-    "Add-8-3-After.log": "074f1ca866280595ff77250820b74f5091d3a9b13087e255fdd255bba2c796ee",
+    "Add-8-3-After.log": "75db24b7c95b738557fed0b81e9f8431412f19d87645ef8b096fb37a2d0cf9bc",
     "Add-8-3-After.json": "53516f20807cdc70d38df7266ff0752c188f48afe1bdeaa45fcc22b3b4531d9c",
-    "Add-8-3-Before.log": "8111940fd206593d7f88c85571015dd5eb3297e600fa27e8e701043cbc20c6bd",
+    "Add-8-3-Before.log": "fc981629046363a987ac92bc40228b5adf2dfe401f07307d7018db6ac4259573",
     "Add-8-3-Before.json": "f39d6a83d1c2d41d43087f7e03a3e96266fa260e5037a6a8f854c4c5546b12db",
-    "Sqrt-2-3-After.log": "e1fd7b1473b44e6a166578fc2ed28563dc461453ca0eea32b48c48c241248f37",
+    "Sqrt-2-3-After.log": "8fe3fd5bf8ef520979dbc2f9ee2df83d43030f3271b7b8e7e4f15b89fb6bd223",
     "Sqrt-2-3-After.json": "99a6d9cd094ae2c5ffdb9c25898486338b0dd6a92537208083f9cb3667dcf4ca",
-    "Sqrt-2-3-Before.log": "4209920ba396e35827476f4b7abf0dd8110b3104a581a119519f901964cbd69c",
+    "Sqrt-2-3-Before.log": "82d087b50af4489c04e1ff9a9afe7cc44b97ac4213c948997836adf76ce8f328",
     "Sqrt-2-3-Before.json": "465966eec5e3cecae5e8148b865f7b457d3affe0bd6564253f710b9f1e9f0ba9",
-    "Sqrt-4-3-After.log": "f4a0a83291b9330ee720665db681ba99b180ebfd4946464d84bb95cf99839f9b",
+    "Sqrt-4-3-After.log": "abe42cfc50b99e6bedeedf1d73bc803bb9d78c6036d1a01a90e046ee21ff25d8",
     "Sqrt-4-3-After.json": "1a0651169a607aeafdbfa9e6c50c832cc49639d8077c5e7cbdb98ae37d3cd89b",
-    "Sqrt-4-3-Before.log": "33902d97f84f7e9c6af70a9f8a3cbcf42d322710c966332ac87f3a93ccb9f8b1",
+    "Sqrt-4-3-Before.log": "456b9fb9c4a2ea1fd6499768d8ef58d7975832d1416d636e60a8ea06e7481cb1",
     "Sqrt-4-3-Before.json": "d69f84ee32791512582fe4cdcfcf567ea636bae1bf16de33d4a02f5120201ba5",
-    "Sqrt-8-3-After.log": "12c0f6d3c3fcc7ca854f85e9e78d8682595c88b2527b240b929c28b12243d4e7",
+    "Sqrt-8-3-After.log": "2ac9c5c9ba8da6159f14ae4b958d2df4aef27b378528f623ed5bb1f1c0dee581",
     "Sqrt-8-3-After.json": "e07593cc33cd52617097b7c2d3032b0714cff3624cb4a3637466ef1b888c5c58",
-    "Sqrt-8-3-Before.log": "c8f16f2e1a584c39b68a63ac056854b16952b164ffe65b958f7d3eb22f3622e3",
+    "Sqrt-8-3-Before.log": "d3256f2e9de46c6d072327472acaaeee7957ef4a6616602aa91b8620770032b6",
     "Sqrt-8-3-Before.json": "45d01cd92abce61f4fa806dabb51db07b24658ef8d546960d4eb1b88c11acf21"
   }
 }

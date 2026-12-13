@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -24,6 +23,7 @@ from scripts.bench.primality_cactus import corpus
 from scripts.bench.primality_field_sweep import (
     PROBE, MODULE, SOURCE, RESIDUALS, CHILDREN, FACTORIZATIONS, proof_source,
 )
+from scripts.bench import neutral  # noqa: E402
 
 # Fixed schedules, chosen before measurement. A larger tier spends 64 curves;
 # construction uses eight per residual while preserving its global 1024 attempts.
@@ -93,7 +93,7 @@ def main():
                'HexPrimality/Elab.lean', 'scripts/bench/primality_field_sweep.py',
                'scripts/bench/primality_kernel_direct.py']
     record = dict(commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'],
-                  cwd=ROOT, text=True).strip(), host=platform.node(), cpu=cpu,
+                  cwd=ROOT, text=True).strip(), host=neutral.host(), cpu=cpu,
                   toolchain=(ROOT/'lean-toolchain').read_text().strip(),
                   source_sha256={p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in sources},
                   executable_sha256=hashlib.sha256(PROBE.read_bytes()).hexdigest(),
