@@ -969,7 +969,8 @@ squares when a coefficient of the residue reduces to a rational value
 (`Relations.square`, which also declines a shift whose providers do not
 validate and a whole-body comparison whose zero-residue verdict is false), which
 uses relations between coefficients of
-different monomials, as in the tangent `x² - 2√2 π x + 2π² ≥ 0`. If all fail,
+different monomials, as in the tangent `x² - 2√2 π x + 2π² ≥ 0`; quartic
+comparisons are completed twice (`Relations.quartic`). If all fail,
 the original failure is reported. -/
 def handle : Hex.RCF.Handler := fun target => do
   let saved ← saveState

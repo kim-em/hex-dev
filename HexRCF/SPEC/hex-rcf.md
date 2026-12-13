@@ -471,7 +471,17 @@ kept, so it still selects the witness. A comparison that is the whole body
 with a zero residue becomes `A · (x + β) ^ 2 ⋈ 0` under the one quantifier, whose
 truth is known; when it is false (for example `∀ x, … ≠ 0` or `∃ x, … < 0` with
 `A > 0`) it is not rewritten, so the false target fails without another
-schedule. Differences of higher degree in the variable are not completed.
+schedule. A difference that is quartic in the variable, `A · x ^ 4 + B₃ · x ^ 3 + …`
+with `A` a nonzero rational in the collected polynomial, is completed twice:
+`A · (x ^ 2 + a · x) ^ 2` with `a = B₃ / (2 · A)` matches the two leading terms,
+the quadratic remainder is collected with its rational coefficients reduced,
+and it is then completed as above or kept when constant in the variable; a
+linear remainder declines. Some coefficient must reduce in one of the two
+remainders, and an emitted shift equal to `a` reuses its syntax so both
+squares share one coordinate. So `(x ^ 2 - 2 · √2 · π · x + 2 · π ^ 2) · (x ^ 2 + 1)`
+becomes `(x ^ 2 + -1 · (√2 · π) · x) ^ 2 + (x + -1 · (√2 · π)) ^ 2`. The verdict
+gate above also applies to a single quartic square with a zero remainder.
+Differences of degree three or above four in the variable are not completed.
 
 The tactic refines the request until the proof settles: it tries `δ = 2⁻⁴, 2⁻⁸,
 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing, building and checking
