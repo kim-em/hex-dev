@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic4.complete    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T22:57:59Z, host=cloud-desktop
+  repeat 0  219.356 ms
+  median: 219.356 ms    min: 219.356 ms    max: 219.356 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 124_600 kB (across 1 ok repeat(s))
+exported to $DEST/attr-sign-only/03-algebraic4-complete-before.json

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount0.complete    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T18:57:10Z, host=cloud-desktop
+  repeat 0  164.898 µs  (×2^11, total 337.712 ms)
+  median: 164.898 µs    min: 164.898 µs    max: 164.898 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 72_316 kB (across 1 ok repeat(s))
+exported to $DEST/final-paired/01-realcount0-complete-before.json

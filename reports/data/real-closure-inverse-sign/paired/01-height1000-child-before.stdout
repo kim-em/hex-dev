@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.height1000.child    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T19:36:18Z, host=cloud-desktop
+  repeat 0  584.689 µs  (×2^9, total 299.361 ms)
+  median: 584.689 µs    min: 584.689 µs    max: 584.689 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 74_032 kB (across 1 ok repeat(s))
+exported to $DEST/final-paired/01-height1000-child-before.json

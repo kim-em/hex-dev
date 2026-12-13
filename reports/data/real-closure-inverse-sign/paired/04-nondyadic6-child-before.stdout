@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic6.child    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T21:20:54Z, host=cloud-desktop
+  repeat 0  1.724 ms  (×2^7, total 220.657 ms)
+  median: 1.724 ms    min: 1.724 ms    max: 1.724 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 85_096 kB (across 1 ok repeat(s))
+exported to $DEST/final-paired/04-nondyadic6-child-before.json
