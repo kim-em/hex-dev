@@ -2186,10 +2186,10 @@ lean_lib HexGroebnerBenchSupport where
 -- reach only initialized modules. Other compiler revisions use ordinary init
 -- until their internal archive contract has been checked explicitly;
 -- CI's `scripts/ci/check_groebner_initialization.py --require-pinned` fails
--- until this pin (v4.36.0) is reviewed and moved with the toolchain.
+-- until this pin (v4.37.0-rc2) is reviewed and moved with the toolchain.
 target hexgroebnerInitialize pkg : FilePath := do
   let archive := (← getLeanLibDir) / nameToStaticLib "initialize_minimal"
-  if Lean.githash == "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9" && (← archive.pathExists) then
+  if Lean.githash == "97c12b4b3a30da846df0acb6ea9bedffa21428ea" && (← archive.pathExists) then
     inputBinFile archive
   else
     let source ← inputTextFile (pkg.dir / "HexGroebner" / "ffi" / "initialization_fallback.c")
