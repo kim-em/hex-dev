@@ -167,6 +167,16 @@ theorem squareProduct : ∀ x : ℝ,
 -- then positive by enclosure.
 theorem squareResidue : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - Real.pi * x + 1 > 0 := by rcf
+-- Equalities, disequalities and existential targets are completed the same way.
+theorem squareRoot : ∃ x : ℝ,
+    x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 = 0 := by rcf
+theorem squareBelow : ∃ x : ℝ,
+    x ^ 2 - 2 * Real.sqrt 3 * Real.pi * x + 3 * Real.pi ^ 2 ≤ 0 := by rcf
+theorem squareDistinct : ∀ x : ℝ,
+    x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 + Real.pi - 3 ≠ 0 := by rcf
+theorem squareEquation : ∀ x : ℝ,
+    x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 = 0 →
+      x = Real.sqrt 2 * Real.pi := by rcf
 -- An original divisor blocks the rewrite, so the original diagnostic stands.
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
@@ -316,6 +326,10 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms squareScaled
 #print axioms squareProduct
 #print axioms squareResidue
+#print axioms squareRoot
+#print axioms squareBelow
+#print axioms squareDistinct
+#print axioms squareEquation
 #print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative

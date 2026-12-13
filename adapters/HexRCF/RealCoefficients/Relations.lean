@@ -377,16 +377,15 @@ private def comparison? (e : Expr) : MetaM (Option (Name × Expr × Expr)) := do
   unless (← whnfR args[0]!).isConstOf ``Real do return none
   return some (rule, args[args.size - 2]!, args[args.size - 1]!)
 
-/-- Rewrite every comparison of the body accepted by `inequalities` whose
-difference `rewrite` reduces. Returns `body = reduced`. -/
-private def body (rewrite : Expr → MetaM (Option (Expr × Expr))) (inequalities : Bool)
+/-- Rewrite every comparison of the body whose difference `rewrite` reduces.
+Returns `body = reduced`. -/
+private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
     (b : Expr) : MetaM (Option (Expr × Expr)) := do
   let key ← mkFreshUserName `rcfComparison
   let holes ← IO.mkRef (#[] : Array (Expr × Expr × Expr))
   let marked ← Meta.transform b (pre := fun e => do
     if e.hasLooseBVars then return .continue
     let some (rule, lhs, rhs) ← comparison? e | return .continue
-    if inequalities && (rule == ``eq_eq || rule == ``ne_eq) then return .done e
     let difference ← mkAppM ``HSub.hSub #[lhs, rhs]
     let some (normal, proof) ← rewrite difference | return .done e
     let step ← mkAppM rule #[lhs, rhs]
@@ -406,8 +405,8 @@ private def body (rewrite : Expr → MetaM (Option (Expr × Expr))) (inequalitie
 
 /-- The reduced target and the map from its proofs back to proofs of `target`,
 or `none` when no comparison has an algebraic coefficient with a rational value.
-With `complete`, only inequalities of a universal target are rewritten, each to
-its completed square (`square`). The rewrite can remove a divisor, so the caller
+With `complete`, each comparison is rewritten to its completed square
+(`square`) instead. The rewrite can remove a divisor, so the caller
 declines targets with original divisors other than rational literals. -/
 def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool := false) :
     MetaM (Option (Expr × (Expr → MetaM Expr))) := do
@@ -419,7 +418,7 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
       let rewrite := if complete then square entries x memo else normalize entries (some x) memo
-      let some (reduced, equality) ← body rewrite complete (b.instantiate1 x) | return none
+      let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
       let quantified ← mkCongrArg (.lam `P (← mkArrow t (mkSort 0))
@@ -427,13 +426,12 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
       let reducedTarget := Expr.forallE n t (← mkLambdaFVars #[x] reduced).bindingBody! bi
       return some (reducedTarget, back quantified)
   | _ =>
-    if complete then return none
     let_expr Exists t p := target | return none
     unless (← whnfR t).isConstOf ``Real do return none
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
-      let some (reduced, equality) ←
-        body (normalize entries (some x) memo) false (b.instantiate1 x) | return none
+      let rewrite := if complete then square entries x memo else normalize entries (some x) memo
+      let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
       let reducedFn ← mkLambdaFVars #[x] reduced

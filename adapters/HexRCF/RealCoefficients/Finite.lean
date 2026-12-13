@@ -963,8 +963,8 @@ closed algebraic subterms with a rational value replaced by that value
 (`reduceRational`), so `√2 * √2 - 2` is exactly zero; then every comparison
 whose collected coefficients have rational exact values rewritten with those
 values (`Relations.reduce?`), which uses relations such as `√2 · √2 = 2` that
-only appear after polynomial arithmetic; then, for a universal target, every
-quadratic inequality rewritten to its completed square with the residue's
+only appear after polynomial arithmetic; then every quadratic comparison
+rewritten to its completed square with the residue's
 rational coefficients reduced, which uses relations between coefficients of
 different monomials, as in the tangent `x² - 2√2 π x + 2π² ≥ 0`. If all fail,
 the original failure is reported. -/
