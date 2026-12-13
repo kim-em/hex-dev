@@ -302,7 +302,7 @@ def delayedBytes (field : PrimeField) (columns reducers targets : Nat) : Nat :=
 
 /-- Logical reference work cap, distinct from the physical word-operation cap. -/
 def frameQuantum (field : PrimeField) (limits : MatrixLimits) : Nat :=
-  if binaryEnabled field limits then 2^38 else if delayedEnabled field limits then 2^36 else 2^20
+  if binaryEnabled field limits then 2^38 else if delayedEnabled field limits then 2^40 else 2^20
 
 /-- Large F2 frames project targets through known reducers in column order. -/
 def binaryProject (columns reducers targets : Nat) : Bool :=
@@ -406,9 +406,9 @@ the sparse computation. Optional dense preparation adds separately charged work;
 `attemptPortable` also checks the final total against the selected frame quantum.
 Opt-in F2 frames additionally bound packing, scanning and word updates by `2^34`
 visits and reserve their complete temporary payload against the packed-byte allowance.
-Opt-in delayed frames over primes below `2^31` use the sparse F2 dimension
-ceilings and a `2^42` conservative admission bound; successful reference work is at most
-`2^36`. Each accumulator cell receives at most one product per column, so it
+Opt-in delayed frames over primes below `2^31` use the sparse F2 column and
+reducer ceilings, at most `2^20` targets and a `2^48` conservative admission
+bound; successful reference work is at most `2^40`. Each accumulator cell receives at most one product per column, so it
 stays below `(p-1)+columns*(p-1)^2 < 2^52` for primes below `2^16`.
 Wider primes keep each cell below `p^2`; every sum is below `2*p^2 < 2^63`,
 and one correction preserves the residue modulo `p`. Private UInt64 accumulation and
@@ -424,7 +424,7 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
   let wide := binary || delayed || sparse
   if columns > (if sparse || delayed then 2^20 else if wide then 131072 else 4096) ||
       reducers.size > (if sparse || delayed then 2^20 else if wide then 131072 else 1024) ||
-      targets.size > (if wide then 4096 else 64) ||
+      targets.size > (if delayed then 2^20 else if wide then 4096 else 64) ||
       columns > limits.columns || rows > limits.rows ||
       (!sugars.isEmpty && sugars.size != rows) then return false
   if !(sugars.all (· < USize.size / 2)) then return false
@@ -441,7 +441,7 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
       entries := entries + row.size
   let bound := rows * 65 + 2 * entries + columns * (field.width.bytes + 4) +
     targets.size * (entries + (targets.size + 3) * columns + 64) + columns
-  if bound > (if delayed || sparse then 2^42 else frameQuantum field limits) then return false
+  if bound > (if delayed then 2^48 else if sparse then 2^42 else frameQuantum field limits) then return false
   if binary && binaryCost columns reducers targets entries > 2^34 then return false
   let mut seen := Array.replicate columns false
   for row in reducers do
@@ -519,8 +519,8 @@ with a definite packed payload/word-bound refusal, or declined by the packed fra
 `2^20` columns/reducers and 4096 targets, a `2^42` shape bound and `2^36` charged
 work. Their additional payload is `7*columns + 40*min(rows,columns)`. Duplicate
 heads decline at installation without allocating a larger bitmap. Delayed frames over every prime `3 ≤ p < 2^31`
-use the same dimension ceilings, a `2^42` conservative bound and `2^36` charged
-work cap. Requested M31 dense-pivot preparation retains the reference charges
+use the same column and reducer ceilings, at most `2^20` targets, a `2^48`
+conservative bound and a `2^40` charged work cap. Requested M31 dense-pivot preparation retains the reference charges
 only within its existing 65536-column limit. Their private pivot/accumulator bytes must fit
 the packed-byte allowance in addition to the complete reference payload. Known leading
 columns are distinct. Large limits saturate above all
@@ -554,7 +554,7 @@ F2 packing and word visits have their separate shape bound. Sparse F2 frames
 can discard at most the smaller of remaining parent work and `2^36` charged
 units before falling back; their private payload is released on every decline.
 Delayed frames
-have a `2^36` logical-work cap. Scan and gather leave the private accumulator
+have a `2^40` logical-work cap. Scan and gather leave the private accumulator
 zero for reuse. Their UInt64 accumulator and flat pivot metadata can
 also cause a late byte refusal, followed by the reference-equivalent continuation. Without dense
 preparation, private F2 payload or delayed frames, the shape bound makes a charged decline imply

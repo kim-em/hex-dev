@@ -506,6 +506,22 @@ try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
 retain every sample.
 
+Delayed frames that install target pivots also add them to the known pivots
+every `ring` jobs: once the calling thread has finished every target of a
+chunk, its new pivots join the sorted known heads, and later jobs reduce by
+them in the same lanes. Each new pivot was reduced by every pivot present at
+its installation, so it vanishes at every earlier known head, and the
+exactness argument above covers the extended set; rows and counters are
+unchanged. Without this, every target would apply each earlier target pivot on
+its own, so frame time would grow faster than the number of targets. An
+extension can move every current head, so it waits until the work charged
+since the previous one is at least their number; deferred pivots join at a
+later chunk. The payload additionally reserves `44*min(targets,free columns)`
+bytes for the extended heads and `52*min(targets,free columns)` bytes for
+sorting them. To admit a whole degree class,
+delayed frames take up to `2^20` targets, with a `2^48` shape bound and a
+`2^40` charged-work cap.
+
 Packed and sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
 with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
 consecutive targets, one bit per target in each column's cell of one to eight
