@@ -1316,8 +1316,7 @@ bound is tested before each row, a band being charged at its first row. A class
 whose selected rows are all consumed without a matrix leaves the previous
 class's count in place, as msolve's `sg_round` returns before counting a round
 without rows. The counts can still differ from msolve's where the matrices do:
-Hex keeps a 1-singular selected row in a matrix with other rows, where msolve
-drops it before preprocessing, and the two group rows into bands differently.
+the two group rows into bands differently.
 Two points differ from msolve:
 - the counters span a degree class, which is msolve's round when the batch size
   does not cap it;
@@ -1349,9 +1348,13 @@ the pending signatures of least Schreyer degree, as an increasing-signature
 prefix of at most `batchSize` distinct signatures, with every pending copy,
 when the batch size caps the degree class. A signature yields one row
 `a·g` for the element of largest ratio whose signature divides it (rewrite
-criterion). Symbolic preprocessing adds for each monomial one reducer row, the
-multiple of the element of least ratio whose leading monomial divides it, unless
-its signature is not below the largest selected signature. Rows are sorted by
+criterion). As in msolve's `sg_round`, the 1-singular rule then consumes a
+signature without a row when no element of smaller ratio than its rewriter has
+a leading monomial dividing the row's leading monomial; a round whose selected
+signatures all go this way builds no matrix. Symbolic preprocessing adds for
+each monomial one reducer row, the multiple of the element of least ratio whose
+leading monomial divides it, unless its signature is not below the largest
+signature of a retained row. Rows are sorted by
 signature, and reduced in that order by `SymbolicMatrix.ordered`: a reducer
 row whose leading column is free is installed as a pivot, unreduced; a selected
 row is always reduced, in leading and tail terms, by the pivots of earlier rows,
@@ -1372,9 +1375,7 @@ reference with the same results and work, and contexts beyond the native
 bounds (more than 4096 variables, more than `2^20` columns) run the portable
 cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
 `2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
-new element; a selected row keeping a
-leading monomial that no element of smaller ratio than its rewriter divides is
-consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+new element; every other row that does not reduce to zero does. The labelled
 basis then goes through plain F4's final minimisation and interreduction.
 
 The result is an unchecked candidate. Signatures are untrusted producer data:
@@ -1394,7 +1395,10 @@ the elimination and decoding changes after them, the
 [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
 compare `auto` with plain and signature-only F4 over the corpus, and the
 [restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
-cover the restart, the `divisible` test, the batch limit and F₂ pivots.
+cover the restart, the `divisible` test, the batch limit and F₂ pivots. The
+[1-singular measurements](../reports/bench-results/hexgroebner-signature-singular.md)
+compare rows per round with msolve after the 1-singular rule moved before
+preprocessing.
 
 ## Standalone candidate computation
 
