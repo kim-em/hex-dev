@@ -1395,7 +1395,10 @@ the elimination and decoding changes after them, the
 [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
 compare `auto` with plain and signature-only F4 over the corpus, and the
 [restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
-cover the restart, the `divisible` test, the batch limit and F₂ pivots.
+cover the restart, the `divisible` test, the batch limit and F₂ pivots. The
+[1-singular measurements](../reports/bench-results/hexgroebner-signature-singular.md)
+compare rows per round with msolve after the 1-singular rule moved before
+preprocessing.
 
 ## Standalone candidate computation
 
