@@ -17,8 +17,8 @@ A prenex formula `Prenex n` denotes a formula of the first-order language of ord
 `ℝ` exactly when the formula holds (`realize_formula`). A quantifier-free `QF n` denotes a
 quantifier-free formula (`isQF_qf`).
 
-The coordinates of a `Prenex n` are its `n` parameters followed by its bound variables, the
-first binder last. Below `k` binders the coordinates `Fin (n + k)` split as `Fin n ⊕ Fin k`, the
+The coordinates of a `Prenex n` are its `n` parameters followed by its bound variables, outermost
+binder first. Below `k` binders the coordinates `Fin (n + k)` split as `Fin n ⊕ Fin k`, the
 free and bound variables of `BoundedFormula (Fin n) k`. An atom compares an integer polynomial
 with zero; its term is any term of the language with that polynomial
 (`Term.toMvPolynomial_surjective`), and its formula is Tau Ceti's `Term.signFormula`.
