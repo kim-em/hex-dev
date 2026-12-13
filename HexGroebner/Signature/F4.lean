@@ -150,8 +150,9 @@ private def select (context : Context) (limits : Limits) (state : State) :
   let state := { state with pending }
   bump fun s => { s with selected := s.selected + taken.size }
   let mut selected : Array Sig := #[]
-  for s in taken do
-    if selected.back?.any (· == s) then
+  for i in [:taken.size] do
+    let s := taken[i]!
+    if i > 0 && taken[i-1]! == s then
       bump fun s => { s with rewritten := s.rewritten + 1 }
       continue
     if ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer]) then
@@ -163,21 +164,12 @@ private def select (context : Context) (limits : Limits) (state : State) :
 /-- Reduce the rows in signature order and classify each row. A duplicate row
 is only a pivot. Any other row reducing to zero adds its signature to the
 syzygy signatures. Every other row is a pivot. It becomes a new labelled element
-unless it is a reducer row whose leading column was free before reduction, or
-the 1-singular rule consumes it.
-
-1-singular rule. A selected row `a·g` at signature `s`, with `(u, g)` its
-rewriter, is consumed without a new element when (i) no element of strictly
-smaller ratio than `g` has a leading monomial dividing `L = lm(a·g)`, and
-(ii) after reduction its leading monomial is still `L`. Then no pivot of smaller
-signature in the round, from the old basis or from new rows of smaller
-signature, top-reduces it: `a·g` admits no regular top reduction at `s` given
-every smaller signature of the round, and the signature is represented by that
-multiple of an existing element, as the signature Gröbner-basis criterion
-requires at `s`. The row remains a pivot for later rows. -/
+unless it is a reducer row whose leading column was free before reduction. The
+1-singular rule consumes signatures before preprocessing (`prepare`), so every
+selected row that does not reduce to zero becomes an element. -/
 private def kept (rows : Array Row) (k lead : Nat) : Bool :=
   let r := rows[k]!
-  !r.duplicate && (lead != r.polynomial.monomial 0 || (r.selected && !r.singular))
+  !r.duplicate && (r.selected || lead != r.polynomial.monomial 0)
 
 private def classify (context : Context) (limits : Limits) (state : State) (rows : Array Row)
     (pivots : Array (Nat × Nat × Option Polynomial)) : Computation (Array (Polynomial × Sig) × State) := do
@@ -194,9 +186,7 @@ private def classify (context : Context) (limits : Limits) (state : State) (rows
       bump fun s => { s with zeroReductions := s.zeroReductions + 1 }
       state ← state.addSyzygy context limits r.sig.index (← query (← get).table #[r.sig.schreyer])
     | some (_, some p) => fresh := fresh.push (p, r.sig)
-    | some (lead, none) =>
-      if lead == r.polynomial.monomial 0 && r.selected then
-        bump fun s => { s with singular := s.singular + 1 }
+    | some (_, none) => pure ()
   return (fresh, state)
 
 /-- The handover decision after a degree class made `fresh` new elements, with
@@ -302,17 +292,13 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   set { s with statistics.rounds := s.statistics.rounds + 1 }
   let (selected, state, whole) ← select context limits checkpoint.state
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch selected.size }
-  if selected.isEmpty then
-    -- A class whose last batch the syzygy criterion discards still ends here.
-    if !(checkpoint.policy && whole) then return { checkpoint with state, ordinal := checkpoint.ordinal + 1 }
-    let (reason, gate) := close checkpoint.gate state.basis.size
-    if let some reason := reason then return ← handOver checkpoint reason
-    return { checkpoint with state, gate, ordinal := checkpoint.ordinal + 1 }
-  let round ← prepare context limits state checkpoint.cache selected
+  let round ← if selected.isEmpty then pure ⟨#[], #[], checkpoint.cache⟩
+    else prepare context limits state checkpoint.cache selected
   if round.rows.isEmpty then
-    bump fun s => { s with singular := s.singular + selected.size,
-                           inertRounds := s.inertRounds + 1 }
-    -- An inert round builds no matrix; its degree class ends as a discarded one.
+    -- No matrix: the syzygy criterion discarded or the 1-singular rule consumed
+    -- every selected signature. A degree class whose last batch has no matrix
+    -- still ends here.
+    bump fun s => { s with emptyRounds := s.emptyRounds + 1 }
     if !(checkpoint.policy && whole) then
       return { checkpoint with state, cache := round.cache, ordinal := checkpoint.ordinal + 1 }
     let (reason, gate) := close checkpoint.gate state.basis.size

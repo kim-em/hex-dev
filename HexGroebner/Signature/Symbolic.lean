@@ -27,9 +27,6 @@ structure Row where
   polynomial : Polynomial
   /-- A selected signature row, rather than a symbolic reducer row. -/
   selected : Bool
-  /-- A selected row whose leading monomial no element of smaller ratio than its
-  rewriter divides; see `F4.classify` for the 1-singular rule. -/
-  singular : Bool
   source : Nat
   multiplier : Nat
   /-- A reducer row repeating the signature of the row before it. -/
@@ -148,20 +145,16 @@ leading column already has a pivot is skipped, not reduced: its column is
 served, and as SPEC step 4 admits one row per signature, the earlier row of its
 signature stands for it.
 
-Inert rounds. When every selected row meets condition (i) of the 1-singular
-rule (see `F4.classify`), their leading monomials are distinct, and the reducer
-row of each selected leading monomial `L` has the signature of the selected row
-at `L` or one not below the largest selected signature, the round has no rows:
-its signatures are consumed by the 1-singular rule. The matrix would leave every
-row's leading monomial in place. A reducer row of `L`, a multiple of the
-element `d` of least ratio dividing `L`, has signature `L·ratio(d)`, at least
-the selected signature `L·ratio(g)` at `L` by (i); it is dropped, or is a
-duplicate skipped behind the selected row, so no reducer row installs a pivot
-at a selected leading monomial. The other reducer rows have distinct leading
-monomials, so each is installed unreduced, and no row of smaller signature has
-a pivot at a selected row's leading monomial `L`, so condition (ii) holds. The
-round would yield no element and no syzygy signature; skipping it changes only
-counters and the reducer cache.
+1-singular rule (SPEC step 3, msolve's `sg_round`). Before preprocessing, a
+selected signature `s` with rewriter `(u, g)` and `L = a·lm(g)` is consumed
+without a row when no element of strictly smaller ratio than `g` has a leading
+monomial dividing `L`: the first element in reducer priority order dividing `L`,
+which has the least ratio among the divisors, has a ratio at least `g`'s. The
+test reads the basis at the start of the round, as msolve's does; the cover
+argument of SPEC step 3 justifies it. `L` is interned for the lookup, as the
+leading monomial of the row would be. The largest selected signature, which
+bounds the reducer rows, is that of the last row kept. A round whose selected
+signatures are all consumed has no rows and builds no matrix.
 
 Each reducer row's signature is interned before the bound test, so a dropped
 row's quotient and signature count against the monomial and byte allowances.
@@ -172,40 +165,19 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
   let reducers ← Reducers.build context limits state
   let mut cache := cache
   let mut rows : Array Row := #[]
-  -- While every selected row is singular: the signature of the reducer row of
-  -- each selected leading monomial, and the leading monomials seen.
-  let mut inert := true
-  let mut leadSigs : Array Sig := #[]
-  let mut leads : Std.HashSet Nat := {}
   for s in selected do
     let k ← rewriter context limits state s
     let q ← combine limits .quotient s.schreyer (state.labels.schreyerAt k)
+    let lead ← combine limits .product q (state.leadingAt k)
+    let some d ← reducers.find context limits lead | throw (.matrix .dimensions)
+    if state.rank[d]! ≥ state.rank[k]! then
+      modify fun s => { s with statistics.signature.singular :=
+        s.statistics.signature.singular + 1 }
+      continue
     let (p, next) ← multiple context limits state cache k q
     cache := next
-    let lead := p.monomial 0
-    let some d ← reducers.find context limits lead | throw (.matrix .dimensions)
-    let singular := state.rank[d]! ≥ state.rank[k]!
-    rows := rows.push ⟨s, p, true, singular, k, q, false⟩
-    if inert then
-      if !singular || leads.contains lead then
-        inert := false
-      else
-        spend limits (2 * (context.variables + 1))
-        let t ← combine limits .quotient lead (state.leadingAt d)
-        match ← product? limits t (state.labels.schreyerAt d) with
-        | some sc =>
-          leadSigs := leadSigs.push ⟨state.labels.indexAt d, sc⟩
-          leads := leads.insert lead
-        | none => inert := false
+    rows := rows.push ⟨s, p, true, k, q, false⟩
   let some largest := rows.back?.map (·.sig) | return ⟨#[], #[], cache⟩
-  -- Inert round: no row, see `prepare`.
-  if inert then
-    let table := (← get).table
-    spend limits (2 * rows.size * (context.variables + 1))
-    if (rows.zip leadSigs).all fun (r, t) =>
-        compareSig table context.order t largest != .lt ||
-          compareSig table context.order t r.sig == .eq then
-      return ⟨#[], #[], cache⟩
   resetSupport limits
   for r in rows do
     spend limits r.polynomial.size
@@ -245,7 +217,7 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
         | none => combine limits .product q (state.labels.schreyerAt d)
       let (p, next) ← multiple context limits state cache d q
       cache := next
-      rows := rows.push ⟨⟨state.labels.indexAt d, sc⟩, p, false, false, d, q, false⟩
+      rows := rows.push ⟨⟨state.labels.indexAt d, sc⟩, p, false, d, q, false⟩
       spend limits p.size
       queueSupport limits p.support
   if cursor < (← get).support.queue.size then throw (.exhausted .monomials)
