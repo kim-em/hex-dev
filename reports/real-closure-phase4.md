@@ -692,16 +692,14 @@ Those cases return both points and descriptors, and `Root.compare`
 not measure that sort's share of the change. The remaining medians lie
 between 0.951 and 1.052. In five rows every pair is above 1: `realcount4`
 `child` (1.033), `nondyadic8` `complete` (1.021), `algebraic1` `child` and
-`complete` (1.039, 1.032), and `depth3` `child` (1.052). A later counter
-on `Descriptor.buildSignsFrom` (`selected-builds/`, all 19 cases, records
-identical to the ordinary run) shows that `complete`, which includes child
-construction, makes no selected-sign build on `nondyadic8`, `algebraic1` or
-`depth3`. Their counted paths are unchanged by the height bound. In those
-four rows the fix removed no work, so the 2–5% difference is not from the
-change's logic; what the two executables differ in there (for example code
-placement) was not measured. `realcount4` makes 4 builds in `complete`;
-whether any fall in `child` is not separated, so that row stays unexplained.
-These rows were not rerun.
+`complete` (1.039, 1.032), and `depth3` `child` (1.052). Their cause is
+unresolved; these rows were neither profiled nor rerun. As a later
+diagnostic only, a counter on `Descriptor.buildSignsFrom` in a build after
+the coefficient-height bound (`selected-builds/`, all 19 cases, records
+identical to the ordinary run) observes no selected-sign build in `complete`
+on `nondyadic8`, `algebraic1` or `depth3`, and 4 on `realcount4`. That build
+is not either measured executable, and its `complete` call does not separate
+the `child` stage, so it does not attribute the slowdowns.
 The data are in
 [data/real-closure-replay-once/](data/real-closure-replay-once/).
 
@@ -828,12 +826,32 @@ from 182 to 200.
 | `whole` (whole-line BKR) | 10.8 (10.2–11.5) |
 
 `complete`/`whole` is 0.465 (0.433–0.506), every pair below 1. The counted
-runs (`counts-standard/`, `counts-whole/`, records identical to the ordinary
-runs) show where the difference comes from: on the finite cell BKR builds 3
-nodes with 8 Tarski queries and 2 matrix inverses, against 13 nodes, 32
-queries and 8 inverses on the whole line; signed remainder chains fall from
-42 to 12 and algebraic zero tests from 2590 to 767. The 6 bisection nodes and
-one bound search cost less than that difference. These data are in
+runs (`counts2-standard/`, `counts2-whole/`, one later build with a
+selected-sign build counter; records identical to the ordinary runs) give
+totals for the whole tower `roots` call, including child construction, not
+per stage:
+
+| Counter (whole call) | `complete` | `whole` |
+| --- | ---: | ---: |
+| Bound searches, bisection nodes | 1, 6 | 0, 0 |
+| BKR enumerations | 1 | 1 |
+| Selected-sign builds | 0 | 2 |
+| BKR nodes | 3 | 13 |
+| Tarski queries | 8 | 32 |
+| Matrix inverses | 2 | 8 |
+| Signed remainder chains | 12 | 42 |
+| Algebraic zero tests | 767 | 2590 |
+
+Both routes enumerate the factor's roots once. Only the whole-line route makes
+selected-sign builds, and its extra BKR work comes with them. This matches
+§Single selected-sign replay: a whole-line descriptor cannot read the sign
+of the generator `X` from its endpoints, while the finite cell `(0, u)`
+excludes 0. These totals do not separate the cost of the bound search and
+bisection. The earlier `counts-standard/` and `counts-whole/` captures, from
+the timed source and the next commit, are retained and agree on every shared
+counter. A height case is timed only after both policies return simple roots
+with the same Thom words in order (`checkPolicies`). That check was added
+after the timing capture; on the final source both arms pass it. These data are in
 [data/real-closure-height-bound/tower/](data/real-closure-height-bound/tower/).
 
 ### Operation counters
