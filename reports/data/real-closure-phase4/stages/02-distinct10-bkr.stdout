@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.bkr    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:37:00Z, host=cloud-desktop
+  repeat 0  33.713 ms  (×2^3, total 269.701 ms)
+  median: 33.713 ms    min: 33.713 ms    max: 33.713 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 364_712 kB (across 1 ok repeat(s))
+exported to $DEST/stages/02-distinct10-bkr.json

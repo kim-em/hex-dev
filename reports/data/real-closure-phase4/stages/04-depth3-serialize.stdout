@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth3.serialize    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:56:45Z, host=cloud-desktop
+  repeat 0  367.977 µs  (×2^10, total 376.809 ms)
+  median: 367.977 µs    min: 367.977 µs    max: 367.977 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 72_516 kB (across 1 ok repeat(s))
+exported to $DEST/stages/04-depth3-serialize.json
