@@ -1,5 +1,5 @@
 {
-  "archive_sha256": "b068772f59694cd892cd652eb1d3d6681ad3c421ac0648b23b77dfbfdca9510d",
+  "archive_sha256": "b3ae4e02fd85b696e6dbb5184ecd411e484022a3d6a98af929ec231134d44ee0",
   "files": {
     "0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "0.stdout": "001c718082400cf6adf0a29b1459c3f8503e644360364bd81c8a878d1539dfe4",
@@ -30,7 +30,7 @@
     "3.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "3.stdout": "62d22ff72140ed3e2df768b1a9d1c1c5690f3a23dad9203e2c49bbe5d9617153",
     "4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "4.stdout": "d7e75acbb8e4812f7036d3d6309908689f060fc8e390f2774d3574a172f5c805",
+    "4.stdout": "790a6d772cf2fa18789fd86efb65c4eab9bd897c60e3f68c3d319a68a0ec5074",
     "5.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "5.stdout": "503e2e5c7860e50497d1298ce16fca594ab7659d5e576d918100333901573cce",
     "6.stderr": "9761933d7ef3238a975ca039e826464640918ff8aa928a547694fe5ca717c1d1",
@@ -64,9 +64,9 @@
     "build/406.c": "8d4bcc8713ec285b1038d4360bdfa59e7b21f57d4f4ff2ae40fbfa04db7ca013",
     "build/412.c": "0756648d0011f9489a5de91b06961f4c1d1d309843ac687830e033fb72c47f89",
     "build/413.c": "5106be3113aba3fd502f6df523d105480e5b83a3750b9a8203a387ee8aa8113e",
-    "build/build.json": "d8cc75f4bf39c4643def5ace89a09fd2a257f27427021c134e978f1961fb74cb",
+    "build/build.json": "9d57c3d139baaa5a66046f86c314822fe20fd8f84dcba32d239890236fea2c6e",
     "build/labels.h": "ba47e1c4c67c9e9bb60074eeb72280f814d56d313c803b04cf876d891967110a",
-    "manifest.json": "89181e3bc06389329b9766018bb7c249b4e1e5b0d8edd2ad29024c762e2b2daf",
+    "manifest.json": "3412b299a75dfe95ac1603262e9bc04c3afb130bfeb5933aaba6e956cfd2aea7",
     "sources/bench/HexRealClosure/Phase4.lean": "6220f6b123b28e52f6b3952ffe9dcc6696ab0a4125eb923c572a3b937fb61d7a",
     "sources/conformance-fixtures/HexRealClosure/metitarski-scaling.jsonl": "320628e2df962ce9dd3840036fb67a977dfb4beee1da23f6f30fbb55a3ef73ec",
     "sources/scripts/bench/build_meti_counts.py": "41cac3b7acb451743c89e6940c1ad5b0f52ce2de00648befff3d3e09f1221751",
@@ -107,7 +107,7 @@
     "build/observer.o": "5eeb294165c76d0ee250e433cb19cf8e940f7023561f1a1382c3d582b9c0e595",
     "ordinary": "3ec438cfe18ae6be011852f155f551cc4f85ca07a501482ed9b07641bd836e6f"
   },
-  "recipes_sha256": "9ae82c134a059f5df1fc4849b9f0a12fdfe2a86276ee13816e1178c06d6d691a",
+  "recipes_sha256": "3c73858294d3e5d0d89c0f11308b92704e4ab0d97c198ff3bb29d0d33d7d4705",
   "schema": "metitarski-counts-v1",
   "source": "bff9b56cb6f222df142433a351409c0fd046c969"
 }

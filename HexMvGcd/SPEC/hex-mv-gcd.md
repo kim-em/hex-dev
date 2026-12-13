@@ -1419,6 +1419,34 @@ every other repeated factor is inside the content and is found one
 variable down. The two families are automatically coprime, so the merged
 decomposition needs no further gcd.
 
+### The integer form
+
+`sqfDecomp` is generic in the coefficient ring, and the only facts it has
+about a gcd are the certificates the dispatcher replays. Over `Int` the
+lawful coefficient instances make the canonical gcd unique: any certificate
+that `checkGcd` accepts names the same normalized polynomial
+(`gcd_eq_of_checkGcd`). `intSqfDecomp` is `sqfDecomp` with four
+substitutions, each proved equal to the operation it replaces:
+
+- `intGcd` answers zero and unit arguments directly. Otherwise it tries one
+  route-1 certificate at a word-sized prime (`coprimePrime`, the largest
+  prime below `2^31`) before the dispatcher, and returns `1` if it replays.
+  On the pair `(f, ∂f)` the dispatcher's first steps are slow: the one-step
+  remainder prepass, then the small primes that divide the derivative's
+  leading coefficient or leave content folds inconclusive.
+- `intQuotient` skips the division loop when the divisor is `1` or the
+  dividend itself.
+- `intContentIn` returns `1` without the coefficient fold when some
+  coefficient is a unit. The dense subjects have a constant leading
+  coefficient.
+- `intYunLoop` is `yunLoop` with `intGcd` and `intQuotient`.
+
+`intSqfDecomp_eq` proves the two decompositions equal, so every statement
+here is about `sqfDecomp`. hex-mv-factor's driver calls it through
+`@[csimp]`. A non-coprime pair falls through `intGcd` to the dispatcher
+after one image gcd, so inputs with repeated factors still pay the full
+non-coprime gcd.
+
 ### Future extension: decomposition in positive characteristic
 
 Full positive-characteristic decomposition is deliberately not part of
@@ -1800,6 +1828,7 @@ HexMvGcd/
   Brown.lean        -- route 3
   Gcd.lean          -- config/backends, dispatch, public API, GcdOps instance
   Squarefree.lean   -- Yun, the content recursion, radical, isSquarefree
+  Squarefree/Int.lean -- intSqfDecomp, the integer form equal to sqfDecomp
 HexMvGcd.lean
 HexMvGcdTheory/
   Gcd.lean          -- transport of divisibility and Associated statements

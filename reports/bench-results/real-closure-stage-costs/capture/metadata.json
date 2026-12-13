@@ -242,7 +242,7 @@
         14.1728515625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runYun",
         "--repeats",
@@ -250,7 +250,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runYun.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runYun.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -268,7 +268,7 @@
         14.1181640625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runAssembly",
         "--repeats",
@@ -276,7 +276,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runAssembly.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runAssembly.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -294,7 +294,7 @@
         14.1181640625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runRoots",
         "--repeats",
@@ -302,7 +302,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -320,7 +320,7 @@
         14.1181640625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runNativeRoots",
         "--repeats",
@@ -328,7 +328,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runNativeRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/00-runNativeRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -346,7 +346,7 @@
         14.1181640625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runYun",
         "--repeats",
@@ -354,7 +354,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runYun.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runYun.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -372,7 +372,7 @@
         14.06884765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runAssembly",
         "--repeats",
@@ -380,7 +380,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runAssembly.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runAssembly.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -398,7 +398,7 @@
         14.06884765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runRoots",
         "--repeats",
@@ -406,7 +406,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -424,7 +424,7 @@
         14.06884765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runNativeRoots",
         "--repeats",
@@ -432,7 +432,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runNativeRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runNativeRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -450,7 +450,7 @@
         14.06884765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runYun",
         "--repeats",
@@ -458,7 +458,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runYun.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runYun.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -476,7 +476,7 @@
         14.0146484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runAssembly",
         "--repeats",
@@ -484,7 +484,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runAssembly.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runAssembly.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -502,7 +502,7 @@
         14.0146484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runRoots",
         "--repeats",
@@ -510,7 +510,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -528,7 +528,7 @@
         14.0146484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runNativeRoots",
         "--repeats",
@@ -536,7 +536,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runNativeRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/02-runNativeRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -554,7 +554,7 @@
         14.0146484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runYun",
         "--repeats",
@@ -562,7 +562,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runYun.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runYun.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -580,7 +580,7 @@
         14.0146484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runAssembly",
         "--repeats",
@@ -588,7 +588,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runAssembly.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runAssembly.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -606,7 +606,7 @@
         13.9765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runRoots",
         "--repeats",
@@ -614,7 +614,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -632,7 +632,7 @@
         13.9765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runNativeRoots",
         "--repeats",
@@ -640,7 +640,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runNativeRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/03-runNativeRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -658,7 +658,7 @@
         13.9765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runYun",
         "--repeats",
@@ -666,7 +666,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runYun.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runYun.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -684,7 +684,7 @@
         13.9765625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runAssembly",
         "--repeats",
@@ -692,7 +692,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runAssembly.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runAssembly.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -710,7 +710,7 @@
         13.93896484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runRoots",
         "--repeats",
@@ -718,7 +718,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -736,7 +736,7 @@
         13.93896484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runNativeRoots",
         "--repeats",
@@ -744,7 +744,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runNativeRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/04-runNativeRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -762,7 +762,7 @@
         13.93896484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runYun",
         "--repeats",
@@ -770,7 +770,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runYun.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runYun.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -788,7 +788,7 @@
         13.93896484375
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runAssembly",
         "--repeats",
@@ -796,7 +796,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runAssembly.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runAssembly.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -814,7 +814,7 @@
         13.890625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runRoots",
         "--repeats",
@@ -822,7 +822,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runRoots.json"
       ],
       "exit_code": 0,
       "load_after": [
@@ -840,7 +840,7 @@
         13.890625
       ],
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10378-stage-costs/.lake/build/bin/hexrealclosure_bench",
         "run",
         "Hex.RealClosure.Bench.runNativeRoots",
         "--repeats",
@@ -848,7 +848,7 @@
         "--min-total-seconds",
         "0.2",
         "--export-file",
-        "/home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runNativeRoots.json"
+        "~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/05-runNativeRoots.json"
       ],
       "exit_code": 0,
       "load_after": [

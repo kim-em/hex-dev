@@ -187,8 +187,8 @@ parallel scaling, extension adapters, trace/probabilistic support, remaining
 proofs and broader comparator/held-out coverage remain required. The issue stays
 open; no language-change impossibility is established.
 
-- [whole-matrix-capped-607b158b16db.tar.gz](raw/whole-matrix-capped-607b158b16db.tar.gz): `375976b7ce43ac6009cd6ae41e91bbf0b788b1bba23dea19619162589831a014`.
-- [whole-matrix-64-8cf25024fa12.tar.gz](raw/whole-matrix-64-8cf25024fa12.tar.gz): `7026976f987fb0ff3f6925c0124172b9c93b161ec19e58c638fe9dc762be121f`.
-- [whole-matrix-reviewed-e878b78cf727.tar.gz](raw/whole-matrix-reviewed-e878b78cf727.tar.gz): `0a7a8c9b2e20dc0cbcd4b3021881201d1fa6e09b6a0be39a1be947e7b9e3af73`.
+- [whole-matrix-capped-607b158b16db.tar.gz](raw/whole-matrix-capped-607b158b16db.tar.gz): `6ccdcc4b3a7247b92fee58cd824aa04c1d79e9f7e571d6d8367b1ad80ed8f871`.
+- [whole-matrix-64-8cf25024fa12.tar.gz](raw/whole-matrix-64-8cf25024fa12.tar.gz): `4f710346bee143a46c7c9144030f4d9239eecdab159ae7904a806b351d98e9d1`.
+- [whole-matrix-reviewed-e878b78cf727.tar.gz](raw/whole-matrix-reviewed-e878b78cf727.tar.gz): `7a84b1dd68f3c963a19937b263e6492af6e1a7bbcb8a9eb0b7b68a1b04ec70f3`.
 
-- [whole-matrix-final-2392d71af66b.tar.gz](raw/whole-matrix-final-2392d71af66b.tar.gz): `0214d2ac955e69f6f36b8205dfbec60a279dd2cbfa5d623ed6329c6409f62af5`; final source, portable helper, fresh checks and baseline-only profile.
+- [whole-matrix-final-2392d71af66b.tar.gz](raw/whole-matrix-final-2392d71af66b.tar.gz): `d78142627e75dc3758b81f93ce9b16d740629ea05461ce1a346cabf1661e5f71`; final source, portable helper, fresh checks and baseline-only profile.

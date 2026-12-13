@@ -9,4 +9,4 @@ Hex.RowReduceBench.runFlintOverhead    [fixed] repeats=4
   observed hash: 0x0
   expected hash: matches
   peak RSS: 68_644 kB..68_720 kB (across 4 ok repeat(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-bounded-comparison-overhead.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-bounded-comparison-overhead.json

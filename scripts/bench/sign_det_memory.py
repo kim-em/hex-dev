@@ -27,6 +27,7 @@ from scripts.bench.sign_det_joint import validate as validate_joint
 from scripts.bench.sign_det_maximal_matrix import validate_inventory as validate_matrix
 from scripts.bench.sign_det_matrix_wide import validate_inputs as validate_tensor
 from scripts.bench.sign_det_height import validate_phases as validate_height
+from scripts.bench import neutral  # noqa: E402
 
 # Fixed before collection. The small tensor sizes are explicit profiler inputs,
 # outside the scientific timing ladder; lean-bench profile accepts these sizes.
@@ -329,7 +330,7 @@ def main():
                 "valgrind_version": subprocess.check_output([str(vg), "--version"], text=True).strip(),
                 "groups": groups, "trials": TRIALS,
                 "cpu": cpu, "affinity": sorted(os.sched_getaffinity(0)),
-                "host": platform.node(), "platform": platform.platform(), "load_before": os.getloadavg(),
+                "host": neutral.host(), "platform": platform.platform(), "load_before": os.getloadavg(),
                 "runs": [], "state": "running"}
 
     def save():

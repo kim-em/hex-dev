@@ -30,21 +30,21 @@ These observations do not establish a broad speedup, fixed-corpus completion, he
 
 Both stages pass all twelve Clang/GCC ASan/UBSan variants and all nine project gates, including executable/theory builds, 567 SymPy and 567 Singular basis comparisons, both 1134-case driver checks, downstream kernel replay, axiom audits and project DAG/phase/release checks. Every native variant fills private row storage with 0xa5 before explicit initialization. Final tests also assert that mixed frames initialize strictly fewer packed rows than installed pivots, exercise a nonempty table-saving straddle at 2³⁴−2 / 2³⁴+1, and project dense rows at the highest full and partial word. Runtime-seeded probes avoid initialization-time evaluation; their sugar labels remain bounded even for seeds above 2⁶³.
 
-Initial capsule `f4-lazy-pivots-176673354ffa.tar.xz`: SHA-256 `3ba260bc18e651e4a35053b5dcd42c068abd548ebe4fd075dc94e65449343a60`. Final capsule `f4-lazy-pivots-4fb747423df0.tar.xz`: SHA-256 `7715cf0eda4819edb188d33bc7592e0914084771ff9eeaf3ff6f221f7cd77b67`. They bind full source/check manifests, compiler inputs, raw samples and complete logs. Earlier failed setup/check attempts remain diagnostic records.
+Initial capsule `f4-lazy-pivots-176673354ffa.tar.xz`: SHA-256 `d56196ba6b58842309d18a8cd795add36ac85dff64a11d4d6d5338baf7082f44`. Final capsule `f4-lazy-pivots-4fb747423df0.tar.xz`: SHA-256 `6fa9539fb4c53c9a4f10ccc963a6d8bb3a817508feb64bb11df9daf6ed968df8`. They bind full source/check manifests, compiler inputs, raw samples and complete logs. Earlier failed setup/check attempts remain diagnostic records.
 
 
 ## Current configuration audit
 
 Configuration-audited runtime `8861aaf91c08` changes only the Lake registrations for unrelated RCF modules relative to the measured final snapshot. The only verification-manifest change is CI disk reclamation. All three freshly frozen compute/reference/bench executables have exactly the measured SHA-256 hashes; compiler controls match. All twelve native sanitizer variants and all nine project gates pass on this current snapshot.
 
-Audit capsule `f4-lazy-config-audit-8861aaf91c08.tar.xz`: SHA-256 `b88fe9fd87361718f1c7940d531ddb10155fc3a8674a29f93637216b55add463`. No timing sample is replaced or inferred from the configuration update.
+Audit capsule `f4-lazy-config-audit-8861aaf91c08.tar.xz`: SHA-256 `b15b96452f25e9b28fc7b2fbec606acf66dd44306de01a64088d404a4b44bb5a`. No timing sample is replaced or inferred from the configuration update.
 
 
 ## Public documentation audit
 
 Documentation-audited runtime `a2a159e27d63` changes only the public elimination comment to refer to `Elimination.fits`. The exact comment replacement is checked; all executable definitions and verification sources are unchanged. A fresh isolated build produces the same three executable SHA-256 hashes. No timing or test result is replaced or relabelled.
 
-Documentation capsule `f4-public-doc-audit-a2a159e27d63.tar.xz`: SHA-256 `b88e79d63e5bb1e8fa00f468971b751a3c1bdb79152caa31b478f654987f0b1a`.
+Documentation capsule `f4-public-doc-audit-a2a159e27d63.tar.xz`: SHA-256 `4ca2fd43917c09d972fd81aa3dde112f2a84d970f0d8884a9bd9fc682f3de96c`.
 
 ```bash
 python3 scripts/bench/groebner_lazy_report.py \

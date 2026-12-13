@@ -18,6 +18,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 GAPS = (0, 4, 8, 12)
 # Each registered comparison and the committed protocol it follows.
@@ -62,7 +63,7 @@ def main():
         parser.error('commit the protocol and source before measurement')
     destination.mkdir(parents=True, exist_ok=False)
     record = dict(status='preparing', source=git('rev-parse', 'HEAD'),
-                  host=platform.node(), platform=platform.platform(), started_utc=utc(),
+                  host=neutral.host(), platform=platform.platform(), started_utc=utc(),
                   gaps=GAPS, pairs=PAIRS, rounds=6, observations=[],
                   schedule='trial-major, gaps 0/4/8/12, adjacent pairs alternate AB/BA',
                   process_timeout_seconds=3600,

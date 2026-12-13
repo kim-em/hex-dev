@@ -183,9 +183,30 @@ word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
 reducible moduli. Equal cardinalities do not make presentations
 interchangeable: the defining polynomial is part of the adapter identity.
 
-These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`): a
-certified Buchberger engine (not F4) over packed monomials, one natural number
-per term, with the Gebauer–Möller pair update and interreduction. Code
+These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`)
+over packed monomials, one natural number per term. Its producer is F4
+(`HexGroebner.ExtensionF4`): the generators are echelonized as one matrix,
+then each round takes all pairs of least LCM degree, forms both monomial
+multiples of every pair and completes the matrix by symbolic preprocessing;
+new pivots join the basis through the Gebauer–Möller pair update, and the
+result is interreduced. `HexGroebner.ExtensionMatrix` eliminates each matrix
+with a dense accumulator, natively when the adapter supplies a kernel
+(`Adapter.kernel`, `ffi/extension_eliminate.c`, carrier
+`HexGroebnerExtensionNative`): logarithm tables for fields of at most
+`Coefficients.Table.limit` elements, with exclusive-or sums for the packed
+fields of `Adapter.gf2n`, and carry-less products with one delayed reduction per column for
+`GF(2^n)`, `n ≤ 32`, above that size. Its Lean body is the portable
+elimination on the admitted range; other fields run that elimination in the
+adapter's arithmetic. The elimination interface mirrors the prime-field
+`eliminateWith` (`Echelon`, `Pivot`, `RowOp`, a work allowance and an
+optional trace), so that a shared elimination over a field interface can
+later absorb both. Inputs with at most four variables and fewer than 40
+generator terms over a table field take the merge-based Buchberger producer
+instead, which is faster there; `Extension.route` makes the choice,
+`Limits.route` fixes it, and `Adapter.Basis.route` reports it. Elimination
+traces become the same shared derivation nodes as merge steps, and the
+cofactors and S-pair quotient rows of the certificate come from one matrix
+each, with the same quotients as term-by-term division. Code
 arithmetic is native on a bounded range (`HexGroebner.FieldCodes`, carrier
 `HexGroebnerFieldNative`): quotient fields with `p < 2^31` and `p^k < 2^32`,
 packed fields with `n < 64`, each falling back to the exported portable
@@ -194,22 +215,26 @@ exponential, logarithm and Zech tables built from that arithmetic and trusted
 only after `Coefficients.Table.valid` checks them;
 `HexGroebnerTheory.Presentation.tabulate` proves the table arithmetic presents
 the same field. Producers use the tables directly (`Adapter.fast`).
-Certificates use `Coefficients.digits`: codes are added digit by digit
-modulo `p` (exclusive or for packed fields), which
-`HexGroebnerTheory.Presentation.digits` proves is the field sum, and
-multiplied by the field's own arithmetic. The route's certificates are the prime route's: shared forward and backward
+Certificates use digit codes: codes are added digit by digit modulo `p`
+(exclusive or for packed fields), which `HexGroebnerTheory.Presentation.digits`
+proves is the field sum, and multiplied by the field's own arithmetic
+(`Coefficients.digits`) or, when the field has validated tables, by those
+tables carried as data (`Coefficients.logs`, chosen by
+`Coefficients.digitCodes`; `HexGroebnerTheory.Presentation.digitCodes`). The route's certificates are the prime route's: shared forward and backward
 derivations and the sparse S-pair witnesses, each a quotient row strictly
 below the pair LCM or a chain-criterion reference. `Setting.checkBasis`
 replays them with the same checker as prime fields. Digitwise addition of
 codes below `p^k` is the group `(ℤ/p)^k` whatever the product, so compiled
 replay of digit codes is native: `Certificate.containment` evaluates shared
 derivations (`ffi/containment_digits.c`, carrier
-`HexGroebnerContainmentNative`) and `Certificate.combination` accumulates the
-sparse quotient rows (`ffi/combination_digits.c`). Both form every product
-with the adapter's multiplication, return `none` when one is not a code or an
-exponent leaves their range, and then the portable check runs;
-`containment_eq` and `combination_eq` state that the dispatch is the
-specification.
+`HexGroebnerContainmentNative`), `Certificate.combination` accumulates
+sparse quotient rows (`ffi/combination_digits.c`) and `Certificate.pairs`
+replays the whole S-pair list, parsing the basis once
+(`ffi/pairs_digits.c`, carrier `HexGroebnerPairsNative`). Each forms every
+product with the adapter's multiplication, memoized, or for `Coefficients.logs`
+by lookups in copies of the tables, returns `none` when one is not a code or an
+exponent leaves its range, and then the portable check runs; `containment_eq`, `combination_eq` and `pairs_eq` state that the
+dispatch is the specification.
 `Adapter.computeWith` returns an unchecked candidate only and records no
 derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
 `memberWith` carries an accepted certificate, a `certifyWith` success is
@@ -221,8 +246,11 @@ fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
 for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample`
 replays a literal `𝔽₄` certificate by `decide +kernel`.
 
-Coverage is partial. The F4 kernels, packed coefficient widths and native
-elimination are prime-field only, and the generic route is a lawful fallback.
+Coverage is partial. The prime-field F4 machinery (pair queue, monomial
+table, packed coefficient widths, signature route and sampling) is
+prime-field only; the extension-field F4 shares its algorithm, not its code,
+and has no native elimination for `GF(p^k)` above `Coefficients.Table.limit`
+elements or `GF(2^n)` with `n > 32`.
 `GF2nPoly` (packed fields above 63 bits) has no adapter yet. Singular compares
 in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
 `q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced
@@ -231,13 +259,18 @@ GF(256) = `F_2[t]/(t^8+t^4+t^3+t+1)`, which are the packed Hex fields
 `binary? 4 0b0011` and `binary? 8 0x1B`. `scripts/bench/groebner_extension_compare.py`
 runs adjacent AB/BA comparisons with the `hexgroebner_extension` driver and
 checks every timed result. On randomized-coefficient cyclic-5 (23 basis
-elements) a checked `basisWith` takes 6–10 ms on the shared development host,
-of which the unchecked candidate is 2.3–4.6 ms and replay 1.6–2.7 ms,
-against about 1 ms for Singular's `std` with Zech tables and 7–54 ms with
-`minpoly`. Whole processes, including startup, take 15–20 ms for Hex, about
-20 ms for Singular with tables, 23–75 ms for Singular with `minpoly` and 30 ms
-for msolve. Katsura-4 and dense quadrics in four variables take 1–4.5 ms inside
-`basisWith`.
+elements) a checked `basisWith` takes 5–7 ms on the shared development host,
+of which the unchecked F4 candidate is 1.3–1.5 ms, against about 1 ms for
+Singular's `std` with Zech tables and 7–55 ms with `minpoly`. Whole processes,
+including startup, take 14–17 ms for Hex, about 20 ms for Singular with tables,
+26–77 ms for Singular with `minpoly` and 31 ms for msolve. Over the corpus of
+cyclic-4 and -5, katsura-3 and -4 and dense quadrics in four variables, the
+unchecked candidate takes 0.97 times Singular's `std` with tables (geometric
+mean), and 0.84 times on cyclic-6, katsura-5 and -6 and dense-5, where the
+checked whole process ranges from 0.86 to 1.8 times Singular with tables and
+0.5 to 2.2 times msolve; the remainder of a checked run is certificate
+production and independent replay. F4 replaced the Buchberger producer on
+cyclic-6 at 0.35–0.42 of its checked time.
 
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
 Its immutable identity retains the generators, field, order and seed. Input
@@ -462,6 +495,28 @@ are all empty, before their buffers are reused. The payload,
 packed-byte allowance while grouping; frames where it does not fit with helpers
 try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
+retain every sample.
+
+Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
+consecutive targets, one bit per target in each column's cell of one to eight
+UInt64 words (the fewest that hold every target of the frame). A known pivot
+whose head cell is nonzero applies to every target of the job with one XOR of
+that cell into each of its tail cells (AVX-512F, AVX2 or scalar), so each pivot
+is read once per job instead of once per target. The calling thread finishes
+every remainder on a bit vector over the frame's free columns, those without a
+known leading column: it applies the earlier target pivots, kept as bit vectors
+over the same columns, in column order, and gathers and installs the result.
+Remainders and target pivots vanish at every known column, so this visits
+exactly the columns where the sparse scan can apply a pivot or find the leading
+column; it applies the same pivots and charges the same scan, update and gather
+totals, so rows and counters equal the sequential frame's and any failure takes
+the sequential restart above. Besides the shared known-pivot copies, each job
+buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
+the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
+bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
+scan, and when the jobs do not fit the frame runs sequentially.
+[Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
 retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
@@ -1181,10 +1236,26 @@ when the batch size caps the degree class. A signature yields one row
 criterion). Symbolic preprocessing adds for each monomial one reducer row, the
 multiple of the element of least ratio whose leading monomial divides it, unless
 its signature is not below the largest selected signature. Rows are sorted by
-signature, and reduced in that order by `SymbolicMatrix.ordered`: a row whose
-leading column is free is installed as a pivot, unreduced, and any other row is
-reduced by the pivots of earlier rows. A reducer row repeating an earlier row's
-signature is only a pivot. A reducer row whose leading column was free gives no
+signature, and reduced in that order by `SymbolicMatrix.ordered`: a reducer
+row whose leading column is free is installed as a pivot, unreduced; a selected
+row is always reduced, in leading and tail terms, by the pivots of earlier rows,
+and so is a reducer row whose leading column is taken. A reducer row repeating
+an earlier row's signature is only a pivot. Each row carries its mode in a byte
+passed to `Native.Signature.step`, which reduces runs of up to eight rows as a
+band, as msolve does: a band row's entries at the leading columns of earlier
+band rows are cancelled lazily, so the remainders, which are unique modulo
+pivots of distinct leading columns, equal row-by-row reduction. A run of one
+row is reduced in a contiguous dense row instead. Little-endian 32-bit rows are
+read in place; an installed row's output reuses its input columns, and its
+input values when it is monic.
+Each call does at most `2^29` units of work plus one band. Syzygy tests,
+pair installation and reducer lookup are native scans over 64-bit divisibility
+masks, with full divisibility checked on a mask hit
+(`HexGroebner/NativeSignature.lean`, `ffi/signature.h`); each has a portable
+reference with the same results and work, and contexts beyond the native
+bounds (more than 4096 variables, more than `2^20` columns) run the portable
+cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
+`2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
 new element; a selected row keeping a
 leading monomial that no element of smaller ratio than its rewriter divides is
 consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
@@ -1199,16 +1270,22 @@ syzygies, rewritten and 1-singular signatures, rows and zero reductions.
 F4 and Singular on driver inputs. The
 [first-slice measurements](../reports/bench-results/hexgroebner-signature.md)
 compare zero reductions, matrix sizes and candidate time with plain F4 and
-default msolve.
+default msolve; the
+[native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
+compare this route's native frames with the first slice and msolve, and the
+[elimination measurements](../reports/bench-results/hexgroebner-signature-elimination.md)
+the elimination and decoding changes after them.
 
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `470d5ce1400764999581fd26d5d72b00d990b0f4`, when present.
-Other compiler revisions or missing archives use ordinary initialization. CI
-checks the actual linked initializer as well as complete output agreement.
+pinned compiler revision `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`, when present.
+Other compiler revisions or missing archives use ordinary initialization, which
+links all of libLean into the driver and costs tens of milliseconds of startup.
+CI checks the actual linked initializer as well as complete output agreement,
+and fails on any other compiler revision until the pin is reviewed and moved.
 The dedicated driver never elaborates Lean source or invokes its interpreter.
 Its import closure must also initialize every module reachable through
 extern/export calls; ordinary imports alone do not guarantee that condition.
@@ -1250,6 +1327,10 @@ states; the library APIs retain that facility.
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
 cap. Input parsing and filesystem work lie outside those computation counters.
 The deterministic driver returns random state zero without sampling.
+`candidateNanos` times `resumeBasis`, which ends at the internal reduced basis,
+and then `decodeCandidate`, its conversion to interchange polynomials; input
+parsing and output lie outside it. `--basis-nanos` adds `basisNanos`, the first
+part alone.
 `hexgroebner_compute_full` accepts the same inputs and options, providing a
 reference for initialization and full-output comparisons.
 Freeze a staged build with `python3 scripts/bench/groebner_freeze.py output-dir`.

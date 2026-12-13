@@ -158,13 +158,13 @@ impossibility. Hard/held-out families, additional field/extension widths,
 parallel sweeps, solved coverage and separate certification/native-verification/
 kernel-checking costs remain required. Issue #10987 remains open.
 
-[Raw capsule f4-scan-cache-eec5501ff66f](raw/f4-scan-cache-eec5501ff66f.tar.gz): SHA-256 `0a020f985259419132adb6cb7541d3d9186d20421fb4bf012e94903ef0533b9f`, 653 payloads, each read back and digest checked.
+[Raw capsule f4-scan-cache-eec5501ff66f](raw/f4-scan-cache-eec5501ff66f.tar.gz): SHA-256 `a4b7741551376faa0f8f85f63acac28772f85313082aab8cd6f179e50e9404d6`, 653 payloads, each read back and digest checked.
 
-[Raw capsule f4-driver-output-ac18b44c91fd](raw/f4-driver-output-ac18b44c91fd.tar.gz): SHA-256 `1911c511febb46285e15f5fc080f52ae0924be6a7b93bff4459a47a692904ee5`, 405 payloads, each read back and digest checked.
+[Raw capsule f4-driver-output-ac18b44c91fd](raw/f4-driver-output-ac18b44c91fd.tar.gz): SHA-256 `1a77d3d8317c4aa435521136e9410785cfd9d0d41f0815a4f377dbdacab2279b`, 405 payloads, each read back and digest checked.
 
-[Raw capsule f4-combined-performance-fd0313c0ed28](raw/f4-combined-performance-fd0313c0ed28.tar.gz): SHA-256 `ceb95beadbc9cc4e7e7eae24345b5d05ba6c5fee819056ee8db176d90d474373`, 1558 payloads, each read back and digest checked.
+[Raw capsule f4-combined-performance-fd0313c0ed28](raw/f4-combined-performance-fd0313c0ed28.tar.gz): SHA-256 `d8a2ec3ba1bd41e794fb71f53b54bd396e96afd5361be1eb65e04279140df162`, 1558 payloads, each read back and digest checked.
 
-[Final-source audit f4-performance-review-8f56f7677ce6](raw/f4-performance-review-8f56f7677ce6.tar.gz): SHA-256 `e2377fb7f57872ce2977d07196e28912b979603d7b60ca6fb21aeb9f897d3389`, 222 payloads, each read back and digest checked. It retains the final fresh-build identity, all nine project checks and eight sanitizer variants, their source identities, generated probes and complete logs.
+[Final-source audit f4-performance-review-8f56f7677ce6](raw/f4-performance-review-8f56f7677ce6.tar.gz): SHA-256 `44e909c2c303bcca5760f2a5fefa16baf2b16652cad0e708bb70b283e7955334`, 222 payloads, each read back and digest checked. It retains the final fresh-build identity, all nine project checks and eight sanitizer variants, their source identities, generated probes and complete logs.
 
 [`groebner_performance_audit.py`](../../scripts/bench/groebner_performance_audit.py)
 recomputes all campaign tables, component means, candidate ranges, vendor totals
@@ -174,7 +174,7 @@ checks counters/scheduling against metadata. The earlier analysis script is also
 retained at `reproduction/analyze-equivalence-candidates.py` in each relevant raw
 capsule; the new audit makes this stronger comparison re-runnable for this report.
 
-[Current conformance and figure audit f4-performance-audit-ec583f66a7](raw/f4-performance-audit-ec583f66a7.tar.gz): SHA-256 `524ff8b5b9b5653817799268fa1f621e2d0331b69ad9d0141cd9b16a452ab8db`, 52 payloads, each read back and digest checked. It retains the rejected pre-runtime-window counter check under its own source identity and all eight expanded sanitizer variants, the isolated six-admitted/six-declined runtime window, project checks, report audit, negative audit cases and runtime-source identity.
+[Current conformance and figure audit f4-performance-audit-ec583f66a7](raw/f4-performance-audit-ec583f66a7.tar.gz): SHA-256 `ad60436da181b5e174d23edc4f9b28a91aa088226130f26e90d2083fa7639b4d`, 52 payloads, each read back and digest checked. It retains the rejected pre-runtime-window counter check under its own source identity and all eight expanded sanitizer variants, the isolated six-admitted/six-declined runtime window, project checks, report audit, negative audit cases and runtime-source identity.
 
 At `e8c25bde8d`, the runtime source remains `8f56f7677ce6`. The strict JSON
 parser rejects duplicate object keys in the report audit and both driver paths;
@@ -184,4 +184,4 @@ output/metadata counters, changed candidate time, missing/duplicate keys,
 changed summary values and altered driver/candidate sentences. A matching number
 elsewhere in the report cannot satisfy those anchored sentence checks.
 
-[Strict report/driver audit f4-report-audit-e8c25bde8d](raw/f4-report-audit-e8c25bde8d.tar.gz): SHA-256 `21e134b258de633b807eae3f9a9c28bec6c0d2c686ee7f37e7668fecebfcffd8`, 23 payloads, each read back and digest checked. It records the exact checked scripts, complete command outputs, negative cases, rebuild/static checks and source identities.
+[Strict report/driver audit f4-report-audit-e8c25bde8d](raw/f4-report-audit-e8c25bde8d.tar.gz): SHA-256 `03c658e35bcb25fbbab5a99057d4e3df28e672a1020c7e5cf5e50351b9e1588a`, 23 payloads, each read back and digest checked. It records the exact checked scripts, complete command outputs, negative cases, rebuild/static checks and source identities.

@@ -15,11 +15,11 @@
   "commands": [
     {
       "argv": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexpoly_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10375/.lake/build/bin/hexpoly_bench",
         "run",
         "Hex.PolyBench.runPseudoGcd",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/poly-pseudo-wide/poly.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/poly-pseudo-wide/poly.json"
       ],
       "exit_code": 0,
       "binary_sha256": "dd729d3b192785cd48e3a55dd3e6f094c54bfa1a9649905a9f2fc72bfd3b8f55"

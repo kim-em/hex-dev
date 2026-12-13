@@ -328,7 +328,7 @@
       "trial": 0,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -356,7 +356,7 @@
       "trial": 0,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -364,7 +364,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-3-0-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-3-0-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -386,7 +386,7 @@
       "trial": 0,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -414,7 +414,7 @@
       "trial": 0,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -422,7 +422,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -444,7 +444,7 @@
       "trial": 0,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -472,7 +472,7 @@
       "trial": 0,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -480,7 +480,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-7-0-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-7-0-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -502,7 +502,7 @@
       "trial": 0,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -530,7 +530,7 @@
       "trial": 0,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -538,7 +538,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -560,7 +560,7 @@
       "trial": 0,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -588,7 +588,7 @@
       "trial": 0,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -596,7 +596,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-15-0-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-15-0-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -618,7 +618,7 @@
       "trial": 0,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -646,7 +646,7 @@
       "trial": 0,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -654,7 +654,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -676,7 +676,7 @@
       "trial": 1,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -684,7 +684,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-3-1-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-3-1-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -706,7 +706,7 @@
       "trial": 1,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -734,7 +734,7 @@
       "trial": 1,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -742,7 +742,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -764,7 +764,7 @@
       "trial": 1,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -792,7 +792,7 @@
       "trial": 1,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -800,7 +800,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-7-1-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-7-1-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -822,7 +822,7 @@
       "trial": 1,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -850,7 +850,7 @@
       "trial": 1,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -858,7 +858,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -880,7 +880,7 @@
       "trial": 1,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -908,7 +908,7 @@
       "trial": 1,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -916,7 +916,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-15-1-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-15-1-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -938,7 +938,7 @@
       "trial": 1,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -966,7 +966,7 @@
       "trial": 1,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -974,7 +974,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -996,7 +996,7 @@
       "trial": 1,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -1024,7 +1024,7 @@
       "trial": 2,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -1052,7 +1052,7 @@
       "trial": 2,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -1060,7 +1060,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-3-2-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-3-2-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -1082,7 +1082,7 @@
       "trial": 2,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -1110,7 +1110,7 @@
       "trial": 2,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -1118,7 +1118,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -1140,7 +1140,7 @@
       "trial": 2,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -1168,7 +1168,7 @@
       "trial": 2,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -1176,7 +1176,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-7-2-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-7-2-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -1198,7 +1198,7 @@
       "trial": 2,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -1226,7 +1226,7 @@
       "trial": 2,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -1234,7 +1234,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -1256,7 +1256,7 @@
       "trial": 2,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -1284,7 +1284,7 @@
       "trial": 2,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runComparison",
         "--param",
@@ -1292,7 +1292,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-15-2-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runComparison-15-2-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -1314,7 +1314,7 @@
       "trial": 2,
       "mode": "native",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -1342,7 +1342,7 @@
       "trial": 2,
       "mode": "massif",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "profile",
         "Hex.SignDetBench.Joint.runCheckReduced",
         "--param",
@@ -1350,7 +1350,7 @@
         "--cache-mode",
         "cold",
         "--profiler",
-        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=/home/kim/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.massif"
+        "/usr/bin/env MIMALLOC_SHOW_STATS=1 /nix/store/mf7rzpknxwg0q1wf0nm8gfzikapg00h1-valgrind-3.27.1/bin/valgrind --tool=massif --pages-as-heap=yes --time-unit=B --massif-out-file=~/.local/state/hex/issue-10377-session-progress/memory-joint/Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.massif"
       ],
       "state": "complete",
       "exit_code": 0,
@@ -1379,7 +1379,7 @@
     {
       "label": "inputs-joint-3",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "inspect-joint",
         "3"
       ],
@@ -1389,7 +1389,7 @@
     {
       "label": "answers-joint-3",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "inspect-joint-timings",
         "3"
       ],
@@ -1399,7 +1399,7 @@
     {
       "label": "inputs-joint-7",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "inspect-joint",
         "7"
       ],
@@ -1409,7 +1409,7 @@
     {
       "label": "answers-joint-7",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "inspect-joint-timings",
         "7"
       ],
@@ -1419,7 +1419,7 @@
     {
       "label": "inputs-joint-15",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "inspect-joint",
         "15"
       ],
@@ -1429,7 +1429,7 @@
     {
       "label": "answers-joint-15",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-memory/.lake/build/bin/hexsigndet_bench",
         "inspect-joint-timings",
         "15"
       ],
@@ -1451,95 +1451,95 @@
     34.068359375
   ],
   "file_sha256": {
-    "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.massif": "c3de0aa3c07ca31c6af8ab7407b238910172d49e14dbba1dffb2c38b53fdfdbf",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.stderr": "a83bb45f7f76336d76daf68b3dc893018bbd33933727d989d89b5486d21753cc",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.massif": "d6b931fb0fd485cb83f16cec8ccbdf4f676197813b9132f3816b52104201d570",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.stderr": "cd891d89823ac016607602dda16cffffce84551846035731f14a81dd32aa867d",
     "Hex.SignDetBench.Joint.runCheckReduced-15-0-massif.stdout": "157be14bfb60b45fef22cb8e1465c125a5232b38c9efcd340787c866ad06dff6",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-0-native.stderr": "a5f6974828befef966261fb14b6f15c1fb2fd6b366542643bc275d6f614c354b",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-0-native.stderr": "f84a2c7d32c861763c51f984c9957ec3e7a928b274b55cc294dc9f0403913977",
     "Hex.SignDetBench.Joint.runCheckReduced-15-0-native.stdout": "0198c75ca0fdc469ed361fcbcfb445de7c90ec0b5a0c9c534e31d82a17416609",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.massif": "092f17aa381a932bd26ff58df1cf23f38f1a4f6ac10c651dbd6952da786aea8d",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.stderr": "ae02ff60cafb905fc4c053481786033f7be2e750a5e1ff17ba22de2888f953b0",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.massif": "96736398e451547f1537551173a667a37b18fec13b4f054f35cb247013800729",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.stderr": "3b9a1fbeacd83428cdaf6c572534e21369a073b3f73f213c44436f6cd7602aef",
     "Hex.SignDetBench.Joint.runCheckReduced-15-1-massif.stdout": "b997c1510fd3ed88e14a321bff14672ec8805c6e10e7b7f1f17347d76352d196",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-1-native.stderr": "21d1c47ddf80dd381f7a06a762050dd57d48bd4e2253692ebf11803ec5b4f4f9",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-1-native.stderr": "6aee145a5adc36be9f004aaf7dd1f357f4404d38c473c5b0e8863e439432592f",
     "Hex.SignDetBench.Joint.runCheckReduced-15-1-native.stdout": "025fac5197c48dc354a3291d0bfedf209f1b0ff6e1efe141702adbe319a28c27",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.massif": "96639d1392b836a29d971d23936a66c79b72f6fc4e91b004c94d5ced941bbd17",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.stderr": "70e3214cb134354f2e83882c560df8d0d09115d47a1707c59456f26b6496bf94",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.massif": "1e91e437c8fbcd4059237f0056c787e4ec8f708bc825d613b7ed485c656c1d53",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.stderr": "a502a6fb81232e9c576a2104fd36542b33794c1f14742c56fba7c6375146f65b",
     "Hex.SignDetBench.Joint.runCheckReduced-15-2-massif.stdout": "e41850eb1c461c593105dd85e547f25a98e4dbca8b78abc799e452b214cc34b2",
-    "Hex.SignDetBench.Joint.runCheckReduced-15-2-native.stderr": "511d89e36d6e3a93bdf3cab89b2a79486fb976d1e9fd96898e7e11894f1b167e",
+    "Hex.SignDetBench.Joint.runCheckReduced-15-2-native.stderr": "a7f57e4536a8354b25787105ac6fcceabd16f07f3666be407861ab85e59518fe",
     "Hex.SignDetBench.Joint.runCheckReduced-15-2-native.stdout": "413de74cf0bdf30a7dbb9ab2e5aa0c8bbc4f97918fabc24a6b1170833066aad1",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.massif": "ca0880d55e2cee250c5e250fcd2160979638ad85ed41390ab5e1c956fb26eed2",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.stderr": "b6164169b87c66220cc3911048ae2c247ef2432058ffb879690579b621191292",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.massif": "2228db7ae14b1c818f4606dfb35c5d3da2768261291dd67434e5407e87ce1bf1",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.stderr": "bf5c8b3bc4eb0b5f0b6b0e259f0c0e506a1330ab4194b867c8e0fff91e230d15",
     "Hex.SignDetBench.Joint.runCheckReduced-3-0-massif.stdout": "bfdb50b35bef2aacd024407f9a3add2f3316b73a084853718e19445280d69cac",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-0-native.stderr": "ac1ddf887ad139a582f1356a63bc57f9607fc939bab824467bb157a1e4565c6c",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-0-native.stderr": "bf8db6132c065a61f893ffcde70e7d273dccf155808689b8fbcd77249c997c9c",
     "Hex.SignDetBench.Joint.runCheckReduced-3-0-native.stdout": "a5697fe53c9796bee55b1f9fe6841409434acee8169eabc594fd2a680bfd20ff",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.massif": "52a20955692d439fbff2fcac7482718d9ce6c54af03a60df63840eb3f506129e",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.stderr": "517ecc1bcb784ed6ed889a070012a7cdb477569c238d7f094ed441165e6fd4ce",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.massif": "1f9e02efaeb45711d0b4d0e312457b41e238379ec8b50163c5afc9870fb7ccf1",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.stderr": "0cba7cbee8f2e88c2838a5ea44c3ed1fe8ba11c9fd7eae5e9c698866096ebebc",
     "Hex.SignDetBench.Joint.runCheckReduced-3-1-massif.stdout": "5e102191381de8cc806e58f93936195e61811d0449ed7ef200fdc3a05dbbc4c4",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-1-native.stderr": "16c99b516c7397f68b2a5c5d12f24fee0ff6d79c7c2f4511c0f9d7cbeead899c",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-1-native.stderr": "98f0109e4bf5bee8f20d781d81ec370293c0396ea0280e0d1facfb279e3d7b70",
     "Hex.SignDetBench.Joint.runCheckReduced-3-1-native.stdout": "3d441457a75ff11cc1788c300dffb999f2b11a559f1a9fed485ebb2d2ada94c2",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.massif": "6a022949a5f90fb4e8115153a2d19ea28737288ba09027ee7cdbebd5328f484a",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.stderr": "667e975c58b6e10c285baf90d16033a652740308a78c38abdf0b61ab2cb6cbde",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.massif": "1fb0242070a4b29b33328175b906776855724b3333e30729f549ddafcaa99343",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.stderr": "ff06c619319aaf3150c5e97db8db04160195f81e85fe62072dc9239b57eed015",
     "Hex.SignDetBench.Joint.runCheckReduced-3-2-massif.stdout": "03a2d043a1fa1adb0f19bd9662377155e1e053e9bb8efc5236319ab6d96d31fa",
-    "Hex.SignDetBench.Joint.runCheckReduced-3-2-native.stderr": "587ec0785b6d6aa17eaf64fe0bec34991ecb5fbca2789bc612ead287b5d61777",
+    "Hex.SignDetBench.Joint.runCheckReduced-3-2-native.stderr": "11ad1753dcb464c317d1deab216ab02e293a9d31114a5c55a93c50e999af261a",
     "Hex.SignDetBench.Joint.runCheckReduced-3-2-native.stdout": "583f107ef984caa1869f6e2a187170806fd9258aa8c1a2e396a619db6f452a7a",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.massif": "45b717f58e0a527a4997e88beac5f4657cfdf3addee711e5b68ab695d333fe15",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.stderr": "47963e1a7f3739d14b7a57cb8623daae4306793336c884d4d4fb9845d46c7572",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.massif": "f35b8d16e74361d7d53d6e1a46182174849e990c97fcb6af3f7be2d84f3b2cb3",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.stderr": "39cc0ac7b7a756dead4eaf489b99d35f91afe64145798520fe8a1f8cb1b35b03",
     "Hex.SignDetBench.Joint.runCheckReduced-7-0-massif.stdout": "a423f16018c52381e065a902cb859b27f765f5ad2dcbcdc0393a6b51e3584334",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-0-native.stderr": "c90e4ab8503c478b0ad90a7fb957b38335c9a9db7e0127b4dd7b3e1eaf23e302",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-0-native.stderr": "f78c15cafbe2976da737322af5ec233e4083adb99f956db46dfab39be6ecb9d9",
     "Hex.SignDetBench.Joint.runCheckReduced-7-0-native.stdout": "e21314d0ff72b5bb80db69fea771de41e7a83b4c9352d47ac905868be5217666",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.massif": "2fee0343c5481d5b9d485898aa91ad4da67899f74421cf5c0f9e31a709724a03",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.stderr": "2f35ba0bfbdbbc9550f9e3b84057009b0b450c2199069794cab295fd25ebbaed",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.massif": "68afc6a101b49c7cb0b9c0d83e38f54f144a5a2c23095c5246eb32f13b15797e",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.stderr": "6c5f8db7af38dfcda49c4a9499a68f9d99e9152f6e2ffd0126f27091c4aba2f0",
     "Hex.SignDetBench.Joint.runCheckReduced-7-1-massif.stdout": "6503237c68fc7544d6219ada98e5ffb4889c8a158c98ff680a39707755be82e7",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-1-native.stderr": "e0a13a8fedd761fc8be66046c6bdf24c4e5616822080dd7d2c278b266dff61d6",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-1-native.stderr": "31e443f0f42734ec85dfc5d1d6df9b1ce5685e78b74571ef858217c9425fe48c",
     "Hex.SignDetBench.Joint.runCheckReduced-7-1-native.stdout": "56a33303bb71128120d8d97257f67d09d6a46ee372a2e5adbb7875e953607f61",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.massif": "ca035113d5d56e96b8890e17d15679564e6ac051385d8ec714ddeb049507d6d9",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.stderr": "e742c0d95acc3d53885c089d38f8926aa2f6e0bf89e618f5516408158ec4dc1f",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.massif": "031db421230f479c58c6e8e0e3880969a64b5bbed3bdf90387249db24c53836a",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.stderr": "4d6c854597c30450bc95ff68d26633fb9611d3b537477fd705d3b07ad76683ae",
     "Hex.SignDetBench.Joint.runCheckReduced-7-2-massif.stdout": "237a746600be3951f4c837c8e063e3590bab7fa7b5773e74ba8465d03cfb2664",
-    "Hex.SignDetBench.Joint.runCheckReduced-7-2-native.stderr": "fd5567eb0f7e69739c82b7afdf875aee181925f74d5d82f43f3dcbbe22673619",
+    "Hex.SignDetBench.Joint.runCheckReduced-7-2-native.stderr": "dfe09402d0c9bda2e2dc61f782e1e05d97c359918af6992ab7c1de5b64494e38",
     "Hex.SignDetBench.Joint.runCheckReduced-7-2-native.stdout": "cc3d1fbba20283ffa8542c10a3ef67ef165e59c921a2da4b83f335754d75231f",
-    "Hex.SignDetBench.Joint.runComparison-15-0-massif.massif": "0437a4afe45ecc034422445bf4307899bbb2b4e25af7312bf27cfc9be0b16160",
-    "Hex.SignDetBench.Joint.runComparison-15-0-massif.stderr": "afdbde1ec19a2bb5ddc50e304b8d3c1cc1d2d847f1071a3baf56d0eb5169c3d5",
+    "Hex.SignDetBench.Joint.runComparison-15-0-massif.massif": "1366e4277c50c12eb2cfdaed16f6b5b251b86e918913dcd0549de16f6f7577cd",
+    "Hex.SignDetBench.Joint.runComparison-15-0-massif.stderr": "772298bc51065f11a3386d15fbe1bf9657007a2decb429917d62ba136db3be74",
     "Hex.SignDetBench.Joint.runComparison-15-0-massif.stdout": "037c5daefc1d553d3b1f39f4dcdda5bc776a06a5f387c84ea57a6cf73ca93d14",
-    "Hex.SignDetBench.Joint.runComparison-15-0-native.stderr": "333497e67953af0de5ab04aed0c8ee1d0f2e9159ea5701e48d1c4a5abf2d1d8c",
+    "Hex.SignDetBench.Joint.runComparison-15-0-native.stderr": "f15f86fc1f41068ad08db4c015520bc5bebc531c37abc01f8b9fd7a5a7210117",
     "Hex.SignDetBench.Joint.runComparison-15-0-native.stdout": "53778003884f3603d55cd7b548738a20f295c6588ee54c935f904723bb4ab132",
-    "Hex.SignDetBench.Joint.runComparison-15-1-massif.massif": "bbf6ce56e92433c95ac85a38809d3cdd43999efb3f29cef3e6cef972c01d71ad",
-    "Hex.SignDetBench.Joint.runComparison-15-1-massif.stderr": "c0d00820b4d109503a1afd3402b6fe86bc8bc8980628cbc814684570db39ee71",
+    "Hex.SignDetBench.Joint.runComparison-15-1-massif.massif": "9e867181519042a26321636bd474e26baee5c83c3a269c12fbfa4fdfeed1c297",
+    "Hex.SignDetBench.Joint.runComparison-15-1-massif.stderr": "ffebee58ad9208581857e193fe507fe40e0dce66669ed6ff4293424dd298f1b1",
     "Hex.SignDetBench.Joint.runComparison-15-1-massif.stdout": "afc050449199ec5586fde73b6fe5f94f2c995c761b4c29881ca20bcffde11c68",
-    "Hex.SignDetBench.Joint.runComparison-15-1-native.stderr": "79ca012a7599cd21654c5443b700e907e0ede8d8e88badffa847db0e7ba83be0",
+    "Hex.SignDetBench.Joint.runComparison-15-1-native.stderr": "85bf58b8513ede9925dcb0f43d678bfe0923603f62a90bb5af9b7d205bd7b5f6",
     "Hex.SignDetBench.Joint.runComparison-15-1-native.stdout": "989d3fc4946d22ffc2e699a3efd904497711bf5da18e14789b2f52d43fd6569b",
-    "Hex.SignDetBench.Joint.runComparison-15-2-massif.massif": "46e6a35e92a6faf215d582f8d0a3686a0c3c45fddc708cfda6a987fd499f7a0e",
-    "Hex.SignDetBench.Joint.runComparison-15-2-massif.stderr": "0cbbba43878acbe094eca63aded413550aa901397c1ab2ac2c6f771e668f8ca4",
+    "Hex.SignDetBench.Joint.runComparison-15-2-massif.massif": "fc40d32714bd3e3db073304cb79314ad1e8aa68f0463ae4600785d6420c637a9",
+    "Hex.SignDetBench.Joint.runComparison-15-2-massif.stderr": "a08bdf738a52e521a3be0ad98539517f1004064c161f51009581716902b0d3b8",
     "Hex.SignDetBench.Joint.runComparison-15-2-massif.stdout": "d0bf59bffe8e8cb08371ad1d40aa265460b3dcaed71a60386aea02057edbd52f",
-    "Hex.SignDetBench.Joint.runComparison-15-2-native.stderr": "207af520f47b191ef2f80c6c4fab589caf7667d87baa711cdbf3b42f336b3c1b",
+    "Hex.SignDetBench.Joint.runComparison-15-2-native.stderr": "8452e2738c1ba4f01c4602d722a7f9874011d20dd8ffd88f284ac1fbd199d92e",
     "Hex.SignDetBench.Joint.runComparison-15-2-native.stdout": "321eaf5d16e44d66e65300b908f8d72d6739a835486c68b6a4d16988b9c8f304",
-    "Hex.SignDetBench.Joint.runComparison-3-0-massif.massif": "3e74509298e389921840854319b281788fb414e51e37688ad5b86ecc38883204",
-    "Hex.SignDetBench.Joint.runComparison-3-0-massif.stderr": "e845738422a3549bb1198a33ce83d7ffeec5ce1d6b5c36d7e68b3585728d1a39",
+    "Hex.SignDetBench.Joint.runComparison-3-0-massif.massif": "15995ad056b8176d41168135f33afae8e1181fff08760ba0fc5ab95ddbdcfd4f",
+    "Hex.SignDetBench.Joint.runComparison-3-0-massif.stderr": "46382927d2642eb818e7f2fb8c4a386d6717cb05c623451a54d33988a3c569de",
     "Hex.SignDetBench.Joint.runComparison-3-0-massif.stdout": "28e626fd7ddb2f93876620b2289e038027464522e6705edbd455199200920409",
-    "Hex.SignDetBench.Joint.runComparison-3-0-native.stderr": "9f4b3ec39d655dbf58e1523c4b8c91e57c08bcfef74943433a2f8cc9a672035d",
+    "Hex.SignDetBench.Joint.runComparison-3-0-native.stderr": "e2891427493c07d8f4eb743af01cc578d530d286c50117633f0be165f9f8596d",
     "Hex.SignDetBench.Joint.runComparison-3-0-native.stdout": "07c1d56294c4c6cdbf93461c445724804da155cd763f08c604b6a550c922d663",
-    "Hex.SignDetBench.Joint.runComparison-3-1-massif.massif": "44f99934445f32b7adc5150ee29fe103e02984dc0880ea0345247950634e18a9",
-    "Hex.SignDetBench.Joint.runComparison-3-1-massif.stderr": "f35c375264508a21c7a9c6fa457d6086cecfcd7c71c2045dc11a24b82c02bf07",
+    "Hex.SignDetBench.Joint.runComparison-3-1-massif.massif": "6e59641174eb8d23e3e36e25be0b9b8d2803931b6dac23f9e782f390d8b81bd5",
+    "Hex.SignDetBench.Joint.runComparison-3-1-massif.stderr": "33500a26e7f487e7cfd2544451fd2f2f71fe96529bd3b8616b4935de9ce82ca3",
     "Hex.SignDetBench.Joint.runComparison-3-1-massif.stdout": "8fe9195a2baeaa6a80c5d14e959826a87e808e7a65e8c1f6774cbddb1de38957",
-    "Hex.SignDetBench.Joint.runComparison-3-1-native.stderr": "ee29b5ce2e05710f30d05694218c9a2d9992822e3c6e54fc258d2b3505130d0a",
+    "Hex.SignDetBench.Joint.runComparison-3-1-native.stderr": "98715abe3d90a947d27c91ab1150c824850940a6bb9f467748a55ffde914d3e4",
     "Hex.SignDetBench.Joint.runComparison-3-1-native.stdout": "cb92b4d6039030ab88224dd74c59ccafec7d8a0cbabda372eb812972c3cf6855",
-    "Hex.SignDetBench.Joint.runComparison-3-2-massif.massif": "a4bb8df5fa13b9efb4ad8c82b298f836c36b70ec751d50b18fe8d6bd6f01bb35",
-    "Hex.SignDetBench.Joint.runComparison-3-2-massif.stderr": "11f66565bce75b16495fd975e94207fb1dbe2c8cad7d2258b762017902bc0dfb",
+    "Hex.SignDetBench.Joint.runComparison-3-2-massif.massif": "e011a972e09137137720857f963c085f3d32670c46385b2c806163f5e7253b5a",
+    "Hex.SignDetBench.Joint.runComparison-3-2-massif.stderr": "4214dd6ed5222214fa5250afa12c781ee73e7e03c01fc4ce38e5d9c1ab7d3d09",
     "Hex.SignDetBench.Joint.runComparison-3-2-massif.stdout": "c84e9da3da99cef568c7f3ed9d7055ee7b7cb08d9ae9779fd59f3d7599d4947e",
-    "Hex.SignDetBench.Joint.runComparison-3-2-native.stderr": "adf0df20433f41004511690e51e46f3e4030c840479ab6971545ab77c646cd36",
+    "Hex.SignDetBench.Joint.runComparison-3-2-native.stderr": "d7e56edd9b5605703ead08fae16c352f8059618ace4e8039f4fb8e2b68de0618",
     "Hex.SignDetBench.Joint.runComparison-3-2-native.stdout": "f211619b441d4d83c6e76e01325ef53ab038421cdaaae432752554e20bd19a31",
-    "Hex.SignDetBench.Joint.runComparison-7-0-massif.massif": "8ec77ac817ec814b0b043205d62610c99c790bdf81bcf65849b075f3676cd381",
-    "Hex.SignDetBench.Joint.runComparison-7-0-massif.stderr": "c648c02e7d98e42b280aaf8cc29e3636d795a06bfd8fa8234a9a4fc46a7967d9",
+    "Hex.SignDetBench.Joint.runComparison-7-0-massif.massif": "8a035256004662ad8ab20d427add67c39779b67e44641d6bd18ab643fc9d77c3",
+    "Hex.SignDetBench.Joint.runComparison-7-0-massif.stderr": "2395d5c2d732c2be74c7add1741c3ad123c548c48c3328529a744f93ef196eae",
     "Hex.SignDetBench.Joint.runComparison-7-0-massif.stdout": "793c216b06576e62a4291715feab6e3659c6aa5e34f9bd4a5797c39afcbc2190",
-    "Hex.SignDetBench.Joint.runComparison-7-0-native.stderr": "febd77b2623d91847ebc6b27525a273529bff3a0d0c0cca622f9e5325039deb0",
+    "Hex.SignDetBench.Joint.runComparison-7-0-native.stderr": "23f0b6f95ee2ba8181435cab12965fbe257e958efe707bdec81e4f06fb0ce194",
     "Hex.SignDetBench.Joint.runComparison-7-0-native.stdout": "92865e1cc88f64a11917a9b99f26c1ce6b7d3757e61e3a7fbe014e31553270d0",
-    "Hex.SignDetBench.Joint.runComparison-7-1-massif.massif": "a0c61d62ec33e8a4460f7a4ce4bbf81e411a088c6e9e834690a8decdf35515ea",
-    "Hex.SignDetBench.Joint.runComparison-7-1-massif.stderr": "2a2e0464ce75cdfd902a5b9853756fb5dde47aede986823aea655ca38e21a2fa",
+    "Hex.SignDetBench.Joint.runComparison-7-1-massif.massif": "73c3bc5c55543b6de167859e664189fb72ca803da7d6cc79d5f6d7e289af6092",
+    "Hex.SignDetBench.Joint.runComparison-7-1-massif.stderr": "81787c74855bbb85688e7ad507355351c53b736c6cd10d6c900e992946a0d5f0",
     "Hex.SignDetBench.Joint.runComparison-7-1-massif.stdout": "2b94f2846c2ac9937993636259509e573eaefd52b67bbb229570178c2735d471",
-    "Hex.SignDetBench.Joint.runComparison-7-1-native.stderr": "d8850ebe91ddfc5ca9bd953f1b7ce642ae46ad5e07c0bc75e0a97c988dcdd27e",
+    "Hex.SignDetBench.Joint.runComparison-7-1-native.stderr": "c082acb89f07c96d951aa1ca964ca57f8a2d176d1f9e9c9ec2a9ac9b015972be",
     "Hex.SignDetBench.Joint.runComparison-7-1-native.stdout": "ebae8cc43ea2e19fb0c8a7044f180152e0f3dad69ff3fdb5f30e6a0363262c28",
-    "Hex.SignDetBench.Joint.runComparison-7-2-massif.massif": "658cc31c282ab99827dc9ece7963a9947a0a7768161c73b6be8a7e908c978835",
-    "Hex.SignDetBench.Joint.runComparison-7-2-massif.stderr": "3a8c93c2688bcc60d5836466478744371e0423b97b6681b958a3f66111933e4c",
+    "Hex.SignDetBench.Joint.runComparison-7-2-massif.massif": "b0b30b1f1450fa358cb592363936963b3406d95b0a4e1a71f09f8d504cc65ba2",
+    "Hex.SignDetBench.Joint.runComparison-7-2-massif.stderr": "09ce71a5efa408e5b3d9c412676c218898bc0358d046ed423a8e6dbf75d33738",
     "Hex.SignDetBench.Joint.runComparison-7-2-massif.stdout": "ba18a5f4615ee41f5f49c7b03a3a61836546d8e33d1c6036d5a895c75716299c",
-    "Hex.SignDetBench.Joint.runComparison-7-2-native.stderr": "a72d74e21a9b9be266aad81b63a13eccf08b7f73934a39289694ad6ca98c38a2",
+    "Hex.SignDetBench.Joint.runComparison-7-2-native.stderr": "85581d7be900d0f34b4b031f0ad77dcfa0943f13a64d36564d82b05cecfd88b4",
     "Hex.SignDetBench.Joint.runComparison-7-2-native.stdout": "917053328e36a05fcc34b8f28cd437fa7567e21b6802d25d8e020554bdd07619",
     "answers-joint-15.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "answers-joint-15.stdout": "4f50c10c0b9261afd39d9f5bb60035b0eb629cdfed667d281f994e2b83d044bd",

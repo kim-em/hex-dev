@@ -28,6 +28,8 @@ import sys
 
 from cpu_lease import cpu_lease
 from sweep_freshness import strip_lean_comments
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def digest(path: Path) -> str:
@@ -449,7 +451,7 @@ def validate_cap_protocol(previous_dir, policy, sources, identity, reservation, 
     previous = json.loads(previous_path.read_text())
     if previous.get("decision_reservation") != str(reservation):
         raise RuntimeError("cap adaptation moved the original reservation path")
-    if previous.get("host") != platform.node():
+    if previous.get("host") != neutral.host():
         raise RuntimeError("cap adaptation moved the original host")
     journal = json.loads(reservation.read_text())
     previous_hash = digest(previous_path)
@@ -606,7 +608,7 @@ def validate_resolution_protocol(previous_dir, policy, sources, identity, reserv
     previous_dir = previous_dir.resolve()
     previous_path = previous_dir / "context.json"
     previous = json.loads(previous_path.read_text())
-    if previous.get("decision_reservation") != str(reservation) or previous.get("host") != platform.node():
+    if previous.get("decision_reservation") != str(reservation) or previous.get("host") != neutral.host():
         raise RuntimeError("resolution adaptation moved the original reservation or host")
     journal = json.loads(reservation.read_text())
     previous_hash = digest(previous_path)
@@ -852,7 +854,7 @@ def main(argv=None) -> int:
             raise RuntimeError("guard changed during binding validation")
         context["lean_bench_revision"] = subprocess.check_output(
             ["git", "-C", str(root / ".lake/packages/lean-bench"), "rev-parse", "HEAD"], text=True).strip()
-        context.update(host=platform.node(), platform=platform.platform())
+        context.update(host=neutral.host(), platform=platform.platform())
         save()
         identity = {arm: sources[arm]["binary_sha256"] for arm in binaries}
         identity["guard"] = context["guard_sha256"]

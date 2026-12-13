@@ -20,6 +20,7 @@ from scripts.bench.sign_det_compare import archive_sources
 from scripts.bench.sign_det_joint import COST_FIELDS, DEGREES, validate as validate_inputs
 from scripts.bench.sign_det_sparse import source_hashes
 from scripts.bench.cpu_lease import cpu_lease as acquire_cpu
+from scripts.bench import neutral  # noqa: E402
 
 TRIALS = 6
 PREFIX = "Hex.SignDetBench.Joint."
@@ -212,7 +213,7 @@ def main():
         sources[name] = hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
     metadata = {"schema": "hex-sign-det-joint-timing-v1", "revision": revision,
                 "source_sha256": sources, "binary_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
-                "host": platform.node(), "platform": platform.platform(), "cpu": cpu,
+                "host": neutral.host(), "platform": platform.platform(), "cpu": cpu,
                 "affinity": sorted(os.sched_getaffinity(0)), "load_before": os.getloadavg(),
                 "harness_revision": harness["revision"], "harness_binding": harness,
                 "degrees": WIDE_DEGREES, "config": WIDE_CONFIG,

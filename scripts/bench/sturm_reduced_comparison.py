@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -40,7 +41,7 @@ def main():
     sources = [s for s in sources if (ROOT / s).is_file()]
     cpu, lease = cpu_lease()
     os.sched_setaffinity(0, {cpu})
-    metadata = dict(cpu=cpu, host=os.uname().nodename,
+    metadata = dict(cpu=cpu, host=neutral.host(),
                     start=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                     load_start=os.getloadavg(),
                     source=subprocess.check_output(['git','rev-parse','HEAD'], cwd=ROOT,text=True).strip(),

@@ -183,10 +183,12 @@ decomposition (`MvPoly.sqfDecomp`, from hex-mv-gcd) and the EEZ split of the
 squarefree primitive part (`splitAt` on the selected main variable, which
 covers the leading-coefficient factorization, point search, univariate
 factorization, lift and recombination). These rungs time each phase alone on
-the dense-EEZ subjects, so the gap to FLINT can be attributed. -/
+the dense-EEZ subjects, so the gap to FLINT can be attributed. The squarefree
+rung calls `MvPoly.intSqfDecomp`, the integer form equal to `sqfDecomp` that
+`factor?` runs. -/
 
 def runDenseSqf3r2e2 (_ : Unit) : IO Nat := do
-  return (MvPoly.sqfDecomp (← dense3r2e2.get)).factors.length
+  return (MvPoly.intSqfDecomp (← dense3r2e2.get)).factors.length
 
 def splitOnce {m : Nat} (f : P (m + 1)) : IO Nat :=
   match splitAt (lowerOf m) Config.default 0 f Config.default.rand with

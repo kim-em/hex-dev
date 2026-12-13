@@ -40,8 +40,8 @@
       "time": 1788962230.6916184,
       "reason": "Cleanup of Lean child orphaned after the plotter recorded its tactic timeout",
       "command": [
-        "/home/kim/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean",
-        "/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/tmp1k3p2ol3.lean",
+        "~/.elan/toolchains/leanprover--lean4---v4.34.0-rc2/bin/lean",
+        "~/worktrees/hex-dev/hex-dev-sparse-nauty/tmp1k3p2ol3.lean",
         "--setup",
         "/tmp/tmp.XXe7RbdM",
         "-Dprofiler=true"

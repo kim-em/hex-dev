@@ -16,6 +16,8 @@ import platform
 import statistics
 import subprocess
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 OPS = {"normalize", "add", "sub", "mul", "div", "inv", "neg", "pow",
        "derivative", "equal", "eval"}
@@ -142,7 +144,7 @@ def main():
     if args.json:
         digest = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
         print(json.dumps({"rows": rows, "checked_cases": count, "repeats": args.repeats,
-                          "trials": args.trials, "host": platform.node(),
+                          "trials": args.trials, "host": neutral.host(),
                           "platform": platform.platform(),
                           "cpu_affinity": sorted(os.sched_getaffinity(0))
                           if hasattr(os, "sched_getaffinity") else None,

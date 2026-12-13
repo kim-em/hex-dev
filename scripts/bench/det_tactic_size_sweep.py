@@ -28,13 +28,14 @@ import os
 import platform
 import random
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 from fractions import Fraction
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -135,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     sha = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout.strip()
-    host = socket.gethostname()
+    host = neutral.host()
     output = args.output or ROOT / "reports" / "bench-results" / f"hex-bareiss-mathlib-tactic-size-{sha}-{host}.json"
     toolchain = (ROOT / "lean-toolchain").read_text().strip()
     points: list[dict[str, object]] = []

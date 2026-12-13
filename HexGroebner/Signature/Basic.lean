@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Symbolic
+public import HexGroebner.NativeSignature
 public import Std.Data.TreeMap
 
 public section
@@ -143,22 +144,29 @@ def compareRatio (table : MonomialTable) (order : TermOrder) (a b : Sig) (la lb 
   (compareValues order (values table #[a.schreyer, lb] #[]) (values table #[b.schreyer, la] #[])).then
     (Ord.compare a.index b.index)
 
-/-- A minimal set of syzygy Schreyer monomials of one index: packed `UInt32`
-identifiers with their `divmask`s as two packed `UInt32` halves. -/
-structure Syzygies where
-  ids : ByteArray := {}
-  masks : ByteArray := {}
-  deriving Inhabited
+/-- The minimal syzygy sets use packed exponent vectors (`Native.Signature.Syzygies`). -/
+abbrev Syzygies := Native.Signature.Syzygies
 
-namespace Syzygies
-@[inline] def size (set : Syzygies) : Nat := set.ids.size / 4
-@[inline] def id (set : Syzygies) (i : Nat) : Nat := (Packed.read .u32 set.ids i).toNat
-@[inline] def mask (set : Syzygies) (i : Nat) : UInt64 :=
-  Packed.read .u32 set.masks (2*i) ||| (Packed.read .u32 set.masks (2*i+1) <<< 32)
-def push (set : Syzygies) (mask : UInt64) (id : Nat) : Syzygies :=
-  { ids := Packed.push .u32 set.ids id.toUInt64
-    masks := Packed.push .u32 (Packed.push .u32 set.masks (mask &&& 0xffffffff)) (mask >>> 32) }
-end Syzygies
+/-- Packed u32 exponent vector of the product of arena monomials. -/
+def pack (table : MonomialTable) (ids : Array Nat) : Computation ByteArray := do
+  let mut out := ByteArray.emptyWithCapacity (4 * table.arity)
+  for i in [:table.arity] do
+    let mut e : Nat := 0
+    for a in ids do e := e + (table.exponent a i).toNat
+    if e > 4294967295 then throw (.representation .exponent)
+    out := Native.Signature.push32 out e
+  return out
+
+/-- The exponent vector of the product of `ids` as `u64` words, the syzygy
+query format: a product above `2^32 - 1` is tested before it is represented. -/
+def query (table : MonomialTable) (ids : Array Nat) : Computation ByteArray := do
+  let mut out := ByteArray.emptyWithCapacity (8 * table.arity)
+  for i in [:table.arity] do
+    let mut e : Nat := 0
+    for a in ids do e := e + (table.exponent a i).toNat
+    if e ≥ 2^64 then throw (.representation .exponent)
+    out := Native.write (out ++ ByteArray.mk (Array.replicate 8 0)) 8 out.size e
+  return out
 
 /-- The labelled basis, the syzygy signatures and the pending signatures. -/
 structure State where
@@ -172,8 +180,11 @@ structure State where
   classes : Array Nat := #[]
   /-- Elements of each index. -/
   members : Array (Array Nat) := #[]
-  /-- One minimal set of syzygy Schreyer monomials per index. -/
+  /-- One minimal set of syzygy Schreyer exponent vectors per index. -/
   syzygies : Array Syzygies := #[]
+  /-- Packed leading and Schreyer exponent vectors of the elements. -/
+  leads : ByteArray := {}
+  sigs : ByteArray := {}
   /-- Pending signatures by selection degree. -/
   pending : Std.TreeMap Nat (Array Sig) := {}
   deriving Inhabited

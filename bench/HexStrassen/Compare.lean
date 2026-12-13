@@ -286,7 +286,7 @@ def commandText (cmd : String) (args : Array String) : IO String := do
 
 def main : IO Unit := do
   let gitDescribe ← commandText "git" #["describe", "--always", "--dirty"]
-  let host ← commandText "hostname" #[]
+  let host := ((← IO.getEnv "HEX_BENCH_HOST").filter (!·.isEmpty)).getD "dev-desktop"
   let tiny ← measureModulus "tiny" tinyCtx
   let small ← measureModulus "small" smallCtx
   let upper ← measureModulus "upper" upperCtx

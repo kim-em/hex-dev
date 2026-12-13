@@ -1,6 +1,6 @@
 #!/bin/bash
 # AB/BA adjacent before/after on the dense-EEZ rungs; then Hex-vs-FLINT compare on B.
-cd /local/home/kmorrsn/hex-dev/.claude/worktrees/agent-ac2f0bd35a6ae8f19
+cd "$(dirname "$0")/../../.."
 export HEX_FLINT_BENCH_PYTHON=/tmp/hexvenv/bin/python
 OUT=/tmp/sqf-ab/out; mkdir -p $OUT
 CPU=$(python3 scripts/bench/idle_core.py)

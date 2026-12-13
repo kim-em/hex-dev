@@ -265,6 +265,9 @@ structure State where
   pendingDecline : Option Decline := none
   /-- The failure that caused the exception currently propagating. -/
   pendingFailure : Option Failure := none
+  /-- Distinct proof nodes already charged in this session. Proofs of a batch
+  share their ring, context and instance subterms, which are charged once. -/
+  proofSeen : ExprSet := {}
 
 /-- A fresh state against the given limits. -/
 def State.init (limits : Budget) : State :=

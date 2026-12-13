@@ -10,30 +10,30 @@
         "objdump",
         "-d",
         "--disassemble=__gmpz_gcd",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench"
       ],
       "file": "__gmpz_gcd.asm",
-      "sha256": "13def406eb782260e161ba06e4cfa20289363283e4629cf6c6cc0cd6ebd2792f"
+      "sha256": "efebe13e02ea168c764ba96ae0f622db792be28443a092c7f6e280b04836458d"
     },
     {
       "command": [
         "objdump",
         "-d",
         "--disassemble=__gmpn_gcd",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench"
       ],
       "file": "__gmpn_gcd.asm",
-      "sha256": "d6936afdfa4e5d7e1eefd7d96ef5e4bfc1bb1b276e4764c7aaf4184fca0372eb"
+      "sha256": "4478bd94c51f1011cd3eed6bb238c2111b9dddeed2338b4023b122505f1b5d71"
     },
     {
       "command": [
         "objdump",
         "-d",
         "--disassemble=__gmp_tmp_reentrant_alloc",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench"
       ],
       "file": "__gmp_tmp_reentrant_alloc.asm",
-      "sha256": "a45d6a5367dbcd86aa660c47a4f6d76be6dca1d0325cfb1d13d17cf8c44173a2"
+      "sha256": "d91c139af6a75e4f222baf5e45c417520b92eca59279af3da1b93ef49c91eaea"
     }
   ],
   "binary_sha256_after": "3beb9e7ca54d5748da0a157e6eea416b2b0307f264d380651f2f066f4858bb28",

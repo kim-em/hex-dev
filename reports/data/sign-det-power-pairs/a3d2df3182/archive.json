@@ -161,15 +161,15 @@
     "inputs-7.log": "3364c816d23a5b776a5b7d5b949b42475e4bf9c5bab32b35bcd293a6aeb374b8",
     "inputs-7.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "inputs.log": "f40f440895aea49ee19f256788a94882ba11776b1f9bfe09ca55245968ac2a7a",
-    "metadata.json": "dd5725d8d0ec0372cddaee3c20b08f8f714c9bc21a631dfb7a9048f6e39e7abd",
+    "metadata.json": "a03edd6c293cd61ae6ba3a00d5ebccbeb74d9dbe44fc358e387bd8ce916cbc6a",
     "samples.jsonl": "4767774b160b791c321aefe799ff261a96720e88bbbe8b6bcae541683696bfc3",
     "summary.json": "60679e04b281e0dbb0b90c2794a0af80229576d62f1f88250e6a6cd2c2c55429"
   },
   "collection_command": [
     "python3",
     "collector.py",
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power",
-    "/home/kim/.local/state/hex/issue-10377-session-progress/power-pairs-a3d2df3182"
+    "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power",
+    "~/.local/state/hex/issue-10377-session-progress/power-pairs-a3d2df3182"
   ],
   "scope": "all completed samples and inspections; no dropped observations; collector retained unchanged"
 }

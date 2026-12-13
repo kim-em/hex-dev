@@ -15,6 +15,7 @@ import time
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 
 def git(*args):
@@ -75,7 +76,7 @@ def main():
         "build_command": build_command,
         "build_log_sha256": hashlib.sha256((args.output / "build.log").read_bytes()).hexdigest(),
         "executable_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
-        "host": platform.node(), "kernel": platform.release(), "os": platform.platform(),
+        "host": neutral.host(), "kernel": platform.release(), "os": platform.platform(),
         "cpu_model": next((line.split(":", 1)[1].strip() for line in
                            Path("/proc/cpuinfo").read_text().splitlines()
                            if line.startswith("model name")), "unknown"),

@@ -1,5 +1,5 @@
 
-/home/kim/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench:     file format elf64-x86-64
+~/.local/state/hex/issue-10577-sign-fix/after-hexsturm_bench:     file format elf64-x86-64
 
 
 Disassembly of section .text:

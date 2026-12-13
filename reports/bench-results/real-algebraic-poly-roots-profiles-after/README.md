@@ -23,7 +23,7 @@ all raw captures and the controlled timing pairs remain retained.
 the exact persistent executable. Manifests preserve commands, source hashes,
 versions, CPU/host context, calibration and sensitivity diagnostics.
 Raw perf data, original and normalized profiles, sidecars, symbols and logs
-remain under `/home/kim/.local/state/hex/issue-10577-profiles/` at their recorded
+remain under `~/.local/state/hex/issue-10577-profiles/` at their recorded
 paths. No quiet-core preflight, load rejection or unchanged rerun was used.
 
 [source-equivalence.json](source-equivalence.json) identifies every fingerprinted
