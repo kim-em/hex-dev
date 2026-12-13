@@ -1,0 +1,232 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexCAD
+import HexCAD.Corpus
+
+/-!
+Oracle: none (core); pinned Z3 4.15.4.0 through `scripts/oracle/cad_z3.py`
+(CI), which checks every committed answer against a hand-derived reference
+answer in quantifier-free real arithmetic.
+Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
+Covered operations:
+- Projection: `Projection.build`, plain and augmented, Collins, McCallum and
+  Lazard; `lazardEval`.
+- Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
+- Solution formulas: `solution`, `Term.admits`.
+- Entry points: `qe`, `truthValue`, in partial and full mode.
+Covered properties:
+- Cell counts of the full decompositions of the circle, a line and `x y`,
+  derived by hand from their stacks.
+- Stack boundaries over irrational prefixes agree with root isolation over
+  the specialized algebraic coefficients.
+- Sector samples lie strictly between consecutive roots.
+- Each committed elimination agrees with its hand-derived answer at rational
+  points on both sides of and at every boundary.
+- Partial and full mode return equivalent answers, and so do Collins' and
+  McCallum's operators, with fallback to Collins on a nullified factor, and
+  Lazard's, which lifts over nullified factors by Lazard evaluation.
+- A solution formula is refused when a true and a false cell share a
+  signature, and otherwise holds exactly at the true cells.
+Covered edge cases:
+- An empty family, a nullified polynomial (`x z - y` over `x = y = 0`), sentences
+  with no free coordinate, `ℝ⁰`, a quantifier-free input, constant matrices,
+  a quantifier prefix of the wrong length and the augmented projection.
+-/
+
+open Hex Hex.RealFormula Hex.CAD Hex.CAD.Corpus
+
+private def truth (r : Except String Bool) : Option Bool :=
+  match r with | .ok b => some b | .error _ => none
+
+private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
+  match r with | .ok r => some r.formula | .error _ => none
+
+/-- Agreement of a one-variable answer with a reference predicate at points,
+produced by the projection operator `op`. -/
+private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List Rat)
+    (opts : Options := {}) (op : Operator := opts.operator) : Bool :=
+  match qe c.formula opts with
+  | .ok r => r.operator == op && pts.all fun q => (h ▸ r.formula : QF 1).evalRat (fun _ => q) == ref q
+  | .error _ => false
+
+/-! # Projection -/
+
+-- The circle's discriminant `-4 (x² - 1)` contributes `x - 1` and `x + 1`.
+#guard (Projection.build ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2))).map (·.sizes)
+  == some [2, 1]
+-- `x³ - 2 x = x (x² - 2)` has two factors.
+#guard (Projection.build ([X 0 * X 0 * X 0 - K 2 * X 0] : List (RealFormula.Poly 1))).map (·.sizes)
+  == some [2]
+-- Augmenting the irreducible `x³ - 3 x + 1` adds the factors `x - 1`, `x + 1`
+-- of its derivative and the second derivative's `x`.
+#guard (Projection.build ([X 0 * X 0 * X 0 - K 3 * X 0 + K 1] : List (RealFormula.Poly 1))
+  (augment := 1)).map (·.sizes) == some [4]
+#guard (Projection.build ([] : List (RealFormula.Poly 2))).map (·.sizes) == some [0, 0]
+-- McCallum's operator drops Collins' higher subresultant coefficients: for
+-- `y³ + x y² + y + 1` it keeps the discriminant's factors only, and for two
+-- quadratics in `y` it drops the factors of `psc₁` of the pair.
+#guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
+  List (RealFormula.Poly 2))).map (·.sizes) == some [5, 1]
+#guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
+  List (RealFormula.Poly 2)) (op := .mcCallum)).map (·.sizes) == some [2, 1]
+#guard (Projection.build ([X 1 * X 1 + X 0 * X 1 + K 1, X 1 * X 1 + X 1 + X 0] :
+  List (RealFormula.Poly 2))).map (·.sizes) == some [7, 2]
+#guard (Projection.build ([X 1 * X 1 + X 0 * X 1 + K 1, X 1 * X 1 + X 1 + X 0] :
+  List (RealFormula.Poly 2)) (op := .mcCallum)).map (·.sizes) == some [5, 2]
+-- McCallum's operator needs a squarefree basis. Coarse factors from the
+-- bounded factorizer sharing a factor, or with a repeated one, are refused.
+#guard (Projection.mcCallumRaw 1 ([(X 1 - K 1) * (X 1 - X 0), (X 1 - K 1) * (X 1 + X 0)] :
+  List (RealFormula.Poly 2))).isNone
+#guard (Projection.mcCallumRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
+#guard (Projection.mcCallumRaw 1 ([X 1 - X 0, X 1 + X 0] : List (RealFormula.Poly 2))).isSome
+-- Lazard's operator keeps only leading and trailing coefficients.
+#guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
+  List (RealFormula.Poly 2)) (op := .lazard)).map (·.sizes) == some [1, 1]
+#guard (Projection.build ([(X 0 * X 0 - K 1) * X 1 * X 1 + X 0 * X 1 + (X 0 - K 2)] :
+  List (RealFormula.Poly 2)) (op := .lazard)).map (·.sizes) == some [4, 1]
+#guard (Projection.lazardRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
+-- A coarse factor with content `x + 1` in the main variable is refused too.
+#guard (Projection.lazardRaw 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] :
+  List (RealFormula.Poly 2))).isNone
+
+/-! # Stacks and full decompositions -/
+
+#guard (stackRoots #[] ([X 0 * X 0 - K 2] : List (RealFormula.Poly 1))).size == 2
+#guard let es := stackRoots #[] ([X 0 * X 0 - K 2, X 0] : List (RealFormula.Poly 1))
+  es.size == 3 && (List.range 3).all fun i => decide (cellSample es (2 * i) < es[i]!) &&
+    (i == 0 || decide (es[i - 1]! < cellSample es (2 * i)))
+
+/-! # Lifting over irrational prefixes
+
+`rootsOver` filters the real roots of an integer eliminant; the reference is
+root isolation over the specialized algebraic coefficients. -/
+
+private def sqrt2 : Coverings.RAN := (stackRoots #[] ([X 0 * X 0 - K 2] : List (RealFormula.Poly 1)))[1]!
+private def sqrt3 : Coverings.RAN :=
+  (stackRoots #[sqrt2] ([X 1 * X 1 - K 3] : List (RealFormula.Poly 2)))[1]!
+
+/-- `rootsOver` agrees with root isolation over the specialization. -/
+private def liftAgrees {N : Nat} (s : Array Coverings.RAN) (p : RealFormula.Poly N) : Bool :=
+  Coverings.rootsOver s p == Coverings.realRoots (Coverings.specialize s p)
+
+-- `y = √2`, `y² = √2` (roots `±2^(1/4)`), `y² = 2` (roots `±√2`, sharing the
+-- prefix's field) and `√2 y = 1`.
+#guard liftAgrees #[sqrt2] (X 1 - X 0 : RealFormula.Poly 2)
+#guard liftAgrees #[sqrt2] (X 1 * X 1 - X 0 : RealFormula.Poly 2)
+#guard liftAgrees #[sqrt2] (X 1 * X 1 - K 2 : RealFormula.Poly 2)
+#guard (Coverings.rootsOver #[sqrt2] (X 1 * X 1 - K 2 : RealFormula.Poly 2)).size == 2
+#guard liftAgrees #[sqrt2] (X 0 * X 1 - K 1 : RealFormula.Poly 2)
+-- `y² + √2 y + 1` has no real root.
+#guard liftAgrees #[sqrt2] (X 1 * X 1 + X 0 * X 1 + K 1 : RealFormula.Poly 2)
+-- The eliminant of `y² - √2 y - 1` also has the two real roots of the
+-- conjugate `y² + √2 y - 1`, which the filter drops.
+#guard liftAgrees #[sqrt2] (X 1 * X 1 - X 0 * X 1 - K 1 : RealFormula.Poly 2)
+-- Two irrational coordinates: `z = √2 √3` and `z² = √2 + √3`.
+#guard liftAgrees #[sqrt2, sqrt3] (X 2 - X 0 * X 1 : RealFormula.Poly 3)
+#guard liftAgrees #[sqrt2, sqrt3] (X 2 * X 2 - X 0 - X 1 : RealFormula.Poly 3)
+
+-- A conjugate prefix can make the eliminant vanish: `(u - v) y + u² - 2`
+-- over `(√2, -√2)` has the single root `0`, but over `(√2, √2)` it is zero.
+#guard let s := #[sqrt2, -sqrt2]
+  let p : RealFormula.Poly 3 := (X 0 - X 1) * X 2 + X 0 * X 0 - K 2
+  liftAgrees s p && Coverings.rootsOver s p == #[0]
+
+/-! # Lazard evaluation -/
+
+-- `x y - a` over `a = x = 0`: nothing to divide in `a`, one factor `x` in
+-- `x`, leaving `y`.
+#guard (lazardEval #[0, 0] (X 1 * X 2 - X 0 : RealFormula.Poly 3)).termsList ==
+  (X 2 : RealFormula.Poly 3).termsList
+-- `(x₁² - 2) (y + x₀)` over `(1, √2)` is nullified; its Lazard evaluation is
+-- the `x₁`-derivative `2 x₁ (y + x₀)`, whose root over the sample is `-1`.
+#guard let p : RealFormula.Poly 3 := (X 1 * X 1 - K 2) * (X 2 + X 0)
+  let st := stackOf #[1, sqrt2] #[p] .lazard
+  st.roots == #[-1] && st.zeros.all (·.isNone) && (stackOf #[1, sqrt2] #[p]).roots.isEmpty
+
+private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
+  match decompose ps with | .ok D => some D.samples.size | .error _ => none
+
+-- Circle: `x` has five cells; one, three, five, three and one cells above them.
+#guard cells ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2)) == some 13
+-- The line `y = x` projects to its coefficient `x`: three cells of `x`, each
+-- carrying the three cells below, on and above the line.
+#guard cells ([X 1 - X 0] : List (RealFormula.Poly 2)) == some 9
+-- `x z - y` projects to `y`, then `x`. Over `x ≠ 0` each of the three `y`
+-- cells carries three cells; over `x = 0` the polynomial is the nonzero
+-- constant `-y` or, at `y = 0`, nullified, so each `y` cell carries one.
+#guard cells ([X 0 * X 2 - X 1] : List (RealFormula.Poly 3)) == some 21
+#guard cells ([] : List (RealFormula.Poly 2)) == some 1
+
+/-! # Solution formulas -/
+
+-- One factor, signs `-, 0, +`; truth only at the zero.
+#guard solution (#[X 0] : Array (RealFormula.Poly 1)) #[(#[-1], false), (#[0], true), (#[1], false)]
+  == some (.atom ⟨X 0, .eq⟩)
+-- A shared signature with different truth values is refused.
+#guard (solution (#[X 0] : Array (RealFormula.Poly 1)) #[(#[1], true), (#[1], false)]).isNone
+#guard solution (#[X 0] : Array (RealFormula.Poly 1)) #[(#[-1], false), (#[1], false)] == some .ff
+#guard Term.admits #[3, 7] #[-1, 1] && !Term.admits #[3, 7] #[1, 1]
+
+/-! # Sentences -/
+
+#guard truth (truthValue circleParabolaSentence.formula) == some true
+#guard truth (truthValue sqrtExists.formula) == some true
+#guard truth (truthValue inverseExists.formula) == some false
+#guard truth (truthValue lowerBound.formula) == some true
+#guard truth (truthValue boundedAbove.formula) == some false
+-- Constant matrix: `∃ x. 1 < 0`.
+#guard truth (truthValue (pre 0 [E] (at' (K 1) .lt))) == some false
+-- Full mode agrees with partial mode.
+#guard truth (truthValue sqrtExists.formula { mode := .full }) == some true
+
+/-! # Eliminations -/
+
+#guard agrees1 disc rfl (fun x => -1 < x && x < 1) [-2, -1, -1/2, 0, 1/3, 1, 5/4]
+#guard agrees1 quadraticNonneg rfl (fun b => b * b ≤ 4) [-3, -2, -1, 0, 2, 9/4]
+#guard agrees1 invertible rfl (fun x => x != 0) [-1, 0, 1/2]
+#guard agrees1 negativeRoot rfl (fun x => x > 0) [-1, 0, 1/9, 4]
+#guard agrees1 kahanCentre rfl (fun c => -3/4 ≤ c && c ≤ 3/4) [-1, -3/4, -1/2, 0, 3/4, 4/5]
+#guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2]
+#guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2]
+#guard agrees1 davenportHeintz rfl (fun d => d == 1 || d == -1) [-2, -1, 0, 1/2, 1, 3]
+-- McCallum's operator gives the same answers. `x y - a` is nullified over
+-- `a = x = 0`, so that run falls back to Collins.
+#guard agrees1 kahanCentre rfl (fun c => -3/4 ≤ c && c ≤ 3/4) [-1, -3/4, -1/2, 0, 3/4, 4/5]
+  { operator := .mcCallum }
+#guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2] { operator := .mcCallum }
+#guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2] { operator := .mcCallum } .collins
+-- Lazard's operator needs no fallback on the nullified `x y - a`.
+#guard agrees1 kahanCentre rfl (fun c => -3/4 ≤ c && c ≤ 3/4) [-1, -3/4, -1/2, 0, 3/4, 4/5]
+  { operator := .lazard }
+#guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2] { operator := .lazard }
+#guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2] { operator := .lazard }
+-- `x⁴ + x² - 1` has no rational root: the answer is false at every rational.
+#guard agrees1 circleParabola rfl (fun _ => false) [-1, 0, 1/2, 1, 2]
+-- `∃ x. a x² + b x + c = 0` at integer points of a small box.
+#guard match qe quadraticRoot.formula with
+  | .ok r => (List.range 27).all fun i =>
+      let a : Rat := (i % 3 : Nat) - 1
+      let b : Rat := (i / 3 % 3 : Nat) - 1
+      let c : Rat := (i / 9 : Nat) - 1
+      let ref := if a != 0 then b * b - 4 * a * c ≥ 0 else b != 0 || c == 0
+      r.formula.evalRat (fun i => [a, b, c].getD i.val 0) == ref
+  | .error _ => false
+-- A quantifier-free input is returned as an equivalent formula.
+#guard match ok (qe (pre 1 [] (at' (X 0 * X 0) .ge))) with
+  | some ψ => ψ == .tt | none => false
+-- Full mode returns the same answer as partial mode on a two-level example.
+#guard ok (qe disc.formula { mode := .full }) == ok (qe disc.formula)
+
+/-! # Zero dimensions and malformed prefixes -/
+
+-- `ℝ⁰` is one point: a constant sentence in both modes, one cell.
+#guard truth (truthValue (.matrix .ff)) == some false
+#guard truth (truthValue (.matrix .tt) { mode := .full }) == some true
+#guard cells ([] : List (RealFormula.Poly 0)) == some 1
+-- A prefix that does not account for every bound coordinate is refused.
+#guard (ok (qeCore 0 #[] (at' (X 0) .gt : QF 1))).isNone
+#guard (ok (qeCore 0 #[.existsReal] (at' (X 0) .gt : QF 1))) == some .tt

@@ -27,10 +27,11 @@ structure Signature where
 
 attribute [-instance] instDecidableEqSignature
 
-/-- Exact equality, with core's sound pointer shortcut for the immutable
-signature shared by every node in one query. -/
+/-- Exact equality, with core's compiler-checked pointer shortcut for the
+immutable signature shared by every node in one query. -/
 instance (priority := high) : DecidableEq Signature := fun a b =>
-  withPtrEqDecEq a b (fun _ => instDecidableEqSignature a b)
+  withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) a b
+    (fun _ => instDecidableEqSignature a b)
 
 @[expose] def Signature.literal (signature : Signature) : Literal :=
   .array (.cons (.array (Literals.ofList (signature.base.constants.map fun key =>

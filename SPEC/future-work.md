@@ -1739,6 +1739,8 @@ parallel. Coverings certify only the cells a search visits and handle
 universal goals and alternation-free existentials. Full decompositions are
 for alternations and exploration. The three share the formula language, the
 projection arithmetic, the lifting primitive and the certificate checkers.
+The library, its certificate design and theory plan are specified in
+[hex-cad](Libraries/hex-cad.md).
 
 The compiled pipeline decomposes into components that largely exist:
 

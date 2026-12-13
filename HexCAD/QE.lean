@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexCAD.Solution
+public import HexRealFormula.Prenex
+
+@[expose] public section
+
+/-!
+Quantifier elimination and decomposition entry points.
+
+`qe φ` eliminates the quantifiers of a prenex formula `φ : Prenex n`, whose
+binders are the coordinates `n, n + 1, …` in prefix order. It projects the
+matrix polynomials with Collins' operator, lifts a (partial) decomposition,
+folds the quantifiers, and describes the true free cells by sign conditions
+on the projection factors of the free levels. If the plain projection is not
+projection-definable it retries with the augmented projection. Under
+McCallum's or Lazard's operator, an attempt whose projection levels are not
+squarefree bases, or (McCallum) that meets a nullified factor, is rerun with
+Collins', and so is a run that is not projection-definable even after
+augmentation: factors nullified over a free cell can hide signatures that
+Collins' larger projection separates. Each attempt has the full cell budget.
+`decompose` uses Collins' operator.
+
+`decompose ps` builds the full sign-invariant decomposition of `ℝᴺ` for a
+family, for exploration of semialgebraic sets.
+
+Everything here is untrusted producer code.
+-/
+
+namespace Hex.CAD
+
+open Hex Hex.RealFormula Hex.Coverings
+
+/-- Options of a run. -/
+structure Options where
+  mode : Mode := .partial
+  budget : Budget := {}
+  /-- Retry with the augmented projection when the plain projection is not
+  projection-definable. -/
+  augment : Bool := true
+  /-- Projection operator. When McCallum's or Lazard's operator does not
+  apply, the run falls back to Collins'. -/
+  operator : Operator := .collins
+  deriving Inhabited
+
+/-- A quantifier-free equivalent with the data of the run that produced it. -/
+structure Result (n : Nat) where
+  formula : QF n
+  /-- Projection factors at each level. -/
+  projection : List Nat
+  stats : Stats
+  freeCells : Nat
+  /-- Whether the augmented projection was needed. -/
+  augmented : Bool
+  /-- The operator of the projection that produced the answer. -/
+  operator : Operator
+
+/-- Read a polynomial of level at most `n` in the first `n` coordinates. -/
+def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
+  MvPoly.ofTerms (p.termsList.map fun (m, c) =>
+    (Vector.ofFn fun i : Fin n => m.toArray.getD i.val 0, c))
+
+/-- Lift a problem from the empty prefix. The space `ℝ⁰` is the single
+point `#[]`, at which the matrix is evaluated directly. -/
+def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Stats) :=
+  if N = 0 then .ok (#[], holdsAt #[] P.matrix, {}) else
+  match (liftStack P (N + 1) #[] #[]).run {} with
+  | (.ok (ts, b), st) => .ok (ts, b, st)
+  | (.error e, _) => .error e
+
+/-- Quantifier elimination for the matrix `matrix` whose first `n`
+coordinates are free and whose remaining coordinates are bound by `qs`. -/
+def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
+    (opts : Options := {}) : Except String (Result n) := do
+  unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
+  let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Result n)) := do
+    let some proj := Projection.build matrix.polys augment op
+      | throw (if op ≠ .collins then operatorRefused else "projection failed")
+    let P : Problem N :=
+      { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
+        prepared := Thunk.mk fun _ => prepare matrix
+        projection := proj, mode := opts.mode, budget := opts.budget }
+    let (root, truth, st) ← runLift P
+    let cells := freeCells n root truth
+    let factors := (proj.below n).toArray
+    let rows := cells.map fun c => (c.signature, c.truth)
+    match solution (factors.map (lower n)) rows with
+    | none => return none
+    | some ψ =>
+      -- Re-evaluate the answer at every free sample.
+      unless cells.all (fun c => holdsAt c.sample ψ == c.truth) do
+        throw "internal error: solution formula disagrees at a free sample"
+      return some
+        { formula := ψ, projection := proj.sizes, stats := st
+          freeCells := cells.size, augmented := decide (augment > 0)
+          operator := proj.operator }
+  let attempt (op : Operator) (augment : Nat) : Except String (Option (Result n)) := do
+    match attemptWith augment op with
+    | .error e => if e == operatorRefused then attemptWith augment .collins else .error e
+    | r => r
+  let definable (op : Operator) : Except String (Option (Result n)) := do
+    match ← attempt op 0 with
+    | some r => return some r
+    | none => if !opts.augment || n = 0 then return none else attempt op n
+  match ← definable opts.operator with
+  | some r => return r
+  | none =>
+    -- Nullified factors at free levels can hide signatures that Collins'
+    -- larger projection separates.
+    match ← (if opts.operator = .collins then pure none else definable .collins) with
+    | some r => return r
+    | none => throw (if !opts.augment || n = 0 then "not projection-definable"
+        else "not projection-definable after augmentation")
+
+/-- A quantifier-free formula equivalent to a prenex formula over `ℝ`. -/
+def qe {n : Nat} (φ : Prenex n) (opts : Options := {}) : Except String (Result n) :=
+  let v := φ.toView
+  qeCore n v.prefix.toArray v.matrix opts
+
+/-- The truth value of a sentence. -/
+def truthValue (φ : Sentence) (opts : Options := {}) : Except String Bool := do
+  match (← qe φ opts).formula with
+  | .tt => return true
+  | .ff => return false
+  | _ => throw "internal error: sentence without a constant answer"
+
+/-- A full sign-invariant decomposition of `ℝᴺ` for a family. -/
+structure Decomposition (N : Nat) where
+  projection : Projection N
+  cells : Array Tree
+  stats : Stats
+
+/-- Lift the full decomposition of `ℝᴺ` for a projection set. -/
+def decomposeWith {N : Nat} (proj : Projection N) (budget : Budget := {}) :
+    Except String (Decomposition N) := do
+  let P : Problem N :=
+    { free := N, quantifiers := #[], matrix := .tt, factored := some .tt, prepared := .pure .tt
+      projection := proj, mode := .full, budget := budget }
+  let (cells, _, stats) ← runLift P
+  return { projection := proj, cells, stats }
+
+/-- Build the full Collins decomposition of `ℝᴺ` sign-invariant for `ps`. -/
+def decompose {N : Nat} (ps : List (Poly N)) (budget : Budget := {}) :
+    Except String (Decomposition N) := do
+  let some proj := Projection.build ps | throw "projection failed"
+  decomposeWith proj budget
+
+/-- Full samples of the top-dimensional and lower-dimensional cells of `ℝᴺ`. -/
+def Decomposition.samples {N : Nat} (D : Decomposition N) : Array (Array RAN) :=
+  (freeCells N D.cells true).map (·.sample)
+
+end Hex.CAD

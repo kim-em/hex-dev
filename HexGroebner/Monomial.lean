@@ -595,7 +595,7 @@ theorem combineOwned_spec (table : MonomialTable) (operation : Operation) (a b :
       have eq : returned = table := by simpa only [h] using contract
       simp only [eq]
 
-/-- info: 'Hex.Groebner.MonomialTable.combineOwned_spec' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MonomialTable.combineOwned_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms combineOwned_spec
 

@@ -33,12 +33,18 @@ inductive Phase where
   deriving BEq, Inhabited
 
 /-- Basis, unresolved pairs and reducer cache commit only after a whole stage succeeds.
-On exhaustion the old checkpoint remains valid, including all pair obligations. -/
+On exhaustion the old checkpoint remains valid, including all pair obligations.
+`choices` are the reducer choices of the earlier batches of pair priority
+`priority`; the batches of one priority reuse them and their cached rows. The
+map has at most one entry per interned monomial, so the monomial limit bounds
+it, and it is cleared when the pair phase ends. -/
 structure Checkpoint where
   basis : Array BasisElement := #[]
   queue : PairQueue := {}
   phase : Phase := .input
   cache : ReducerCache := .empty
+  choices : Std.HashMap Nat Nat := {}
+  priority : Nat := 0
 
 private def degree (limits : Limits) (p : Polynomial) : Computation Nat := do
   spend limits p.size
@@ -100,7 +106,7 @@ private structure Batch where
 
 private def select (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation (Checkpoint ⊕ Batch) := do
-  if checkpoint.queue.heap.isEmpty then return .inl { checkpoint with phase := .interreduce }
+  if checkpoint.queue.heap.isEmpty then return .inl { checkpoint with phase := .interreduce, choices := {} }
   let s ← get
   if s.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   set { s with statistics.rounds := s.statistics.rounds + 1 }
@@ -108,16 +114,21 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let (pairs, queue) ← checkpoint.queue.select context limits index checkpoint.basis
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { checkpoint with queue }
-  let rows ← PairRows.prepare context limits checkpoint.basis pairs checkpoint.cache
+  -- A new priority discards the choices; one spanning several batches gets a wide cache.
+  let priority := pairs[0]!.priority
+  let same := checkpoint.priority == priority
+  let more := queue.heap.first?.any (·.priority == priority)
+  let cache := checkpoint.cache.enter same more
+  let rows ← PairRows.prepare context limits checkpoint.basis pairs cache
   spend limits rows.targets.size
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context limits index checkpoint.basis targets
-    rows.cache rows.reducers
+    rows.cache rows.reducers (if same then checkpoint.choices else {}) more
   return .inr ⟨pairs,queue,matrix⟩
 
 private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoint)
     (queue : PairQueue) (pairs : Array CriticalPair) (cache : ReducerCache)
-    (new : Array BasisElement) : Computation Checkpoint := do
+    (choices : Std.HashMap Nat Nat) (new : Array BasisElement) : Computation Checkpoint := do
   let basis := checkpoint.basis ++ new
   if let some g ← unit limits new then
     if limits.basis == 0 then throw (.exhausted .basis)
@@ -125,7 +136,7 @@ private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let mut queue := queue
   for pair in pairs do queue ← queue.resolve limits pair.left pair.right
   queue ← install context limits basis queue checkpoint.basis.size
-  return { basis, queue, phase := .pairs, cache }
+  return { basis, queue, phase := .pairs, cache, choices, priority := pairs[0]!.priority }
 
 private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
@@ -133,7 +144,8 @@ private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint
   | .inl checkpoint => return checkpoint
   | .inr batch =>
     let new ← batch.matrix.eliminate context limits
-    commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache new
+    commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache
+      batch.matrix.choices new
 
 private def interreduce (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) :
     Computation (Array BasisElement) := do

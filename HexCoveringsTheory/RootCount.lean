@@ -263,7 +263,7 @@ theorem LiteralSample.checkValue_sound {s : LiteralSample} {I : DyadicInterval}
     (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) {F : ZPoly} {w : SignWitness}
     (h : s.checkValue F w = true) : w.sign = sgn ((toPolyℝ F).eval θ) := by
   simp only [LiteralSample.checkValue, Bool.and_eq_true, decide_eq_true_eq,
-    DensePoly.beqCoeffs_iff_eq, hI] at h
+    DensePoly.beqCoeffs_iff_eq] at h
   obtain ⟨⟨hc, heq⟩, hrest⟩ := h
   have hroot : (toPolyℝ s.m).eval θ = 0 := by
     have hmem : θ ∈ rootsOf s I := by rw [hθ]; exact Finset.mem_singleton_self θ
@@ -274,16 +274,8 @@ theorem LiteralSample.checkValue_sound {s : LiteralSample} {I : DyadicInterval}
   have hpos : (0 : ℝ) < (w.scale : ℝ) := by exact_mod_cast hc
   have hsgn : sgn ((toPolyℝ w.remainder).eval θ) = sgn ((toPolyℝ F).eval θ) := by
     rw [← hval, sgn, sgn, sign_mul, sign_pos hpos, one_mul]
-  split at hrest
-  · rename_i hz
-    have hz' : w.remainder = 0 :=
-      (DensePoly.size_eq_zero_iff _).1 ((DensePoly.isZero_eq_true_iff _).1 hz)
-    rw [hz', toPolyℝ_zero, eval_zero] at hsgn
-    rw [← hsgn]
-    simpa [sgn] using hrest
-  · have := IntTarskiCertificate.check_sound _ _ I _ _ hrest
-    rw [this, Tarski.rootSum_singleton _ _ _ _ θ hθ]
-    exact hsgn
+  rw [← hsgn]
+  exact LiteralSample.remainderOK_sound hI hθ hrest
 
 /-! ## Signed remainder chains -/
 

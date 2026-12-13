@@ -9,7 +9,8 @@ import HexMatrixTheory
 
 /-! Build-only examples for the literal layer: the identification of each
 literal syntax with its row list, by `rfl` for the vector chains and by the
-kernel's `entriesEq` for the other shapes, and the empty shapes. -/
+kernel's `entriesEq` for the other shapes (after `Matrix.ofArray_eq_of_getD` for
+an array literal, whose body is not exposed), and the empty shapes. -/
 
 open HexMatrixTheory
 
@@ -31,7 +32,7 @@ example : fromFn = ofLists 2 2 [[0, 2], [1, 3]] :=
 def ofArr : Matrix (Fin 2) (Fin 2) ℤ := Matrix.ofArray #[1, 2, 3, 4] rfl
 
 example : ofArr = ofLists 2 2 [[1, 2], [3, 4]] :=
-  eq_ofLists_of_entriesEq 2 2 ofArr _ (by decide +kernel)
+  (Matrix.ofArray_eq_of_getD _ _).trans (eq_ofLists_of_entriesEq 2 2 _ _ (by decide +kernel))
 
 example (i : Fin 2) (j : Fin 3) : ofLists 2 3 [[1, 2, 3], [4, 5, 6]] i j = ([[1, 2, 3], [4, 5, 6]].getD i []).getD j (0 : ℤ) :=
   ofLists_apply 2 3 _ i j

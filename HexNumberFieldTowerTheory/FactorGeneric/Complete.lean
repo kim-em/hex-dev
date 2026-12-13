@@ -1200,7 +1200,7 @@ private theorem toPolynomial_polyPow (levels : List Level)
   let : Field (Arithmetic.Coeff levels) :=
     Norm.coeffFieldPoly levels hvalid hinjective hinv
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
       by_cases hn : n = 0
       · subst n
         simp [Factor.polyPow]

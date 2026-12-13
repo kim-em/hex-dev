@@ -17,7 +17,7 @@ import all HexGroebner.Symbolic
 `Close.seedQueue` (reset the support scratch, queue the supports of the initial
 reducers, collecting their leading identifiers, and of the targets), the
 closure loop `for _ in [:limits.monomials]` with body `Close.body`, the fuel
-check, and the column sort. `Close.Input` collects the hypotheses of
+check, the column sort and the recorded reducer choices. `Close.Input` collects the hypotheses of
 `Preprocess.prepareWith_spec` at the starting workspace, together with
 pairwise distinct leading identifiers of the initial reducers, which the
 seeding phase checks. -/
@@ -74,12 +74,12 @@ def seedQueue (limits : Limits) (initial : Array SymbolicReducer) (targets : Arr
 initial leading identifier; otherwise queue the support of the reducer of the
 monomial at the cursor, if there is one. -/
 def body (context : Context) (limits : Limits) (index : ReducerIndex) (basis : Array BasisElement)
-    (seeded : Bool) (closed : Std.HashSet Nat) (_ : Nat) (st : State) :
+    (choices : Std.HashMap Nat Nat) (seeded : Bool) (closed : Std.HashSet Nat) (_ : Nat) (st : State) :
     Hex.Groebner.Computation (ForInStep State) := do
   if st.2.1 ≥ (← get).support.queue.size then return .done (st.1, st.2.1, st.2.2)
   let monomial := (← get).support.queue[st.2.1]!
   if seeded && closed.contains monomial then return .yield (st.1, st.2.1 + 1, st.2.2)
-  match ← index.find context limits basis monomial with
+  match ← index.choose context limits basis choices monomial with
   | some reducer =>
     let g := basis[reducer]!.polynomial
     let multiplier ← combine limits .quotient monomial (g.monomial 0)
@@ -94,14 +94,17 @@ def body (context : Context) (limits : Limits) (index : ReducerIndex) (basis : A
 and the column sort. -/
 theorem prepareWith_eq (context : Context) (limits : Limits) (index : ReducerIndex)
     (basis targets : Array BasisElement) (cache : ReducerCache)
-    (initial : Array SymbolicReducer) :
-    SymbolicMatrix.prepareWith context limits index basis targets cache initial = (do
+    (initial : Array SymbolicReducer) (choices : Std.HashMap Nat Nat) (record : Bool) :
+    SymbolicMatrix.prepareWith context limits index basis targets cache initial choices record = (do
       let closed ← seedQueue limits initial targets
       let st ← forIn [:limits.monomials] ((cache, 0, initial) : State)
-        (body context limits index basis (!initial.isEmpty) closed)
+        (body context limits index basis choices (!initial.isEmpty) closed)
       if st.2.1 < (← get).support.queue.size then throw (.exhausted .monomials)
       let columns ← sortSupport context limits
-      return ⟨columns, st.2.2, targets, st.1⟩ : Hex.Groebner.Computation SymbolicMatrix) := by
+      spend limits (if record then choices.size + st.2.2.size else 0)
+      return ⟨columns, st.2.2, targets, st.1, if record then
+        st.2.2.foldl (fun m r => m.insert (r.polynomial.monomial 0) r.basis) choices else {}⟩ :
+        Hex.Groebner.Computation SymbolicMatrix) := by
   unfold SymbolicMatrix.prepareWith seedQueue body seedStep targetStep
   simp only [LawfulMonad.bind_assoc, LawfulMonad.pure_bind]
   rfl

@@ -81,7 +81,8 @@ theorem rootInterval_spec (root : RealAlgebraicNumber) (precision : Nat) :
   let upper := ball.re + ball.radius + margin
   have hm : HexRootsTheory.Dyadic.toReal margin =
       (2 : ℝ) ^ (-(precision : Int)) := by
-    simp [margin, HexRootsTheory.Dyadic.toReal_shiftRight]
+    rw [HexRootsTheory.Dyadic.toReal_shiftRight]
+    simp
   have hmpos : 0 < HexRootsTheory.Dyadic.toReal margin := by
     rw [hm]
     positivity
@@ -112,7 +113,7 @@ theorem rootInterval_spec (root : RealAlgebraicNumber) (precision : Nat) :
     simpa only [HexRealRootsTheory.toReal_eq_cast_toRat,
       HexRootsTheory.Dyadic.toReal] using hhi
   refine ⟨⟨lower, upper, hlt⟩, ?_, hlo', hhi', ?_⟩
-  · simp [rootInterval, ball, margin, lower, upper, hlt]
+  · simp only [rootInterval, ball, margin, lower, upper, hlt, dite_true]
   · simp only [HexRealRootsTheory.toReal_eq_cast_toRat]
     change HexRootsTheory.Dyadic.toReal upper -
       HexRootsTheory.Dyadic.toReal lower ≤ _

@@ -37,10 +37,12 @@ open Lean Meta Elab
 open Hex.FactorTactic (ExtensionResult)
 
 /-- Match a (whnfR-normalized) type against `Polynomial (ZMod q)` for a
-literal `q`, returning the modulus and its literal expression. -/
+literal `q`, returning the modulus and its literal expression. `Polynomial R`
+is reducible to `AddMonoidAlgebra R ℕ`, which is what `whnfR` exposes. -/
 meta def zmodInput? (ty : Expr) : MetaM (Option (Nat × Expr)) := do
   let ty ← whnfR ty
-  let_expr Polynomial R _sem := ty | return none
+  let_expr AddMonoidAlgebra R M _sem := ty | return none
+  unless (← whnfR M).isConstOf ``Nat do return none
   let R ← whnfR R
   let_expr ZMod qE := R | return none
   let some q := qE.nat? | return none

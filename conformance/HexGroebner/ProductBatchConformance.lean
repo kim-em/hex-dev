@@ -303,7 +303,7 @@ def narrowChecks (seed : Nat) : Bool := Id.run do
 #guard malformedChecks 0
 #guard boundaryChecks 0 false
 
-/-- info: 'Hex.Groebner.MonomialTable.productsWith_spec' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MonomialTable.productsWith_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms MonomialTable.productsWith_spec
 
 end Hex.Groebner.ProductBatchConformance
