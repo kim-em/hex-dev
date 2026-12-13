@@ -430,8 +430,10 @@ value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are
 dropped; the comparison becomes `a - b - … ⋈ 0` by `ring` identities and the
 exact frontend's equalities. Only comparisons where some coefficient was
 replaced are rewritten, and a target with an original divisor other than a
-rational literal (counting carrier divisions as above) is not rewritten, so no
-guard is removed. This uses relations of the algebraic field that only
+rational literal (counting carrier divisions as above) is not rewritten, nor is
+a comparison dividing by a registered subject, so no guard is removed. The
+providers of the original target are validated first, so a registration error
+stands even when the reduced target has no registered subject. This uses relations of the algebraic field that only
 appear after polynomial arithmetic, such as `√2 · √2 = 2` in
 `π · √2 · √2 - 2 · π` and `√2 · √3 = √6` in `π · √2 · √3 - π · √6`. A reduced
 target without registered subjects goes to the exact frontend. If every

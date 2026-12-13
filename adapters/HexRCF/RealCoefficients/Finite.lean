@@ -986,6 +986,9 @@ def handle : Hex.RCF.Handler := fun target => do
   let relations : MetaM (Option Expr) := do
     -- The rewrite could remove an original divisor and its guard.
     if ← hasDivisor target then return none
+    -- The reduced target may lose a registered subject; validate the
+    -- providers of the original target first, so a registration error stands.
+    discard <| Registration.used (← Registration.candidates) #[target]
     let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target
       | return none
     let some proof ← solveReduced reduced | return none

@@ -127,7 +127,9 @@ private partial def collect (entries : Array (Name × Expr)) (x : Option Expr) (
     CollectM Poly := do
   for (_, subject) in entries do
     if ← Registration.sameSubject e subject then return Poly.atom (← atomIndex e false)
-  if let some q ← rationalValue? e then return Poly.const q
+  if let some q ← rationalValue? e then
+    if bits q > maxBits then fail
+    return Poly.const q
   let (op, args) := e.getAppFnArgs
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul].contains op && args.size == 6 then
     let a ← collect entries x args[4]!
@@ -140,8 +142,11 @@ private partial def collect (entries : Array (Name × Expr)) (x : Option Expr) (
   if op == ``Neg.neg && args.size == 3 then
     return (← collect entries x args[2]!).scale (-1)
   if op == ``HDiv.hDiv && args.size == 6 then
+    -- A registered divisor keeps its guard, even when it is rational syntax.
+    for (_, subject) in entries do
+      if ← Registration.sameSubject args[5]! subject then fail
     let some q ← rationalValue? args[5]! | fail
-    if q == 0 then fail
+    if q == 0 || bits q > maxBits then fail
     let p := (← collect entries x args[4]!).scale q⁻¹
     unless p.small do fail
     return p
