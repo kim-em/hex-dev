@@ -365,7 +365,7 @@ initialize cyclic6SmallInput : IO.Ref (Array RawPolynomial) ← IO.mkRef (cyclic
 initialize katsura3Input : IO.Ref (Array RawPolynomial) ← IO.mkRef (katsura 3)
 
 private def compute (variables : Nat) (input : Array RawPolynomial) (nativeRows := true) (gebauerMoller := true) (batchInterreduce := true) (nativeMonomials := true) (coefficientField : PrimeField := field) : IO (Array RawPolynomial) := do
-  match computeWith ⟨coefficientField, variables, .grevlex⟩ { nativeRows, gebauerMoller, batchInterreduce, nativeMonomials, work := 1000000000 } input with
+  match computeWith ⟨coefficientField, variables, .grevlex⟩ { nativeRows, gebauerMoller, batchInterreduce, nativeMonomials, work := 1000000000, route := .f4 } input with
   | .candidate candidate _ => return candidate.polynomials
   | .exhausted r _ => throw (IO.userError s!"F4 exhausted {reprStr r}")
   | .representation r _ => throw (IO.userError s!"F4 representation {reprStr r}")

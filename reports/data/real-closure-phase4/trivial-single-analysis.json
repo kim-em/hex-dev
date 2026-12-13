@@ -1,0 +1,47 @@
+{
+ "rows": [
+  {
+   "capture": "trivial-distinct12",
+   "plan": "compare",
+   "trial": 0,
+   "case": "distinct12",
+   "arm": "trivial",
+   "position": 0,
+   "exit_code": 1,
+   "load": 114.79,
+   "status": [
+    "killed_at_cap"
+   ]
+  },
+  {
+   "capture": "trivial-distinct10",
+   "plan": "compare",
+   "trial": 0,
+   "case": "distinct10",
+   "arm": "trivial",
+   "position": 0,
+   "exit_code": 0,
+   "load": 46.24,
+   "ns": 43672952626.0,
+   "inner": 1
+  }
+ ],
+ "summary": {
+  "distinct12": {
+   "trivial": {
+    "n": 0,
+    "failed": 1
+   }
+  },
+  "distinct10": {
+   "trivial": {
+    "median_ms": 43672.952626,
+    "min_ms": 43672.952626,
+    "max_ms": 43672.952626,
+    "n": 1,
+    "failed": 0
+   }
+  }
+ },
+ "paired_ratios": {}
+}

@@ -262,7 +262,7 @@ def systemChecks (seed route : Nat) : Bool := Id.run do
     return false
   match route with
   | 0 =>
-    let .candidate actual stats := computeWith context {} raw seed.toUInt64 | return false
+    let .candidate actual stats := computeWith context { route := .f4 } raw seed.toUInt64 | return false
     return stats.rounds ≥ 2 && actual.polynomials == expected.polynomials && actual.randomState == seed.toUInt64
   | 1 =>
     let .candidate actual stats _ := Sampled.computeWith context {} raw (Hex.Rand.ofSeed seed) | return false

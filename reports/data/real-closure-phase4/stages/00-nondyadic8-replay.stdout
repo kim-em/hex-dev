@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic8.replay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e8cc50c, 2026-12-12T04:20:45Z, host=cloud-desktop
+  repeat 0  92.076 ms  (×2^2, total 368.303 ms)
+  median: 92.076 ms    min: 92.076 ms    max: 92.076 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 122_868 kB (across 1 ok repeat(s))
+exported to $DEST/stages/00-nondyadic8-replay.json

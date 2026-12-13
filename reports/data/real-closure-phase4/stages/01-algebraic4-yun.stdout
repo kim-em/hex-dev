@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic4.yun    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:32:43Z, host=cloud-desktop
+  repeat 0  948.900 µs  (×2^8, total 242.919 ms)
+  median: 948.900 µs    min: 948.900 µs    max: 948.900 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 122_884 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-algebraic4-yun.json

@@ -4355,6 +4355,11 @@ lean_exe hexrealclosure_trivial_bench where
   srcDir := "bench"
   root := `HexRealClosure.TrivialMeasurements
 
+-- ci: exe
+lean_exe hexrealclosure_tables where
+  srcDir := "bench"
+  root := `HexRealClosure.Tables
+
 -- ci: none
 lean_exe hexgroebner_emit_division where
   srcDir := "conformance"
