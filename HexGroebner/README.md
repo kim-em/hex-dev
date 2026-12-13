@@ -1271,19 +1271,28 @@ round unless the batch size caps it):
 | reason | test |
 |---|---|
 | `dense` | before elimination: at least 1000 signature rows and 10% of row-column positions nonzero |
-| `work` | elimination stops once a class exceeds 24 times the work of the previous class, and `2^30` work |
+| `work` | elimination stops once a class's multiply-adds exceed 24 times those of the previous class that built a matrix, and `2^27` |
 | `early` | first class with Schreyer-minus-lead degree 2: at least 25 new elements and zero reductions under 25% of them, or over 60% divisible |
 | `gap` | first class with degree gap 4: zero reductions under half the new elements, or over 60% divisible |
 | `outgrown` | at least 5 new elements, at least 80% divisible |
 | `divisible` | at least 50 new elements, zero reductions under 25% of them, at least 30% divisible (Hex only) |
-| `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for elimination work `w` |
+| `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for the class's multiply-adds `w` |
 
 A new element is divisible when an element older than its class has a leading
-monomial dividing its own. Three points differ from msolve:
-- the counters span a degree class, not a round;
-- Hex elimination work units stand in for multiply-adds, so msolve's least
-  stopped round of `2^27` multiply-adds becomes `2^30` units, the factor that
-  makes the stops on kat12 (none) and cyclic9 agree with msolve's;
+monomial dividing its own. Multiply-adds follow the charging rule of msolve's
+`nsubs` in its single-threaded deterministic elimination (`-t 1`, default
+linear algebra): for each pivot applied in elimination, its entries, leading
+entry included, times the rows applying it (`Native.Signature.Step.subs`); a
+band row reduced by an earlier row of its band is not charged. As in msolve, the
+bound is tested before each row, a band being charged at its first row. A class
+whose selected rows are all consumed without a matrix leaves the previous
+class's count in place, as msolve's `sg_round` returns before counting a round
+without rows. The counts can still differ from msolve's where the matrices do:
+Hex keeps a 1-singular selected row in a matrix with other rows, where msolve
+drops it before preprocessing, and the two group rows into bands differently.
+Two points differ from msolve:
+- the counters span a degree class, which is msolve's round when the batch size
+  does not cap it;
 - the `divisible` test is Hex's own. On the corpus inputs, each traced to
   completion or for 60 s, it hands over cyclic and reimer systems some degree
   classes before msolve's tests do, and it does not fire on kat,

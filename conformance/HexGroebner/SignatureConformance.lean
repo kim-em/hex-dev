@@ -223,41 +223,45 @@ private def gates : Bool :=
   let test (g : Signature.Gate) (size : Nat) := (Signature.F4.handover g size).1
   let w := 1000000
   -- early: from 25 new elements, under 25% zero reductions or over 60% divisible
-  test { fresh := 25, zero := 6, gap := 2, work := w } 100 == some .early &&
-  test { fresh := 25, zero := 7, gap := 2, work := w } 100 == none &&
-  test { fresh := 24, zero := 0, gap := 2, work := w } 100 == none &&
-  test { fresh := 25, zero := 7, divisible := 16, gap := 2, work := w } 100 == some .early &&
+  test { fresh := 25, zero := 6, gap := 2, subs := w } 100 == some .early &&
+  test { fresh := 25, zero := 7, gap := 2, subs := w } 100 == none &&
+  test { fresh := 24, zero := 0, gap := 2, subs := w } 100 == none &&
+  test { fresh := 25, zero := 7, divisible := 16, gap := 2, subs := w } 100 == some .early &&
   -- taken once: a later class reaching gap 2 is not tested again
-  test { fresh := 25, zero := 0, gap := 2, early := true, work := w } 100 == none &&
+  test { fresh := 25, zero := 0, gap := 2, early := true, subs := w } 100 == none &&
   -- gap: under half zero reductions, or over 60% divisible
-  test { fresh := 10, zero := 4, gap := 4, early := true, work := w } 100 == some .gap &&
-  test { fresh := 10, zero := 5, gap := 4, early := true, work := w } 100 == none &&
-  test { fresh := 10, zero := 5, divisible := 7, gap := 4, early := true, work := w } 100 == some .gap &&
-  test { fresh := 10, zero := 5, divisible := 7, gap := 4, early := true, late := true, work := w } 100 == none &&
+  test { fresh := 10, zero := 4, gap := 4, early := true, subs := w } 100 == some .gap &&
+  test { fresh := 10, zero := 5, gap := 4, early := true, subs := w } 100 == none &&
+  test { fresh := 10, zero := 5, divisible := 7, gap := 4, early := true, subs := w } 100 == some .gap &&
+  test { fresh := 10, zero := 5, divisible := 7, gap := 4, early := true, late := true, subs := w } 100 == none &&
   -- outgrown: from 5 new elements, at least 80% divisible
-  test { fresh := 5, zero := 5, divisible := 4, work := w } 100 == some .outgrown &&
-  test { fresh := 4, zero := 5, divisible := 4, work := w } 100 == none &&
+  test { fresh := 5, zero := 5, divisible := 4, subs := w } 100 == some .outgrown &&
+  test { fresh := 4, zero := 5, divisible := 4, subs := w } 100 == none &&
   -- divisible: from 50 new elements, under 25% zero reductions and at least
   -- 30% divisible
-  test { fresh := 50, zero := 12, divisible := 15, work := w } 1000 == some .divisible &&
-  test { fresh := 50, zero := 13, divisible := 15, work := w } 1000 == none &&
-  test { fresh := 50, zero := 12, divisible := 14, work := w } 1000 == none &&
-  test { fresh := 49, zero := 12, divisible := 15, work := w } 1000 == none &&
-  test { fresh := 52, zero := 13, divisible := 16, work := w } 1000 == none &&
+  test { fresh := 50, zero := 12, divisible := 15, subs := w } 1000 == some .divisible &&
+  test { fresh := 50, zero := 13, divisible := 15, subs := w } 1000 == none &&
+  test { fresh := 50, zero := 12, divisible := 14, subs := w } 1000 == none &&
+  test { fresh := 49, zero := 12, divisible := 15, subs := w } 1000 == none &&
+  test { fresh := 52, zero := 13, divisible := 16, subs := w } 1000 == none &&
   -- earlier tests take precedence, and `divisible` precedes `pairs`
-  test { fresh := 50, zero := 0, divisible := 15, gap := 2, work := w } 1000 == some .early &&
-  test { fresh := 50, zero := 20, divisible := 15, gap := 4, early := true, work := w } 1000 ==
+  test { fresh := 50, zero := 0, divisible := 15, gap := 2, subs := w } 1000 == some .early &&
+  test { fresh := 50, zero := 20, divisible := 15, gap := 4, early := true, subs := w } 1000 ==
     some .gap &&
-  test { fresh := 50, zero := 0, divisible := 40, work := w } 1000 == some .outgrown &&
-  test { fresh := 50, zero := 0, divisible := 15, work := 0 } 1000 == some .divisible &&
+  test { fresh := 50, zero := 0, divisible := 40, subs := w } 1000 == some .outgrown &&
+  test { fresh := 50, zero := 0, divisible := 15, subs := 0 } 1000 == some .divisible &&
   -- pairs: n·old + n(n-1)/2 ≥ 1000 and ≥ ⌊3w/2⌋
-  test { fresh := 10, zero := 10, work := 670 } 106 == some .pairs &&
-  test { fresh := 10, zero := 10, work := 671 } 106 == none &&
-  test { fresh := 10, zero := 10, work := 0 } 105 == none &&
-  -- the work bound is `⌊3w/2⌋`
-  test { fresh := 1, zero := 1, work := 667 } 1001 == some .pairs &&
-  test { fresh := 1, zero := 1, work := 668 } 1001 == none &&
-  test {} 100 == none
+  test { fresh := 10, zero := 10, subs := 670 } 106 == some .pairs &&
+  test { fresh := 10, zero := 10, subs := 671 } 106 == none &&
+  test { fresh := 10, zero := 10, subs := 0 } 105 == none &&
+  -- the multiply-add bound is `⌊3w/2⌋`
+  test { fresh := 1, zero := 1, subs := 667 } 1001 == some .pairs &&
+  test { fresh := 1, zero := 1, subs := 668 } 1001 == none &&
+  test {} 100 == none &&
+  -- msolve's round bound: none after a class without multiply-adds, else
+  -- 24 times the previous class's and at least 2^27
+  Signature.F4.workBound 0 == none && Signature.F4.workBound 1 == some (2^27) &&
+  Signature.F4.workBound 5592405 == some (2^27) && Signature.F4.workBound 5592406 == some 134217744
 
 #guard gates
 

@@ -99,8 +99,8 @@ inductive Handover where
   | context
   /-- A matrix of at least 1000 signature rows with density at least 10%. -/
   | dense
-  /-- A degree class's elimination work exceeded 24 times that of the previous
-  class, and `Signature.F4.workMin`. -/
+  /-- A degree class's multiply-adds exceeded `Signature.F4.workBound` of the
+  previous class's. -/
   | work
   /-- The first degree class reaching signature-minus-lead degree 2 made few zero
   reductions or mostly divisible elements. -/
@@ -113,7 +113,7 @@ inductive Handover where
   /-- At least 50 new elements of a degree class, zero reductions under 25% of
   them and at least 30% divisible: a Hex test, not one of msolve's. -/
   | divisible
-  /-- The pairs of a degree class's new elements outweigh its elimination work. -/
+  /-- The pairs of a degree class's new elements outweigh its multiply-adds. -/
   | pairs
   deriving BEq, DecidableEq, Repr, Inhabited
 
