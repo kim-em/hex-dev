@@ -506,7 +506,23 @@ try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
 retain every sample.
 
-Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+Delayed frames that install target pivots also add them to the known pivots
+every `ring` jobs: once the calling thread has finished every target of a
+chunk, its new pivots join the sorted known heads, and later jobs reduce by
+them in the same lanes. Each new pivot was reduced by every pivot present at
+its installation, so it vanishes at every earlier known head, and the
+exactness argument above covers the extended set; rows and counters are
+unchanged. Without this, every target would apply each earlier target pivot on
+its own, so frame time would grow faster than the number of targets. An
+extension can move every current head, so it waits until the work charged
+since the previous one is at least their number; deferred pivots join at a
+later chunk. The payload additionally reserves `44*min(targets,free columns)`
+bytes for the extended heads and `52*min(targets,free columns)` bytes for
+sorting them. To admit a whole degree class,
+delayed frames take up to `2^20` targets, with a `2^48` shape bound and a
+`2^40` charged-work cap.
+
+Packed and sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
 with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
 consecutive targets, one bit per target in each column's cell of one to eight
 UInt64 words (the fewest that hold every target of the frame). A known pivot
@@ -524,7 +540,10 @@ the sequential restart above. Besides the shared known-pivot copies, each job
 buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
 the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
 bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
-scan, and when the jobs do not fit the frame runs sequentially.
+scan, and when the jobs do not fit the frame runs sequentially. Packed frames
+move each job remainder into their bit accumulator and finish it with the packed
+scan instead; they skip their known-pivot projection, and so group only when the
+packed physical bound holds without its table savings.
 [Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
 retain every sample.
 

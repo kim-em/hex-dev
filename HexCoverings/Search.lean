@@ -200,10 +200,17 @@ def holdsAt (t : Array RAN) : QF n → Bool
   | .and p q => holdsAt t p && holdsAt t q
   | .or p q => holdsAt t p || holdsAt t q
 
-/-- Top-level conjunct atoms after negation normal form. -/
-def conjunctAtoms : QF n → List (Atom n)
-  | .atom a => [a]
-  | .and p q => conjunctAtoms p ++ conjunctAtoms q
+/-- A top-level conjunct atom with its precomputed level and factors. -/
+structure Conjunct (n : Nat) where
+  p : Poly n
+  cmp : Cmp
+  level : Nat
+  factors : List (Poly n)
+
+/-- Top-level conjunct atoms of a prepared formula in negation normal form. -/
+def Prepared.conjuncts : Prepared n → List (Conjunct n)
+  | .atom p c l fs => [⟨p, c, l, fs⟩]
+  | .and p q => p.conjuncts ++ q.conjuncts
   | _ => []
 
 /-! # Cells and coverage -/
@@ -294,10 +301,10 @@ def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
 `x_k` is false. Factors of lower level stay in the cell's lower set. -/
-def atomConflicts (s : Array RAN) (atoms : List (Atom n)) : List (Tree n) :=
+def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
   atoms.flatMap fun a =>
-    if Poly.level a.p != s.size + 1 then [] else
-    let (bnd, low) := splitLevel s.size (Poly.factors a.p)
+    if a.level != s.size + 1 then [] else
+    let (bnd, low) := splitLevel s.size a.factors
     let es := (bnd.foldl (fun acc p => acc ++ (rootsOver s p).toList) []).mergeSort
       fun a b => decide (a ≤ b)
     let es := es.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
@@ -317,7 +324,7 @@ structure Stats where
   deriving Inhabited, Repr
 
 /-- Covering search over the prefix `s`. -/
-def cover (φ : Prepared n) (atoms : List (Atom n)) (budget : Budget) :
+def cover (φ : Prepared n) (atoms : List (Conjunct n)) (budget : Budget) :
     Nat → Array RAN → StateM Stats (SearchOutcome n)
   | 0, _ => return .unknown "depth fuel exhausted"
   | fuel + 1, s => do
@@ -361,7 +368,7 @@ def searchWithStats (φ : QF n) (budget : Budget := {}) : SearchOutcome n × Sta
     | .tt _ => (.sat #[], {})
     | _ => (.unsat [], {})
   else
-    (cover prep (conjunctAtoms ψ) budget (n + 1) #[]).run {}
+    (cover prep prep.conjuncts budget (n + 1) #[]).run {}
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search. -/
 def search (φ : QF n) (budget : Budget := {}) : SearchOutcome n :=

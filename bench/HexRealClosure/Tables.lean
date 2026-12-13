@@ -6,6 +6,7 @@ Authors: Kim Morrison
 
 import HexRealClosure.TowerRoots
 import HexRealClosure.Trivial
+import HexRealClosure.RootPolicy
 import HexRealAlgebraic.Roots
 import HexSignDet.Codec.Coefficients
 import LeanBench
@@ -475,6 +476,33 @@ private def counted (name : String) : IO Unit := do
       IO.println (fingerprint entries).compress
     | _ => throw (IO.userError s!"tables: {name}: counted computation failed")
 
+/-- Each root in output order under one isolation policy: a point's encoded
+value, or a descriptor's endpoints and Thom sign word. -/
+private def rootList (policy : Isolation.Policy) (input : Input) : Lean.Json :=
+  let c := input.level.context
+  let endpoint : Endpoint c.Value → Lean.Json
+    | .finite a => .str (String.fromUTF8! (c.codec.encode a).writeBytes)
+    | .negInf => "-inf"
+    | .posInf => "+inf"
+  match Roots.Policy.roots? policy c.sign c.signature input.poly with
+  | .ok (.finite entries) => Lean.toJson (entries.map fun e =>
+      match e.root with
+      | .point a => Lean.Json.mkObj [("point", .str (String.fromUTF8! (c.codec.encode a).writeBytes)),
+          ("multiplicity", Lean.toJson e.multiplicity)]
+      | .selected d => Lean.Json.mkObj [("lower", endpoint d.raw.lower),
+          ("upper", endpoint d.raw.upper), ("signs", Lean.toJson d.raw.signs),
+          ("multiplicity", Lean.toJson e.multiplicity)])
+  | _ => "failed"
+
+/-- Root lists under the standard and whole-line policies, for comparing root
+counts, order and descriptor intervals. -/
+private def intervals (name : String) : IO Unit := do
+  match case? name with
+  | .error message => throw (IO.userError message)
+  | .ok input =>
+    IO.println (Lean.Json.mkObj [("case", name),
+      ("standard", rootList .standard input), ("whole", rootList .whole input)]).compress
+
 end Hex.RealClosure.Tables
 
 open Hex.RealClosure.Tables in
@@ -485,6 +513,7 @@ def main (args : List String) : IO UInt32 := do
       IO.println (← prepareCase name).record.compress
     return 0
   | ["counts", name] => counted name; return 0
+  | ["intervals", name] => intervals name; return 0
   | _ =>
     -- Prepare only the cases a command names; `list` prepares all of them.
     let named := args.filterMap benchCase?

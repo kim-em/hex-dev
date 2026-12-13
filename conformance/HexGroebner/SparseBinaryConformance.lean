@@ -89,6 +89,7 @@ def checkRuntime (nonce : Nat) (forced : Bool := false) : Except String Unit := 
         for budget in ([{ tight with work := reference.stats.work-1 },
             { tight with packedBytes := bytes-1 },
             { tight with outputEntries := reference.stats.outputEntries-1 },
+          { tight with inputEntries := reference.stats.inputEntries-1 },
             { tight with inputEntries := reference.stats.inputEntries-1 }] : List MatrixLimits) do
           if !sameAttempt (Elimination.attempt field budget columns ar actualTargets sugars independent)
               (expected forced budget columns er et sugars independent) then
@@ -398,6 +399,70 @@ def checkSelection (nonce : Nat) (packedOnly : Bool := false) : Except String Un
     throw "selection accepted duplicate heads"
   let odd : PrimeField := ⟨3,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
   if Elimination.selectSparse odd limits columns er er then throw "selected sparse odd field"
+  return ()
+
+@[noinline] private def jobRows (columns reducers targets nonce : Nat) :
+    Option (Array SparseRow × Array SparseRow) := Id.run do
+  let mut state := nonce % 2^32
+  let mut rs := #[]
+  let mut ts := #[]
+  let gap := (columns-64)/reducers
+  for target in [false,true] do
+    for i in [:if target then targets else reducers] do
+      let head := if target then 0 else gap*i+(nonce+i)%gap
+      let mut support := #[]
+      if !target then support := support.push head
+      let span := columns-head-1
+      let count := if target then 6+i%9 else 2+i%5
+      for _ in [:count] do
+        state := (1664525*state+1013904223) % 2^32
+        let column := if target && state%3 == 0 then gap*(state%reducers)+(nonce+state%reducers)%gap
+          else head+1+(state/4)%span
+        if column < columns && !support.contains column then support := support.push column
+      let some row := SparseRow.ofEntries field columns
+          ((support.qsort (· < ·)).map fun j => (j,(1:UInt64))) | return none
+      if target then ts := ts.push (if i%13 == 5 then {} else row)
+      else rs := rs.push row
+  return some (rs,ts)
+
+/-- Packed or sparse F2 frames reduced in bit-sliced known-pivot jobs of one to
+eight words, several jobs per frame, reused target heads, 40 to 120 distinct
+known sugars, and work, output and packed-byte cuts on both sides of job
+boundaries and of the grouped payload. -/
+def jobChecks (nonce : Nat) (forced : Bool := false) (columns : Nat := 701) :
+    Except String Unit := do
+  if USize.size != 2^64 then return ()
+  let limits : MatrixLimits := { limits with work := 2^34,outputEntries := 2^30 }
+  let reducers := 120
+  for count in [40,100,200,600] do
+    let some (er,et) := jobRows columns reducers count (nonce+7) | throw "job reference rows"
+    let some (ar,nativeTargets) := jobRows columns reducers count (nonce+7) | throw "job native rows"
+    for distinct in [40,64,65,reducers] do
+      let sugars := (Array.range (reducers+count)).map fun i =>
+        if i < reducers then 2^40+(7*i+nonce)%distinct else (i+nonce)%23
+      for independent in [false,true] do
+        let some reference := expected forced limits columns er et sugars independent
+          | throw s!"job portable declined T={count}"
+        if reference.stats.reductions ≤ count then throw s!"job reductions unused T={count}"
+        let actual := Elimination.attempt field limits columns ar nativeTargets sugars independent
+        if !sameAttempt actual (some reference) then
+          throw s!"job result differs T={count} sugars={distinct} independent={independent}"
+        if !sameRows ar er || !sameRows nativeTargets et then throw "job inputs mutated"
+        let scratch := if forced || Elimination.sparseBinary field limits columns er.size then
+            Elimination.delayedBytes field columns er.size et.size
+          else Elimination.binaryBytes columns er.size et.size
+        let bytes := reference.stats.packedBytes+scratch
+        let work := reference.stats.work
+        let tight : MatrixLimits := { limits with packedBytes := bytes,work := work }
+        let cuts := [tight,{ tight with work := work-1 },
+          { tight with outputEntries := reference.stats.outputEntries-1 },
+          { tight with packedBytes := bytes-1 }] ++
+          ((List.range 7).map fun k => { tight with work := work*(k+1)/8 }) ++
+          ((List.range 4).map fun k => { tight with packedBytes := bytes+2^(10+3*k) })
+        for budget in cuts do
+          if !sameAttempt (Elimination.attempt field budget columns ar nativeTargets sugars independent)
+              (expected forced budget columns er et sugars independent) then
+            throw s!"job budget differs T={count} sugars={distinct} independent={independent} work={budget.work} bytes={budget.packedBytes}"
   return ()
 
 def runtimeChecks (nonce : Nat) (forced : Bool := false) : Bool :=

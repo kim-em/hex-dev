@@ -8,6 +8,7 @@ module
 public meta import HexRCF.Tactic
 public meta import HexRCF.RealCoefficients.Reify
 public meta import HexRCF.RealCoefficients.AlgebraicBounds
+public meta import HexRCF.RealCoefficients.Relations
 public meta import HexRCF.RealCoefficients.PolynomialLiteral
 public import HexRCF.RealCoefficients.Registration
 public meta import Mathlib.Tactic.Linarith
@@ -936,11 +937,33 @@ private def handleCore (exhausted : IO.Ref Bool) : Hex.RCF.Handler := fun target
     exhausted.set true
     throw firstError
 
+/-- Solve a reduced target without recursing into this handler: by the
+enclosure-based proof, or, when the reduction removed every registered
+subject, by the rational solver and then the exact algebraic handlers. -/
+private def solveReduced (target : Expr) : MetaM (Option Expr) := do
+  match ← handleCore (← IO.mkRef false) target with
+  | .proved proof => return some proof
+  | .failed _ => return none
+  | .declined =>
+    let saved ← saveState
+    try return some (← Hex.RCF.proveRationalGoal target)
+    catch error =>
+      if error.isInterrupt || error.isRuntime then throw error
+      saved.restore
+    for handler in [CommonTactic.handle, Tactic.handle] do
+      match ← handler target with
+      | .proved proof => return some proof
+      | _ => saved.restore
+    return none
+
 /-- Registered-constant entry point. The original target is tried first, so
-every goal it proves keeps its proof and every final verdict stands. After any
-other failure, closed algebraic subterms with a rational value are reduced to
-that value (`reduceRational`), so `√2 * √2 - 2` is exactly zero, and the
-reduced target is tried once. If that also fails, the original failure is
+every goal it proves keeps its proof and every final verdict stands. After the
+failure of every provider request, two reduced targets are tried in turn:
+closed algebraic subterms with a rational value replaced by that value
+(`reduceRational`), so `√2 * √2 - 2` is exactly zero; then every comparison
+whose collected coefficients have rational exact values rewritten with those
+values (`Relations.reduce?`), which uses relations such as `√2 · √2 = 2` that
+only appear after polynomial arithmetic. If both fail, the original failure is
 reported. -/
 def handle : Hex.RCF.Handler := fun target => do
   let saved ← saveState
@@ -954,25 +977,36 @@ def handle : Hex.RCF.Handler := fun target => do
       unless ← exhausted.get do throw error
       pure error
   saved.restore
-  let attempt : MetaM (Option Expr) := do
+  let rational : MetaM (Option Expr) := do
     let (reduced, back) ← reduceRational (← Registration.candidates) target
     if reduced == target then return none
     match ← handleCore (← IO.mkRef false) reduced with
     | .proved proof => return some (← back proof)
     | _ => return none
-  -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
-  -- failure, interruption or resource exhaustion restores the saved state.
-  -- The retry is optional, so resource exhaustion in it reports the original
-  -- failure; an interruption propagates.
-  let (proof?, _) ← tryFinally' (do
-      tryCatchRuntimeEx attempt fun error => do
-        if error.isInterrupt then throw error
-        pure none)
-    (fun result => do
-      match result with
-      | some (some _) => pure ()
-      | _ => saved.restore)
-  if let some proof := proof? then return .proved proof
+  let relations : MetaM (Option Expr) := do
+    -- The rewrite could remove an original divisor and its guard.
+    if ← hasDivisor target then return none
+    -- The reduced target may lose a registered subject; validate the
+    -- providers of the original target first, so a registration error stands.
+    discard <| Registration.used (← Registration.candidates) #[target]
+    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target
+      | return none
+    let some proof ← solveReduced reduced | return none
+    return some (← back proof)
+  for attempt in [rational, relations] do
+    -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
+    -- failure, interruption or resource exhaustion restores the saved state.
+    -- A retry is optional, so resource exhaustion in it reports the original
+    -- failure; an interruption propagates.
+    let (proof?, _) ← tryFinally' (do
+        tryCatchRuntimeEx attempt fun error => do
+          if error.isInterrupt then throw error
+          pure none)
+      (fun result => do
+        match result with
+        | some (some _) => pure ()
+        | _ => saved.restore)
+    if let some proof := proof? then return .proved proof
   throw failure
 
 end Hex.RCF.RealCoefficients.Finite

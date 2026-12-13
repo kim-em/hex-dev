@@ -88,42 +88,111 @@ A checked answer must establish `∀ x : Fin n → ℝ, Q y. φ (x, y) ↔ ψ x`
 certificate is the producer's decomposition with literal evidence for each
 step; the kernel replays it and nothing is recomputed by search.
 
-1. **Projection witnesses.** The literal factor table `P_0, …, P_{N-1}`. For
-   each level `k ≥ 1`, every member `q` of
-   `collinsProjectionWith det (P_k as univariate polynomials)` (the list form
-   of Tau Ceti's `Finset.collinsProjection`, in `HexResultant/Collins.lean`)
-   is zero or satisfies `q = c · ∏ fᵢ^{eᵢ}` for a nonzero integer `c` (the
-   signed content) and factors `fᵢ` of lower levels, checked by
-   multiplication; a nonzero constant member has the empty product. Each
-   matrix polynomial carries the same kind of product witness over the factor
-   table. Sign-invariance of the factors gives sign-invariance of the
-   products. This generalizes the scaling witnesses of
-   `signInvariant_collinsProjection_of_scaled` from a single stored
-   representative to a product of stored factors.
-2. **Cell tree.** Each cell carries its literal sample coordinate (a rational
-   or a minimal polynomial with an isolating interval, as in
-   [hex-coverings](hex-coverings.md#literal-samples-and-checked-export)) and
-   each lifted stack the complete sorted root list of its level's factors
-   over the sample, with a Sturm or Thom-encoding count over `ℚ(α)` proving
-   that the list is complete. By Collins delineability applied to the checked
-   projection, applied level by level, the root counts and order are constant
-   over the base cell, so the stack cells partition the cylinder (glue items
-   R, C and V of hex-coverings).
-3. **Signs.** The sign of every atom polynomial at every full sample (for
-   unlifted cells of partial mode, of the atoms that fix the matrix value) and
-   of every free-level factor at every free sample, as exact sign
-   certificates over the sample's field.
-4. **Folds.** The quantifier folds and the solution formula's agreement with
-   the signature table are Boolean computations on the replayed data
-   (`Term.admits` on literal signatures), checked by reflection.
+1. **Projection witnesses.** Each cover stores its level's family. Every
+   nonzero member `q` of `collinsProjectionWith` of the family (the list form
+   of Tau Ceti's `Finset.collinsProjection`, in `HexResultant/Collins.lean`,
+   with the Laplace determinant) satisfies `c · q = d · ∏ fᵢ^{eᵢ}` for nonzero
+   integers `c`, `d` and members `fᵢ` of the ancestor families, checked by
+   multiplication. Sign-invariance of the ancestor families on the base cell
+   gives sign-invariance of the projection there, which is the hypothesis of
+   Collins delineability.
+2. **Cells.** Each child is a root-index cell (`root k a` or `sector lo hi`
+   over family members) with a literal sample point in it
+   ([hex-coverings](hex-coverings.md#literal-samples-and-checked-export)).
+   Root-count facts at the point and at the chain's boundary points, for the
+   cover's own family only, certify that the cell is valid at the point.
+   Below the root, each such point is **linked** to the parent's sample `P`:
+   integers `r ∈ ℤ[θ]` and `e > 0` with sign witnesses at the point showing
+   that `r(θ)/e` is a root of `P`'s defining polynomial in `P`'s isolating
+   interval, hence `P`'s generator, and that each of `P`'s coordinates equals
+   the point's. So the point extends the parent's point and lies in every
+   ancestor cell, with no root-count facts for ancestor families
+   (`HexCADTheory.sampleIn_of_linked`). Delineability then makes it a stack
+   cell over the whole base (glue R and C of hex-coverings), connected, with
+   every family member sign-invariant on it.
+3. **Coverage.** Unless the fold has a witness (item 5), the children are
+   assigned to every cell of a chain of boundary points, so they cover the
+   cylinder (glue V).
+4. **Signs.** Each leaf's atom signs, of level at most the leaf's, are exact
+   sign witnesses at its point. Each atom is factored over the path, so its
+   sign is constant on the cell.
+5. **Folds and answer.** A leaf's value is the Kleene value of the matrix
+   from those signs. A bound cover folds its children's values; a true child
+   under `∃` or a false child under `∀` decides the fold without coverage. At
+   the last free coordinate, `ψ` evaluated from checked, path-factored atom
+   signs equals the node's value.
 
-Soundness: every point of `ℝⁿ` lies in exactly one free cell; every
-free-level factor is sign-invariant on it, so `ψ` is constant there and equal
-to its value at the sample; every bound-level stack over it is delineable, so
-the quantified formula is constant there and equal to the fold. The answer
-therefore agrees with the formula on each cell. The construction needs only
-the delineability theorem the coverings glue already consumes, not the CAD
-existence theorems.
+Soundness: every point of `ℝⁿ` lies in some checked cell of the last free
+coordinate. `ψ`'s atoms are sign-invariant on that cell, so `ψ` is constant
+there and equal to the node's value. By induction over the bound levels, the
+quantified matrix is also constant on the cell and equal to the fold, since
+each bound child is nonempty over every point of its base. The construction
+needs only the delineability theorem that the coverings glue already
+consumes, not the CAD existence theorems.
+
+**Checker** (`HexCAD/Cert.lean`). The certificate is a tree in the
+format of hex-coverings' refutation certificates (`Hex.Coverings.Cert`:
+root-index `Cell`s, `Point`s with root-count `Fact`s, `Prod` identities
+for every member of `collinsProjectionWith` of each level's family, chains
+of boundary points and assignments of chain cells to children), with three
+changes:
+
+- A leaf carries a truth value: the signs of the atoms of level at most the
+  leaf's, checked at its point and factored over the path, must fix the
+  matrix to that value by Kleene evaluation (a full sample, or a truncated
+  cell of partial mode).
+- A cover of a bound coordinate returns the fold of its children's values.
+  A witnessing child (true under `∃`, false under `∀`) fixes the fold
+  without coverage, because a valid cell is nonempty over the whole base;
+  otherwise, and at every free coordinate, the children must cover the
+  chain. So partial-mode stacks that stop at a deciding cell certify as
+  they are.
+- Below the root, a cover lists one link per chain point and one per child
+  (`chainLinks`, `childLinks`), in place of the coverings check that a
+  point's facts place it in every cell of the path. Export emits facts for
+  the cover's own family only; any further facts are still checked.
+
+Every node of the last free coordinate also carries sign evidence for the
+atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
+is compared with the answer by their constant atoms; with no free
+coordinates, the answer's constant value must equal the root covering's
+value. `certify` runs `qe` under Collins' operator
+and exports the certificate from the run's decomposition (`qeRun`).
+
+**Soundness** (`HexCADTheory/Cert.lean`). `checkQE_sound`: if
+`checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
+`Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x`, where `Holds` folds
+the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
+`φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`. The
+proof reuses the per-level glue of refutation soundness.
+
+**Determinant budget.** The kernel replays each level's Collins projection
+through Laplace determinants of Sylvester matrices, whose cost grows
+factorially in the size. Export and the checker both refuse a family with a
+member of degree above 4 in the lifted coordinate (`detBounded`, matrices of
+size at most `replayDetSize = 8`). Certificate runs (`certOptions`, through
+`Options.maxDegree`) refuse such a projection level before expanding its
+determinants, since the producer computes the projection with the same
+Laplace determinant. A refused goal is reported, never proved.
+
+**Tactic** (`HexCADTheory/Tactic.lean`). `cad` proves a first-order goal
+over `ℝ` with alternating quantifiers; the real variables of the local
+context are parameters. A goal `P ↔ R` with `R` quantifier-free is checked
+as the elimination of `P` with answer `R`; any other goal `G` is eliminated
+with answer `True`. Hypotheses of the local context that reify
+quantifier-free over the parameters are used: `G` is proved as `H → G`, and
+an equivalence as `(H → P) ↔ (H → R)`, which is pointwise equivalent to
+`H → (P ↔ R)`, so no hypothesis changes what is asked. The elimination and
+export run compiled (HexCoverings and HexCAD are precompiled), the compiled
+checker vets the certificate before it is quoted, and the kernel evaluates
+`checkQE`. The run's free cells decide whether the stated answer is right,
+so a false goal, a goal false at some parameter value, or a wrong answer is
+reported by name, separately from a certificate the checker rejects. The
+answer's atoms must be products of projection factors of the left side;
+otherwise export fails and the goal is refused. An equivalence whose
+right-hand side is not quantifier-free is proved true. Kahan's ellipse problem with a free centre
+checks in the kernel in several minutes, so it is the manual target
+`HexCADTheoryKahan`, outside CI.
 
 Encodings are chosen by measurement among the candidates of
 [hex-coverings](hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
@@ -139,27 +208,41 @@ In dependency order:
 - **T2. Projection witnesses.** Product witnesses over the factor table give
   the hypothesis of `nonempty_delineation_of_signInvariant_collinsProjection`
   at each level; reuses glue P (`HexResultantTheory/CollinsMv.lean`).
-- **T3. Stacks.** Glue O, R, C and V from hex-coverings, applied to the cell
-  tree: the replayed stacks partition each cylinder into sign-invariant
-  cells.
-- **T4. Folds.** Partial-mode truncation (the matrix value fixed by atoms of
-  level at most `k` is constant on the cylinder over a level-`k` cell) and
-  the quantifier folds over a partition of the fibre.
-- **T5. Solution formula.** Agreement on the signature table implies
-  agreement on every free cell.
+- **T3. Cells.** A checked child extends a good path (`child_good`), meets
+  the fibre over every base point (`child_nonempty`), and the assigned
+  children cover the cylinder (`exists_assigned`).
+- **T4. Folds.** A leaf's Kleene value holds on its whole cell
+  (`evalAt_sound`), and so does the quantified matrix (`holds_of_const`). A
+  bound cover's fold is the quantified value on the base cell, from a
+  witnessing child or from coverage (`cover_sound`).
+- **T5. Answer.** At the last free coordinate, `ψ`'s value at the point is
+  its value on the cell, which equals the node's value (`agrees_of_answer`,
+  `checkQE_sound`).
 - **T6. Main theorem.** A checked certificate gives `ψ.IsQF` and
-  `∀ v, φ.Realize v ↔ ψ.Realize v`, a concrete witness of
-  `exists_isQF_realize_iff`. `exists_isCAD_signInvariant` is the
-  specification of `decompose`: a checked full decomposition is an `IsCAD`
-  adapted to the family.
+  `∀ v, φ.Realize v ↔ ψ.Realize v` (`checkQE_formula`), a concrete witness
+  of `exists_isQF_realize_iff` (`exists_isQF_realize_iff_of_checkQE`).
+- **T7. Decompositions.** `exists_isCAD_signInvariant` is the specification
+  of `decompose`: a checked full decomposition is an `IsCAD` adapted to the
+  input family. This needs its own certificate. A QE certificate is not a
+  decomposition: a child is a cell of a subfamily, children may overlap,
+  and a deciding child ends a fold early. A decomposition certificate
+  links the inputs to the certified factors by a scaled product identity
+  for each nonzero input (zero inputs are sign-invariant everywhere). At
+  every level its sample chain contains every distinct root of the
+  members whose specialization at the sample is nonzero (a member such as
+  `x·t + y` vanishes identically over `(0, 0)`), checked by root counts,
+  and the children correspond one to one with
+  the chain's sections and sectors, so they are the stack cells of the
+  family's delineation. Their root functions are semialgebraic
+  (`Delineation.isSemialgebraicStack` over a semialgebraic base), and the
+  stacks assemble by `IsCAD.succ`. Tau Ceti's `IsCAD` splits off the first
+  coordinate (`Fin.tail`) where Hex appends the last, so the statement is
+  about the image of the cells under coordinate reversal.
 
-T6 consumes `exists_isQF_realize_iff` and `exists_isCAD_signInvariant` only
-as statement shapes; soundness of a checked certificate does not depend on
-them. Both are on Tau Ceti `main` but not at the current pin `1c497c3`
-(they first appear in `74f8bed` and `c8119ff`). The earliest Tau Ceti commit
-with both, `c8119ff`, is on the same Lean toolchain as the monorepo but
-requires Mathlib `0f64d30` instead of the pinned `6b7abb3`, so the repin is a
-monorepo-wide Mathlib bump, scheduled separately from this library.
+T1 and T6 (`HexCADTheory/Formula.lean`) use
+`exists_isQF_realize_iff`'s statement shape only; soundness of a checked
+certificate does not depend on it. It, `exists_isCAD_signInvariant`, and the
+McCallum and Lazard lifting theorems are all at the current Tau Ceti pin.
 
 ## Projection variants
 
@@ -197,13 +280,95 @@ also rerun with Collins': factors nullified over a free cell can leave cells
 with equal signatures that Collins' projection separates.
 
 Collins remains the default, and certificates remain Collins-only.
-Certifying McCallum answers is a separate variant (see the governing text):
-the certificate must carry order-invariance evidence and the
-well-orientedness checks. Certifying Lazard answers needs Lazard valuations
-at the samples and the reversed coordinate order of
-`lazardValuationReindex Fin.revPerm` (the valuation above is taken in
-`x_0, x_1, …`, the order in which Hex coordinates are eliminated last to
-first). Their Tau Ceti theorems are on `main` only and need the same repin.
+### Certifying McCallum answers
+
+The variant consumes Tau Ceti's
+`Finset.IsSquarefreeBasis.exists_delineation_orderAt_eq_of_mcCallumProjection`:
+over a preconnected analytic submanifold `S` on which every member of
+`F.mcCallumProjection B` has constant order (`orderAt`), a squarefree basis
+`B` with no fibre nullified on `S` has a delineation. Its stack cells are
+analytic submanifolds on which every member of `F` has constant order.
+Order-invariance implies sign-invariance, so the rest of the QE soundness
+argument is unchanged.
+
+- **One operator per certificate.** The producer chooses one operator for
+  the run, so the certificate carries one operator tag and every level of a
+  McCallum certificate is a McCallum level. `Projection.build` checks the
+  basis conditions below before computing any determinant, and the
+  certification entry point reruns with Collins' operator if export or
+  replay of the McCallum certificate is refused (`qeCore` returns before
+  export, so it cannot see that refusal).
+- **Full stacks.** The lifting theorem gives order-invariance only on the
+  cells of the whole family's stack. A Collins child may be a cell of a
+  subfamily, which can cross roots of other members (over a point, a child
+  for the empty subfamily can be the whole line, across the root of `t`).
+  At a McCallum level every child is defined by the whole family, and the
+  certificate checks that it is a section or sector of the full chain. A
+  deciding branch still exports only the cells it needs.
+- **Path invariant.** For a McCallum level, `PathGood` is strengthened: the
+  base cell is a preconnected analytic submanifold, and every member of
+  every lower family has constant order on it. The lifting theorem
+  re-establishes both on each child, for the members of the new family.
+  Members of lower families keep their order through the padding of
+  coordinates (`orderAt_rename`). Tau Ceti lifts the first coordinate where
+  Hex appends the last, so each child is transported along the coordinate
+  permutation.
+- **The basis.** The level's family is its own basis (`F = B`), so the
+  content terms of `mcCallumProjection` are units. The certificate checks
+  that each member has positive degree in the main variable, that its
+  discriminant and the resultant of each pair are nonzero polynomials, and
+  that one coefficient in the main variable is a nonzero integer constant,
+  checked syntactically after the checker confirms the member is
+  canonical (`MvPoly.Kernel.isCanonical`; duplicate terms could otherwise
+  cancel a purported leading or constant coefficient). That coefficient
+  makes the member primitive over `ℝ[base]`, so a nonzero discriminant gives
+  squarefree and a nonzero resultant gives relatively prime (Gauss's lemma
+  over a UFD of characteristic zero; new glue lemmas). It also makes no
+  fibre nullified at any base point, which is `hfiber`, with no sample sign
+  witnesses. A member with no constant coefficient makes the run fall back
+  to Collins. A general primitivity and non-nullification certificate is
+  later work, if measurement shows the fallback is common.
+- **Projection glue.** Constant order transfers to `F.mcCallumProjection B`
+  from the lower families. Order is additive over products, so a member
+  that is a `Prod` witness of lower family members has constant order.
+  The remaining terms do not match syntactically. Tau Ceti takes every
+  coefficient up to the actual degree, including zero ones, which have
+  infinite order everywhere; Hex projects `Res(f, f′)` for degree at least
+  two, where `Res(f, f′) = ±lc(f) · disc(f)` and the finite constant order
+  of the leading coefficient cancels; a linear member's discriminant is a
+  unit; contents are units; and resultants of swapped pairs agree up to
+  sign. The actual degree is that of the denoted polynomial, which equals
+  the syntactic degree on canonical input.
+- **Replay cost.** Each discriminant resultant `Res(f, f′)` and pairwise
+  resultant is computed once and serves both the basis check
+  (`Res(f, f′) ≠ 0`) and the projection witness. The first level, over the
+  empty prefix, uses Tau Ceti's univariate order-invariance result
+  (`Finset.exists_isSemialgebraicStack_orderAt_eq`) and
+  needs no basis determinants.
+
+### Certifying Lazard answers: premise gap
+
+Tau Ceti's Lazard lifting
+(`nonempty_lazardDelineation_of_lazardProjection`,
+`IsCAD.exists_isCAD_lazardValuation_eq_of_lazardProjection`) requires an
+**irreducible** basis (`IsIrreducibleBasis`), not a squarefree one. The
+producer's basis check is squarefree only, so it cannot discharge the
+pinned theorem. The lifting proof uses irreducibility at one step: a basis
+member with zero constant coefficient is an associate of `X`. A squarefree
+member such as `X(X + 1)` breaks it. Restricted cases are easy (a primitive
+linear member is irreducible), but general support needs either an
+irreducibility certificate per member or a squarefree form of the lifting
+theorem whose product argument accounts for a possible factor `X`
+explicitly. Lazard answers remain uncertified until then. The certificate
+then carries a path invariant (constant Lazard valuation of every lower
+family member on the base cell, the analogue of McCallum's constant order)
+and, for a nullified fibre, replays the divided-derivative minimality and the
+root count of the Lazard evaluation instead of the ordinary fibre's. It
+also needs Lazard valuations at the samples, in the producer's order
+`x₀, x₁, …` of Hex coordinates. Tau Ceti moves the lifted coordinate to
+the front and reindexes with `(finRotate _).symm`
+(`lazardValuationReindex`); a plain reversal of Hex coordinates would
+reverse the producer's valuation order.
 
 ## Conformance
 

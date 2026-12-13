@@ -497,6 +497,22 @@ outcomes. Of the 27, 3 are proved, 2 refuted by a counterexample and 15 run out
 of the budget in search; 7 still decline, 3 hycomp goals at the source-node
 budget and 4 zankl goals whose ring batch charges its proofs as unshared trees.
 
+After the reifier change and shared ring-batch charges, 33 of the 39 instances
+still undecided ran out of the budget in search, and almost all of that time
+was in multivariate factorization, of atoms and of projection members. The
+factorizer's cost grows with the number of variables of its ring, absent ones
+included: the 3-term atom `x₁₀x₁₆ − x₁₀x₁₂ − x₂x₃` of a 19-variable zankl goal
+took 20–28 s to factor, and takes 2 ms over its 5 coordinates.
+`Poly.factors` therefore factors in the coordinates a polynomial uses; the
+checker verifies only the products of the factors, so the change does not
+touch replay. In paired AB/BA trials (three per instance, 300 s) the 70
+proved instances keep their outcomes, elaboration and kernel time (medians
+1.00 and 0.99 times). Of the 37 undecided instances that translate, 1 is
+proved, 5 are refuted by a counterexample and 8 decline within the time budget
+instead of timing out. The remaining factorization cost is in the factorizer
+itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
+a dense quartic in 5 (`factor-timings.csv`).
+
 ## Conformance and manual
 
 Fixtures record the normalized formula, variable order, literal certificate,
