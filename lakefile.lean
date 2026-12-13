@@ -625,6 +625,9 @@ lean_lib HexSturm where
 lean_lib HexCoverings where
 
 @[default_target]
+lean_lib HexCAD where
+
+@[default_target]
 lean_lib HexSignDet where
 
 @[default_target]
@@ -1765,6 +1768,7 @@ lean_lib HexConformance where
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
     ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.KernelModels,
       `HexCoverings.KernelRefutations].map Glob.one
+    ++ #[`HexCAD.Corpus, `HexCAD.Conformance].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 
@@ -2161,6 +2165,10 @@ lean_exe hexrealformula_emit_fixtures where
 lean_exe hexcoverings_emit_fixtures where
   srcDir := "conformance"
   root := `HexCoverings.EmitFixtures
+
+lean_exe hexcad_emit_fixtures where
+  srcDir := "conformance"
+  root := `HexCAD.EmitFixtures
 
 -- Manual kernel-cost comparison of the projection determinants.
 lean_exe hexcoverings_det_bench where
@@ -3924,3 +3932,7 @@ lean_exe hexrealclosure_tables where
 lean_exe hexgroebner_emit_division where
   srcDir := "conformance"
   root := `HexGroebner.EmitDivision
+
+lean_exe hexcad_bench where
+  srcDir := "bench"
+  root := `HexCAD.Bench

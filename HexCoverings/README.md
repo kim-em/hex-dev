@@ -52,9 +52,12 @@ directly, and redundant cells are pruned before each projection.
   principal subresultant coefficients evaluated by Laplace expansion
   (`Poly.detSquare`), which the kernel reduces during replay.
 - `specialize`, `rootsOver` and `nullified` lift over a canonical sample,
-  with exact rational and integer fast paths before
-  `RealAlgebraicPoly.roots`. `ratBetween` chooses the simplest rational in a
-  gap.
+  with exact rational and integer fast paths. Over an irrational prefix,
+  `rootsOver` selects the stack boundaries among the real roots of the
+  integer `eliminant` (resultants with the prefix's minimal polynomials),
+  by interval exclusion and an exact zero test (a gcd over `QAdjoin` when one
+  coordinate is irrational); `realRoots` (`RealAlgebraicPoly.roots`) is the
+  fallback. `ratBetween` chooses the simplest rational in a gap.
 - `holdsAt` evaluates a formula exactly at a full sample.
 
 The search is untrusted producer code. Certificates and their kernel checkers
