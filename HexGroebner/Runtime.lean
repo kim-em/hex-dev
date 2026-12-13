@@ -194,12 +194,14 @@ structure SignatureStatistics where
   rewritten : Nat := 0
   /-- Selected signatures discarded by the syzygy criterion. -/
   syzygySignatures : Nat := 0
-  /-- Signatures consumed by the 1-singular rule, after reduction or in an
-  inert round. -/
+  /-- Selected signatures consumed by the 1-singular rule before preprocessing
+  (`Signature.prepare`). Like the other counters, it counts attempted rounds,
+  including one that later exhausts and is retried after resumption. -/
   singular : Nat := 0
-  /-- Rounds whose selected signatures are all consumed by the 1-singular rule
-  without a matrix (`Signature.prepare`). -/
-  inertRounds : Nat := 0
+  /-- Rounds without a matrix: the syzygy criterion discarded or the 1-singular
+  rule consumed every selected signature, as when msolve's `sg_round` has no
+  rows. -/
+  emptyRounds : Nat := 0
   /-- Rows of labelled-phase matrices, and the selected signature rows among them. -/
   rows : Nat := 0
   signatureRows : Nat := 0

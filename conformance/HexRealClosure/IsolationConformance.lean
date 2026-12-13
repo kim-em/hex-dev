@@ -143,7 +143,7 @@ def main : IO Unit := do
   emitRat "four roots" ((x * x - 2) * (x * x - 3))
   let epsilon : RationalFn Rat := RationalFn.X
   let sign := OrderedFn.Infinitesimal.sign Sturm.orderSign
-  emit "whole-line inverse infinitesimal" 1 sign fraction (DensePoly.ofCoeffs #[-epsilon⁻¹, 1])
+  emit "whole-line inverse infinitesimal" 1 sign fraction (DensePoly.ofCoeffs #[-1, epsilon])
   emit "inseparable by rational bisection" 1 sign fraction
     (DensePoly.ofCoeffs #[-epsilon, 1] * DensePoly.ofCoeffs #[-(2 * epsilon), 1])
   emitAssemblyRat "assembly zero" 0
@@ -181,3 +181,5 @@ def main : IO Unit := do
   emitAssemblyRat "assembly nonzero cut point" (cutFactor * cutFactor)
   emitCollection
   Hex.RealClosure.NestedReplay.emit
+  -- Every dyadic candidate rejects `X - 1/ε`; the height candidate `2 + 1/ε` passes.
+  emit "height inverse infinitesimal" 1 sign fraction (DensePoly.ofCoeffs #[-epsilon⁻¹, 1])

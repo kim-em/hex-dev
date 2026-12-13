@@ -187,9 +187,10 @@ private def sumSquaresCert : Option Cert.RefutationCert := match solve sumSquare
     (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2) with
   | .unsat _ => true | _ => false
 
--- Negative mutations reject: another formula, a dropped child, a dropped
--- chain boundary, a wrong assignment, a dropped or wrong projection identity,
--- a shifted root index and a conflict without atom signs.
+-- The covering of `x₀` stores no projection. Negative mutations reject:
+-- another formula, a dropped child, a dropped chain boundary, a wrong
+-- assignment, a dropped or wrong projection identity one level down, a
+-- shifted root index and a conflict without atom signs.
 #guard match sumSquaresCert with
   | none => false
   | some cert =>
@@ -205,12 +206,16 @@ private def sumSquaresCert : Option Cert.RefutationCert := match solve sumSquare
           | .conflict c' m' p' as => .conflict c' m' p' (as.map fun _ => none)
           | n => n) a)
       | n => n
-    ok cert && !ok cert (.atom ⟨x * x + y * y, .le⟩) &&
+    let nested (g : List Cert.Prod → List Cert.Prod) : Cert.Node → Cert.Node
+      | .split c m p (.mk f q ch cs a) => .split c m p (.mk f (g q) ch cs a)
+      | n => n
+    ok cert && proj.isEmpty && !ok cert (.atom ⟨x * x + y * y, .le⟩) &&
       !ok (.mk fam proj chain children.dropLast assign) &&
       !ok (.mk fam proj chain.dropLast children assign) &&
       !ok (.mk fam proj chain children (assign.map fun _ => children.length)) &&
-      !ok (.mk fam proj.dropLast chain children assign) &&
-      !ok (.mk fam (proj.map fun p => { p with d := p.d + 1 }) chain children assign) &&
+      !ok (.mk fam proj chain (children.map (nested List.dropLast)) assign) &&
+      !ok (.mk fam proj chain
+        (children.map (nested (·.map fun p => { p with d := p.d + 1 }))) assign) &&
       !ok (.mk fam proj chain (children.map shift) assign) &&
       !ok (.mk fam proj chain (children.map forget) assign)
 

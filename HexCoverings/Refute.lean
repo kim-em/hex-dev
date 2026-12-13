@@ -320,14 +320,16 @@ def checkNode (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → List KPoly
       | .conflict _ _ _ atoms => checkConflict n φ path' (k + 1) point.sample atoms
       | .split _ _ _ cover => decide (k + 2 ≤ n) && checkCover n φ fuel path' (k + 1) cover
 
-/-- Check a covering of level `k + 1` over a path of length `k`. -/
+/-- Check a covering of level `k + 1` over a path of length `k`. The projection
+of the family is checked above level 0 only: over the single point of `ℝ⁰`
+every polynomial is sign-invariant. -/
 def checkCover (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → Cover → Bool
   | 0, _, _, _ => false
   | fuel + 1, path, k, .mk fam proj chain children assign =>
     path.length == k &&
     fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
-    (let qs := projection k fam
-     qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q) &&
+    (k == 0 || (let qs := projection k fam
+      qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q)) &&
     match chain.mapM (fun b => b.point.counts.map (b, ·)) with
     | none => false
     | some pts =>

@@ -156,24 +156,53 @@ theorem SelectedSigns.signs_eq {sign : E → Int} {context : Ctx}
 
 variable [Neg E] [Inv E]
 
-/-- Joint selected-root signs from a supplied prepared domain. The ordinary
-selected-sign checker retains the descriptor's literal bindings; a mismatched
-domain remains an internal diagnostic. This is the same producer as buildSigns. -/
-def Descriptor.buildSignsPrepared {sign : E → Int} {context : Ctx}
+/-- A replay accepted on the descriptor's own preparation, with exactly one
+count-one row extending the descriptor word, passes `checkSigns` for the
+signs after that word. -/
+theorem Descriptor.checkSigns_accept {sign : E → Int} {context : Ctx}
     (d : Descriptor E Ctx sign context) (domain : Sturm.PreparedDomain E)
+    (hd : Sturm.prepare sign d.raw.head d.raw.lower d.raw.upper = some domain)
+    (qs : List (DensePoly E))
+    (t : {t : Replay E Ctx //
+      t.check domain.sign context domain.head domain.lower domain.upper
+        (d.raw.queries ++ qs) = true})
+    (signs : List Int)
+    (hr : ((t.val.table t.property).rows.toList.filter fun row =>
+      decide (row.1.take d.raw.queries.length = d.raw.signs)) = [(signs, 1)])
+    (v : Vector Int qs.length) (hv : v.toList = signs.drop d.raw.queries.length) :
+    d.checkSigns qs v t.val = true := by
+  have bindings := Sturm.prepare_eq_some sign d.raw.head d.raw.lower d.raw.upper domain hd
+  have hc : t.val.check sign context d.raw.head d.raw.lower d.raw.upper
+      (d.raw.queries ++ qs) = true := by
+    simpa only [bindings.1, bindings.2.1, bindings.2.2.1, bindings.2.2.2] using t.property
+  have hmem : (signs, 1) ∈ (t.val.table t.property).rows.toList.filter fun row =>
+      decide (row.1.take d.raw.queries.length = d.raw.signs) := by
+    rw [hr]; exact List.mem_singleton_self _
+  have hp : signs.take d.raw.queries.length = d.raw.signs := by
+    simpa using (List.mem_filter.mp hmem).2
+  have hs : signs = d.raw.signs ++ v.toList := by
+    rw [hv, ← hp, List.take_append_drop]
+  refine Descriptor.checkSigns_eq.mpr ⟨hc, ?_⟩
+  rw [← Replay.table_rows t.val t.property, hr, hs]
+
+/-- Joint selected-root signs from the descriptor's own preparation. The
+preparation equation binds the domain to the descriptor's sign, head and
+endpoints, so the replay already accepted by `buildPrepared` is the replay
+`checkSigns` requires and is not run a second time. -/
+def Descriptor.buildSignsFrom {sign : E → Int} {context : Ctx}
+    (d : Descriptor E Ctx sign context) (domain : Sturm.PreparedDomain E)
+    (hd : Sturm.prepare sign d.raw.head d.raw.lower d.raw.upper = some domain)
     (qs : List (DensePoly E)) : Except BuildError (SelectedSigns d qs) :=
   match buildPrepared context domain (d.raw.queries ++ qs) with
   | .error err => .error err
   | .ok t =>
-    let candidates := (t.val.table t.property).rows.toList.filter fun row =>
-      decide (row.1.take d.raw.queries.length = d.raw.signs)
-    match candidates with
+    match hr : (t.val.table t.property).rows.toList.filter fun row =>
+        decide (row.1.take d.raw.queries.length = d.raw.signs) with
     | [(signs, 1)] =>
       let values := signs.drop d.raw.queries.length
       if hv : values.length = qs.length then
         let v : Vector Int qs.length := ⟨values.toArray, by simpa using hv⟩
-        if h : d.checkSigns qs v t.val = true then .ok ⟨v, t.val, h⟩
-        else .error .replay
+        .ok ⟨v, t.val, Descriptor.checkSigns_accept d domain hd qs t signs hr v rfl⟩
       else .error .dimensions
     | _ => .error .system
 
@@ -183,26 +212,36 @@ coefficient operations retain the internal diagnostics. -/
 def Descriptor.buildSigns {sign : E → Int} {context : Ctx}
     (d : Descriptor E Ctx sign context) (qs : List (DensePoly E)) :
     Except BuildError (SelectedSigns d qs) :=
-  match Sturm.prepare sign d.raw.head d.raw.lower d.raw.upper with
+  match hd : Sturm.prepare sign d.raw.head d.raw.lower d.raw.upper with
   | none => .error .replay
-  | some domain => d.buildSignsPrepared domain qs
+  | some domain => d.buildSignsFrom domain hd qs
 
 /-- A cached actual preparation uses precisely the ordinary selected producer. -/
 theorem Descriptor.buildSigns_prepared {sign : E → Int} {context : Ctx}
     (d : Descriptor E Ctx sign context) (domain : Sturm.PreparedDomain E)
     (hd : Sturm.prepare sign d.raw.head d.raw.lower d.raw.upper = some domain)
     (qs : List (DensePoly E)) :
-    d.buildSigns qs = d.buildSignsPrepared domain qs := by
-  simp only [Descriptor.buildSigns, hd]
+    d.buildSigns qs = d.buildSignsFrom domain hd qs := by
+  unfold Descriptor.buildSigns
+  split
+  · rename_i failed
+    rw [hd] at failed
+    contradiction
+  · rename_i other same
+    have equal : other = domain := Option.some.inj (same.symm.trans hd)
+    subst other
+    rfl
 
 /-- Successful actual construction includes successful shared preparation. -/
 theorem Descriptor.buildSigns_domain {sign : E → Int} {context : Ctx}
     (d : Descriptor E Ctx sign context) {qs : List (DensePoly E)}
     (s : SelectedSigns d qs) (hs : d.buildSigns qs = .ok s) :
     ∃ domain, Sturm.prepare sign d.raw.head d.raw.lower d.raw.upper = some domain := by
-  cases hd : Sturm.prepare sign d.raw.head d.raw.lower d.raw.upper with
-  | none => simp only [Descriptor.buildSigns, hd, reduceCtorEq] at hs
-  | some domain => exact ⟨domain, rfl⟩
+  unfold Descriptor.buildSigns at hs
+  split at hs
+  · contradiction
+  · rename_i domain hd
+    exact ⟨domain, hd⟩
 
 /-- A successful prepared table with exactly one extending count-one row
 discharges every remaining guard of the actual selected-sign constructor. -/
@@ -221,19 +260,25 @@ theorem Descriptor.buildSigns_ofTable {sign : E → Int} {context : Ctx}
     ∃ s, d.buildSigns qs = .ok s := by
   have hw := (RawDescriptor.check_eq d.accepted).1
   have hlen := d.raw.wellFormed_length hw
-  have bindings := Sturm.prepare_eq_some sign d.raw.head d.raw.lower d.raw.upper domain hd
-  have hc : t.val.check sign context d.raw.head d.raw.lower d.raw.upper
-      (d.raw.queries ++ qs) = true := by
-    simpa only [bindings.1, bindings.2.1, bindings.2.2.1, bindings.2.2.2] using t.property
-  have ha : d.checkSigns qs values t.val = true := Descriptor.checkSigns_eq.mpr ⟨hc, hr⟩
-  refine ⟨⟨values, t.val, ha⟩, ?_⟩
-  simp only [Descriptor.buildSigns, hd, Descriptor.buildSignsPrepared, ht, Replay.table_rows]
-  rw [hr]
-  simp only [← hlen, List.drop_left, Vector.length_toList, ↓reduceDIte]
-  simpa only [Vector.toArray_toList] using
-    (show (if h : d.checkSigns qs values t.val = true then
-      Except.ok (SelectedSigns.mk values t.val h) else .error BuildError.replay) =
-        .ok (SelectedSigns.mk values t.val ha) by rw [dite_eq_left ha])
+  have hrows : ((t.val.table t.property).rows.toList.filter fun row =>
+      decide (row.1.take d.raw.queries.length = d.raw.signs)) =
+        [(d.raw.signs ++ values.toList, 1)] := by
+    rw [Replay.table_rows]; exact hr
+  rw [d.buildSigns_prepared domain hd qs]
+  unfold Descriptor.buildSignsFrom
+  simp only [ht]
+  split
+  · rename_i signs same
+    have hs : signs = d.raw.signs ++ values.toList := by
+      rw [hrows] at same
+      simpa using same.symm
+    subst hs
+    have hv : ((d.raw.signs ++ values.toList).drop d.raw.queries.length).length =
+        qs.length := by
+      simp [← hlen]
+    exact ⟨_, dite_eq_left hv⟩
+  · rename_i other
+    exact absurd hrows (other _)
 
 /-- The sign of a polynomial at a validated selected root, using the checked
 joint-table constructor. The diagnostic zero fallback records an internal failure for

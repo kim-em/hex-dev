@@ -453,7 +453,7 @@ consumer builds that generated umbrella as well as ordinary per-library imports.
 against the `leanprover/hex` entry's `pins:` in
 `scripts/release/released.yml` and fails on drift, so publishing a new
 library updates this file rather than silently skipping it. The target is
-a `@[default_target] lean_lib` and is listed in `HEX_LIB_TARGETS`, so both
+a `@[default_target] lean_lib` tagged `lib` (see § Target lists), so both
 a bare local `lake build` and the single `build` job cover it.
 
 ## Mathlib cache is mandatory
@@ -728,7 +728,60 @@ older file's content fetch that blob on demand. The commits and trees are tens
 of MB, so this costs about as much as a depth-1 checkout of the same tree,
 whose own files are most of the transfer.
 
+## Target lists
+
+`ci.yml` keeps no per-library target lists. The library, executable,
+conformance and bench-verify lists are derived from `lakefile.lean` by
+`scripts/ci/lake_targets.py`, so adding a library touches only
+`lakefile.lean` and concurrent library PRs do not conflict in the workflow.
+Every `lean_lib` and `lean_exe` declaration carries a marker line directly
+above it and its attributes (only other line comments may come between
+them). The declaration starts at column 0 as `lean_lib Name` or
+`lean_exe name`, with any attributes on their own lines:
+
+```lean
+-- ci: lib
+@[default_target]
+lean_lib HexFoo where
+
+-- ci: exe bench=HexFoo
+lean_exe hexfoo_bench where
+```
+
+The tags are:
+
+- `lib` (`lean_lib` only): built and cached, `HEX_LIB_TARGETS`. The
+  publish step lists this set's outputs.
+- `exe` (`lean_exe` only): built in the same `lake build` as the
+  libraries but left out of the cache, `HEX_EXE_TARGETS`.
+- `conformance`: built by the conformance step,
+  `HEX_CONFORMANCE_TARGETS`.
+- `bench=<Library>` (`lean_exe` only): run by `Bench verify` on behalf of
+  `<Library>`, a `libraries.yml` entry, as the `Library=exe` pairs in
+  `HEX_BENCH_VERIFY_PAIRS`.
+- `none`, alone: in no derived list. The target may still be built as a
+  dependency, by the oracle registry, or by a step that names it.
+
+The step that defines the cache and build target sets writes the lists to
+`$GITHUB_ENV` with `lake_targets.py --env`; every step that reads them runs
+after it. The `Check lakefile CI target markers` step runs on every event and in
+every tier (unless the main-push guard skips the run) and fails when a declaration has no marker or is not in the form above, a
+marker is misplaced, a tag is unknown or applies to the other declaration
+kind, a target is declared twice, or a `bench=` owner is not a
+`libraries.yml` library. A new target therefore has to state its membership,
+either by joining a list or with `none`. Lines inside `/- ... -/` block
+comments are ignored.
+
+The lists are in lakefile order, which is the order `Bench verify` runs its
+pairs in. `ci.yml` still names a few targets outside these lists by hand:
+the `NautyFFI/nautyffi_tests` dependency target, `HexManual` in the publish
+step, the extra build-step targets and modules, and the modules the
+architecture checks name.
+
 ## How to add new CI work
+
+A new Lake target only needs its `-- ci:` marker in `lakefile.lean`
+(§ Target lists); do not add target names to `ci.yml`.
 
 To add a new conformance check, oracle, benchmark, or build target:
 

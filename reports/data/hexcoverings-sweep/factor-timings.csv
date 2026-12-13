@@ -1,0 +1,16 @@
+instance,polynomial,ring_vars,used_vars,ambient_ms,used_ms
+zankl/matrix-1-all-11,atom,19,5,27835,2
+zankl/matrix-1-all-11,atom,19,5,27986,2
+zankl/matrix-1-all-11,atom,19,4,27772,1
+zankl/matrix-1-all-11,atom,19,5,20651,3
+zankl/matrix-1-all-11,atom,19,5,20508,3
+zankl/matrix-1-all-11,atom,19,4,20504,1
+zankl/matrix-1-all-11,atom,19,6,638,1
+zankl/matrix-1-all-11,atom,19,6,641,1
+zankl/matrix-1-all-11,atom,19,5,27754,2
+zankl/matrix-1-all-11,atom,19,5,27768,2
+zankl/matrix-1-all-11,atom,19,4,27818,1
+zankl/matrix-2-all-6,atom,17,14,,14784
+zankl/matrix-2-all-6,atom,17,14,,14906
+zankl/matrix-2-all-6,atom,17,16,,75489
+kissing/kissing_3_3,projection member,9,5,,121875

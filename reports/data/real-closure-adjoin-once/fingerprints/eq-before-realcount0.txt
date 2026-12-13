@@ -1,0 +1,2 @@
+{"case":"realcount0","context_signature_bytes":18,"cycle_mutations":0,"dag_edges":0,"dag_nodes":0,"degree":8,"depth":0,"descriptor_bytes":[],"descriptors":0,"distinct_evidence":0,"factor_degrees":[8],"family":"realcount","forward_mutations":0,"graph_bytes":[],"graph_coefficient_bytes":0,"graph_coefficients":0,"input_bits":6,"input_coefficient_bytes":130,"max_count":0,"max_denominator_bits":0,"max_system":0,"moment_rows":0,"param":0,"points":0,"roots":0,"thom_lengths":[],"tree_occurrences":0}
+[]

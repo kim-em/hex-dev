@@ -45,7 +45,8 @@ CORPUS = ROOT / 'conformance-fixtures/HexCoverings/search.jsonl'
 RECORD = 'zenodo.org/records/24841428 QF_NRA.tar.zst md5:72a7266a5f28e4873baff369161295b9'
 # Family directory and number of smallest instances taken from it.
 FAMILIES = [('meti-tarski', 160), ('hycomp', 50), ('zankl', 50), ('kissing', 15)]
-MAX_CHARS = 20000
+# Goals longer than this are recorded as a translation gap.
+MAX_CHARS = 40000
 # Instances with more Boolean variables are not case-split.
 MAX_BOOLS = 10
 # Size of the hycomp slice whose Boolean cases leave real arithmetic.

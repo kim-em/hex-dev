@@ -185,6 +185,30 @@
       "order": 5513,
       "capsule": "raw/f4-cactus-314ef1b4d-61ef3b31f508.tar.xz",
       "capsule_sha256": "674883bb7f91d7816d26309bc477d0c6c4b180ebcc052c632f6fe966ad568a8d"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "7989f38a69fa54b145bc6abf701857595da2b475",
+      "commit": "7989f38a69fa54b145bc6abf701857595da2b475",
+      "pr": 11260,
+      "pr_commit": "7989f38a69fa54b145bc6abf701857595da2b475",
+      "subject": "perf(groebner): reuse reducer rows across the batches of one pair priority (Part of #10987) (#11260)",
+      "date": "2026-12-13",
+      "order": 5521,
+      "capsule": "raw/f4-cactus-7989f38a6-407e6760b7d3.tar.xz",
+      "capsule_sha256": "a57dd801e679c3c7bde53b651c64908b221d3d4cb0330f2d18fc354ccaec6f4f"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
+      "commit": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
+      "pr": 11267,
+      "pr_commit": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
+      "subject": "perf(groebner): whole-degree delayed frames that scale linearly in targets (#11267)",
+      "date": "2026-12-14",
+      "order": 5529,
+      "capsule": "raw/f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz",
+      "capsule_sha256": "9d2812933374247ce5f97b18cba12d8d2e00bf8f324656eb0e040ef552f9c9ab"
     }
   ],
   "comparators": {
