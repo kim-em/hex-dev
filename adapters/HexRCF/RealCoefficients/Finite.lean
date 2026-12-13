@@ -963,9 +963,10 @@ closed algebraic subterms with a rational value replaced by that value
 (`reduceRational`), so `√2 * √2 - 2` is exactly zero; then every comparison
 whose collected coefficients have rational exact values rewritten with those
 values (`Relations.reduce?`), which uses relations such as `√2 · √2 = 2` that
-only appear after polynomial arithmetic; then every quadratic comparison
-rewritten to its completed square with the residue's
-rational coefficients reduced, which uses relations between coefficients of
+only appear after polynomial arithmetic; then every comparison quadratic in
+the variable with a rational leading coefficient rewritten to its completed
+square when a coefficient of its residue reduces to a rational value, which
+uses relations between coefficients of
 different monomials, as in the tangent `x² - 2√2 π x + 2π² ≥ 0`. If all fail,
 the original failure is reported. -/
 def handle : Hex.RCF.Handler := fun target => do

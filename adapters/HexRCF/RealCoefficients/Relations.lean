@@ -346,8 +346,15 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   unless residue.small do return none
   let some (collected, final, reduction) ← coefficients memo residue atoms | return none
   let coefficient ← literal leading
+  let shiftExpr ← shift.toExpr atoms.exprs
+  -- The shift is new syntax; its registered subjects must validate, so a
+  -- duplicate or invalid provider never displaces the rest of the rewrite.
+  try discard <| Registration.used entries #[shiftExpr]
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    return none
   let squared ← mkAppM ``HPow.hPow
-    #[← mkAppM ``HAdd.hAdd #[x, ← shift.toExpr atoms.exprs], mkNatLit 2]
+    #[← mkAppM ``HAdd.hAdd #[x, shiftExpr], mkNatLit 2]
   let completed ← if leading == 1 then pure squared
     else mkAppM ``HMul.hMul #[coefficient, squared]
   -- `d = A (x + β)² + (C - A β²)` is a ring identity in the atoms.
@@ -405,8 +412,10 @@ private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
 
 /-- The reduced target and the map from its proofs back to proofs of `target`,
 or `none` when no comparison has an algebraic coefficient with a rational value.
-With `complete`, each comparison is rewritten to its completed square
-(`square`) instead. The rewrite can remove a divisor, so the caller
+With `complete`, each comparison that `square` accepts (quadratic in the
+variable with a nonzero rational leading coefficient, within the collection
+bounds, and with a reduced residue coefficient) is rewritten to its completed
+square instead. The rewrite can remove a divisor, so the caller
 declines targets with original divisors other than rational literals. -/
 def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool := false) :
     MetaM (Option (Expr × (Expr → MetaM Expr))) := do
