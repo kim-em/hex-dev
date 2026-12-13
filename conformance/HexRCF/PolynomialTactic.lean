@@ -226,6 +226,13 @@ theorem originalFirst : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 * Real.sqrt 2) * Real.
 example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
     (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
 
+-- The same holds when another occurrence of that subject is already present.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) +
+    (Real.pi + (0 + (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
 #print axioms root
 #print axioms repeated
 #print axioms interval

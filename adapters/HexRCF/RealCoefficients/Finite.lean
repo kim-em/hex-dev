@@ -825,16 +825,22 @@ private partial def selectRational (entries : Array (Name × Expr)) (key : Name)
       return .continue
     return .done e)
 
-/-- The whole registered subjects occurring in `e`, outermost first. -/
-private def wholeSubjects (entries : Array (Name × Expr)) (e : Expr) : MetaM (Array Expr) := do
-  let found ← IO.mkRef #[]
-  discard <| Meta.transform e (pre := fun s => do
+/-- The occurrences of whole registered subjects in `e`, outermost first and
+with multiplicity (`Meta.transform` would visit a repeated subterm once). -/
+private partial def wholeSubjects (entries : Array (Name × Expr)) (e : Expr) :
+    MetaM (Array Expr) := do
+  if !e.hasLooseBVars then
     for (_, subject) in entries do
-      if ← Registration.sameSubject s subject then
-        found.modify (·.push s)
-        return .done s
-    return .continue)
-  found.get
+      if ← Registration.sameSubject e subject then return #[e]
+  match e with
+  | .app f a => return (← wholeSubjects entries f) ++ (← wholeSubjects entries a)
+  | .lam _ t b _ | .forallE _ t b _ =>
+    return (← wholeSubjects entries t) ++ (← wholeSubjects entries b)
+  | .letE _ t v b _ =>
+    return (← wholeSubjects entries t) ++ (← wholeSubjects entries v) ++
+      (← wholeSubjects entries b)
+  | .mdata _ b | .proj _ _ b => wholeSubjects entries b
+  | _ => return #[]
 
 /-- Replace exactly the occurrences `selectRational` selects by their rational
 values: the minimal polynomial is linear, so the reduction is exact and needs no
@@ -867,13 +873,17 @@ private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
       equality ← mkCongr equality proof
     let reduced := (mkAppN motive (holes.map (·.2.2.1))).headBeta
     -- Source admission inventories divisors inside a whole registered subject
-    -- by a separate scan; a reduction must not expose a new whole subject that
-    -- contains a divisor, so every original divisor keeps its guard.
+    -- by a separate scan; a reduction must not expose a new occurrence of a
+    -- whole subject that contains a divisor, so every original divisor keeps
+    -- its guard. Original occurrences are never rewritten, so one can vanish
+    -- only inside a newly exposed enclosing subject, which is counted too.
     let before ← wholeSubjects entries target
-    for subject in ← wholeSubjects entries reduced do
-      if !before.contains subject && (← hasDivisor subject) then return (target, pure)
-    let step := equality
-    return (reduced, fun proof => mkAppM ``Eq.mpr #[step, proof])
+    let after ← wholeSubjects entries reduced
+    for subject in after do
+      if (after.filter (· == subject)).size > (before.filter (· == subject)).size &&
+          (← hasDivisor subject) then
+        return (target, pure)
+    return (reduced, fun proof => mkAppM ``Eq.mpr #[equality, proof])
 
 /-- A replayed false verdict or a zero divisor is final: finer bounds, another
 pass or a reduced target cannot change it. -/
