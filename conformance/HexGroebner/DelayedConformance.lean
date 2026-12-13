@@ -113,6 +113,39 @@ def boundaryChecks (nonce : Nat) : Bool := Id.run do
           if !same actual expected then return false
   return true
 
+/-- A delayed frame with more targets than the former 4096-target ceiling, whose
+target pivots join the known pivots of later grouped jobs, agrees with the
+portable provider, including its work boundary. -/
+def largeChecks (nonce : Nat) : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let columns := 96
+  for field in Fixtures.fields do
+    if field.modulus > 2 then
+      let p := field.modulus.toNat
+      let mut reducers := #[]
+      for h in [:40] do
+        let some r := SparseRow.ofEntries field columns
+            #[(2*h,1),(2*h+1+(nonce+h)%3,((h*7+nonce)%(p-1)+1).toUInt64),(columns-1,(p-1).toUInt64)] | return false
+        reducers := reducers.push r
+      let mut targets := #[]
+      for t in [:4200] do
+        let mut entries := #[]
+        for j in [:columns] do
+          if (j*j+t*(j+3)+nonce)%5 == 0 then entries := entries.push (j,((j+t)%(p-1)+1).toUInt64)
+        let some r := SparseRow.ofEntries field columns entries | return false
+        targets := targets.push r
+      let sugars := (Array.range (reducers.size+targets.size)).map fun i => (i*11+nonce)%89
+      for independent in [false,true] do
+        let limits : MatrixLimits := { delayedReduction := true,work := 2^40,packedBytes := 2^34 }
+        let some expected := Elimination.attemptPortable field limits columns reducers targets sugars independent
+          | return false
+        if !sameAttempt (Elimination.attempt field limits columns reducers targets sugars independent) (some expected) then
+          return false
+        let cut : MatrixLimits := { limits with work := expected.stats.work-1 }
+        if !sameAttempt (Elimination.attempt field cut columns reducers targets sugars independent)
+            (Elimination.attemptPortable field cut columns reducers targets sugars independent) then return false
+  return true
+
 /-- The F4 producer forwards the option while retaining exact scalar behavior. -/
 def producerChecks (nonce : Nat) : Bool := Id.run do
   let field : PrimeField := ⟨251,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
@@ -127,7 +160,7 @@ def producerChecks (nonce : Nat) : Bool := Id.run do
 
 /-- Newly admitted reducer/target counts exercise real reductions. The optional
 cap models the harness's smaller native work ceiling at its exact boundary. -/
-def wideChecks (nonce : Nat) (cap : Nat := 2^36) (wide : Bool := false) : Option Nat := do
+def wideChecks (nonce : Nat) (cap : Nat := 2^40) (wide : Bool := false) : Option Nat := do
   let field : PrimeField := if wide then
     ⟨2147483647,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
     else ⟨65521,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩

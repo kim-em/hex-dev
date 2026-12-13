@@ -56,6 +56,19 @@
    matrix_parallel.h, so every counter, installation and decline equals the
    sequential frame's.
 
+   Extension. A delayed frame that installs its target pivots adds them to the
+   known pivots every `ring` jobs (group_extend). Jobs of the next chunk are
+   released only after every earlier target is finished, so no helper is
+   reducing while the heads change. A new pivot was reduced by every pivot
+   present when it was installed, so it vanishes at every earlier known head;
+   the exactness argument applies to the extended set, with the pivots that
+   reach a later job split between its lanes and the remainder scan exactly as
+   for the original known pivots. This keeps per-target remainder work bounded
+   by one chunk's pivots instead of every earlier target's. An extension can
+   move every current head, so it waits until the work charged since the
+   previous extension is at least their number, keeping descriptor moves
+   within the frame's charged work.
+
    Budget and fallback. Each job runs under a lease from one budget, the work
    allowance remaining when the frame starts grouping. Loading a target
    reserves its entries, each visited known head one unit, every pivot
@@ -117,6 +130,14 @@
 #define HEX_GROEBNER_GROUP_USED(active) ((void)(active))
 #endif
 /* Test hook: counts F2 targets finished on the dense free-column vector. */
+/* Test hook: `n` target pivots added to the known pivots. */
+#ifndef HEX_GROEBNER_GROUP_EXTENDED
+#define HEX_GROEBNER_GROUP_EXTENDED(n,moved) ((void)(n),(void)(moved))
+#endif
+/* Test hook: zero keeps the known pivots fixed for the whole frame. */
+#ifndef HEX_GROEBNER_GROUP_EXTEND
+#define HEX_GROEBNER_GROUP_EXTEND 1
+#endif
 /* Test hook: a completed F2 job of `words` lane words in a packed or sparse frame. */
 #ifndef HEX_GROEBNER_GROUP_BINARY
 #define HEX_GROEBNER_GROUP_BINARY(packed,words) ((void)(packed),(void)(words))
@@ -217,6 +238,16 @@ struct group_frame {
     _Atomic uint64_t next,done,budget;
     _Atomic int stop;
     uint64_t initial;
+    /* Delayed frames: jobs below `limit` may be reduced. Every `chunk` jobs
+       the calling thread adds the target pivots installed so far, the frame
+       pivots from index `seen` on, to the known pivots (group_extend), once
+       the work charged since the previous extension, from `charged`, covers
+       moving the current heads. */
+    _Atomic uint64_t limit;
+    uint64_t chunk,seen,space,charged;
+    uint64_t *fresh_keys;
+    uint32_t *fresh_heads;
+    delayed_pivot *fresh_pivots;
 };
 
 /* Shoup multipliers floor(a*2^32/p) for canonical a. */
@@ -690,7 +721,8 @@ static void *group_main(void *arg) {
         uint64_t j=atomic_fetch_add_explicit(&f->next,1,memory_order_relaxed);
         if(j>=f->jobs) break;
         unsigned spins=0;
-        while(atomic_load_explicit(&f->done,memory_order_acquire)+f->ring<=j) {
+        while(atomic_load_explicit(&f->done,memory_order_acquire)+f->ring<=j ||
+              atomic_load_explicit(&f->limit,memory_order_acquire)<=j) {
             if(atomic_load_explicit(&f->stop,memory_order_acquire)) return NULL;
             parallel_pause(&spins);
         }
@@ -716,8 +748,8 @@ static void group_stop(group_frame *f,matrix_context *c) {
         }
         free(f->slots);f->slots=NULL;
     }
-    free(f->known);free(f->heads);free(f->pivots);
-    f->known=NULL;f->heads=NULL;f->pivots=NULL;
+    free(f->known);free(f->heads);free(f->pivots);free(f->fresh_keys);free(f->fresh_heads);free(f->fresh_pivots);
+    f->known=NULL;f->heads=NULL;f->pivots=NULL;f->fresh_keys=NULL;f->fresh_heads=NULL;f->fresh_pivots=NULL;
     free(f->free);free(f->index);free(f->slot);free(f->rows_raw);free(f->vector_raw);free(f->stored_pivots);
     f->free=NULL;f->index=NULL;f->slot=NULL;f->rows_raw=NULL;f->vector_raw=NULL;f->stored_pivots=NULL;
     f->rows=NULL;f->vector=NULL;f->dense=0;
@@ -742,8 +774,9 @@ static int group_wanted(b_lean_obj_arg targets,uint64_t nt) {
 /* Start once every known reducer is installed. Returns 0, with no state
    change, when the frame should not group. */
 static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
-        b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads) {
+        b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads,int extend) {
     memset(f,0,sizeof(*f));
+    atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
     int binary=c->sparse_binary || c->binary;
     if(!HEX_GROEBNER_GROUP_ENABLED || !(c->delayed || binary) ||
        !c->rank || !c->columns || c->p>=UINT64_C(2147483648)) return 0;
@@ -777,12 +810,16 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
     uint64_t nfree=cols-nheads,fwords=(nfree+63)/64,capacity=nt<nfree?nt:nfree;
     uint64_t dbytes=4*cols+8*nfree+(8*fwords+sizeof(delayed_pivot))*capacity+8*fwords+128;
     int dense=c->sparse_binary && HEX_GROEBNER_GROUP_DENSE && nfree;
-    uint64_t bytes;
+    /* Delayed frames that install target pivots extend the known pivots by
+       them every `ring` jobs: room for every possible target pivot, and
+       sorting buffers for all of them, since an extension may be deferred. */
+    int chunked=extend && c->delayed && HEX_GROEBNER_GROUP_EXTEND;
+    uint64_t space=nheads+(chunked?capacity:0),bytes;
     for(;;) {
         uint64_t ring=threads>1?2*(uint64_t)threads:1;
         if(ring>jobs) ring=jobs;
-        bytes=(cols+8)+(4+sizeof(delayed_pivot))*nheads+ring*job+threads*sizeof(group_worker)+
-            (dense?dbytes:0);
+        bytes=(cols+8)+(4+sizeof(delayed_pivot))*space+(chunked?(12+sizeof(delayed_pivot))*capacity:0)+ring*job+
+            threads*sizeof(group_worker)+(dense?dbytes:0);
         if(c->scratch<=c->limits[4] && bytes<=c->limits[4]-c->scratch &&
            c->stats[3]<=c->limits[4]-c->scratch-bytes) {f->ring=ring;break;}
         if(dense) {dense=0;continue;}
@@ -799,8 +836,15 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         for(unsigned k=0;k<4;++k) inv=(uint32_t)(uint16_t)(inv*(UINT32_C(0x10002)-(uint32_t)(uint16_t)(c->p*inv)));
         f->pi=inv;f->r2=(uint32_t)((UINT64_C(1)<<32)%c->p);
     }
-    f->known=calloc(cols+8,1);f->heads=malloc((size_t)(nheads?nheads:1)*4);
-    f->pivots=malloc((size_t)(nheads?nheads:1)*sizeof(delayed_pivot));
+    f->space=space;
+    if(chunked) {
+        uint64_t n=capacity?capacity:1;
+        f->fresh_keys=malloc((size_t)n*8);f->fresh_heads=malloc((size_t)n*4);
+        f->fresh_pivots=malloc((size_t)n*sizeof(delayed_pivot));
+        if(!f->fresh_keys || !f->fresh_heads || !f->fresh_pivots) goto fail;
+    }
+    f->known=calloc(cols+8,1);f->heads=malloc((size_t)(space?space:1)*4);
+    f->pivots=malloc((size_t)(space?space:1)*sizeof(delayed_pivot));
     f->slots=calloc(f->ring,sizeof(group_job));
     f->workers=calloc(threads,sizeof(group_worker));
     if(!f->known || !f->heads || !f->pivots || !f->slots || !f->workers) goto fail;
@@ -853,7 +897,9 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         }
         f->dense=1;
     }
-    atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
+    f->seen=lean_array_size(c->pivots);f->charged=c->stats[0];
+    f->chunk=chunked?f->ring:jobs;
+    atomic_init(&f->limit,f->chunk<jobs?f->chunk:jobs);
     atomic_init(&f->budget,room);f->initial=room;
     f->bytes=bytes;c->scratch+=bytes;
     /* Test accounting starts before any job can be reduced. */
@@ -880,7 +926,7 @@ static group_job *group_await(group_frame *f) {
 #endif
     while(atomic_load_explicit(&g->ready,memory_order_acquire)!=j+1) {
         uint64_t k=atomic_load_explicit(&f->next,memory_order_relaxed);
-        if(k<f->jobs && k<j+f->ring &&
+        if(k<atomic_load_explicit(&f->limit,memory_order_relaxed) && k<j+f->ring &&
            atomic_compare_exchange_weak_explicit(&f->next,&k,k+1,
                memory_order_relaxed,memory_order_relaxed)) group_reduce(f,k);
 #ifdef HEX_GROEBNER_PARALLEL
@@ -893,14 +939,63 @@ static group_job *group_await(group_frame *f) {
 /* Wait for target t's job. Jobs are released in order: a job with only empty
    targets is still awaited, so no helper can be writing its slot when a later
    job reuses it. */
-static group_job *group_wait(group_frame *f,uint64_t t) {
+static void group_extend(group_frame *f,matrix_context *c);
+static group_job *group_wait(group_frame *f,matrix_context *c,uint64_t t) {
     uint64_t j=t/f->lanes;
     while(f->current!=j) {
         f->current=f->current==UINT64_MAX?0:f->current+1;
         atomic_store_explicit(&f->done,f->current,memory_order_release);
+        if(f->current==atomic_load_explicit(&f->limit,memory_order_relaxed)) {
+            /* Every job below the limit is published and consumed, so no
+               helper is reducing; extend before releasing the next chunk. */
+            group_extend(f,c);
+            uint64_t next=f->current+f->chunk;
+            atomic_store_explicit(&f->limit,next<f->jobs?next:f->jobs,memory_order_release);
+        }
         if(f->current!=j) group_await(f);
     }
     return group_await(f);
+}
+
+/* Add the target pivots installed since the last extension to the known
+   pivots, keeping the heads sorted. Each was reduced by every pivot present at
+   its installation, so it is zero at every earlier known head, and no later
+   pivot changes it: the exactness argument for known pivots applies to the
+   extended set for every later job. Whether and when the set is extended
+   does not change any row or charge. An extension moves up to every current
+   head, so it waits until the work charged since the previous one is at least
+   their number: descriptor moves stay within the frame's charged work. */
+static int group_key(const void *a,const void *b) {
+    uint64_t x=*(const uint64_t *)a,y=*(const uint64_t *)b;
+    return x<y?-1:x>y;
+}
+static void group_extend(group_frame *f,matrix_context *c) {
+    uint64_t total=lean_array_size(c->pivots),add=total-f->seen;
+    if(!add || c->stats[0]-f->charged<f->nheads) return;
+    f->charged=c->stats[0];
+    const uint8_t *meta=lean_sarray_cptr(c->delayed_meta);
+    /* At most one pivot per target and distinct heads; sort them by head. */
+    uint32_t *nh=f->fresh_heads;
+    delayed_pivot *np=f->fresh_pivots;
+    for(uint64_t k=0;k<add;++k) {
+        delayed_pivot pv;
+        memcpy(&pv,meta+(size_t)(f->seen+k)*sizeof(pv),sizeof(pv));
+        f->fresh_keys[k]=(uint64_t)group_column(pv.columns,0)<<32|k;
+    }
+    qsort(f->fresh_keys,(size_t)add,8,group_key);
+    for(uint64_t k=0;k<add;++k) {
+        uint64_t key=f->fresh_keys[k];
+        nh[k]=(uint32_t)(key>>32);f->known[nh[k]]=1;
+        memcpy(&np[k],meta+(size_t)(f->seen+(uint32_t)key)*sizeof(delayed_pivot),sizeof(delayed_pivot));
+    }
+    /* Merge downwards into the reserved space after the current heads. */
+    uint64_t i=f->nheads,k=add,o=f->nheads+add;
+    while(k) {
+        if(i && f->heads[i-1]>nh[k-1]) {--o;--i;f->heads[o]=f->heads[i];f->pivots[o]=f->pivots[i];}
+        else {--o;--k;f->heads[o]=nh[k];f->pivots[o]=np[k];}
+    }
+    HEX_GROEBNER_GROUP_EXTENDED(add,f->nheads-i);
+    f->nheads+=add;f->seen=total;
 }
 
 /* Move the job's next lane remainder (its nonzero non-known columns) into the

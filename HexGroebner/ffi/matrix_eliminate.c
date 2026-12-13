@@ -52,8 +52,10 @@
 
 #define MATRIX_QUANTUM UINT64_C(1048576)
 #define DELAYED_LOGICAL_QUANTUM (UINT64_C(1)<<42)
+/* Delayed frames admit whole degree classes: a larger shape bound. */
+#define DELAYED_SHAPE_QUANTUM (UINT64_C(1)<<48)
 #ifndef HEX_GROEBNER_DELAYED_QUANTUM
-#define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<36)
+#define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<40)
 #endif
 #define DELAYED_WORK_QUANTUM HEX_GROEBNER_DELAYED_QUANTUM
 #ifndef HEX_GROEBNER_DELAYED_DEFERRED
@@ -641,8 +643,9 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    F2 frames with at least 32 nonempty targets reduce them by the known pivots
    in bit-sliced jobs (matrix_group.h); rows, counters and declines equal the
    sequential frame's.
-   Opt-in delayed frames over primes below 2^31 use the sparse F2 dimensions,
-   a 2^42 admission bound and 2^36 charged-work cap. Their UInt64 accumulator
+   Opt-in delayed frames over primes below 2^31 use the sparse F2 column and
+   reducer ceilings, at most 2^20 targets (a whole degree class), a 2^48
+   admission bound and a 2^40 charged-work cap. Their UInt64 accumulator
    and 40-byte pivot descriptors reserve the additional private payload.
    Canonical row validation precedes elimination.
    Dense workspace is owned; inputs, including overlapping arrays, are immutable.
@@ -741,7 +744,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     /* Delayed frames share the sparse F2 frame's 2^20 dimensions. */
     int large=c.sparse_binary || c.delayed;
     if(c.columns>(large?1048576:wide?131072:4096) ||
-       nr>(large?1048576:wide?131072:1024) || nt>(wide?4096:64)) goto defer;
+       nr>(large?1048576:wide?131072:1024) || nt>(c.delayed?1048576:wide?4096:64)) goto defer;
     if(c.delayed && c.width<4 && c.columns && (p-1)*(p-1)>(UINT64_MAX-(p-1))/c.columns) goto defer;
     size_t rows=nr+nt,ns=lean_array_size(sugars);
     if(ns && ns!=rows) goto defer;
@@ -775,7 +778,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     }
     uint64_t bound=rows*65+2*entries+workspace+
         nt*(entries+(nt+3)*c.columns+64)+c.columns;
-    if(bound>((c.delayed || c.sparse_binary)?DELAYED_LOGICAL_QUANTUM:c.quantum)) goto defer;
+    if(bound>(c.delayed?DELAYED_SHAPE_QUANTUM:c.sparse_binary?DELAYED_LOGICAL_QUANTUM:c.quantum)) goto defer;
     if(c.binary) {
         c.physical=rows*(c.words+8)+3*entries+4*nt*c.columns+5*c.columns+
             nt*(rows*c.words+64)+c.columns;
@@ -847,7 +850,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
             /* Packed frames group only when their physical bound holds
                without the projection's table savings, which grouping forgoes. */
             if(!c.project || c.physical<=BINARY_WORD_QUANTUM)
-                grouped=group_start(&group,&c,targets,sugars,nr,nt,ns,threads);
+                grouped=group_start(&group,&c,targets,sugars,nr,nt,ns,threads,!independent);
 #ifdef HEX_GROEBNER_PARALLEL
             if(!grouped) concurrent=parallel_start(&parallel,&c,targets,sugars,nr,nt,ns,threads);
 #endif
@@ -925,7 +928,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
             if(!c.project && !matrix_work(&c,n)) TARGET_FAIL();
             uint64_t last=matrix_read(lean_sarray_cptr(cs)+(n-1)*4,4),leading=0;
             if(grouped) {
-                group_job *job=group_wait(&group,i-nr);
+                group_job *job=group_wait(&group,&c,i-nr);
                 if(job->failed) TARGET_FAIL();
                 const group_lane *lane=&job->lanes[job->taken];
                 if(group.dense) {
