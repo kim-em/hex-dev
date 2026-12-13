@@ -1780,9 +1780,9 @@ The compiled pipeline decomposes into components that largely exist:
 
 Thom's lemma, the Ben-Or–Kozen–Reif sign determination, Sturm–Tarski and the
 subresultant structure theorem are in the same development. The pin in
-`lake-manifest.json` (`1c497c3`) has delineability, the stack and cell
-lemmas, and the subresultant theory. The CAD existence, McCallum and Lazard
-theorems are on Tau Ceti `main` and need a repin. Vermande's Rocq/MathComp
+`lake-manifest.json` has delineability, the stack and cell
+lemmas, and the subresultant theory. It also has
+the CAD existence, McCallum and Lazard theorems. Vermande's Rocq/MathComp
 proof (CPP 2026) was the first formal correctness proof of CAD. It is not
 executable.
 
@@ -1808,8 +1808,9 @@ the McCallum projection is provably insufficient
 (`exists_signInvariant_mcCallumProjection_stackCells_not_signInvariant` in
 `Projection/McCallum/SignInvariant.lean`). The certificate must therefore
 carry order-invariance evidence and well-orientedness checks. Lazard's
-variant needs Lazard valuations at samples, and uses the reversed coordinate
-order of `lazardValuationReindex Fin.revPerm`. Collins comes first, since its
+variant needs Lazard valuations at samples, in the producer's order
+`x₀, x₁, …`; each local lifting step reindexes with `(finRotate _).symm`,
+while the assembled `IsCAD` is the image under coordinate reversal. Collins comes first, since its
 theorem has the weakest hypotheses.
 
 **Performance.** Replay encodings are chosen by benchmarking a generous set of

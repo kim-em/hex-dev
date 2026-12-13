@@ -228,8 +228,10 @@ In dependency order:
   and a deciding child ends a fold early. A decomposition certificate
   links the inputs to the certified factors by a scaled product identity
   for each nonzero input (zero inputs are sign-invariant everywhere). At
-  every level its sample chain contains every distinct root of the whole
-  family over the base cell, and the children correspond one to one with
+  every level its sample chain contains every distinct root of the
+  members whose specialization at the sample is nonzero (a member such as
+  `x·t + y` vanishes identically over `(0, 0)`), checked by root counts,
+  and the children correspond one to one with
   the chain's sections and sectors, so they are the stack cells of the
   family's delineation. Their root functions are semialgebraic
   (`Delineation.isSemialgebraicStack` over a semialgebraic base), and the
@@ -291,8 +293,11 @@ argument is unchanged.
 
 - **One operator per certificate.** The producer chooses one operator for
   the run, so the certificate carries one operator tag and every level of a
-  McCallum certificate is a McCallum level. If the stricter McCallum check
-  rejects the run, `qeCore` reruns it with Collins' operator.
+  McCallum certificate is a McCallum level. `Projection.build` checks the
+  basis conditions below before computing any determinant, and the
+  certification entry point reruns with Collins' operator if export or
+  replay of the McCallum certificate is refused (`qeCore` returns before
+  export, so it cannot see that refusal).
 - **Full stacks.** The lifting theorem gives order-invariance only on the
   cells of the whole family's stack. A Collins child may be a cell of a
   subfamily, which can cross roots of other members (over a point, a child
@@ -313,7 +318,9 @@ argument is unchanged.
   that each member has positive degree in the main variable, that its
   discriminant and the resultant of each pair are nonzero polynomials, and
   that one coefficient in the main variable is a nonzero integer constant,
-  checked syntactically on the canonical representation. That coefficient
+  checked syntactically after the checker confirms the member is
+  canonical (`MvPoly.Kernel.isCanonical`; duplicate terms could otherwise
+  cancel a purported leading or constant coefficient). That coefficient
   makes the member primitive over `ℝ[base]`, so a nonzero discriminant gives
   squarefree and a nonzero resultant gives relatively prime (Gauss's lemma
   over a UFD of characteristic zero; new glue lemmas). It also makes no
@@ -332,6 +339,12 @@ argument is unchanged.
   unit; contents are units; and resultants of swapped pairs agree up to
   sign. The actual degree is that of the denoted polynomial, which equals
   the syntactic degree on canonical input.
+- **Replay cost.** Each discriminant resultant `Res(f, f′)` and pairwise
+  resultant is computed once and serves both the basis check
+  (`Res(f, f′) ≠ 0`) and the projection witness. The first level, over the
+  empty prefix, uses Tau Ceti's univariate order-invariance result
+  (`Finset.exists_isSemialgebraicStack_orderAt_eq`) and
+  needs no basis determinants.
 
 ### Certifying Lazard answers: premise gap
 
@@ -347,6 +360,10 @@ linear member is irreducible), but general support needs either an
 irreducibility certificate per member or a squarefree form of the lifting
 theorem whose product argument accounts for a possible factor `X`
 explicitly. Lazard answers remain uncertified until then. The certificate
+then carries a path invariant (constant Lazard valuation of every lower
+family member on the base cell, the analogue of McCallum's constant order)
+and, for a nullified fibre, replays the divided-derivative minimality and the
+root count of the Lazard evaluation instead of the ordinary fibre's. It
 also needs Lazard valuations at the samples, in the producer's order
 `x₀, x₁, …` of Hex coordinates. Tau Ceti moves the lifted coordinate to
 the front and reindexes with `(finRotate _).symm`
