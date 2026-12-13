@@ -1281,7 +1281,7 @@ the elimination and decoding changes after them.
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `eb6cafb7290e8bd5f2937522d8d804f58f02bafc`, when present.
+pinned compiler revision `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`, when present.
 Other compiler revisions or missing archives use ordinary initialization, which
 links all of libLean into the driver and costs tens of milliseconds of startup.
 CI checks the actual linked initializer as well as complete output agreement,
