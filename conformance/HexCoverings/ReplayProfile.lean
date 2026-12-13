@@ -13,7 +13,7 @@ The argument is a file holding a universal Lean proposition over `ℝ`. It is
 reduced as `nra` reduces it (introduce, reify, search and export), then the
 kernel checks, each as its own closed `… = true` theorem: the whole
 `Cert.checkRefutation`, and separately every sample root count, every
-root-count fact, every conflict sign and every projection in the
+root-count fact, every conflict sign and every checked projection in the
 certificate. Separate checks share no kernel cache, so their sum can exceed
 the whole. A fact's values are timed only where the checker evaluates them:
 none for a zero specialization, and the value at the sample point only for a
@@ -106,9 +106,12 @@ partial def nodeItems (Q : Quote) (polys : List KPoly) (k : Nat) : Cert.Node →
 
 partial def coverItems (Q : Quote) (polys : List KPoly) (k : Nat) : Cert.Cover → MetaM (List Item)
   | .mk fam _ chain children _ => do
-    let qs := Cert.projection k fam
-    let proj ← mkAppM ``BEq.beq #[← mkAppM ``Cert.projection #[toExpr k, toExpr fam], toExpr qs]
-    let mut out := [Item.mk "projection" k s!"{fam.length} members, {qs.length} factors" proj]
+    -- The checker checks no projection for the covering of `x₀`.
+    let mut out : List Item := []
+    if k != 0 then
+      let qs := Cert.projection k fam
+      let proj ← mkAppM ``BEq.beq #[← mkAppM ``Cert.projection #[toExpr k, toExpr fam], toExpr qs]
+      out := [Item.mk "projection" k s!"{fam.length} members, {qs.length} factors" proj]
     for b in chain do
       out := out ++ (← pointItems Q (k + 1) b.point)
     for c in children do

@@ -519,7 +519,12 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
   obtain ⟨⟨⟨-, hfamb⟩, hprojc⟩, hm⟩ := h
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb
-  have hproj := projection_signInvariant hgood (by simpa using hprojc)
+  have hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k) := by
+    rcases Bool.or_eq_true_iff.1 hprojc with h0 | hp
+    · obtain rfl : k = 0 := by simpa using h0
+      exact fun _ _ ↦ Set.subsingleton_of_subsingleton.signInvariant
+    · exact projection_signInvariant hgood (by simpa using hp)
   split at hm
   · contradiction
   rename_i pts hmapM
