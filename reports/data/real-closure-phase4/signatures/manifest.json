@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "kind": "signatures",
+  "source": "22bb89e649db3509e20a985b692a5fe947718e9a",
+  "dirty": false,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "binary_sha256": "b2236855a2fc66b06db7c5de8f0649426e361db8bc15269a48309d11b6c74604",
+  "started_utc": "2026-12-12T04:27:37.940162+00:00",
+  "commands": [
+    {
+      "name": "signatures",
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "$ROOT/scripts/bench/RealClosureSignatures.lean"
+      ],
+      "started_utc": "2026-12-12T04:27:37.940790+00:00",
+      "load_before": [
+        49.74,
+        36.5,
+        32.3
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:27:42.015804+00:00",
+      "load_after": [
+        48.96,
+        36.56,
+        32.34
+      ]
+    }
+  ],
+  "levels": [
+    {
+      "depth": 1,
+      "bytes": 1238,
+      "serialized_bytes": 1237,
+      "levels": 1,
+      "local_bytes": 1219,
+      "parent_prefix": null
+    },
+    {
+      "depth": 2,
+      "bytes": 2833,
+      "serialized_bytes": 2832,
+      "levels": 2,
+      "local_bytes": 1592,
+      "parent_prefix": true
+    },
+    {
+      "depth": 3,
+      "bytes": 4759,
+      "serialized_bytes": 4758,
+      "levels": 3,
+      "local_bytes": 1923,
+      "parent_prefix": true
+    }
+  ],
+  "status": "completed",
+  "ended_utc": "2026-12-12T04:27:42.018586+00:00"
+}

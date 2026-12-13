@@ -12,6 +12,7 @@ public import HexRCF.RealCoefficients.Registration
 public import HexRCF.RealCoefficients.AlgebraicBounds
 public meta import HexRCF.RealCoefficients.AlgebraicBounds
 public meta import HexRCF.RealCoefficients.Finite
+public import HexRCF.RealCoefficients.Relations
 public meta import HexRCF.RealCoefficients.Reify
 public meta import HexRCF.RealCoefficients.Interpret
 public import HexRCF.RealCoefficients.TowerCompile

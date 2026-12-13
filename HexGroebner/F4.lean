@@ -33,12 +33,18 @@ inductive Phase where
   deriving BEq, Inhabited
 
 /-- Basis, unresolved pairs and reducer cache commit only after a whole stage succeeds.
-On exhaustion the old checkpoint remains valid, including all pair obligations. -/
+On exhaustion the old checkpoint remains valid, including all pair obligations.
+`choices` are the reducer choices of the earlier batches of pair priority
+`priority`; the batches of one priority reuse them and their cached rows. The
+map has at most one entry per interned monomial, so the monomial limit bounds
+it, and it is cleared when the pair phase ends. -/
 structure Checkpoint where
   basis : Array BasisElement := #[]
   queue : PairQueue := {}
   phase : Phase := .input
   cache : ReducerCache := .empty
+  choices : Std.HashMap Nat Nat := {}
+  priority : Nat := 0
 
 private def degree (limits : Limits) (p : Polynomial) : Computation Nat := do
   spend limits p.size
@@ -86,6 +92,13 @@ private def inputBasis (context : Context) (limits : Limits) (raw : Array RawPol
     Computation Checkpoint := do
   start context limits (← reduceInput context limits raw).2
 
+/-- Start plain F4 from an autoreduced basis that signature-based F4 hands
+over: the input in reduced row echelon form, so the input elimination is not
+repeated. -/
+def restart (context : Context) (limits : Limits) (basis : Array BasisElement) :
+    Computation Checkpoint :=
+  start context limits basis
+
 private structure Batch where
   pairs : Array CriticalPair
   queue : PairQueue
@@ -93,7 +106,7 @@ private structure Batch where
 
 private def select (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation (Checkpoint ⊕ Batch) := do
-  if checkpoint.queue.heap.isEmpty then return .inl { checkpoint with phase := .interreduce }
+  if checkpoint.queue.heap.isEmpty then return .inl { checkpoint with phase := .interreduce, choices := {} }
   let s ← get
   if s.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   set { s with statistics.rounds := s.statistics.rounds + 1 }
@@ -101,16 +114,21 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let (pairs, queue) ← checkpoint.queue.select context limits index checkpoint.basis
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { checkpoint with queue }
-  let rows ← PairRows.prepare context limits checkpoint.basis pairs checkpoint.cache
+  -- A new priority discards the choices; one spanning several batches gets a wide cache.
+  let priority := pairs[0]!.priority
+  let same := checkpoint.priority == priority
+  let more := queue.heap.first?.any (·.priority == priority)
+  let cache := checkpoint.cache.enter same more
+  let rows ← PairRows.prepare context limits checkpoint.basis pairs cache
   spend limits rows.targets.size
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context limits index checkpoint.basis targets
-    rows.cache rows.reducers
+    rows.cache rows.reducers (if same then checkpoint.choices else {}) more
   return .inr ⟨pairs,queue,matrix⟩
 
 private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoint)
     (queue : PairQueue) (pairs : Array CriticalPair) (cache : ReducerCache)
-    (new : Array BasisElement) : Computation Checkpoint := do
+    (choices : Std.HashMap Nat Nat) (new : Array BasisElement) : Computation Checkpoint := do
   let basis := checkpoint.basis ++ new
   if let some g ← unit limits new then
     if limits.basis == 0 then throw (.exhausted .basis)
@@ -118,7 +136,7 @@ private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let mut queue := queue
   for pair in pairs do queue ← queue.resolve limits pair.left pair.right
   queue ← install context limits basis queue checkpoint.basis.size
-  return { basis, queue, phase := .pairs, cache }
+  return { basis, queue, phase := .pairs, cache, choices, priority := pairs[0]!.priority }
 
 private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
@@ -126,7 +144,8 @@ private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint
   | .inl checkpoint => return checkpoint
   | .inr batch =>
     let new ← batch.matrix.eliminate context limits
-    commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache new
+    commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache
+      batch.matrix.choices new
 
 private def interreduce (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) :
     Computation (Array BasisElement) := do
@@ -309,12 +328,13 @@ def resumeBasis (limits : Limits) (initial : ResumeState) : Except ComputeResult
     return fail state (.exhausted .basis)
   if state.context.variables > limits.variables then return fail state (.exhausted .variables)
   if state.workspace.table.count > limits.monomials then return fail state (.exhausted .monomials)
-  for _ in [:limits.rounds + 4] do
+  for _ in [:limits.rounds + 8] do
     -- Move the mutable workspace out before retaining the immutable identity.
     let workspace := state.workspace
     state := { state with workspace := { table := { arity := state.context.variables } } }
     if state.checkpoint.phase == .complete then return .ok { state with workspace }
-    if state.route == .signature && state.checkpoint.phase == .input then
+    if state.route != .f4 && state.checkpoint.phase == .input &&
+        (state.signature.phase == .input || state.signature.phase == .rounds) then
       let (result, workspace) :=
         (Signature.F4.step state.context { limits with batchSize := state.signature.batchSize }
           state.generators state.signature).run workspace
@@ -327,6 +347,15 @@ def resumeBasis (limits : Limits) (initial : ResumeState) : Except ComputeResult
         -- The labelled state is released once its basis has moved to plain F4.
         let signature := if checkpoint.phase == .input then signature else { phase := signature.phase }
         state := { state with workspace, signature, checkpoint }
+      | .error error => return fail { state with workspace } error
+      continue
+    if state.checkpoint.phase == .input && state.signature.phase == .handover &&
+        !state.signature.echelon.isEmpty then
+      -- Plain F4 starts from the reduced generators the handover supplies.
+      let (result, workspace) :=
+        (F4.restart state.context limits state.signature.echelon).run workspace
+      match result with
+      | .ok checkpoint => state := { state with workspace, checkpoint, signature := { phase := .handover } }
       | .error error => return fail { state with workspace } error
       continue
     let (result, workspace) := (F4.step state.context limits state.generators state.checkpoint).run workspace
@@ -364,24 +393,51 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult :=
 /-- The initial state of `computeWith`, `none` for a context the route rejects. -/
 def initialState (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : Option ResumeState :=
-  if limits.route == .signature && !Signature.supports context then none
-  else some ⟨context, generators,
-    { table := { arity := context.variables }, statistics := { route := limits.route } }, {}, randomState,
-    limits.scheduling, limits.route, { batchSize := limits.batchSize }⟩
+  let supported := Signature.supports context
+  if limits.route == .signature && !supported then none
+  else
+  let unsupported := limits.route == .auto && !supported
+  let signature : Signature.Checkpoint := if unsupported then { phase := .handover }
+    else { batchSize := limits.batchSize, policy := limits.route == .auto }
+  let handover : Option Handover := if unsupported then some .context else none
+  let statistics : Statistics := { route := limits.route, signature.handover := handover }
+  some ⟨context, generators, { table := { arity := context.variables }, statistics }, {}, randomState,
+    limits.scheduling, limits.route, signature⟩
 
 /-- Deterministic finite-prime-field F4 with explicit degree/sugar batching, exact symbolic
 closure, joint Macaulay elimination, product/chain criteria and final canonical
 interreduction. `limits.route = .signature` selects signature-based F4
 (`HexGroebner/Signature/F4.lean`) with the same final interreduction, rejecting
-unsupported contexts with `ComputeError.route`. Success is explicitly an unchecked candidate. Deterministic
+unsupported contexts with `ComputeError.route`. `limits.route = .auto` runs
+signature-based F4 under its handover policy where supported, and plain F4
+otherwise, recorded as handover `.context` before the first round. A handover
+restarts plain F4 from the reduced row echelon form of `generators` that the
+signature route computed, and a `.context` handover starts from `generators`. Success is explicitly an unchecked candidate. Deterministic
 execution consumes no random samples and returns the supplied state unchanged. -/
 def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=
-  if limits.route == .signature && !Signature.supports context then
+  let supported := Signature.supports context
+  if limits.route == .signature && !supported then
     .invalid .route { route := .signature }
   else
+  let unsupported := limits.route == .auto && !supported
+  let signature : Signature.Checkpoint := if unsupported then { phase := .handover }
+    else { batchSize := limits.batchSize, policy := limits.route == .auto }
+  let handover : Option Handover := if unsupported then some .context else none
+  let statistics : Statistics := { route := limits.route, signature.handover := handover }
   resumeWith limits ⟨context, generators,
-    { table := { arity := context.variables }, statistics := { route := limits.route } }, {}, randomState,
-    limits.scheduling, limits.route, { batchSize := limits.batchSize }⟩
+    { table := { arity := context.variables }, statistics }, {}, randomState,
+    limits.scheduling, limits.route, signature⟩
+
+/-- `computeWith` resumes from `initialState`, the entry the driver times. -/
+theorem computeWith_eq (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+    (randomState : UInt64) :
+    computeWith context limits generators randomState =
+      match initialState context limits generators randomState with
+      | some state => resumeWith limits state
+      | none => .invalid .route { route := .signature } := by
+  unfold computeWith initialState
+  dsimp only
+  split <;> rfl
 
 end Hex.Groebner

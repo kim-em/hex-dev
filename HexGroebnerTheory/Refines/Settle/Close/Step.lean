@@ -78,6 +78,7 @@ theorem hull_values {context : Context} {s : Workspace} {v₀ : Values} (hv : va
 
 variable {f : Flags} {context : Context} {index : ReducerIndex}
   {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
+  {choices : Std.HashMap Nat Nat}
 
 /-- The closure size bound of a projected input. -/
 def hullSize (context : Context) (basis : Array BasisElement) (initial : Array SymbolicReducer)
@@ -122,13 +123,13 @@ private theorem support_eq {s s' : Workspace} (hv : values s = values s') : s.su
 /-- Stability of one iteration with the facts its primitives need. -/
 private theorem core {v₀ : Values} {closed : Std.HashSet Nat} (i : Nat) (st : State) :
     Stable f (Inv context index basis targets cache initial v₀ i st)
-      (fun L => body context L index basis (!initial.isEmpty) closed i st) (fun _ _ => True) := by
+      (fun L => body context L index basis choices (!initial.isEmpty) closed i st) (fun _ _ => True) := by
   unfold body
   refine Stable.get_bind (fun L s s' _ _ _ hv => by simp only [support_eq hv]) fun d _ => ?_
   refine Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun hcur => ?_
   refine Stable.get_bind (fun L s s' _ _ _ hv => by simp only [support_eq hv]) fun d' _ => ?_
   refine Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => ?_
-  refine Stable.bind (find_stable context index basis _) fun o => ?_
+  refine Stable.bind (choose_stable context index basis choices _) fun o => ?_
   rcases o with _ | b
   · exact Stable.pure _ fun _ _ => trivial
   dsimp only
@@ -187,7 +188,7 @@ cursor, or stops with the cursor at the end of the queue. -/
 theorem body_stable {v₀ : Values} {closed : Std.HashSet Nat}
     (hc : ∀ m, closed.contains m ↔ m ∈ initial.toList.map lead) (i : Nat) (st : State) :
     Stable f (Inv context index basis targets cache initial v₀ i st)
-      (fun L => body context L index basis (!initial.isEmpty) closed i st)
+      (fun L => body context L index basis choices (!initial.isEmpty) closed i st)
       (fun r w => match r with
         | .yield b => Inv context index basis targets cache initial v₀ (i + 1) b w
         | .done b => w.support.queue.size ≤ b.2.1) := by
@@ -217,12 +218,12 @@ theorem loopFrom_stable {v₀ : Values} {closed : Std.HashSet Nat}
     (hc : ∀ m, closed.contains m ↔ m ∈ initial.toList.map lead) (i : Nat) (st : State) :
     Stable f (Inv context index basis targets cache initial v₀ i st)
       (fun L => forIn (List.range' i (L.monomials - i)) st
-        (body context L index basis (!initial.isEmpty) closed))
+        (body context L index basis choices (!initial.isEmpty) closed))
       (fun st w => w.support.queue.size ≤ st.2.1) := by
   suffices ∀ n i st, hullSize context basis initial targets v₀ + 1 - i = n →
       Stable f (Inv context index basis targets cache initial v₀ i st)
         (fun L => forIn (List.range' i (L.monomials - i)) st
-          (body context L index basis (!initial.isEmpty) closed))
+          (body context L index basis choices (!initial.isEmpty) closed))
         (fun st w => w.support.queue.size ≤ st.2.1) from this _ i st rfl
   intro n
   induction n with
@@ -233,7 +234,7 @@ theorem loopFrom_stable {v₀ : Values} {closed : Std.HashSet Nat}
     intro i st hn
     refine Stable.guard (fun _ => { monomials := hullSize context basis initial targets v₀ })
       (y := fun L => forIn (i :: List.range' (i + 1) (L.monomials - (i + 1))) st
-        (body context L index basis (!initial.isEmpty) closed)) ?_ ?_
+        (body context L index basis choices (!initial.isEmpty) closed)) ?_ ?_
     · simp only [List.forIn_cons]
       refine Stable.bind (body_stable hc i st) fun r => ?_
       cases r with
@@ -249,7 +250,7 @@ theorem loopFrom_stable {v₀ : Values} {closed : Std.HashSet Nat}
         have hb := hI.bound
         rw [show L.monomials - i = 0 by omega, List.range'_zero, List.forIn_nil, List.forIn_cons, run_bind]
         have hge : st.2.1 ≥ w.support.queue.size := by omega
-        have hrun : (body context L index basis (!initial.isEmpty) closed i st).run w =
+        have hrun : (body context L index basis choices (!initial.isEmpty) closed i st).run w =
             (.ok (.done st), w) := by
           unfold body
           show (if st.2.1 ≥ w.support.queue.size then _ else _ : Hex.Groebner.Computation _).run w = _
@@ -262,9 +263,9 @@ cursor at the end of the queue (`loopFrom_stable`). -/
 theorem loop_stable {v₀ : Values} {closed : Std.HashSet Nat}
     (hc : ∀ m, closed.contains m ↔ m ∈ initial.toList.map lead) (st : State) :
     Stable f (Inv context index basis targets cache initial v₀ 0 st)
-      (fun L => forIn [:L.monomials] st (body context L index basis (!initial.isEmpty) closed))
+      (fun L => forIn [:L.monomials] st (body context L index basis choices (!initial.isEmpty) closed))
       (fun st w => w.support.queue.size ≤ st.2.1) :=
-  Stable.congr (loopFrom_stable hc 0 st) fun L _ => by
+  Stable.congr (loopFrom_stable (choices := choices) hc 0 st) fun L _ => by
     rw [Std.Legacy.Range.forIn_eq_forIn_range']
     simp
 

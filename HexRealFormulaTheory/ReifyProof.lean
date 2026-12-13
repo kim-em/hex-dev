@@ -37,6 +37,12 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
   funext i
   cases σ i <;> simp
 
+/-- The semantics of a single scoped atom, by definition. Stating it lets the
+reifier compose proofs without a definitional-equality search, which can
+unfold the atom's polynomial instead of reducing the structure projection. -/
+theorem Scoped.toProp_atom {n : Nat} (p : Poly n) (c : Cmp) (ρ : Fin n → ℝ) :
+    Scoped.toProp (.matrix (.atom ⟨p, c⟩)) ρ ↔ c.toProp (p.eval ρ) := Iff.rfl
+
 /-- Source comparisons use the same orientation as integer atom differences. -/
 def Cmp.rel (c : Cmp) (a b : ℝ) : Prop :=
   match c with
@@ -114,7 +120,49 @@ theorem Scoped.imp_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
   simp [imp, toProp, imp_iff_not_or]
 
 theorem Scoped.iff_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
-    (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := by
-  simp [iff, toProp, imp_correct, iff_def]
+    (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := Iff.rfl
+
+/-- The quantifier-free formula of a scoped formula without binders; `↔`
+becomes `QF.iff`. -/
+def Scoped.toQF? : Scoped n → Option (QF n)
+  | .matrix p => some p
+  | .not p =>
+    match p.toQF? with
+    | some a => some (.not a)
+    | none => none
+  | .and p q =>
+    match p.toQF?, q.toQF? with
+    | some a, some b => some (.and a b)
+    | _, _ => none
+  | .or p q =>
+    match p.toQF?, q.toQF? with
+    | some a, some b => some (.or a b)
+    | _, _ => none
+  | .iff p q =>
+    match p.toQF?, q.toQF? with
+    | some a, some b => some (a.iff b)
+    | _, _ => none
+  | .quant _ _ => none
+
+theorem Scoped.toQF?_correct {p : Scoped n} {q : QF n} (h : p.toQF? = some q)
+    (ρ : Fin n → ℝ) : q.toProp ρ ↔ p.toProp ρ := by
+  induction p with
+  | matrix p => cases h; rfl
+  | not p ih =>
+    simp only [toQF?] at h
+    split at h <;> cases h
+    rename_i h'
+    exact not_congr (ih h' ρ)
+  | and p r ihp ihr | or p r ihp ihr =>
+    simp only [toQF?] at h
+    split at h <;> cases h
+    rename_i hp hr
+    first | exact and_congr (ihp hp ρ) (ihr hr ρ) | exact or_congr (ihp hp ρ) (ihr hr ρ)
+  | iff p r ihp ihr =>
+    simp only [toQF?] at h
+    split at h <;> cases h
+    rename_i hp hr
+    exact (QF.iff_correct _ _ ρ).trans (iff_congr (ihp hp ρ) (ihr hr ρ))
+  | quant _ _ => cases h
 
 end Hex.RealFormula

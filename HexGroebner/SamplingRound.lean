@@ -24,6 +24,7 @@ structure Frame where
   queue : PairQueue
   pairs : Array CriticalPair
   cache : ReducerCache
+  choices : Std.HashMap Nat Nat
   base : Statistics
   inputBytes : Nat
   inputEntries : Nat
@@ -54,7 +55,7 @@ private def translate (context : Context) (limits : Limits) (matrix : SymbolicMa
     peakMatrixRows := max s.statistics.peakMatrixRows rows } }
   return {
     frame := {
-      columns := matrix.columns,queue,pairs,cache := matrix.cache,base := state.statistics,
+      columns := matrix.columns,queue,pairs,cache := matrix.cache,choices := matrix.choices,base := state.statistics,
       inputBytes,inputEntries := entries,inputRows := rows }
     matrix := Sampling.start context.field matrix.columns.size reducers targets random config sugars limits.nativeRows }
 
@@ -71,7 +72,8 @@ def prepare (context : Context) (limits : Limits) (checkpoint : F4.Checkpoint)
   | .inr batch =>
     if batch.matrix.targets.size < minimumTargets then
       let new ← batch.matrix.eliminate context limits
-      return (← F4.commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache new,none)
+      return (← F4.commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache
+        batch.matrix.choices new,none)
     return (checkpoint,some (← translate context limits batch.matrix batch.queue batch.pairs random config))
 
 /-- Remaining parent allowances expressed as cumulative limits within this call.
@@ -115,6 +117,6 @@ def finish (context : Context) (limits : Limits) (checkpoint : F4.Checkpoint)
   let mut new := #[]
   for pivot in rows do
     new := new.push (← SymbolicMatrix.decode context limits frame.columns pivot.row 1 pivot.sugar)
-  F4.commit context limits checkpoint frame.queue frame.pairs frame.cache new
+  F4.commit context limits checkpoint frame.queue frame.pairs frame.cache frame.choices new
 
 end Hex.Groebner.Sampled

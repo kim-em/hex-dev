@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.queries    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T05:00:35Z, host=cloud-desktop
+  repeat 0  767.865 ms
+  median: 767.865 ms    min: 767.865 ms    max: 767.865 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 363_264 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-distinct10-queries.json

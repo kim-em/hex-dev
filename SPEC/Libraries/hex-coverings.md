@@ -184,8 +184,10 @@ containing exactly one root `θ` of `m`, and coordinates `aᵢ(θ)/dᵢ` with
 Irreducibility is not required, so `ℚ[t]/(m)` is not assumed to be a field. A
 Sturm certificate proves that `θ` exists and is unique. Substitution
 identities `D * f(a₁/d₁, …, aₖ/dₖ) = m * q + r` in `ℤ[t]`, with an explicit
-positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. Root
-indices checked under these substitutions distinguish conjugates.
+positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. A zero or
+nonzero constant `r` has its own sign; only a nonconstant `r` needs a Tarski
+certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
+substitutions distinguish conjugates.
 
 `export : SearchSample n → Budget → ExportOutcome n` produces this data from a
 search sample. `export_sound` states that accepted export denotes the search
@@ -208,7 +210,9 @@ data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
 5. sign evidence for each family at the sample, shared across obligations.
 
 Each family must contain the full Collins projection of the family above it,
-checked member by member through glue P. A subset check is unsound. Factoring
+checked member by member through glue P. A subset check is unsound. The
+family of `x₀` lies over the single point of `ℝ⁰`, where every polynomial is
+sign-invariant, so its projection is neither stored nor checked. Factoring
 or removing content is allowed as storage only with checked product identities
 that give the sign of every original member. Root isolation of a specialized
 polynomial over `ℚ(θ)` replays Sturm sequences over the sample, using the
@@ -336,11 +340,43 @@ Candidates from Vasily Ilin's
 - a producer-supplied table of small per-entry slack bounds, each checked
   locally, with one small sum of them.
 
-The packed literal, the shared power-of-two scale, per-index `Fin` checks and
-supplied products and cofactors are benchmarked against the raw-list
-encoding.
+Measured against the raw-list encoding (`hexcoverings_encoding_bench`, data in
+`reports/data/hexcoverings-encoding-bench`, six
+paired AB/BA trials on one pinned CPU, ratios of medians, candidate over raw
+list):
 
-Measured on coverings projection replay (`hexcoverings_det_bench`, paired
+- Packed `Nat` coefficients, checking a dense product `p * q = r` of degree
+  4–32 with coefficients of at most 8 or 53 bits by decoding each coefficient
+  by index inside a structural `sumUp`: 1.30–1.46 times in every case.
+- One shared power-of-two scale, for homogenized Horner signs of a degree
+  4–16 polynomial at 4–16 dyadic points with precisions up to `2⁻⁷⁷`:
+  0.75–0.88 times.
+- `∀ i : Fin n, xs[i] < ys[i]` over array literals closed by kernel `decide`,
+  against `List.all` over the pairs: 8.2 times at `n = 16`, 32 times at
+  `n = 64` and 113 times at `n = 256`.
+- A supplied product `∏ fᵢ ^ eᵢ` of 2–4 bivariate quadratic factors, checked
+  once by equality and reused in 4–16 identities `c · q = d · ∏ fᵢ ^ eᵢ`,
+  against passing the product expression to each identity: 0.93–1.03 times.
+  The kernel caches reductions of the identical closed product term within
+  one declaration, so this measures the two checks as written, not a forced
+  recomputation per identity.
+
+Of the four, only the shared power-of-two scale is faster in every case.
+
+Applied to the checker's root-count facts, with both bracket endpoints over
+one shared denominator `2 ^ K` read off the dyadic instead of through `Rat`,
+the end-to-end kernel time (`hexcoverings_replay_time`, data in
+`reports/data/hexcoverings-replay-time`, the `KernelRefutations` theorems and
+the succeeding `TacticTests` goals, twelve paired AB/BA trials on one pinned
+CPU) shows no consistent difference: the median per-trial total is 1.00
+times the current checker (0.83–1.26, six trials faster and six slower), 1.00
+on the refutations and 1.00 on the goals. The root-count facts of the
+`KernelRefutations` certificates already have both endpoints over the same
+`2 ^ 8`, so that subtotal does not exercise unequal denominators. The checker
+keeps its per-endpoint fractions.
+
+Measured on coverings projection replay (`hexcoverings_det_bench`, data in
+`reports/data/hexcoverings-det-bench`, paired
 AB/BA runs on one pinned CPU): the Laplace determinant against a
 kernel-reducible fraction-free Bareiss elimination on row lists, with a
 fuel-bounded exact quotient that reads leading terms off the increasing term
@@ -351,7 +387,8 @@ and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 `d`, Bareiss is 1.9 times Laplace at `d = 2` and 2.7 times at `d = 3`, about
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
 projection keeps Laplace, whose lawfulness is definitional, and the search
-refuses projections whose determinants exceed `Budget.detSize`.
+refuses projections whose determinants exceed `Budget.detSize`; the family of
+`x₀`, which is not projected, is not bounded.
 
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness
@@ -409,6 +446,89 @@ variable count, atom count, degree and coefficient size, and include sparse
 and dense inputs, repeated projection support, rational and algebraic
 samples, repeated roots, degree drops and variable orders. Z3 and cvc5
 timings are orientation for a different, uncertified obligation.
+
+### Coverage sweep
+
+`scripts/bench/coverings_sweep.py` with the manual exe `hexcoverings_sweep`
+runs `nra` on the smallest instances of the SMT-LIB 2026 QF_NRA families
+meti-tarski (160), hycomp (50), zankl (50) and kissing (15), on the 15
+smallest hycomp instances whose Boolean cases leave real arithmetic, and on
+the search corpus (53); data in `reports/data/hexcoverings-sweep`. Each
+instance is the goal `∀ x, ¬ (assertions)`; Boolean variables, an artifact of
+the SMT-LIB encoding, are case-split by the driver and folded. Z3 is the
+oracle, and every decided instance agrees with it.
+
+With a 300 s budget per instance, 299 of the 343 are decided: 182 refuted by a
+counterexample, 67 proved, and 50 hycomp instances false on their Boolean
+structure alone. The rest are, by frequency: the reifier's node budget or
+recursion depth (27, zankl matrix problems and hycomp with 6–18 variables),
+not finishing within the budget, which covers elaboration, search and kernel
+checking (14: kissing 8 and zankl 5 with 9 or more variables, and one
+hycomp instance), goals too large for the translation (2) and a failed refutation
+export (1). One further hycomp instance, counted under the
+reifier, declined some Boolean cases and ran out of time on the rest. No instance reached the determinant, degree, cell or sample
+budgets.
+
+Rechecking a proved goal in the kernel took a median 37% of its elaboration
+time. `hexcoverings_replay_profile` splits a refutation's kernel check into its
+parts: on `zankl/gen-15`
+(`x² = 2 ∧ y² = 3 ∧ x = y`) root-count facts took most of the component time,
+and 424 of the 556 values they check with a nonzero remainder had constant
+remainders, each signed through a Tarski certificate. Signing those directly
+gives, over the 63 instances the baseline proved, in paired AB/BA trials, 0.66
+times the kernel time and 0.85 times the elaboration time (medians), and up to
+2.2 GB less peak memory. The remaining replay cost includes Tarski checks of
+nonconstant remainders.
+
+Signing a linear remainder directly when its signs at both endpoints agree and
+are nonzero was measured the same way and left the kernel time unchanged (0.99
+times, median of 189 pairs), although the profile timed the 32 such checks on
+`gen-15` at 7 ms instead of about 75 ms each. A check timed in isolation
+overstates its share of the whole refutation check, so a candidate change is
+judged on the whole check, not on the profile.
+
+The 27 reifier declines (21 at the proof-node budget, 6 at the recursion depth)
+were not limits of the goals. Each atom's proof was charged in full although
+the atoms share their context: on `zankl/matrix-1-all-11` the charges reached
+1,085,660 against a final proof of 31,864 distinct nodes. Matching an atom's
+proof to its semantics by definitional equality unfolded the atom's
+polynomial. With the semantics composed by a stated lemma, shared nodes charged
+once and one valuation equality per scope, paired AB/BA trials (three per
+instance, 300 s) give 0.93 times the elaboration time on the 63 proved
+instances (median; 970 s to 862 s in total) with unchanged kernel time and
+outcomes. Of the 27, 3 are proved, 2 refuted by a counterexample and 15 run out
+of the budget in search; 7 still decline, 3 hycomp goals at the source-node
+budget and 4 zankl goals whose ring batch charges its proofs as unshared trees.
+
+After the reifier change and shared ring-batch charges, 33 of the 39 instances
+still undecided ran out of the budget in search, and almost all of that time
+was in multivariate factorization, of atoms and of projection members. The
+factorizer's cost grows with the number of variables of its ring, absent ones
+included: the 3-term atom `x₁₀x₁₆ − x₁₀x₁₂ − x₂x₃` of a 19-variable zankl goal
+took 20–28 s to factor, and takes 2 ms over its 5 coordinates.
+`Poly.factors` therefore factors in the coordinates a polynomial uses; the
+checker verifies only the products of the factors, so the change does not
+touch replay. In paired AB/BA trials (three per instance, 300 s) the 70
+proved instances keep their outcomes, elaboration and kernel time (medians
+1.00 and 0.99 times). Of the 37 undecided instances that translate, 1 is
+proved, 5 are refuted by a counterexample and 8 decline within the time budget
+instead of timing out. The remaining factorization cost is in the factorizer
+itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
+a dense quartic in 5 (`factor-timings.csv`).
+
+`zankl/matrix-1-all-50` was refuted by the search and declined in export: the
+search bounds the determinant size of the families it projects, and the
+family of `x₀` is never projected, but export applied the bound to it too.
+That projection is now neither stored nor checked. In paired AB/BA trials
+(three per instance, 300 s) the instance is proved in 93–95 s, and the 70
+proved instances keep their outcomes with 0.91 times the kernel time and 0.94
+times the elaboration time (medians; 277 s to 240 s of kernel time in total).
+Of the two goals over the driver's former 20,000-character limit, one runs
+out of time in search and the other, like three hycomp goals that decline in
+the reifier, exceeds the reifier's source-node budget, which counts the
+proposition as a tree: their 50,000 to 112,000 tree nodes are 890 to 1,424
+distinct ones. With ten times the budget the search refutes all four, after 13 to 30 s
+of reification (`reifier-source.csv`).
 
 ## Conformance and manual
 

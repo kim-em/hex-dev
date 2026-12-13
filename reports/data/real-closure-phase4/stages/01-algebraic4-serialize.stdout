@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic4.serialize    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:32:13Z, host=cloud-desktop
+  repeat 0  96.094 ms  (×2^2, total 384.377 ms)
+  median: 96.094 ms    min: 96.094 ms    max: 96.094 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 122_916 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-algebraic4-serialize.json

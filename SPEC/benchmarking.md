@@ -698,6 +698,16 @@ The `Bench verify` step lives in `ci.yml`'s `build` ubuntu job (per
 matrix. New compiled tracks at `done_through ≥ 4` append their bench target to
 that block.
 
+On a pull request, `Bench verify` runs only the benches of the libraries that
+own the change (the owner scope of
+[SPEC/CI.md §Job-count budget](CI.md#job-count-budget)), and skips the ECM
+factor-policy replay (`scripts/ci/check_primality_factor_replay.py`, about
+3 minutes) unless the change touches its inputs. Pushes to `main` run every
+bench without that replay; the nightly scheduled run, which exists for this,
+runs every bench and the replay
+([SPEC/CI.md § Tiers](CI.md#tiers)). The nightly run is still a smoke gate,
+not a timing run.
+
 ### Time budget
 
 The CI smoke wrapper enables `LEAN_ABORT_ON_PANIC=1` for
@@ -714,7 +724,8 @@ The `Bench verify` step has two enforced budgets:
   GitHub-hosted runner perf variance is real (2-3× single-run noise
   is normal), and a single-PR flake should not block merges.
 - **Repo-wide hard cap configured in CI**. The total time for the
-  `Bench verify` step (build + run, summed across all libraries)
+  `Bench verify` step (build + run, summed across all libraries; the
+  unfiltered set runs on `main` and nightly)
   MUST be under the cap. Crossing it fails the build with a
   per-library breakdown so the offender is obvious. The cap must sit
   above the step's time on the slowest runners CI is assigned, not
@@ -749,7 +760,9 @@ different settings layers; see [§Harness](#harness-lean-bench).
 The cap is enforced by
 `scripts/ci/check_bench_verify_budget.sh`, invoked at the tail of
 the `Bench verify` step. CI passes explicit `Library=X_bench` ownership
-pairs so pull-request filtering cannot depend on executable-name inference.
+pairs, derived from the `bench=` markers in `lakefile.lean` (see
+[SPEC/CI.md § Target lists](CI.md#target-lists)), so pull-request filtering
+cannot depend on executable-name inference.
 The script wraps the per-library `lake exe X_bench verify` invocations,
 captures wallclock per invocation, prints a
 sorted breakdown, logs the soft warnings, and exits non-zero if the
@@ -785,7 +798,10 @@ metadata:
   repository or as `~/...`; recorders apply `scripts/bench/neutral.py`, and
   `scripts/ci/check_bench_records.py` rejects internal hostnames and
   home-directory paths anywhere under `reports/`, including
-  inside committed archives.
+  inside committed archives. Committed tar archives record no local
+  account names: pack them with `tar --owner=0 --group=0
+  --numeric-owner`, and the checker rejects any member (or PAX header)
+  whose owner or group is not root.
 - Failures, timeouts, and budget skips are recorded explicitly via
   the `status` field rather than silently dropped.
 

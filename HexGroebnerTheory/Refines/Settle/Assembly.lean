@@ -155,7 +155,7 @@ private def Exit (L : Limits) : Except ComputeResult ResumeState → Prop
 
 /-- The identity of a resumable state on the plain F4 route. -/
 private def Ident (context : Context) (generators : Array RawPolynomial) (st : ResumeState) : Prop :=
-  st.context = context ∧ st.generators = generators ∧ st.route = .f4
+  st.context = context ∧ st.generators = generators ∧ st.route = .f4 ∧ st.signature.echelon = #[]
 
 /-- The loop body of `resumeBasis` under allowances `L`: an exit with the
 state at `.complete`, and one `F4.step` otherwise. -/
@@ -164,11 +164,11 @@ private structure Body (L : Limits) (body : ℕ → LoopState → Id (ForInStep 
     (∀ e w, (decode { st with workspace := { table := { arity := st.context.variables } } } L).run
       st.workspace = (.error e, w) → Cap e) →
     ∃ b, body y (none, st) = .done b ∧ ∃ res, b.1 = some res ∧ Exit L res
-  ok : ∀ y (st : ResumeState), st.route = .f4 → st.checkpoint.phase ≠ .complete →
-    ∀ cp w, (F4.step st.context L st.generators st.checkpoint).run st.workspace = (.ok cp, w) →
+  ok : ∀ y (st : ResumeState), st.route = .f4 → st.signature.echelon = #[] →
+    st.checkpoint.phase ≠ .complete → ∀ cp w, (F4.step st.context L st.generators st.checkpoint).run st.workspace = (.ok cp, w) →
       body y (none, st) = .yield (none, { st with workspace := w, checkpoint := cp })
-  error : ∀ y (st : ResumeState), st.route = .f4 → st.checkpoint.phase ≠ .complete →
-    ∀ e w, (F4.step st.context L st.generators st.checkpoint).run st.workspace = (.error e, w) →
+  error : ∀ y (st : ResumeState), st.route = .f4 → st.signature.echelon = #[] →
+    st.checkpoint.phase ≠ .complete → ∀ e w, (F4.step st.context L st.generators st.checkpoint).run st.workspace = (.error e, w) →
       Cap e → ∃ b, body y (none, st) = .done b ∧ ∃ res, b.1 = some res ∧ Exit L res
 
 private theorem decode_error {st : ResumeState} {L : Limits} {s w : Workspace} {e : ComputeError}
@@ -212,7 +212,7 @@ private theorem run (hS : StepStable context generators f) (x : Values × F4.Che
     have hrun := hd s hv trivial L hL hfit
     rcases hdr : (F4.decodeBasis context L cp.basis).run s with ⟨r', w⟩
     rw [hdr] at hrun
-    obtain ⟨b, hb, res, hres, hset⟩ := hB.decode y st hid.2.2 (hcp ▸ hc) (fun e w' he => by
+    obtain ⟨b, hb, res, hres, hset⟩ := hB.decode y st hid.2.2.1 (hcp ▸ hc) (fun e w' he => by
       obtain ⟨w'', he⟩ := decode_error he
       dsimp only at he hcp
       rw [hid.1, hcp, hw] at he
@@ -234,7 +234,7 @@ private theorem run (hS : StepStable context generators f) (x : Values × F4.Che
       rcases hsr : (F4.step context L generators cp).run s with ⟨r', w⟩
       rw [hsr] at h1
       cases h1
-      obtain ⟨b, hb, res, hres, hset⟩ := hB.error y st hid.2.2 (hcp ▸ hc) e w
+      obtain ⟨b, hb, res, hres, hset⟩ := hB.error y st hid.2.2.1 hid.2.2.2 (hcp ▸ hc) e w
         (by rw [hid.1, hid.2.1, hcp, hw]; exact hsr) hcap
       subst hr
       refine ⟨res, ?_, hset⟩
@@ -257,11 +257,11 @@ private theorem run (hS : StepStable context generators f) (x : Values × F4.Che
       rcases hsr : (F4.step context L generators cp).run s with ⟨r', w⟩
       rw [hsr] at h1 h2 h3 h4
       cases h1
-      have hb := hB.ok y st hid.2.2 (hcp ▸ hc) cp' w (by rw [hid.1, hid.2.1, hcp, hw]; exact hsr)
+      have hb := hB.ok y st hid.2.2.1 hid.2.2.2 (hcp ▸ hc) cp' w (by rw [hid.1, hid.2.1, hcp, hw]; exact hsr)
       have hfit' : Fits L w C := hfit.rest (h3.mono (Need.le_add_left c _))
       subst hr
       refine hrest w h2 h4 L hL hfit' { st with workspace := w, checkpoint := cp' }
-        ⟨hid.1, hid.2.1, hid.2.2⟩ rfl rfl xs' hxs' body _ ?_ hB
+        ⟨hid.1, hid.2.1, hid.2.2.1, hid.2.2.2⟩ rfl rfl xs' hxs' body _ ?_ hB
       rw [List.forIn_cons, hb]
       rfl
 
@@ -314,8 +314,11 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
   have hpb : packedUsage (Driver.start context) ≤ L.packedBytes := by
     have := hd.packedBytes; simp only [entry] at this; omega
   unfold computeWith
+  dsimp only
   split
   · rename_i hsig; rw [hroute] at hsig; exact Bool.false_ne_true hsig
+  have hu : (L.route == Route.auto && !Signature.supports context) = false := by rw [hroute]; rfl
+  simp only [hu, Bool.false_eq_true, ↓reduceIte]
   have hpb' : ¬ (0 + ({ arity := context.variables } : MonomialTable).bytes > L.packedBytes) := by
     have := hpb; simp only [packedUsage, Driver.start] at this; omega
   have hvar' : ¬ (context.variables > L.variables) := by omega
@@ -328,7 +331,7 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
   generalize hf : forIn (m := Id) (List.range' _ _ _) _ _ = r
   obtain ⟨res, hres, hset⟩ := h w₀ rfl
     (Driver.Inv.of_at rfl (Refines.Round.initial_valid _)) { L with scheduling := L.scheduling } hL hfit
-    _ ⟨rfl, rfl, hroute⟩ rfl rfl _
+    _ ⟨rfl, rfl, hroute, rfl⟩ rfl rfl _
     (by simp; have := hfit.rounds; simp [w₀] at this; omega) _ r hf (by
       refine ⟨?_, ?_, ?_⟩
       · intro y st _ hc hcap
@@ -342,22 +345,32 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
         · trivial
         · rename_i heq
           exact settled_fail (hcap _ _ heq)
-      · intro y st hr hc cp w hrun
+      · intro y st hr he hc cp w hrun
         have hph : (st.checkpoint.phase == F4.Phase.complete) = false := by
           cases h : st.checkpoint.phase <;> first | exact absurd h hc | rfl
-        have hsig : (st.route == Route.signature && st.checkpoint.phase == F4.Phase.input) = false := by
+        have hsig : (st.route != Route.f4 && st.checkpoint.phase == F4.Phase.input &&
+            (st.signature.phase == Signature.Phase.input ||
+              st.signature.phase == Signature.Phase.rounds)) = false := by
           rw [hr]; rfl
+        have hre : (st.checkpoint.phase == F4.Phase.input &&
+            st.signature.phase == Signature.Phase.handover &&
+            !st.signature.echelon.isEmpty) = false := by rw [he]; simp
         dsimp only
-        simp only [hph, hsig, Bool.false_eq_true, ↓reduceIte]
+        simp only [hph, hsig, hre, Bool.false_eq_true, ↓reduceIte]
         rw [hrun]
         rfl
-      · intro y st hr hc e w hrun hcap
+      · intro y st hr he hc e w hrun hcap
         have hph : (st.checkpoint.phase == F4.Phase.complete) = false := by
           cases h : st.checkpoint.phase <;> first | exact absurd h hc | rfl
-        have hsig : (st.route == Route.signature && st.checkpoint.phase == F4.Phase.input) = false := by
+        have hsig : (st.route != Route.f4 && st.checkpoint.phase == F4.Phase.input &&
+            (st.signature.phase == Signature.Phase.input ||
+              st.signature.phase == Signature.Phase.rounds)) = false := by
           rw [hr]; rfl
+        have hre : (st.checkpoint.phase == F4.Phase.input &&
+            st.signature.phase == Signature.Phase.handover &&
+            !st.signature.echelon.isEmpty) = false := by rw [he]; simp
         dsimp only
-        simp only [hph, hsig, Bool.false_eq_true, ↓reduceIte]
+        simp only [hph, hsig, hre, Bool.false_eq_true, ↓reduceIte]
         rw [hrun]
         exact ⟨_, rfl, _, rfl, settled_fail hcap⟩)
   obtain ⟨r₁, r₂⟩ := r
@@ -370,7 +383,7 @@ instance : Finite Scheduling :=
     cases a <;> cases b <;> first | rfl | exact absurd h (by decide)
 
 instance : Finite Route :=
-  Finite.of_injective (fun r : Route => r == .f4) fun a b h => by
+  Finite.of_injective (fun r : Route => (r == .f4, r == .signature)) fun a b h => by
     cases a <;> cases b <;> first | rfl | exact absurd h (by decide)
 
 instance : Finite Flags :=

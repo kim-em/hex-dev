@@ -18,7 +18,8 @@ private structure ReducerProduct where
   product : Polynomial
 
 /-- Multiplied reducers over monomial arenas produced by the interning API.
-F4 retains this cache in its sealed checkpoint. Hits validate every product exponent in the
+F4 retains this cache in its sealed checkpoint. A pair priority that spans
+several batches works in a wider cache of its own (`enter`). Hits validate every product exponent in the
 current arena, so public raw calls cannot reuse incompatible identifier meanings.
 The context binds field and order; complete base payloads identify each basis
 polynomial. Product validation also checks the multiplier and result identifiers. -/
@@ -26,18 +27,33 @@ structure ReducerCache where
   private mk ::
   private context : Option Context
   private rows : Std.HashMap UInt64 ReducerProduct
+  private wide : Bool
 
 namespace ReducerCache
 
 /-- An empty cache can be associated with any monomial arena. -/
-def empty : ReducerCache := ⟨none, {}⟩
+def empty : ReducerCache := ⟨none, {}, false⟩
 
 instance : Inhabited ReducerCache := ⟨empty⟩
 
+/-- The cache for a batch. `same` says whether the previous batch had the same
+pair priority, and `more` whether further pairs of this priority remain queued.
+A priority seen to span several batches starts from an empty wide cache, and the
+first priority after it from an empty cache of the usual size. Otherwise the
+cache is unchanged. -/
+def enter (cache : ReducerCache) (same more : Bool) : ReducerCache :=
+  if same && (cache.wide || !more) then cache
+  else if more then ⟨cache.context, {}, true⟩
+  else if cache.wide then ⟨cache.context, {}, false⟩
+  else cache
+
+/-- Entries retained: 65536, or 131072 in a wide cache. -/
+def capacity (cache : ReducerCache) : Nat := if cache.wide then 131072 else 65536
+
 private def bind (cache : ReducerCache) (context : Context) : ReducerCache :=
   match cache.context with
-  | some previous => if decide (previous = context) then cache else ⟨some context, {}⟩
-  | none => ⟨some context, {}⟩
+  | some previous => if decide (previous = context) then cache else ⟨some context, {}, cache.wide⟩
+  | none => ⟨some context, {}, cache.wide⟩
 
 private def sameBytes (left right : @& ByteArray) : Bool := Id.run do
   if left.size != right.size then return false
@@ -78,7 +94,7 @@ previous product. Stable leading/multiplier IDs fit in one 64-bit key. The
 complete base polynomial and all product exponents are checked before a hit,
 in bounded native slices. This rejects incompatible cross-arena identifier reuse.
 
-At most 16384 entries are retained. Each insertion charges eight logical key bytes; base/product payloads share already charged immutable buffers. Lookup
+At most `capacity` entries are retained. Each insertion charges eight logical key bytes; base/product payloads share already charged immutable buffers. Lookup
 and comparison work consumes the parent allowance. When key storage would not
 fit, the computed product is returned without caching. Object headers and map
 capacity follow the same exclusion as the other computation metadata. -/
@@ -101,9 +117,9 @@ def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
         return (entry.product, cache)
   let product ← base.multiply context limits multiplier
   let state ← get
-  if (cache.rows.size < 16384 || cache.rows.contains key) && state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
+  if (cache.rows.size < cache.capacity || cache.rows.contains key) && state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
     allocate limits 8
-    return (product, ⟨some context, cache.rows.insert key ⟨base, product⟩⟩)
+    return (product, ⟨some context, cache.rows.insert key ⟨base, product⟩, cache.wide⟩)
   return (product, cache)
 
 end ReducerCache

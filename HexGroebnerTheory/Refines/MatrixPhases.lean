@@ -111,7 +111,7 @@ theorem step_order (s : State) (hphase : s.phase = .order) (hinv : Inv s) :
   · simp only [liftPre]
     split
     · rename_i r stats hr
-      simp only [order_forIn, wp_pure, wp_modifyGet]
+      simp only [order_forIn, wp_pure]
       simp only [Inv, hphase] at hinv
       obtain ⟨hres, hvalid, hcore, hinput⟩ := hinv
       have spec := order_done _ hvalid hcore hinput

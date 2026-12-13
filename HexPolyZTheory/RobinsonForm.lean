@@ -436,10 +436,6 @@ theorem mahlerMeasure_robinsonFactor (α : ℂ) :
   by_cases hα : ‖α‖ ≤ 1
   · rw [robinsonFactor_of_norm_le hα, mahlerMeasure_X_sub_C]
   · have hα' : 1 < ‖α‖ := lt_of_not_ge hα
-    have hconj_ne : conj α ≠ 0 := by
-      change star α ≠ 0
-      rw [star_ne_zero]
-      exact norm_ne_zero_iff.mp (ne_of_gt (zero_lt_one.trans hα'))
     rw [robinsonFactor_of_one_lt_norm hα']
     calc
       (1 - C (conj α) * X : ℂ[X]).mahlerMeasure =
@@ -449,7 +445,7 @@ theorem mahlerMeasure_robinsonFactor (α : ℂ) :
         simp only [map_one]
         rw [sub_eq_add_neg, add_comm, neg_mul]
       _ = max ‖-(conj α)‖ ‖(1 : ℂ)‖ := by
-        simpa using mahlerMeasure_C_mul_X_add_C (a := -(conj α)) (b := 1) (by simpa using hconj_ne)
+        simpa using mahlerMeasure_C_mul_X_add_C (-(conj α)) 1
       _ = max 1 ‖α‖ := by
         rw [norm_neg, Complex.norm_conj, norm_one]
         exact max_comm _ _

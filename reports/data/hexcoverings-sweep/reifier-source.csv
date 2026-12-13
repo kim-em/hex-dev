@@ -1,0 +1,6 @@
+instance,case,source_tree_nodes,source_distinct_nodes,default_budget,ten_times_budget_reify_ms,ten_times_budget_outcome
+hycomp/simple_ballistics_reach.01.seq_lazy_global_2.smt2,0,66651,1424,declined: source nodes,29792,refuted and checked natively
+hycomp/simple_ballistics_reach.01.seq_lazy_linear_enc_global_2.smt2,0,49827,1235,declined: source nodes,25538,refuted and checked natively
+hycomp/simple_ballistics_reach.01.seq_lazy_linear_enc_lemmas_global_0.smt2,0,61223,890,declined: source nodes,12630,refuted and checked natively
+hycomp/simple_ballistics_reach.01.seq_lazy_lemmas_global_0.smt2,0,111971,1031,declined: source nodes,25437,refuted and checked natively
+hycomp/simple_ballistics_reach.01.seq_lazy_linear_enc_lemmas_global_1.smt2,0,,,,36092,search did not finish in 600 s

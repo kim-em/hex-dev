@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic4.dagforward    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:46:48Z, host=cloud-desktop
+  repeat 0  27.669 ms  (×2^3, total 221.349 ms)
+  median: 27.669 ms    min: 27.669 ms    max: 27.669 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 119_880 kB (across 1 ok repeat(s))
+exported to $DEST/stages/03-algebraic4-dagforward.json

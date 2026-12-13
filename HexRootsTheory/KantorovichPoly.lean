@@ -61,6 +61,7 @@ theorem norm_equiv (z : ℂ) : ‖equiv z‖ = max |z.re| |z.im| := by
 the sup-norm model. -/
 @[expose] noncomputable def mul (z : ℂ) : ComplexSup →L[ℝ] ComplexSup :=
   ContinuousLinearMap.mk (Matrix.mulVecLin (mulMatrix z))
+    (LinearMap.continuous_of_finiteDimensional _)
 
 @[simp] theorem mul_apply_zero (z : ℂ) (x : ComplexSup) :
     mul z x 0 = z.re * x 0 - z.im * x 1 := by
@@ -92,7 +93,8 @@ theorem mul_eq_transport (z : ℂ) :
 
 /-- Exact sup-operator norm of complex multiplication. -/
 theorem norm_mul (z : ℂ) : ‖mul z‖ = |z.re| + |z.im| := by
-  change ‖ContinuousLinearMap.mk (Matrix.mulVecLin (mulMatrix z))‖ = _
+  change ‖ContinuousLinearMap.mk (Matrix.mulVecLin (mulMatrix z))
+    (LinearMap.continuous_of_finiteDimensional _)‖ = _
   rw [← Matrix.linfty_opNorm_eq_opNorm (mulMatrix z)]
   rw [Matrix.linfty_opNorm_def]
   have hrow : ∀ i : Fin 2, (∑ j : Fin 2, ‖mulMatrix z i j‖₊) =

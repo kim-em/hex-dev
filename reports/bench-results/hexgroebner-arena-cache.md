@@ -120,6 +120,60 @@ reports retain a substantial msolve gap; the SPEC's fastest-open-source,
 family-balanced, held-out and parallel acceptance remains open. No evidence
 establishes that language or runtime changes are necessary before further gains.
 
+## Reducer reuse across one pair priority
+
+A batch whose pair priority still has queued pairs records its reducer choices,
+and later batches of that priority keep them while they divide. Such a priority
+works in an empty 131072-entry cache; a priority that fits in one batch keeps
+the previous path and cache. Base: #11233 plus #11250's commit, the parent of
+this change (`hexgroebner_compute` SHA-256 prefix `3251a216bc28`). Both arms ran
+`scripts/bench/groebner_ab.py` on one leased CPU, in adjacent AB/BA pairs, on
+the shared host. Every basis matches the base.
+
+cyclic10-2 with `--binary-pivots true` ran with every limit at 2^50 (the
+default campaign limits stop both arms at round 49 on work); median 1-min load
+78.8:
+
+| Input | Pairs | Base candidate ms | Candidate/base | Pair range | Peak RSS base/candidate MiB |
+|---|---:|---:|---:|---|---:|
+| cyclic10-2 | 2 | 765528.5 | 0.690 | 0.678–0.701 | 4850/5095 |
+
+Default options; median 1-min loads 77.7, 87.1 and 88.0:
+
+| Input | Pairs | Base candidate ms | Candidate/base | Pair range | Peak RSS base/candidate MiB |
+|---|---:|---:|---:|---|---:|
+| reimer8-31 | 3 | 17082.2 | 0.984 | 0.965–1.002 | 831/831 |
+| cyclic9-31 | 3 | 73100.6 | 0.967 | 0.947–0.981 | 1131/1089 |
+| eco14-15 | 3 | 59437.7 | 0.996 | 0.940–1.109 | 862/909 |
+
+The family campaign and its one unchanged rerun (median 1-min loads 76–106 and
+82–118):
+
+| Input | Base ms | Candidate/base | Rerun | Peak RSS base/candidate MiB |
+|---|---:|---:|---:|---:|
+| cyclic7-31 | 128.7 | 1.013 | 1.014 | 22/22 |
+| cyclic9-15 | 57976.4 | 0.984 | 0.970 | 1066/1026 |
+| eco11-31 | 451.0 | 0.996 | 1.000 | 48/45 |
+| kat8-31 | 15.6 | 1.002 | 0.996 | 12/12 |
+| noon6-31 | 44.0 | 0.992 | 0.980 | 13/15 |
+| reimer8-15 | 15824.5 | 0.978 | 0.986 | 818/820 |
+| KLYZ13-15 | 15840.0 | 1.013 | 1.032 | 557/367 |
+| dense-quadratic8-31 | 37.7 | 0.998 | 1.005 | 16/16 |
+| triangular8-31 | 1.4 | 1.014 | 0.971 | 9/9 |
+| positive-dimensional8-31 | 0.6 | 1.076 | 0.997 | 9/9 |
+| minrank_d_2_p_2_q_6_r_2-31 | 12.6 | 1.023 | 1.016 | 13/13 |
+| equal-family mean | | 1.009 | 0.997 | |
+
+Each row has three pairs. On the inputs that fit in one batch per priority, user
+instructions differ from the base by at most 0.2% and user cycles by at most
+about 1.5% (`perf stat`, repeated runs), so their small-input ratios are mostly
+layout and host variation. KLYZ13-15 has several-batch priorities; its empty
+wide cache drops the cross-priority hits that the base's 65536-entry cache keeps.
+In single exploratory runs, a 262144-entry wide cache ran cyclic10-2 about 10%
+faster than 131072 entries but raised eco14-15 to about 1.14× the base's peak
+memory; this change uses 131072. The archive also retains the campaigns on
+intermediate sources and those a host reboot or a source change interrupted.
+
 ## Reproduction and retained evidence
 
 Archives retain exact staged source manifests/blobs, driver sources, frozen
@@ -143,4 +197,5 @@ now explicitly requires arenas produced by the interning API, and the remaining
 changes are tests, C selftests and documentation. The retained timings therefore
 continue to describe exactly those computational functions.
 
-- [late-product-validation.tar.gz](raw/late-product-validation.tar.gz): `a54032686afc74346b8aa581875f1d4e4003123604e042ea2c727dac9ce40106`
+- [late-product-validation.tar.gz](raw/late-product-validation.tar.gz): `7c468114031157d5a9fe9b9d04b27daf0f58b907cbda8c269a9ddbd1cf9d1d3e`
+- [f4-reducer-reuse.tar.xz](raw/f4-reducer-reuse.tar.xz): `f400665e7d262bec667b894f71b5dacddd172b4517b238aea415f30c113e9fb9`

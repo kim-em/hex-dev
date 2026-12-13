@@ -72,18 +72,18 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
         free(cs);free(vs);free(c2);free(v2);
         for(unsigned a=0;a<2;++a) {oc[a][b]=malloc(4*columns);ov[a][b]=malloc(4*columns);}
     }
-    uint64_t work[2]={0,0},reductions[2]={0,0};
+    uint64_t work[2]={0,0},reductions[2]={0,0},subs[2]={0,0};
     int avx=sig_has_avx512();
     for(int a=0;a<=avx;++a) {
         uint64_t *bd=sig_alloc_band((size_t)columns*SIG_BAND+SIG_BAND);
         require(bd!=NULL,"allocation");
         sig_band(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[a],ov[a],on[a],
-                 &work[a],&reductions[a],a);
+                 &work[a],&reductions[a],&subs[a],a);
         for(size_t i=0;i<(size_t)columns*SIG_BAND+SIG_BAND;++i) require(!bd[i],"accumulator not cleared");
         free(bd);
     }
     if(avx) {
-        require(work[0]==work[1] && reductions[0]==reductions[1],"AVX-512 counters differ");
+        require(work[0]==work[1] && reductions[0]==reductions[1] && subs[0]==subs[1],"AVX-512 counters differ");
         for(unsigned b=0;b<nb;++b) {
             require(on[0][b]==on[1][b],"AVX-512 row lengths differ");
             require(!memcmp(oc[0][b],oc[1][b],4*on[0][b]) && !memcmp(ov[0][b],ov[1][b],4*on[0][b]),
@@ -92,11 +92,11 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
     }
     if(nb==1) {
         /* sig_single: the same remainder and counters as a band of one row. */
-        uint64_t *dr=calloc((size_t)columns+1,8),w1=0,r1=0;uint32_t n1=0;
+        uint64_t *dr=calloc((size_t)columns+1,8),w1=0,r1=0,s1=0;uint32_t n1=0;
         uint32_t *c1=malloc(4*columns),*v1=malloc(4*columns);
-        sig_single(&f,dr,bc[0],bv[0],bn[0],c1,v1,&n1,&w1,&r1);
+        sig_single(&f,dr,bc[0],bv[0],bn[0],c1,v1,&n1,&w1,&r1,&s1);
         for(uint32_t k=0;k<=columns;++k) require(!dr[k],"single row not cleared");
-        require(w1==work[0] && r1==reductions[0],"single row counters differ");
+        require(w1==work[0] && r1==reductions[0] && s1==subs[0],"single row counters differ");
         require(n1==on[0][0] && !memcmp(c1,oc[0][0],4*n1) && !memcmp(v1,ov[0][0],4*n1),
                 "single row differs from band");
         free(dr);free(c1);free(v1);

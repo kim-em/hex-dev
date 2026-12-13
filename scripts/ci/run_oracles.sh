@@ -21,7 +21,9 @@
 # form SPEC/CI.md permits: it raises no runner count.
 #
 # HEX_LIBRARY_FILTER is an optional whitespace-separated list of libraries.
-# Empty or unset means all libraries. `--list` prints the tuple registry without
+# Empty or unset means all libraries. HEX_ORACLE_SKIP_EMITS is an optional
+# whitespace-separated list of emit executables whose tuples are skipped (CI
+# skips the two long HexGroebner tuples on pull requests; SPEC/CI.md § Tiers). `--list` prints the tuple registry without
 # building or checking oracle dependencies for use by the CI classifier.
 # `--build-only` prepares the selected native targets before parallel CI tails.
 
@@ -80,6 +82,8 @@ ORACLES=(
   "HexSignDet|hexsigndet_emit_nested_fields|scripts/oracle/sign_det_nested_z3.py|conformance-fixtures/HexSignDet/nested-fields.jsonl"
   "HexOrderedFn|hexorderedfn_emit_fixtures|scripts/oracle/ordered_fn_z3.py|conformance-fixtures/HexOrderedFn/infinitesimal.jsonl"
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_z3.py|conformance-fixtures/HexCoverings/search.jsonl"
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_z3.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  "HexCAD|hexcad_emit_fixtures|scripts/oracle/cad_z3.py|conformance-fixtures/HexCAD/qe.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
   "HexKronecker|hexkronecker_emit_fixtures|scripts/oracle/kronecker_sympy.py|conformance-fixtures/HexKronecker/identities.jsonl"
@@ -156,10 +160,17 @@ library_selected() {
   [ -z "${HEX_LIBRARY_FILTER:-}" ] || [[ " $HEX_LIBRARY_FILTER " == *" $wanted "* ]]
 }
 
+emit_skipped() {
+  [[ " ${HEX_ORACLE_SKIP_EMITS:-} " == *" $1 "* ]]
+}
+
 if [ -z "${HEX_LIBRARY_FILTER:-}" ]; then
   echo "Oracle library filter: all libraries (no filter)"
 else
   echo "Oracle library filter: $HEX_LIBRARY_FILTER"
+fi
+if [ -n "${HEX_ORACLE_SKIP_EMITS:-}" ]; then
+  echo "Oracle tuples skipped by emit executable: $HEX_ORACLE_SKIP_EMITS"
 fi
 
 # Local development may intentionally run only the installed comparators, but
@@ -188,11 +199,16 @@ PY
   fi
 fi
 
+# Skipped tuples are still built (compile coverage), just not run.
 FILTERED_ORACLES=()
+BUILD_ORACLES=()
 for entry in "${ORACLES[@]}"; do
-  IFS='|' read -r lib _ _ _ <<<"$entry"
+  IFS='|' read -r lib emit _ _ <<<"$entry"
   if library_selected "$lib"; then
-    FILTERED_ORACLES+=("$entry")
+    BUILD_ORACLES+=("$entry")
+    if ! emit_skipped "$emit"; then
+      FILTERED_ORACLES+=("$entry")
+    fi
   fi
 done
 
@@ -202,7 +218,7 @@ failed=0
 # invocations would contend on the Lake build lock, and one build
 # parallelizes internally anyway.
 emits=()
-for entry in "${FILTERED_ORACLES[@]}"; do
+for entry in "${BUILD_ORACLES[@]}"; do
   IFS='|' read -r _ emit _ _ <<<"$entry"
   emits+=("$emit")
 done
@@ -373,7 +389,8 @@ run_tuple() {
       return 1
     fi
     if ! python3 scripts/ci/check_groebner_initialization.py --require-pinned ||
-        ! python3 scripts/ci/check_groebner_driver.py; then
+        ! python3 scripts/ci/check_groebner_driver.py ||
+        ! python3 scripts/ci/check_groebner_handover.py; then
       echo "FAIL: HexGroebner :: standalone candidate driver conformance"
       return 1
     fi

@@ -73,6 +73,93 @@ theorem lateSquare : ∀ x : ℝ, x ^ 2 + late > 0 := by rcf
 -- An unresolved divisor guard is retried at the next request.
 theorem lateInverse : ∀ x : ℝ, x ^ 2 + 1 / late > 0 := by rcf
 
+-- `2 * π` and `π ^ 2` share `π`, so they are polynomials in one coordinate and
+-- the discriminant of this tangent quadratic is formally zero.
+theorem tangent : ∀ x : ℝ, x ^ 2 - 2 * Real.pi * x + Real.pi ^ 2 ≥ 0 := by rcf
+theorem shared : ∃ x : ℝ, x ^ 2 = 2 * Real.pi ∧ x ^ 4 = 4 * Real.pi ^ 2 ∧ 0 < x := by rcf
+-- `√π` is enclosed from `π`'s bounds.
+theorem sqrtRoot : ∃ x : ℝ, x ^ 2 = Real.sqrt Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+
+-- A rational tangent such as `x ^ 2` keeps direct bounds.
+theorem rationalTangent : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ late ≤ 4 := by rcf
+-- Maximal coordinates are tried first, so goals that need the bounds of a
+-- whole subterm keep them even when a registered subject is shared.
+theorem wholeBounds : ∀ x : ℝ, x ^ 2 + Real.pi ^ 8 > 1 ∧ x + Real.pi > x := by rcf
+theorem wholeSign : ∀ x : ℝ, x ^ 4 ≥ 0 ∧ (late - 3) ^ 2 + 1 > 0 ∧ late > 0 := by rcf
+-- An explicit square with a coordinate leading coefficient keeps direct bounds.
+theorem explicitSquare : ∀ x : ℝ, (x * late) ^ 2 ≥ 0 ∧ late ≤ 4 := by rcf
+
+/-- A registered constant far below `2⁻⁶⁴`. -/
+@[irreducible] noncomputable def tiny : ℝ := 1 / 2 ^ 130
+
+@[expose] def tinyBounds (_ : Rat) : Bounds := .singleton (1 / 2 ^ 130)
+
+@[rcf_constant] def tinyRegistration : Registration tiny where
+  version := 1
+  approximation := tinyBounds
+  containment _ _ := by
+    unfold tinyBounds
+    norm_num [Contains, Bounds.singleton, tiny]
+
+-- `√tiny = 2⁻⁶⁵` keeps a positive lower bound, so the divisor guard holds.
+theorem tinyRoot : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt tiny > 0 := by rcf
+@[irreducible] noncomputable def large : ℝ := 2 ^ 32
+
+@[expose] def largeBounds (_ : Rat) : Bounds := .singleton (2 ^ 32)
+
+@[rcf_constant] def largeRegistration : Registration large where
+  version := 1
+  approximation := largeBounds
+  containment _ _ := by
+    unfold largeBounds
+    norm_num [Contains, Bounds.singleton, large]
+
+-- A tangent the maximal pass proves directly keeps that route: the tangent
+-- rule applies only to the extended pass.
+theorem largeSquare : ∀ x : ℝ, (x - large) ^ 2 ≥ 0 := by rcf
+-- After the original target fails, a closed algebraic subterm with a rational
+-- value is reduced to it, so these signs are exact rather than enclosed.
+theorem rationalFactor : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by
+  rcf
+theorem rationalCancel : ∀ x : ℝ,
+    x ^ 2 + Real.pi + Real.sqrt 2 * Real.sqrt 2 - 2 - Real.pi ≥ 0 := by rcf
+theorem rationalZero : ∀ x : ℝ,
+    x ^ 2 + (Real.sqrt 2 * Real.sqrt 3 - Real.sqrt 6) * Real.pi ≥ 0 := by rcf
+-- With `√2 * √2` reduced to `2`, the split pass sees a formal tangent.
+theorem algebraicTangent : ∀ x : ℝ,
+    x ^ 2 - 2 * Real.pi * x + Real.pi ^ 2 + Real.sqrt 2 * Real.sqrt 2 - 2 ≥ 0 := by rcf
+-- Coefficients of a comparison with rational values are used even when they
+-- only appear after polynomial arithmetic: `√2 * √2 = 2` and `√2 * √3 = √6`
+-- here are coefficients of `π`, and `(x + √2) ^ 2` expands to `x ^ 2 + 2`.
+theorem relationProduct : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * Real.pi ≥ 0 := by rcf
+theorem relationCross : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 3 - Real.pi * Real.sqrt 6 ≥ 0 := by rcf
+theorem relationExpand : ∀ x : ℝ,
+    (x + Real.sqrt 2) ^ 2 - 2 * Real.sqrt 2 * x - 2 + Real.pi ≥ Real.pi := by rcf
+theorem relationResidue : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - Real.pi + 1 > 0 := by rcf
+theorem relationImplication : ∀ x : ℝ, x > 0 →
+    x * Real.sqrt 2 * Real.sqrt 2 + Real.pi > 0 := by rcf
+theorem relationWitness : ∃ x : ℝ, x * Real.sqrt 2 * Real.sqrt 2 = 2 * Real.pi := by rcf
+-- An opaque registered subject, division by a rational literal and a vacuous
+-- quantifier are collected the same way.
+theorem relationOpaque : ∀ x : ℝ,
+    x ^ 2 + late * Real.sqrt 2 * Real.sqrt 2 - 2 * late ≥ 0 := by rcf
+theorem relationHalf : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
+theorem relationVacuous : ∀ _ : ℝ,
+    Real.pi * Real.sqrt 2 * Real.sqrt 2 = 2 * Real.pi := by rcf
+-- An original divisor blocks the rewrite, so the original diagnostic stands.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * Real.pi +
+    0 / (Real.sqrt 2 * Real.sqrt 2 - 2 + 1 / 10 ^ 60) ≥ 0 := by rcf
+-- `√(π - 4) = 0`: the root of a nonpositive radicand bound is exactly zero.
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt (Real.pi - 4) ≥ 0 := by rcf
+
 -- An implication does not hide its nonlinear equation from method selection.
 theorem implication : ∃ x : ℝ, True → x ^ 2 = Real.pi := by
   rcf
@@ -115,12 +202,98 @@ example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 
+-- The same subterm inside an original divisor keeps its guard and diagnostic:
+-- only the factor of `π` is reduced. Reducing the divisor too would make it the
+-- positive rational `10⁻⁶⁰` and the goal would prove.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) +
+    0 / (Real.sqrt 2 * Real.sqrt 2 - 2 + 1 / 10 ^ 60) ≥ 0 := by rcf
+
+-- A broad whole-subject provider for `2 * π` does not displace the original
+-- route: the factors of `(√2 * √2) * π` are enclosed separately before any
+-- rational reduction would turn it into `2 * π`. Registered last, so earlier
+-- goals do not see it.
+@[expose] def doubleBounds : Bounds := ⟨-10, 10, by decide⟩
+@[rcf_constant, expose] def doubleRegistration : Registration (2 * Real.pi) where
+  version := 1
+  approximation _ := doubleBounds
+  containment _ _ := by
+    norm_num only [Contains, doubleBounds, Rat.cast_neg, Rat.cast_ofNat]
+    constructor <;> linarith [Real.pi_gt_three, Real.pi_lt_four]
+
+theorem originalFirst : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 * Real.sqrt 2) * Real.pi > 0 := by rcf
+
+-- A carrier division keeps its guard inside a registered subject. Bounds for
+-- the carrier `1` contain zero, so the guard stays unresolved; reducing
+-- `√2 * √2 - 2` to `0` turns the sum into the registered subject below.
+@[expose] def carrierOneBounds : Bounds := ⟨0, 2, by decide⟩
+@[rcf_constant, expose] def carrierOneRegistration :
+    Registration (1 : RealAlgebraicNumber).toReal where
+  version := 1
+  approximation _ := carrierOneBounds
+  containment _ _ := by
+    norm_num [Contains, carrierOneBounds, RealAlgebraicNumber.one_toReal]
+
+@[expose] def carrierSubjectBounds : Bounds := ⟨3, 4, by decide⟩
+@[rcf_constant, expose] def carrierSubjectRegistration :
+    Registration (Real.pi + (0 + (RealAlgebraicNumber.div 0 1).toReal)) where
+  version := 1
+  approximation _ := carrierSubjectBounds
+  containment _ _ := by
+    have h : (RealAlgebraicNumber.div 0 1).toReal = 0 := by
+      change ((0 : RealAlgebraicNumber) / 1).toReal = 0
+      simp
+    norm_num [Contains, carrierSubjectBounds, h]
+    constructor <;> linarith [Real.pi_gt_three, Real.pi_lt_four]
+
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
+-- The same holds when another occurrence of that subject is already present,
+-- and when the subject is reached through a local alias.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) +
+    (Real.pi + (0 + (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
 #print axioms root
 #print axioms repeated
 #print axioms interval
 #print axioms mixed
 #print axioms lateSquare
 #print axioms lateInverse
+#print axioms tangent
+#print axioms shared
+#print axioms sqrtRoot
+#print axioms rationalTangent
+#print axioms wholeBounds
+#print axioms wholeSign
+#print axioms explicitSquare
+#print axioms tinyRoot
+#print axioms largeSquare
+#print axioms rationalFactor
+#print axioms rationalCancel
+#print axioms rationalZero
+#print axioms algebraicTangent
+#print axioms relationProduct
+#print axioms relationCross
+#print axioms relationExpand
+#print axioms relationResidue
+#print axioms relationImplication
+#print axioms relationWitness
+#print axioms relationOpaque
+#print axioms relationHalf
+#print axioms relationVacuous
+#print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative
 #print axioms below

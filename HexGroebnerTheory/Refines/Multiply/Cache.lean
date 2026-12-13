@@ -21,7 +21,8 @@ public section
 `Cache.Valid T n cache` says that every cached entry is the monomial
 multiple (`Multiply.Multiple`) of its base polynomial by the multiplier stored in
 the low 32 bits of its key, over `T`. The invariant holds for the empty cache,
-survives every extension of the table (`Valid.extend`), and is preserved by a
+survives every extension of the table (`Valid.extend`) and entering a pair
+batch (`Valid.enter`), and is preserved by a
 successful `ReducerCache.multiply` (`multiply_ok`). From a valid cache, every
 success, hit or miss, returns the monomial multiple of the base. A hit leaves
 the table unchanged, so by `Multiple.eq_of_extends` it is the exact packed
@@ -144,6 +145,18 @@ theorem Valid.extend {T T' : MonomialTable} {n : Nat} {cache : ReducerCache} (hT
     (hx : Extends T T') (h : Valid T n cache) : Valid T' n cache :=
   fun key entry he => (h key entry he).extend hT hx
 
+/-- Entering a batch keeps the invariant. -/
+theorem Valid.enter {T : MonomialTable} {n : Nat} {cache : ReducerCache} (same more : Bool)
+    (h : Valid T n cache) : Valid T n (cache.enter same more) := by
+  unfold ReducerCache.enter
+  split
+  · exact h
+  · split
+    · exact Valid.empty T n
+    · split
+      · exact Valid.empty T n
+      · exact h
+
 private theorem Valid.bind {T : MonomialTable} {n : Nat} {cache : ReducerCache} (context : Context)
     (h : Valid T n cache) : Valid T n (cache.bind context) := by
   unfold ReducerCache.bind
@@ -174,10 +187,10 @@ private theorem miss_ok {context : Context} {limits : Limits} {cache cache' : Re
     (hrun : (do
       let product ← Polynomial.multiply context limits p u
       let state ← get
-      if ((decide (cache.rows.size < 16384) || cache.rows.contains key) &&
+      if ((decide (cache.rows.size < cache.capacity) || cache.rows.contains key) &&
           decide (state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes)) = true then do
         Computation.allocate limits 8
-        pure (product, ({ context := some context, rows := cache.rows.insert key ⟨p, product⟩ } : ReducerCache))
+        pure (product, ({ context := some context, rows := cache.rows.insert key ⟨p, product⟩, wide := cache.wide } : ReducerCache))
       else pure (product, cache) : Computation _).run.run s = (.ok (r, cache'), s')) :
     TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
       Valid s'.table n cache' ∧ Multiple s'.table n p u r := by
@@ -278,10 +291,10 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
   have miss : ∀ t, t.table = s₁.table → t.support = s₁.support → (do
       let product ← Polynomial.multiply context limits p u
       let state ← get
-      if ((decide (cb.rows.size < 16384) || cb.rows.contains key) &&
+      if ((decide (cb.rows.size < cb.capacity) || cb.rows.contains key) &&
           decide (state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes)) = true then do
         Computation.allocate limits 8
-        pure (product, ({ context := some context, rows := cb.rows.insert key ⟨p, product⟩ } : ReducerCache))
+        pure (product, ({ context := some context, rows := cb.rows.insert key ⟨p, product⟩, wide := cb.wide } : ReducerCache))
       else pure (product, cb) : Computation _).run.run t = (.ok (r, cache'), s') →
       TableValid s'.table n ∧ Extends s₁.table s'.table ∧ s'.support = s₁.support ∧
         Valid s'.table n cache' ∧ Multiple s'.table n p u r := by

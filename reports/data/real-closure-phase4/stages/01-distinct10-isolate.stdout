@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.isolate    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=f627154, 2026-12-12T04:31:01Z, host=cloud-desktop
+  repeat 0  123.657 µs  (×2^11, total 253.250 ms)
+  median: 123.657 µs    min: 123.657 µs    max: 123.657 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 364_696 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-distinct10-isolate.json

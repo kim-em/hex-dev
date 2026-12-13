@@ -1,0 +1,19 @@
+#!/bin/bash
+# Compare the record and counted-result fingerprint of two executables per case.
+# Both runs must exit 0 and print two JSON records each.
+set -u
+A=$HOME/rcfk-scratch/ab
+B=${1:-after}
+C=${2:-after2}
+status=0
+for c in realcount0 realcount2 realcount4 realcount6 realcount8 nondyadic2 nondyadic4 nondyadic6 nondyadic8 distinct10 distinct12 algebraic1 algebraic2 algebraic3 algebraic4 depth1 depth2 depth3; do
+  $A/$B counts $c > $A/eq-$B-$c.txt 2> $A/eq-$B-$c.err; rb=$?
+  $A/$C counts $c > $A/eq-$C-$c.txt 2> $A/eq-$C-$c.err; rc=$?
+  nb=$(python3 -c 'import json,sys; print(sum(1 for l in open(sys.argv[1]) if l.strip() and json.loads(l) is not None))' $A/eq-$B-$c.txt 2>/dev/null || echo bad)
+  nc=$(python3 -c 'import json,sys; print(sum(1 for l in open(sys.argv[1]) if l.strip() and json.loads(l) is not None))' $A/eq-$C-$c.txt 2>/dev/null || echo bad)
+  if [ $rb -ne 0 ] || [ $rc -ne 0 ] || [ "$nb" != 2 ] || [ "$nc" != 2 ]; then
+    echo "$c FAILED exit=$rb/$rc records=$nb/$nc"; status=1
+  elif cmp -s $A/eq-$B-$c.txt $A/eq-$C-$c.txt; then echo "$c same"
+  else echo "$c DIFFERENT"; status=1; fi
+done
+exit $status

@@ -34,6 +34,8 @@ run_meta do
   checkClosed q(∀ x : ℝ, x = x ∧ ∃ x : ℝ, x > 0) 2
   checkClosed q((∃ x : ℝ, x < 0) ∧ (∀ x : ℝ, x = x)) 2
   checkClosed q((∃ x : ℝ, x = 0) ↔ (∀ x : ℝ, x ≤ 1)) 2
+  checkClosed q(True ↔ (1 : ℝ) < 2) 0
+  checkClosed q((1 : ℝ) ≤ 2 ∧ ((0 : ℝ) = 0 ↔ ¬ (3 : ℝ) < 1)) 0
   checkClosed q(¬ ∃ x : ℝ, x > 0 ∧ x ≤ 0) 1
   checkClosed q((3 : ℝ) ≠ 4 ∧ (1 : ℝ) ≤ 2) 0
   checkClosed q((1.5 : ℝ) > 0 ∧ ((-3 / 2 : ℚ) : ℝ) < 0) 0
@@ -135,3 +137,61 @@ run_meta do
   let .error ⟨_, .formulaBudget _ _⟩ ← Reify.reify q(True ∧ False) #[] #[] { formulaNodes := 2 }
     | throwError "formula expansion budget was ignored"
   pure ()
+
+/-! Shared proof nodes are charged once by `accountShared`, while `accountProof`
+charges every call in full. -/
+run_meta do
+  let small ← mkEqRefl q((2 : ℝ) + 2)
+  let large ← mkEqRefl q(((2 : ℝ) + 2) * 3)
+  let count (es : Array Expr) := Hex.Reflect.proofNodeCount es 1000000
+  let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
+  let charged (action : Reify.ReifyM Unit) : MetaM Nat := do
+    match ← (action.run state).run with
+    | .ok ((), s) => pure s.budget.consumed.proofNodes
+    | .error _ => throwError "charging a small proof exhausted the budget"
+  unless (← charged do Reify.accountShared small; Reify.accountShared small) == count #[small] do
+    throwError "a shared proof was charged more than once"
+  unless (← charged do Reify.accountShared small; Reify.accountShared large) ==
+      count #[small, large] do
+    throwError "overlapping proofs were not charged by their distinct nodes"
+  unless (← charged do Reify.accountProof small; Reify.accountProof small) == 2 * count #[small] do
+    throwError "accountProof no longer charges every call"
+  -- A declined charge leaves the charged set as it was, so a later proof is
+  -- charged its own nodes in full.
+  let limits := Hex.Reflect.Budget.default.set .proofNodes (count #[small] + 1)
+  let tight : Reify.State := { config := {}, budget := .ofBudget limits }
+  let recover : Reify.ReifyM Unit := do
+    tryCatchThe Reify.Error (Reify.accountShared large) fun _ => pure ()
+    Reify.accountShared small
+  match ← (recover.run tight).run with
+  | .ok ((), s) =>
+    unless s.budget.consumed.proofNodes == count #[small] do
+      throwError "a declined charge changed the charged set"
+  | .error _ => throwError "the proof after a declined charge was not charged"
+
+/-! A valuation equality is proved once per pair of valuations and reused. -/
+run_meta do
+  let F := q(fun _ : Fin 1 => (0 : ℝ))
+  let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
+  let twice : Reify.ReifyM (Expr × Expr) := do
+    pure (← Reify.valuationEq F F, ← Reify.valuationEq F F)
+  match ← (twice.run state).run with
+  | .ok ((h₁, h₂), s) =>
+    unless h₁ == h₂ && s.coordinates.size == 1 do
+      throwError "a valuation equality was proved again"
+    check h₁
+  | .error _ => throwError "a trivial valuation equality was not proved"
+
+/-! A comparison of a nonlinear polynomial over many coordinates is composed with
+its atom semantics by a stated lemma; a definitional-equality search here unfolds
+the polynomial and exceeds the default heartbeats. Atoms of one scope share one
+proved valuation equality. -/
+run_meta do
+  let r ← Reify.reify! q(∀ x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 : ℝ,
+    x9 ≥ 0 → x14 ≥ x9 * x10 →
+    (x4 + ((x2 * ((x12 + ((x5 * x8) + (x10 * x13))) + ((x1 * x8) + (x6 * x13)))) +
+      (x7 * ((x0 + ((x15 * x8) + (x3 * x13))) + ((x11 * x8) + (x16 * x13)))))) >
+      (x4 + ((x2 * x8) + (x7 * x13))))
+  checkWithKernel r.proof
+  let r ← Reify.reify! q(∀ x y : ℝ, x * y > 1 → ∃ z : ℝ, z * x = y ∧ z + x * y ≤ 2 ∧ y > 0)
+  checkWithKernel r.proof

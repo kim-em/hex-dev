@@ -187,16 +187,16 @@ The unflagged CLI default is checked across all 567 degree profiles.
 Capsules retain source blobs, frozen executable hashes, schedules, raw samples,
 full outputs, failures and analysis scripts. SHA256:
 
-- [scheduling-before-after-bf00a2b578a8.tar.gz](raw/scheduling-before-after-bf00a2b578a8.tar.gz): `fff7904dabc15b1a327f771e2262ee314f681e7a9623dc9afa3bc303f8b23398`.
-- [scheduling-before-after-repeat-bf00a2b578a8.tar.gz](raw/scheduling-before-after-repeat-bf00a2b578a8.tar.gz): `4a42a82be5d7c0a3bf80d82d62d928836ef69eb100ed4a4eeed75d68640a69dc`.
-- [scheduling-degree-vs-sugar-bf00a2b578a8.tar.gz](raw/scheduling-degree-vs-sugar-bf00a2b578a8.tar.gz): `3137dee27b738ac8008187ba34e66845a0395e1411304f81d691b8275cbef5df`.
-- [scheduling-degree-vs-sugar-repeat-bf00a2b578a8.tar.gz](raw/scheduling-degree-vs-sugar-repeat-bf00a2b578a8.tar.gz): `3b482d41542a16a410a08846553c154ab8d617a132adc9f9d6490edb43e96504`.
+- [scheduling-before-after-bf00a2b578a8.tar.gz](raw/scheduling-before-after-bf00a2b578a8.tar.gz): `ea9be5cae0346f9f337e74bea45fd5f951d031ef0924bd43c450635778dba518`.
+- [scheduling-before-after-repeat-bf00a2b578a8.tar.gz](raw/scheduling-before-after-repeat-bf00a2b578a8.tar.gz): `d65bd13da32493e46d39f6ec965fac00102f9c61933a639c90855b7afa9168dc`.
+- [scheduling-degree-vs-sugar-bf00a2b578a8.tar.gz](raw/scheduling-degree-vs-sugar-bf00a2b578a8.tar.gz): `e7437cda735cc1e54fd0d4968ba238956cbdd31a22b94dab8d977d3ae304afa1`.
+- [scheduling-degree-vs-sugar-repeat-bf00a2b578a8.tar.gz](raw/scheduling-degree-vs-sugar-repeat-bf00a2b578a8.tar.gz): `f0432cdc473274bfc14a5be4f75aa39d7dcceff0676c180e904ff26d7dced1f8`.
 - [scheduling-msolve-l2-bf00a2b578a8.tar.gz](raw/scheduling-msolve-l2-bf00a2b578a8.tar.gz): `0c2a009c38739f192c722ac432188beb37d418124020221e632f5860c2ab664a`.
 - [scheduling-msolve-l2-repeat-bf00a2b578a8.tar.gz](raw/scheduling-msolve-l2-repeat-bf00a2b578a8.tar.gz): `10cc50076d24c0ff118245105af00c7e627123e030fac74681533a7a39c44203`.
 - [scheduling-msolve-l42-bf00a2b578a8.tar.gz](raw/scheduling-msolve-l42-bf00a2b578a8.tar.gz): `4b4a57d80db26db70f4a8759e9a1d2e0bed2a8c481ad1d4ba4b89884719f8441`.
 - [scheduling-msolve-l42-repeat-bf00a2b578a8.tar.gz](raw/scheduling-msolve-l42-repeat-bf00a2b578a8.tar.gz): `9c982b1b7ec77cb0d8cc52f680bab1d1c93560801455cd8692c91c775ee7ad0d`.
-- [scheduling-scheduling-production-bench-6ede9cb261a4.tar.gz](raw/scheduling-scheduling-production-bench-6ede9cb261a4.tar.gz): `73ee30609a2fc75b705cb23bbd38d6561336c9349e49017475acae8b923a6807`.
-- [scheduling-scheduling-production-bench-repeat-6ede9cb261a4.tar.gz](raw/scheduling-scheduling-production-bench-repeat-6ede9cb261a4.tar.gz): `5b0709d11d545b2d10089476637401eba791da23793596946baa1aefbf8794eb`.
+- [scheduling-scheduling-production-bench-6ede9cb261a4.tar.gz](raw/scheduling-scheduling-production-bench-6ede9cb261a4.tar.gz): `efe6060707436cf6733e7c107049669d550b234ff2ff8d20b893a93a919a8744`.
+- [scheduling-scheduling-production-bench-repeat-6ede9cb261a4.tar.gz](raw/scheduling-scheduling-production-bench-repeat-6ede9cb261a4.tar.gz): `a56f7c360086932066cdfb03a3c84180455ae50d4ba6f0d83b5ef3b35fedbc87`.
 - [scheduling-validation-6ede9cb261a4.tar.gz](raw/scheduling-validation-6ede9cb261a4.tar.gz): `86080b5717be99e62c1b96857b0572ae1fa135c3c51237f2cadfbe8c649d3e85`.
 
 - [scheduling-strengthened-validation-0cb80bf73a4a.tar.gz](raw/scheduling-strengthened-validation-0cb80bf73a4a.tar.gz): `417db18d63aaa3e72807ea39d5ced88a8b132c478ee876a079fb9662bcbbaa72`.

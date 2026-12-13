@@ -78,7 +78,7 @@ theorem eq_of_cZ_eq {m : UInt64}
   apply Hex.DensePoly.ext_coeff
   intro i
   have hi : ((x.coeff i : Int) : ZMod m.toNat) = ((y.coeff i : Int) : ZMod m.toNat) := by
-    have := congrArg (fun q => Polynomial.coeff q i) h
+    have := congrArg (fun q : Polynomial _ => q.coeff i) h
     simpa [cZ_coeff] using this
   have hcong : x.coeff i ≡ y.coeff i [ZMOD (m.toNat : Int)] :=
     (ZMod.intCast_eq_intCast_iff _ _ _).mp hi

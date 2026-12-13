@@ -56,7 +56,12 @@ every thread count; a parallel failure restarts that target sequentially. The
 [thread-scaling measurements](../reports/bench-results/hexgroebner-threads.md)
 retain samples at 1–16 threads and matched msolve `-t N` runs.
 F4 checkpoints retain a `ReducerCache` of multiplied reducers from the same
-append-only monomial arena. Stable IDs survive exponent-width changes.
+append-only monomial arena. A batch whose pair priority still has queued pairs
+also records the reducer chosen for each column monomial. Later batches of that
+priority keep an earlier choice while that basis element still divides the
+monomial, so they rebuild the same reducer rows and hit the cache instead of
+switching to a reducer the index now prefers. A priority that fits in one batch
+records nothing. Stable IDs survive exponent-width changes.
 Minimal-basis selection keeps the first representative of each minimal leading
 monomial. Its read-only scan accumulates work locally and commits the exact
 successful or exhausted prefix once. Traced and untraced drivers share this
@@ -104,9 +109,13 @@ Shared and aliased buffers retain their original contents. Field/order metadata 
 reuse, and the complete base payload identifies the basis polynomial. A cache
 hit checks the complete base polynomial, comparing at most 4096 bytes per native
 call; basis changes cannot silently reuse a different row. Sugar and certificate
-derivations are rebuilt from the current basis. The private cache retains at most
-16384 entries, charges eight logical key bytes per insertion and all comparison
-work to the parent allowance, and shares already charged polynomial buffers.
+derivations are rebuilt from the current basis. The private cache holds at
+most 65536 entries across priorities that each fit in one batch. A priority that
+spans several batches starts from an empty cache of at most 131072 entries, and
+the first priority after it from an empty cache of the usual size. The cache
+charges eight logical key bytes per insertion
+and all comparison work to the parent allowance, and shares already charged
+polynomial buffers.
 When key storage would not fit, multiplication continues without caching that
 product. Every hit also validates all product exponents against the current
 arena, with at most 4096 coordinate comparisons per native call; incompatible
@@ -497,7 +506,23 @@ try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
 retain every sample.
 
-Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+Delayed frames that install target pivots also add them to the known pivots
+every `ring` jobs: once the calling thread has finished every target of a
+chunk, its new pivots join the sorted known heads, and later jobs reduce by
+them in the same lanes. Each new pivot was reduced by every pivot present at
+its installation, so it vanishes at every earlier known head, and the
+exactness argument above covers the extended set; rows and counters are
+unchanged. Without this, every target would apply each earlier target pivot on
+its own, so frame time would grow faster than the number of targets. An
+extension can move every current head, so it waits until the work charged
+since the previous one is at least their number; deferred pivots join at a
+later chunk. The payload additionally reserves `44*min(targets,free columns)`
+bytes for the extended heads and `52*min(targets,free columns)` bytes for
+sorting them. To admit a whole degree class,
+delayed frames take up to `2^20` targets, with a `2^48` shape bound and a
+`2^40` charged-work cap.
+
+Packed and sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
 with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
 consecutive targets, one bit per target in each column's cell of one to eight
 UInt64 words (the fewest that hold every target of the frame). A known pivot
@@ -515,12 +540,15 @@ the sequential restart above. Besides the shared known-pivot copies, each job
 buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
 the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
 bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
-scan, and when the jobs do not fit the frame runs sequentially.
+scan, and when the jobs do not fit the frame runs sequentially. Packed frames
+move each job remainder into their bit accumulator and finish it with the packed
+scan instead; they skip their known-pivot projection, and so group only when the
+packed physical bound holds without its table savings.
 [Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
 retain every sample.
 
 `Limits.binaryPivots` optionally uses specialized private workspaces
-in untraced ordinary F₂ matrix frames. It defaults to `false`; the deterministic
+in untraced ordinary F₂ matrix frames. It defaults to `true`; the deterministic
 driver accepts `--binary-pivots true|false` and records the requested policy.
 This preserves ordinary polynomial semantics, including distinct monomials
 `x` and `x²`. Other fields retain their existing route. Packed admission permits at
@@ -595,16 +623,17 @@ Exponent storage widens from 8 to 16 to 32 bits before overflow, preserving
 identifiers and hashes. Larger exponents produce representation exhaustion.
 Divisibility masks only reject candidates; trie paths inspect exact exponents.
 Immutable reducer indices also retain a validated packed tree when small enough.
-The validated format admits at most 16384 nodes and 16383 edges. Lookup preserves
+The validated format admits at most 2^20 nodes and 2^20-1 edges. Lookup preserves
 sparse-row preference, higher-degree tie breaking and LIFO traversal ties.
 Lean assigns explicit priorities once; native lookup selects the least admitted
 priority without implementing the F4 preference policy. Checked descendant
 priority bounds skip non-improving subtrees; a divisor attaining the root bound
 ends the search because no remaining leaf can improve its priority.
-Its fixed 16384-entry stack and 32768-unit query quantum cover every complete
-walk of at most 32767 node/edge visits. Unsupported formats decline before
-traversal; larger indices retain ordinary traversal under the parent allowance.
-Validation separately inspects at most 32767 node/edge records.
+Its stack of at most 32768 entries (inline up to 16384 nodes) and 32768-unit
+query quantum cover every walk of at most 32768 node/edge charges; a longer
+walk declines and the query retains ordinary traversal under the parent
+allowance, as do unsupported formats. Trees of at most 16384 nodes never reach
+the quantum. Validation separately inspects each node/edge record once.
 Encoding and validation charge the parent work and packed-byte allowances;
 insufficient preparation allowances and larger trees retain ordinary traversal.
 Queries use the current arena and exponent width, so stable IDs remain valid
@@ -657,9 +686,11 @@ Outputs are monic echelon rows in the original column order. `fromTarget`
 identifies added row-space dimension. The retained reducer rows span the input
 reducer space. Pivot metadata retains the normalization scalar and propagated
 sugar, allowing ordinary remainders to preserve their original coefficients.
-Untraced native elimination first tries a complete matrix frame on the 64-bit
+Untraced native elimination over odd primes, and over F₂ when
+`Limits.binaryPivots` is off, first tries a complete matrix frame on the 64-bit
 ABI, with at most 4096 columns, 1024 known reducers, 64 targets and a conservative
-`2^20` work quantum. Unsupported shapes continue outside the native frame.
+`2^20` work quantum; F₂ frames under the default `binaryPivots` follow the
+packed admission rules of `Limits.binaryPivots`. Unsupported shapes continue outside the native frame.
 Cancellation is observed between these bounded calls; the whole-matrix quantum
 is coarser than a scan or gather chunk. Native scan and row-extraction calls
 within this frame or the ordinary route process at most 4096 transitions or
@@ -1246,11 +1277,59 @@ Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 
 `Limits.route := .signature` selects signature-based F4
 (`HexGroebner/Signature/`) for degree reverse lexicographic order over primes
-`2 < p < 2^31`; other contexts return `.invalid .route`. The default route is
-plain F4. The route and the labelled phase's batch size are fixed when a computation
-starts: resuming with a different route is `ComputeError.route`, and the
-resuming limits' batch size is ignored in the labelled phase. Handover to plain
-F4 is not implemented, so a signature run never hands over.
+`2 < p < 2^31` without handover, for testing; other contexts return
+`.invalid .route`. `Limits.route := .auto` runs the same route under a handover
+policy, and runs plain F4 at once on other contexts (handover `.context`). The
+default route is plain F4. The route and the labelled phase's batch size are
+fixed when a computation starts: resuming with a different route is
+`ComputeError.route`, and the resuming limits' batch size is ignored in the
+labelled phase.
+
+The handover policy follows msolve's `sg_hand_over` (`src/neogb/sigf4.c`,
+037477e3). A handover discards the labelled state and, as msolve does, restarts
+plain F4 from the input in reduced row echelon form, as the signature route
+computed it before sorting it into the indexed generators, within the remaining
+allowances, charging the abandoned work. The handover
+checkpoint carries the indexed generators until plain F4 has installed their
+pairs, in one atomic step, so the input elimination is not repeated.
+`Signature.F4.handover` states the gate; its counters are summed over a degree
+class (the rounds that take one selection degree's pending signatures, a single
+round unless the batch size caps it):
+
+| reason | test |
+|---|---|
+| `dense` | before elimination: at least 1000 signature rows and 10% of row-column positions nonzero |
+| `work` | elimination stops once a class's multiply-adds exceed 24 times those of the previous class that built a matrix, and `2^27` |
+| `early` | first class with Schreyer-minus-lead degree 2: at least 25 new elements and zero reductions under 25% of them, or over 60% divisible |
+| `gap` | first class with degree gap 4: zero reductions under half the new elements, or over 60% divisible |
+| `outgrown` | at least 5 new elements, at least 80% divisible |
+| `divisible` | at least 50 new elements, zero reductions under 25% of them, at least 30% divisible (Hex only) |
+| `pairs` | the new elements' pairs `n·old + n(n−1)/2` at least 1000 and at least `⌊3w/2⌋` for the class's multiply-adds `w` |
+
+A new element is divisible when an element older than its class has a leading
+monomial dividing its own. Multiply-adds follow the charging rule of msolve's
+`nsubs` in its single-threaded deterministic elimination (`-t 1`, default
+linear algebra): for each pivot applied in elimination, its entries, leading
+entry included, times the rows applying it (`Native.Signature.Step.subs`); a
+band row reduced by an earlier row of its band is not charged. As in msolve, the
+bound is tested before each row, a band being charged at its first row. A class
+whose selected rows are all consumed without a matrix leaves the previous
+class's count in place, as msolve's `sg_round` returns before counting a round
+without rows. The counts can still differ from msolve's where the matrices do:
+the two group rows into bands differently.
+Two points differ from msolve:
+- the counters span a degree class, which is msolve's round when the batch size
+  does not cap it;
+- the `divisible` test is Hex's own. On the corpus inputs, each traced to
+  completion or for 60 s, it hands over cyclic and reimer systems some degree
+  classes before msolve's tests do, and it does not fire on kat,
+  dense-quadratic, noon or minrank, which msolve keeps in signature mode. The
+  signature rounds it saves cost more in Hex than in msolve.
+  `scripts/ci/check_groebner_handover.py` checks that it does not fire on the
+  held-out kat16 and kat17, where msolve hands over on `work`.
+
+`Statistics.signature.handover` and `handoverRound` record the reason and the
+committed labelled round that ended the phase.
 
 Input generators are brought to reduced row echelon form and sorted by
 increasing leading monomial; they are the indexed generators `fᵢ` with
@@ -1269,9 +1348,13 @@ the pending signatures of least Schreyer degree, as an increasing-signature
 prefix of at most `batchSize` distinct signatures, with every pending copy,
 when the batch size caps the degree class. A signature yields one row
 `a·g` for the element of largest ratio whose signature divides it (rewrite
-criterion). Symbolic preprocessing adds for each monomial one reducer row, the
-multiple of the element of least ratio whose leading monomial divides it, unless
-its signature is not below the largest selected signature. Rows are sorted by
+criterion). As in msolve's `sg_round`, the 1-singular rule then consumes a
+signature without a row when no element of smaller ratio than its rewriter has
+a leading monomial dividing the row's leading monomial; a round whose selected
+signatures all go this way builds no matrix. Symbolic preprocessing adds for
+each monomial one reducer row, the multiple of the element of least ratio whose
+leading monomial divides it, unless its signature is not below the largest
+signature of a retained row. Rows are sorted by
 signature, and reduced in that order by `SymbolicMatrix.ordered`: a reducer
 row whose leading column is free is installed as a pivot, unreduced; a selected
 row is always reduced, in leading and tail terms, by the pivots of earlier rows,
@@ -1292,9 +1375,7 @@ reference with the same results and work, and contexts beyond the native
 bounds (more than 4096 variables, more than `2^20` columns) run the portable
 cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
 `2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
-new element; a selected row keeping a
-leading monomial that no element of smaller ratio than its rewriter divides is
-consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+new element; every other row that does not reduce to zero does. The labelled
 basis then goes through plain F4's final minimisation and interreduction.
 
 The result is an unchecked candidate. Signatures are untrusted producer data:
@@ -1308,16 +1389,23 @@ F4 and Singular on driver inputs. The
 compare zero reductions, matrix sizes and candidate time with plain F4 and
 default msolve; the
 [native-frame measurements](../reports/bench-results/hexgroebner-signature-native.md)
-compare this route's native frames with the first slice and msolve, and the
+compare this route's native frames with the first slice and msolve, the
 [elimination measurements](../reports/bench-results/hexgroebner-signature-elimination.md)
-the elimination and decoding changes after them.
+the elimination and decoding changes after them, the
+[handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
+compare `auto` with plain and signature-only F4 over the corpus, and the
+[restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
+cover the restart, the `divisible` test, the batch limit and F₂ pivots. The
+[1-singular measurements](../reports/bench-results/hexgroebner-signature-singular.md)
+compare rows per round with msolve after the 1-singular rule moved before
+preprocessing.
 
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `eb6cafb7290e8bd5f2937522d8d804f58f02bafc`, when present.
+pinned compiler revision `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`, when present.
 Other compiler revisions or missing archives use ordinary initialization, which
 links all of libLean into the driver and costs tens of milliseconds of startup.
 CI checks the actual linked initializer as well as complete output agreement,
@@ -1357,7 +1445,7 @@ states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
-`--route f4` is the default; `--route signature` selects signature-based F4.
+`--route f4` is the default; `--route signature` selects signature-based F4 without handover and `--route auto` with handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work

@@ -1158,6 +1158,31 @@ class PairingTests(unittest.TestCase):
         self.assertEqual(observed["max_smt_sibling_busy_ratio"], 0.10)
         self.assertEqual(observed["accounting_notes"], [])
 
+    def test_shared_host_observations_without_smt_sibling(self) -> None:
+        host = {
+            "concurrent_lake_lean_count": 1,
+            "load_1m_per_cpu": 0.25,
+            "affinity_cpu_frequency_khz": "2500000",
+        }
+        arm = {
+            "wall_nanos": 1_000_000_000,
+            "host_before": host,
+            "host_after": host,
+            "cpu_accounting": {
+                "measurement_cpu_residual_seconds": 0.01,
+                "measurement_cpu_noninterrupt_residual_seconds": 0.01,
+                "measurement_cpu_foreign_seconds": 0.01,
+                "aggregate_core_interference_seconds": 0.01,
+                "mean_frequency_khz": 2_500_000,
+                "pressure_some_delta_us": 5,
+                "per_cpu": {},
+            },
+        }
+        rows = {"pair": [{"round": 1, "reference": arm, "candidate": arm}]}
+        observed = sweep.shared_host_observations(rows, 47, [])
+        self.assertEqual(observed["smt_sibling_cpus"], [])
+        self.assertEqual(observed["max_smt_sibling_busy_ratio"], 0.0)
+
     def test_shared_host_observations_reject_missing_frequency(self) -> None:
         host = {
             "concurrent_lake_lean_count": 0,

@@ -91,7 +91,7 @@ theorem coeff_specialize [CommRing R] [DecidableEq R]
   unfold specialize
   rw [Polynomial.finsetSum_coeff]
   by_cases hn : n < f.size
-  · simp [Polynomial.coeff_monomial, hn]
+  · simp [Polynomial.coeff_monomial, Finsupp.single_apply, hn]
   · rw [Finset.sum_eq_zero]
     · rw [coeff_eq_zero_of_size_le f (Nat.le_of_not_gt hn)]
       have heval : eval (Zero.zero : DensePoly R) a = (Zero.zero : R) := rfl

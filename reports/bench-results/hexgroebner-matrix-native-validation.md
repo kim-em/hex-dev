@@ -41,11 +41,11 @@ These lemmas are reusable support, not a completed-continuation equivalence
 or general fuel theorem. F4 retains its existing routing.
 
 [Validation capsule](raw/matrix-native-root-validation.tar.gz), SHA256
-`ead6faf67b85e813659366cc96c7f7c95023fca595599ca9dc8b1fc252e6de6d`; 48 payload digests verified after packing.
+`8a0e3535b599087e7e6fb8d00bfc1f46f86dd782c024003114ca61679c694b5f`; 48 payload digests verified after packing.
 
 The [preceding validation capsule](raw/matrix-native-final-validation.tar.gz)
 remains unchanged (SHA256
-`915e3b80fd32c9f36862a0e92b41f1efc16c4cc5db6bf28f879ea2a0382d4643`).
+`956e479d80b3038329e619cb224872cd625048aa99e111428c7a10655190a173`).
 It predates the explicit scan-proof root and contains the first DAG failure;
 the capsule above additionally records the corrected packaging checks.
 
@@ -58,7 +58,7 @@ Clang/GCC sanitizer variants and all nine full project checks pass. Earlier
 capsules retain their original sources and counts.
 
 [Additional validation capsule](raw/matrix-native-review-validation.tar.gz),
-SHA256 `bb48607a91ef0e24b5e4bf1632beae0c8accfed3deab2b2ce394b8e4f77e2fb0`;
+SHA256 `a57fa0b89186b9cf4233c899a94b04bac047ec7cfe3f09de32d0fde1aa92babb`;
 46 verified payload digests. These are validation records, not timings.
 
 The final test/proof refinement additionally asserts explicit workspace outcomes:
@@ -70,5 +70,5 @@ sanitizer variants pass these stronger assertions in addition to the preceding
 eight-variant C checks.
 
 [Refined validation records](raw/matrix-native-frame-validation.tar.gz), SHA256
-`367b417ee1e54065f1b65469d1715957c6c9105b2df184366112750fcfb69468`;
+`40ebe49b33a37ee1da41e6d587baf1d845b14a760202079d77f11d95d049b6fb`;
 12 verified payloads. No timing data is associated with this refinement.

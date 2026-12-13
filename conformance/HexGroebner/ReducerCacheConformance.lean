@@ -190,33 +190,108 @@ private def longArenaChecks (seed : Nat) : Bool := Id.run do
 
 #guard longArenaChecks 0
 
-private def capacityChecks (seed : Nat) : Bool := Id.run do
+/-- A narrow cache keeps 65536 entries and a wide one, the cache of a pair
+priority spanning several batches, 131072. -/
+private def capacityChecks (seed : Nat) (wide : Bool) : Bool := Id.run do
+  let capacity := if wide then 131072 else 65536
   let context : Context := ⟨field,1,.grevlex⟩
+  let limits : Limits := {monomials := 2097152, work := 10000000000}
   let action : Computation Bool := do
-    let p ← Polynomial.normalize context {} 0 #[⟨#[1],1⟩,⟨#[0],(1+seed%3).toUInt64⟩]
-    let mut cache := ReducerCache.empty
-    for exponent in [1:16385] do
-      let multiplier ← intern {} #[exponent.toUInt64]
-      cache := (← cache.multiply context {} p multiplier).2
-    let changed ← Polynomial.normalize context {} 0 #[⟨#[1],1⟩,⟨#[0],(4+seed%3).toUInt64⟩]
-    let first ← intern {} #[1]
+    let p ← Polynomial.normalize context limits 0 #[⟨#[1],1⟩,⟨#[0],(1+seed%3).toUInt64⟩]
+    let mut cache := ReducerCache.empty.enter false wide
+    if cache.capacity != capacity then return false
+    for exponent in [1:capacity+1] do
+      let multiplier ← intern limits #[exponent.toUInt64]
+      cache := (← cache.multiply context limits p multiplier).2
+    if cache.capacity != capacity then return false
+    let last ← intern limits #[capacity.toUInt64]
     let before := (← get).statistics.allocatedBytes
-    let (actual, replaced) ← cache.multiply context {} changed first
+    let _ ← cache.multiply context limits p last
+    if (← get).statistics.allocatedBytes != before then return false
+    let changed ← Polynomial.normalize context limits 0 #[⟨#[1],1⟩,⟨#[0],(4+seed%3).toUInt64⟩]
+    let first ← intern limits #[1]
+    let before := (← get).statistics.allocatedBytes
+    let (actual, replaced) ← cache.multiply context limits changed first
     if (← get).statistics.allocatedBytes != before + 16 then return false
-    let (hit, _) ← replaced.multiply context {} changed first
+    let (hit, _) ← replaced.multiply context limits changed first
     if (← get).statistics.allocatedBytes != before + 16 || actual.support != hit.support ||
         actual.coefficients != hit.coefficients then return false
-    let outside ← intern {} #[16385]
+    let outside ← intern limits #[(capacity+1).toUInt64]
     let before := (← get).statistics.allocatedBytes
-    let (_, full) ← replaced.multiply context {} changed outside
+    let (_, full) ← replaced.multiply context limits changed outside
     if (← get).statistics.allocatedBytes != before + 8 then return false
-    let _ ← full.multiply context {} changed outside
+    let _ ← full.multiply context limits changed outside
     return (← get).statistics.allocatedBytes == before + 16
   match action.run { table := { arity := 1 } } with
   | (.ok value, _) => return value
   | _ => return false
 
-#guard capacityChecks 0
+#guard capacityChecks 0 false
+#guard capacityChecks 0 true
+
+/-- A hit is free. Entering a one-batch priority keeps a narrow cache; a
+several-batch priority, and the first priority after it, start from an empty
+cache, so the product is recomputed and recorded again. -/
+private def generationChecks (seed : Nat) : Bool := Id.run do
+  let context : Context := ⟨field,1,.grevlex⟩
+  let action : Computation Bool := do
+    let p ← Polynomial.normalize context {} 0 #[⟨#[1],1⟩,⟨#[0],(1+seed%3).toUInt64⟩]
+    let m ← intern {} #[2]
+    let before := (← get).statistics.allocatedBytes
+    let (first, cache) ← ReducerCache.empty.multiply context {} p m
+    let miss := (← get).statistics.allocatedBytes - before
+    let check (cache : ReducerCache) (charge : Nat) : Computation (Bool × ReducerCache) := do
+      let before := (← get).statistics.allocatedBytes
+      let (q, cache) ← cache.multiply context {} p m
+      return (q.support == first.support && q.coefficients == first.coefficients &&
+        (← get).statistics.allocatedBytes == before + charge, cache)
+    let (current, cache) ← check cache 0
+    let (kept, cache) ← check (cache.enter false false) 0
+    let (split, cache) ← check (cache.enter true false) 0
+    let (widened, cache) ← check (cache.enter true true) miss
+    let wide := cache.capacity == 131072
+    let (same, cache) ← check (cache.enter true true) 0
+    let (last, cache) ← check (cache.enter true false) 0
+    let (narrowed, cache) ← check (cache.enter false false) miss
+    let narrow := cache.capacity == 65536
+    let (fresh, cache) ← check (cache.enter false true) miss
+    let (unchanged, _) ← check (cache.enter false false) miss
+    return miss > 8 && current && kept && split && widened && wide && same && last && narrowed &&
+      narrow && fresh && unchanged
+  match action.run { table := { arity := 1 } } with
+  | (.ok value, _) => return value
+  | _ => return false
+
+#guard generationChecks 0
+
+/-- Symbolic preprocessing keeps a recorded reducer choice while it is a nonzero
+basis divisor and otherwise asks the index, and records every reducer it uses. -/
+private def choiceChecks : Bool := Id.run do
+  let limits : Limits := {work:=1000000,packedBytes:=1000000}
+  let action : Computation Bool := do
+    let g ← Polynomial.normalize context limits 0 #[⟨#[1,0],1⟩]
+    let h ← Polynomial.normalize context limits 0 #[⟨#[1,1],1⟩,⟨#[0,0],1⟩]
+    let k ← Polynomial.normalize context limits 0 #[⟨#[0,2],1⟩]
+    let target ← Polynomial.normalize context limits 0 #[⟨#[2,1],1⟩]
+    let basis : Array BasisElement := #[⟨g,1⟩,⟨h,2⟩,⟨k,2⟩]
+    let targets : Array BasisElement := #[⟨target,3⟩]
+    let index ← ReducerIndex.build context limits basis
+    let m := target.monomial 0
+    let source (choices : Std.HashMap Nat Nat) : Computation (Option Nat) := do
+      let M ← SymbolicMatrix.prepareWith context limits index basis targets .empty #[] choices
+      return (M.reducers.find? (·.polynomial.monomial 0 == m)).map (·.basis)
+    let fresh ← source {}
+    let chosen ← source (({} : Std.HashMap Nat Nat).insert m 1)
+    let outside ← source (({} : Std.HashMap Nat Nat).insert m 7)
+    let other ← source (({} : Std.HashMap Nat Nat).insert m 2)
+    let M ← SymbolicMatrix.prepareWith context limits index basis targets .empty #[] {} true
+    let recorded := M.reducers.all fun r => M.choices[r.polynomial.monomial 0]? == some r.basis
+    return fresh == some 0 && chosen == some 1 && outside == some 0 && other == some 0 && recorded
+  match action.run { table := { arity := 2 } } with
+  | (.ok value, _) => return value
+  | _ => return false
+
+#guard choiceChecks
 
 /-- Compare every candidate field, accounting for the explicitly different
 native-provider choices of the two computations. -/
@@ -250,6 +325,7 @@ def f4Checks (seed : Nat) : Bool := Id.run do
     sameCandidate actual expected && statistics == reference
 
 /-- Multi-chunk hits, coefficient-only changes, context changes and widening. -/
-def runtimeChecks (seed : Nat) : Bool := cacheChecks seed && longChecks seed && contextChecks seed && arenaChecks seed && longArenaChecks seed && capacityChecks seed
+def runtimeChecks (seed : Nat) : Bool := cacheChecks seed && longChecks seed && contextChecks seed && arenaChecks seed && longArenaChecks seed && capacityChecks seed false &&
+  generationChecks seed
 
 end Hex.Groebner.ReducerCacheConformance

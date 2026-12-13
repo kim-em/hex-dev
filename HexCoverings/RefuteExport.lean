@@ -102,6 +102,8 @@ def valueWitness (s : LiteralSample) (F : ZPoly) : Option SignWitness := do
   let (scale, q, r) := if scale < 0 then (-scale, -q, -r) else (scale, q, r)
   if r.isZero then
     return { scale, quotient := q, remainder := r, sign := 0, cert := s.count }
+  if r.size == 1 then
+    return { scale, quotient := q, remainder := r, sign := (r.coeff 0).sign, cert := s.count }
   let c ← IntTarskiCertificate.certify s.m r I
   return { scale, quotient := q, remainder := r, sign := c.value, cert := c }
 
@@ -262,8 +264,10 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) :
   | fuel + 1, s, path, children => do
     let k := s.size
     let fam := children.foldl (fun acc t => union acc t.info.boundary) []
-    -- Replay recomputes this projection with the Laplace determinant.
-    guard (budget.detSizeOk k fam)
+    -- Replay recomputes this projection with the Laplace determinant, except
+    -- over the single point of level 0, where every projection member is
+    -- sign-invariant and none is stored.
+    guard (k == 0 || budget.detSizeOk k fam)
     let famK := fam.map (toK (k + 1))
     let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
@@ -274,7 +278,7 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) :
     let es := sortedEndpoints (children.map (·.info.cell))
     let chain ← es.toList.mapM fun b => do
       return { aliases := aliasesAt b, point := ← pointOf (s.push b) reqs budget }
-    let proj ← (projection k famK).mapM (prodOf path k)
+    let proj ← if k == 0 then pure [] else (projection k famK).mapM (prodOf path k)
     let nodes ← children.mapM fun t => do
       let info := t.info
       let members ← info.boundary.mapM fun p => fam.findIdx? (· == p)

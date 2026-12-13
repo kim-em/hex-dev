@@ -82,8 +82,9 @@ private theorem key_lt' {i j : ℕ} (h : i < j) : key i j = (i, j) := by
 returns the unit exit or a `.pairs` checkpoint satisfying the driver invariant. -/
 private theorem commit_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Checkpoint}
     {Q : PairQueue} {pairs : Array CriticalPair} {cache : ReducerCache} {N : Array BasisElement}
+    {choices : Std.HashMap Nat Nat}
     (h : Batch context F s cp Q pairs cache N)
-    (hrun : (F4.commit context limits cp Q pairs cache N).run s = (.ok cp', s')) :
+    (hrun : (F4.commit context limits cp Q pairs cache choices N).run s = (.ok cp', s')) :
     (cp'.phase = .pairs ∧ Inv context F s' cp') ∨ (cp'.phase = .complete ∧ Unit context F s' cp'.basis) := by
   refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' =>
     (cp'.phase = .pairs ∧ Inv context F s' cp') ∨ (cp'.phase = .complete ∧ Unit context F s' cp'.basis))

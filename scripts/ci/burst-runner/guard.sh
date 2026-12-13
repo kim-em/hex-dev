@@ -22,7 +22,10 @@ case "${GITHUB_EVENT_NAME:-}" in
     [[ "$head" == "$allow_repo" ]] || fail "pull request head repository $head"
     allowed_user "$author" || fail "pull request author $author"
     ;;
-  push | workflow_dispatch) ;;
+  push)
+    # Only pushes to main: that content has already been merged.
+    [[ "${GITHUB_REF:-}" == refs/heads/main ]] || fail "push to ${GITHUB_REF:-unset}"
+    ;;
   *) fail "event ${GITHUB_EVENT_NAME:-unset}" ;;
 esac
 echo "burst-runner guard: accepted ${GITHUB_EVENT_NAME} by ${GITHUB_ACTOR} on ${GITHUB_REF:-}"

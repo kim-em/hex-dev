@@ -45,8 +45,8 @@ Run `lake build HexRealClosure.Tests HexQuerySemantics` and
 `python3 HexRealClosure/verify.py` from the repository root. The test uses
 `(X²−2)(X−3)` with the root in `(1,2)`, plus a non-monic definition and a
 checked factor split. The Python oracle computes exact arithmetic in ℚ(√2)
-independently of Lean for 29 cases and is run manually; CI builds the Lean
-`#guard` tests.
+independently of Lean for 29 cases; CI builds the Lean `#guard` tests and runs
+the oracle.
 The companion proofs use the shared theorem
 `HexRealRootsTheory.Tarski.check_rootSum` and only Lean’s standard logical axioms.
 
@@ -255,13 +255,21 @@ actual cached packed recurrence after coefficient interpretation; this
 selected-root instantiation uses the proved root-sum theorem through
 inverse soundness.
 
-`Bounds.find?` supplies the finite dyadic search for root isolation. It computes
+`Bounds.find?` supplies the finite bound search for root isolation. It computes
 coefficient absolute values once, then tries
-`2^j` for `1 ≤ j ≤ 2 * (degree p + 1)` and checks the strict Cauchy coefficient
-inequalities without coefficient division. `find?_exponent` records the finite
-range of every returned value; `find?_eq` proves agreement with separate
-candidate checks. `find?_none` records rejection of all candidates.
-`find?_dyadic` interprets them as dyadic powers when natural casts are preserved.
+`2^j` for `1 ≤ j ≤ 2 * (degree p + 1)` and finally the coefficient-height
+candidate `Bounds.height p = 2 + Σ_{i<n} |aᵢ|`, checking the strict Cauchy
+coefficient inequalities without coefficient division. The height candidate
+passes whenever `|aₙ| ≥ 1`: the companion's `height_check` proves this, and
+`find?_isSome` and `find?_isSome_monic` conclude that the search succeeds. In
+particular every monic squarefree factor that `roots` isolates gets a finite
+bound, however large its coefficients, and in non-Archimedean coefficient
+fields too; the whole-line route remains for the whole-line policy and for
+direct dispatch of polynomials with `|aₙ| < 1`. `find?_exponent` records that every returned
+value is a dyadic candidate in the finite range or the height candidate;
+`find?_eq` proves agreement with separate candidate checks. `find?_none`
+records rejection of all candidates. `find?_dyadic` interprets the dyadic
+candidates as dyadic powers when natural casts are preserved.
 The companion's `Bounds.check_sound` and `Bound.roots` prove that accepted
 values give strict open endpoints for all roots in any ordered field. These
 proofs reflect zero and preserve the actual coefficient arithmetic; they need
@@ -781,8 +789,8 @@ adjoined algebraic parents through both native materialization APIs.
 
 ### Bound selection and whole-line dispatch
 
-`Isolation.search? sign p` follows the fixed finite dyadic bound policy. On an
-accepted bound it prepares `(-B, B)` and calls capped refinement once. If every
+`Isolation.search? sign p` takes its bound from `Bounds.find?`: the finite
+dyadic candidates, then the coefficient-height candidate. On an accepted bound it prepares `(-B, B)` and calls capped refinement once. If every
 bound candidate fails, it prepares the shared Sturm producer on the whole line.
 The private `Search` constructor retains the actual dispatch trace; its bounded
 route contains the accepted bound and actual returned frontier, and its whole
@@ -2392,16 +2400,59 @@ real coefficients, `LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`)
 gives the joint real witness. Its premises are signs of iterated derivatives at
 the selected real root `r` for `r±ε`, and leading coefficients and degrees for
 `±1/ε`. Run `lake build HexRealClosureTheory.LocalSignsTests` for its examples.
-`Sample.realizeFrozen` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
-is the final-context step of frozen tower replays. Its inputs are an actual
-native context, its provider history, and finitely many checked descriptors
-and `Sample.Frozen` selected-sign replays. It returns one ordinary reader that
-fixes inherited real coefficients, agrees on the reached inventories and
-realizes every submitted root condition and recorded sign. No model or
-agreement premise is supplied. The full `Sample.realizeReplay` still has to
-bind the tower's own generators and parameters. The general interleaved
-exporter, which follows retained inclusions and assembles these inputs, also
-remains required work.
+`Sample.realizeReplay` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
+realizes frozen tower replays. Its inputs are an actual native context, its
+provider history, finitely many checked descriptors and `Sample.Frozen`
+selected-sign replays, and packing records at every selected level
+(`Origin.Packings`; `Sample.Packing.ofAlgebraic` converts kernel-assembly
+`Algebraic.Packing` records, including canonical zero). It returns one
+ordinary reader that fixes inherited real coefficients, agrees on the reached
+inventories and realizes every submitted root condition and recorded sign. No
+model or agreement premise is supplied. The same reader binds the tower's own
+coordinates: stored parameters are positive, each selected level's generator
+is a root of its descriptor with its Thom signs (`Suffix.Bound`), and at that
+generator each packing record's original polynomial equals its representative
+with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
+`Sample.realizeFrozen` are its projections. The interleaved exporter
+`Live.Collection.realizeReplay` (`adapters/HexRealClosureTheory/LiveReplay.lean`)
+follows each owner's retained inclusion into a gathered collection's shared
+target. One reader there satisfies every owner law of the gather
+(`Shared.Realized`) and realizes every carried operand and every refreshed and
+original descriptor. It reads each selected root's carried child generator as a
+root of its refreshed descriptor (`Collection.Selected`). It realizes each
+owner's selected-sign replays through that owner's inclusion
+(`Collection.OwnerRealized`), together with the target's own replays and
+packing records. `Live.Enlargement.realizeReplay` and `realizeReplay_model` do
+the same after any number of enlargements, adding the predecessor and
+parameter laws of `Enlargement.Realized`. Reconciled gathers use
+`Collection.realizeReconciledReplay` and
+`Enlargement.realizeReconciledReplay_model`
+(`adapters/HexRealClosureTheory/ReconciledReplay.lean`). The nested exporter/checker
+(`adapters/HexRealClosureTheory/SampleExport.lean`) records the obligations a
+run reached: `Sample.check?` checks sign and selected-sign claims natively.
+`Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
+accepted claim holds at one reader by construction; ordered, reconciled and
+enlargement entry points wrap it. A `Sample.Claim.term` claim records the
+arithmetic producing its value: `Sample.Term` is the expression built with the
+context's operations, its native evaluation reaches every leaf and checks the
+native identities of its negations, inverses and quotients, and the
+reader reads the native value as the same expression in ℝ
+(`Term.read_check`). Run
+`lake build HexRealClosureTheory.SampleExportTests` for the nested `√2`, `√√2`
+and infinitesimal fixture. Reached packing records are claims too
+(`Sample.Claim.packing`, built by `Sample.Packing.build?`), in the final
+context or an owner; `Live.Collection.packed` reads a final-context record at
+a selected root's carried generator. Every level of an owner's own stored
+suffix is bound through its inclusion, each generator read as its level's
+root, with the owner-level packing records supplied in its `Live.Entry`
+(`adapters/HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
+`Algebraic.Packing` records into these claims goes through
+`Packing.ofAlgebraic`: `Sample.Native d` is the record retained at the native
+level adjoining `d`, `Native.claims` and `Origin.Packings.ofNative` route
+records into final-context, owner and owner-level claims, and
+`Native.value_eq` and `Native.reduced` prove that each record's value is the
+extension's native packing of its original polynomial and its representative
+the native reduction.
 
 Run `lake build HexRealClosureTheory.SharedRealizationTests` for public
 consumers deriving old sum/product and fresh parameter-expression signs,

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic4.dagreplay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T05:02:50Z, host=cloud-desktop
+  repeat 0  247.921 ms
+  median: 247.921 ms    min: 247.921 ms    max: 247.921 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 122_956 kB (across 1 ok repeat(s))
+exported to $DEST/stages/05-algebraic4-dagreplay.json
