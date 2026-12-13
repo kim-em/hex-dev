@@ -95,14 +95,38 @@ def normalize (p : Poly n) : Poly n :=
     let s : Int := if lc < 0 then -g else g
     MvPoly.ofTerms (p.termsList.map fun (m, c) => (m, c / s))
 
+/-- `p` as a polynomial in the coordinates `vars` only, in their order. -/
+def restrict (vars : List (Fin n)) (p : Poly n) : Poly vars.length :=
+  MvPoly.ofTerms (p.termsList.map fun (m, c) =>
+    (Vector.ofFn fun (j : Fin vars.length) => m[vars[j]], c))
+
+/-- The inverse of `restrict` for distinct coordinates `vars`: coordinate `j`
+becomes coordinate `vars[j]`. -/
+def extend (vars : List (Fin n)) (q : Poly vars.length) : Poly n :=
+  MvPoly.ofTerms (q.termsList.map fun (m, c) =>
+    (Vector.ofFn fun (i : Fin n) =>
+      match vars.idxOf? i with
+      | some j => m.toArray.getD j 0
+      | none => 0, c))
+
+/-- Factors of a nonconstant `p` from the checked bounded factorizer, falling
+back to its checked coarse answer. -/
+def rawFactors {k : Nat} (p : Poly k) : List (Poly k) :=
+  match MvFactor.factor? p with
+  | .ok d => d.raw.factors.map (·.factor)
+  | .error part => part.found.raw.factors.map (·.factor)
+
 /-- Nonconstant factors of `p`, normalized and without multiplicity. Uses the
-checked bounded factorizer and falls back to its checked coarse answer. -/
+checked bounded factorizer and falls back to its checked coarse answer. The
+factorizer runs in the ring of the coordinates `p` uses, since its cost grows
+with the number of variables of the ring, absent ones included. Only the
+products of the factors are checked, so they need not be irreducible. -/
 def factors (p : Poly n) : List (Poly n) :=
   if p = 0 || isConst p then [] else
-  let raw := match MvFactor.factor? p with
-    | .ok d => d.raw.factors
-    | .error part => part.found.raw.factors
-  (raw.map fun f => normalize f.factor).filter fun f => !isConst f
+  let vars := MvPoly.vars p
+  let raw := if vars.length = n then rawFactors p
+    else (rawFactors (restrict vars p)).map (extend vars)
+  (raw.map normalize).filter fun f => !isConst f
 
 end Poly
 
