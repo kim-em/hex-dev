@@ -117,8 +117,8 @@ theorem tinyRoot : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt tiny > 0 := by rcf
 -- A tangent the maximal pass proves directly keeps that route: the tangent
 -- rule applies only to the extended pass.
 theorem largeSquare : ∀ x : ℝ, (x - large) ^ 2 ≥ 0 := by rcf
--- A closed algebraic subterm with a rational value is reduced to it before
--- either pass, so these signs are exact rather than enclosed.
+-- After the original target fails, a closed algebraic subterm with a rational
+-- value is reduced to it, so these signs are exact rather than enclosed.
 theorem rationalFactor : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by
   rcf
 theorem rationalCancel : ∀ x : ℝ,
@@ -174,6 +174,13 @@ example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 /-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
+
+-- The same subterm as an original divisor keeps its guard and diagnostic:
+-- only the factor of `π` is reduced.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) +
+    0 / (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by rcf
 
 -- A broad whole-subject provider for `2 * π` does not displace the original
 -- route: the factors of `(√2 * √2) * π` are enclosed separately before any

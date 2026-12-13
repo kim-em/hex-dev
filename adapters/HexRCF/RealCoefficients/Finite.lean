@@ -778,31 +778,41 @@ private def hasDivisor (e : Expr) : MetaM Bool := do
     return .continue)
   found.get
 
-/-- Closed algebraic subterms without registered subjects whose minimal
-polynomial is linear, each with its rational literal and a proof of equality.
-Only the outermost such subterm is taken. The search descends through ring
-operations, through subterms containing registered subjects and into numerators,
-and stops at whole registered subjects and at any other leaf. A subterm with an original divisor is never replaced,
-so every divisor keeps its guard. -/
-private partial def rationalSubterms (entries : Array (Name × Expr)) (target : Expr)
-    (found : IO.Ref (Array (Expr × Expr × Expr))) : MetaM Unit := do
-  discard <| Meta.transform target (skipConstInApp := true) (pre := fun e => do
-    if e.isAppOfArity ``HDiv.hDiv 6 then
-      rationalSubterms entries e.appFn!.appArg! found
-      return .done e
-    if e.isAppOfArity ``Inv.inv 3 then return .done e
+/-- Select closed algebraic subterms without registered subjects whose minimal
+polynomial is linear, replacing each selected occurrence by a fresh placeholder
+recorded with its rational literal and a proof of equality. Only the outermost
+such subterm is taken. The search stops at whole registered subjects, descends
+through ring operations, through subterms containing registered subjects and
+into numerators, and stops at any other leaf. A subterm with an original divisor
+is never selected, so every divisor keeps its guard. `memo` caches each probe. -/
+private partial def selectRational (entries : Array (Name × Expr))
+    (memo : IO.Ref (ExprMap (Option (Expr × Expr))))
+    (holes : IO.Ref (Array (Expr × Expr × Expr))) (target : Expr) : MetaM Expr :=
+  Meta.transform target (skipConstInApp := true) (pre := fun e => do
     -- A whole registered subject is a leaf; its interior is not a coefficient.
     for (_, subject) in entries do
       if ← Registration.sameSubject e subject then return .done e
+    if e.isAppOfArity ``HDiv.hDiv 6 then
+      let numerator ← selectRational entries memo holes e.appFn!.appArg!
+      return .done (mkApp2 e.appFn!.appFn! numerator e.appArg!)
+    if e.isAppOfArity ``Inv.inv 3 then return .done e
     if e.hasLooseBVars || e.hasFVar || e.hasMVar then return .continue
     unless (← whnfR (← inferType e)).isConstOf ``Real do return .continue
     if ← rationalSyntax e then return .done e
     unless (← Registration.matching entries #[e]).isEmpty do return .continue
-    if (← found.get).any (·.1 == e) then return .done e
-    unless ← hasDivisor e do
-      if let some (value, proof) ← AlgebraicBounds.rational? e then
-        found.modify (·.push (e, value, proof))
-        return .done e
+    let probe ← match (← memo.get)[e]? with
+      | some probe => pure probe
+      | none =>
+          let probe ← if ← hasDivisor e then pure none else AlgebraicBounds.rational? e
+          memo.modify (·.insert e probe)
+          pure probe
+    if let some (value, proof) := probe then
+      -- A metadata marker survives binder abstraction unchanged, unlike a
+      -- metavariable created under the binder.
+      let index := (← holes.get).size
+      let hole := mkMData (KVMap.empty.insert `rcfHole (.ofNat index)) (mkConst ``Real.pi)
+      holes.modify (·.push (hole, value, proof))
+      return .done hole
     let (op, args) := e.getAppFnArgs
     if ([``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul].contains op && args.size == 6) ||
         (op == ``Neg.neg && args.size == 3) ||
@@ -810,29 +820,39 @@ private partial def rationalSubterms (entries : Array (Name × Expr)) (target : 
       return .continue
     return .done e)
 
-/-- Replace each closed algebraic subterm with a rational value by that value:
-its minimal polynomial is linear, so the reduction is exact and needs no
-coordinate. Returns the reduced target and a map from its proofs back to
-proofs of `target`. -/
+/-- Replace exactly the occurrences `selectRational` selects by their rational
+values: the minimal polynomial is linear, so the reduction is exact and needs no
+coordinate. Returns the reduced target and a map from its proofs back to proofs
+of `target`, by one congruence over all selected occurrences. -/
 private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
     MetaM (Expr × (Expr → MetaM Expr)) := do
-  let mut current := target
-  let mut back : Expr → MetaM Expr := pure
-  let found ← IO.mkRef #[]
-  rationalSubterms entries target found
-  for (e, value, equality) in ← found.get do
-    let abstracted ← kabstract current e
-    unless abstracted.hasLooseBVars do continue
-    let motive := Lean.mkLambda `value .default (mkConst ``Real) abstracted
+  let memo ← IO.mkRef {}
+  let holes ← IO.mkRef #[]
+  let body ← selectRational entries memo holes target
+  let holes ← holes.get
+  if holes.isEmpty then return (target, pure)
+  withLocalDeclsDND (holes.map fun _ => (`value, mkConst ``Real)) fun values => do
+    let body := body.replace fun s => match s with
+      | .mdata data _ => (data.find `rcfHole).bind fun
+          | .ofNat i => values[i]?
+          | _ => none
+      | _ => none
+    let motive ← mkLambdaFVars values body
     -- An occurrence in a dependent position would give an ill-typed motive.
-    unless ← isTypeCorrect motive do continue
-    let reduced := abstracted.instantiate1 value
-    -- `congrArg motive equality : current = reduced`.
-    let step ← mkCongrArg motive equality
-    let previous := back
-    back := fun proof => do previous (← mkAppM ``Eq.mpr #[step, proof])
-    current := reduced
-  return (current, back)
+    unless ← isTypeCorrect motive do return (target, pure)
+    -- `equality : motive e₁ … eₖ = motive q₁ … qₖ`, i.e. `target = reduced`.
+    let mut equality ← mkEqRefl motive
+    for (_, _, proof) in holes do
+      equality ← mkCongr equality proof
+    let reduced := (mkAppN motive (holes.map (·.2.1))).headBeta
+    let step := equality
+    return (reduced, fun proof => mkAppM ``Eq.mpr #[step, proof])
+
+/-- A replayed false verdict or a zero divisor is final: finer bounds, another
+pass or a reduced target cannot change it. -/
+private def final (error : Exception) : MetaM Bool := do
+  return #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
+    (← error.toMessageData.toString)
 
 /-- Enclosure-based proof for one target. -/
 private def handleCore : Hex.RCF.Handler := fun target => do
@@ -860,7 +880,6 @@ private def handleCore : Hex.RCF.Handler := fun target => do
   -- Refine the provider request until the proof settles. Each certificate
   -- binds the request it was built at, and is checked at that request. Each
   -- attempt is one transaction, so a failed attempt leaves no auxiliaries.
-  let terminal := #[PolynomialLiteral.falseVerdict, zeroDivisor]
   let refine (source : Reify.Source) (extended := false) :
       MetaM (Except Exception Expr) := do
     let tried ← IO.mkRef (none : Option (Array Bounds))
@@ -882,7 +901,7 @@ private def handleCore : Hex.RCF.Handler := fun target => do
         | none => saved.restore
       catch error =>
         -- A replayed false verdict or a zero divisor is final.
-        if terminal.contains (← error.toMessageData.toString) then throw error
+        if ← final error then throw error
         failure := some error
     return .error (failure.getD (.error .missing m!"rcf: no provider request was attempted"))
   -- Maximal coordinates first, so every goal they prove keeps its proof. Only
@@ -911,33 +930,29 @@ reduced target is tried once. If that also fails, the original failure is
 reported. -/
 def handle : Hex.RCF.Handler := fun target => do
   let saved ← saveState
-  let original : Except Exception Hex.RCF.HandlerResult ← try
-      pure (.ok (← handleCore target))
+  -- Only a thrown, non-final proof failure is retried; a decline, a `.failed`
+  -- result such as a source-admission error, and a final verdict stand.
+  let failure ← try
+      return ← handleCore target
     catch error =>
-      if error.isInterrupt || error.isRuntime then throw error
-      -- A replayed false verdict or a zero divisor is final.
-      if #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
-          (← error.toMessageData.toString) then throw error
-      pure (.error error)
-  match original with
-  | .ok (.proved proof) => return .proved proof
-  | .ok .declined => return .declined
-  | _ => pure ()
-  let report : MetaM Hex.RCF.HandlerResult := do
-    saved.restore
-    match original with
-    | .ok result => return result
-    | .error error => throw error
+      if error.isInterrupt || error.isRuntime || (← final error) then throw error
+      pure error
   saved.restore
-  let (reduced, back) ← reduceRational (← Registration.candidates) target
-  if reduced == target then return ← report
-  try
+  let attempt : MetaM (Option Expr) := do
+    let (reduced, back) ← reduceRational (← Registration.candidates) target
+    if reduced == target then return none
     match ← handleCore reduced with
-    | .proved proof => return .proved (← back proof)
-    | _ => report
-  catch error =>
-    if error.isInterrupt || error.isRuntime then throw error
-    report
+    | .proved proof => return some (← back proof)
+    | _ => return none
+  let proof? ← try attempt
+    catch error =>
+      if error.isInterrupt || error.isRuntime then
+        saved.restore
+        throw error
+      pure none
+  if let some proof := proof? then return .proved proof
+  saved.restore
+  throw failure
 
 end Hex.RCF.RealCoefficients.Finite
 
