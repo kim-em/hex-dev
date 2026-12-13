@@ -284,7 +284,7 @@ theorem scan_literal :
     (transition 7 slots pivots initial 4096 1000 100 true).state.dense.data =
       #[0, 5, 0, 0, 2, 5] := by decide +kernel
 
-/-- info: 'Hex.Groebner.ScanConformance.scan_literal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.ScanConformance.scan_literal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms scan_literal
 

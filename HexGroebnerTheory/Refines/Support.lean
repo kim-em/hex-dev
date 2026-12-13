@@ -885,7 +885,7 @@ theorem sortSupport_columns {context : Context} {limits : Limits} {s s' : Worksp
 /-- info: 'HexGroebnerTheory.Refines.Support.resetSupport_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms resetSupport_error
 
-/-- info: 'HexGroebnerTheory.Refines.Support.valid_empty' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'HexGroebnerTheory.Refines.Support.valid_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms valid_empty
 
 /-- info: 'HexGroebnerTheory.Refines.Support.sortSupport_columns' depends on axioms: [propext, Classical.choice, Quot.sound] -/

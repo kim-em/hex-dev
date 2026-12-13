@@ -133,7 +133,7 @@ private theorem revPart (x y : Array Nat) (h : x.size = y.size) :
   simp only [List.length_reverse, Array.length_toList] at this
   rw [← this]
   congr 1
-  rw [List.find?_congr (p₂ := fun k => x.toList.reverse[k]! != y.toList.reverse[k]!)
+  rw [List.find?_congr (p₂ := fun k => x.toList.reverse[k]! != y.toList.reverse[k]!) rfl
     (fun k hk => by
       have hk : k < x.size := by simpa using hk
       rw [hrev x rfl k hk, hrev y h.symm k hk])]

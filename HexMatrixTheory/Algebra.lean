@@ -214,9 +214,8 @@ instance instAlgebra [CommSemiring R] : Algebra R (Hex.Matrix R n n) :=
 /-- `matrixEquiv` as an `R`-algebra equivalence on square matrices. -/
 @[expose]
 def matrixAlgEquiv [CommSemiring R] : Hex.Matrix R n n ≃ₐ[R] Matrix (Fin n) (Fin n) R :=
-  { matrixRingEquiv with
-    commutes' := fun r => by
-      simp [Algebra.algebraMap_eq_smul_one] }
+  AlgEquiv.ofCommutes matrixRingEquiv fun r => by
+    simp [Algebra.algebraMap_eq_smul_one]
 
 @[simp] theorem matrixAlgEquiv_apply [CommSemiring R] (M : Hex.Matrix R n n) :
     matrixAlgEquiv M = matrixEquiv M := rfl

@@ -13,6 +13,7 @@ import all HexGroebner.Runtime
 import all HexGroebner.F4
 import all HexGroebner.Monomial
 import all HexGroebnerTheory.Refines.Settle.Assembly.Decode
+import Mathlib.Data.Fintype.Order
 
 @[expose] public section
 

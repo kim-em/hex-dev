@@ -65,7 +65,7 @@ def disc [One R] [Add R] [Sub R] [Mul R] [Div R] [NatCast R]
 whose derivative degree drops by nine) lives in
 `conformance/HexResultant/Conformance.lean`. -/
 
-/-- info: 'Hex.DensePoly.disc' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.DensePoly.disc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms disc
 

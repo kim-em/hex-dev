@@ -311,7 +311,7 @@ theorem rationalFunctions_independent (map : FieldEmbedding K L) (x : L)
     by_cases bound : j < p.toList.length
     · have value := zeros (p.toList[j]'bound) (List.getElem_mem bound)
       have coefficient := DensePoly.toList_getD_eq_coeff p j
-      simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos bound] at coefficient
+      simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dite_eq_left bound] at coefficient
       exact coefficient.symm.trans value
     · exact DensePoly.coeff_eq_zero_of_size_le p (by
         rw [← DensePoly.length_toList]

@@ -206,7 +206,11 @@ theorem Request.transport?_success {target : Context registry}
         | cons original checked aligned later =>
           obtain ⟨first, firstProduced⟩ := frame.transport?_success inclusion original checked
           obtain ⟨tail, tailProduced⟩ := ih remaining later
-          exact ⟨first :: tail, by simp [Request.transport?, firstProduced, tailProduced]⟩
+          refine ⟨first :: tail, ?_⟩
+          change (frame.transport? inclusion >>= fun first =>
+            Request.transport? rest remaining >>= fun tail => some (first :: tail)) = _
+          rw [firstProduced, tailProduced]
+          rfl
 
 /-- Every actual output frame preserves the requested value, coefficient and
 selected-root lists in the single common model, at its original position. -/

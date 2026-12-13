@@ -704,6 +704,7 @@ theorem exp_mem_mapCoeffs [Zero κ] [DecidableEq κ] (f : κ → κ)
   | nil => contradiction
   | cons v vs ih =>
       rw [mapCoeffs] at hu
+      dsimp only at hu
       split at hu
       · rcases ih hu with ⟨w, hw, he⟩
         exact ⟨w, List.mem_cons_of_mem _ hw, he⟩
@@ -727,6 +728,7 @@ theorem mapCoeffs_canonical [Zero κ] [DecidableEq κ] (f : κ → κ)
           fun u hu => hp.2.2 u (List.mem_cons_of_mem _ hu)⟩
       have hi := ih htail
       rw [mapCoeffs]
+      dsimp only
       split
       · exact hi
       · refine ⟨?_, ?_, ?_⟩
@@ -1072,6 +1074,7 @@ theorem denote_neg {n : Nat} {κ : Type u} [Lean.Grind.CommRing κ]
       exact MvPoly.neg_zero
   | cons t ts ih =>
       rw [mapCoeffs]
+      dsimp only
       split <;> apply MvPoly.ext <;> intro m
       all_goals have ihc := congrArg (MvPoly.coeff m) ih
       all_goals simp only [denote, MvPoly.coeff_add, MvPoly.coeff_monomial,
@@ -1102,6 +1105,7 @@ theorem denote_smul {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ]
       exact (MvPoly.mul_zero (MvPoly.C a)).symm
   | cons t ts ih =>
       rw [mapCoeffs]
+      dsimp only
       split
       next hz =>
         apply MvPoly.ext

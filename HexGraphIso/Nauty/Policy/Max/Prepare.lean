@@ -165,13 +165,17 @@ theorem Parent.cheap_key {G : Colored n k} {ctx : Ctx n} {tcLevel : Nat}
       (childKey ctx tcLevel (n - p.loop.node.level) p.loop.node.level r.lab r.ptn
         (specMaketargetcell ctx r.lab r.ptn p.loop.node.level tcLevel).1 r.numcells o) = _
     rw [htarget]
-    rw [Loop.key, ← he, vertexKey_offset]
+    rw [Loop.key, ← he]
+    dsimp only
+    rw [vertexKey_offset]
     rw [hl, hp, hnc]
   have hkey := h.effect.vertex_key (ctx := ctx) (tcLevel := tcLevel)
     hbase h.partition hn0 h.node.positive h.cell h.len h.range hv
     (fuel := n - p.loop.node.level) (by omega)
 
-  rw [hnode, Loop.key, hkey]
+  rw [hnode, Loop.key]
+  dsimp only
+  rw [hkey]
   unfold Frame.key Parent.child
   simp only [show n + 1 - (p.loop.node.level + 1) = n - p.loop.node.level by omega]
   cases hf : p.loop.first <;> rfl

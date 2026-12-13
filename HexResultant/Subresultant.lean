@@ -1492,7 +1492,7 @@ def resultant [One R] [Add R] [Sub R] [Mul R] [Div R]
     let ySubT : DensePoly (DensePoly Int) := ofList [0 - t, one]
     resultant ySqSubT ySubT = t * t - t
 
-/-- info: 'Hex.DensePoly.resultant' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.DensePoly.resultant' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms resultant
 

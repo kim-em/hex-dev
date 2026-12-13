@@ -112,6 +112,7 @@ theorem irreducible_of_directSingleClass
     Hex.ZPoly.Irreducible core := by
   let d := Hex.ZPoly.directLiftData core B data
   rw [Hex.bhksSingleAllOnesPartition] at hsingle
+  dsimp only at hsingle
   split at hsingle
   · rename_i hrows
     let L := Hex.bhksLatticeBasis core d.p d.k d.liftedFactors

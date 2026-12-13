@@ -190,7 +190,8 @@ theorem boxIdeal_zero (i : Fin (n + 1)) (d : Fin n → ℕ) :
 /-- Membership is preserved by mapping along a ring automorphism. -/
 private theorem mem_map_equiv {R : Type*} [CommRing R] (f : R ≃+* R) (I : Ideal R) (x : R) :
     x ∈ I ↔ f x ∈ I.map f := by
-  rw [← Ideal.comap_symm, Ideal.mem_comap, RingEquiv.symm_apply_apply]
+  rw [← Ideal.comap_symm, Ideal.mem_comap]
+  simp
 
 /-- Translation carries the evaluation ideal to the origin. -/
 theorem map_evalIdeal (i : Fin (n + 1)) (a : Fin n → ℤ) :
@@ -209,7 +210,9 @@ theorem map_boxIdeal (i : Fin (n + 1)) (a : Fin n → ℤ) (d : Fin n → ℕ) :
   simp
 
 private theorem map_modulus (i : Fin (n + 1)) (a : Fin n → ℤ) (m : ℕ) :
-    (Ideal.span {(m : MvPolynomial (Fin (n + 1)) ℤ)}).map (shiftEquiv i a).toRingEquiv =
+    (Ideal.span {(m : MvPolynomial (Fin (n + 1)) ℤ)}).map
+        ((shiftEquiv i a).toRingEquiv :
+          MvPolynomial (Fin (n + 1)) ℤ →+* MvPolynomial (Fin (n + 1)) ℤ) =
       Ideal.span {C (m : ℤ)} := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast, ← map_natCast C]
 

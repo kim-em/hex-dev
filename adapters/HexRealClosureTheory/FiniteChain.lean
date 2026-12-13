@@ -75,8 +75,9 @@ private def checkEquality (left right : Expr) : MetaM Unit := do
 private def retainProof (statement proof : Expr) : MetaM Expr := do
   -- Fix the advertised equality before checking reflexivity, so inference
   -- does not replace the source binding with a reflexive equality.
-  let proof ← withTransparency .all do
-    mkAppOptM ``id #[some statement, some proof]
+  -- The kernel check below establishes the conversion, which passes through
+  -- decisions `Meta.isDefEq` cannot evaluate.
+  let proof := mkApp2 (mkConst ``id [.zero]) statement proof
   checkProof statement proof
   return proof
 
@@ -102,7 +103,7 @@ against the carrier and descriptor of that constructor. Opaque chains and
 exhausted depth bounds fail; no origin or suffix reconstruction is used. -/
 def NativeChain.ofContext (context : Expr) (fuel : Nat := 256) : MetaM NativeChain := do
   if context.hasMVar || context.hasSorry then throwError "incomplete native tower context"
-  let packed ← withTransparency .all (whnf context)
+  let packed ← whnfDecided context
   unless packed.getAppFn.isConstOf ``Tower.Context.pack do
     throwError "expected a native packed tower context"
   let mut chain := packed.getAppArgs.back!
@@ -111,7 +112,7 @@ def NativeChain.ofContext (context : Expr) (fuel : Nat := 256) : MetaM NativeCha
   if context != packed then
     bindings := bindings.push (← retainBinding context (← retainSource packed))
   for _ in [:fuel] do
-    let constructor ← withTransparency .all (whnf chain)
+    let constructor ← whnfDecided chain
     if constructor.getAppFn.isConstOf ``Tower.Chain.base then
       let base := constructor.getAppArgs.back!
       let carrier := (← inferType chain).getAppArgs[1]!
@@ -151,7 +152,7 @@ def NativeChain.ofContext (context : Expr) (fuel : Nat := 256) : MetaM NativeCha
     bindings := bindings.push (← retainProof
       (← mkEq (← mkAppM ``Context.root #[retained]) sourceDescriptor)
       (← mkAppM ``Context.root_adjoin #[descriptor, clean]))
-    let raw ← withTransparency .all (reduce (← mkAppM ``Hex.SignDet.Descriptor.raw #[descriptor]))
+    let raw ← reduceDecided (← mkAppM ``Hex.SignDet.Descriptor.raw #[descriptor])
     let rootRaw ← mkAppM ``Hex.SignDet.Descriptor.raw #[← mkAppM ``Context.root #[retained]]
     let projectRaw ← withLocalDeclD `descriptor (← inferType descriptor) fun value => do
       mkLambdaFVars #[value] (← mkAppM ``Hex.SignDet.Descriptor.raw #[value])

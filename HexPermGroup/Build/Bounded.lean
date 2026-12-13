@@ -53,7 +53,9 @@ The recursive extender uses the caller's meter. -/
       let next : State S base := ⟨seeds, child.val, s.extensions + 1 + child.val.extensions⟩
       let result ← scanBudgeted extend bounded family wordSize next is
       return ⟨result.val, by
-        rw [hlist, State.scan, State.insert]
+        rw [hlist, State.scan]
+        dsimp only
+        rw [State.insert]
         simp only [candidate] at hm
         simp only [hm, Bool.false_eq_true, ↓reduceIte]
         simpa only [next, child.property, seeds, candidate] using result.property⟩

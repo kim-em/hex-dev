@@ -144,7 +144,7 @@ theorem of_list [To α] (xs : List α) : of xs = arr (xs.toArray.map of) := rfl
 /-- String literals survive their actual scalar encoding and decoding. -/
 @[simp] theorem read_of_string (s : String) : decode (of s) = .ok s := rfl
 
-/-- info: 'Hex.SignDet.Codec.Json.getArr_arr' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Codec.Json.getArr_arr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms getArr_arr
 
