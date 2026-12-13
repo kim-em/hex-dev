@@ -45,17 +45,17 @@ private theorem miss (f : Flags) (context : Context) (cache : ReducerCache)
     Stable f (Pre context base u)
       (fun L => Hex.Groebner.Polynomial.multiply context L base u >>= fun product =>
         (MonadState.get : Computation Workspace) >>= fun state =>
-          if ((decide (cache.rows.size < 65536) || cache.rows.contains key) &&
+          if ((decide (cache.rows.size < cache.capacity) || cache.rows.contains key) &&
               decide (state.statistics.allocatedBytes + state.table.bytes + 8 ≤ L.packedBytes)) = true then
             Computation.allocate L 8 >>= fun _ =>
-              pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩ })
+              pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩, wide := cache.wide })
           else pure (product, cache))
       (fun _ _ => True) := by
   refine Stable.bind (Q := fun _ _ => True) (product f context base u) fun product => ?_
   refine Stable.guard (fun _ => { packedBytes := 8 })
-    (y := fun L => if (decide (cache.rows.size < 65536) || cache.rows.contains key) = true then
+    (y := fun L => if (decide (cache.rows.size < cache.capacity) || cache.rows.contains key) = true then
         Computation.allocate L 8 >>= fun _ =>
-          pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩ })
+          pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩, wide := cache.wide })
       else pure (product, cache)) ?_ fun s L _ _ hc => ?_
   · exact Stable.ite (fun _ => Stable.bind (Q := fun _ _ => True) (Stable.allocate 8 fun _ _ => trivial)
       fun _ => Stable.pure _ fun _ _ => trivial) fun _ => Stable.pure _ fun _ _ => trivial

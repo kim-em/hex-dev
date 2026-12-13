@@ -54,8 +54,9 @@ private theorem start_phase {limits : Limits} {basis : Array BasisElement} {s : 
     exact Refines.Round.holds_bind_ok fun _ _ _ => .inl rfl
 
 private theorem commit_phase {limits : Limits} {cp : F4.Checkpoint} {Q : PairQueue}
-    {pairs : Array CriticalPair} {cache : ReducerCache} {N : Array BasisElement} {s : Workspace} :
-    Holds ((F4.commit context limits cp Q pairs cache N).run s)
+    {pairs : Array CriticalPair} {cache : ReducerCache} {N : Array BasisElement}
+    {choices : Std.HashMap Nat Nat} {s : Workspace} :
+    Holds ((F4.commit context limits cp Q pairs cache choices N).run s)
       (fun cp _ => cp.phase = .pairs ∨ cp.phase = .complete) (fun _ _ => True) := by
   unfold F4.commit
   refine Refines.Round.holds_bind_ok fun r s' _ => ?_

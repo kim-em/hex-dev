@@ -30,9 +30,11 @@ its increment; the reducer index (`build_stable`); the pair selection
 (`select_stable`, `batchSize ≥ heap size`); the batch statistic
 (`Stable.untracked`); the empty-selection exit; the pair rows
 (`prepare_stable`, whose pairs have nonzero members in range by the heap
-bounds of `Round.Inv` and `Round.select_facts`); the target charge; symbolic
-preprocessing seeded with the pair-row reducers (`Close.prepareWith_stable`,
-whose initial reducers are distinct by `PairRows.Prepared.distinct`).
+bounds of `Round.Inv` and `Round.select_facts`, with the cache of the batch
+priority, `Cache.Valid.enter`); the target charge; symbolic preprocessing seeded
+with the pair-row reducers and the reducer choices of the batch priority
+(`Close.prepareWith_stable`, whose initial reducers are distinct by
+`PairRows.Prepared.distinct`).
 Elimination: `eliminate_stable`. Commit: the unit exit (`F4.unit_stable`,
 under a requirement `basis ≥ 1`), the resolution loop (`resolve_stable`) and
 installation (`F4.install_stable`, requirement `basis ≥ |basis|`).
@@ -57,10 +59,15 @@ private def selectRest (context : Context) (L : Limits) (cp : F4.Checkpoint) :
   let (pairs, queue) ← cp.queue.select context L index cp.basis
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { cp with queue }
-  let rows ← PairRows.prepare context L cp.basis pairs cp.cache
+  let priority := pairs[0]!.priority
+  let same := cp.priority == priority
+  let more := queue.heap.first?.any (·.priority == priority)
+  let cache := cp.cache.enter same more
+  let rows ← PairRows.prepare context L cp.basis pairs cache
   Computation.spend L rows.targets.size
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context L index cp.basis targets rows.cache rows.reducers
+    (if same then cp.choices else {}) more
   return .inr ⟨pairs, queue, matrix⟩
 
 /-- What the rest of the round needs after selection. -/
@@ -119,8 +126,9 @@ private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Check
     Index.Indexes index s.table context.variables cp.basis
   refine Stable.bind (Q := fun rows s' => ∃ s, P₁ s ∧
       Refines.PairRows.Prepared context s s' cp.basis pairs rows)
-    ((prepare_stable (P := P₁) context cp.basis pairs cp.cache hpi).weaken
-      (fun s h => ⟨⟨h.1.1.frame rfl rfl, h.1.2⟩, h.1.1.table, h.1.1.cache, h.1.1.basis.canonical⟩)
+    ((prepare_stable (P := P₁) context cp.basis pairs
+      (cp.cache.enter (cp.priority == pairs[0]!.priority) (Q'.heap.first?.any (·.priority == pairs[0]!.priority))) hpi).weaken
+      (fun s h => ⟨⟨h.1.1.frame rfl rfl, h.1.2⟩, h.1.1.table, (h.1.1.cache.enter _ _), h.1.1.basis.canonical⟩)
       fun _ _ ⟨_, s, ⟨hs, _⟩, hp⟩ => ⟨s, hs, hp⟩) fun rows => ?_
   refine Stable.bind (Q := fun _ s' => ∃ s, P₁ s ∧
       Refines.PairRows.Prepared context s s' cp.basis pairs rows)
@@ -167,9 +175,9 @@ private theorem selection_stable (F : List (Solve.Poly context)) (cp : F4.Checkp
 
 /-- **Commit is stable** over a valid arena. -/
 private theorem commit_stable (cp : F4.Checkpoint) (Q : PairQueue) (pairs : Array CriticalPair)
-    (cache : ReducerCache) (new : Array BasisElement) :
+    (cache : ReducerCache) (choices : Std.HashMap Nat Nat) (new : Array BasisElement) :
     Stable f (fun s => TableValid s.table context.variables)
-      (fun L => F4.commit context L cp Q pairs cache new) (fun _ _ => True) := by
+      (fun L => F4.commit context L cp Q pairs cache choices new) (fun _ _ => True) := by
   unfold F4.commit
   refine Stable.bind (Q := fun _ s => TableValid s.table context.variables)
     ((F4.unit_stable (P := fun _ => True) (fun T _ => TableValid T context.variables) new).weaken
@@ -211,7 +219,7 @@ private theorem round_body_stable (F : List (Solve.Poly context)) (cp : F4.Check
     refine Stable.bind (Q := fun _ s => TableValid s.table context.variables)
       ((eliminate_stable context f b.matrix (P := fun s => TableValid s.table context.variables)
         fun s s' ht _ h => ht ▸ h).weaken (fun _ h => h) fun _ _ h => h.1) fun new => ?_
-    exact commit_stable cp b.queue b.pairs b.matrix.cache new
+    exact commit_stable cp b.queue b.pairs b.matrix.cache b.matrix.choices new
 
 /-- **One F4 round is stable** (the `round` field of `StepStable`). From a
 `.pairs` checkpoint satisfying the driver invariant, `F4.step` is stable for

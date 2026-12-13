@@ -34,6 +34,8 @@ structure SymbolicMatrix where
   reducers : Array SymbolicReducer
   targets : Array BasisElement
   cache : ReducerCache := .empty
+  /-- The basis index of the reducer of each reducer leading monomial. -/
+  choices : Std.HashMap Nat Nat := {}
 
 namespace SymbolicMatrix
 
@@ -44,10 +46,14 @@ Optional initial reducers are nonzero basis multiples with distinct leading IDs;
 their source indices and multipliers must refer to this basis/arena, and each
 payload must equal that multiplier times its source basis polynomial. This is
 a trusted internal precondition; complete certificate replay independently
-checks the resulting derivations. -/
+checks the resulting derivations. `choices` are earlier reducer choices over a
+prefix of this basis, reused by `ReducerIndex.choose` while they still divide.
+With `record`, the returned `choices` extend them by the leading monomial of every
+reducer, charging for a copy of the incoming map; otherwise none are returned. -/
 def prepareWith (context : Context) (limits : Limits) (index : ReducerIndex)
     (basis : Array BasisElement) (targets : Array BasisElement)
-    (cache : ReducerCache := .empty) (initial : Array SymbolicReducer := #[]) :
+    (cache : ReducerCache := .empty) (initial : Array SymbolicReducer := #[])
+    (choices : Std.HashMap Nat Nat := {}) (record := false) :
     Computation SymbolicMatrix := do
   let mut cache := cache
   resetSupport limits
@@ -70,7 +76,7 @@ def prepareWith (context : Context) (limits : Limits) (index : ReducerIndex)
     let monomial := (← get).support.queue[cursor]!
     cursor := cursor + 1
     if seeded && closed.contains monomial then continue
-    if let some reducer ← index.find context limits basis monomial then
+    if let some reducer ← index.choose context limits basis choices monomial then
       let g := basis[reducer]!.polynomial
       let multiplier ← combine limits .quotient monomial (g.monomial 0)
       let (p, nextCache) ← cache.multiply context limits g multiplier
@@ -81,7 +87,10 @@ def prepareWith (context : Context) (limits : Limits) (index : ReducerIndex)
       queueSupport limits p.support
   if cursor < (← get).support.queue.size then throw (.exhausted .monomials)
   let columns ← sortSupport context limits
-  return ⟨columns, reducers, targets, cache⟩
+  spend limits (if record then choices.size + reducers.size else 0)
+  let choices := if record then
+    reducers.foldl (fun m r => m.insert (r.polynomial.monomial 0) r.basis) choices else {}
+  return ⟨columns, reducers, targets, cache, choices⟩
 
 /-- Build a basis-specific reducer index and close the selected supports.
 Call `prepareWith` when the immutable basis index can be reused. -/
