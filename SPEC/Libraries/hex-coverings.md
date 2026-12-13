@@ -470,11 +470,12 @@ Rechecking a proved goal in the kernel took a median 37% of its elaboration
 time. `hexcoverings_replay_profile` splits a refutation's kernel check into its
 parts: on `zankl/gen-15`
 (`x² = 2 ∧ y² = 3 ∧ x = y`) root-count facts took most of the component time,
-and 440 of their 620 value checks had constant remainders, each signed through
-a Tarski certificate. Signing those directly gives, over the 63 instances the
-baseline proved, in paired AB/BA trials, 0.66 times the kernel time and 0.85
-times the elaboration time (medians), and up to 2.2 GB less peak memory. The
-remaining replay cost includes Tarski checks of nonconstant remainders.
+and 424 of the 556 values they check with a nonzero remainder had constant
+remainders, each signed through a Tarski certificate. Signing those directly
+gives, over the 63 instances the baseline proved, in paired AB/BA trials, 0.66
+times the kernel time and 0.85 times the elaboration time (medians), and up to
+2.2 GB less peak memory. The remaining replay cost includes Tarski checks of
+nonconstant remainders.
 
 Signing a linear remainder directly when its signs at both endpoints agree and
 are nonzero was measured the same way and left the kernel time unchanged (0.99

@@ -15,8 +15,9 @@ kernel checks, each as its own closed `… = true` theorem: the whole
 `Cert.checkRefutation`, and separately every sample root count, every
 root-count fact, every conflict sign and every projection in the
 certificate. Separate checks share no kernel cache, so their sum can exceed
-the whole. A fact's value at the sample point is timed even where the checker
-skips it, so the parts of a fact can also exceed the fact.
+the whole. A fact's values are timed only where the checker evaluates them:
+none for a zero specialization, and the value at the sample point only for a
+root.
 
 Usage: `hexcoverings_replay_profile <proposition file>`; prints one line per
 component (`kind,level,detail,ns`) and a total.
@@ -75,14 +76,17 @@ where
     let chain ← isSomeExpr (← mkAppM ``Chain.polys #[s, Q.bpoly F, Q.rchain fa.chain])
     let mut out := [Item.mk "fact-specialize" level "" spec, Item.mk "fact-chain" level "" chain]
     let some ps := fa.chain.polys sample F | return out
+    if ps.isEmpty then return out
+    let isRoot := (Fact.check sample j f fa).any (·.isRoot)
     let (la, ld) := dyadicFrac fa.lo
     let (ha, hd) := dyadicFrac fa.hi
     let values := [(a * ld - la * dZ, fa.loSide), (ha * dZ - a * hd, fa.hiSide)] ++
       (ps.zip fa.loSigns).map (fun (p, w) => (BPoly.evalAt p.1 la ld, w)) ++
       (ps.zip fa.hiSigns).map (fun (p, w) => (BPoly.evalAt p.1 ha hd, w)) ++
-      [(BPoly.evalAt (ps.headD (0, 0)).1 a dZ, fa.atPoint)]
+      (if isRoot then [(BPoly.evalAt (ps.headD (0, 0)).1 a dZ, fa.atPoint)] else [])
     for (F, w) in values do
-      let kind := if w.remainder.isZero then "fact-value-zero" else "fact-value"
+      let kind := if w.remainder.isZero then "fact-value-zero"
+        else if w.remainder.size ≤ 1 then "fact-value-constant" else "fact-value"
       out := out ++ [Item.mk kind level s!"deg m {sample.m.size - 1}, deg F {F.size - 1}"
         (← mkAppM ``LiteralSample.checkValue #[s, Q.zpoly F, Q.witness w])]
     return out
