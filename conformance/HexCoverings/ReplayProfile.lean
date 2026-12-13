@@ -50,29 +50,29 @@ structure Item where
 def isSomeExpr (o : Expr) : MetaM Expr := mkAppM ``Option.isSome #[o]
 
 /-- Components of a point: its sample count and its facts. -/
-def pointItems (level : Nat) (p : Cert.Point) : MetaM (List Item) := do
-  let s ← sampleExpr p.sample
+def pointItems (Q : Quote) (level : Nat) (p : Cert.Point) : MetaM (List Item) := do
+  let s := Q.sample p.sample
   let mut out := [Item.mk "sample" level s!"deg m {p.sample.m.size - 1}"
     (← mkAppM ``LiteralSample.check #[s])]
   for (j, f, fa) in p.facts do
-    let o ← mkAppM ``Fact.check #[s, toExpr j, toExpr f, ← factExpr fa]
+    let o ← mkAppM ``Fact.check #[s, toExpr j, toExpr f, Q.fact fa]
     out := out ++ [Item.mk "fact" level s!"j {j}, chain {fa.chain.steps.length + 1}"
       (← isSomeExpr o)]
-    out := out ++ (← factParts level s p.sample j f fa)
+    out := out ++ (← factParts Q level s p.sample j f fa)
   return out
 where
   /-- The parts of one fact: the specialization, the chain identities, and
   every witnessed value with its polynomial precomputed. -/
-  factParts (level : Nat) (s : Expr) (sample : LiteralSample) (j : Nat) (f : KPoly)
+  factParts (Q : Quote) (level : Nat) (s : Expr) (sample : LiteralSample) (j : Nat) (f : KPoly)
       (fa : Fact) : MetaM (List Item) := do
     let some (a, d) := sample.coords[j - 1]? | return []
     let dZ := LiteralSample.constZ d
     let F := LiteralSample.specialize sample.coords j f
     let spec ← mkAppM ``BEq.beq #[← mkAppM ``BPoly.beq
-      #[← mkAppM ``LiteralSample.specialize #[← listExpr q(ZPoly × Nat) (fun c => do
-          mkAppM ``Prod.mk #[← zpolyExpr c.1, toExpr c.2]) sample.coords, toExpr j, toExpr f],
-        ← bpolyExpr F], toExpr true]
-    let chain ← isSomeExpr (← mkAppM ``Chain.polys #[s, ← bpolyExpr F, ← rchainExpr fa.chain])
+      #[← mkAppM ``LiteralSample.specialize #[listExpr q(ZPoly × Nat) (sample.coords.map fun c =>
+          pairExpr q(ZPoly) q(Nat) (Q.zpoly c.1) (toExpr c.2)), toExpr j, toExpr f],
+        Q.bpoly F], toExpr true]
+    let chain ← isSomeExpr (← mkAppM ``Chain.polys #[s, Q.bpoly F, Q.rchain fa.chain])
     let mut out := [Item.mk "fact-specialize" level "" spec, Item.mk "fact-chain" level "" chain]
     let some ps := fa.chain.polys sample F | return out
     let (la, ld) := dyadicFrac fa.lo
@@ -84,31 +84,31 @@ where
     for (F, w) in values do
       let kind := if w.remainder.isZero then "fact-value-zero" else "fact-value"
       out := out ++ [Item.mk kind level s!"deg m {sample.m.size - 1}, deg F {F.size - 1}"
-        (← mkAppM ``LiteralSample.checkValue #[s, ← zpolyExpr F, ← witnessExpr w])]
+        (← mkAppM ``LiteralSample.checkValue #[s, Q.zpoly F, Q.witness w])]
     return out
 
 mutual
-partial def nodeItems (polys : List KPoly) (k : Nat) : Cert.Node → MetaM (List Item)
+partial def nodeItems (Q : Quote) (polys : List KPoly) (k : Nat) : Cert.Node → MetaM (List Item)
   | .conflict _ _ p atoms => do
-    let mut out ← pointItems (k + 1) p
-    let s ← sampleExpr p.sample
+    let mut out ← pointItems Q (k + 1) p
+    let s := Q.sample p.sample
     for (f, a) in polys.zip atoms do
       if let some w := a then
         out := out ++ [Item.mk "conflict-sign" (k + 1) s!"{f.length} terms"
-          (← mkAppM ``LiteralSample.checkSign #[s, toExpr f, ← witnessExpr w.sign])]
+          (← mkAppM ``LiteralSample.checkSign #[s, toExpr f, Q.witness w.sign])]
     return out
   | .split _ _ p c => do
-    return (← pointItems (k + 1) p) ++ (← coverItems polys (k + 1) c)
+    return (← pointItems Q (k + 1) p) ++ (← coverItems Q polys (k + 1) c)
 
-partial def coverItems (polys : List KPoly) (k : Nat) : Cert.Cover → MetaM (List Item)
+partial def coverItems (Q : Quote) (polys : List KPoly) (k : Nat) : Cert.Cover → MetaM (List Item)
   | .mk fam _ chain children _ => do
     let qs := Cert.projection k fam
     let proj ← mkAppM ``BEq.beq #[← mkAppM ``Cert.projection #[toExpr k, toExpr fam], toExpr qs]
     let mut out := [Item.mk "projection" k s!"{fam.length} members, {qs.length} factors" proj]
     for b in chain do
-      out := out ++ (← pointItems (k + 1) b.point)
+      out := out ++ (← pointItems Q (k + 1) b.point)
     for c in children do
-      out := out ++ (← nodeItems polys k c)
+      out := out ++ (← nodeItems Q polys k c)
     return out
 end
 
@@ -135,9 +135,10 @@ unsafe def run (args : List String) : IO UInt32 := do
         match solve (QF.not φ) with
         | .unsat cert =>
           let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
-          let whole := mkApp3 (mkConst ``Cert.checkRefutation) (toExpr n) body (← coverExpr cert)
+          let Q ← Quote.make
+          let whole := mkApp3 (mkConst ``Cert.checkRefutation) (toExpr n) body (Q.cover cert)
           let polys := Kernel.atomPolys (QF.not φ).kernelBody
-          return (whole, ← coverItems polys 0 cert)
+          return (whole, ← coverItems Q polys 0 cert)
         | .sat _ => throwError "the goal is false"
         | .unknown r => throwError "nra declined: {r}") : MetaM _).toIO ctx { env }
   let out ← IO.getStdout
