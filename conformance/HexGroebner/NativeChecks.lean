@@ -107,6 +107,8 @@ def run : IO Unit := do
     throw (IO.userError "native identifier sort mismatch")
   if !PolynomialBatchConformance.checks seed then
     throw (IO.userError "compiled polynomial batch/scalar mismatch")
+  if !PolynomialBatchConformance.rawChecks seed then
+    throw (IO.userError "native interchange decoding mismatch")
   if !ProductBatchConformance.capacityChecks then
     throw (IO.userError "exact batch capacity admission mismatch")
   if !ProductBatchConformance.checks seed || !ProductBatchConformance.boundaryChecks seed ||
