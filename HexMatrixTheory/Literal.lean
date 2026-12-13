@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexMatrixTheory.Basic
+public import Mathlib.LinearAlgebra.Matrix.Array
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.Data.Fin.VecNotation
 public meta import Mathlib.Data.Fin.VecNotation
@@ -348,17 +349,45 @@ def addClosedProof (target proof : Expr) : MetaM Expr := do
     mkAuxLemma levels target proof (cache := false)
   return mkConst name (levels.map Level.param)
 
+/-- The `Matrix.ofArray xs h` literal behind `A`, within the definition
+unfolding budget used for recognition. -/
+private partial def ofArraySource? (A : Expr) (budget : Nat := unfoldBudget) :
+    MetaM (Option Expr) := do
+  if A.isAppOfArity ``Matrix.ofArray 5 then return some A
+  if budget == 0 then return none
+  match ← unfoldDefinition? A with
+  | some A' => ofArraySource? A' (budget - 1)
+  | none => return none
+
+/-- When `A` unfolds to a `Matrix.ofArray xs h` literal, which does not
+expose its body to the kernel, return the entrywise function `Matrix.of fun i
+j => xs.getD (i * n + j) 0` together with a proof that `A` equals it, via
+`Matrix.ofArray_eq_of_getD`. -/
+def ofArrayRewrite? (A : Expr) : MetaM (Option (Expr × Expr)) := do
+  let some source ← ofArraySource? A | return none
+  let unfolded ← mkExpectedTypeHint (← mkEqRefl A) (← mkEq A source)
+  let getD ← mkAppOptM ``Matrix.ofArray_eq_of_getD #[source.getArg! 0, none,
+    source.getArg! 1, source.getArg! 2, source.getArg! 3, source.getArg! 4]
+  let some (_, _, fn) := (← inferType getD).eq? | return none
+  return some (fn, ← mkEqTrans unfolded getD)
+
 /-- The proof of `A = ofLists n m L` along the literal's route: `rfl` for a
-vector chain, one kernel `decide` on `entriesEq` otherwise. -/
+vector chain, one kernel `decide` on `entriesEq` otherwise. `Matrix.ofArray`
+does not expose its body, so an array literal is first rewritten by
+`Matrix.ofArray_eq_of_getD` to an entrywise function the kernel evaluates. -/
 def identification (lit : Recognized) (A L : Expr) : MetaM Expr := do
   let ofL ← mkAppM ``HexMatrixTheory.ofLists #[mkNatLit lit.n, mkNatLit lit.m, L]
   match lit.route with
   | .chain => mkExpectedTypeHint (← mkEqRefl A) (← mkEq A ofL)
   | .entrywise =>
-      let check ← mkEq (← mkAppM ``HexMatrixTheory.entriesEq #[mkNatLit lit.n, mkNatLit lit.m, A, L])
-        (mkConst ``Bool.true)
-      mkAppM ``HexMatrixTheory.eq_ofLists_of_entriesEq
-        #[mkNatLit lit.n, mkNatLit lit.m, A, L, ← decideProof check]
+      let entrywise (A : Expr) : MetaM Expr := do
+        let check ← mkEq
+          (← mkAppM ``HexMatrixTheory.entriesEq #[mkNatLit lit.n, mkNatLit lit.m, A, L])
+          (mkConst ``Bool.true)
+        mkAppM ``HexMatrixTheory.eq_ofLists_of_entriesEq
+          #[mkNatLit lit.n, mkNatLit lit.m, A, L, ← decideProof check]
+      let some (fn, rewrite) ← ofArrayRewrite? A | entrywise A
+      mkEqTrans rewrite (← entrywise fn)
 
 /-- Elaborate a matrix argument with the frontend's carrier expectation.
 Integer frontends use the default; field frontends supply their field so

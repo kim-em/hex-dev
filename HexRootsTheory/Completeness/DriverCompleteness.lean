@@ -449,7 +449,7 @@ theorem witness_quadrupled_of_glueCovered {p : Hex.ZPoly}
   have hrhi : rhi = Dyadic.toReal wide.radiusHi * L := by
     simp [rhi, L, Dyadic.toReal_shiftLeft]
   have hrlo : rlo = (1448 / 1449 : ℝ) * rhi := by
-    dsimp [rlo, rhi]
+    dsimp only [rlo, rhi]
     rw [Dyadic.toReal_shiftLeft, Dyadic.toReal_shiftLeft,
       DyadicSquare.radiusLo_eq, DyadicSquare.radiusHi_eq]
     norm_num [Hex.sqrt2Lo, Hex.sqrt2Hi, Dyadic.toReal_ofIntWithPrec]

@@ -79,7 +79,8 @@ theorem rows_independent (h : Hex.Matrix.IsHNF A D) : LinearIndependent ℤ (row
   apply hl c ?_ i
   funext j
   have he := congrFun hc (D.pivotCols.get j)
-  simpa only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, B] using he
+  simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply] at he ⊢
+  exact he
 
 /-- A basis of the original row lattice whose vectors are the nonzero HNF rows. -/
 noncomputable def basis (h : Hex.Matrix.IsHNF A D) :

@@ -68,11 +68,12 @@ theorem Group.centralizerPerm_spec (G : Group n) (q : Perm n) :
   intro _
   constructor
   · intro he
-    simpa only [Perm.toEquiv_comp, Perm.toEquiv_ofEquiv] using congrArg Perm.toEquiv he
+    exact (by simpa only [Perm.toEquiv_comp, Perm.toEquiv_ofEquiv] using
+      congrArg Perm.toEquiv he : e * q.toEquiv = q.toEquiv * e)
   · intro he
     apply Perm.equiv.injective
     change ((Perm.ofEquiv e).comp q).toEquiv = (q.comp (Perm.ofEquiv e)).toEquiv
-    simpa only [Perm.toEquiv_comp, Perm.toEquiv_ofEquiv] using he
+    simpa only [Perm.toEquiv_comp, Perm.toEquiv_ofEquiv] using he.eq
 
 theorem Group.intersection_spec (G H : Group n) :
     closure (G.intersection H).generators = closure G.generators ⊓ closure H.generators := by

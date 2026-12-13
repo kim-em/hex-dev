@@ -98,8 +98,8 @@ private lemma combine_mul {f₁ f₂ : ℝ[X]} (h1 : f₁ ≠ 0) (h2 : f₂ ≠ 
       (if SignType.sign (f₁ * f₂).trailingCoeff = 1 then 0 else 1) [MOD 2] := by
   rw [roots_mul (mul_ne_zero h1 h2), Multiset.countP_add, trailingCoeff_mul, sign_mul]
   refine (Nat.ModEq.add e1 e2).trans (sign_modTwo_mul ?_ ?_)
-  · exact sign_ne_zero' (trailingCoeff_nonzero_iff_nonzero.mpr h1)
-  · exact sign_ne_zero' (trailingCoeff_nonzero_iff_nonzero.mpr h2)
+  · exact sign_ne_zero' (trailingCoeff_ne_zero.mpr h1)
+  · exact sign_ne_zero' (trailingCoeff_ne_zero.mpr h2)
 
 /-- Base leaf: a monic degree-one real polynomial. -/
 private lemma countP_deg_one {f : ℝ[X]} (hf : IsMonicOfDegree f 1) :
@@ -179,7 +179,8 @@ theorem countP_pos_modTwo_monic {n : ℕ} {Q : ℝ[X]} (hQ : IsMonicOfDegree Q n
     · rw [isMonicOfDegree_zero_iff] at hQ
       subst hQ
       have htc1 : (1 : ℝ[X]).trailingCoeff = 1 := by
-        rw [trailingCoeff_eq_coeff_zero (by rw [coeff_one_zero]; exact one_ne_zero), coeff_one_zero]
+        rw [trailingCoeff_eq_coeff_zero (by simp)]
+        simp
       rw [roots_one, htc1, sign_one]
       simp [Nat.ModEq]
     · obtain ⟨f₁, f₂, h12, hmul⟩ := hQ.eq_isMonicOfDegree_one_or_two_mul
@@ -226,7 +227,7 @@ theorem countP_pos_modTwo {P : ℝ[X]} (hP : P ≠ 0) :
       = SignType.sign P.leadingCoeff * SignType.sign P.trailingCoeff := by
     rw [trailingCoeff_mul, sign_mul, htcC, hsu]
   rw [hsign, sign_ite_mul (sign_ne_zero' hlc)
-    (sign_ne_zero' (trailingCoeff_nonzero_iff_nonzero.mpr hP))] at core
+    (sign_ne_zero' (trailingCoeff_ne_zero.mpr hP))] at core
   exact core
 
 /-- The number of sign variations of a nonzero real polynomial is congruent modulo two to the
@@ -239,7 +240,7 @@ theorem signVariations_modTwo {P : ℝ[X]} (hP : P ≠ 0) :
   | _ d ih =>
     have hslc : SignType.sign P.leadingCoeff ≠ 0 := sign_ne_zero' (leadingCoeff_ne_zero.mpr hP)
     have hstc : SignType.sign P.trailingCoeff ≠ 0 :=
-      sign_ne_zero' (trailingCoeff_nonzero_iff_nonzero.mpr hP)
+      sign_ne_zero' (trailingCoeff_ne_zero.mpr hP)
     rw [signVariations_eq_eraseLead_add_ite hP]
     by_cases he : P.eraseLead = 0
     · have hnt : P.natTrailingDegree = P.natDegree := by
@@ -288,7 +289,7 @@ sign-variation count `1` are indeed congruent mod two). -/
 example : (X ^ 2 - C 1 : ℝ[X]).roots.countP (0 < ·) ≡ (X ^ 2 - C 1 : ℝ[X]).signVariations [MOD 2] :=
   signVariations_parity _ (by
     intro h
-    have := congrArg (fun p => Polynomial.coeff p 2) h
+    have := congrArg (fun p : ℝ[X] => p.coeff 2) h
     simp [coeff_sub, coeff_X_pow, coeff_one] at this)
 
 end Polynomial

@@ -610,14 +610,14 @@ theorem workspace_size_error (state : State)
   rw [next_workspace_size state hphase hsize]
   exact ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-/-- info: 'Hex.Groebner.MatrixState.workspace_work_error' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MatrixState.workspace_work_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms workspace_work_error
-/-- info: 'Hex.Groebner.MatrixState.workspace_bytes_error' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MatrixState.workspace_bytes_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms workspace_bytes_error
-/-- info: 'Hex.Groebner.MatrixState.workspace_size_error' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MatrixState.workspace_size_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms workspace_size_error
 
-/-- info: 'Hex.Groebner.MatrixState.workspace_ok' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MatrixState.workspace_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms workspace_ok
 
 /-- A successful validator advances one cursor and preserves its exact charges.
