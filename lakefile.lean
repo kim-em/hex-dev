@@ -1099,7 +1099,7 @@ lean_lib HexRCFRealCoefficients where
     `HexRCF.RealCoefficients.AlgebraicBounds,
     `HexRCF.RealCoefficients.RationalRoot,
     `HexRCF.RealCoefficients.AlgebraicRoot,
-    `HexRCF.RealCoefficients.Finite].map Glob.one
+    `HexRCF.RealCoefficients.Relations, `HexRCF.RealCoefficients.Finite].map Glob.one
 
 -- Semantic results connecting accepted queries to roots and selected values.
 @[default_target]

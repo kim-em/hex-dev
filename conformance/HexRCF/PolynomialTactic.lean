@@ -128,6 +128,33 @@ theorem rationalZero : ∀ x : ℝ,
 -- With `√2 * √2` reduced to `2`, the split pass sees a formal tangent.
 theorem algebraicTangent : ∀ x : ℝ,
     x ^ 2 - 2 * Real.pi * x + Real.pi ^ 2 + Real.sqrt 2 * Real.sqrt 2 - 2 ≥ 0 := by rcf
+-- Coefficients of a comparison with rational values are used even when they
+-- only appear after polynomial arithmetic: `√2 * √2 = 2` and `√2 * √3 = √6`
+-- here are coefficients of `π`, and `(x + √2) ^ 2` expands to `x ^ 2 + 2`.
+theorem relationProduct : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * Real.pi ≥ 0 := by rcf
+theorem relationCross : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 3 - Real.pi * Real.sqrt 6 ≥ 0 := by rcf
+theorem relationExpand : ∀ x : ℝ,
+    (x + Real.sqrt 2) ^ 2 - 2 * Real.sqrt 2 * x - 2 + Real.pi ≥ Real.pi := by rcf
+theorem relationResidue : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - Real.pi + 1 > 0 := by rcf
+theorem relationImplication : ∀ x : ℝ, x > 0 →
+    x * Real.sqrt 2 * Real.sqrt 2 + Real.pi > 0 := by rcf
+theorem relationWitness : ∃ x : ℝ, x * Real.sqrt 2 * Real.sqrt 2 = 2 * Real.pi := by rcf
+-- An opaque registered subject, division by a rational literal and a vacuous
+-- quantifier are collected the same way.
+theorem relationOpaque : ∀ x : ℝ,
+    x ^ 2 + late * Real.sqrt 2 * Real.sqrt 2 - 2 * late ≥ 0 := by rcf
+theorem relationHalf : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
+theorem relationVacuous : ∀ _ : ℝ,
+    Real.pi * Real.sqrt 2 * Real.sqrt 2 = 2 * Real.pi := by rcf
+-- An original divisor blocks the rewrite, so the original diagnostic stands.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * Real.pi +
+    0 / (Real.sqrt 2 * Real.sqrt 2 - 2 + 1 / 10 ^ 60) ≥ 0 := by rcf
 -- `√(π - 4) = 0`: the root of a nonpositive radicand bound is exactly zero.
 /-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
@@ -257,6 +284,15 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms rationalCancel
 #print axioms rationalZero
 #print axioms algebraicTangent
+#print axioms relationProduct
+#print axioms relationCross
+#print axioms relationExpand
+#print axioms relationResidue
+#print axioms relationImplication
+#print axioms relationWitness
+#print axioms relationOpaque
+#print axioms relationHalf
+#print axioms relationVacuous
 #print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative
