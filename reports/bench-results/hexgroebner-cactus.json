@@ -84,7 +84,8 @@
       "campaign": "msolve",
       "order": 5340,
       "note": "Reuses the msolve campaign of the first fixed-suite comparator sweep (hexgroebner-comparators.md), measured at a444efb96 whose Hex library and driver sources are identical to this commit's.",
-      "pr_commit": "235dbd798ed3953588e3eb0e36fe9cd4b82fc7a7"
+      "pr_commit": "235dbd798ed3953588e3eb0e36fe9cd4b82fc7a7",
+      "excluded": "Measurement artifact, not a Hex slowdown. This frame reuses the separate campaign of the first fixed-suite comparator sweep, whose msolve arm (same msolve binary) ran 9% faster on jointly solved inputs than the msolve arms of frames 6 and 8, raising the balanced ratio 6.6% on inputs both frames solved. A direct pinned AB/BA of this frame's and frame 6's Hex executables (10 trials, 35 kat, eco11, noon, dense-quadratic and triangular inputs) gives this frame/frame 6 = 0.981 (raw/cactus-frame-abba.tar.gz)."
     },
     {
       "campaign": "msolve",
@@ -145,7 +146,8 @@
       "date": "2026-12-12",
       "order": 5417,
       "capsule": "raw/f4-cactus-9b4aae380-e28400907138.tar.xz",
-      "capsule_sha256": "e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd"
+      "capsule_sha256": "e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd",
+      "excluded": "Within noise: its compute executable is byte-identical to frame 11's, and the balanced ratio differs by 2.2% at the same solved count."
     },
     {
       "campaign": "msolve",
@@ -157,7 +159,8 @@
       "date": "2026-12-12",
       "order": 5453,
       "capsule": "raw/f4-cactus-6c13000ad-034945f4c909.tar.xz",
-      "capsule_sha256": "aa283a0ce1eb9ce39e80d985fca754f304be33117e1ba142c22fdb702698924d"
+      "capsule_sha256": "aa283a0ce1eb9ce39e80d985fca754f304be33117e1ba142c22fdb702698924d",
+      "excluded": "Startup regression, fixed. The v4.35.0 toolchain bump (#11137) left the drivers' minimal-initializer pin at v4.35.0-rc3, so every executable linked all of libLean and paid about 30 ms more startup per process. #11219 moved the pin and made CI fail on a stale pin (check_groebner_initialization.py --require-pinned); frame 14 is back at the frame-12 level."
     },
     {
       "campaign": "msolve",
@@ -170,6 +173,18 @@
       "order": 5488,
       "capsule": "raw/f4-cactus-4c5777c05-bcca5924eb60.tar.xz",
       "capsule_sha256": "9578822cff76eff3a75bfb96b7c18653238e77f51ab353b6db0c5cb1ccea7382"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "pr": 11250,
+      "pr_commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "subject": "perf(groebner): pipelined prefetch and word arithmetic in native product interning (Part of #10987) (#11250)",
+      "date": "2026-12-13",
+      "order": 5513,
+      "capsule": "raw/f4-cactus-314ef1b4d-61ef3b31f508.tar.xz",
+      "capsule_sha256": "674883bb7f91d7816d26309bc477d0c6c4b180ebcc052c632f6fe966ad568a8d"
     }
   ],
   "comparators": {

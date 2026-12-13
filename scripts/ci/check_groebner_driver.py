@@ -41,8 +41,9 @@ def check(binary: Path) -> list[dict]:
             expected = record["value"]
             scheduling = expected["scheduling"]
             assert scheduling in ["degree", "sugar"]
-            # Degree profiles deliberately check the unflagged default.
-            selection = [] if scheduling == "degree" else ["--scheduling", scheduling]
+            # Degree profiles deliberately check the unflagged default scheduling;
+            # the fixtures pin plain F4's counters.
+            selection = ["--route", "f4"] + ([] if scheduling == "degree" else ["--scheduling", scheduling])
             value = invoke({key: expected[key] for key in ["p", "variables", "order", "generators"]}, selection)
             assert value["basis"] == expected["basis"], record["case"]
             assert value["batchSize"] == expected["batchSize"], record["case"]

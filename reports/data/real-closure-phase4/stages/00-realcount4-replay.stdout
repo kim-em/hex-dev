@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount4.replay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e8cc50c, 2026-12-12T04:19:09Z, host=cloud-desktop
+  repeat 0  289.185 µs  (×2^10, total 296.126 ms)
+  median: 289.185 µs    min: 289.185 µs    max: 289.185 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 64_228 kB (across 1 ok repeat(s))
+exported to $DEST/stages/00-realcount4-replay.json

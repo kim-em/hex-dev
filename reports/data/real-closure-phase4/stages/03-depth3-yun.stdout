@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth3.yun    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:48:37Z, host=cloud-desktop
+  repeat 0  8.701 ms  (×2^5, total 278.446 ms)
+  median: 8.701 ms    min: 8.701 ms    max: 8.701 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 71_524 kB (across 1 ok repeat(s))
+exported to $DEST/stages/03-depth3-yun.json

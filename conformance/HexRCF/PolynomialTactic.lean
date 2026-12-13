@@ -117,6 +117,17 @@ theorem tinyRoot : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt tiny > 0 := by rcf
 -- A tangent the maximal pass proves directly keeps that route: the tangent
 -- rule applies only to the extended pass.
 theorem largeSquare : ∀ x : ℝ, (x - large) ^ 2 ≥ 0 := by rcf
+-- After the original target fails, a closed algebraic subterm with a rational
+-- value is reduced to it, so these signs are exact rather than enclosed.
+theorem rationalFactor : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by
+  rcf
+theorem rationalCancel : ∀ x : ℝ,
+    x ^ 2 + Real.pi + Real.sqrt 2 * Real.sqrt 2 - 2 - Real.pi ≥ 0 := by rcf
+theorem rationalZero : ∀ x : ℝ,
+    x ^ 2 + (Real.sqrt 2 * Real.sqrt 3 - Real.sqrt 6) * Real.pi ≥ 0 := by rcf
+-- With `√2 * √2` reduced to `2`, the split pass sees a formal tangent.
+theorem algebraicTangent : ∀ x : ℝ,
+    x ^ 2 - 2 * Real.pi * x + Real.pi ^ 2 + Real.sqrt 2 * Real.sqrt 2 - 2 ≥ 0 := by rcf
 -- `√(π - 4) = 0`: the root of a nonpositive radicand bound is exactly zero.
 /-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
@@ -164,6 +175,69 @@ example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 
+-- The same subterm inside an original divisor keeps its guard and diagnostic:
+-- only the factor of `π` is reduced. Reducing the divisor too would make it the
+-- positive rational `10⁻⁶⁰` and the goal would prove.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) +
+    0 / (Real.sqrt 2 * Real.sqrt 2 - 2 + 1 / 10 ^ 60) ≥ 0 := by rcf
+
+-- A broad whole-subject provider for `2 * π` does not displace the original
+-- route: the factors of `(√2 * √2) * π` are enclosed separately before any
+-- rational reduction would turn it into `2 * π`. Registered last, so earlier
+-- goals do not see it.
+@[expose] def doubleBounds : Bounds := ⟨-10, 10, by decide⟩
+@[rcf_constant, expose] def doubleRegistration : Registration (2 * Real.pi) where
+  version := 1
+  approximation _ := doubleBounds
+  containment _ _ := by
+    norm_num only [Contains, doubleBounds, Rat.cast_neg, Rat.cast_ofNat]
+    constructor <;> linarith [Real.pi_gt_three, Real.pi_lt_four]
+
+theorem originalFirst : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 * Real.sqrt 2) * Real.pi > 0 := by rcf
+
+-- A carrier division keeps its guard inside a registered subject. Bounds for
+-- the carrier `1` contain zero, so the guard stays unresolved; reducing
+-- `√2 * √2 - 2` to `0` turns the sum into the registered subject below.
+@[expose] def carrierOneBounds : Bounds := ⟨0, 2, by decide⟩
+@[rcf_constant, expose] def carrierOneRegistration :
+    Registration (1 : RealAlgebraicNumber).toReal where
+  version := 1
+  approximation _ := carrierOneBounds
+  containment _ _ := by
+    norm_num [Contains, carrierOneBounds, RealAlgebraicNumber.one_toReal]
+
+@[expose] def carrierSubjectBounds : Bounds := ⟨3, 4, by decide⟩
+@[rcf_constant, expose] def carrierSubjectRegistration :
+    Registration (Real.pi + (0 + (RealAlgebraicNumber.div 0 1).toReal)) where
+  version := 1
+  approximation _ := carrierSubjectBounds
+  containment _ _ := by
+    have h : (RealAlgebraicNumber.div 0 1).toReal = 0 := by
+      change ((0 : RealAlgebraicNumber) / 1).toReal = 0
+      simp
+    norm_num [Contains, carrierSubjectBounds, h]
+    constructor <;> linarith [Real.pi_gt_three, Real.pi_lt_four]
+
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
+-- The same holds when another occurrence of that subject is already present,
+-- and when the subject is reached through a local alias.
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) +
+    (Real.pi + (0 + (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
 #print axioms root
 #print axioms repeated
 #print axioms interval
@@ -179,6 +253,11 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms explicitSquare
 #print axioms tinyRoot
 #print axioms largeSquare
+#print axioms rationalFactor
+#print axioms rationalCancel
+#print axioms rationalZero
+#print axioms algebraicTangent
+#print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative
 #print axioms below

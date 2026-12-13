@@ -204,6 +204,33 @@ class CactusTests(unittest.TestCase):
             (records.parent / cactus.OUTPUTS["table"]).write_text("stale\n")
             self.assertEqual(cactus.render(check=True, records=records), 1)
 
+    def test_excluded_frame(self):
+        with tempfile.TemporaryDirectory() as directory:
+            records = self.fixture(Path(directory))
+            value = json.loads(records.read_text())
+            first = next(f for f in value["frames"] if f["order"] == 0)
+            first["excluded"] = "measurement artifact"
+            records.write_text(json.dumps(value))
+            texts = {path.name: text for path, text in cactus.outputs(records).items()}
+            history = texts[cactus.OUTPUTS["history"]]
+            self.assertNotIn("aaaaaaaaaaaa", history)
+            self.assertNotIn("<animate", history)
+            self.assertIn("frame 1/1", history)
+            table = texts[cactus.OUTPUTS["table"]]
+            self.assertIn("| 1 | excluded | `000000000` |", table)
+            self.assertIn("| 2 | 1 | `111111111` |", table)
+            self.assertIn("Excluded from the animation: measurement artifact", table)
+            self.assertIn("frame0.tar.xz", table)  # its records stay listed
+            for latest, reason in [(True, "x"), (False, " ")]:
+                value = json.loads(records.read_text())
+                for f in value["frames"]:
+                    f.pop("excluded", None)
+                    if (f["order"] == 1) == latest:
+                        f["excluded"] = reason
+                records.write_text(json.dumps(value))
+                with self.assertRaisesRegex(ValueError, "latest frame|needs a reason"):
+                    cactus.load(records)
+
     def test_timeline(self):
         keys, total = cactus.held_keys(3)
         self.assertEqual(len(keys), 6)

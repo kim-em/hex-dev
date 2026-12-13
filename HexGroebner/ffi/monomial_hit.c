@@ -284,11 +284,23 @@ typedef struct {
     unsigned inserted,changed;
 } product_plan;
 
+/* Read hints for a batch's independent arena accesses. Each term touches
+   scattered metadata, exponent rows, bucket heads and chain links that are
+   rarely in the first-level cache; issuing those loads ahead of their use
+   overlaps the misses. A hint has no architectural effect, so results, work
+   charges and failures are unchanged. */
+#if defined(__GNUC__) || defined(__clang__)
+#define HIT_PREFETCH(address) __builtin_prefetch((const void *)(address),0,3)
+#else
+#define HIT_PREFETCH(address) ((void)(address))
+#endif
+
 /* Product degrees add, masks unite, and full-width additive hashes add.
    Reduced-width hash tests retain their full prepared workspace hash. All input
    identifiers belong to the initial arena. Only private planning bytes change.
    The full preparation reservation is charged before the coordinate traversal. */
-_Static_assert(sizeof(product_plan)+4*64*sizeof(uint64_t)+64*sizeof(const uint8_t *)<32768,
+_Static_assert(sizeof(product_plan)+4*64*sizeof(uint64_t)+64*sizeof(const uint8_t *)+
+    64*sizeof(size_t)<32768,
     "product planning scratch must remain below 32 KiB");
 /* The private preparation buffer is disjoint from every borrowed arena.
    Native little-endian stores preserve the packed UInt32 interchange bytes. */
@@ -338,7 +350,8 @@ static int products_prepare(unsigned width,uint64_t arity,uint64_t count,uint64_
 }
 
 /* Narrow arenas (u8/u16 exponents, full 64-bit hashes) form each product row
-   directly in the arena's packed width, so an exact comparison is one memcmp.
+   directly in the arena's packed width, so an exact comparison is one row
+   comparison.
    A coordinate exceeding the width cannot equal a stored monomial and would
    need widening on insertion, so the whole batch then defers, as the
    coordinate-array route does at that insertion. Degrees, masks and hashes
@@ -359,7 +372,18 @@ static int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,
         degree[t]=hit_read64(ma)+db;mask[t]=hit_read64(ma+8)|kb;hash[t]=hit_read64(ma+16)+hb;
         uint8_t *o=rows+t*stride;
         if(width==1) {
-            for(size_t i=0;i<(size_t)arity;++i) {
+            /* Eight lanes per word: the sum of the low seven bits, the top bit
+               restored by XOR, and a lane overflows exactly when it carries
+               out of its top bit. */
+            size_t i=0;
+            for(;i+8<=(size_t)arity;i+=8) {
+                uint64_t x,y;memcpy(&x,l+i,8);memcpy(&y,r+i,8);
+                const uint64_t high=UINT64_C(0x8080808080808080);
+                uint64_t z=((x&~high)+(y&~high))^((x^y)&high);
+                over|=(unsigned)(((x&y)|((x|y)&~z))&high?0x100:0);
+                memcpy(o+i,&z,8);
+            }
+            for(;i<(size_t)arity;++i) {
                 unsigned z=(unsigned)l[i]+r[i];over|=z;o[i]=(uint8_t)z;
             }
         } else {
@@ -370,6 +394,17 @@ static int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,
         }
     }
     return over>>(8*width)?2:1;
+}
+
+/* Exact comparison of two packed exponent rows, as `memcmp(left,right,n)==0`.
+   Rows are a few words long, so an inline word loop avoids a library call. */
+static inline int products_rows_equal(const uint8_t *left,const uint8_t *right,size_t n) {
+    uint64_t differ=0;
+    for(;n>=8;n-=8,left+=8,right+=8) {
+        uint64_t x,y;memcpy(&x,left,8);memcpy(&y,right,8);differ|=x^y;
+    }
+    for(;n;--n) differ|=(uint64_t)(*left++^*right++);
+    return differ==0;
 }
 
 /* The coordinate-array layout that `products_prepare` writes for one term. */
@@ -438,6 +473,16 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     uint8_t *rows=plan.exponents+sizeof(plan.exponents)/2;
     int narrow=width<=2 && bits==64 && terms*stride<=sizeof(plan.exponents)/2;
     uint64_t narrow_degree[64],narrow_mask[64],narrow_hash[64];
+    {
+        /* Each term's metadata and exponent row. Identifiers are validated by
+           the preparation below; an out-of-range hint is never dereferenced. */
+        const uint8_t *meta=lean_sarray_cptr(metadata),*source=lean_sarray_cptr(exponents);
+        const uint8_t *ids=lean_sarray_cptr(support)+start*4;
+        for(size_t t=0;t<terms;++t) {
+            uint64_t id=read_le(ids+t*4,4);
+            if(id<count) {HIT_PREFETCH(meta+(size_t)id*24);HIT_PREFETCH(source+(size_t)id*stride);}
+        }
+    }
     if(narrow) {
         if(products_prepare_narrow(width,arity,count,right,lean_sarray_cptr(exponents),
             lean_sarray_cptr(metadata),lean_sarray_cptr(support),start,terms,rows,
@@ -445,18 +490,53 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     } else if(!products_prepare(width,arity,count,right,lean_sarray_cptr(exponents),
         lean_sarray_cptr(metadata),bits,lean_sarray_cptr(support),start,terms,plan.prepared,size)) return NULL;
     work+=preparation;
-    const uint8_t *arena=lean_sarray_cptr(exponents);
+    /* Borrowed payloads are fixed until publication, so their data pointers
+       are read once rather than in every chain step. */
+    const uint8_t *arena=lean_sarray_cptr(exponents),*head_data=lean_sarray_cptr(heads);
+    const uint8_t *meta_data=lean_sarray_cptr(metadata),*link_data=lean_sarray_cptr(links);
+    /* Bucket slots of every term. The walk below prefetches a later term's
+       bucket head, and the first chain entry's stored hash, successor and
+       exponent row for a nearer term, so their misses overlap the current
+       term's work. Planned insertions only redirect heads that the walk reads
+       from the plan instead; hints never change what is read. */
+    size_t slots[64];
     for(size_t term=0;term<terms;++term) {
+        uint64_t hash=narrow?narrow_hash[term]:read_le(plan.prepared+term*size+arity*4+16,4) |
+            (read_le(plan.prepared+term*size+arity*4+20,4)<<32);
+        if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
+        slots[term]=(size_t)(hit_mix(hash)&(capacity-1));
+    }
+    enum {head_distance=16,entry_distance=6};
+    for(size_t term=0;term<terms && term<head_distance;++term)
+        HIT_PREFETCH(head_data+slots[term]*4);
+    for(size_t term=0;term<terms && term<entry_distance;++term) {
+        uint64_t link=read_le(head_data+slots[term]*4,4);
+        if(link && link<=count) {
+            HIT_PREFETCH(meta_data+(size_t)(link-1)*24+16);
+            HIT_PREFETCH(link_data+(size_t)(link-1)*4);
+            HIT_PREFETCH(arena+(size_t)(link-1)*stride);
+        }
+    }
+    for(size_t term=0;term<terms;++term) {
+        if(term+head_distance<terms) HIT_PREFETCH(head_data+slots[term+head_distance]*4);
+        if(term+entry_distance<terms) {
+            uint64_t ahead=read_le(head_data+slots[term+entry_distance]*4,4);
+            if(ahead && ahead<=count) {
+                HIT_PREFETCH(meta_data+(size_t)(ahead-1)*24+16);
+                HIT_PREFETCH(link_data+(size_t)(ahead-1)*4);
+                HIT_PREFETCH(arena+(size_t)(ahead-1)*stride);
+            }
+        }
         uint8_t *prepared=plan.prepared+term*size;
         const uint8_t *row=narrow?rows+term*stride:NULL;
         uint64_t hash=narrow?narrow_hash[term]:read_le(prepared+arity*4+16,4) |
             (read_le(prepared+arity*4+20,4)<<32);
         if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
-        size_t slot=(size_t)(hit_mix(hash)&(capacity-1));
+        size_t slot=slots[term];
         unsigned changed=0;
         while(changed<plan.changed && plan.slots[changed]!=slot) ++changed;
         uint64_t start_link=changed<plan.changed?plan.heads[changed]:
-            read_le(lean_sarray_cptr(heads)+slot*4,4);
+            read_le(head_data+slot*4,4);
         uint64_t link=start_link,visited=0,found=UINT64_MAX,current=count+plan.inserted;
         while(link && visited<current) {
             if(work==allowed || work-initial==4096) return NULL;
@@ -464,14 +544,14 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
             uint64_t id=link-1,stored;
             if(id>=current) return NULL;
             if(id<count) {
-                const uint8_t *m=lean_sarray_cptr(metadata)+(size_t)id*24+16;
+                const uint8_t *m=meta_data+(size_t)id*24+16;
                 stored=read_le(m,4)|(read_le(m+4,4)<<32);
             } else stored=plan.hashes[id-count];
             if(stored==hash) {
                 if(arity>allowed-work || arity>4096-(work-initial)) return NULL;
                 work+=arity;*visited_work=work-initial;
-                int equal=narrow?memcmp(id<count?arena+(size_t)id*stride:
-                        plan.exponents+(size_t)(id-count)*stride,row,stride)==0:
+                int equal=narrow?products_rows_equal(id<count?arena+(size_t)id*stride:
+                        plan.exponents+(size_t)(id-count)*stride,row,stride):
                     id<count?equal_monomial(width,arity,id,arena,
                         lean_sarray_size(exponents),prepared,size):
                     equal_monomial(width,arity,id-count,plan.exponents,
@@ -479,7 +559,7 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
                 if(equal) {found=id;break;}
             }
             /* The successor is read only when the chain continues. */
-            link=id<count?read_le(lean_sarray_cptr(links)+(size_t)id*4,4):plan.links[id-count];
+            link=id<count?read_le(link_data+(size_t)id*4,4):plan.links[id-count];
         }
         if(found==UINT64_MAX) {
             if(link || current>=UINT32_MAX || !lean_is_scalar(max_count) ||

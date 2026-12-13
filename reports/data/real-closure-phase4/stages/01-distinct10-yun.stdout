@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.yun    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=f627154, 2026-12-12T04:31:14Z, host=cloud-desktop
+  repeat 0  84.549 µs  (×2^12, total 346.315 ms)
+  median: 84.549 µs    min: 84.549 µs    max: 84.549 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 364_608 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-distinct10-yun.json

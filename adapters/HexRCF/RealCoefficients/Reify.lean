@@ -122,8 +122,15 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
   unless isClosed e do reject e "coefficient must be closed"
   if ← registered.anyM (fun value => liftM (Registration.sameSubject e value)) then
     -- A registered whole subject is admitted first, but its original field
-    -- divisions are still source obligations, even inside analytic syntax.
+    -- divisions are still source obligations, even inside analytic syntax,
+    -- and so are real-algebraic carrier divisions, as in a converted coefficient.
     let _ ← Meta.transformWithCache e {} (pre := fun part => do
+      if ← isProof part then return .done part
+      if let some divisor ← Conversion.divisor? part then
+        unless isClosed divisor do
+          reject part "division inside a registered subject must have a closed divisor"
+        modify (·.push divisor)
+        return .continue
       let (op, args) := part.getAppFnArgs
       let divisor := if op == ``HDiv.hDiv && args.size == 6 then some args[5]!
         else if op == ``Inv.inv && args.size == 3 then some args[2]! else none
