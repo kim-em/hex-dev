@@ -516,6 +516,19 @@ instead of timing out. The remaining factorization cost is in the factorizer
 itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
 a dense quartic in 5 (`factor-timings.csv`).
 
+`zankl/matrix-1-all-50` was refuted by the search and declined in export: the
+search bounds the determinant size of the families it projects, and the
+family of `x₀` is never projected, but export applied the bound to it too.
+That projection is now neither stored nor checked. In paired AB/BA trials
+(three per instance, 300 s) the instance is proved in 93–95 s, and the 70
+proved instances keep their outcomes with 0.91 times the kernel time and 0.94
+times the elaboration time (medians; 277 s to 240 s of kernel time in total).
+Of the two goals over the driver's former 20,000-character limit, one runs
+out of time in search and the other, like three hycomp goals that decline in
+the reifier, exceeds the reifier's source-node budget, which counts the
+proposition as a tree: their 50,000 to 112,000 tree nodes are 890 to 1,424
+distinct ones.
+
 ## Conformance and manual
 
 Fixtures record the normalized formula, variable order, literal certificate,
