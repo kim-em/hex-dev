@@ -209,6 +209,18 @@
       "order": 5529,
       "capsule": "raw/f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz",
       "capsule_sha256": "9d2812933374247ce5f97b18cba12d8d2e00bf8f324656eb0e040ef552f9c9ab"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "4f59346118b3df38afc8e413dde806e46bd036e5",
+      "commit": "4f59346118b3df38afc8e413dde806e46bd036e5",
+      "pr": 11232,
+      "pr_commit": "4f59346118b3df38afc8e413dde806e46bd036e5",
+      "subject": "perf(groebner): consume 1-singular signatures before symbolic preprocessing, as msolve's sg_round (#11232)",
+      "date": "2026-12-14",
+      "order": 5539,
+      "capsule": "raw/f4-cactus-4f5934611-c1a2d0075719.tar.xz",
+      "capsule_sha256": "5eadd4c81cb8eb52257bcba67e9729beecd3f083ea58fad1187052d21f45c239"
     }
   ],
   "comparators": {
