@@ -81,25 +81,27 @@ finished" on a now-superseded commit is not worth keeping.
 
 ### Main-push guard
 
-The first step of a `main` push run, before checkout, asks the GitHub API
-(read-only `actions` and `contents` permissions) whether the run is
-redundant, and exits green with every later step skipped if either holds:
+The first step of a `main` push run, before checkout, reads the current tip of
+`main` through the GitHub API (read-only `actions` and `contents`
+permissions). It exits green, with every later step skipped, only if another
+`ci.yml` push run on `main`, in progress or successful, is building or has
+built a commit that contains that tip (the GitHub compare API reports
+`identical` or `ahead`). Runs the guard skipped are green but built nothing,
+so a successful run counts only if its library build step succeeded.
 
-- another `ci.yml` push run on `main` is in progress; or
-- a successful `main` push run has built this run's commit or a descendant
-  of it (the GitHub compare API reports `identical` or `ahead`). Runs the
-  guard skipped are green but built nothing; only runs whose library build
-  step succeeded count.
+Otherwise the run records the tip at once as an artifact named
+`main-building-<sha>`, which the API lists while the run is still in progress,
+checks the tip out, and builds, tests, saves and publishes that commit, not the
+one that triggered it: the cache keys, the Lake artifact-cache revision (the
+checked-out `HEAD`), the Conway provenance and every other commit-derived
+record use it. Runs without the artifact, from before the guard, count as
+building their triggering commit. The job summary records both the
+triggering and the built commit. API errors never skip a run: they fall
+through to a build of the tip, or of the triggering commit if the tip cannot be
+read. Other events build `github.sha` as before.
 
-Each successful `main` run records the commit it built as an artifact named
-`main-built-<sha>`; for older runs the guard uses the triggering commit.
-Otherwise the run checks out the **current tip of `main`**, not the commit
-that triggered it, and builds, tests, saves and publishes that commit: the
-cache keys, the Lake artifact-cache revision (the checked-out `HEAD`), the
-Conway provenance and every other commit-derived record use it. The job
-summary records both the triggering and the built commit. API errors never
-skip a run: they fall through to a build of the triggering commit or the tip.
-Other events build `github.sha` as before.
+Because a run skips only when the tip it would build is already covered, the
+newest commit on `main` is always built by some run.
 
 Races, all benign:
 
@@ -113,11 +115,9 @@ Races, all benign:
   checked out; the newer push has its own queued run.
 - A revert is an ordinary new commit on `main`: it descends from what it
   reverts, so no earlier success covers it and it is built.
-- Skipping because another run is in progress leaves the newest merge to the
-  next `main` run that starts after that one finishes. When no further merge
-  arrives, the newest commit waits for the next merge or the next dispatch; a
-  hung run (it is bounded by the 6-hour job limit) delays every `main` build
-  until it ends.
+- Between a run's guard and its artifact upload there are a few seconds in
+  which a second run sees it building only its triggering commit. The second
+  run may then build too, which is the acceptable duplicate above.
 
 ## Job-count budget
 

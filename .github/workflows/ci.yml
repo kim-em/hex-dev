@@ -70,14 +70,15 @@ jobs:
       run:
         shell: bash
     steps:
-      # --- Main-push guard (SPEC/CI.md § Concurrency) ---
+      # --- Main-push guard (SPEC/CI.md § Main-push guard) ---
       # Main pushes queue in arrival order, one run each. When one starts, it
-      # exits at once (green, every later step skipped) if another main push
-      # run is already building, or if a successful main run has already built
-      # this run's commit or a descendant of it. Otherwise it builds the
-      # current tip of main, not the commit that triggered it, so the newest
-      # merges reach the cache first. Every other event builds `github.sha`.
-      # API errors never skip: they fall through to a build.
+      # reads the current tip of main and exits at once (green, every later
+      # step skipped) only if another main push run, in progress or
+      # successful, is building or has built a commit that contains that tip.
+      # Otherwise it builds the tip, not the commit that triggered it, and
+      # records that commit at once as a `main-building-<sha>` artifact for
+      # later guards. Every other event builds `github.sha`. API errors never
+      # skip: they fall through to a build.
       - name: Decide what this run builds (main-push guard)
         id: guard
         env:
@@ -88,50 +89,73 @@ jobs:
           skip=false
           sha="$GITHUB_SHA"
           reason="\`$EVENT_NAME\` event builds the triggering commit"
+          # The commit a run builds: its `main-building-<sha>` artifact, or,
+          # for runs from before the guard recorded one, its triggering commit.
+          built_by() {
+            local built
+            built="$(gh api "repos/$REPO/actions/runs/$1/artifacts" \
+              --jq '[.artifacts[].name | select(startswith("main-building-") or startswith("main-built-"))][0] // "" | ltrimstr("main-building-") | ltrimstr("main-built-")' || true)"
+            [ -n "$built" ] || built="$(gh api "repos/$REPO/actions/runs/$1" --jq .head_sha || true)"
+            echo "$built"
+          }
+          # Whether commit $1 contains (equals or descends from) the tip.
+          contains_tip() {
+            local status
+            status="$(gh api "repos/$REPO/compare/$sha...$1" --jq .status 2>/dev/null || true)"
+            [ "$status" = identical ] || [ "$status" = ahead ]
+          }
           if [ "$EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
-            reason="building the tip of main"
+            tip="$(gh api "repos/$REPO/commits/main" --jq .sha || true)"
+            if [[ "$tip" =~ ^[0-9a-f]{40}$ ]]; then
+              sha="$tip"
+              reason="building the tip of main"
+            else
+              reason="could not read the tip of main; building the triggering commit"
+            fi
             runs="repos/$REPO/actions/workflows/ci.yml/runs?event=push&branch=main&per_page=30"
-            if others="$(gh api "$runs&status=in_progress" \
-                --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID)] | map(.id) | join(\" \")")" \
-                && [ -n "$others" ]; then
-              skip=true
-              reason="main push run(s) $others already in progress"
-            elif done_runs="$(gh api "$runs&status=success" --jq '.workflow_runs[].id')"; then
-              for id in $done_runs; do
+            for id in $(gh api "$runs&status=in_progress" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" || true); do
+              built="$(built_by "$id")"
+              if [ -n "$built" ] && contains_tip "$built"; then
+                skip=true
+                reason="run $id is building $built, which contains $sha"
+                break
+              fi
+            done
+            if [ "$skip" = false ]; then
+              for id in $(gh api "$runs&status=success" --jq '.workflow_runs[].id' || true); do
                 # A run the guard skipped is green but built nothing, so only
                 # runs whose library build succeeded count.
                 built_ok="$(gh api "repos/$REPO/actions/runs/$id/jobs" \
                   --jq '[.jobs[].steps[] | select(.name == "Build hex libraries + bench exes") | .conclusion][0] // ""' || true)"
                 [ "$built_ok" = success ] || continue
-                # The commit a run built is recorded as a `main-built-<sha>`
-                # artifact; older runs built their triggering commit.
-                built="$(gh api "repos/$REPO/actions/runs/$id/artifacts" \
-                  --jq '[.artifacts[].name | select(startswith("main-built-"))][0] // "" | ltrimstr("main-built-")' || true)"
-                [ -n "$built" ] || built="$(gh api "repos/$REPO/actions/runs/$id" --jq .head_sha || true)"
-                [ -n "$built" ] || continue
-                status="$(gh api "repos/$REPO/compare/$GITHUB_SHA...$built" --jq .status 2>/dev/null || true)"
-                if [ "$status" = identical ] || [ "$status" = ahead ]; then
+                built="$(built_by "$id")"
+                if [ -n "$built" ] && contains_tip "$built"; then
                   skip=true
-                  reason="run $id already built $built, which contains $GITHUB_SHA"
+                  reason="run $id already built $built, which contains $sha"
                   break
                 fi
               done
             fi
-            if [ "$skip" = false ]; then
-              tip="$(gh api "repos/$REPO/commits/main" --jq .sha || true)"
-              if [[ "$tip" =~ ^[0-9a-f]{40}$ ]]; then sha="$tip"; else reason="could not read the tip of main; building the triggering commit"; fi
-            fi
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          # Only a main push names a commit for checkout; every other event
-          # keeps the checkout action's default ref (the PR merge commit).
+          # Only a main push names a commit for checkout and records it; every
+          # other event keeps the checkout action's default ref.
           if [ "$EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
             echo "ref=$sha" >> "$GITHUB_OUTPUT"
+            [ "$skip" = true ] || { echo "$sha" > "$RUNNER_TEMP/main-building-sha"; echo "record=true" >> "$GITHUB_OUTPUT"; }
           fi
           echo "::notice title=Main-push guard::skip=$skip; $reason"
           printf '## Commit\n\n- triggered by: `%s`\n- built: `%s`\n- %s\n\n' \
             "$GITHUB_SHA" "$([ "$skip" = true ] && echo none || echo "$sha")" "$reason" >> "$GITHUB_STEP_SUMMARY"
+      # Visible through the API while this run is still in progress.
+      - name: Record the commit this main run builds
+        if: steps.guard.outputs.record == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-building-${{ steps.guard.outputs.sha }}
+          path: ${{ runner.temp }}/main-building-sha
+          retention-days: 30
       - uses: actions/checkout@v4
         if: steps.guard.outputs.skip != 'true'
         with:
@@ -979,16 +1003,6 @@ jobs:
           lake build --no-build -o .lake/outputs.jsonl ${HEX_LIB_TARGETS} HexManual
           echo "mapping entries: $(wc -l < .lake/outputs.jsonl)"
           lake cache put .lake/outputs.jsonl --service hex-r2 --repo kim-em/hex-dev
-      - name: Record the built commit (main only)
-        if: ${{ steps.guard.outputs.skip != 'true' && (github.ref == 'refs/heads/main' && github.event_name == 'push') }}
-        run: git rev-parse HEAD > "$RUNNER_TEMP/main-built-sha"
-      - name: Upload the built-commit record (main only)
-        if: ${{ steps.guard.outputs.skip != 'true' && (github.ref == 'refs/heads/main' && github.event_name == 'push') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: main-built-${{ steps.guard.outputs.sha }}
-          path: ${{ runner.temp }}/main-built-sha
-          retention-days: 30
       - name: Upload failure records
         if: ${{ steps.guard.outputs.skip != 'true' && (failure()) }}
         uses: actions/upload-artifact@v4
