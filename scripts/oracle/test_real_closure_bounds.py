@@ -29,11 +29,21 @@ class BoundsTests(unittest.TestCase):
             ("inverse infinitesimal", {"num": ["2"], "den": ["1"]}),
             ("infinitesimal leading coefficient", {"num": ["3"], "den": ["1"]}),
             ("close roots", {"num": ["4"], "den": ["1"]}),
+            ("leading tie below", {"num": ["4"], "den": ["1"]}),
+            ("leading tie above", {"num": ["2"], "den": ["1"]}),
+            ("leading tie above", None),
+            ("second-level tie above", {
+                "num": [{"num": ["2"], "den": ["1"]}],
+                "den": [{"num": ["1"], "den": ["1"]}]}),
+            ("mixed-depth tie below", {
+                "num": [{"num": ["4"], "den": ["1"]}],
+                "den": [{"num": ["1"], "den": ["1"]}]}),
+            ("zero polynomial", {"num": ["2"], "den": ["1"]}),
             ("inverse second infinitesimal", {
                 "num": [{"num": ["2"], "den": ["1"]}],
                 "den": [{"num": ["1"], "den": ["1"]}]}),
         ):
-            with self.subTest(name=name):
+            with self.subTest(name=name, value=value):
                 rows = deepcopy(self.fixtures)
                 next(row for row in rows if row["name"] == name)["bound"] = value
                 with self.assertRaises(ValueError):
