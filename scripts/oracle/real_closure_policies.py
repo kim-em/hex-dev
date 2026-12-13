@@ -48,6 +48,15 @@ def verify_shape(result, policy, name):
         if name in CASES[9:]:
             require(root["kind"] == "selected" and root["indices"] == [1, 2],
                     "close squarefree pair did not exercise derivative-sign selection")
+        if name == CASES[8] and policy == POLICIES[0]:
+            # The monic factor X - 1/epsilon passes only the coefficient-height
+            # candidate 2 + 1/epsilon; its single root needs no bisection.
+            height = 2 + rcf.one.__div__(rcf.levels[0])
+            require(root["kind"] == "selected" and root["lower"][0] == 1 and
+                    root["upper"][0] == 1 and
+                    rcf.coeff(root["lower"][1], depth) == -height and
+                    rcf.coeff(root["upper"][1], depth) == height,
+                    "inverse infinitesimal did not use the coefficient-height bound")
         if policy != POLICIES[1] or root["kind"] != "selected":
             continue
         head = [rcf.coeff(c, depth) for c in root["head"]]
@@ -55,6 +64,11 @@ def verify_shape(result, policy, name):
         bound = next((2**i for i in range(1, 2*len(head)+1)
                       if all(absolute(c) < (2**i-1)*absolute(head[-1])
                              for c in head[:-1])), None)
+        if bound is None:
+            # The coefficient-height candidate 2 + sum_{i<n} |a_i| follows the dyadics.
+            height = 2 + sum((absolute(c) for c in head[:-1]), 0)
+            if height > 1 and all(absolute(c) < (height - 1)*absolute(head[-1]) for c in head[:-1]):
+                bound = height
         if bound is None:
             require(root["lower"] == [0] and root["upper"] == [2],
                     "bounded policy did not use the whole-line fallback")

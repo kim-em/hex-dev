@@ -628,9 +628,13 @@ private def yunNested : Option (Nat × Nat × Bool) := do
   (fun b => b.value) == some 4
 #guard (Bounds.find? Sturm.orderSign (0 : DensePoly Rat)).isNone
 
+-- A root beyond every dyadic candidate takes the coefficient-height candidate.
+#guard (Bounds.find? Sturm.orderSign (DensePoly.ofCoeffs (#[-1000, 2] : Array Rat))).map
+  (fun b => b.value) == some 1002
+
 -- A finite-search failure can coexist with an ordinary rational root.
-#guard (Bounds.find? Sturm.orderSign (DensePoly.ofCoeffs (#[-1000, 2] : Array Rat))).isNone
-#guard (DensePoly.ofCoeffs (#[-1000, 2] : Array Rat)).eval 500 == 0
+#guard (Bounds.find? Sturm.orderSign (DensePoly.ofCoeffs (#[-1/2, 1/1000] : Array Rat))).isNone
+#guard (DensePoly.ofCoeffs (#[-1/2, 1/1000] : Array Rat)).eval 500 == 0
 
 /-- The bound search accepts packed coefficients with structural inequality
 between representatives of the same nonzero value. -/

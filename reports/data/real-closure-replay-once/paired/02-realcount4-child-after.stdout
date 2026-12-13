@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.realcount4.child    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=d86cc29, 2026-12-12T07:07:57Z, host=cloud-desktop
+  repeat 0  237.765 µs  (×2^10, total 243.472 ms)
+  median: 237.765 µs    min: 237.765 µs    max: 237.765 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_212 kB (across 1 ok repeat(s))
+exported to $DEST/paired/02-realcount4-child-after.json

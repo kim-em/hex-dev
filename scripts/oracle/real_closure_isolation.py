@@ -671,7 +671,7 @@ def verify(rows):
         p = polynomial(row["head"])
         eps = rcf.levels[0]
         expected = RATIONAL_HEADS[index] if index < 8 else (
-            [-rcf.one.__div__(eps), rcf.one] if index == 8 else [2 * eps * eps, -3 * eps, rcf.one])
+            [-rcf.one, eps] if index == 8 else [2 * eps * eps, -3 * eps, rcf.one])
         require(p == expected, "fixture does not contain the assigned input")
         output = row["output"]
         if not p or not rcf.squarefree(p):
@@ -691,7 +691,10 @@ def verify(rows):
         def absolute(value):
             return -value if value < 0 else value
         candidates = [2 ** i for i in range(1, 2 * len(p) + 1)]
-        accepted_bounds = [b for b in candidates if all(absolute(a) < (b - 1) * absolute(p[-1]) for a in p[:-1])]
+        # The coefficient-height candidate 2 + sum_{i<n} |a_i| follows the dyadics.
+        candidates.append(2 + sum((absolute(a) for a in p[:-1]), 0))
+        accepted_bounds = [b for b in candidates if b > 1 and
+                           all(absolute(a) < (b - 1) * absolute(p[-1]) for a in p[:-1])]
         if not accepted_bounds:
             require(set(route) == {"kind", "head"} and route["kind"] == "whole" and not points,
                     "wrong whole-line fallback")
