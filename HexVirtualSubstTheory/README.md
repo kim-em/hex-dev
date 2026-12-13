@@ -31,6 +31,9 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
   `Hex.VirtualSubst.RCF`), and `RCF.check`, which runs the prenex eliminator
   and checks an `rcf` certificate for its one-quantifier residual, below a
   degree cap, with `RCF.check_sound`.
+- `CAD`: `CAD.check`, which runs the prenex eliminator and checks a `cad`
+  certificate that its residual is true, with `CAD.check_sound` and the bridge
+  `CAD.holds_iff` to CAD's `Holds`.
 - `Meta`: `eliminate`, the meta-level QE API, returns the output formula (or
   residual) with a kernel-checked equivalence to the reified source.
 - `Tactic`: `virtual_subst` and `virtual_subst?`. The goal, with its free real
@@ -39,8 +42,9 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
   form (or, failing that, `Kernel.decide?` on its prenex form) and
   `decideScoped_correct` (or `decide_correct`) transports the result. A prenex
   residual with one quantifier (hence no symbolic parameter) is handed to `rcf`
-  (`RCF.check_sound`); any other residual, or a false closed result, is
-  reported and leaves the goal open. `(mode := certificate)` instead
+  (`RCF.check_sound`), and a degree refusal with at most `maxCadVars` binders
+  left (default `3`) to `cad` (`CAD.check_sound`); any other residual, or a
+  false result, is reported and leaves the goal open. `(mode := certificate)` instead
   has the kernel reduce `Kernel.decideCert` on produced certificates, and
   `(mode := refute)` has it reduce `Kernel.refuteSentence` on a produced
   refutation. Examples

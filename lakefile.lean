@@ -1876,7 +1876,13 @@ lean_lib HexVirtualSubstRouteProbes where
     `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Reflect,
     `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Certificate,
     `HexVirtualSubstTheory.ProofProbe.Routes.QuadRootExpanded,
-    `HexVirtualSubstTheory.ProofProbe.Routes.QuadRootIff].map Glob.one
+    `HexVirtualSubstTheory.ProofProbe.Routes.QuadRootIff,
+    `HexVirtualSubstTheory.ProofProbe.Routes.TwoStageCad,
+    `HexVirtualSubstTheory.ProofProbe.Routes.TwoStageAlone,
+    `HexVirtualSubstTheory.ProofProbe.Routes.ShiftedCad,
+    `HexVirtualSubstTheory.ProofProbe.Routes.ShiftedAlone,
+    `HexVirtualSubstTheory.ProofProbe.Routes.CubeRootsCad,
+    `HexVirtualSubstTheory.ProofProbe.Routes.CubeRootsAlone].map Glob.one
 
 -- ci: lib
 lean_lib HexRealFormulaProofProbe where

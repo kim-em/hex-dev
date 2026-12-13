@@ -104,7 +104,7 @@ libraries:
     done_through: 1
     status: active
   HexVirtualSubstTheory:
-    deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
+    deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF, HexCADTheory]
     mathlib: true
     done_through: 1
     status: active

@@ -13,11 +13,12 @@ infinities. The shared language is the separate
 on `HexRealFormula` and `HexMvPoly`. It owns coefficient extraction, guarded
 test points, substitution tables, elimination, and certificate checking.
 `HexVirtualSubstTheory` depends on that core, `HexRealFormulaTheory`,
-`HexMvPolyTheory`, `HexRCF`, and Mathlib. It proves the elimination-set and
-local sign theorems over `ℝ`, connects executable formulas to `toProp`, owns
-the reverse translation of a residual into RCF's sentence language
-(`HexVirtualSubstTheory.Residue`, which the development adapter
-`HexRCF.RealFormula` imports), and implements the tactic.
+`HexMvPolyTheory`, `HexRCF`, `HexCADTheory`, and Mathlib. It proves the
+elimination-set and local sign theorems over `ℝ`, connects executable formulas
+to `toProp`, owns the reverse translation of a residual into RCF's sentence
+language (`HexVirtualSubstTheory.Residue`, which the development adapter
+`HexRCF.RealFormula` imports) and the CAD check of a residual
+(`HexVirtualSubstTheory.CAD`), and implements the tactic.
 Generalization to an ordered field with `IsRealClosed` is a later theorem extension; arbitrary ordered
 fields do not suffice for quadratic root existence.
 
@@ -387,18 +388,34 @@ resulting sentence (`RCF.sentence`). `RCF.check_sound`
 composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so the
 kernel checks the elimination and the certificate in one auxiliary lemma. The
 tactic takes this route when the prenex eliminator leaves such a residual,
-reporting the route `reflect (prenex) + rcf`; any other residual is reported
-with the reason the hand-off declined. Composing proofs this way measured the
+reporting the route `reflect (prenex) + rcf`.
+
+A degree refusal that leaves two or more binders, typically because closed
+parameters remain as outer `∀`s, is handed to CAD in the same way:
+`CAD.check qs φ budget cert` runs the prenex eliminator on the sentence and
+checks the `cad` certificate `cert` (`Hex.CAD.Cert.checkQE`) for the
+statement with no free coordinates, the residual prefix and matrix, and the
+answer `True`. `CAD.check_sound` composes `qeParts_residual`, `CAD.holds_iff`
+(the residual's `Kernel.prenexToProp` is CAD's `Holds`) and
+`HexCADTheory.checkQE_sound`. The tactic refuses a residual with more than
+`maxCadVars` binders (default `3`) before running CAD, and runs CAD under
+`Hex.CAD.Cert.certOptions`, which refuses a projection level above the
+checker's determinant budget before computing any determinant or lifting any
+cell. A false CAD verdict is reported, not proved. The route is reported as
+`reflect (prenex) + cad on residual` with the residual prefix. Budget
+refusals (`stepBudget`, `nodeBudget`, `termBudget`) and malformed input are
+not handed to CAD. Any other residual is reported with the reasons the
+hand-offs declined. Composing proofs this way measured the
 same kernel time as leaving the residual as a goal, unfolding it and running
 `rcf`, and about 0.3–1.4 s less elaboration per goal, without depending on the
 unfolded syntax being accepted by `rcf`.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
-Full CAD may consume any residual with the same equivalence contract.
 Coverings may consume an existential refutation problem in their supported
-fragment; they cannot replace arbitrary quantifier alternation. Until those
-providers exist, fall-through returns a diagnostic and leaves the goal open.
+fragment; they cannot replace arbitrary quantifier alternation. A residual
+outside the RCF and CAD hand-offs returns a diagnostic and leaves the goal
+open.
 No runtime dependency on Redlog or Isabelle is introduced.
 
 The companion exposes:
@@ -472,9 +489,9 @@ rules, not claims of tactic support already present.
    from the real bound variable `ε`; no fixed rational choice for it is sound.
 4. `∀ y : ℝ, ∃ x : ℝ, x³=y`. The innermost atom has degree three in `x`
    with a remaining symbolic parameter `y`. Return `degreeExceeded`
-   (`variable=x`, `degree=3`, `bound=2`); the RCF hand-off is ineligible.
-   Report `backendUnavailable` if the caller requests a CAD fallback.
-   Contrast `∃ x : ℝ, x³=2`, which takes the univariate RCF path.
+   (`variable=x`, `degree=3`, `bound=2`); the RCF hand-off is ineligible,
+   and the tactic hands the residual `∀ y, ∃ x` to CAD. Contrast
+   `∃ x : ℝ, x³=2`, which takes the univariate RCF path.
 
 ## Complexity and Phase 4
 
