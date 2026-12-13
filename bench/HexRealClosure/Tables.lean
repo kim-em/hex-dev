@@ -501,7 +501,10 @@ private def counted (name : String) (whole := false) : IO Unit := do
     | .ok (.finite entries) =>
       error.putStr "METI END\n"
       error.flush
-      IO.println case.record.compress
+      -- The record describes the standard route; a whole-line count prints
+      -- only the case and its own result.
+      IO.println (if whole then Lean.Json.mkObj [("case", name), ("policy", "whole")]
+        else case.record).compress
       IO.println (fingerprint entries).compress
     | _ => throw (IO.userError s!"tables: {name}: counted computation failed")
 
@@ -532,6 +535,27 @@ private def intervals (name : String) : IO Unit := do
     IO.println (Lean.Json.mkObj [("case", name),
       ("standard", rootList .standard input), ("whole", rootList .whole input)]).compress
 
+/-- Before a height case is timed: both policies return simple roots with the
+same Thom words in the same order. With all derivatives queried, a Thom word
+names one root of the head, so the two arms compute the same roots. -/
+private def checkPolicies (name : String) : IO Unit := do
+  match case? name with
+  | .error message => throw (IO.userError message)
+  | .ok input =>
+    let words (policy : Isolation.Policy) : Option (List (Lean.Json × Lean.Json)) :=
+      match rootList policy input with
+      | .arr roots => roots.toList.mapM fun root =>
+          match root.getObjVal? "signs", root.getObjVal? "multiplicity" with
+          | .ok signs, .ok multiplicity => some (signs, multiplicity)
+          | _, _ => none
+      | _ => none
+    match words .standard, words .whole with
+    | some standard, some whole =>
+      unless standard.length == input.realRoots && standard == whole &&
+          standard.all (·.2 == Lean.toJson (1 : Nat)) do
+        throw (IO.userError s!"tables: {name}: policies disagree")
+    | _, _ => throw (IO.userError s!"tables: {name}: policy roots failed")
+
 end Hex.RealClosure.Tables
 
 open Hex.RealClosure.Tables in
@@ -548,5 +572,7 @@ def main (args : List String) : IO UInt32 := do
     -- Prepare only the cases a command names; `list` prepares all of them.
     let named := args.filterMap benchCase?
     let names := if named.isEmpty then caseNames else named.eraseDups
-    for name in names do register (← prepareCase name)
+    for name in names do
+      if name.startsWith "height" then checkPolicies name
+      register (← prepareCase name)
     LeanBench.Cli.dispatch args

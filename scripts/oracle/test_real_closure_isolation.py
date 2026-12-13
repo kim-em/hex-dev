@@ -2,7 +2,7 @@
 import copy
 from pathlib import Path
 import unittest
-from scripts.oracle.real_closure_isolation import parse_record, verify, squarefree_factors
+from scripts.oracle.real_closure_isolation import HEIGHT, parse_record, verify, squarefree_factors
 from scripts.oracle.sign_det_z3 import RCF
 
 FIXTURE = Path(__file__).resolve().parents[2] / "conformance-fixtures/HexRealClosure/isolation.jsonl"
@@ -52,14 +52,23 @@ class IsolationTests(unittest.TestCase):
 
     def test_height_whole_line_substituted(self):
         def whole(rows):
-            output = rows[21]["output"]
+            output = rows[HEIGHT]["output"]
             output["route"] = {"kind": "whole", "head": output["route"]["head"]}
             for d in output["descriptors"]:
                 d.update(lower=[0], upper=[2])
         self.rejects(whole, "wrong bounded route")
 
+    def test_height_cell_outside_bound(self):
+        # 3/eps: an upper endpoint beyond the reported bound 2 + 1/eps.
+        outside = {"num": [[3, 1]], "den": [[0, 1], [1, 1]]}
+        def widen(rows):
+            output = rows[HEIGHT]["output"]
+            output["route"]["cells"][0]["upper"] = outside
+            output["descriptors"][0]["upper"] = [1, outside]
+        self.rejects(widen, "height fixture did not keep its initial cell")
+
     def test_height_dyadic_bound(self):
-        self.rejects(lambda rows: rows[21]["output"]["route"].update(
+        self.rejects(lambda rows: rows[HEIGHT]["output"]["route"].update(
             bound={"num": [[4, 1]], "den": [[1, 1]]}), "wrong finite bound policy")
 
     def test_exceeded_cap(self):
