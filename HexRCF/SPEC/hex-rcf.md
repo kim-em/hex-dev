@@ -394,15 +394,17 @@ containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-When the original target fails without a final verdict, the handler tries a
-reduced target once. A replayed false verdict and a zero divisor are final
-verdicts. The reduced target replaces each closed algebraic subterm whose
+When the proof search on the original target throws a failure other than a
+final verdict, the handler tries a reduced target once. A replayed false verdict
+and a zero divisor are final verdicts; a decline and a returned failure (source
+admission, budget, missing registration) stand as well. The reduced target replaces each closed algebraic subterm whose
 minimal polynomial is linear by its rational value (`AlgebraicBounds.rational?`),
 with the equality proved by the exact algebraic frontend and the proof
 transported back.
 
 A candidate subterm contains no registered subject and no divisor other than a
-rational literal. The search descends through ring operations, through subterms
+rational literal, counting real-algebraic carrier divisions as source admission
+does. The search descends through ring operations, through subterms
 containing registered subjects and into numerators. It stops at whole
 registered subjects and at every other leaf, and takes the outermost candidate.
 

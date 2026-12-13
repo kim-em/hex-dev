@@ -764,11 +764,16 @@ private def rationalSyntax (e : Expr) : MetaM Bool := do
     pure false
 
 /-- Whether `e` divides by, or inverts, something other than a rational
-literal. Such a subterm keeps its original divisor guard. -/
+literal, including the real-algebraic carrier divisions that source admission
+inventories (`Conversion.divisor?`). Such a subterm keeps its original divisor
+guard. -/
 private def hasDivisor (e : Expr) : MetaM Bool := do
   let found ← IO.mkRef false
   discard <| Meta.transform e (pre := fun s => do
     if ← found.get then return .done s
+    if (← Conversion.divisor? s).isSome then
+      found.set true
+      return .done s
     let divisor? := if s.isAppOfArity ``HDiv.hDiv 6 then some s.appArg!
       else if s.isAppOfArity ``Inv.inv 3 then some s.appArg! else none
     if let some divisor := divisor? then
@@ -785,15 +790,15 @@ such subterm is taken. The search stops at whole registered subjects, descends
 through ring operations, through subterms containing registered subjects and
 into numerators, and stops at any other leaf. A subterm with an original divisor
 is never selected, so every divisor keeps its guard. `memo` caches each probe. -/
-private partial def selectRational (entries : Array (Name × Expr))
+private partial def selectRational (entries : Array (Name × Expr)) (key : Name)
     (memo : IO.Ref (ExprMap (Option (Expr × Expr))))
-    (holes : IO.Ref (Array (Expr × Expr × Expr))) (target : Expr) : MetaM Expr :=
+    (holes : IO.Ref (Array (Expr × Expr × Expr × Expr))) (target : Expr) : MetaM Expr :=
   Meta.transform target (skipConstInApp := true) (pre := fun e => do
     -- A whole registered subject is a leaf; its interior is not a coefficient.
     for (_, subject) in entries do
       if ← Registration.sameSubject e subject then return .done e
     if e.isAppOfArity ``HDiv.hDiv 6 then
-      let numerator ← selectRational entries memo holes e.appFn!.appArg!
+      let numerator ← selectRational entries key memo holes e.appFn!.appArg!
       return .done (mkApp2 e.appFn!.appFn! numerator e.appArg!)
     if e.isAppOfArity ``Inv.inv 3 then return .done e
     if e.hasLooseBVars || e.hasFVar || e.hasMVar then return .continue
@@ -810,8 +815,8 @@ private partial def selectRational (entries : Array (Name × Expr))
       -- A metadata marker survives binder abstraction unchanged, unlike a
       -- metavariable created under the binder.
       let index := (← holes.get).size
-      let hole := mkMData (KVMap.empty.insert `rcfHole (.ofNat index)) (mkConst ``Real.pi)
-      holes.modify (·.push (hole, value, proof))
+      let hole := mkMData (KVMap.empty.insert key (.ofNat index)) (mkConst ``Real.pi)
+      holes.modify (·.push (hole, e, value, proof))
       return .done hole
     let (op, args) := e.getAppFnArgs
     if ([``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul].contains op && args.size == 6) ||
@@ -828,23 +833,28 @@ private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
     MetaM (Expr × (Expr → MetaM Expr)) := do
   let memo ← IO.mkRef {}
   let holes ← IO.mkRef #[]
-  let body ← selectRational entries memo holes target
+  -- A key fresh for this call cannot collide with metadata already in `target`.
+  let key ← mkFreshUserName `rcfHole
+  let body ← selectRational entries key memo holes target
   let holes ← holes.get
   if holes.isEmpty then return (target, pure)
   withLocalDeclsDND (holes.map fun _ => (`value, mkConst ``Real)) fun values => do
     let body := body.replace fun s => match s with
-      | .mdata data _ => (data.find `rcfHole).bind fun
+      | .mdata data _ => (data.find key).bind fun
           | .ofNat i => values[i]?
           | _ => none
       | _ => none
     let motive ← mkLambdaFVars values body
     -- An occurrence in a dependent position would give an ill-typed motive.
     unless ← isTypeCorrect motive do return (target, pure)
+    -- The congruence's left endpoint must be exactly the original target.
+    unless (mkAppN motive (holes.map (·.2.1))).headBeta == target do
+      return (target, pure)
     -- `equality : motive e₁ … eₖ = motive q₁ … qₖ`, i.e. `target = reduced`.
     let mut equality ← mkEqRefl motive
-    for (_, _, proof) in holes do
+    for (_, _, _, proof) in holes do
       equality ← mkCongr equality proof
-    let reduced := (mkAppN motive (holes.map (·.2.1))).headBeta
+    let reduced := (mkAppN motive (holes.map (·.2.2.1))).headBeta
     let step := equality
     return (reduced, fun proof => mkAppM ``Eq.mpr #[step, proof])
 
@@ -944,14 +954,18 @@ def handle : Hex.RCF.Handler := fun target => do
     match ← handleCore reduced with
     | .proved proof => return some (← back proof)
     | _ => return none
-  let proof? ← try attempt
-    catch error =>
-      if error.isInterrupt || error.isRuntime then
-        saved.restore
-        throw error
-      pure none
+  -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
+  -- failure, interruption or resource exhaustion restores the saved state.
+  let (proof?, _) ← tryFinally' (do
+      try attempt
+      catch error =>
+        if error.isInterrupt || error.isRuntime then throw error
+        pure none)
+    (fun result => do
+      match result with
+      | some (some _) => pure ()
+      | _ => saved.restore)
   if let some proof := proof? then return .proved proof
-  saved.restore
   throw failure
 
 end Hex.RCF.RealCoefficients.Finite

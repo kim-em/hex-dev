@@ -175,12 +175,13 @@ example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 
--- The same subterm as an original divisor keeps its guard and diagnostic:
--- only the factor of `π` is reduced.
+-- The same subterm inside an original divisor keeps its guard and diagnostic:
+-- only the factor of `π` is reduced. Reducing the divisor too would make it the
+-- positive rational `10⁻⁶⁰` and the goal would prove.
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) +
-    0 / (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by rcf
+    0 / (Real.sqrt 2 * Real.sqrt 2 - 2 + 1 / 10 ^ 60) ≥ 0 := by rcf
 
 -- A broad whole-subject provider for `2 * π` does not displace the original
 -- route: the factors of `(√2 * √2) * π` are enclosed separately before any
