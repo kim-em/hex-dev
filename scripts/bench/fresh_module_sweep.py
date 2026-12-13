@@ -1920,13 +1920,10 @@ def run_cli(
         if args.cpu not in monitored_cpus:
             monitored_cpus.append(args.cpu)
         monitored_cpus.sort()
+        # A host without SMT has no sibling: monitor the pinned CPU alone.
         sibling_cpus = [
             cpu for cpu in monitored_cpus if cpu != args.cpu
         ]
-        if not sibling_cpus:
-            raise RuntimeError(
-                "shared-host CPU topology has no recorded SMT sibling"
-            )
 
     for round_index in range(args.samples):
         for slot_index, pair in enumerate(rotate(pairs, round_index)):

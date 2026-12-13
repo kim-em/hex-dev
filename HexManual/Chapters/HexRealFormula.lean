@@ -127,15 +127,15 @@ def specialized : QF 2 :=
   inequality.map (MvPoly.subst fun i =>
   if i == 0 then MvPoly.C 1 else MvPoly.X 1)
 
-open Hex.RCF.RealFormula in
+open Hex.VirtualSubst.RCF in
 #guard residue? .existsReal inequality == none
-open Hex.RCF.RealFormula in
+open Hex.VirtualSubst.RCF in
 #guard residue? .existsReal specialized ==
   some (.existsReal (.atom
     ⟨DensePoly.ofCoeffs #[(-3 : Int), 2, 1], .le⟩))
 ```
 
-{name}`Hex.RCF.RealFormula.residue_correct` proves the correspondence at
+{name}`Hex.VirtualSubst.RCF.residue_correct` proves the correspondence at
 every original parameter valuation. RCF's certificate API then applies to
 the returned sentence. A cubic or higher-degree univariate residue is
 eligible; a symbolic coefficient such as `a*x` is not.
