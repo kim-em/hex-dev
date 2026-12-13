@@ -10,6 +10,7 @@ public import HexCoverings.Basic
 public import HexRealAlgebraic.Roots
 public import HexCoverings.Projection
 public import HexNumberField.Convert
+public import HexRealAlgebraic.FieldSign
 
 @[expose] public section
 
@@ -70,8 +71,28 @@ def eval (s : Array RAN) (p : Poly n) : RAN :=
     -- Group the rational part of each term before canonical arithmetic.
     p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
 
-/-- Sign of a polynomial of level at most `s.size` at the sample. -/
-def sign (s : Array RAN) (p : Poly n) : Int := (eval s p).sign
+/-- The coordinates of the sample that are not rational. -/
+def irrational (s : Array RAN) : List Nat :=
+  (List.range s.size).filter fun i => (s[i]!.toRat?).isNone
+
+/-- The value of `p` in `ℚ(γ)` at a sample whose only irrational coordinate is
+`s[i] = γ`, with absent coordinates read as zero. -/
+def fieldValue (s : Array RAN) (i : Nat) (p : Poly n) : QAdjoin s[i]!.toAlgebraic :=
+  let γ := s[i]!.toAlgebraic
+  let gen : QAdjoin γ := γ.toQAdjoin
+  let qs : Array Rat := s.map fun a => (a.toRat?).getD 0
+  p.termsList.foldl (fun acc (m, z) =>
+    let r : Rat := (List.range n).foldl (fun r j =>
+      if j = i then r else r * qs.getD j 0 ^ m.toArray.getD j 0) (z : Rat)
+    acc + (QAdjoin.ofCoeffs γ (DensePoly.ofCoeffs #[r])) * gen ^ m.toArray.getD i 0) 0
+
+/-- Sign of a polynomial of level at most `s.size` at the sample. With a single
+irrational coordinate `γ` it is the sign of the value in `ℚ(γ)`, which avoids
+canonical arithmetic on the terms; otherwise it is the sign of `eval`. -/
+def sign (s : Array RAN) (p : Poly n) : Int :=
+  match irrational s with
+  | [i] => s[i]!.signField (fieldValue s i p)
+  | _ => (eval s p).sign
 
 end Sample
 
@@ -243,14 +264,7 @@ def polyBounds {γ : AlgebraicNumber} (g x : Rat × Rat) (f : DensePoly (QAdjoin
 /-- The specialization of `p` over a prefix whose only irrational coordinate
 is `s[i] = γ`, as a polynomial in `x_k` over `ℚ(γ)`. -/
 def specializeField (s : Array RAN) (i : Nat) (p : Poly n) : DensePoly (QAdjoin s[i]!.toAlgebraic) :=
-  let γ := s[i]!.toAlgebraic
-  let gen : QAdjoin γ := γ.toQAdjoin
-  let qs : Array Rat := s.map fun a => (a.toRat?).getD 0
-  let value (c : Poly n) : QAdjoin γ := c.termsList.foldl (fun acc (m, z) =>
-    let r : Rat := (List.range s.size).foldl (fun r j =>
-      if j = i then r else r * qs[j]! ^ m.toArray.getD j 0) (z : Rat)
-    acc + (QAdjoin.ofCoeffs γ (DensePoly.ofCoeffs #[r])) * gen ^ m.toArray.getD i 0) 0
-  DensePoly.ofCoeffs ((Poly.coeffsIn s.size p).map value)
+  DensePoly.ofCoeffs ((Poly.coeffsIn s.size p).map (Sample.fieldValue s i))
 
 /-- Whether the real root `x` of an irreducible `g` is a root of `f` over
 `ℚ(γ)`, decided exactly: `h = gcd(f, g)` is `1`, `g` or a proper factor, and
@@ -287,8 +301,7 @@ def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array
   if r.coeffs.all (· == 0) then none
   let candidates := (ZPoly.realAlgebraicRoots r).filter fun x =>
     !excludesZero cs x 64 && !excludesZero cs x 512
-  let irrational := (List.range s.size).filter fun i => (s[i]!.toRat?).isNone
-  match irrational with
+  match Sample.irrational s with
   | [i] =>
     let f := specializeField s i p
     candidates.filterM fun x => fieldRoot? s[i]! x f

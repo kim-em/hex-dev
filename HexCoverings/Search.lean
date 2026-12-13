@@ -311,10 +311,12 @@ def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
     let sectors := (List.range (es.size + 1)).map fun i =>
       let lo := if i = 0 then none else es[i-1]?
       let hi := es[i]?
-      (Cell.sector lo hi, ratBetween lo hi)
-    let sections := es.toList.map fun r => (Cell.section r, r)
-    (sectors ++ sections).filterMap fun (c, x) =>
-      if a.cmp.holds (Sample.sign (s.push x) a.p) then none
+      let x := ratBetween lo hi
+      (Cell.sector lo hi, x, Sample.sign (s.push x) a.p)
+    -- A section is a root of a factor of the atom, so the atom vanishes there.
+    let sections := es.toList.map fun r => (Cell.section r, r, (0 : Int))
+    (sectors ++ sections).filterMap fun (c, x, sign) =>
+      if a.cmp.holds sign then none
       else some (.conflict { cell := c, sample := x, boundary := bnd, lower := low })
 
 /-- Mutable search counters. -/

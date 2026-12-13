@@ -61,11 +61,10 @@ quantifier-free goal under a block of universal or a block of existential
 real quantifiers, by kernel replay of a refutation of the negation or of a
 model certificate.
 
-The `real_arith` tactic is the eventual combined front door. It tries exact
-closed evaluation, then `rcf` on a univariate residue without parameters,
-then virtual substitution when an eligible degree-at-most-two elimination
-exists, then `nra`. Each step keeps its equivalence. Explicit backend
-selection is available for conformance and comparison.
+The combined front end is the `rcf` tactic of `HexRealTactic`. It reads the
+shape of the goal and tries the univariate `rcf`, virtual substitution, `nra`
+and `cad` in a measured order, falling through when one fails. `nra` stays available on its own for
+conformance and comparison.
 
 ## The Tau Ceti delineability theorem
 
@@ -265,6 +264,12 @@ construction are all admissible and do not change the checked semantics.
 Budgets cover visited cells, explanations, degrees, coefficient bits,
 refinement, export size, proof size and replay work. Exhaustion returns
 `unknown`, never `unsat`, and leaves the goal open with the reason.
+
+The search evaluates an atom's sign at a sample with a single irrational
+coordinate `γ` in `ℚ(γ)`, by the sign of the reduced value in `γ`'s real
+embedding, rather than by canonical arithmetic on its terms; a sum of
+canonical numbers can cost far more than its value suggests. At a section of
+an atom's own factor the sign is zero and is not evaluated.
 
 A completeness claim requires a fair fallback: finite Collins projection
 closure, exhaustive stacks at each level, terminating sample export, and
