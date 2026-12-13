@@ -339,7 +339,15 @@ def brownStepOps {n : Nat} {R : Type u}
                                 let next ← reconstruct nextSamples
                                 if sampleTarget ≤ offered.2.accepted then some next
                                 else loop rest (fuel - 1) offered.2 nextSamples (some next)
-      loop points pointFuel {} [] none
+      -- Over the small primes of the integer route each layer starts at its
+      -- own offset into the point list, which depends on the prime. With a
+      -- shared start at `0` the early-termination prediction can hold by
+      -- coincidence at every prime on inputs symmetric in two variables. Long
+      -- point lists (over `ℚ` and large fields) start at `0`, which keeps the
+      -- rational evaluations small.
+      let shift :=
+        if points.length ≤ 256 then ((n + 1) * points.length) / (2 * (n + 3)) else 0
+      loop (points.drop shift ++ points.take shift) pointFuel {} [] none
 
 /-- Construct all recursive point layers by arity. -/
 def brownOps {R : Type u}
