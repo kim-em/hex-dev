@@ -4,8 +4,8 @@
 #ifndef HEX_GROEBNER_GROUP_H
 #define HEX_GROEBNER_GROUP_H
 
-/* Blocked reduction of delayed prime-field and sparse F2 targets by the
-   known pivots.
+/* Blocked reduction of delayed prime-field and F2 targets by the known
+   pivots.
 
    This is the known-pivot phase of msolve's exact F4 elimination
    (`reduce_dense_rows_by_known_pivots` in neogb/la_ff_common.c). The targets
@@ -77,7 +77,7 @@
    never allocate or reference-count Lean objects. Publication uses
    release/acquire atomics. The thread count never changes the result.
 
-   Sparse F2 frames. Jobs use msolve's bit-sliced GF(2) layout
+   F2 frames. Jobs use msolve's bit-sliced GF(2) layout
    (`neogb/la_gf2.c`): up to 64*GROUP_F2_WORDS consecutive targets, one bit
    per target in each column's cell of `words` UInt64 words. Every nonzero
    coefficient is one, so a known pivot applies to all lanes set in its head
@@ -86,9 +86,13 @@
    are reserved, as for a delayed job, plus the width of the job's column
    range for its column sweep and clear. After the known heads the job lists its
    nonzero columns, all free (without a known head), and transposes their lane
-   words so a lane's remainder is read from one contiguous word array. The
-   calling thread finishes each remainder either through the sparse
-   accumulator and scan, or, when its payload fits, on a bit vector over the
+   words so a lane's remainder is read from one contiguous word array. In a
+   packed frame the calling thread moves each remainder into the frame's bit
+   accumulator and finishes it with the packed scan; such a frame skips its
+   known-pivot projection, whose table savings are then never credited, so it
+   groups only when its physical bound holds without them (matrix_eliminate.c).
+   In a sparse frame the calling thread finishes each remainder either through
+   the sparse accumulator and scan, or, when its payload fits, on a bit vector over the
    free columns against earlier target pivots kept in the same form (see
    group_scan_dense below). That scan checks, before each pivot application,
    that the scan span through the pivot's head plus every update so far fits
@@ -113,6 +117,10 @@
 #define HEX_GROEBNER_GROUP_USED(active) ((void)(active))
 #endif
 /* Test hook: counts F2 targets finished on the dense free-column vector. */
+/* Test hook: a completed F2 job of `words` lane words in a packed or sparse frame. */
+#ifndef HEX_GROEBNER_GROUP_BINARY
+#define HEX_GROEBNER_GROUP_BINARY(packed,words) ((void)(packed),(void)(words))
+#endif
 #ifndef HEX_GROEBNER_GROUP_DENSE_USED
 #define HEX_GROEBNER_GROUP_DENSE_USED() ((void)0)
 #endif
@@ -189,7 +197,7 @@ struct group_frame {
     /* narrow: UInt16 Montgomery lanes, with pi = p^-1 mod 2^16 and r2 = 2^32 mod p. */
     int narrow;
     uint32_t pi,r2;
-    int started,hooked,binary;
+    int started,hooked,binary,packed;
     uint8_t *known;
     uint32_t *heads;
     delayed_pivot *pivots;
@@ -208,6 +216,7 @@ struct group_frame {
     group_worker *workers;
     _Atomic uint64_t next,done,budget;
     _Atomic int stop;
+    uint64_t initial;
 };
 
 /* Shoup multipliers floor(a*2^32/p) for canonical a. */
@@ -554,6 +563,7 @@ static void group_reduce_binary(group_frame *f,uint64_t j) {
     for(unsigned w=0;w<words;++w)
         for(uint64_t i=0;i<g->nnz;++i) g->packed[w*g->nnz+i]=g->bits[(size_t)g->nz[i]*words+w];
     memset(g->bits+(size_t)g->low*words,0,(size_t)(g->high+1-g->low)*words*8);
+    HEX_GROEBNER_GROUP_BINARY(f->packed,words);
 publish:
     HEX_GROEBNER_PARALLEL_SPENT(used);
     if(!g->failed) atomic_fetch_add_explicit(&f->budget,lease-used,memory_order_relaxed);
@@ -711,9 +721,22 @@ static void group_stop(group_frame *f,matrix_context *c) {
     free(f->free);free(f->index);free(f->slot);free(f->rows_raw);free(f->vector_raw);free(f->stored_pivots);
     f->free=NULL;f->index=NULL;f->slot=NULL;f->rows_raw=NULL;f->vector_raw=NULL;f->stored_pivots=NULL;
     f->rows=NULL;f->vector=NULL;f->dense=0;
-    if(f->hooked) {HEX_GROEBNER_PARALLEL_STOPPED();f->hooked=0;}
+    if(f->hooked) {
+        matrix_helper_spent(c,f->initial,atomic_load_explicit(&f->budget,memory_order_relaxed));
+        HEX_GROEBNER_PARALLEL_STOPPED();f->hooked=0;
+    }
     f->started=0;
     c->scratch-=f->bytes;f->bytes=0;
+}
+
+/* Whether a frame may group its targets; packed F2 frames then allocate their
+   projection buffers only if grouping declines. */
+static int group_wanted(b_lean_obj_arg targets,uint64_t nt) {
+    if(!HEX_GROEBNER_GROUP_ENABLED) return 0;
+    uint64_t nonempty=0;
+    for(uint64_t t=0;t<nt && nonempty<HEX_GROEBNER_GROUP_MIN_TARGETS;++t)
+        nonempty+=lean_sarray_size(lean_ctor_get(lean_array_cptr(targets)[t],0))!=0;
+    return nonempty>=HEX_GROEBNER_GROUP_MIN_TARGETS;
 }
 
 /* Start once every known reducer is installed. Returns 0, with no state
@@ -721,11 +744,11 @@ static void group_stop(group_frame *f,matrix_context *c) {
 static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         b_lean_obj_arg sugars,uint64_t nr,uint64_t nt,uint64_t ns,unsigned threads) {
     memset(f,0,sizeof(*f));
-    int binary=c->sparse_binary;
-    if(!HEX_GROEBNER_GROUP_ENABLED || !(c->delayed || binary) || c->binary ||
+    int binary=c->sparse_binary || c->binary;
+    if(!HEX_GROEBNER_GROUP_ENABLED || !(c->delayed || binary) ||
        !c->rank || !c->columns || c->p>=UINT64_C(2147483648)) return 0;
-    uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
-    if(c->stats[0]>=cap) return 0;
+    uint64_t room=matrix_helper_room(c);
+    if(!room) return 0;
     uint64_t nonempty=0,cols=c->columns,nheads=0;
     for(uint64_t t=0;t<nt;++t) nonempty+=lean_sarray_size(lean_ctor_get(lean_array_cptr(targets)[t],0))!=0;
     if(nonempty<HEX_GROEBNER_GROUP_MIN_TARGETS) return 0;
@@ -753,7 +776,7 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
        possible target pivot, and the current vector. */
     uint64_t nfree=cols-nheads,fwords=(nfree+63)/64,capacity=nt<nfree?nt:nfree;
     uint64_t dbytes=4*cols+8*nfree+(8*fwords+sizeof(delayed_pivot))*capacity+8*fwords+128;
-    int dense=binary && HEX_GROEBNER_GROUP_DENSE && nfree;
+    int dense=c->sparse_binary && HEX_GROEBNER_GROUP_DENSE && nfree;
     uint64_t bytes;
     for(;;) {
         uint64_t ring=threads>1?2*(uint64_t)threads:1;
@@ -764,11 +787,11 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
            c->stats[3]<=c->limits[4]-c->scratch-bytes) {f->ring=ring;break;}
         if(dense) {dense=0;continue;}
         if(threads==1) return 0;
-        threads=1;dense=binary && HEX_GROEBNER_GROUP_DENSE && nfree;
+        threads=1;dense=c->sparse_binary && HEX_GROEBNER_GROUP_DENSE && nfree;
     }
     f->targets=targets;f->sugars=sugars;f->nr=nr;f->nt=nt;f->ns=ns;f->jobs=jobs;
     f->columns=cols;f->p=c->p;f->pinv=UINT64_MAX/c->p;f->width=c->width;f->count=threads;
-    f->binary=binary;f->words=words;f->lanes=lanes;
+    f->binary=binary;f->packed=c->binary;f->words=words;f->lanes=lanes;
     f->current=UINT64_MAX;f->narrow=!binary && lanes==32;
     if(f->narrow) {
         /* p is odd: Newton's iteration doubles the correct low bits of p^-1. */
@@ -799,12 +822,18 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
             if(!g->touched) goto fail;
         }
     }
-    const uint8_t *meta=lean_sarray_cptr(c->delayed_meta);
     for(uint64_t col=0;col<cols;++col) {
         uint64_t slot=matrix_read(slots+(size_t)col*4,4);
         if(!slot) continue;
         f->known[col]=1;f->heads[f->nheads]=(uint32_t)col;
-        memcpy(&f->pivots[f->nheads],meta+(size_t)(slot-1)*sizeof(delayed_pivot),sizeof(delayed_pivot));
+        delayed_pivot *pv=&f->pivots[f->nheads];
+        if(c->binary) {
+            /* Packed pivots keep their column list in the installed row. */
+            const uint8_t *meta=lean_sarray_cptr(c->binary_meta)+(size_t)(slot-1)*16;
+            pv->columns=matrix_binary_ids(c,slot);pv->coefficients=NULL;
+            pv->size=matrix_read(meta,4);pv->end=matrix_read(meta+4,4);pv->sugar=matrix_binary_load(meta+8);
+        } else memcpy(pv,lean_sarray_cptr(c->delayed_meta)+(size_t)(slot-1)*sizeof(delayed_pivot),
+            sizeof(delayed_pivot));
         ++f->nheads;
     }
     if(dense) {
@@ -825,10 +854,10 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         f->dense=1;
     }
     atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
-    atomic_init(&f->budget,cap-c->stats[0]);
+    atomic_init(&f->budget,room);f->initial=room;
     f->bytes=bytes;c->scratch+=bytes;
     /* Test accounting starts before any job can be reduced. */
-    HEX_GROEBNER_PARALLEL_STARTED(cap-c->stats[0]);f->hooked=1;
+    HEX_GROEBNER_PARALLEL_STARTED(room);f->hooked=1;
 #ifdef HEX_GROEBNER_PARALLEL
     /* Worker 0 is the calling thread. */
     for(unsigned k=1;k<threads;++k) {
@@ -875,7 +904,7 @@ static group_job *group_wait(group_frame *f,uint64_t t) {
 }
 
 /* Move the job's next lane remainder (its nonzero non-known columns) into the
-   zero delayed accumulator and clear those cells. Returns the leading column
+   zero delayed, sparse F2 or packed accumulator and clear those cells. Returns the leading column
    + 1, or 0 for a zero remainder. Clears the column map after the last lane. */
 static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
     unsigned r=(unsigned)g->taken;
@@ -889,7 +918,9 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
         while(i<hi) {uint64_t mid=(i+hi)/2;if(g->nz[mid]<l->first) i=mid+1;else hi=mid;}
         for(;i<g->nnz && g->nz[i]<=l->last;++i) {
             if(!((x[i]>>b)&1)) continue;
-            delayed_write(c,g->nz[i],1);
+            uint64_t col=g->nz[i];
+            if(c->binary) matrix_binary_dense(c)[col>>3]|=(uint8_t)(1u<<(col&7));
+            else delayed_write(c,col,1);
             if(!lead) lead=(uint64_t)g->nz[i]+1;
         }
         ++g->taken;

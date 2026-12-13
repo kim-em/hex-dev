@@ -538,6 +538,13 @@ lease their work from the allowance remaining when they start, so speculative
 work never exceeds it even when the frame declines. Helpers never allocate or
 reference-count Lean objects.
 
+F2 frames with at least 32 nonempty targets reduce up to 512 consecutive
+targets at a time by the known pivots as one bit-sliced matrix, one machine word
+per 64 targets in every column (`HexGroebner/ffi/matrix_group.h`), then finish
+them in input order. Rows and every counter equal the sequential frame's; the
+job payload is reserved against the packed-byte allowance, and any grouped
+failure restarts that target sequentially, so the portable body ignores grouping.
+
 The matrix owns its dense workspace; all inputs remain immutable, including
 shared reducer/target arrays. Unsupported shapes return `none` without changing
 inputs, and a reference-equivalent continuation runs after the native frame. A declined
