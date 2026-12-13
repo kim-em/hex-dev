@@ -50,6 +50,18 @@ class IsolationTests(unittest.TestCase):
     def test_wrong_bound(self):
         self.rejects(lambda rows: rows[4]["output"]["route"].update(bound=[100, 1]))
 
+    def test_height_whole_line_substituted(self):
+        def whole(rows):
+            output = rows[21]["output"]
+            output["route"] = {"kind": "whole", "head": output["route"]["head"]}
+            for d in output["descriptors"]:
+                d.update(lower=[0], upper=[2])
+        self.rejects(whole, "wrong bounded route")
+
+    def test_height_dyadic_bound(self):
+        self.rejects(lambda rows: rows[21]["output"]["route"].update(
+            bound={"num": [[4, 1]], "den": [[1, 1]]}), "wrong finite bound policy")
+
     def test_exceeded_cap(self):
         self.rejects(lambda rows: rows[9]["output"]["route"].update(nodes=100))
 
