@@ -87,7 +87,7 @@ primes `2 < p < 2^31`.
 - `signature`: signature-based F4 that never hands over, for testing; other
   contexts reject it with `ComputeError.route`.
 - `auto`: signature-based F4 with the handover policy of
-  `Signature.F4.handover`, which restarts plain F4 from the input generators;
+  `Signature.F4.handover`, which restarts plain F4 from the indexed generators;
   other contexts run plain F4 at once. -/
 inductive Route where
   | f4 | signature | auto
@@ -99,8 +99,8 @@ inductive Handover where
   | context
   /-- A matrix of at least 1000 signature rows with density at least 10%. -/
   | dense
-  /-- A degree class's elimination work exceeded 24 times that of the previous
-  class, and `Signature.F4.workMin`. -/
+  /-- A degree class's multiply-adds exceeded `Signature.F4.workBound` of the
+  previous class's. -/
   | work
   /-- The first degree class reaching signature-minus-lead degree 2 made few zero
   reductions or mostly divisible elements. -/
@@ -110,7 +110,10 @@ inductive Handover where
   | gap
   /-- At least 80% of a degree class's new elements have a divisible leading monomial. -/
   | outgrown
-  /-- The pairs of a degree class's new elements outweigh its elimination work. -/
+  /-- At least 50 new elements of a degree class, zero reductions under 25% of
+  them and at least 30% divisible: a Hex test, not one of msolve's. -/
+  | divisible
+  /-- The pairs of a degree class's new elements outweigh its multiply-adds. -/
   | pairs
   deriving BEq, DecidableEq, Repr, Inhabited
 
@@ -155,8 +158,8 @@ structure Limits where
   within the parent work/memory bounds. Certificate and sampled routes retain
   their existing sparse pivots. -/
   densePivots : Bool := false
-  /-- Optional private packed F2 pivots in bounded untraced matrix frames. -/
-  binaryPivots : Bool := false
+  /-- Private packed F2 pivots in bounded untraced matrix frames. -/
+  binaryPivots : Bool := true
   /-- Exact delayed reduction, with grouped known-pivot reduction, for untraced
   prime-field matrices whose shape passes `Elimination.prefersDelayed`. Traced and
   certificate-producing matrices keep the immediate route; both produce the same
