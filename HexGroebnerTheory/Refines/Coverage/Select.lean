@@ -58,9 +58,9 @@ from that table returns basis positions whose leading monomials divide the
 query. -/
 theorem select_inv {context : Context} {limits : Limits} {Q Q' Q'' : PairQueue}
     {index : ReducerIndex} {basis : Array BasisElement} {selected : Array CriticalPair}
-    {s s' : Workspace} {size : ℕ} (hn : context.variables = n)
+    {s s' : Workspace} {size : ℕ} {previous : Option Nat} (hn : context.variables = n)
     (h : Inv m lm lev size Q)
-    (hrun : (select context limits Q index basis).run.run s = (.ok (selected, Q'), s'))
+    (hrun : (select context limits Q index basis previous).run.run s = (.ok (selected, Q'), s'))
     (hlm : ∀ i < size, mono s.table n (lead basis i) = lm i)
     (hlcm : ∀ p ∈ toMultiset Q.heap, mono s.table n p.lcm = lm p.left ⊔ lm p.right)
     (hdiv : ∀ l (t : Workspace) ks t', t.table = s.table →

@@ -112,6 +112,7 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
   set { s with statistics.rounds := s.statistics.rounds + 1 }
   let index ← ReducerIndex.build context limits checkpoint.basis
   let (pairs, queue) ← checkpoint.queue.select context limits index checkpoint.basis
+    (some checkpoint.priority)
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { checkpoint with queue }
   -- A new priority discards the choices; one spanning several batches gets a wide cache.
@@ -224,7 +225,8 @@ structure Candidate where
   polynomials : Array RawPolynomial
   /-- The random state after the computation. -/
   randomState : UInt64
-  /-- Cap supplied at completion; earlier resumed stages may use different caps.
+  /-- Cap supplied at completion; earlier resumed stages may use different caps,
+  and `Limits.batchProbe` lets later batches of a class exceed it.
   `Statistics.largestBatch` records the largest batch actually selected. -/
   batchSize : Nat
   /-- Implementation controls at completion; resumed stages may have differed. -/

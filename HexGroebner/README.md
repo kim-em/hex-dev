@@ -585,8 +585,9 @@ Word scans and gathers decode the same byte layout on every host.
 
 Requested F₂ frames beyond 131072 columns or known reducers use sparse borrowed
 pivot descriptors and UInt64 parity accumulators. Their limits are `2^20`
-columns/reducers and 4096 targets, a `2^38` conservative shape bound and `2^34`
-charged work. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
+columns, reducers and targets, a `2^48` conservative shape bound and `2^40`
+charged work, so a degree class within those bounds and the parent allowances
+runs natively. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
 the parent allowance. Duplicate heads decline during installation; validation
 uses no larger stack bitmap. Within the packed dimension ceilings, a bounded
 header pass also selects sparse pivots when the packed private payload exceeds
@@ -594,7 +595,8 @@ the parent allowance, or even maximal possible table savings leave more than
 `2^34` word visits. Every four-row table consumes four dense known reducers,
 so their count divided by four bounds the possible savings. Other F₂ frames
 keep their packed implementation. Selection precedes allocation and elimination;
-each call tries one backend. Packed-only conformance retains the original
+a packed attempt that declines, for example above its 4096 targets, is retried
+once as a sparse frame. Packed-only conformance retains the original
 admission boundaries independently.
 Sparse-frame refusal releases the workspace and continues through the reference
 matrix path; the discarded charged prefix is bounded per frame.
@@ -1189,7 +1191,10 @@ coverage with both strategies.
 
 `Limits.scheduling` defaults to `.degree`, selecting the actual critical-pair
 LCM total degree; `.sugar` selects the propagated sugar degree. Both use stable
-basis-index ties and process a whole priority class in bounded batches. A new
+basis-index ties and process a whole priority class in batches of at most
+`batchSize` pairs, except that a batch following one of the same priority takes
+the rest of the class while at most `batchProbe` thousandths (default 500) of
+the pairs it pops are pruned. A new
 inhomogeneous pair may have lower degree than an earlier batch. Sugar remains
 separate propagated metadata under both strategies.
 [Matched scheduling measurements](../reports/bench-results/hexgroebner-scheduling.md)
@@ -1447,7 +1452,9 @@ states; the library APIs retain that facility.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
 `--route f4` is the default; `--route signature` selects signature-based F4 without handover and `--route auto` with handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
 `--basis` and `--variables` adjust their corresponding bounds.
-`--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
+`--batch-size 0` selects the effective minimum batch size one. `--batch-probe N`
+sets `Limits.batchProbe` (default 500); `--batch-probe 0` makes `--batch-size` a
+hard cap on every batch. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
 cap. Input parsing and filesystem work lie outside those computation counters.
 The deterministic driver returns random state zero without sampling.

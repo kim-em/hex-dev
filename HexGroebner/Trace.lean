@@ -146,6 +146,7 @@ private def learnRound (context : Context) (limits : Limits) (checkpoint : F4.Ch
   set { s with statistics.rounds := s.statistics.rounds+1 }
   let index ← ReducerIndex.build context limits checkpoint.basis
   let (pairs,queue) ← checkpoint.queue.select context limits index checkpoint.basis
+    (some checkpoint.priority)
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return ({ checkpoint with queue },none)
   let same := checkpoint.priority == pairs[0]!.priority

@@ -702,9 +702,9 @@ every reduced Gröbner basis of `Ideal.span F`.
    strictly decreasing leading-monomial order, so its list of denotations is
    determined by that set.
 2. For each `context`, `generators` and `randomState` there are allowances
-   `L₀` such that for every `limits` whose `Nat` fields, including
-   `batchSize`, dominate those of `L₀` componentwise, with any `scheduling`
-   and Boolean flags, the result is `.candidate` or `.representation` with a
+   `L₀` such that for every `limits` whose `Nat` allowances, including
+   `batchSize`, dominate those of `L₀` componentwise, with any `scheduling`,
+   Boolean flags and `batchProbe`, the result is `.candidate` or `.representation` with a
    hard-cap `MonomialError` (not `.work`, `.monomials` or `.packedBytes`). It
    is never `.exhausted`, `.internal` or `.invalid`.
 

@@ -47,7 +47,7 @@
 #define HEX_GROEBNER_SPARSE_DEFERRED(work) ((void)(work))
 #endif
 #ifndef HEX_GROEBNER_SPARSE_QUANTUM
-#define HEX_GROEBNER_SPARSE_QUANTUM (UINT64_C(1)<<36)
+#define HEX_GROEBNER_SPARSE_QUANTUM (UINT64_C(1)<<40)
 #endif
 
 #define MATRIX_QUANTUM UINT64_C(1048576)
@@ -635,8 +635,9 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    the table bound is refined after known installation, before target reduction.
    Requested F2 frames above 131072 columns or reducers, or with a definite
    packed payload/word-bound refusal, use sparse pivots,
-   at most 1048576 columns/reducers and 4096 targets. Their shape bound is
-   2^42, charged work is at most 2^36, and private payload is 7*columns plus
+   at most 1048576 columns/reducers and 2^20 targets, so a whole degree class
+   runs natively. Their shape bound is 2^48, charged work is at most 2^40, and
+   private payload is 7*columns plus
    40*min(rows,columns). Duplicate heads decline during installation; no larger
    stack bitmap is allocated. A charged decline can discard a bounded prefix
    before the reference-equivalent matrix path runs.
@@ -744,7 +745,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     /* Delayed frames share the sparse F2 frame's 2^20 dimensions. */
     int large=c.sparse_binary || c.delayed;
     if(c.columns>(large?1048576:wide?131072:4096) ||
-       nr>(large?1048576:wide?131072:1024) || nt>(c.delayed?1048576:wide?4096:64)) goto defer;
+       nr>(large?1048576:wide?131072:1024) || nt>(large?1048576:wide?4096:64)) goto defer;
     if(c.delayed && c.width<4 && c.columns && (p-1)*(p-1)>(UINT64_MAX-(p-1))/c.columns) goto defer;
     size_t rows=nr+nt,ns=lean_array_size(sugars);
     if(ns && ns!=rows) goto defer;
@@ -778,7 +779,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     }
     uint64_t bound=rows*65+2*entries+workspace+
         nt*(entries+(nt+3)*c.columns+64)+c.columns;
-    if(bound>(c.delayed?DELAYED_SHAPE_QUANTUM:c.sparse_binary?DELAYED_LOGICAL_QUANTUM:c.quantum)) goto defer;
+    if(bound>(large?DELAYED_SHAPE_QUANTUM:c.quantum)) goto defer;
     if(c.binary) {
         c.physical=rows*(c.words+8)+3*entries+4*nt*c.columns+5*c.columns+
             nt*(rows*c.words+64)+c.columns;

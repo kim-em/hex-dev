@@ -96,14 +96,16 @@ def checkRuntime (nonce : Nat) (forced : Bool := false) : Except String Unit := 
             throw s!"cut budget differs C={columns} independent={independent}"
   return ()
 
-/-- Valid matrices immediately below, at and above the conservative 2^42 bound.
-Only one reducer is nonempty and every target is empty, so replay stays small. -/
+/-- Valid matrices immediately below, at and above the conservative 2^48 bound,
+with more targets than the packed frame's 4096. Only one reducer is nonempty and
+every target is empty, so replay stays small. -/
 def shapeChecks : Bool := Id.run do
   if USize.size != 2^64 then return true
-  for (columns,nr,entries,delta) in [(261952,331,58,0),(261952,3042,15,1),(261951,205,4157,2)] do
-    let nt := 4096
+  for (columns,nr,entries,delta) in [(1048382,3041,32821,0),(1048382,268,32832,1),
+      (1048382,13881,32778,2)] do
+    let nt := 16384
     let bound := (nr+nt)*65+2*entries+5*columns+nt*(entries+(nt+3)*columns+64)+columns
-    if bound != 2^42+delta-1 then return false
+    if bound != 2^48+delta-1 then return false
     let some row := SparseRow.ofEntries field columns ((Array.range entries).map (·,(1:UInt64)))
       | return false
     let reducers := (Array.replicate nr ({} : SparseRow)).set! 0 row
@@ -115,7 +117,7 @@ def shapeChecks : Bool := Id.run do
   return true
 
 /-- A packed selection whose `2^38` shape bound refuses the frame is retried
-as a sparse F2 frame under the `2^42` bound, natively and portably. -/
+as a sparse F2 frame under the `2^48` bound, natively and portably. -/
 def retryChecks : Bool := Id.run do
   if USize.size != 2^64 then return true
   let columns := 20000
@@ -172,7 +174,7 @@ def cardinalityChecks : Bool := Id.run do
       (Elimination.attemptPortable field limits 5 duplicate #[] #[] false).isSome then return false
   let tooMany := Array.replicate (2^20+1) ({} : SparseRow)
   for (columns,rs,ts) in [(2^20+1,#[],#[]),(5,tooMany,#[]),
-      (131073,#[],Array.replicate 4097 ({} : SparseRow))] do
+      (131073,#[],tooMany)] do
     let wide : MatrixLimits := { limits with columns := 2^20+1 }
     if (Elimination.attempt field wide columns rs ts #[] false).isSome ||
         (Elimination.attemptPortable field wide columns rs ts #[] false).isSome then return false
@@ -206,7 +208,7 @@ def malformedChecks : Bool := Id.run do
 
 /-- A smaller test-native quantum forces a bounded refusal; the public matrix
 operation still completes with the exact reference result and counters. -/
-def capChecks (nonce : Nat) (cap : Nat := 2^36) : Option Nat := do
+def capChecks (nonce : Nat) (cap : Nat := 2^40) : Option Nat := do
   let columns := 131073
   let (rs,ts) ← rows columns nonce
   let sugars := (Array.range (rs.size+ts.size)).map fun i => i+nonce%97

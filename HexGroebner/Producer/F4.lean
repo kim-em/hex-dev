@@ -74,7 +74,8 @@ def round (context : Context) (limits : Limits) (nodeLimit : Nat)
   lift (Computation.spend limits checkpoint.basis.size)
   let values := plain checkpoint.basis
   let index ← lift (ReducerIndex.build context limits values)
-  let (pairs,queue) ← lift (checkpoint.queue.select context limits index values)
+  let (pairs,queue) ← lift (checkpoint.queue.select context limits index values
+    (some checkpoint.priority))
   lift (modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size })
   if pairs.isEmpty then return { checkpoint with queue }
   let same := checkpoint.priority == pairs[0]!.priority
