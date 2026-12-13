@@ -1167,7 +1167,7 @@ controls check the exact original packing and sign projections, all five
 inverse projections and predecessor delegation through the ordinary kernel
 and independent checked-body axiom audits. `extend` constructs the successor's
 finite data with this supplier and retains its point and reader.
-The predecessor supplier can itself come from an earlier prefix. The CI-built
+The predecessor supplier can itself come from an earlier prefix. The locally built
 `KernelReplay.FiniteLift` fixture generates nested arithmetic, complete
 descriptor and successor-data proofs, checks the selected successor point,
 and rejects a missing cast key. This assembly requires the inventories to be
@@ -1201,7 +1201,7 @@ keys remain available. Each agreement lookup reduces its requested coefficient
 once and compares each retained coefficient before constructing its membership
 proof. The original complete guarded proposition is checked afterward.
 Definitionally equal coefficients remain supported.
-The CI-built `KernelReplay.BaseLookup` checks literal and aliased membership
+The locally built `KernelReplay.BaseLookup` checks literal and aliased membership
 through 256 repeated padding entries, closed zero/unit/computed and symbolic
 natural casts, and binding of closed and open choice agreements. It rejects
 foreign or unspecified interpretations without assigning caller metavariables.
@@ -1210,18 +1210,19 @@ unfolding disabled, rejects a shared expression with 48 arithmetic layers within
 the fixture's heartbeat limit, and exercises the composed membership/operation
 supplier with coefficients outside the inventory. Unretained leading guards
 and unspecified operation/leading readers remain rejected.
-The CI-built `KernelReplay.FiniteBase` fixture obtains
+The locally built `KernelReplay.FiniteBase` fixture obtains
 one interpretation over two successive infinitesimals, derives seven operation
 shapes and a leading guard, and rejects an unretained coefficient.
 Its cancelling sum keeps both original coefficient lists before choosing the
 interpretation. This base supplier and the recursive prefix supplier require
 the general collector to supply the complete dependency support first.
-The CI-built `KernelReplay.ProofAudit` compares reused axiom sets with uncached
+The locally built `KernelReplay.ProofAudit` compares reused axiom sets with uncached
 collection, checks rollback when an unchanged declaration's dependency changes,
 and rejects incomplete terms and corrupted membership arguments. It calls the
 production base supplier for all seven operation shapes, including powers under
 a natural-number binder. Repeated heartbeat comparisons run only when
-`HEX_NATIVE_ASSEMBLY_TRACE` is set; CI runs the correctness checks without them.
+`HEX_NATIVE_ASSEMBLY_TRACE` is set; an ordinary build runs the correctness checks
+without them.
 
 When the retained support contains an entire `Inventory.coefficients p` block,
 `agreementSupplier` derives all its guarded coefficient memberships with
@@ -1247,7 +1248,7 @@ premises, and proof-producing callers kernel-check the complete result.
 Discovery returns obligations without asserting a theorem. Nonstandard Nat
 order instances remain unresolved rather than enumerating unrelated indices.
 The generic logical simplifier may normalize an unresolved quantified range.
-The CI-built `KernelReplay.FiniteRange` checks empty, singleton and dependent
+The locally built `KernelReplay.FiniteRange` checks empty, singleton and dependent
 ranges, computed bounds through both `Nat.lt` and standard `LT.lt`, discovery
 order and local hypotheses, and rejection of an unsupported index. It checks
 that a reversed Nat order remains one unresolved quantified obligation.
@@ -1262,7 +1263,7 @@ checks the native inventories, inserts exact owner/key-bound records through
 supplied decisions to exact lookups, so arithmetic inputs cannot be hidden by
 a supplied larger proof. Saturation means no missing lookup remains; returned
 base operations and guards still require the staged bootstrap and verified
-prefix suppliers. The CI-built `KernelReplay.FiniteDependencies` fixture lowers
+prefix suppliers. The locally built `KernelReplay.FiniteDependencies` fixture lowers
 an actual nested descriptor to rational predecessor arithmetic, retains product
 inputs and cast keys with unchosen readers, checks the lowering depth and reader
 identity, rejects a different original key, and replays cached records without
@@ -1288,7 +1289,7 @@ chosen. Saturation does not bypass missing guards or scalar keys.
 `Prefix.joint` exports the corresponding joint coordinate existential for an
 already verified prefix chain with a fixed first predecessor reader.
 
-The CI-built `KernelReplay.FiniteReconstruction` fixture uses an actual history
+The locally built `KernelReplay.FiniteReconstruction` fixture uses an actual history
 of two successive infinitesimals, retains arithmetic inputs lost through
 cancellation and a leading guard, and generates a shared root witness for all
 three arbitrary native first-level inventories. It also generates the joint
@@ -1301,7 +1302,7 @@ premises. Extracting those chains and inventories from arbitrary live contexts,
 normalizing interleaved stages and wiring the general collector remain required;
 the fixture does not establish that full exporter.
 
-The CI-built `KernelReplay.FiniteThomWitness` fixture reconstructs the complete
+The locally built `KernelReplay.FiniteThomWitness` fixture reconstructs the complete
 word `[1, 1]` at derivative indices `[1, 2]` for `Y²−α`, over the whole real
 line. It checks supplied literal packets and binds the decoded descriptor to
 the original request before retaining its constructor. A reused graph with a
@@ -1335,7 +1336,7 @@ requested premises before running the staged reconstruction. Its record
 supplier must still provide exact checked records for each native owner;
 unsaturated dependencies or unresolved guards reject.
 
-The CI-built `KernelReplay.FiniteChain` fixture extracts two retained arbitrary
+The locally built `KernelReplay.FiniteChain` fixture extracts two retained arbitrary
 validated root levels over the actual two-infinitesimal base, checks literal
 owner retention and predecessor readers, and rejects insufficient depth,
 opaque chains and wrong-carrier readers. Its base-only reconstruction retains
@@ -1360,7 +1361,7 @@ predecessor replay inventories.
 applications and return only integer and JSON data. They impose no rational
 coefficient or numeric-context restriction and reject incomplete inputs. The
 existing rational and nested replay fixtures use these producers and packet
-readers. The CI-built `KernelReplay.NativePackets` fixture also checks an actual
+readers. The locally built `KernelReplay.NativePackets` fixture also checks an actual
 algebraic extension of two successive infinitesimals with a full native tower
 signature, including canonical-zero packing, missing scalar facts, changed
 operands and a wrong predecessor signature. This compiled fixture does not claim
@@ -1377,7 +1378,7 @@ predecessor model's zero, arithmetic and sign laws; the caller retains the
 original request and supplied literal packet. The fixture checks both readers
 and the returned closed models after their temporary instance scopes have ended.
 This supplies correspondence laws for packet checking; it does not choose an
-ordinary-real specialization point. The CI-built `KernelReplay.NativeModels`
+ordinary-real specialization point. The locally built `KernelReplay.NativeModels`
 fixture checks the two-infinitesimal base and two arbitrary validated root
 levels, and rejects exhausted depth and reordered owner inventories.
 
@@ -1399,7 +1400,7 @@ canonical zero uses the total zero branch. `NativeModels.replaySignReader`
 checks the dictionaries' equations and predecessor carrier, and supplies the
 original prefix model's correspondence laws. Its returned expression closes the
 temporary reference instances and passes the ordinary-kernel admission audit.
-The CI-built `KernelReplay.NativeReplay` fixture checks recursive dictionaries
+The locally built `KernelReplay.NativeReplay` fixture checks recursive dictionaries
 over two successive infinitesimals and two arbitrary validated root levels,
 scalar-reader construction after closing its reference scope, cached zero
 inversion, and rejection of a wrong predecessor or permuted equations. These
@@ -1414,7 +1415,7 @@ representation, including canonical zero and noncanonical nonzero literals.
 proofs from coefficient data before native packet production. Complete closed inputs remain unchanged. Open inputs retain the
 original owner terms while local proof fields are removed; opaque runtime values
 and incomplete inputs reject.
-The independent readers retain the untouched original requests. The CI-built
+The independent readers retain the untouched original requests. The locally built
 `KernelReplay.NativeValues` fixture checks preservation of a noncanonical
 literal, canonical zero and rejection of an opaque runtime operand.
 
@@ -1452,7 +1453,7 @@ packing, stored-sign and inverse records, and supplies those records for demande
 requests through `collectMany`. Missing owners remain explicit. The returned
 records retain original requests; scalar callbacks are checked against the
 original owner, polynomial and claimed sign. The factory imposes no fixed rational
-coefficient type. The CI-built `KernelReplay.NativeFactory` fixture supplies
+coefficient type. The locally built `KernelReplay.NativeFactory` fixture supplies
 fifteen demanded records for the actual nested positive root of `Y²−α`,
 checks the original generator inverse, and rejects a missing owner and a scalar
 callback for a different polynomial. Arbitrary-level kernel reconstruction still needs cached
@@ -1467,7 +1468,7 @@ coefficients from both requested literals and their produced graphs, since
 arithmetic evidence can require additional coefficients. Every fact passes
 `NativeFactory.readScalar`, which checks its owner, polynomial and sign with
 the ordinary kernel. `NativeCodecs.graph` applies this construction to a whole
-graph at a retained owner. The CI-built `KernelReplay.NativeChildren` fixture
+graph at a retained owner. The locally built `KernelReplay.NativeChildren` fixture
 checks five actual child keys for the nested generator and decodes its graph
 with the strict codec; a changed cached child sign is rejected. Codec
 saturation supplies literal decoding coverage. Cached arithmetic inventories
@@ -1482,7 +1483,7 @@ Their result-equality theorems include rejection and the entire returned record.
 differences, inverse equations and native splitting candidates with the supplied
 operations. An inverse's equal supplied candidate is checked without executing
 ordinary xgcd a second time. `NativeReaders` builds these reader expressions
-from the typed predecessor operations. The CI-built `KernelReplay.NativeReaders`
+from the typed predecessor operations. The locally built `KernelReplay.NativeReaders`
 fixture independently checks the original generator and canonical-zero packing
 requests, stored operands and native inverse candidate with the ordinary kernel.
 These interfaces require finite predecessor inventories to have been saturated
@@ -1521,7 +1522,7 @@ shared dependencies is a separate input obligation. Multi-level `reconstruct`
 and model-based predecessor collection at positive depth are not yet exercised
 by the joint ordinary-real fixture.
 
-The CI-built `KernelReplay.NativeAssemblyStaged` fixture extracts the actual
+The locally built `KernelReplay.NativeAssemblyStaged` fixture extracts the actual
 selected extension `X − (ε + δ)` over two successive infinitesimals, with its
 full derivative-sign word `[1]`. It supplies the demanded native unit packing
 through strict graph codecs, then exports one joint ordinary-real existential
@@ -1593,11 +1594,12 @@ allowing only `propext`, `Classical.choice` and `Quot.sound` and rejecting the
 whole-field reference constructions. It also rejects declarations originating
 in `KernelReplay.FrameOperand`, except its parametric constant constructor and
 proof auxiliaries. The complete fixed-fixture proof is locally validated.
-CI compiles shared finite/staged reconstruction helpers. Its admission scan
+The `KernelReplayExperiment` build compiles shared finite/staged reconstruction
+helpers. Its admission scan
 discovers Lean modules beneath `experiments/KernelReplay/Guard*` files or
 directories and checks their import cones. The shared dependency
-auditor and small rejection controls are CI-built; the full guard fixture is
-compiled locally. Reproduction commands and the exact evidence scope are recorded in
+auditor and small rejection controls are built with it; the full guard fixture
+is compiled separately. CI builds none of these experiment modules. Reproduction commands and the exact evidence scope are recorded in
 [`reports/real-closure-joint-replay.md`](../../reports/real-closure-joint-replay.md).
 The recursive exporter for arbitrary live collections and interleaved stages
 remains required.
@@ -1607,7 +1609,7 @@ its exact DAG allowlist entry to inspect the validated native producer result.
 It does not construct unchecked prepared domains; public consumers retain the
 sealed constructor boundary.
 
-The CI-built `KernelReplay.FiniteJoint.exists_joint` fixture consumes the actual
+The locally built `KernelReplay.FiniteJoint.exists_joint` fixture consumes the actual
 retained rational packing and cached-sign inventories for the nested positive
 roots of `X²−2` and `Y²−α`. It constructs the decoded node's complete finite
 descriptor premises, checks the literal descriptor through those inventories,
