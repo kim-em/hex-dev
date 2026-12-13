@@ -6,7 +6,10 @@ Authors: Kim Morrison
 module
 
 public import HexCADTheory.Cert
+public import HexCADTheory.Link
+public import HexCADTheory.Tactic
+public import HexCADTheory.TacticTests
 
 public section
 
-/-! Soundness of HexCAD's quantifier-elimination certificates. -/
+/-! Soundness of HexCAD's quantifier-elimination certificates, and the `cad` tactic. -/

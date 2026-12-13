@@ -99,8 +99,15 @@ step; the kernel replays it and nothing is recomputed by search.
 2. **Cells.** Each child is a root-index cell (`root k a` or `sector lo hi`
    over family members) with a literal sample point in it
    ([hex-coverings](hex-coverings.md#literal-samples-and-checked-export)).
-   Root-count facts at the point and at the chain's boundary points certify
-   that the cell is valid at the point. Delineability then makes it a stack
+   Root-count facts at the point and at the chain's boundary points, for the
+   cover's own family only, certify that the cell is valid at the point.
+   Below the root, each such point is **linked** to the parent's sample `P`:
+   integers `r ∈ ℤ[θ]` and `e > 0` with sign witnesses at the point showing
+   that `r(θ)/e` is a root of `P`'s defining polynomial in `P`'s isolating
+   interval, hence `P`'s generator, and that each of `P`'s coordinates equals
+   the point's. So the point extends the parent's point and lies in every
+   ancestor cell, with no root-count facts for ancestor families
+   (`HexCADTheory.sampleIn_of_linked`). Delineability then makes it a stack
    cell over the whole base (glue R and C of hex-coverings), connected, with
    every family member sign-invariant on it.
 3. **Coverage.** Unless the fold has a witness (item 5), the children are
@@ -127,7 +134,7 @@ consumes, not the CAD existence theorems.
 format of hex-coverings' refutation certificates (`Hex.Coverings.Cert`:
 root-index `Cell`s, `Point`s with root-count `Fact`s, `Prod` identities
 for every member of `collinsProjectionWith` of each level's family, chains
-of boundary points and assignments of chain cells to children), with two
+of boundary points and assignments of chain cells to children), with three
 changes:
 
 - A leaf carries a truth value: the signs of the atoms of level at most the
@@ -140,6 +147,10 @@ changes:
   otherwise, and at every free coordinate, the children must cover the
   chain. So partial-mode stacks that stop at a deciding cell certify as
   they are.
+- Below the root, a cover lists one link per chain point and one per child
+  (`chainLinks`, `childLinks`), in place of the coverings check that a
+  point's facts place it in every cell of the path. Export emits facts for
+  the cover's own family only; any further facts are still checked.
 
 Every node of the last free coordinate also carries sign evidence for the
 atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
@@ -154,6 +165,34 @@ and exports the certificate from the run's decomposition (`qeRun`).
 the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
 `φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`. The
 proof reuses the per-level glue of refutation soundness.
+
+**Determinant budget.** The kernel replays each level's Collins projection
+through Laplace determinants of Sylvester matrices, whose cost grows
+factorially in the size. Export and the checker both refuse a family with a
+member of degree above 4 in the lifted coordinate (`detBounded`, matrices of
+size at most `replayDetSize = 8`). Certificate runs (`certOptions`, through
+`Options.maxDegree`) refuse such a projection level before expanding its
+determinants, since the producer computes the projection with the same
+Laplace determinant. A refused goal is reported, never proved.
+
+**Tactic** (`HexCADTheory/Tactic.lean`). `cad` proves a first-order goal
+over `ℝ` with alternating quantifiers; the real variables of the local
+context are parameters. A goal `P ↔ R` with `R` quantifier-free is checked
+as the elimination of `P` with answer `R`; any other goal `G` is eliminated
+with answer `True`. Hypotheses of the local context that reify
+quantifier-free over the parameters are used: `G` is proved as `H → G`, and
+an equivalence as `(H → P) ↔ (H → R)`, which is pointwise equivalent to
+`H → (P ↔ R)`, so no hypothesis changes what is asked. The elimination and
+export run compiled (HexCoverings and HexCAD are precompiled), the compiled
+checker vets the certificate before it is quoted, and the kernel evaluates
+`checkQE`. The run's free cells decide whether the stated answer is right,
+so a false goal, a goal false at some parameter value, or a wrong answer is
+reported by name, separately from a certificate the checker rejects. The
+answer's atoms must be products of projection factors of the left side;
+otherwise export fails and the goal is refused. An equivalence whose
+right-hand side is not quantifier-free is proved true. Kahan's ellipse problem with a free centre
+checks in the kernel in several minutes, so it is the manual target
+`HexCADTheoryKahan`, outside CI.
 
 Encodings are chosen by measurement among the candidates of
 [hex-coverings](hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
