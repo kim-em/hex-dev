@@ -416,6 +416,7 @@ jobs:
       # Every lakefile target states its CI membership (SPEC/CI.md § Target
       # lists); the derived lists replace hand lists in this workflow.
       - name: Check lakefile CI target markers
+        if: steps.guard.outputs.skip != 'true'
         run: |
           python3 scripts/ci/lake_targets.py --check
           python3 -m unittest scripts/ci/test_lake_targets.py

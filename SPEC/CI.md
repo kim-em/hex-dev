@@ -764,8 +764,8 @@ The tags are:
 
 The step that defines the cache and build target sets writes the lists to
 `$GITHUB_ENV` with `lake_targets.py --env`; every step that reads them runs
-after it. The `Check lakefile CI target markers` step runs on every event
-and fails when a declaration has no marker or is not in the form above, a
+after it. The `Check lakefile CI target markers` step runs on every event and in
+every tier (unless the main-push guard skips the run) and fails when a declaration has no marker or is not in the form above, a
 marker is misplaced, a tag is unknown or applies to the other declaration
 kind, a target is declared twice, or a `bench=` owner is not a
 `libraries.yml` library. A new target therefore has to state its membership,
