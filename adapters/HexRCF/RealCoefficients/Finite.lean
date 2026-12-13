@@ -962,10 +962,11 @@ def handle : Hex.RCF.Handler := fun target => do
     | _ => return none
   -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
   -- failure, interruption or resource exhaustion restores the saved state.
+  -- The retry is optional, so resource exhaustion in it reports the original
+  -- failure; an interruption propagates.
   let (proof?, _) ← tryFinally' (do
-      try attempt
-      catch error =>
-        if error.isInterrupt || error.isRuntime then throw error
+      tryCatchRuntimeEx attempt fun error => do
+        if error.isInterrupt then throw error
         pure none)
     (fun result => do
       match result with
