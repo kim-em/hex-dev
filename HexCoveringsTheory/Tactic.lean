@@ -214,8 +214,8 @@ def localReals : MetaM (Array Expr) := do
 /-- Prove a universal goal, after introducing its binders, by refuting the negated body. The
 real variables of the local context are the parameters. The antecedents are the introduced
 hypotheses and the hypotheses of the local context that reify on their own over the
-parameters. -/
-def proveForall (goal : MVarId) : MetaM Unit := do
+parameters. The search runs within `budget`. -/
+def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
   let (fvars, goal) ← goal.intros
   goal.withContext do
     for x in fvars do
@@ -232,7 +232,7 @@ def proveForall (goal : MVarId) : MetaM Unit := do
     let target ← instantiateMVars (← goal.getType)
     let (qf, h, φ) ← reifyQF target params hyps
     let n := params.size
-    match solve (QF.not φ) with
+    match solve (QF.not φ) budget with
     | .unsat cert =>
       let certE := (← Quote.make).cover cert
       let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
@@ -260,12 +260,13 @@ partial def introWitnesses (n : Nat) (ρ src t : Expr) (i : Nat) : MetaM Expr :=
   return mkApp4 (mkConst ``Exists.intro [1]) ty p w inner
 
 /-- Prove the existential `goal`, whose real binders are `xs` and whose body is `body`, from a
-model of the body. -/
-def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) : MetaM Unit := do
+model of the body found within `budget`. -/
+def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget := {}) :
+    MetaM Unit := do
   if xs.isEmpty then throwError "nra: the goal is neither universal nor existential over ℝ"
   let (qf, h, φ) ← reifyQF body xs #[]
   let n := xs.size
-  match solve φ with
+  match solve φ budget with
   | .sat cert =>
     let certE := (← Quote.make).model cert
     let check := mkApp3 (mkConst ``checkModel) (toExpr n) (← mkAppM ``QF.kernelBody #[qf]) certE
@@ -282,28 +283,39 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) : MetaM Unit := d
   | .unknown reason => throwError "nra: failed: {reason}"
 
 /-- Open the real existential binders of `t` as local constants, then prove the goal from a
-model of the body. -/
-partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[]) : MetaM Unit := do
+model of the body found within `budget`. -/
+partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
+    (budget : Budget := {}) : MetaM Unit := do
   match (← whnfR t).app2? ``Exists with
   | some (ty, .lam x _ body _) =>
     if ← isDefEq ty q(ℝ) then
-      withLocalDeclD x ty fun v ↦ proveExists goal (body.instantiate1 v) (xs.push v)
-    else proveModel goal t xs
-  | _ => proveModel goal t xs
+      withLocalDeclD x ty fun v ↦ proveExists goal (body.instantiate1 v) (xs.push v) budget
+    else proveModel goal t xs budget
+  | _ => proveModel goal t xs budget
 
-/-- Prove a quantifier-free polynomial goal over `ℝ` under universal or existential real binders
-by a kernel-checked coverings certificate. -/
-syntax (name := nraTac) "nra" : tactic
-
-@[tactic nraTac] def evalNra : Tactic := fun _ ↦ do
-  let goal ← getMainGoal
+/-- Close `goal`, a quantifier-free polynomial goal over `ℝ` under universal or existential real
+binders, by a kernel-checked coverings certificate found within `budget`. This is the entry point
+of the `nra` tactic, for front ends that pass their own budget. -/
+def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
   goal.withContext do
     let target ← whnfR (← instantiateMVars (← goal.getType))
     if target.isAppOfArity ``Exists 2 then
       if (← localReals).any fun x => target.containsFVar x.fvarId! then
         throwError "nra: an existential goal may not mention real variables of the local context"
-      proveExists goal target
-    else proveForall goal
+      proveExists goal target (budget := budget)
+    else proveForall goal budget
+
+/-- Prove a quantifier-free polynomial goal over `ℝ` under universal or existential real binders
+by a kernel-checked coverings certificate. `nra (cells := n)` raises the search's cell budget
+from its default of 2,000. -/
+syntax (name := nraTac) "nra" (" (" &"cells" " := " num ")")? : tactic
+
+@[tactic nraTac] def evalNra : Tactic := fun stx ↦ do
+  let budget : Budget ← match stx with
+    | `(tactic| nra (cells := $n)) => pure { cells := n.getNat }
+    | `(tactic| nra) => pure {}
+    | _ => throwUnsupportedSyntax
+  nra (← getMainGoal) budget
   replaceMainGoal []
 
 end Hex.Coverings.Tactic

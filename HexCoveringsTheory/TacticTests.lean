@@ -55,6 +55,22 @@ example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by nra
 
+-- The cell budget is an option: too small a budget declines, a larger one proves.
+/-- error: nra: failed: cell budget exhausted -/
+#guard_msgs in
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra (cells := 1)
+
+/-- error: nra: failed: cell budget exhausted -/
+#guard_msgs in
+example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by
+  nra (cells := 1)
+
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra (cells := 20000)
+
+-- Front ends call the entry point with their own budget.
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
+  run_tac do Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { cells := 20000 }
+
 public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
 
 public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra

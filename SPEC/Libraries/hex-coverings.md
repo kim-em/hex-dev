@@ -61,6 +61,12 @@ quantifier-free goal under a block of universal or a block of existential
 real quantifiers, by kernel replay of a refutation of the negation or of a
 model certificate.
 
+The search runs within a `Budget` whose default allows 2,000 cells.
+`nra (cells := n)` raises the cell budget for one goal, and front ends pass a
+whole budget to the entry point `Hex.Coverings.Tactic.nra goal budget`. The
+default stays small so that an undecided goal fails quickly, and a goal known
+to need a larger search asks for it.
+
 The `real_arith` tactic is the eventual combined front door. It tries exact
 closed evaluation, then `rcf` on a univariate residue without parameters,
 then virtual substitution when an eligible degree-at-most-two elimination
@@ -515,6 +521,18 @@ proved, 5 are refuted by a counterexample and 8 decline within the time budget
 instead of timing out. The remaining factorization cost is in the factorizer
 itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
 a dense quartic in 5 (`factor-timings.csv`).
+
+Of the 8 that decline, 7 exhaust the cell budget and one the determinant
+budget. A ladder of budgets (`budget-ladder.jsonl`) decides 3 of them with
+10,000 cells and 6 with 20,000, and none more with 50,000; a determinant size
+above 8 decides none and turns the determinant exit into a timeout. With
+20,000 cells for every goal, paired AB/BA trials (three per instance, 600 s,
+`pairs-cells.jsonl`) keep the outcomes and times of the 70 proved instances
+(medians 1.01 times elaboration, 1.00 times kernel), refute 4 of the 8 by a
+counterexample in 36–75 s and prove 2 in 115–190 s, but
+`zankl/matrix-1-all-29`, which declined after 116 s, runs past 600 s. The
+default therefore stays at 2,000 cells and the larger budget is the
+`nra (cells := n)` option.
 
 `zankl/matrix-1-all-50` was refuted by the search and declined in export: the
 search bounds the determinant size of the families it projects, and the
