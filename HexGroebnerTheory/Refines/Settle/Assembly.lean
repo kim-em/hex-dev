@@ -314,8 +314,11 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
   have hpb : packedUsage (Driver.start context) ≤ L.packedBytes := by
     have := hd.packedBytes; simp only [entry] at this; omega
   unfold computeWith
+  dsimp only
   split
   · rename_i hsig; rw [hroute] at hsig; exact Bool.false_ne_true hsig
+  have hu : (L.route == Route.auto && !Signature.supports context) = false := by rw [hroute]; rfl
+  simp only [hu, Bool.false_eq_true, ↓reduceIte]
   have hpb' : ¬ (0 + ({ arity := context.variables } : MonomialTable).bytes > L.packedBytes) := by
     have := hpb; simp only [packedUsage, Driver.start] at this; omega
   have hvar' : ¬ (context.variables > L.variables) := by omega
@@ -345,7 +348,9 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
       · intro y st hr hc cp w hrun
         have hph : (st.checkpoint.phase == F4.Phase.complete) = false := by
           cases h : st.checkpoint.phase <;> first | exact absurd h hc | rfl
-        have hsig : (st.route == Route.signature && st.checkpoint.phase == F4.Phase.input) = false := by
+        have hsig : (st.route != Route.f4 && st.checkpoint.phase == F4.Phase.input &&
+            (st.signature.phase == Signature.Phase.input ||
+              st.signature.phase == Signature.Phase.rounds)) = false := by
           rw [hr]; rfl
         dsimp only
         simp only [hph, hsig, Bool.false_eq_true, ↓reduceIte]
@@ -354,7 +359,9 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
       · intro y st hr hc e w hrun hcap
         have hph : (st.checkpoint.phase == F4.Phase.complete) = false := by
           cases h : st.checkpoint.phase <;> first | exact absurd h hc | rfl
-        have hsig : (st.route == Route.signature && st.checkpoint.phase == F4.Phase.input) = false := by
+        have hsig : (st.route != Route.f4 && st.checkpoint.phase == F4.Phase.input &&
+            (st.signature.phase == Signature.Phase.input ||
+              st.signature.phase == Signature.Phase.rounds)) = false := by
           rw [hr]; rfl
         dsimp only
         simp only [hph, hsig, Bool.false_eq_true, ↓reduceIte]
@@ -370,7 +377,7 @@ instance : Finite Scheduling :=
     cases a <;> cases b <;> first | rfl | exact absurd h (by decide)
 
 instance : Finite Route :=
-  Finite.of_injective (fun r : Route => r == .f4) fun a b h => by
+  Finite.of_injective (fun r : Route => (r == .f4, r == .signature)) fun a b h => by
     cases a <;> cases b <;> first | rfl | exact absurd h (by decide)
 
 instance : Finite Flags :=

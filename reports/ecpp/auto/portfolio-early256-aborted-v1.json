@@ -1,0 +1,741 @@
+{
+ "protocol": "ecpp-auto-portfolio/v1",
+ "source": "76da76b193e7537860ffac346424bb3d240575e4",
+ "dirty": false,
+ "host": "dev-desktop",
+ "limit_s": 900.0,
+ "corpus": "reports/ecpp/auto/portfolio-corpus-v1.tsv",
+ "complete": false,
+ "results": [
+  {
+   "id": "random-30-2",
+   "bits": 100,
+   "stratum": "random",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 13294862347,
+     "heartbeats": 431167,
+     "tactic_ns": 62175945,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 698070851652987901729161336889 2591619397 4190462528 2591619390\n        [(7, 2, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 193),\n          (2, 0, Hex.Nat.PrimeCert.pock 656771 [(2, 0, Hex.Nat.PrimeCert.small 65677)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11785251236,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 13797511732,
+     "heartbeats": 431306,
+     "tactic_ns": 65086144,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 698070851652987901729161336889 2591619397 4190462528 2591619390\n        [(7, 2, Hex.Nat.PrimeCert.small 2), (2, 1, Hex.Nat.PrimeCert.small 3), (2, 0, Hex.Nat.PrimeCert.small 193),\n          (2, 0, Hex.Nat.PrimeCert.pock 656771 [(2, 0, Hex.Nat.PrimeCert.small 65677)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "error",
+      "wall_ns": 58689651,
+      "phases": [],
+      "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n"
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 12765394614,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-40-0",
+   "bits": 132,
+   "stratum": "random",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    170.1,
+    94.39,
+    65.27
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 60938327,
+     "phases": [],
+     "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n",
+     "route": null
+    },
+    "A": {
+     "status": "error",
+     "wall_ns": 63753966,
+     "phases": [],
+     "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "error",
+    "wall_ns": 65453551,
+    "phases": [],
+    "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n"
+   }
+  },
+  {
+   "id": "random-40-1",
+   "bits": 133,
+   "stratum": "random",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    170.1,
+    94.39,
+    65.27
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "error",
+     "wall_ns": 63276365,
+     "phases": [],
+     "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n",
+     "route": null
+    },
+    "P": {
+     "status": "error",
+     "wall_ns": 66244693,
+     "phases": [],
+     "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "error",
+    "wall_ns": 68749382,
+    "phases": [],
+    "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n"
+   }
+  },
+  {
+   "id": "random-40-2",
+   "bits": 131,
+   "stratum": "random",
+   "cpu": 154,
+   "host": "dev-desktop",
+   "load": [
+    170.1,
+    94.39,
+    65.27
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "error",
+     "wall_ns": 68933891,
+     "phases": [],
+     "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n",
+     "route": null
+    },
+    "A": {
+     "status": "error",
+     "wall_ns": 63182935,
+     "phases": [],
+     "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n",
+     "route": null
+    }
+   },
+   "baseline": {
+    "status": "error",
+    "wall_ns": 57331846,
+    "phases": [],
+    "tail": "error: could not acquire an exclusive configuration lock; another process may already be reconfiguring the package\n"
+   }
+  },
+  {
+   "id": "random-20-1",
+   "bits": 65,
+   "stratum": "random",
+   "cpu": 34,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 12954284114,
+     "heartbeats": 26771,
+     "tactic_ns": 6755020,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 33085329918206668327 15094811 231410 15094810\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 367), (2, 0, Hex.Nat.PrimeCert.small 11519)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10207717092,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 13005257585,
+     "heartbeats": 26632,
+     "tactic_ns": 3767061,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 33085329918206668327 15094811 231410 15094810\n        [(3, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 367), (2, 0, Hex.Nat.PrimeCert.small 11519)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10518458656,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11359200074,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-0",
+   "bits": 67,
+   "stratum": "random",
+   "cpu": 32,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 12904970489,
+     "heartbeats": 27169,
+     "tactic_ns": 6549501,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 89141295806827968289\n        [(7, 4, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 16729),\n          (2, 0, Hex.Nat.PrimeCert.small 25117)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10199863678,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 13170945873,
+     "heartbeats": 27308,
+     "tactic_ns": 3648482,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 89141295806827968289\n        [(7, 4, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 16729),\n          (2, 0, Hex.Nat.PrimeCert.small 25117)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10527879094,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11241788768,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-5",
+   "bits": 66,
+   "stratum": "random",
+   "cpu": 90,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 13248129231,
+     "heartbeats": 28444,
+     "tactic_ns": 7279982,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 67616856428133432313 33763115 43006 33763114\n        [(5, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 457), (2, 0, Hex.Nat.PrimeCert.small 7669)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10727835286,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 13601422108,
+     "heartbeats": 28305,
+     "tactic_ns": 6847511,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 67616856428133432313 33763115 43006 33763114\n        [(5, 2, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 457), (2, 0, Hex.Nat.PrimeCert.small 7669)])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10718978179,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11423232574,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-2",
+   "bits": 64,
+   "stratum": "random",
+   "cpu": 53,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 13275628137,
+     "heartbeats": 39413,
+     "tactic_ns": 11666546,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 16380047668743016459 167203311 762 167203310\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0, Hex.Nat.PrimeCert.pock 51809011 [(2, 0, Hex.Nat.PrimeCert.small 8263)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10694065836,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 13563388300,
+     "heartbeats": 39552,
+     "tactic_ns": 12700950,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 16380047668743016459 167203311 762 167203310\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0, Hex.Nat.PrimeCert.pock 51809011 [(2, 0, Hex.Nat.PrimeCert.small 8263)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10758619410,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11523216669,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-4",
+   "bits": 67,
+   "stratum": "random",
+   "cpu": 77,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 13546351514,
+     "heartbeats": 26020,
+     "tactic_ns": 6839861,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 92132476733199818639\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 53430989473 1487 35787 1387 23\n              [(5, 4, Hex.Nat.PrimeCert.small 2), (2, 2, Hex.Nat.PrimeCert.small 3)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10472164356,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 13897451085,
+     "heartbeats": 26159,
+     "tactic_ns": 6710770,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 92132476733199818639\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 53430989473 1487 35787 1387 23\n              [(5, 4, Hex.Nat.PrimeCert.small 2), (2, 2, Hex.Nat.PrimeCert.small 3)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10400427163,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11548732099,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-20-3",
+   "bits": 66,
+   "stratum": "random",
+   "cpu": 64,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 13287128083,
+     "heartbeats": 27447,
+     "tactic_ns": 3625411,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 56347941488671175939\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 11810607971 4461 584 4460\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.small 227)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10810143864,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 13800177910,
+     "heartbeats": 27308,
+     "tactic_ns": 3683602,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 56347941488671175939\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 11810607971 4461 584 4460\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 7),\n                (2, 0, Hex.Nat.PrimeCert.small 227)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 10460275430,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11857594324,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-20-0",
+   "bits": 66,
+   "stratum": "pminus1-hard",
+   "cpu": 108,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 13854855096,
+     "heartbeats": 57634,
+     "tactic_ns": 21704328,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 73145408019398670743\n        [(5, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 7322667101 153 7472 0 10\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (3, 1, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 7)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11215501956,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 13890727658,
+     "heartbeats": 57773,
+     "tactic_ns": 23045713,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 73145408019398670743\n        [(5, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 7322667101 153 7472 0 10\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (3, 1, Hex.Nat.PrimeCert.small 5),\n                (2, 0, Hex.Nat.PrimeCert.small 7)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11280839789,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11898917317,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-30-2",
+   "bits": 98,
+   "stratum": "pminus1-hard",
+   "cpu": 169,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 13644869500,
+     "heartbeats": 253861,
+     "tactic_ns": 42947133,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 193056776561278015980331792259\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 409111482303571 34573 215714 34548 5\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 89),\n                (2, 0, Hex.Nat.PrimeCert.small 173)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11524612238,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 13799093820,
+     "heartbeats": 254000,
+     "tactic_ns": 43365865,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 193056776561278015980331792259\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3Sieve 409111482303571 34573 215714 34548 5\n              [(2, 0, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 89),\n                (2, 0, Hex.Nat.PrimeCert.small 173)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11135464810,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 12219910439,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-30-0",
+   "bits": 99,
+   "stratum": "random",
+   "cpu": 151,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "PA",
+   "arms": {
+    "P": {
+     "status": "ok",
+     "wall_ns": 13708135060,
+     "heartbeats": 1851550,
+     "tactic_ns": 225057963,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 532091380065450422753524290373 41802004342847 287 41802004342846\n        [(2, 1, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 7602523544167\n              [(2, 1, Hex.Nat.PrimeCert.small 19), (2, 0, Hex.Nat.PrimeCert.small 34939)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11634666506,
+      "phases": []
+     }
+    },
+    "A": {
+     "status": "ok",
+     "wall_ns": 14318264239,
+     "heartbeats": 1851689,
+     "tactic_ns": 232591167,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 532091380065450422753524290373 41802004342847 287 41802004342846\n        [(2, 1, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 7602523544167\n              [(2, 1, Hex.Nat.PrimeCert.small 19), (2, 0, Hex.Nat.PrimeCert.small 34939)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11199073023,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11631788946,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-20-3",
+   "bits": 65,
+   "stratum": "pminus1-hard",
+   "cpu": 150,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 14105698161,
+     "heartbeats": 1838060,
+     "tactic_ns": 513596785,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 28304903992001171147\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2737787677\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 17549921\n                    [(2, 0, Hex.Nat.PrimeCert.small 23), (2, 0, Hex.Nat.PrimeCert.small 251)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11298939714,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 14402454563,
+     "heartbeats": 1837921,
+     "tactic_ns": 514379236,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 28304903992001171147\n        [(2, 0, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock 2737787677\n              [(2, 0,\n                  Hex.Nat.PrimeCert.pock 17549921\n                    [(2, 0, Hex.Nat.PrimeCert.small 23), (2, 0, Hex.Nat.PrimeCert.small 251)])])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11301529723,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11413795379,
+    "phases": []
+   }
+  },
+  {
+   "id": "hard-20-1",
+   "bits": 66,
+   "stratum": "pminus1-hard",
+   "cpu": 122,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 14047781189,
+     "heartbeats": 1551092,
+     "tactic_ns": 258240448,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 57240633272008445759\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 7900027981 421 212 418\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 13),\n                (2, 0, Hex.Nat.PrimeCert.small 83)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11478692168,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 14156428858,
+     "heartbeats": 1550953,
+     "tactic_ns": 262882212,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock 57240633272008445759\n        [(2, 0,\n            Hex.Nat.PrimeCert.pock3 7900027981 421 212 418\n              [(2, 1, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 13),\n                (2, 0, Hex.Nat.PrimeCert.small 83)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11233264757,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 11780554179,
+    "phases": []
+   }
+  },
+  {
+   "id": "random-30-5",
+   "bits": 100,
+   "stratum": "random",
+   "cpu": 158,
+   "host": "dev-desktop",
+   "load": [
+    97.63,
+    68.48,
+    55.69
+   ],
+   "order": "AP",
+   "arms": {
+    "A": {
+     "status": "ok",
+     "wall_ns": 13177119978,
+     "heartbeats": 287368,
+     "tactic_ns": 47259037,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 949744180731885995755201761317 4324333083257 1642 4324333083256\n        [(2, 1, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 4251331211329 643015 1 643014\n              [(7, 5, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 20407)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11686615173,
+      "phases": []
+     }
+    },
+    "P": {
+     "status": "ok",
+     "wall_ns": 13860145247,
+     "heartbeats": 287229,
+     "tactic_ns": 46682146,
+     "phases": [],
+     "suggestion": "exact\n    Hex.Nat.natPrime_of_checkPrimeAt (c :=\n      Hex.Nat.PrimeCert.pock3 949744180731885995755201761317 4324333083257 1642 4324333083256\n        [(2, 1, Hex.Nat.PrimeCert.small 2),\n          (2, 0,\n            Hex.Nat.PrimeCert.pock3 4251331211329 643015 1 643014\n              [(7, 5, Hex.Nat.PrimeCert.small 2), (2, 0, Hex.Nat.PrimeCert.small 20407)])])\n      (by decide +kernel)",
+     "route": "pocklington",
+     "replay": {
+      "status": "ok",
+      "wall_ns": 11522959798,
+      "phases": []
+     }
+    }
+   },
+   "baseline": {
+    "status": "ok",
+    "wall_ns": 12536577972,
+    "phases": []
+   }
+  }
+ ]
+}

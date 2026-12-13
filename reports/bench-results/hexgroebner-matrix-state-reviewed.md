@@ -53,7 +53,7 @@ Library/theory builds, independent oracles, both 1,134-case drivers, all 36 benc
 A [generated-C comparison](raw/matrix-refactor-codegen.tar.gz) retains the direct
 `eliminate` function before/after helper extraction, full C sources and the
 comparison script. SHA256:
-`98350fc141d08b212b156c1295bc11d28947b3b8c12b7c57ff90c7c4ef7cf4e2`;
+`48565824f0b0e00c09d1fc6839c017c67d5aafab0ad80f9cc565cea9f5f302a8`;
 eight payload digests verified. Alpha-renaming local variables and mapping the
 extracted helper symbols does **not** make those bodies identical. This limited
 comparison excludes closed-constant definitions, callees and compiler/linker

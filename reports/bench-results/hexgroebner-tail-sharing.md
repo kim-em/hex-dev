@@ -32,7 +32,7 @@ The [raw exports and logs](hexgroebner-tail-sharing-e77aafef582a.tar.gz),
 [source manifest](hexgroebner-tail-sharing-e77aafef582a.manifest) and
 [analysis](hexgroebner-tail-sharing-e77aafef582a.analysis.json) are retained.
 The raw archive SHA256 is
-`08437f8476f3faaf4b491abc24fa02f91e7ba1c8985e0f29bff5859637bf980d`.
+`edbfc9dab32d2f6a949a6646bcb52632873799664ca01c87a5875ea16c374821`.
 
 ## Frozen diagnostic suite
 

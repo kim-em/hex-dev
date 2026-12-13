@@ -54,6 +54,12 @@ end MyPrimes
   frozen rows with an explicit terminal `Hex.Nat.PrimeCert`.
 - Import `HexECPPTheory.Native` for `primality? (method := ecpp)` and
   `#ecpp_export (method := ecpp) MyCertificates.Prime cert for n`.
+- Import `HexECPPTheory.Auto` to let plain `primality?` use the built-in
+  search with a smaller fixed allocation (`Hex.ECPP.autoBudget`, seed 0):
+  first for inputs above 160 bits, falling back to Pocklington construction,
+  and only after construction exhausts for smaller inputs. Its suggestion is
+  the same `ecpp using (ecpp_cert% ...)` replacement. Importing it can change
+  the suggestion for inputs above 160 bits that construction also proves.
 - Import `HexECPPTheory.Pari` for `primality? (method := pari)` and
   `#ecpp_export MyCertificates.Prime cert for n`. Generation requires PARI/GP
   on POSIX; importing and replaying its exported certificate does not.
@@ -80,8 +86,8 @@ Only 256 and 512 are accepted policy choices. Search can exhaust its allocation.
 with independent syntax and inverse-transcript limits. The 512-bit search accounts for the 20-row and 32-node ceilings while
 backtracking; generation also validates the exact frozen representation before
 suggesting or exporting it.
-Exhaustion proves nothing about compositeness. There is no automatic ECPP
-fallback or `norm_num` registration.
+Exhaustion proves nothing about compositeness. The automatic route is enabled
+only by importing `HexECPPTheory.Auto`; there is no `norm_num` registration.
 
 Use [`hex-ecpp`](https://github.com/leanprover/hex-ecpp) alone for
 Mathlib-free computation. See the [SPEC](SPEC/hex-ecpp-theory.md) for

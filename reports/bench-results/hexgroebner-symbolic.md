@@ -173,20 +173,20 @@ mismatch. Its two completed outputs and exact source are retained separately
 inside that capsule and never pooled with corrected measurements. Earlier
 packed-trie component evidence remains in [its report](hexgroebner-trie.md).
 
-- [ranked-before-after-a5989cb5e42e.tar.gz](raw/ranked-before-after-a5989cb5e42e.tar.gz): `e9eb5d951db153d242eb9cced002e99c0fa1360d4b431ce65f41623b730ecd08`.
-- [ranked-before-after-repeat-a5989cb5e42e.tar.gz](raw/ranked-before-after-repeat-a5989cb5e42e.tar.gz): `0321bd2f21accccf45ec4aabc66be634abca27f0c778283c8d8ca5538f6cd7c9`.
+- [ranked-before-after-a5989cb5e42e.tar.gz](raw/ranked-before-after-a5989cb5e42e.tar.gz): `be4ceaf3d30e21d3480f79f5e31b2905fd00f979cfa3f5fe55b5007faf8537bd`.
+- [ranked-before-after-repeat-a5989cb5e42e.tar.gz](raw/ranked-before-after-repeat-a5989cb5e42e.tar.gz): `31c8a1168dd27e23140c2847341c5e2566ca4a2542ae37648ac775d650b802b8`.
 - [ranked-msolve-l2-a5989cb5e42e.tar.gz](raw/ranked-msolve-l2-a5989cb5e42e.tar.gz): `a8a1d1b504dc0b9d1ddd9e0f281087aa7c0d74648fc55ff975e2ea61feb49de4`.
 - [ranked-msolve-l2-repeat-a5989cb5e42e.tar.gz](raw/ranked-msolve-l2-repeat-a5989cb5e42e.tar.gz): `2992af1921c99a6ffff7734207e88b4f239eb8acf740a23182fded52a7831c80`.
 - [ranked-msolve-l42-a5989cb5e42e.tar.gz](raw/ranked-msolve-l42-a5989cb5e42e.tar.gz): `90606790fd68f8c3c6aa05c61ab2ed5c487a5dfef06b3a8fd25301614376cea8`.
 - [ranked-msolve-l42-repeat-a5989cb5e42e.tar.gz](raw/ranked-msolve-l42-repeat-a5989cb5e42e.tar.gz): `125c2c0ed7f828228636facf90ee186fa6c60b3e6e1ea5362734409c51f5fc95`.
-- [ranked-ranked-production-bench-a5989cb5e42e.tar.gz](raw/ranked-ranked-production-bench-a5989cb5e42e.tar.gz): `0c0d9239125c5345799b64499d24335d982362f7f1bd766d3b65512e46012b77`.
-- [ranked-validation-a5989cb5e42e.tar.gz](raw/ranked-validation-a5989cb5e42e.tar.gz): `5440ba92e79688d89d4c09aa619c5f4c7cf7e01a451d47eb929b53354e7ee4a0`.
-- [combined-before-after-a00d1a3e57a9.tar.gz](raw/combined-before-after-a00d1a3e57a9.tar.gz): `db6d788f85ad37e0d0e3967143fddb023b1df57c1c1353924f32a0fa0e5c6701`.
-- [combined-before-after-repeat-a00d1a3e57a9.tar.gz](raw/combined-before-after-repeat-a00d1a3e57a9.tar.gz): `8e766493dd6b4a7072ea776ad6383c1a3aede9ea1b3a0218f76cac53886172a0`.
+- [ranked-ranked-production-bench-a5989cb5e42e.tar.gz](raw/ranked-ranked-production-bench-a5989cb5e42e.tar.gz): `6e4674753e6a2c1d1cf797d3ce7aed97925f09ba4ec6ab08033a824c118115d3`.
+- [ranked-validation-a5989cb5e42e.tar.gz](raw/ranked-validation-a5989cb5e42e.tar.gz): `2019dcae35e3920295eccf25a5017114735db56e22d1c9fb95c2b0f460b7dab4`.
+- [combined-before-after-a00d1a3e57a9.tar.gz](raw/combined-before-after-a00d1a3e57a9.tar.gz): `c884bd0b72611cddc0f67bb80ed04e2215400de7473304b54912ca523fea02af`.
+- [combined-before-after-repeat-a00d1a3e57a9.tar.gz](raw/combined-before-after-repeat-a00d1a3e57a9.tar.gz): `630f498868a604aa8c7a4026b830fb4e292deb332f5e54857485d3c8d745e009`.
 - [combined-msolve-l2-a00d1a3e57a9.tar.gz](raw/combined-msolve-l2-a00d1a3e57a9.tar.gz): `651cc7241c6974e4ba56eab13cfdce84403eb32c14d3536798e2215d10b4d999`.
 - [combined-msolve-l2-repeat-a00d1a3e57a9.tar.gz](raw/combined-msolve-l2-repeat-a00d1a3e57a9.tar.gz): `a51a663132d42fe1e521dbce62df554fdff0b4970e8ae633d7ff8fcbc4a4dd77`.
 - [combined-msolve-l42-a00d1a3e57a9.tar.gz](raw/combined-msolve-l42-a00d1a3e57a9.tar.gz): `b92f035a4dc236f9c74d836f2040d1dfe1b451f2549b44a5ada9fd9091cd3466`.
 - [combined-msolve-l42-repeat-a00d1a3e57a9.tar.gz](raw/combined-msolve-l42-repeat-a00d1a3e57a9.tar.gz): `f32f204ec0c06a884233f96bdede334958db3b11fa4ccefa17b3aba5ea36b880`.
-- [combined-validation-a00d1a3e57a9.tar.gz](raw/combined-validation-a00d1a3e57a9.tar.gz): `68ae47af6f8f03089d13ea80cd5cd65c360e11b8570dee7a11f02f9cb8089f26`.
+- [combined-validation-a00d1a3e57a9.tar.gz](raw/combined-validation-a00d1a3e57a9.tar.gz): `4e86d402e83cb54bc81814cb6543a1f10d9963d35fc925be89ccbe3b818a4ab4`.
 - [combined-profile-eco-a00d1a3e57a9.tar.gz](raw/combined-profile-eco-a00d1a3e57a9.tar.gz): `ce249d16a403dc36609c9f270ed83d7625a2fa5c4be323cefd4c569ad6e5ef75`.
-- [prototype-sparse-targets-668abb190c63.tar.gz](raw/prototype-sparse-targets-668abb190c63.tar.gz): `0d3f5b42634afd01227d9ad899b6d5b5f0d2a4b23b65186d6256d53f91a46abb`.
+- [prototype-sparse-targets-668abb190c63.tar.gz](raw/prototype-sparse-targets-668abb190c63.tar.gz): `2c4f0dab10cc5f06f17c6560a7b94d45072f09b153af655b704bde23521df0e5`.

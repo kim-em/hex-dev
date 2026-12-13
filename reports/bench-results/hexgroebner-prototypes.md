@@ -115,22 +115,22 @@ checking remain distinct from scientific timing. Whole-process memory is valid
 only where the protocol explicitly records matched GNU-time wrappers; older
 `wait4` parent-floor readings are not child-memory evidence.
 
-- [prototype-products-af771c7004b3.tar.gz](raw/prototype-products-af771c7004b3.tar.gz): `648174baf4c7571d24e30f2d07d2911227dd8badee80217760aa09261bbf4aa6`.
-- [prototype-columns-0c885cbab97e.tar.gz](raw/prototype-columns-0c885cbab97e.tar.gz): `485b6ebd532de6a0baa40431a9604e29a98bf6761ad9bd51580f701b70b02334`.
-- [prototype-columns-native-2044daa7e3ba.tar.gz](raw/prototype-columns-native-2044daa7e3ba.tar.gz): `5171d6279b85f7c65de544f19cdac1e6a23b1b394d29a441f15d61243b099ccf`.
-- [prototype-trie-c6bdd8600d7c.tar.gz](raw/prototype-trie-c6bdd8600d7c.tar.gz): `ef9565d304cf80d84a69e0f6e4995d37b7a9f303caf424a1e6a3b7f64aa48a3b`.
-- [prototype-trie-validator-de40637c328a.tar.gz](raw/prototype-trie-validator-de40637c328a.tar.gz): `5e86a9003921346d9efa11adec8907625108621ebc75e683e5320268a882c088`.
-- [prototype-trie-compare-3949a0dadd7a.tar.gz](raw/prototype-trie-compare-3949a0dadd7a.tar.gz): `da343f8e76d17f8688b02b9942c46b43e27d91b40da19aef923f54870df6fcdf`.
-- [prototype-avx512-f116ae6fb07a.tar.gz](raw/prototype-avx512-f116ae6fb07a.tar.gz): `109db3422133a25aebc86d31f66176754037298998112bdfdc30556f2bf22d19`.
-- [prototype-reducer-order-0b76971083b4.tar.gz](raw/prototype-reducer-order-0b76971083b4.tar.gz): `948b0cabc3c096283acc72cfe3bc5c332f0a64539a9d0b315ab14179706db42a`.
-- [prototype-reducer-low-51e45b030283.tar.gz](raw/prototype-reducer-low-51e45b030283.tar.gz): `b55de7f8495eeecd4f5c8901aa08e7841264b66adca60dee6909ef6d7202a415`.
-- [prototype-minimal-reducers-eb0b7c2d6b5e.tar.gz](raw/prototype-minimal-reducers-eb0b7c2d6b5e.tar.gz): `91ba76ee769c93cc2ffef15fe1d19c7a0e3857fc36120fbef436eef519f41d54`.
-- [prototype-json-runtime-802ae51122d7.tar.gz](raw/prototype-json-runtime-802ae51122d7.tar.gz): `4ebf93af9cc4e9e6c3351dafb86289432609e17996a183ba15e65d8fb1224466`.
-- [prototype-text-802ae51122d7.tar.gz](raw/prototype-text-802ae51122d7.tar.gz): `c65afdab001e550fb86b4ca0cdc0a06f8fc3ff1b54bd38d7639c11254113bda5`.
-- [prototype-minimal-init-802ae51122d7.tar.gz](raw/prototype-minimal-init-802ae51122d7.tar.gz): `566e91fd3d040b89c7c5b0749c5ebf6cff3d5feabb60e62eaaef9049be3fe414`.
+- [prototype-products-af771c7004b3.tar.gz](raw/prototype-products-af771c7004b3.tar.gz): `ae26e6c8d15f1a57186948140fdf3b71631d1b9e505f4d06e8a2ea1de20c06ce`.
+- [prototype-columns-0c885cbab97e.tar.gz](raw/prototype-columns-0c885cbab97e.tar.gz): `fa606be7bad86e5d5bc684be7c8026215036e77afe5718f515062aba786de023`.
+- [prototype-columns-native-2044daa7e3ba.tar.gz](raw/prototype-columns-native-2044daa7e3ba.tar.gz): `4a6a5441f5d90cb7575ebe0d36f7052af6d72f41056facc7c27e0275b37df677`.
+- [prototype-trie-c6bdd8600d7c.tar.gz](raw/prototype-trie-c6bdd8600d7c.tar.gz): `aba4ead3e94feab802670dcba7e54f6fced35a17b0799a44f1cf350bf7baaab6`.
+- [prototype-trie-validator-de40637c328a.tar.gz](raw/prototype-trie-validator-de40637c328a.tar.gz): `c4d44a4ef96af2ff057127ea54c1d5292ed95657f64a1ccb5118760312fa8b76`.
+- [prototype-trie-compare-3949a0dadd7a.tar.gz](raw/prototype-trie-compare-3949a0dadd7a.tar.gz): `1863f1a0b67753e1188b1a4727919c8b59b7c3446a633e9bb1ee5d280a31c7b2`.
+- [prototype-avx512-f116ae6fb07a.tar.gz](raw/prototype-avx512-f116ae6fb07a.tar.gz): `f43b7138b07770ec0915e78d6b0edd9a148f4f1aecab7babe146f18070507330`.
+- [prototype-reducer-order-0b76971083b4.tar.gz](raw/prototype-reducer-order-0b76971083b4.tar.gz): `d25b79ffb22b03f831ad3c5ae7b1e86b85a42d600dcdcd1512cf48c52a5dd8b4`.
+- [prototype-reducer-low-51e45b030283.tar.gz](raw/prototype-reducer-low-51e45b030283.tar.gz): `b1e131e3e782eacb98579a91e4bc39ee9a0828d7e2819a3e4a79537ea0221fb6`.
+- [prototype-minimal-reducers-eb0b7c2d6b5e.tar.gz](raw/prototype-minimal-reducers-eb0b7c2d6b5e.tar.gz): `38902e163a1c5a5ecb0cccee71860d6db897d1e4fce19434687734a9d04c152e`.
+- [prototype-json-runtime-802ae51122d7.tar.gz](raw/prototype-json-runtime-802ae51122d7.tar.gz): `8ab3dc668e1e23d4ae11e99b2162ca5ed4c88f90cb91269af2a27b3f91646e0f`.
+- [prototype-text-802ae51122d7.tar.gz](raw/prototype-text-802ae51122d7.tar.gz): `aecb867754a19c224ecea24b2c6f52e2c220608b5f44efd6b463fdd1b821e4ea`.
+- [prototype-minimal-init-802ae51122d7.tar.gz](raw/prototype-minimal-init-802ae51122d7.tar.gz): `f7909adec6a494b78644deb7df46151d18858fe6ec23fb234af87176eb4acb51`.
 
-- [prototype-sparse-targets-668abb190c63.tar.gz](raw/prototype-sparse-targets-668abb190c63.tar.gz): `0d3f5b42634afd01227d9ad899b6d5b5f0d2a4b23b65186d6256d53f91a46abb`.
-- [trie-validation-9e0ab9d9c2d6.tar.gz](raw/trie-validation-9e0ab9d9c2d6.tar.gz): `fd854c5b1b2a19d9564967430694bc41f7d58d3f5f9a59d7a895905c7a11db48`.
+- [prototype-sparse-targets-668abb190c63.tar.gz](raw/prototype-sparse-targets-668abb190c63.tar.gz): `2c4f0dab10cc5f06f17c6560a7b94d45072f09b153af655b704bde23521df0e5`.
+- [trie-validation-9e0ab9d9c2d6.tar.gz](raw/trie-validation-9e0ab9d9c2d6.tar.gz): `3921d2b6838540c1d8613b7371dae00424df0fb5d1097c864df23fcb598d5575`.
 
 A larger-window trie prototype (`9fdfe4b5fab1`) admits 8192 nodes and 16383
 charged visits. Its single CPU1 campaign has 64 successful processes and 32
@@ -142,7 +142,7 @@ build and a fresh 188-job driver build pass. No full conformance or independent
 oracle profile is claimed for this prototype. No unchanged repeat is used, and
 it is not selected.
 
-- [prototype-wide-trie-9fdfe4b5fab1.tar.gz](raw/prototype-wide-trie-9fdfe4b5fab1.tar.gz): `6f28f722540d475cb0a7b0fdee94ecefba16d36d95e15e8d5d435c5fa1a89449`.
+- [prototype-wide-trie-9fdfe4b5fab1.tar.gz](raw/prototype-wide-trie-9fdfe4b5fab1.tar.gz): `2c0d17439ae00760876093365880e3bbd12d2c28ade03ff0b3ef47a9567e5fce`.
 
 A separate AVX-512 dispatch variant (`1cabf2b75854`, commit `765c8dbf43`)
 keeps strided Mersenne packets on the eight-entry AVX2 path, including packets
@@ -162,7 +162,7 @@ unchanged repeat, full conformance or independent oracle profile is claimed
 for this variant. These observations establish no consistent system gain,
 so the variant is not selected. Exact source blobs, failed test setup, corrected guard tests, build logs, all raw samples and analyses are retained.
 
-- [prototype-contiguous512-1cabf2b75854.tar.gz](raw/prototype-contiguous512-1cabf2b75854.tar.gz): `256070b4b5a3cd78cf5fa2ce58414871afc9b069b247b3508a2012eb22765a15`.
+- [prototype-contiguous512-1cabf2b75854.tar.gz](raw/prototype-contiguous512-1cabf2b75854.tar.gz): `5cb2a1173c39be9a40ff894ef3e4b1cad7e57372222ff4d50e10997b1884da0c`.
 
 The prototype capsules retain fixed observations but omit standalone
 fixed-analysis scripts. The reported figures are independently recomputable

@@ -1,0 +1,100 @@
+{"arm": "before", "file": "cyclic5_before.lean", "repeat": 0, "cpu": 179, "ms": 36563, "cpuMs": 33199, "exit": 0, "load": 156.0, "maxRssKB": 2973208, "campaign": "kernel-r1"}
+{"arm": "after", "file": "cyclic5_after.lean", "repeat": 0, "cpu": 179, "ms": 24975, "cpuMs": 24870, "exit": 0, "load": 137.6, "maxRssKB": 2453000, "campaign": "kernel-r1"}
+{"arm": "staged", "file": "cyclic5_s8.lean", "repeat": 0, "cpu": 179, "ms": 15353, "cpuMs": 15343, "exit": 0, "load": 122.2, "maxRssKB": 1782492, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "base-before", "file": "cyclic5_beforebase.lean", "repeat": 0, "cpu": 179, "ms": 4282, "cpuMs": 4275, "exit": 0, "load": 111.2, "maxRssKB": 920584, "campaign": "kernel-r1"}
+{"arm": "base-after", "file": "cyclic5_afterbase.lean", "repeat": 0, "cpu": 179, "ms": 4069, "cpuMs": 4060, "exit": 0, "load": 108.0, "maxRssKB": 915552, "campaign": "kernel-r1"}
+{"arm": "base-staged", "file": "cyclic5_s8base.lean", "repeat": 0, "cpu": 179, "ms": 4473, "cpuMs": 4465, "exit": 0, "load": 103.9, "maxRssKB": 907448, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "base-staged", "file": "cyclic5_s8base.lean", "repeat": 1, "cpu": 179, "ms": 4907, "cpuMs": 4897, "exit": 0, "load": 102.2, "maxRssKB": 900960, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "base-after", "file": "cyclic5_afterbase.lean", "repeat": 1, "cpu": 179, "ms": 4893, "cpuMs": 4884, "exit": 0, "load": 101.7, "maxRssKB": 912760, "campaign": "kernel-r1"}
+{"arm": "base-before", "file": "cyclic5_beforebase.lean", "repeat": 1, "cpu": 179, "ms": 5220, "cpuMs": 5211, "exit": 0, "load": 100.4, "maxRssKB": 907928, "campaign": "kernel-r1"}
+{"arm": "staged", "file": "cyclic5_s8.lean", "repeat": 1, "cpu": 179, "ms": 17357, "cpuMs": 17340, "exit": 0, "load": 100.5, "maxRssKB": 1780752, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "after", "file": "cyclic5_after.lean", "repeat": 1, "cpu": 179, "ms": 17962, "cpuMs": 17940, "exit": 0, "load": 98.7, "maxRssKB": 2456188, "campaign": "kernel-r1"}
+{"arm": "before", "file": "cyclic5_before.lean", "repeat": 1, "cpu": 179, "ms": 22163, "cpuMs": 22155, "exit": 0, "load": 98.1, "maxRssKB": 2984500, "campaign": "kernel-r1"}
+{"arm": "before", "file": "katsura5_before.lean", "repeat": 0, "cpu": 179, "ms": 150190, "cpuMs": 149560, "exit": 0, "load": 88.0, "maxRssKB": 10805376, "campaign": "kernel-r1"}
+{"arm": "after", "file": "katsura5_after.lean", "repeat": 0, "cpu": 179, "ms": 59627, "cpuMs": 59108, "exit": 0, "load": 88.4, "maxRssKB": 7371596, "campaign": "kernel-r1"}
+{"arm": "staged", "file": "katsura5_s8.lean", "repeat": 0, "cpu": 179, "ms": 59171, "cpuMs": 59156, "exit": 0, "load": 67.4, "maxRssKB": 2817080, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "base-before", "file": "katsura5_beforebase.lean", "repeat": 0, "cpu": 179, "ms": 11856, "cpuMs": 11847, "exit": 0, "load": 48.8, "maxRssKB": 1141572, "campaign": "kernel-r1"}
+{"arm": "base-after", "file": "katsura5_afterbase.lean", "repeat": 0, "cpu": 179, "ms": 11977, "cpuMs": 11968, "exit": 0, "load": 51.8, "maxRssKB": 1137848, "campaign": "kernel-r1"}
+{"arm": "base-staged", "file": "katsura5_s8base.lean", "repeat": 0, "cpu": 179, "ms": 8723, "cpuMs": 8712, "exit": 0, "load": 55.5, "maxRssKB": 1086272, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "base-staged", "file": "katsura5_s8base.lean", "repeat": 1, "cpu": 179, "ms": 8630, "cpuMs": 8620, "exit": 0, "load": 55.7, "maxRssKB": 1089716, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "base-after", "file": "katsura5_afterbase.lean", "repeat": 1, "cpu": 179, "ms": 9363, "cpuMs": 9351, "exit": 0, "load": 58.3, "maxRssKB": 1166624, "campaign": "kernel-r1"}
+{"arm": "base-before", "file": "katsura5_beforebase.lean", "repeat": 1, "cpu": 179, "ms": 10820, "cpuMs": 10812, "exit": 0, "load": 71.8, "maxRssKB": 1163144, "campaign": "kernel-r1"}
+{"arm": "staged", "file": "katsura5_s8.lean", "repeat": 1, "cpu": 179, "ms": 57599, "cpuMs": 57588, "exit": 0, "load": 68.0, "maxRssKB": 2830420, "campaign": "kernel-r1", "note": "staged file from the first emitter, whose splitter moved each part's last pair to its front"}
+{"arm": "after", "file": "katsura5_after.lean", "repeat": 1, "cpu": 179, "ms": 64426, "cpuMs": 64410, "exit": 0, "load": 53.9, "maxRssKB": 7350704, "campaign": "kernel-r1"}
+{"arm": "before", "file": "katsura5_before.lean", "repeat": 1, "cpu": 179, "ms": 102406, "cpuMs": 102375, "exit": 0, "load": 40.8, "maxRssKB": 10796128, "campaign": "kernel-r1"}
+{"arm": "before", "file": "cyclic5_before.lean", "repeat": 0, "cpu": 179, "ms": 22936, "cpuMs": 22927, "exit": 0, "load": 87.3, "maxRssKB": 2976908, "campaign": "kernel-r2"}
+{"arm": "after", "file": "cyclic5_after.lean", "repeat": 0, "cpu": 179, "ms": 21224, "cpuMs": 19890, "exit": 0, "load": 109.9, "maxRssKB": 2448580, "campaign": "kernel-r2"}
+{"arm": "staged", "file": "cyclic5_s8.lean", "repeat": 0, "cpu": 179, "ms": 19678, "cpuMs": 19636, "exit": 0, "load": 144.3, "maxRssKB": 1775508, "campaign": "kernel-r2"}
+{"arm": "base-before", "file": "cyclic5_beforebase.lean", "repeat": 0, "cpu": 179, "ms": 5476, "cpuMs": 5460, "exit": 0, "load": 151.1, "maxRssKB": 905892, "campaign": "kernel-r2"}
+{"arm": "base-after", "file": "cyclic5_afterbase.lean", "repeat": 0, "cpu": 179, "ms": 5227, "cpuMs": 5217, "exit": 0, "load": 152.0, "maxRssKB": 902512, "campaign": "kernel-r2"}
+{"arm": "base-staged", "file": "cyclic5_s8base.lean", "repeat": 0, "cpu": 179, "ms": 4909, "cpuMs": 4897, "exit": 0, "load": 149.1, "maxRssKB": 891300, "campaign": "kernel-r2"}
+{"arm": "base-staged", "file": "cyclic5_s8base.lean", "repeat": 1, "cpu": 179, "ms": 4951, "cpuMs": 4940, "exit": 0, "load": 148.9, "maxRssKB": 902844, "campaign": "kernel-r2"}
+{"arm": "base-after", "file": "cyclic5_afterbase.lean", "repeat": 1, "cpu": 179, "ms": 5400, "cpuMs": 5385, "exit": 0, "load": 146.8, "maxRssKB": 913352, "campaign": "kernel-r2"}
+{"arm": "base-before", "file": "cyclic5_beforebase.lean", "repeat": 1, "cpu": 179, "ms": 5569, "cpuMs": 5557, "exit": 0, "load": 146.3, "maxRssKB": 903160, "campaign": "kernel-r2"}
+{"arm": "staged", "file": "cyclic5_s8.lean", "repeat": 1, "cpu": 179, "ms": 19908, "cpuMs": 19802, "exit": 0, "load": 147.6, "maxRssKB": 1775472, "campaign": "kernel-r2"}
+{"arm": "after", "file": "cyclic5_after.lean", "repeat": 1, "cpu": 179, "ms": 15323, "cpuMs": 15290, "exit": 0, "load": 157.7, "maxRssKB": 2442772, "campaign": "kernel-r2"}
+{"arm": "before", "file": "cyclic5_before.lean", "repeat": 1, "cpu": 179, "ms": 23637, "cpuMs": 23582, "exit": 0, "load": 160.4, "maxRssKB": 2978960, "campaign": "kernel-r2"}
+{"arm": "before", "file": "katsura5_before.lean", "repeat": 0, "cpu": 179, "ms": 103747, "cpuMs": 103710, "exit": 0, "load": 165.7, "maxRssKB": 10805704, "campaign": "kernel-r2"}
+{"arm": "after", "file": "katsura5_after.lean", "repeat": 0, "cpu": 179, "ms": 64117, "cpuMs": 64098, "exit": 0, "load": 125.5, "maxRssKB": 7344712, "campaign": "kernel-r2"}
+{"arm": "staged", "file": "katsura5_s8.lean", "repeat": 0, "cpu": 179, "ms": 51355, "cpuMs": 51076, "exit": 0, "load": 121.7, "maxRssKB": 2829544, "campaign": "kernel-r2"}
+{"arm": "base-before", "file": "katsura5_beforebase.lean", "repeat": 0, "cpu": 179, "ms": 12503, "cpuMs": 12385, "exit": 0, "load": 140.2, "maxRssKB": 1154632, "campaign": "kernel-r2"}
+{"arm": "base-after", "file": "katsura5_afterbase.lean", "repeat": 0, "cpu": 179, "ms": 12218, "cpuMs": 12174, "exit": 0, "load": 149.5, "maxRssKB": 1157984, "campaign": "kernel-r2"}
+{"arm": "base-staged", "file": "katsura5_s8base.lean", "repeat": 0, "cpu": 179, "ms": 11050, "cpuMs": 11023, "exit": 0, "load": 150.7, "maxRssKB": 1060420, "campaign": "kernel-r2"}
+{"arm": "base-staged", "file": "katsura5_s8base.lean", "repeat": 1, "cpu": 179, "ms": 10947, "cpuMs": 10937, "exit": 0, "load": 149.1, "maxRssKB": 1068408, "campaign": "kernel-r2"}
+{"arm": "base-after", "file": "katsura5_afterbase.lean", "repeat": 1, "cpu": 179, "ms": 11145, "cpuMs": 11130, "exit": 0, "load": 145.0, "maxRssKB": 1166576, "campaign": "kernel-r2"}
+{"arm": "base-before", "file": "katsura5_beforebase.lean", "repeat": 1, "cpu": 179, "ms": 11411, "cpuMs": 11400, "exit": 0, "load": 138.2, "maxRssKB": 1162476, "campaign": "kernel-r2"}
+{"arm": "staged", "file": "katsura5_s8.lean", "repeat": 1, "cpu": 179, "ms": 51769, "cpuMs": 51757, "exit": 0, "load": 131.5, "maxRssKB": 2829836, "campaign": "kernel-r2"}
+{"arm": "after", "file": "katsura5_after.lean", "repeat": 1, "cpu": 179, "ms": 62098, "cpuMs": 62088, "exit": 0, "load": 106.3, "maxRssKB": 7338236, "campaign": "kernel-r2"}
+{"arm": "before", "file": "katsura5_before.lean", "repeat": 1, "cpu": 179, "ms": 79696, "cpuMs": 79682, "exit": 0, "load": 88.4, "maxRssKB": 10803780, "campaign": "kernel-r2"}
+{"arm": "before", "file": "katsura6_before.lean", "repeat": 0, "cpu": 183, "ms": 1059089, "cpuMs": 1054823, "exit": 0, "load": 156.0, "maxRssKB": 86634088, "campaign": "kernel-r1"}
+{"arm": "after", "file": "katsura6_after.lean", "repeat": 0, "cpu": 183, "ms": 538005, "cpuMs": 535162, "exit": 0, "load": 128.7, "maxRssKB": 56309260, "campaign": "kernel-r1"}
+{"arm": "staged", "file": "katsura6_s8.lean", "repeat": 0, "cpu": 183, "ms": 521197, "cpuMs": 521093, "exit": 0, "load": 161.3, "maxRssKB": 15632008, "campaign": "kernel-r1"}
+{"arm": "base-after", "file": "katsura6_afterbase.lean", "repeat": 0, "cpu": 183, "ms": 80370, "cpuMs": 80353, "exit": 0, "load": 79.6, "maxRssKB": 3451528, "campaign": "kernel-r1"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic4_gf28", "arm": "before", "checkNanos": 121631, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic4_gf28", "arm": "after", "checkNanos": 138010, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic4_gfq54", "arm": "before", "checkNanos": 125130, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic4_gfq54", "arm": "after", "checkNanos": 144121, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic5_gf28", "arm": "before", "checkNanos": 1715525, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic5_gf28", "arm": "after", "checkNanos": 2405867, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic5_gfq54", "arm": "before", "checkNanos": 1836075, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "cyclic5_gfq54", "arm": "after", "checkNanos": 2460507, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "katsura4_gf28", "arm": "before", "checkNanos": 389511, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "katsura4_gf28", "arm": "after", "checkNanos": 488502, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "katsura4_gfq54", "arm": "before", "checkNanos": 859643, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 0, "input": "katsura4_gfq54", "arm": "after", "checkNanos": 1356084, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic4_gf28", "arm": "after", "checkNanos": 137031, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic4_gf28", "arm": "before", "checkNanos": 124631, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic4_gfq54", "arm": "after", "checkNanos": 146651, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic4_gfq54", "arm": "before", "checkNanos": 125870, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic5_gf28", "arm": "after", "checkNanos": 2440207, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic5_gf28", "arm": "before", "checkNanos": 1708835, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic5_gfq54", "arm": "after", "checkNanos": 2343356, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "cyclic5_gfq54", "arm": "before", "checkNanos": 1818215, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "katsura4_gf28", "arm": "after", "checkNanos": 490361, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "katsura4_gf28", "arm": "before", "checkNanos": 388262, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "katsura4_gfq54", "arm": "after", "checkNanos": 1330874, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r1", "repeat": 1, "input": "katsura4_gfq54", "arm": "before", "checkNanos": 920483, "accepted": true, "cpu": 184, "note": "after arm without @[csimp] checkPairs_csimp"}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic4_gf28", "arm": "before", "checkNanos": 136761, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic4_gf28", "arm": "after", "checkNanos": 130400, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic4_gfq54", "arm": "before", "checkNanos": 130981, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic4_gfq54", "arm": "after", "checkNanos": 130090, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic5_gf28", "arm": "before", "checkNanos": 1814515, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic5_gf28", "arm": "after", "checkNanos": 1814755, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic5_gfq54", "arm": "before", "checkNanos": 2057346, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "cyclic5_gfq54", "arm": "after", "checkNanos": 2155096, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "katsura4_gf28", "arm": "before", "checkNanos": 425571, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "katsura4_gf28", "arm": "after", "checkNanos": 415531, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "katsura4_gfq54", "arm": "before", "checkNanos": 917252, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 0, "input": "katsura4_gfq54", "arm": "after", "checkNanos": 891423, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic4_gf28", "arm": "after", "checkNanos": 124670, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic4_gf28", "arm": "before", "checkNanos": 124230, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic4_gfq54", "arm": "after", "checkNanos": 130591, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic4_gfq54", "arm": "before", "checkNanos": 145960, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic5_gf28", "arm": "after", "checkNanos": 1882686, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic5_gf28", "arm": "before", "checkNanos": 1800846, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic5_gfq54", "arm": "after", "checkNanos": 1948186, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "cyclic5_gfq54", "arm": "before", "checkNanos": 1928206, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "katsura4_gf28", "arm": "after", "checkNanos": 427141, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "katsura4_gf28", "arm": "before", "checkNanos": 407091, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "katsura4_gfq54", "arm": "after", "checkNanos": 897583, "accepted": true, "cpu": 184}
+{"campaign": "compiled-extension-r2", "repeat": 1, "input": "katsura4_gfq54", "arm": "before", "checkNanos": 882212, "accepted": true, "cpu": 184}

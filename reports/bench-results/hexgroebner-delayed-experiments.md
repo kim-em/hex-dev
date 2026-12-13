@@ -143,9 +143,9 @@ commit/dirty fields in benchmark exports. SHA-256:
 - [delayed-simd-production-records-89a5bdc1fd9b.tar.gz](raw/delayed-simd-production-records-89a5bdc1fd9b.tar.gz): `92f0ec2801781afb0d2a28e91daf7bf384e842886ceef4dd2c272ec5c386553b`
 - [delayed-simd-validation.tar.gz](raw/delayed-simd-validation.tar.gz): `8614552a7e1ae63db25738e8c26b78b4ba2be009a4492aa723160d86f9e28d5f`
 - [delayed-simd-profile.tar.gz](raw/delayed-simd-profile.tar.gz): `0c375673252321fd24253ce3296a24c8866151b9b9df2f78557fbd1fa1a24428`
-- [word-production-bench-58b8615b2967.tar.gz](raw/word-production-bench-58b8615b2967.tar.gz): `57673569b4e975716c191f22265222d5b635ca5b8725e42e0b0399fdd96ddceb`
-- [word-production-records-58b8615b2967.tar.gz](raw/word-production-records-58b8615b2967.tar.gz): `95d3c21bb49801f8ebb9deadbd8e929985e8befbc017de5cbc89fdc27da8d92e`
-- [word-production-validation.tar.gz](raw/word-production-validation.tar.gz): `52454f1fc469d7f02eb93f186707832d608ffecdd84ff9239d2fe9cefe9f97b8`
+- [word-production-bench-58b8615b2967.tar.gz](raw/word-production-bench-58b8615b2967.tar.gz): `bdc25562bff305796d1e7998ca20c88786806a78e676b7c6b7ae575eb4f41bcb`
+- [word-production-records-58b8615b2967.tar.gz](raw/word-production-records-58b8615b2967.tar.gz): `d09bf634a7934a445ca9a79199520777cc51d984a7e7b9720e677d164e824a51`
+- [word-production-validation.tar.gz](raw/word-production-validation.tar.gz): `c3e6168da067f2d0702cdd0c633f2d0ec397ae624695a6c41d580f762a6a0f90`
 
 ## Eight-lane delayed accumulators
 
@@ -174,9 +174,9 @@ do not support adoption. Raw source blobs, binary hashes, samples, analyses and
 protocol corrections are retained. Inherited arm prose was corrected separately;
 the recorded actual commands and binary/source hashes were already correct.
 
-- [delayed32-kernels-195f7f005fde.tar.gz](raw/delayed32-kernels-195f7f005fde.tar.gz), SHA-256 `183fd8647e09135bd222c76c3e6c6bc1b26f6194f1e035ebd65e8517e1042c74`.
-- [delayed32-production-bench-195f7f005fde.tar.gz](raw/delayed32-production-bench-195f7f005fde.tar.gz), SHA-256 `884db527d3ad58b132176bd3b768494a261a051e775319ff3b35b63128f6a633`.
-- [delayed32-production-records-195f7f005fde.tar.gz](raw/delayed32-production-records-195f7f005fde.tar.gz), SHA-256 `6de8614bcdcc6d529acd3bbac77b49d7415337d9011c7d1624ad05b3ddc9f2cc`.
+- [delayed32-kernels-195f7f005fde.tar.gz](raw/delayed32-kernels-195f7f005fde.tar.gz), SHA-256 `73390468ecf8d6c401f077ac383388f8733867bbc51640b45e1cb8f75b9deac7`.
+- [delayed32-production-bench-195f7f005fde.tar.gz](raw/delayed32-production-bench-195f7f005fde.tar.gz), SHA-256 `2d68ae44ff85b03b90824e14aa8213452f381fd2331abb32f208309f6c754f74`.
+- [delayed32-production-records-195f7f005fde.tar.gz](raw/delayed32-production-records-195f7f005fde.tar.gz), SHA-256 `291ea242f01eb91787c0374ec3fcb27b6519e9abec41b242ecd811af7fe24169`.
 
 ## Eco10 profiles
 
@@ -225,9 +225,9 @@ shared derivations and complete cyclic5 F4 comparison.
 
 SHA-256:
 
-- [delayed32-block-kernels-160542b663af.tar.gz](raw/delayed32-block-kernels-160542b663af.tar.gz): `d0fdaa35fa94469da65883d907745ddfb329be776d5b8c85e401b7827e2487cb`
-- [delayed32-block-production-bench-160542b663af.tar.gz](raw/delayed32-block-production-bench-160542b663af.tar.gz): `ff274d2c08882319d44ffc525dcea20f20bbd17abd4741e8ef09f9f3a607ce20`
-- [delayed32-block-production-records-160542b663af.tar.gz](raw/delayed32-block-production-records-160542b663af.tar.gz): `2cc540e06b807ca31753eece803f07bd8387d5fe75cb17513e0ac83fa958196b`
+- [delayed32-block-kernels-160542b663af.tar.gz](raw/delayed32-block-kernels-160542b663af.tar.gz): `517f43b71fdf52cf38a37f310f99005e6e59ed4b1e144dce556bac8f7696ab08`
+- [delayed32-block-production-bench-160542b663af.tar.gz](raw/delayed32-block-production-bench-160542b663af.tar.gz): `e61deba703f586d0d9270a6730f0d99b3ab9291da78934e452daf0297b23f9b1`
+- [delayed32-block-production-records-160542b663af.tar.gz](raw/delayed32-block-production-records-160542b663af.tar.gz): `e2e3fc3c44fb3edece4ad9ab2e86c0d90d869bfa465997d05a46962cef2fc560`
 - [delayed32-validation.tar.gz](raw/delayed32-validation.tar.gz): `4751b4d45ad1627d224254e047968bad657ebf049da894795e5572c8ed7ba557`
 
 ## Accumulators bounded by the square of a wide modulus
@@ -300,8 +300,8 @@ The full-system and kernel evidence does not justify production selection.
 The source, both source manifests and blobs, binary identities, inputs, all
 samples, failures, compiler flags and validation records are retained:
 
-- [square-delayed-kernels-323c2f030879.tar.gz](raw/square-delayed-kernels-323c2f030879.tar.gz): `ca7cc869521b04e6741f42ff071741656a262118479f3466945d7d9cf0203b7d`
-- [square-delayed-production-bench-323c2f030879.tar.gz](raw/square-delayed-production-bench-323c2f030879.tar.gz): `3807a4f7d2b86c34213e3642c92b7661865af1a742c4f6857f01fb1cb4d13b79`
-- [square-delayed-production-records-323c2f030879.tar.gz](raw/square-delayed-production-records-323c2f030879.tar.gz): `4d8c65fdf91a0fdb3f21362b8f0ed405dca4d330ae41545f4b3eca6b16e1331c`
-- [square-delayed-validation.tar.gz](raw/square-delayed-validation.tar.gz): `5c1177c4a70da2f3b60916a4f525a3e0bf67eb63b691c9cb0cca31d45bb827b1`
-- [square-wide-production-records-323c2f030879.tar.gz](raw/square-wide-production-records-323c2f030879.tar.gz): `7f08348b3d4efd3ca4efbf12400e382fad747632475a8c22c195e1b32259193f`
+- [square-delayed-kernels-323c2f030879.tar.gz](raw/square-delayed-kernels-323c2f030879.tar.gz): `1eca24553513629b5162aff12ae3b7cc68dc2266e9b58694e59ea560b6401a01`
+- [square-delayed-production-bench-323c2f030879.tar.gz](raw/square-delayed-production-bench-323c2f030879.tar.gz): `3df56d4814d708f52e477ef307b089784de53e34404c421a35bd4e8956a80f3f`
+- [square-delayed-production-records-323c2f030879.tar.gz](raw/square-delayed-production-records-323c2f030879.tar.gz): `74b0ef8dd62cacca03c691b3d9cef6ca949c7168c4827f30188efbd2b28f57c5`
+- [square-delayed-validation.tar.gz](raw/square-delayed-validation.tar.gz): `94f82fe56201db8931ffd2e0de29473d75ecf1028544534ffb63b807c8e5aee3`
+- [square-wide-production-records-323c2f030879.tar.gz](raw/square-wide-production-records-323c2f030879.tar.gz): `5873409187d2a5316cca4f4a94632c6a320fa9c6b0b26c2da7b478efbe0fb398`

@@ -22,7 +22,7 @@ The [source manifest](hexgroebner-gm-9f64edec57c7.manifest) identifies the
 implementation. The [raw archive](hexgroebner-gm-9f64edec57c7.tar.gz) retains
 all sixteen exports and logs, including sample variability, memory and floor
 flags. Its SHA256 is
-`fffee8f5aa6575af4486525588af02e0ee731d232db55e1b1707fed268014146`.
+`eb55eafe3f9d93ff3d5dda43f8500f4a605714b3894b534a9cb4d32c79b4192d`.
 The [analysis](hexgroebner-gm-9f64edec57c7.analysis.json) contains every paired
 ratio and observed hash.
 
