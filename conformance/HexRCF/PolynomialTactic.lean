@@ -197,10 +197,9 @@ example : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) +
 
 theorem originalFirst : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 * Real.sqrt 2) * Real.pi > 0 := by rcf
 
--- A reduction never exposes a new whole registered subject containing a
--- divisor. Bounds for the carrier `1` contain zero, so the original guard on
--- the carrier division stays unresolved; reducing `√2 * √2 - 2` to `0` would
--- turn the sum into the registered subject below, whose scan has no guard.
+-- A carrier division keeps its guard inside a registered subject. Bounds for
+-- the carrier `1` contain zero, so the guard stays unresolved; reducing
+-- `√2 * √2 - 2` to `0` turns the sum into the registered subject below.
 @[expose] def carrierOneBounds : Bounds := ⟨0, 2, by decide⟩
 @[rcf_constant, expose] def carrierOneRegistration :
     Registration (1 : RealAlgebraicNumber).toReal where
@@ -226,12 +225,18 @@ theorem originalFirst : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 * Real.sqrt 2) * Real.
 example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
     (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
 
--- The same holds when another occurrence of that subject is already present.
+-- The same holds when another occurrence of that subject is already present,
+-- and when the subject is reached through a local alias.
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + (Real.pi + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
     (RealAlgebraicNumber.div 0 1).toReal)) +
     (Real.pi + (0 + (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
+
+/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+#guard_msgs in
+example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 * Real.sqrt 2 - 2) +
+    (RealAlgebraicNumber.div 0 1).toReal)) > 0 := by rcf
 
 #print axioms root
 #print axioms repeated
