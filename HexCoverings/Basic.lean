@@ -100,8 +100,8 @@ def restrict (vars : List (Fin n)) (p : Poly n) : Poly vars.length :=
   MvPoly.ofTerms (p.termsList.map fun (m, c) =>
     (Vector.ofFn fun (j : Fin vars.length) => m[vars[j]], c))
 
-/-- The inverse of `restrict` on polynomials in the coordinates `vars`:
-coordinate `j` becomes coordinate `vars[j]`. -/
+/-- The inverse of `restrict` for distinct coordinates `vars`: coordinate `j`
+becomes coordinate `vars[j]`. -/
 def extend (vars : List (Fin n)) (q : Poly vars.length) : Poly n :=
   MvPoly.ofTerms (q.termsList.map fun (m, c) =>
     (Vector.ofFn fun (i : Fin n) =>

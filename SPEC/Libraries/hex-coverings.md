@@ -507,11 +507,11 @@ took 20–28 s to factor, and takes 2 ms over its 5 coordinates.
 checker verifies only the products of the factors, so the change does not
 touch replay. In paired AB/BA trials (three per instance, 300 s) the 70
 proved instances keep their outcomes, elaboration and kernel time (medians
-1.00 and 0.99 times), and of the 39 undecided, 1 is proved, 5 are refuted by a
-counterexample and 8 now exhaust the cell or determinant budget within the
-time budget instead of timing out. The remaining factorization cost is in the
-factorizer itself, for example 75 s for a 16-variable multilinear cubic and
-122 s for a dense quartic in 3 variables.
+1.00 and 0.99 times). Of the 37 undecided instances that translate, 1 is
+proved, 5 are refuted by a counterexample and 8 decline within the time budget
+instead of timing out. The remaining factorization cost is in the factorizer
+itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
+a dense quartic in 5 (`factor-timings.csv`).
 
 ## Conformance and manual
 
