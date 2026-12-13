@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.height1000.complete    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=5762c89, 2026-12-13T15:57:24Z, host=cloud-desktop
+  repeat 0  5.147 ms  (×2^6, total 329.395 ms)
+  median: 5.147 ms    min: 5.147 ms    max: 5.147 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 74_772 kB (across 1 ok repeat(s))
+exported to $DEST/timings/05-height1000-complete.json

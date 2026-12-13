@@ -1,0 +1,2993 @@
+{
+  "schema": 1,
+  "kind": "counts",
+  "kinds": [
+    "poly_gcd",
+    "poly_xgcd",
+    "poly_xgcd_left",
+    "poly_pseudo_gcd",
+    "poly_gcd_with",
+    "poly_xgcd_with",
+    "poly_xgcd_left_with",
+    "gcd_loop_tests",
+    "yun_loop_tests",
+    "chain_loop_tests",
+    "signed_chains",
+    "bisection_nodes",
+    "bkr_solves",
+    "algebraic_sign_reads",
+    "algebraic_sign_poly",
+    "bound_searches",
+    "cell_bisections",
+    "whole_line_preparations",
+    "completed_cells",
+    "bkr_enumerations",
+    "sturm_prepares",
+    "tarski_queries",
+    "count_queries",
+    "bkr_nodes",
+    "bkr_scaled_solves",
+    "matrix_inverses",
+    "algebraic_zero_tests",
+    "algebraic_inversions",
+    "inverse_gcd_splits",
+    "child_adjoins",
+    "thom_comparisons",
+    "descriptor_replays",
+    "selected_sign_builds"
+  ],
+  "policy": "standard",
+  "source": "3cbf3c06f8b119a428400d803030d5d758fb3d8d",
+  "dirty": false,
+  "platform": "Linux-6.12.120-145.219.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "started_utc": "2026-12-13T16:02:38.297215+00:00",
+  "binary_sha256": "076fbccdb96575655f446e0ae2813eeaad2b7132863005e2ad25c7470eb6d683",
+  "commands": [
+    {
+      "name": "ordinary-realcount0",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "realcount0"
+      ],
+      "started_utc": "2026-12-13T16:03:24.295514+00:00",
+      "load_before": [
+        242.87,
+        214.95,
+        169.47
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:24.674839+00:00",
+      "load_after": [
+        242.87,
+        214.95,
+        169.47
+      ]
+    },
+    {
+      "name": "counted-realcount0",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "realcount0"
+      ],
+      "started_utc": "2026-12-13T16:03:24.678231+00:00",
+      "load_before": [
+        242.87,
+        214.95,
+        169.47
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:24.849568+00:00",
+      "load_after": [
+        242.87,
+        214.95,
+        169.47
+      ]
+    },
+    {
+      "name": "ordinary-realcount2",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "realcount2"
+      ],
+      "started_utc": "2026-12-13T16:03:24.858117+00:00",
+      "load_before": [
+        242.87,
+        214.95,
+        169.47
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:25.290318+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-realcount2",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "realcount2"
+      ],
+      "started_utc": "2026-12-13T16:03:25.294548+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:25.462533+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "ordinary-realcount4",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "realcount4"
+      ],
+      "started_utc": "2026-12-13T16:03:25.466236+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:25.686970+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-realcount4",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "realcount4"
+      ],
+      "started_utc": "2026-12-13T16:03:25.689021+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:25.805293+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "ordinary-realcount6",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "realcount6"
+      ],
+      "started_utc": "2026-12-13T16:03:25.810732+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:25.988848+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-realcount6",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "realcount6"
+      ],
+      "started_utc": "2026-12-13T16:03:25.990997+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:26.212019+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "ordinary-realcount8",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "realcount8"
+      ],
+      "started_utc": "2026-12-13T16:03:26.217248+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:26.539340+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-realcount8",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "realcount8"
+      ],
+      "started_utc": "2026-12-13T16:03:26.541307+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:26.665937+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "ordinary-nondyadic2",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "nondyadic2"
+      ],
+      "started_utc": "2026-12-13T16:03:26.671831+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:26.891313+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-nondyadic2",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "nondyadic2"
+      ],
+      "started_utc": "2026-12-13T16:03:26.893292+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:26.960014+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "ordinary-nondyadic4",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "nondyadic4"
+      ],
+      "started_utc": "2026-12-13T16:03:26.965501+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:27.087592+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-nondyadic4",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "nondyadic4"
+      ],
+      "started_utc": "2026-12-13T16:03:27.089839+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:27.207940+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "ordinary-nondyadic6",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "nondyadic6"
+      ],
+      "started_utc": "2026-12-13T16:03:27.211596+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:27.429048+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-nondyadic6",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "nondyadic6"
+      ],
+      "started_utc": "2026-12-13T16:03:27.431088+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:27.703317+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "ordinary-nondyadic8",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "nondyadic8"
+      ],
+      "started_utc": "2026-12-13T16:03:27.707056+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:29.491553+00:00",
+      "load_after": [
+        240.4,
+        214.9,
+        169.7
+      ]
+    },
+    {
+      "name": "counted-nondyadic8",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "nondyadic8"
+      ],
+      "started_utc": "2026-12-13T16:03:29.496376+00:00",
+      "load_before": [
+        240.4,
+        214.9,
+        169.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:30.825993+00:00",
+      "load_after": [
+        237.56,
+        214.73,
+        169.89
+      ]
+    },
+    {
+      "name": "ordinary-distinct10",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "distinct10"
+      ],
+      "started_utc": "2026-12-13T16:03:30.829617+00:00",
+      "load_before": [
+        237.56,
+        214.73,
+        169.89
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:38.474296+00:00",
+      "load_after": [
+        233.51,
+        214.27,
+        169.98
+      ]
+    },
+    {
+      "name": "counted-distinct10",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "distinct10"
+      ],
+      "started_utc": "2026-12-13T16:03:38.476309+00:00",
+      "load_before": [
+        233.51,
+        214.27,
+        169.98
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:03:43.744245+00:00",
+      "load_after": [
+        230.67,
+        214.0,
+        170.13
+      ]
+    },
+    {
+      "name": "ordinary-distinct12",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "distinct12"
+      ],
+      "started_utc": "2026-12-13T16:03:43.748642+00:00",
+      "load_before": [
+        230.67,
+        214.0,
+        170.13
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:08.939073+00:00",
+      "load_after": [
+        224.35,
+        213.77,
+        171.22
+      ]
+    },
+    {
+      "name": "counted-distinct12",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "distinct12"
+      ],
+      "started_utc": "2026-12-13T16:04:08.941381+00:00",
+      "load_before": [
+        224.35,
+        213.77,
+        171.22
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:30.830073+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "ordinary-algebraic1",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "algebraic1"
+      ],
+      "started_utc": "2026-12-13T16:04:30.834615+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:30.963463+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "counted-algebraic1",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "algebraic1"
+      ],
+      "started_utc": "2026-12-13T16:04:30.965711+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:31.083826+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "ordinary-algebraic2",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "algebraic2"
+      ],
+      "started_utc": "2026-12-13T16:04:31.088185+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:31.306133+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "counted-algebraic2",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "algebraic2"
+      ],
+      "started_utc": "2026-12-13T16:04:31.308422+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:31.528052+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "ordinary-algebraic3",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "algebraic3"
+      ],
+      "started_utc": "2026-12-13T16:04:31.534147+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:31.956866+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "counted-algebraic3",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "algebraic3"
+      ],
+      "started_utc": "2026-12-13T16:04:31.959561+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:32.342652+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "ordinary-algebraic4",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "algebraic4"
+      ],
+      "started_utc": "2026-12-13T16:04:32.346678+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:33.529354+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "counted-algebraic4",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "algebraic4"
+      ],
+      "started_utc": "2026-12-13T16:04:33.531846+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:34.804167+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "ordinary-depth1",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "depth1"
+      ],
+      "started_utc": "2026-12-13T16:04:34.808643+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:34.927300+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "counted-depth1",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "depth1"
+      ],
+      "started_utc": "2026-12-13T16:04:34.931334+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:35.052909+00:00",
+      "load_after": [
+        221.71,
+        213.89,
+        172.38
+      ]
+    },
+    {
+      "name": "ordinary-depth2",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "depth2"
+      ],
+      "started_utc": "2026-12-13T16:04:35.057371+00:00",
+      "load_before": [
+        221.71,
+        213.89,
+        172.38
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:35.174594+00:00",
+      "load_after": [
+        220.45,
+        213.76,
+        172.56
+      ]
+    },
+    {
+      "name": "counted-depth2",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "depth2"
+      ],
+      "started_utc": "2026-12-13T16:04:35.177286+00:00",
+      "load_before": [
+        220.45,
+        213.76,
+        172.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:35.347249+00:00",
+      "load_after": [
+        220.45,
+        213.76,
+        172.56
+      ]
+    },
+    {
+      "name": "ordinary-depth3",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "depth3"
+      ],
+      "started_utc": "2026-12-13T16:04:35.363862+00:00",
+      "load_before": [
+        220.45,
+        213.76,
+        172.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:36.089061+00:00",
+      "load_after": [
+        220.45,
+        213.76,
+        172.56
+      ]
+    },
+    {
+      "name": "counted-depth3",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "depth3"
+      ],
+      "started_utc": "2026-12-13T16:04:36.091686+00:00",
+      "load_before": [
+        220.45,
+        213.76,
+        172.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:36.711005+00:00",
+      "load_after": [
+        220.45,
+        213.76,
+        172.56
+      ]
+    },
+    {
+      "name": "ordinary-height1000",
+      "argv": [
+        "$DEST/counts-all/ordinary",
+        "counts",
+        "height1000"
+      ],
+      "started_utc": "2026-12-13T16:04:36.716421+00:00",
+      "load_before": [
+        220.45,
+        213.76,
+        172.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:36.943498+00:00",
+      "load_after": [
+        220.45,
+        213.76,
+        172.56
+      ]
+    },
+    {
+      "name": "counted-height1000",
+      "argv": [
+        "$DEST/counts-all/tables-counts",
+        "counts",
+        "height1000"
+      ],
+      "started_utc": "2026-12-13T16:04:36.962297+00:00",
+      "load_before": [
+        220.45,
+        213.76,
+        172.56
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T16:04:37.238923+00:00",
+      "load_after": [
+        220.45,
+        213.76,
+        172.56
+      ]
+    }
+  ],
+  "instrumented_kinds": [
+    "algebraic_inversions",
+    "algebraic_sign_poly",
+    "algebraic_sign_reads",
+    "algebraic_zero_tests",
+    "bisection_nodes",
+    "bkr_enumerations",
+    "bkr_nodes",
+    "bkr_scaled_solves",
+    "bkr_solves",
+    "bound_searches",
+    "cell_bisections",
+    "chain_loop_tests",
+    "child_adjoins",
+    "completed_cells",
+    "count_queries",
+    "descriptor_replays",
+    "gcd_loop_tests",
+    "inverse_gcd_splits",
+    "matrix_inverses",
+    "poly_gcd",
+    "poly_gcd_with",
+    "poly_pseudo_gcd",
+    "poly_xgcd",
+    "poly_xgcd_left",
+    "poly_xgcd_left_with",
+    "poly_xgcd_with",
+    "selected_sign_builds",
+    "signed_chains",
+    "sturm_prepares",
+    "tarski_queries",
+    "thom_comparisons",
+    "whole_line_preparations",
+    "yun_loop_tests"
+  ],
+  "missing_kinds": [],
+  "objects": [
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/Tables.c",
+      "input_sha256": "0c997e48f6a71923f118c04b28cc83fdc00db7fb741f4393960281c5176155d5",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_RealClosure_Yun_decomposeRaw___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__1_spec__3_spec__5",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_RealClosure_Yun_decomposeRaw___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__1_spec__3",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Yun_loop___at___00Hex_RealClosure_Yun_decomposeRaw___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__1_spec__7",
+          "kind": "yun_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__2_spec__13_spec__22",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__2_spec__13",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__2",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__2_spec__13___at___00Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__48_spec__66_spec__83_spec__98_spec__110_spec__133_spec__149_spec__173",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__48_spec__66_spec__83_spec__98_spec__110_spec__133_spec__149___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__48_spec__66_spec__83_spec__98_spec__110_spec__133___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__17_spec__29_spec__43_spec__56_spec__75___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__48_spec__65_spec__79_spec__91_spec__101",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__48_spec__66",
+          "kind": "bkr_enumerations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__48_spec__65_spec__79",
+          "kind": "completed_cells",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyCountPrepared___at___00Hex_Sturm_countPrepared___at___00Hex_RealClosure_Bisection_Cell_prepare_x3f___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__47_spec__63_spec__76_spec__88___redArg",
+          "kind": "count_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__46",
+          "kind": "bound_searches",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66_spec__80_spec__94_spec__113___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66_spec__80_spec__94___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__65",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66_spec__80_spec__94_spec__113___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66_spec__80_spec__94___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66_spec__80___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55___at___00List_all___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_stages_spec__4_spec__13_spec__23_spec__45_spec__64_spec__69___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66_spec__80_spec__94___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66_spec__80___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__66___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55___at___00List_all___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_stages_spec__4_spec__13_spec__23_spec__45_spec__64___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55_spec__65___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55___at___00List_all___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_stages_spec__4_spec__13_spec__21",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__46___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__45_spec__55___at___00List_all___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_stages_spec__4_spec__13_spec__20",
+          "kind": "bound_searches",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_retain_spec__3_spec__16_spec__27_spec__38_spec__48_spec__65_spec__79_spec__91_spec__101___at___00List_all___at___00__private_HexRealClosure_Tables_0__Hex_RealClosure_Tables_stages_spec__9_spec__20",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexPoly/Euclid/DivGcd.c",
+      "input_sha256": "fbe507daa12969a46227957fda6174152eb6a841e0a85969060855500af8542b",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_xgcd___redArg",
+          "kind": "poly_xgcd",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_xgcdLeft___redArg",
+          "kind": "poly_xgcd_left",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___redArg",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___redArg",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexPoly/PseudoGcd.c",
+      "input_sha256": "afc2058f92d322d5e1e8770152f00c06ecee840b6f5c61d9e623b5b5fe96ae55",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_pseudoGcd___redArg",
+          "kind": "poly_pseudo_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealRoots/SignedRemainderChain.c",
+      "input_sha256": "2d4c19e3299f7d7d183bad501d414a6eb8e1113f820081ad53f7da49ff8cb8b8",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___redArg",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___redArg",
+          "kind": "signed_chains",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexPolyZ/IntegerPolynomial.c",
+      "input_sha256": "237889c0ce5fbb906ab02061271b43e9edd215c1fe46b874926d634fc903508c",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_ZPoly_primitiveSquareFreeDecomposition_spec__3_spec__5",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_ZPoly_primitiveSquareFreeDecomposition_spec__3",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealRoots/Tarski.c",
+      "input_sha256": "968b107421814f1ba0d8ccc8e03def13625a66bcd941bd198f204718079bc93a",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_TarskiCertificate_certify___at___00Hex_TarskiCertificate_query___at___00Hex_ZPoly_tarskiQuery_spec__0_spec__0_spec__3_spec__12",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_TarskiCertificate_certify___at___00Hex_TarskiCertificate_query___at___00Hex_ZPoly_tarskiQuery_spec__0_spec__0_spec__3",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_TarskiCertificate_certify___at___00Hex_TarskiCertificate_query___at___00Hex_ZPoly_tarskiQuery_spec__0_spec__0_spec__3_spec__12___at___00Hex_SignedRemainderChain_build___at___00Hex_TarskiCertificate_certify___at___00Hex_TarskiCertificate_query___at___00Hex_ZPoly_tarskiQuery_spec__0_spec__0_spec__3___at___00Hex_TarskiCertificate_certify___at___00Hex_TarskiCertificate_query___at___00Hex_ZPoly_tarskiQuery_spec__0_spec__0___at___00Hex_IntTarskiCertificate_certify_spec__0_spec__0_spec__2",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_TarskiCertificate_certify___at___00Hex_TarskiCertificate_query___at___00Hex_ZPoly_tarskiQuery_spec__0_spec__0_spec__3___at___00Hex_TarskiCertificate_certify___at___00Hex_TarskiCertificate_query___at___00Hex_ZPoly_tarskiQuery_spec__0_spec__0___at___00Hex_IntTarskiCertificate_certify_spec__0_spec__0",
+          "kind": "signed_chains",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexSturm/Basic.c",
+      "input_sha256": "c52977ad7b1798218f549b3dbc5e4559f94ff947e6050869377945171b2f906e",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___redArg",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyCountPrepared___redArg",
+          "kind": "count_queries",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/Bounds.c",
+      "input_sha256": "88ed35af39bd7f7043ea4ffdabd4b0019f441d288a245086db507de1db5104e0",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___redArg",
+          "kind": "bound_searches",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/BisectionFrontier.c",
+      "input_sha256": "8cb013f33035c004e7e6a89bb2a612bdd27017de8797e2973ddcc9e47433d70d",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/Isolation.c",
+      "input_sha256": "d192f346a17aa02351cf10d2ed028bcf0e0b63e3365052712e567e0a5677727e",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___redArg",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRowReduce/Inverse.c",
+      "input_sha256": "a0d3056924056533f90f1bce286c9500986d104e606bae3c68ee595fd595c389",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_Matrix_inverse_x3f___redArg",
+          "kind": "matrix_inverses",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexSignDet/Produce.c",
+      "input_sha256": "d31234f2b97385b30ca77deb4a1b8885a84b9a9ae34200093af373e9bbcf183a",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_Matrix_inverse_x3f___at___00Hex_SignDet_solveSystem_spec__1",
+          "kind": "matrix_inverses",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_solveSystem",
+          "kind": "bkr_solves",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_solveScaled",
+          "kind": "bkr_scaled_solves",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexSignDet/Thom.c",
+      "input_sha256": "05305530be69694d8b38dfe0efcd67d22830c43f030949278d98493d8ffc188a",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignDet_Thom_compareSigns",
+          "kind": "thom_comparisons",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexSignDet/Descriptor.c",
+      "input_sha256": "ee8c905a6a2f453597c37fdbe5305f4e6db0acc53065ababb20148771422c62e",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___redArg",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexSignDet/RootList.c",
+      "input_sha256": "94993ffd3bc49265e6127d0b738232c19353ea6e463029155eb98480e7ff784b",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildRoots___redArg",
+          "kind": "bkr_enumerations",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/IsolationRoots.c",
+      "input_sha256": "1a25a215e5c28c1458668ef73e5e78d47e46ae11edf4a236b8f95bd2330f387b",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_completeCell___redArg",
+          "kind": "completed_cells",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexSignDet/SelectedSigns.c",
+      "input_sha256": "f220a80d6c316220a75a9e632376a2863f21a74028a715b444e228f451170db1",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/Basic.c",
+      "input_sha256": "2b94016bb707ee87ddcde7646c628350a573d781a1f36bc7764faa4efd2163e6",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Root_validate_spec__1_spec__2_spec__4_spec__9_spec__21",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Root_validate_spec__1_spec__2_spec__4_spec__9___at___00Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Root_validate_spec__1_spec__2_spec__7_spec__20_spec__37_spec__50_spec__65_spec__104",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Root_validate_spec__1_spec__2_spec__7_spec__20_spec__37_spec__50_spec__65___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Root_validate_spec__1_spec__2_spec__7_spec__20_spec__37_spec__50___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Root_validate_spec__1_spec__2_spec__4_spec__9",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Root_validate_spec__1_spec__2_spec__4",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Expression_sign_x3f_spec__0_spec__0___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_RealClosure_Expression_inverseFactor_spec__0_spec__0",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_RealClosure_Expression_inverseFactor_spec__0",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_xgcdLeft___at___00Hex_RealClosure_Expression_inverseCandidate_spec__0",
+          "kind": "poly_xgcd_left",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexNumberField/Convert.c",
+      "input_sha256": "bd7e9e02f7accbf82f236b57915eff5693cf755961b045d9a02015d48aff9d8a",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_AlgebraicRoot_exactFactor_x3f_spec__1_spec__2",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_AlgebraicRoot_exactFactor_x3f_spec__1",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexNumberField/Lazy.c",
+      "input_sha256": "057755bf34828643c88eee3056dbbc239d732dbedb77706ac5ab793e72bdce25",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_AlgebraicRoot_withEliminant_x3f_spec__1_spec__4",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_AlgebraicRoot_withEliminant_x3f_spec__1",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexNumberField/AlgebraicPoly.c",
+      "input_sha256": "87dd40d7b95ac5d55b727250b045055333aaaf33fd41c68e16607ed3e51d4a1f",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00__private_HexNumberField_AlgebraicPoly_0__Hex_AlgebraicPoly_sqrtTwo_x3f_spec__1_spec__4",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00__private_HexNumberField_AlgebraicPoly_0__Hex_AlgebraicPoly_sqrtTwo_x3f_spec__1",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexNumberField/Roots.c",
+      "input_sha256": "bce6611f5e06da89e3828f365eaf17acbc99fa5e2fe663aa6d7cfddae5fe6826",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_PolyQuot_Roots_sameValue_x3f_spec__0_spec__1",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_PolyQuot_Roots_sameValue_x3f_spec__0",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexNumberField/IntegerRoots.c",
+      "input_sha256": "fce7d7c0e5aefdf76addbdb304af70578895018da39c263731b220a133027bb0",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_ZPoly_algebraicRoots_x3f_spec__1_spec__4",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_ZPoly_algebraicRoots_x3f_spec__1",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexNumberField/RootSelection.c",
+      "input_sha256": "12a411bbbc8ccc80b038fe717b737adde8ec072673cb5e72b24e6bf1a952c6f3",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_RootSelection_integerRoots_x3f_spec__1_spec__4",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_RootSelection_integerRoots_x3f_spec__1",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/Yun.c",
+      "input_sha256": "bab24a96a5fddfa1d22b8c0fb28f8e3122c1dd68e698ef69b9e8d9c01b94ec43",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_RealClosure_Yun_loop___redArg",
+          "kind": "yun_loop_tests",
+          "loop_tests": true
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/Algebraic.c",
+      "input_sha256": "83bfe99c8b5859bbfb3561f0fde0fabb67b436eeb71a159e60bee4e7ff4bd2f4",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Context_adjoin___redArg",
+          "kind": "child_adjoins",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Context_signPoly___redArg",
+          "kind": "algebraic_sign_poly",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Element_instDecidableEq___redArg",
+          "kind": "algebraic_zero_tests",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Element_sign___redArg",
+          "kind": "algebraic_sign_reads",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Element_inverseFactors___redArg",
+          "kind": "inverse_gcd_splits",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Element_inv___redArg",
+          "kind": "algebraic_inversions",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Element_equal___redArg",
+          "kind": "algebraic_zero_tests",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexPolyFast/HalfGcd.c",
+      "input_sha256": "bbdf74181adc5b17fe06c5bd3d73fa2cdd5f1b3784f85710965f2edb966aa206",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_xgcdWithImpl___redArg",
+          "kind": "poly_xgcd_with",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdWithImpl___redArg",
+          "kind": "poly_gcd_with",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_xgcdLeftWithImpl___redArg",
+          "kind": "poly_xgcd_left_with",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/TowerContext.c",
+      "input_sha256": "aca038b1d343fd8126aded62349e85563a68c7345bf3b567740431c1ee28b304",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Element_sign___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__2___redArg",
+          "kind": "algebraic_sign_reads",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_prepareQueries___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__1_spec__6_spec__13_spec__30_spec__55",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_prepareQueries___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__1_spec__6_spec__13_spec__30___at___00Hex_Sturm_queryPrepared___at___00Hex_RealClosure_Algebraic_Context_singleSign_x3f___at___00Hex_RealClosure_Algebraic_Context_signPoly___at___00Hex_RealClosure_Algebraic_Element_ofPoly___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__6_spec__25_spec__41_spec__57_spec__113",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Algebraic_Context_buildSigns___at___00Hex_RealClosure_Algebraic_Context_signQuery___at___00Hex_RealClosure_Algebraic_Context_signPoly___at___00Hex_RealClosure_Algebraic_Element_ofPoly___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__6_spec__25_spec__42_spec__59_spec__83_spec__115_spec__126_spec__132_spec__136_spec__141_spec__151___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Algebraic_Context_buildSigns___at___00Hex_RealClosure_Algebraic_Context_signQuery___at___00Hex_RealClosure_Algebraic_Context_signPoly___at___00Hex_RealClosure_Algebraic_Element_ofPoly___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__6_spec__25_spec__42_spec__59_spec__83_spec__115_spec__126_spec__132_spec__136_spec__141___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Algebraic_Context_buildSigns___at___00Hex_RealClosure_Algebraic_Context_signQuery___at___00Hex_RealClosure_Algebraic_Context_signPoly___at___00Hex_RealClosure_Algebraic_Element_ofPoly___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__6_spec__25_spec__42_spec__59_spec__83_spec__115___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_prepareQueries___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__1_spec__6_spec__13_spec__30",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_prepareQueries___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__1_spec__6_spec__13",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Context_signPoly___at___00Hex_RealClosure_Algebraic_Element_ofPoly___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__6_spec__25",
+          "kind": "algebraic_sign_poly",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyCountPrepared___at___00Hex_Sturm_countPrepared___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__1_spec__9_spec__17___redArg",
+          "kind": "count_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_adjoin_x3f_spec__1___redArg",
+          "kind": "child_adjoins",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/TowerPolynomial.c",
+      "input_sha256": "236c66ccb42aaa3d7deedeb5ba58269d24e679888d632ca0e450f7f0764a0f21",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_prepareQueries___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_polynomial_spec__0_spec__0_spec__1_spec__8_spec__22",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_prepareQueries___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_polynomial_spec__0_spec__0_spec__1_spec__8",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_prepareQueries___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_polynomial_spec__0_spec__0_spec__1",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyCountPrepared___at___00Hex_Sturm_countPrepared___at___00Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_polynomial_spec__0_spec__3_spec__5___redArg",
+          "kind": "count_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Algebraic_Context_adjoin___at___00Hex_RealClosure_Tower_Context_polynomial_spec__0___redArg",
+          "kind": "child_adjoins",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/TowerRefinement.c",
+      "input_sha256": "79e0221d1f988661c34c1efca60c28ccf114c00e8e8c36f4e85a4b0dc8bd43df",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Refinement_mapDescriptor_x3f_spec__0_spec__0_spec__1_spec__6_spec__17",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Refinement_mapDescriptor_x3f_spec__0_spec__0_spec__1_spec__6",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Refinement_mapDescriptor_x3f_spec__0_spec__0_spec__1",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Refinement_mapDescriptor_x3f_spec__0_spec__0_spec__1_spec__6___at___00Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Refinement_mapDescriptor_x3f_spec__0_spec__0_spec__4_spec__17_spec__33_spec__46_spec__60_spec__100",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Refinement_mapDescriptor_x3f_spec__0_spec__0_spec__4_spec__17_spec__33_spec__46_spec__60___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Refinement_mapDescriptor_x3f_spec__0_spec__0_spec__4_spec__17_spec__33_spec__46___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/BaseTower.c",
+      "input_sha256": "af5b41c672ebfbd1c737c5606f44d0c69039d24dfabe5638649df24136f96da5",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_xgcdWithImpl___at___00Hex_DensePoly_gcdWithImpl___at___00Hex_RationalFn_commonWith___at___00Hex_RationalFn_normalizeWith___at___00Hex_RationalFn_addWith___at___00Hex_DensePoly_addImpl___at___00Hex_RationalFn_addWith___at___00Hex_DensePoly_evalImpl___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluateValue___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluate___at___00Hex_RealClosure_BaseContext_FieldEmbedding_swap___at___00Hex_RealClosure_BaseContext_BaseTower_adjacent_spec__0_spec__4_spec__11_spec__20_spec__27_spec__35_spec__46_spec__58_spec__77_spec__100_spec__133",
+          "kind": "poly_xgcd_with",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdWithImpl___at___00Hex_RationalFn_commonWith___at___00Hex_RationalFn_normalizeWith___at___00Hex_RationalFn_addWith___at___00Hex_DensePoly_addImpl___at___00Hex_RationalFn_addWith___at___00Hex_DensePoly_evalImpl___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluateValue___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluate___at___00Hex_RealClosure_BaseContext_FieldEmbedding_swap___at___00Hex_RealClosure_BaseContext_BaseTower_adjacent_spec__0_spec__4_spec__11_spec__20_spec__27_spec__35_spec__46_spec__58_spec__77_spec__100",
+          "kind": "poly_gcd_with",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_xgcdWithImpl___at___00Hex_DensePoly_gcdWithImpl___at___00Hex_RationalFn_commonWith___at___00Hex_RationalFn_cancelWith___at___00Hex_RationalFn_mulWith___at___00Hex_DensePoly_evalImpl___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluateValue___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluate___at___00Hex_RealClosure_BaseContext_FieldEmbedding_swap___at___00Hex_RealClosure_BaseContext_BaseTower_adjacent_spec__0_spec__4_spec__11_spec__20_spec__26_spec__32_spec__39_spec__46_spec__58",
+          "kind": "poly_xgcd_with",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdWithImpl___at___00Hex_RationalFn_commonWith___at___00Hex_RationalFn_cancelWith___at___00Hex_RationalFn_mulWith___at___00Hex_DensePoly_evalImpl___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluateValue___at___00Hex_RealClosure_BaseContext_FieldEmbedding_evaluate___at___00Hex_RealClosure_BaseContext_FieldEmbedding_swap___at___00Hex_RealClosure_BaseContext_BaseTower_adjacent_spec__0_spec__4_spec__11_spec__20_spec__26_spec__32_spec__39_spec__46",
+          "kind": "poly_gcd_with",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/TowerTransport.c",
+      "input_sha256": "2a3fd4729e590ded8294225e5c3372333abf398e4010ff0d1c2b31505ffea136",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Conversion_adjoin_x3f_spec__0_spec__0_spec__1_spec__6_spec__17",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Conversion_adjoin_x3f_spec__0_spec__0_spec__1_spec__6",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Conversion_adjoin_x3f_spec__0_spec__0_spec__1",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Conversion_adjoin_x3f_spec__0_spec__0_spec__1_spec__6___at___00Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Conversion_adjoin_x3f_spec__0_spec__0_spec__4_spec__17_spec__33_spec__46_spec__60_spec__100",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Conversion_adjoin_x3f_spec__0_spec__0_spec__4_spec__17_spec__33_spec__46_spec__60___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_build___at___00Hex_SignDet_Descriptor_validate___at___00Hex_RealClosure_Tower_Conversion_adjoin_x3f_spec__0_spec__0_spec__4_spec__17_spec__33_spec__46___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/TowerRoots.c",
+      "input_sha256": "0d6115ea8bc16f17f4b2c5b52fc3c1d6dc5eb8dc8932099cbfc1c39b8517a72d",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_SignDet_CommonProduct_build___at___00Hex_SignDet_Descriptor_buildComparison___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__5_spec__15_spec__30_spec__44",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_SignDet_CommonProduct_build___at___00Hex_SignDet_Descriptor_buildComparison___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__5_spec__15_spec__30",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5_spec__14_spec__25",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5_spec__14",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5_spec__14___at___00Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__6_spec__18_spec__33_spec__48_spec__66_spec__89_spec__129",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__6_spec__18_spec__33_spec__48_spec__66_spec__89___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__6_spec__18_spec__33_spec__48_spec__66___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__6___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Yun_loop___at___00Hex_RealClosure_Yun_decomposeRaw___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__4_spec__8",
+          "kind": "yun_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyCountPrepared___at___00Hex_Sturm_countPrepared___at___00Hex_RealClosure_Bisection_Cell_prepare_x3f___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__15_spec__23_spec__29_spec__34___redArg",
+          "kind": "count_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Bisection_Mode_prepare_x3f___at___00Hex_RealClosure_Bisection_splitPrepared_x3f___at___00Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26_spec__35_spec__41_spec__45_spec__52_spec__60",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26_spec__35_spec__41___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26_spec__35___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__14",
+          "kind": "bound_searches",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__18",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25_spec__32_spec__37_spec__41",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__26",
+          "kind": "bkr_enumerations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25_spec__32",
+          "kind": "completed_cells",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25_spec__32_spec__37_spec__41___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25_spec__32_spec__37___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25_spec__32___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__7_spec__15_spec__22_spec__29_spec__35",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5_spec__14_spec__25___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5_spec__14___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Bisection_Cell_prepare_x3f___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__15_spec__23___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__15___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__6_spec__13_spec__19_spec__26_spec__32",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5_spec__14___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Bisection_Cell_prepare_x3f___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__15_spec__23___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__15___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__6_spec__13_spec__19_spec__26",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Tower_Root_compare_x3f_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Bisection_Cell_prepare_x3f___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__15_spec__23___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__15___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__6_spec__13_spec__19",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__26___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__7_spec__16",
+          "kind": "bkr_enumerations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25_spec__32___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16_spec__25___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__16___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__7_spec__15_spec__22",
+          "kind": "completed_cells",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__14___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__5",
+          "kind": "bound_searches",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26_spec__35_spec__41___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26_spec__35___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__4_spec__6_spec__10_spec__17_spec__25_spec__34___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26_spec__35___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19_spec__26___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__19___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__4_spec__6_spec__10_spec__17_spec__25___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15_spec__18___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13_spec__15___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10_spec__13___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5_spec__10___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1_spec__5___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0_spec__1___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Tower_Context_roots_spec__0_spec__0___at___00Hex_RealClosure_Tower_Context_roots_x3f_spec__0_spec__0_spec__1_spec__2_spec__4_spec__6_spec__9",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/Trivial.c",
+      "input_sha256": "ce54d37073aae66ca39dd66ff44f889db2d7959a76efb62e937861e53048d8bc",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__5_spec__11_spec__25_spec__41_spec__57_spec__75_spec__95",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__5_spec__11_spec__25_spec__41_spec__57_spec__75",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__5_spec__11_spec__25_spec__41_spec__57",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__5_spec__11_spec__25_spec__41_spec__57_spec__75___at___00Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__33_spec__47_spec__61_spec__77_spec__95_spec__127_spec__153_spec__194",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__33_spec__47_spec__61_spec__77_spec__95_spec__127_spec__153___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__33_spec__47_spec__61_spec__77_spec__95_spec__127___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_RealClosure_Yun_decomposeRaw___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__8_spec__13_spec__18",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_RealClosure_Yun_decomposeRaw___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__8_spec__13",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__5_spec__11_spec__25_spec__41_spec__58___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__33_spec__46_spec__57_spec__70_spec__86",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__33_spec__47",
+          "kind": "bkr_enumerations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__33_spec__46_spec__57",
+          "kind": "completed_cells",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyCountPrepared___at___00Hex_Sturm_countPrepared___at___00Hex_RealClosure_Bisection_Cell_prepare_x3f___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__32_spec__44_spec__54_spec__67___redArg",
+          "kind": "count_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__30_spec__36_spec__43",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__5_spec__11_spec__25_spec__41_spec__57___at___00Hex_RealClosure_Bisection_Mode_prepare_x3f___at___00Hex_RealClosure_Bisection_splitPrepared_x3f___at___00Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__30_spec__36_spec__44_spec__59_spec__79_spec__107_spec__124_spec__146_spec__203",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__30_spec__36_spec__44_spec__59_spec__79_spec__107___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_search_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__30_spec__36_spec__44_spec__59_spec__79___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__9_spec__20_spec__31",
+          "kind": "bound_searches",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Yun_loop___at___00Hex_RealClosure_Yun_decomposeRaw___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Trivial_Rational_roots_spec__1_spec__2_spec__4_spec__8_spec__17",
+          "kind": "yun_loop_tests",
+          "loop_tests": true
+        }
+      ]
+    },
+    {
+      "input": "$ROOT/.lake/build/ir/HexRealClosure/TowerRootPolicy.c",
+      "input_sha256": "c884c83103df2d3a5ed031a9c57071ad98171cbff7578da4fa37d47f1c4f1e74",
+      "functions": [
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56_spec__77_spec__98",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56_spec__77___at___00Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__46_spec__63_spec__80_spec__98_spec__129_spec__156_spec__199",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyPrepared___at___00Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__46_spec__63_spec__80_spec__98_spec__129_spec__156___redArg",
+          "kind": "tarski_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_buildNode___at___00Hex_SignDet_buildTreeFrom___at___00Hex_SignDet_buildTree___at___00Hex_SignDet_buildPrepared___at___00Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__46_spec__63_spec__80_spec__98_spec__129___redArg",
+          "kind": "bkr_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__57___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56_spec__77",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcdAuxImpl___at___00Hex_DensePoly_gcd___at___00Hex_RealClosure_Yun_decomposeRaw___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__8_spec__14_spec__21",
+          "kind": "gcd_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_DensePoly_gcd___at___00Hex_RealClosure_Yun_decomposeRaw___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__8_spec__14",
+          "kind": "poly_gcd",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__0_spec__1_spec__3_spec__5_spec__9_spec__17",
+          "kind": "bound_searches",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__42",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_certifyCountPrepared___at___00Hex_Sturm_countPrepared___at___00Hex_RealClosure_Bisection_Cell_prepare_x3f___at___00Hex_RealClosure_Bisection_Frontier_prepare_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__0_spec__1_spec__3_spec__5_spec__9_spec__18_spec__39_spec__58_spec__75___redArg",
+          "kind": "count_queries",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56___at___00Hex_RealClosure_Bisection_Mode_prepare_x3f___at___00Hex_RealClosure_Bisection_splitPrepared_x3f___at___00Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70_spec__86_spec__113_spec__133_spec__156_spec__208",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70_spec__86_spec__113___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70_spec__86___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45_spec__59_spec__73_spec__89",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__46",
+          "kind": "bkr_enumerations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45_spec__59",
+          "kind": "completed_cells",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Yun_loop___at___00Hex_RealClosure_Yun_decomposeRaw___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__8_spec__18",
+          "kind": "yun_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_buildAux___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56_spec__77_spec__98___at___00Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56_spec__77___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__1_spec__3_spec__7_spec__13_spec__21_spec__36_spec__47",
+          "kind": "chain_loop_tests",
+          "loop_tests": true
+        },
+        {
+          "name": "lp_Hex_Hex_SignedRemainderChain_build___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56_spec__77___at___00Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__1_spec__3_spec__7_spec__13_spec__21_spec__36",
+          "kind": "signed_chains",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_Sturm_prepare___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__56___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__1_spec__3_spec__7_spec__13_spec__21",
+          "kind": "sturm_prepares",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildSignsFrom___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42_spec__57___at___00Hex_SignDet_Descriptor_buildSigns___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26_spec__42___at___00Hex_RealClosure_Isolation_Root_compare___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11_spec__26___at___00Hex_RealClosure_Isolation_Root_insertBy___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4_spec__11___at___00Hex_RealClosure_Isolation_Root_sortBy___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__4___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__1_spec__3_spec__7_spec__13_spec__22___redArg",
+          "kind": "selected_sign_builds",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_Whole_prepare_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__42___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__0_spec__1_spec__2_spec__5_spec__10",
+          "kind": "whole_line_preparations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bounds_find_x3f___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__0_spec__1_spec__3_spec__5_spec__9_spec__17___at___00Hex_RealClosure_Isolation_complete_x3f___at___00Hex_RealClosure_Roots_factorEntries___at___00Hex_RealClosure_Roots_assemble___at___00Hex_RealClosure_Roots_roots_x3f___at___00Hex_RealClosure_Roots_roots___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__0_spec__1_spec__3_spec__5_spec__9___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__0_spec__1_spec__2_spec__4_spec__7",
+          "kind": "bound_searches",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Cell_bisect_x3f___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70_spec__86_spec__113___at___00Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70_spec__86___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__0_spec__1_spec__2_spec__5_spec__11_spec__22_spec__32_spec__42_spec__50___redArg",
+          "kind": "cell_bisections",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Bisection_Frontier_advance_x3f___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70_spec__86___at___00Hex_RealClosure_Bisection_traverse_x3f___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56_spec__70___at___00Hex_RealClosure_Bisection_Frontier_refine_x3f___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43_spec__56___at___00Hex_RealClosure_Isolation_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33_spec__43___at___00Hex_RealClosure_Isolation_Policy_dispatch_x3f___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__33___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__0_spec__1_spec__2_spec__5_spec__11_spec__22_spec__32_spec__42___redArg",
+          "kind": "bisection_nodes",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_RawDescriptor_check___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45_spec__59_spec__73_spec__89___at___00Hex_SignDet_Descriptor_ofReplay_x3f___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45_spec__59_spec__73___at___00Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45_spec__59___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__0_spec__1_spec__2_spec__6_spec__13_spec__25_spec__35_spec__45",
+          "kind": "descriptor_replays",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_SignDet_Descriptor_buildRoots___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__46___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__0_spec__1_spec__2_spec__6_spec__14",
+          "kind": "bkr_enumerations",
+          "loop_tests": false
+        },
+        {
+          "name": "lp_Hex_Hex_RealClosure_Isolation_completeCell___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45_spec__59___at___00Hex_RealClosure_Isolation_completeCells___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34_spec__45___at___00Hex_RealClosure_Isolation_Route_complete___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21_spec__34___at___00Hex_RealClosure_Isolation_Policy_complete_x3f___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9_spec__21___at___00Hex_RealClosure_Roots_Policy_factorEntries___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3_spec__9___at___00Hex_RealClosure_Roots_Policy_assemble___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1_spec__3___at___00Hex_RealClosure_Roots_Policy_roots_x3f___at___00Hex_RealClosure_Roots_Policy_roots___at___00Hex_RealClosure_Tower_Context_rootsWith_spec__0_spec__1___at___00Hex_RealClosure_Tower_Context_rootsWith_x3f_spec__0_spec__0_spec__1_spec__2_spec__6_spec__13_spec__25",
+          "kind": "completed_cells",
+          "loop_tests": false
+        }
+      ]
+    }
+  ],
+  "observer_sha256": "dc849bf9a9723f62c3cbcd59fb62d39b123697465a84fb664520a7e7b54cd561",
+  "diagnostic_sha256": "a44a6d2d39d6c245142c93138fc9a69474d44fe25a8130457367f511f2d71ed8",
+  "rows": [
+    {
+      "case": "realcount0",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 10,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 8,
+          "signed_chains": 1,
+          "bisection_nodes": 0,
+          "bkr_solves": 0,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 0,
+          "bound_searches": 1,
+          "cell_bisections": 0,
+          "whole_line_preparations": 0,
+          "completed_cells": 1,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 1,
+          "tarski_queries": 0,
+          "count_queries": 1,
+          "bkr_nodes": 0,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 0,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 0,
+          "thom_comparisons": 0,
+          "descriptor_replays": 0,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 1209,
+        "gmp_gcd": 1209,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "realcount2",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 10,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 99,
+          "signed_chains": 14,
+          "bisection_nodes": 6,
+          "bkr_solves": 2,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 2,
+          "bound_searches": 1,
+          "cell_bisections": 6,
+          "whole_line_preparations": 0,
+          "completed_cells": 7,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 10,
+          "tarski_queries": 4,
+          "count_queries": 19,
+          "bkr_nodes": 2,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 2,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 1,
+          "thom_comparisons": 0,
+          "descriptor_replays": 1,
+          "selected_sign_builds": 1
+        },
+        "lean_nat_gcd": 20582,
+        "gmp_gcd": 20582,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "realcount4",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 10,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 238,
+          "signed_chains": 38,
+          "bisection_nodes": 8,
+          "bkr_solves": 6,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 4,
+          "bound_searches": 1,
+          "cell_bisections": 8,
+          "whole_line_preparations": 0,
+          "completed_cells": 9,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 24,
+          "tarski_queries": 14,
+          "count_queries": 32,
+          "bkr_nodes": 6,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 6,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 2,
+          "thom_comparisons": 0,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 4
+        },
+        "lean_nat_gcd": 42055,
+        "gmp_gcd": 42055,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "realcount6",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 10,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 430,
+          "signed_chains": 78,
+          "bisection_nodes": 13,
+          "bkr_solves": 11,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 6,
+          "bound_searches": 1,
+          "cell_bisections": 13,
+          "whole_line_preparations": 0,
+          "completed_cells": 14,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 51,
+          "tarski_queries": 27,
+          "count_queries": 63,
+          "bkr_nodes": 11,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 11,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 3,
+          "thom_comparisons": 0,
+          "descriptor_replays": 3,
+          "selected_sign_builds": 8
+        },
+        "lean_nat_gcd": 67630,
+        "gmp_gcd": 67630,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "realcount8",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 10,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 622,
+          "signed_chains": 131,
+          "bisection_nodes": 18,
+          "bkr_solves": 17,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 8,
+          "bound_searches": 1,
+          "cell_bisections": 18,
+          "whole_line_preparations": 0,
+          "completed_cells": 19,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 88,
+          "tarski_queries": 43,
+          "count_queries": 103,
+          "bkr_nodes": 17,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 17,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 4,
+          "thom_comparisons": 0,
+          "descriptor_replays": 4,
+          "selected_sign_builds": 13
+        },
+        "lean_nat_gcd": 85882,
+        "gmp_gcd": 85882,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "nondyadic2",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 4,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 10,
+          "signed_chains": 5,
+          "bisection_nodes": 3,
+          "bkr_solves": 2,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 4,
+          "bound_searches": 1,
+          "cell_bisections": 3,
+          "whole_line_preparations": 0,
+          "completed_cells": 4,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 3,
+          "tarski_queries": 2,
+          "count_queries": 9,
+          "bkr_nodes": 2,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 2,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 2,
+          "thom_comparisons": 0,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 1902,
+        "gmp_gcd": 1902,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "nondyadic4",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 6,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 36,
+          "signed_chains": 9,
+          "bisection_nodes": 8,
+          "bkr_solves": 4,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 8,
+          "bound_searches": 1,
+          "cell_bisections": 8,
+          "whole_line_preparations": 0,
+          "completed_cells": 9,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 5,
+          "tarski_queries": 4,
+          "count_queries": 21,
+          "bkr_nodes": 4,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 4,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 4,
+          "thom_comparisons": 0,
+          "descriptor_replays": 4,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 9606,
+        "gmp_gcd": 9606,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "nondyadic6",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 8,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 243,
+          "signed_chains": 45,
+          "bisection_nodes": 14,
+          "bkr_solves": 10,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 12,
+          "bound_searches": 1,
+          "cell_bisections": 14,
+          "whole_line_preparations": 0,
+          "completed_cells": 15,
+          "bkr_enumerations": 1,
+          "sturm_prepares": 8,
+          "tarski_queries": 37,
+          "count_queries": 35,
+          "bkr_nodes": 15,
+          "bkr_scaled_solves": 5,
+          "matrix_inverses": 10,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 6,
+          "thom_comparisons": 2,
+          "descriptor_replays": 4,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 74291,
+        "gmp_gcd": 74291,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "nondyadic8",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 10,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 842,
+          "signed_chains": 127,
+          "bisection_nodes": 18,
+          "bkr_solves": 18,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 16,
+          "bound_searches": 1,
+          "cell_bisections": 18,
+          "whole_line_preparations": 0,
+          "completed_cells": 19,
+          "bkr_enumerations": 2,
+          "sturm_prepares": 11,
+          "tarski_queries": 116,
+          "count_queries": 45,
+          "bkr_nodes": 32,
+          "bkr_scaled_solves": 14,
+          "matrix_inverses": 18,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 8,
+          "thom_comparisons": 11,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 325954,
+        "gmp_gcd": 325954,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "distinct10",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 12,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 1400,
+          "signed_chains": 176,
+          "bisection_nodes": 22,
+          "bkr_solves": 10,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 20,
+          "bound_searches": 1,
+          "cell_bisections": 22,
+          "whole_line_preparations": 0,
+          "completed_cells": 23,
+          "bkr_enumerations": 1,
+          "sturm_prepares": 12,
+          "tarski_queries": 164,
+          "count_queries": 55,
+          "bkr_nodes": 19,
+          "bkr_scaled_solves": 9,
+          "matrix_inverses": 10,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 10,
+          "thom_comparisons": 38,
+          "descriptor_replays": 0,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 721895,
+        "gmp_gcd": 721895,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "distinct12",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 2,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 0,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 14,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 2454,
+          "signed_chains": 260,
+          "bisection_nodes": 26,
+          "bkr_solves": 12,
+          "algebraic_sign_reads": 0,
+          "algebraic_sign_poly": 24,
+          "bound_searches": 1,
+          "cell_bisections": 26,
+          "whole_line_preparations": 0,
+          "completed_cells": 27,
+          "bkr_enumerations": 1,
+          "sturm_prepares": 14,
+          "tarski_queries": 246,
+          "count_queries": 65,
+          "bkr_nodes": 23,
+          "bkr_scaled_solves": 11,
+          "matrix_inverses": 12,
+          "algebraic_zero_tests": 0,
+          "algebraic_inversions": 0,
+          "inverse_gcd_splits": 0,
+          "child_adjoins": 12,
+          "thom_comparisons": 52,
+          "descriptor_replays": 0,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 1570978,
+        "gmp_gcd": 1570978,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "algebraic1",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 22,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 20,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 51,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 28,
+          "signed_chains": 14,
+          "bisection_nodes": 1,
+          "bkr_solves": 2,
+          "algebraic_sign_reads": 161,
+          "algebraic_sign_poly": 1041,
+          "bound_searches": 1,
+          "cell_bisections": 1,
+          "whole_line_preparations": 0,
+          "completed_cells": 2,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 3,
+          "tarski_queries": 2,
+          "count_queries": 5,
+          "bkr_nodes": 2,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 2,
+          "algebraic_zero_tests": 338,
+          "algebraic_inversions": 20,
+          "inverse_gcd_splits": 20,
+          "child_adjoins": 2,
+          "thom_comparisons": 0,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 4902,
+        "gmp_gcd": 4902,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "algebraic2",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 144,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 142,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 365,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 1720,
+          "signed_chains": 839,
+          "bisection_nodes": 10,
+          "bkr_solves": 6,
+          "algebraic_sign_reads": 1244,
+          "algebraic_sign_poly": 12955,
+          "bound_searches": 1,
+          "cell_bisections": 10,
+          "whole_line_preparations": 0,
+          "completed_cells": 11,
+          "bkr_enumerations": 1,
+          "sturm_prepares": 6,
+          "tarski_queries": 19,
+          "count_queries": 25,
+          "bkr_nodes": 9,
+          "bkr_scaled_solves": 3,
+          "matrix_inverses": 6,
+          "algebraic_zero_tests": 3175,
+          "algebraic_inversions": 142,
+          "inverse_gcd_splits": 142,
+          "child_adjoins": 4,
+          "thom_comparisons": 2,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 169788,
+        "gmp_gcd": 169788,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "algebraic3",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 279,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 277,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 751,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 3361,
+          "signed_chains": 1614,
+          "bisection_nodes": 14,
+          "bkr_solves": 10,
+          "algebraic_sign_reads": 2557,
+          "algebraic_sign_poly": 36748,
+          "bound_searches": 1,
+          "cell_bisections": 14,
+          "whole_line_preparations": 0,
+          "completed_cells": 15,
+          "bkr_enumerations": 1,
+          "sturm_prepares": 8,
+          "tarski_queries": 29,
+          "count_queries": 35,
+          "bkr_nodes": 15,
+          "bkr_scaled_solves": 5,
+          "matrix_inverses": 10,
+          "algebraic_zero_tests": 7321,
+          "algebraic_inversions": 277,
+          "inverse_gcd_splits": 277,
+          "child_adjoins": 6,
+          "thom_comparisons": 2,
+          "descriptor_replays": 4,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 422677,
+        "gmp_gcd": 422677,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "algebraic4",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 581,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 579,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 1614,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 4832,
+          "signed_chains": 2251,
+          "bisection_nodes": 18,
+          "bkr_solves": 12,
+          "algebraic_sign_reads": 5034,
+          "algebraic_sign_poly": 104308,
+          "bound_searches": 1,
+          "cell_bisections": 18,
+          "whole_line_preparations": 0,
+          "completed_cells": 19,
+          "bkr_enumerations": 1,
+          "sturm_prepares": 10,
+          "tarski_queries": 55,
+          "count_queries": 45,
+          "bkr_nodes": 19,
+          "bkr_scaled_solves": 7,
+          "matrix_inverses": 12,
+          "algebraic_zero_tests": 17302,
+          "algebraic_inversions": 579,
+          "inverse_gcd_splits": 579,
+          "child_adjoins": 8,
+          "thom_comparisons": 8,
+          "descriptor_replays": 4,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 978583,
+        "gmp_gcd": 978583,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "depth1",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 22,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 20,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 51,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 14,
+          "signed_chains": 7,
+          "bisection_nodes": 1,
+          "bkr_solves": 2,
+          "algebraic_sign_reads": 161,
+          "algebraic_sign_poly": 1041,
+          "bound_searches": 1,
+          "cell_bisections": 1,
+          "whole_line_preparations": 0,
+          "completed_cells": 2,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 3,
+          "tarski_queries": 2,
+          "count_queries": 5,
+          "bkr_nodes": 2,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 2,
+          "algebraic_zero_tests": 338,
+          "algebraic_inversions": 20,
+          "inverse_gcd_splits": 20,
+          "child_adjoins": 2,
+          "thom_comparisons": 0,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 3837,
+        "gmp_gcd": 3837,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "depth2",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 186,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 184,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 409,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 20,
+          "signed_chains": 10,
+          "bisection_nodes": 1,
+          "bkr_solves": 2,
+          "algebraic_sign_reads": 1311,
+          "algebraic_sign_poly": 3882,
+          "bound_searches": 1,
+          "cell_bisections": 1,
+          "whole_line_preparations": 0,
+          "completed_cells": 2,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 3,
+          "tarski_queries": 2,
+          "count_queries": 5,
+          "bkr_nodes": 2,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 2,
+          "algebraic_zero_tests": 2952,
+          "algebraic_inversions": 184,
+          "inverse_gcd_splits": 184,
+          "child_adjoins": 2,
+          "thom_comparisons": 0,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 16962,
+        "gmp_gcd": 16962,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "depth3",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 1512,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 1510,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 3191,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 32,
+          "signed_chains": 16,
+          "bisection_nodes": 1,
+          "bkr_solves": 2,
+          "algebraic_sign_reads": 4472,
+          "algebraic_sign_poly": 16741,
+          "bound_searches": 1,
+          "cell_bisections": 1,
+          "whole_line_preparations": 0,
+          "completed_cells": 2,
+          "bkr_enumerations": 0,
+          "sturm_prepares": 3,
+          "tarski_queries": 2,
+          "count_queries": 5,
+          "bkr_nodes": 2,
+          "bkr_scaled_solves": 0,
+          "matrix_inverses": 2,
+          "algebraic_zero_tests": 14794,
+          "algebraic_inversions": 1510,
+          "inverse_gcd_splits": 1510,
+          "child_adjoins": 2,
+          "thom_comparisons": 0,
+          "descriptor_replays": 2,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 120214,
+        "gmp_gcd": 120214,
+        "gmp_gcdext": 0
+      }
+    },
+    {
+      "case": "height1000",
+      "ordinary_exit": 0,
+      "counted_exit": 0,
+      "record_identical": true,
+      "counters": {
+        "schema": 1,
+        "valid": true,
+        "counts": {
+          "poly_gcd": 57,
+          "poly_xgcd": 0,
+          "poly_xgcd_left": 55,
+          "poly_pseudo_gcd": 0,
+          "poly_gcd_with": 0,
+          "poly_xgcd_with": 0,
+          "poly_xgcd_left_with": 0,
+          "gcd_loop_tests": 114,
+          "yun_loop_tests": 2,
+          "chain_loop_tests": 22,
+          "signed_chains": 12,
+          "bisection_nodes": 6,
+          "bkr_solves": 2,
+          "algebraic_sign_reads": 386,
+          "algebraic_sign_poly": 2340,
+          "bound_searches": 1,
+          "cell_bisections": 6,
+          "whole_line_preparations": 0,
+          "completed_cells": 7,
+          "bkr_enumerations": 1,
+          "sturm_prepares": 4,
+          "tarski_queries": 8,
+          "count_queries": 15,
+          "bkr_nodes": 3,
+          "bkr_scaled_solves": 1,
+          "matrix_inverses": 2,
+          "algebraic_zero_tests": 767,
+          "algebraic_inversions": 55,
+          "inverse_gcd_splits": 55,
+          "child_adjoins": 2,
+          "thom_comparisons": 2,
+          "descriptor_replays": 0,
+          "selected_sign_builds": 0
+        },
+        "lean_nat_gcd": 22119,
+        "gmp_gcd": 22119,
+        "gmp_gcdext": 0
+      }
+    }
+  ],
+  "status": "completed",
+  "ended_utc": "2026-12-13T16:04:37.244720+00:00"
+}
