@@ -468,7 +468,6 @@ structure Selection (context : Context) (limits : Limits) (index : ReducerIndex)
   keep : ∀ p ∈ selected, ∃ j ≤ pruned.length,
     Tested context limits index basis s.table queue.resolved (pruned.take j) p .keep
   priority : ∀ p ∈ selected, ∀ q ∈ selected, p.priority = q.priority
-  size : selected.size ≤ max 1 limits.batchSize
   /-- Selection from a nonempty heap removes at least one pair. -/
   progress : toMultiset queue.heap ≠ 0 →
     card (toMultiset queue'.heap) < card (toMultiset queue.heap)
@@ -532,8 +531,8 @@ private theorem keep_push {α : Type} {Q : List α → Prop} {ps : List α} {x :
 pairs satisfies `Selection`. -/
 theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueue}
     {index : ReducerIndex} {basis : Array BasisElement} {selected : Array CriticalPair}
-    {s s' : Workspace} (wf : WF queue.heap)
-    (h : (select context limits queue index basis).run.run s = (.ok (selected, queue'), s')) :
+    {s s' : Workspace} {previous : Option Nat} (wf : WF queue.heap)
+    (h : (select context limits queue index basis previous).run.run s = (.ok (selected, queue'), s')) :
     ∃ pruned, Selection context limits index basis queue s selected pruned queue' s' := by
   unfold select at h
   simp only [bind_ok] at h
@@ -555,17 +554,16 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           Tested context limits index basis s.table queue.resolved (ps.take j) p .keep)) ∧
       (∀ d, b.2.2 = some d → 0 < b.2.1.size ∧ ∀ p ∈ b.2.1, p.priority = d) ∧
       (b.2.2 = none → b.2.1 = #[]) ∧
-      b.2.1.size ≤ max 1 limits.batchSize ∧
       (pref ≠ [] → toMultiset queue.heap ≠ 0 →
         Multiset.card (toMultiset b.1.heap) < Multiset.card (toMultiset queue.heap))) ?_
     ⟨wf, id, rfl, rfl, rfl, rfl, ⟨[], by simp, by simp, by simp [Grows], by simp⟩, by simp,
-      fun _ => rfl, by simp, by simp⟩ hloop
+      fun _ => rfl, by simp⟩ hloop
   · clear hloop
     obtain ⟨hwf, hord, hact, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone,
-      hsize, hprog⟩ := inv
+      hprog⟩ := inv
     dsimp only at *
     have hlen : queue.heap.size = Multiset.card (toMultiset queue.heap) := wf.size_eq
-    refine ⟨ps, hwf, hord, hact, hfro, htab, hsup, hsplit, hps, hgrow, hkeep, ?_, hsize, ?_⟩
+    refine ⟨ps, hwf, hord, hact, hfro, htab, hsup, hsplit, hps, hgrow, hkeep, ?_, ?_⟩
     · intro p hp q hq
       cases hpr : pr with
       | none => rw [hnone hpr] at hp; simp at hp
@@ -577,20 +575,20 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
       | zero => omega
       | succ n => simp
   · rintro pref x suff hxs ⟨qu, sel, pr⟩ t res t' ⟨hwf, hord, hact, hfro, htab, hsup,
-      ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone, hsize, hprog⟩ hbody
+      ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone, hprog⟩ hbody
     dsimp only at hbody
     split at hbody
     · rename_i hstop
       simp only [pure_ok] at hbody
       obtain ⟨rfl, rfl⟩ := hbody
       refine ⟨hwf, hord, hact, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone,
-        hsize, fun _ hne => card_lt hsplit ?_ hne⟩
-      simp only [Bool.or_eq_true, decide_eq_true_eq, PairHeap.isEmpty_iff] at hstop
+        fun _ hne => card_lt hsplit ?_ hne⟩
+      simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, PairHeap.isEmpty_iff] at hstop
       rcases hstop with h | h
       · exact .inr (.inr h)
-      · exact .inl (Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_trans (Nat.le_max_left _ _) h))
+      · exact .inl (Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_trans (Nat.le_max_left _ _) h.1))
     · rename_i hgo
-      simp only [Bool.or_eq_true, decide_eq_true_eq, PairHeap.isEmpty_iff, not_or] at hgo
+      simp only [Bool.or_eq_true, PairHeap.isEmpty_iff, not_or] at hgo
       rcases Option.eq_none_or_eq_some pr with rfl | ⟨d, rfl⟩
       on_goal 2 =>
         dsimp only at hbody
@@ -599,7 +597,7 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           simp only [pure_ok] at hbody
           obtain ⟨rfl, rfl⟩ := hbody
           refine ⟨hwf, hord, hact, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri,
-            hnone, hsize, fun _ hne => card_lt hsplit (.inl (hpri d rfl).1) hne⟩
+            hnone, fun _ hne => card_lt hsplit (.inl (hpri d rfl).1) hne⟩
         rename_i hfirst
         have hsel : ∀ p, qu.heap.first? = some p → ∀ q ∈ sel, q.priority = p.priority := by
           intro p hp q hq
@@ -635,7 +633,7 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           obtain ⟨rfl, rfl⟩ := hbody
           have hsplit' := split_push hsplit hmp
           refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hfro₁.trans hfro, htab₂,
-            hsup₂, ⟨ps, hsplit', hps, hgrow, ?_⟩, ?_, by simp, ?_,
+            hsup₂, ⟨ps, hsplit', hps, hgrow, ?_⟩, ?_, by simp,
             fun _ hne => card_lt hsplit' (.inl (by simp)) hne⟩
           · intro q hq
             rcases Array.mem_push.1 hq with hq | rfl
@@ -648,8 +646,6 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
             rcases Array.mem_push.1 hq with hq | rfl
             · exact hsel p hfp q hq
             · rfl
-          · simp only [Array.size_push]
-            omega
         | resolved =>
           dsimp only at hbody
           simp only [bind_ok] at hbody
@@ -664,7 +660,7 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
             hw₃.table.trans htab₂, hw₃.support.trans hsup₂,
             ⟨ps ++ [(p, .resolved)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
               Tested context limits index basis s.table queue.resolved pre q .keep) (hkeep q hq)⟩,
-            hpri, hnone, hsize, fun _ hne => card_lt hsplit' (.inr (.inl (by simp))) hne⟩
+            hpri, hnone, fun _ hne => card_lt hsplit' (.inr (.inl (by simp))) hne⟩
           · exact indexed_push (P := fun (pre : List (CriticalPair × PairCriterion))
               (x : CriticalPair × PairCriterion) => x.2 ≠ PairCriterion.keep ∧
               Tested context limits index basis s.table queue.resolved pre x.1 x.2) hps
@@ -692,7 +688,7 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hfro₁.trans hfro,
             htab₂, hsup₂, ⟨ps ++ [(p, .proper)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
               Tested context limits index basis s.table queue.resolved pre q .keep) (hkeep q hq)⟩,
-            hpri, hnone, hsize, fun _ hne => card_lt hsplit' (.inr (.inl (by simp))) hne⟩
+            hpri, hnone, fun _ hne => card_lt hsplit' (.inr (.inl (by simp))) hne⟩
           · exact indexed_push (P := fun (pre : List (CriticalPair × PairCriterion))
               (x : CriticalPair × PairCriterion) => x.2 ≠ PairCriterion.keep ∧
               Tested context limits index basis s.table queue.resolved pre x.1 x.2) hps

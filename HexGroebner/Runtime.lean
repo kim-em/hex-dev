@@ -146,7 +146,8 @@ structure Limits where
   basis : Nat := 100000
   /-- Number of variables. -/
   variables : Nat := 10000
-  /-- Largest critical-pair batch per round. A value of zero acts as one. -/
+  /-- Critical-pair batch cap per round; a value of zero acts as one. With a
+  nonzero `batchProbe`, a later batch of a priority class can exceed it. -/
   batchSize : Nat := 1024
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree
@@ -174,6 +175,14 @@ structure Limits where
   gebauerMoller : Bool := true
   /-- Share symbolic preprocessing across independent final tail reductions. -/
   batchInterreduce : Bool := true
+  /-- Shrink threshold, in thousandths, for continuing a priority class past
+  `batchSize`. A batch whose priority is that of the last committed batch, so
+  it is selected after that batch's basis elements were installed, does not
+  stop at `batchSize` while at most this fraction of the pairs popped by the
+  selection were pruned; it stops at the end of the class or as soon as more
+  were. Other batches, a class's first among them, stop at `batchSize`. Zero
+  always caps, as do the signature route's own batches. -/
+  batchProbe : Nat := 500
   deriving Inhabited
 
 /-- Signature-route counters; all zero on the plain route. Pair attempts are

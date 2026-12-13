@@ -62,7 +62,7 @@ private def emit : IO Unit := do
             throw (IO.userError s!"{c.name}: traced/candidate matrix counters mismatch")
           if checked.value.polynomials != candidate.polynomials.map (canonical field.modulus.toNat) then
             throw (IO.userError s!"{c.name}: checked/candidate reduced basis mismatch")
-          let (serial, serialStats) ← match computeWith context { limits with batchSize := 1 } c.generators with
+          let (serial, serialStats) ← match computeWith context { limits with batchSize := 1, batchProbe := 0 } c.generators with
             | .candidate candidate stats => pure (candidate, stats)
             | .internal e _ => throw (IO.userError s!"{c.name}: internal {reprStr e}")
             | .invalid e _ => throw (IO.userError s!"{c.name}: {reprStr e}")

@@ -393,12 +393,12 @@ instance : Finite Flags :=
       cases a; cases b; simp only [Prod.mk.injEq] at h; obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
       subst h1 h2 h3 h4 h5 h6 h7 h8 h9; rfl
 
-/-- The sum of the numeric fields of `Limits`. -/
+/-- The sum of the numeric allowances of `Limits`. -/
 private def total (L : Limits) : ℕ :=
   L.work + L.packedBytes + L.monomials + L.pairs + L.rounds + L.matrixEntries + L.matrixRows +
     L.basis + L.variables + L.batchSize + L.threads
 
-/-- Allowances with every numeric field `B`. -/
+/-- Allowances with every numeric allowance `B`. -/
 private def uniform (B : ℕ) : Limits :=
   { work := B, packedBytes := B, monomials := B, pairs := B, rounds := B, matrixEntries := B,
     matrixRows := B, basis := B, «variables» := B, batchSize := B, threads := B }

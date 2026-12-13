@@ -158,8 +158,9 @@ theorem le_max_right (c d : Need) : d ≤ max c d := by
 end Need
 
 /-- The flags of `Limits` that a computation may branch on freely: the
-scheduling, the route and every Boolean switch. The numeric fields are handled
-by `Need` instead. -/
+scheduling, the route and every Boolean switch. The numeric allowances are
+handled by `Need` instead; `batchProbe` matters only while `batchSize` does not
+cover the heap, so no requirement mentions it. -/
 structure Flags where
   scheduling : Scheduling
   route : Route
