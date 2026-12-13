@@ -527,7 +527,8 @@ Of the two goals over the driver's former 20,000-character limit, one runs
 out of time in search and the other, like three hycomp goals that decline in
 the reifier, exceeds the reifier's source-node budget, which counts the
 proposition as a tree: their 50,000 to 112,000 tree nodes are 890 to 1,424
-distinct ones.
+distinct ones. With ten times the budget the search refutes all four, after 13 to 30 s
+of reification (`reifier-source.csv`).
 
 ## Conformance and manual
 
