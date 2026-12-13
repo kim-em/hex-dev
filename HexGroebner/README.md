@@ -585,8 +585,8 @@ Word scans and gathers decode the same byte layout on every host.
 
 Requested F₂ frames beyond 131072 columns or known reducers use sparse borrowed
 pivot descriptors and UInt64 parity accumulators. Their limits are `2^20`
-columns/reducers and 4096 targets, a `2^38` conservative shape bound and `2^34`
-charged work. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
+columns, reducers and targets, a `2^48` conservative shape bound and `2^40`
+charged work, so a whole degree class runs natively. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
 the parent allowance. Duplicate heads decline during installation; validation
 uses no larger stack bitmap. Within the packed dimension ceilings, a bounded
 header pass also selects sparse pivots when the packed private payload exceeds

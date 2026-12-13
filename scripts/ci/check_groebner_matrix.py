@@ -742,7 +742,7 @@ static uint64_t delayed_packet_widths[3]={0};
  } \
 } while(0)
 static uint64_t sparse_frames=0,sparse_updates=0,sparse_zero_checks=0,sparse_done_checks=0;
-static uint64_t sparse_quantum=UINT64_C(1)<<36,sparse_refused_work=0;
+static uint64_t sparse_quantum=UINT64_C(1)<<40,sparse_refused_work=0;
 static int sparse_offset_enabled=0;
 #define HEX_GROEBNER_SPARSE_QUANTUM sparse_quantum
 #define HEX_GROEBNER_SPARSE_FRAME() (++sparse_frames)
@@ -1579,7 +1579,7 @@ private def checkBinaryBuffers : IO Unit := do
   sparseQuantum sparseWork.toUInt64
   if (Hex.Groebner.SparseBinaryConformance.capChecks (sparseSeed+14) sparseWork).isNone then
     throw (IO.userError "sparse F2 exact native work boundary differs")
-  sparseQuantum (2^36)
+  sparseQuantum (2^40)
   let sparseAfter ← sparseCounts
   if sparseAfter.1 ≤ sparseBefore.1 || sparseAfter.2.1 ≤ sparseBefore.2.1 ||
       sparseAfter.2.2.1 ≤ sparseBefore.2.2.1 || sparseAfter.2.2.2.1 ≤ sparseBefore.2.2.2.1 then
