@@ -429,6 +429,7 @@ target hexgroebnerRawO pkg : FilePath := do
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
+-- ci: none
 lean_lib HexGroebnerRawNative where
   roots := #[`HexGroebnerRawNative]
   globs := #[.one `HexGroebnerRawNative, .one `HexGroebner.NativeRaw]
