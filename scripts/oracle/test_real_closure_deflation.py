@@ -219,7 +219,17 @@ class DeflationTests(unittest.TestCase):
     def test_rejects_whole_line_wrong_count(self):
         with self.assertRaisesRegex(ValueError, "wrong whole-line count"):
             verify(self.mutate_dispatch(lambda result: result.update(count=0),
-                                       "dispatch whole inverse infinitesimal"))
+                                       "dispatch whole infinitesimal leading coefficient"))
+
+    def test_rejects_wrong_height_bound(self):
+        with self.assertRaisesRegex(ValueError, "wrong first accepted bound"):
+            verify(self.mutate_dispatch(lambda result: result.update(bound="1001"),
+                                       "dispatch height rational root"))
+
+    def test_rejects_height_route_as_whole_line(self):
+        with self.assertRaisesRegex(ValueError, "wrong dispatch route"):
+            verify(self.mutate_dispatch(lambda result: result.update(route="whole"),
+                                       "dispatch height inverse infinitesimal"))
 
     def test_rejects_whole_line_success_on_repeated_input(self):
         with self.assertRaisesRegex(ValueError, "wrong dispatch success"):

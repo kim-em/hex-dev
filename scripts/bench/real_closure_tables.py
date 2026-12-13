@@ -16,6 +16,8 @@ Subcommands, each writing a new directory outside the checkout:
   modules, with profiler totals for elaboration and kernel type checking.
 * `signatures DEST`: the depth-1..3 context-signature literals and how each
   extends its parent's (`RealClosureSignatures.lean`).
+* `paired DEST --before EXE --after EXE ...`: adjacent runs of two frozen
+  executables on each case and stage, alternating AB/BA.
 * `analyze DEST... --output FILE`: medians, ranges and within-round ratios.
 
 Every completed or failed observation is retained; nothing is retried.
@@ -48,7 +50,7 @@ PREFIX = 'Hex.RealClosure.Tables'
 
 RATIONAL = ['realcount0', 'realcount2', 'realcount4', 'realcount6', 'realcount8',
             'nondyadic2', 'nondyadic4', 'nondyadic6', 'nondyadic8', 'distinct10', 'distinct12']
-TOWER = ['algebraic1', 'algebraic2', 'algebraic3', 'algebraic4', 'depth1', 'depth2', 'depth3']
+TOWER = ['algebraic1', 'algebraic2', 'algebraic3', 'algebraic4', 'depth1', 'depth2', 'depth3', 'height1000']
 CASES = RATIONAL + TOWER
 # Separated stages are timed on a subset whose roots exercise singleton,
 # bisected and complete-fallback cells, algebraic coefficients and depth.
@@ -84,6 +86,7 @@ WORKERS.update({
     'Hex_RealClosure_Algebraic_Context_adjoin': ('child_adjoins', False),
     'Hex_SignDet_Thom_compareSigns': ('thom_comparisons', False),
     'Hex_SignDet_RawDescriptor_check': ('descriptor_replays', False),
+    'Hex_SignDet_Descriptor_buildSignsFrom': ('selected_sign_builds', False),
 })
 KINDS = tuple(dict.fromkeys(kind for kind, _ in WORKERS.values()))
 
@@ -117,13 +120,27 @@ def fresh(destination: Path) -> Path:
     return destination
 
 
-def provenance(dirty_ok: bool):
+def provenance(dirty_ok: bool, binary: bool = True):
+    """Collector source and, unless the capture runs its own frozen
+    executables, the checkout's built executable."""
     if git('status', '--porcelain') and not dirty_ok:
         raise SystemExit('measured source must be committed and clean')
-    return dict(source=git('rev-parse', 'HEAD'), dirty=bool(git('status', '--porcelain')),
-                platform=platform.platform(), python=sys.version,
-                lean_toolchain=(ROOT / 'lean-toolchain').read_text().strip(),
-                binary_sha256=digest(BINARY), started_utc=now())
+    record = dict(source=git('rev-parse', 'HEAD'), dirty=bool(git('status', '--porcelain')),
+                  platform=platform.platform(), python=sys.version,
+                  lean_toolchain=(ROOT / 'lean-toolchain').read_text().strip(),
+                  started_utc=now())
+    if binary:
+        record['binary_sha256'] = digest(BINARY)
+    return record
+
+
+def finish(log: 'Log'):
+    """Mark the capture failed, after retaining every run, if any run failed."""
+    failed = [item['name'] for item in log.record['commands'] if item.get('exit_code') != 0]
+    log.record.update(status='failed' if failed else 'completed', failed=failed, ended_utc=now())
+    log.save()
+    if failed:
+        raise SystemExit(f'{len(failed)} run(s) failed; all are retained')
 
 
 class Log:
@@ -202,8 +219,48 @@ def timings(args):
                     item.update(trial=trial, case=case, arm=arm, position=position)
                     log.save()
                     print(f'{name}: exit {item["exit_code"]}', flush=True)
-        log.record.update(status='completed', ended_utc=now())
-        log.save()
+        finish(log)
+    finally:
+        os.sched_setaffinity(0, affinity)
+        lease.close()
+
+
+def paired(args):
+    """Adjacent before/after runs of frozen executables, alternating AB/BA."""
+    if args.rounds <= 0 or args.rounds % 2:
+        raise SystemExit('paired runs need a positive even number of rounds')
+    destination = fresh(args.destination)
+    binaries = {'before': Path(args.before).resolve(), 'after': Path(args.after).resolve()}
+    cases, stages = args.cases.split(','), args.stages.split(',')
+    if len(set(cases)) != len(cases) or len(set(stages)) != len(stages):
+        raise SystemExit('a case or stage is named twice')
+    cpu, lease = cpu_lease()
+    affinity = os.sched_getaffinity(0)
+    try:
+        os.sched_setaffinity(0, {cpu})
+        log = Log(destination, dict(
+            schema=1, kind='paired', rounds=args.rounds, cases=cases, stages=stages, cpu=cpu,
+            min_total_seconds=args.min_total_seconds,
+            binaries={k: dict(path=str(v), sha256=digest(v), source=getattr(args, f'{k}_source'))
+                      for k, v in binaries.items()},
+            schedule='trial-major; before/after order reversed on odd rounds',
+            **provenance(args.dirty_ok, binary=False)))
+        for trial in range(args.rounds):
+            for case in cases:
+                for stage in stages:
+                    order = ['before', 'after'] if trial % 2 == 0 else ['after', 'before']
+                    for position, arm in enumerate(order):
+                        name = f'{trial:02d}-{case}-{stage}-{arm}'
+                        item = log.run([binaries[arm], 'run', f'{PREFIX}.{case}.{stage}',
+                                        '--repeats', '1',
+                                        '--min-total-seconds', args.min_total_seconds,
+                                        '--export-file', destination / f'{name}.json'], name,
+                                       timeout=args.timeout)
+                        item.update(trial=trial, case=f'{case}.{stage}', arm=arm,
+                                    position=position)
+                        log.save()
+                        print(f'{name}: exit {item["exit_code"]}', flush=True)
+        finish(log)
     finally:
         os.sched_setaffinity(0, affinity)
         lease.close()
@@ -273,7 +330,9 @@ def parse_counts(stderr: str):
 
 def counts(args):
     destination = fresh(args.destination)
+    policy = ['whole'] if args.whole else []
     log = Log(destination, dict(schema=1, kind='counts', kinds=list(KINDS),
+                                policy='whole' if args.whole else 'standard',
                                 **provenance(args.dirty_ok)))
     ordinary = destination / 'ordinary'
     shutil.copy2(BINARY, ordinary)
@@ -281,8 +340,8 @@ def counts(args):
     cases = args.cases.split(',') if args.cases else CASES
     log.record['rows'] = []
     for case in cases:
-        control = log.run([ordinary, 'counts', case], f'ordinary-{case}')
-        observed = log.run([diagnostic, 'counts', case], f'counted-{case}')
+        control = log.run([ordinary, 'counts', case, *policy], f'ordinary-{case}')
+        observed = log.run([diagnostic, 'counts', case, *policy], f'counted-{case}')
         row = dict(case=case, ordinary_exit=control['exit_code'], counted_exit=observed['exit_code'])
         if control['exit_code'] == 0 and observed['exit_code'] == 0:
             same = ((destination / f'ordinary-{case}.stdout').read_text() ==
@@ -359,8 +418,7 @@ def kernel(args):
                             type_checking_ms=totals.get('type checking'))
                 log.save()
                 print(f'{name}: exit {item["exit_code"]}', flush=True)
-        log.record.update(status='completed', ended_utc=now())
-        log.save()
+        finish(log)
     finally:
         os.sched_setaffinity(0, affinity)
         lease.close()
@@ -420,12 +478,22 @@ def export_status(export: Path):
 
 def analyze(args):
     rows = []
-    for directory in args.directories:
-        manifest = json.loads((directory / 'manifest.json').read_text())
+    if len({d.resolve() for d in args.directories}) != len(args.directories):
+        raise SystemExit('a capture directory is named twice')
+    manifests = [json.loads((d / 'manifest.json').read_text()) for d in args.directories]
+    pairs = {json.dumps({k: v['sha256'] for k, v in m['binaries'].items()}, sort_keys=True)
+             for m in manifests if m['kind'] == 'paired'}
+    if pairs and (len(pairs) > 1 or any(m['kind'] != 'paired' for m in manifests)):
+        raise SystemExit('paired captures combine only with captures of the same executables')
+    baseline = args.baseline or ('before' if pairs else 'canonical')
+    for index, (directory, manifest) in enumerate(zip(args.directories, manifests)):
         for item in manifest['commands']:
             if 'trial' not in item:
                 continue
-            row = dict(capture=directory.name, plan=manifest.get('plan', manifest['kind']),
+            # Captures are paired by their position in the argument list, so
+            # two directories with the same name stay distinct.
+            row = dict(capture=directory.name, capture_index=index,
+                       plan=manifest.get('plan', manifest['kind']),
                        trial=item['trial'], case=item['case'], arm=item['arm'],
                        position=item['position'], exit_code=item['exit_code'],
                        load=item['load_before'][0])
@@ -453,17 +521,17 @@ def analyze(args):
     rounds = {}
     for r in rows:
         if 'ns' in r:
-            key = (r['capture'], r['case'], r['trial'])
+            key = (r['capture_index'], r['case'], r['trial'])
             if r['arm'] in rounds.setdefault(key, {}):
                 raise RuntimeError(f'duplicate arm {r["arm"]} in {key}')
             rounds[key][r['arm']] = r['ns']
     ratios = {}
     for case, arms in summary.items():
-        for arm in [a for a in arms if a != 'canonical']:
-            pairs = [group[arm] / group['canonical'] for (_, c, _), group in rounds.items()
-                     if c == case and arm in group and 'canonical' in group]
+        for arm in [a for a in arms if a != baseline]:
+            pairs = [group[arm] / group[baseline] for (_, c, _), group in rounds.items()
+                     if c == case and arm in group and baseline in group]
             if pairs:
-                ratios.setdefault(case, {})[f'{arm}/canonical'] = dict(
+                ratios.setdefault(case, {})[f'{arm}/{baseline}'] = dict(
                     median=statistics.median(pairs), min=min(pairs), max=max(pairs), n=len(pairs))
     output = dict(rows=rows, summary=summary, paired_ratios=ratios)
     args.output.write_text(json.dumps(output, indent=1) + '\n')
@@ -480,6 +548,9 @@ def main():
         p.add_argument('--cases', default='')
         if name == 'kernel':
             p.add_argument('--rounds', type=int, default=6)
+        if name == 'counts':
+            p.add_argument('--whole', action='store_true',
+                           help='count the whole-line policy instead of the standard route')
         if name in ['kernel', 'signatures']:
             p.add_argument('--timeout', type=int, default=3600)
         if name == 'timings':
@@ -488,12 +559,27 @@ def main():
             p.add_argument('--rounds', type=int, default=6)
             p.add_argument('--min-total-seconds', default='0.2')
             p.add_argument('--timeout', type=int, default=3600)
+    p = sub.add_parser('paired')
+    p.add_argument('destination', type=Path)
+    p.add_argument('--dirty-ok', action='store_true',
+                   help='development only: allow an uncommitted tree')
+    p.add_argument('--before', required=True, help='frozen executable')
+    p.add_argument('--after', required=True, help='frozen executable')
+    p.add_argument('--before-source', required=True, help='commit the executable was built at')
+    p.add_argument('--after-source', required=True, help='commit the executable was built at')
+    p.add_argument('--cases', required=True)
+    p.add_argument('--stages', default='child,complete')
+    p.add_argument('--rounds', type=int, default=6)
+    p.add_argument('--min-total-seconds', default='0.2')
+    p.add_argument('--timeout', type=int, default=3600)
     p = sub.add_parser('analyze')
     p.add_argument('directories', type=Path, nargs='+')
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--baseline', help='arm in each ratio denominator '
+                   "(default: `before` for paired captures, else `canonical`)")
     args = parser.parse_args()
     {'records': records, 'timings': timings, 'counts': counts, 'kernel': kernel,
-     'signatures': signatures, 'analyze': analyze}[args.command](args)
+     'signatures': signatures, 'paired': paired, 'analyze': analyze}[args.command](args)
 
 
 if __name__ == '__main__':

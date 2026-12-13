@@ -75,18 +75,20 @@ private theorem cast_sign_pos {K : Type*} [Field K] [LinearOrder K]
   · simp [_root_.sign_pos h, h]
 
 /-- Natural-cast preservation interprets the actual finite candidates as
-dyadic powers in the semantic coefficient field. -/
+dyadic powers in the semantic coefficient field, unless the search took the
+coefficient-height candidate. -/
 theorem find?_dyadic {E : Type u} {K : Type v} [Zero E] [DecidableEq E]
-    [One E] [Neg E] [Sub E] [Mul E] [NatCast E] [Semiring K]
+    [One E] [Neg E] [Sub E] [Mul E] [NatCast E] [Add E] [Semiring K]
     (φ : E → K) (hnat : ∀ n : Nat, φ (n : E) = (n : K))
     {sign : E → Int} {p : DensePoly E} {bound : Bound sign p}
     (h : find? sign p = some bound) :
-    ∃ exponent, 1 ≤ exponent ∧ exponent ≤ 2 * (p.natDegree + 1) ∧
-      φ bound.value = (2 : K) ^ exponent := by
-  obtain ⟨exponent, hpos, hle, hv⟩ := find?_exponent h
-  refine ⟨exponent, hpos, hle, ?_⟩
-  rw [hv, hnat]
-  simp only [Nat.cast_pow, Nat.cast_ofNat]
+    (∃ exponent, 1 ≤ exponent ∧ exponent ≤ 2 * (p.natDegree + 1) ∧
+      φ bound.value = (2 : K) ^ exponent) ∨ bound.value = height sign p := by
+  rcases find?_exponent h with ⟨exponent, hpos, hle, hv⟩ | hv
+  · refine .inl ⟨exponent, hpos, hle, ?_⟩
+    rw [hv, hnat]
+    simp only [Nat.cast_pow, Nat.cast_ofNat]
+  · exact .inr hv
 
 /-- The executable absolute value denotes the ordered-field absolute value. -/
 theorem abs_map {E : Type u} {K : Type v} [Neg E]
@@ -100,6 +102,14 @@ theorem abs_map {E : Type u} {K : Type v} [Neg E]
   · simp [_root_.sign_neg h, hn, abs_of_neg h]
   · simp [h]
   · simp [_root_.sign_pos h, abs_of_pos h]
+
+/-- Interpreting a left fold of sums adds the interpreted list. -/
+private theorem foldl_add_map {E : Type u} {K : Type v} [Add E] [AddCommMonoid K]
+    (φ : E → K) (ha : ∀ a b, φ (a + b) = φ a + φ b) (l : List E) (init : E) :
+    φ (l.foldl (· + ·) init) = φ init + (l.map φ).sum := by
+  induction l generalizing init with
+  | nil => simp
+  | cons a l ih => rw [List.foldl_cons, ih, ha, List.map_cons, List.sum_cons, add_assoc]
 
 section Interpretation
 
@@ -169,6 +179,69 @@ theorem Bound.domain (p : DensePoly E) (bound : Bound sign p)
     intro h
     exact (lt_irrefl _) (hr (φ bound.value) h).2
 
+omit [DecidableEq K] in
+include hn hs hm hsign in
+/-- The coefficient-height candidate passes the strict Cauchy test whenever
+the leading coefficient has absolute value at least one. -/
+theorem height_check [Add E] [NatCast E] (ha : ∀ a b, φ (a + b) = φ a + φ b)
+    (hnat : ∀ n : Nat, φ (n : E) = (n : K)) (h1 : φ 1 = 1)
+    (p : DensePoly E) (hp : p ≠ 0) (hlead : 1 ≤ |φ p.leadingCoeff|) :
+    check sign p (height sign p) = true := by
+  let terms := (List.range p.natDegree).map fun i => |φ (p.coeff i)|
+  have hterms : ∀ x ∈ terms, 0 ≤ x := by
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := List.mem_map.mp hx
+    exact abs_nonneg _
+  have hsum : 0 ≤ terms.sum := List.sum_nonneg hterms
+  have hheight : φ (height sign p) = 2 + terms.sum := by
+    unfold height
+    rw [foldl_add_map φ ha, hnat, List.map_map]
+    simp only [Function.comp_def, abs_map φ hn sign hsign, terms]
+    norm_num
+  have hmargin : φ (height sign p - 1) = 1 + terms.sum := by
+    rw [hs, hheight, h1]
+    ring
+  have hsize : p.isZero = false := by
+    rw [DensePoly.isZero_eq_false_iff]
+    exact Nat.pos_of_ne_zero fun h => hp ((DensePoly.size_eq_zero_iff p).mp h)
+  simp only [check, hsize, Bool.not_false, Bool.true_and, Bool.and_eq_true,
+    decide_eq_true_eq, List.all_eq_true, List.mem_range]
+  refine ⟨?_, fun i hi => ?_⟩
+  · rw [hsign, cast_sign_pos, hmargin]
+    linarith
+  · rw [hsign, cast_sign_pos, hs, hm, hmargin, abs_map φ hn sign hsign,
+      abs_map φ hn sign hsign]
+    have hi' : |φ (p.coeff i)| ∈ terms :=
+      List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩
+    have hle : |φ (p.coeff i)| ≤ terms.sum := List.single_le_sum hterms _ hi'
+    nlinarith
+
+omit [DecidableEq K] in
+include hn hs hm hsign in
+/-- The bound search succeeds for every nonzero polynomial whose leading
+coefficient has absolute value at least one, whatever its coefficient sizes,
+because the coefficient-height candidate passes. -/
+theorem find?_isSome [Add E] [NatCast E] (ha : ∀ a b, φ (a + b) = φ a + φ b)
+    (hnat : ∀ n : Nat, φ (n : E) = (n : K)) (h1 : φ 1 = 1)
+    (p : DensePoly E) (hp : p ≠ 0) (hlead : 1 ≤ |φ p.leadingCoeff|) :
+    (find? sign p).isSome = true := by
+  cases hf : find? sign p with
+  | some _ => rfl
+  | none =>
+    have := ((find?_none sign p).mp hf).2
+    rw [height_check φ hn hs hm sign hsign ha hnat h1 p hp hlead] at this
+    exact absurd this (by decide)
+
+omit [DecidableEq K] in
+include hn hs hm hsign in
+/-- In particular every nonzero polynomial with leading coefficient one, such
+as each monic Yun factor, gets a finite bound. -/
+theorem find?_isSome_monic [Add E] [NatCast E] (ha : ∀ a b, φ (a + b) = φ a + φ b)
+    (hnat : ∀ n : Nat, φ (n : E) = (n : K)) (h1 : φ 1 = 1)
+    (p : DensePoly E) (hp : p ≠ 0) (hmonic : p.leadingCoeff = 1) :
+    (find? sign p).isSome = true :=
+  find?_isSome φ hn hs hm sign hsign ha hnat h1 p hp (by rw [hmonic, h1, abs_one])
+
 end Interpretation
 
 end Hex.RealClosure.Bounds
@@ -192,3 +265,7 @@ end Hex.RealClosure.Bounds
 /-- info: 'Hex.RealClosure.Bounds.Bound.domain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Bounds.Bound.domain
+
+/-- info: 'Hex.RealClosure.Bounds.find?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealClosure.Bounds.find?_isSome

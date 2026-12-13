@@ -77,10 +77,15 @@ private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
   let hn ← mkAppM ``Scoped.toPrenex_correct #[r.expr, ρ]
   let proof ← mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hn, h])
   let qfProof? ← r.qf?.mapM fun qf => do
-    let target := mkApp2 (mkConst ``Iff) (← mkAppM ``QF.toProp #[qf, ρ]) sourceAt
-    unless ← isDefEq (← inferType h) target do
+    -- `Scoped.iff` is a constructor and `QF.iff` an expansion, so relate the two
+    -- interpretations by `Scoped.toQF?_correct` rather than by definitional unfolding.
+    let some_qf ← mkAppM ``Option.some #[qf]
+    let eqType ← mkEq (← mkAppM ``Scoped.toQF? #[r.expr]) some_qf
+    unless ← isDefEq eqType (← mkEq some_qf some_qf) do
       abort (.internal "quantifier-free proof disagrees with scoped semantics")
-    mkLambdaFVars #[ρ] (← mkExpectedTypeHint h target)
+    let hqf ← mkExpectedTypeHint (← mkEqRefl some_qf) eqType
+    let hq ← mkAppM ``Scoped.toQF?_correct #[hqf, ρ]
+    mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hq, h])
   return ⟨← mkLambdaFVars #[ρ] sourceAt, proof, qfProof?⟩
 
 private def universal (params : Array Expr) (source : Expr) (r : ScopedResult) : ReifyM Universal := do

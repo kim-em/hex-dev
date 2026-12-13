@@ -227,6 +227,14 @@ def verify_dispatch(row, decode, coefficient_field):
         if all(sign(limit - absolute(a)) > 0 for a in coefficients[:-1]):
             bound = candidate
             break
+    if bound is None:
+        # The coefficient-height candidate 2 + sum_{i<n} |a_i| follows the dyadics.
+        candidate = coefficient_field(2)
+        for a in coefficients[:-1]:
+            candidate = candidate + absolute(a)
+        limit = (candidate - 1) * absolute(coefficients[-1])
+        if sign(candidate - 1) > 0 and all(sign(limit - absolute(a)) > 0 for a in coefficients[:-1]):
+            bound = candidate
     require(payload.get("route") == ("whole" if bound is None else "bounded"),
             f"{name}: wrong dispatch route")
     if bound is None:
@@ -241,16 +249,15 @@ def verify_dispatch(row, decode, coefficient_field):
     else:
         require(set(payload) == {"route", "bound", "frontier"}, f"{name}: invalid bounded fields")
         require(decode(payload["bound"], depth) == bound, f"{name}: wrong first accepted bound")
-        # Native casts at depth d are represented by constant rational functions.
-        def encode_constant(value, level):
+        # The checked encoded bound and its negation are the frontier endpoints.
+        def negate(value, level):
             if level == 0:
-                return str(value)
-            return {"num": [encode_constant(value, level - 1)],
-                    "den": [encode_constant(1, level - 1)]}
+                return str(-Fraction(value))
+            return {"num": [negate(a, level - 1) for a in value["num"]], "den": value["den"]}
         bounded_count = count(coefficients, -bound, bound)
         require(bounded_count == count(coefficients, None, None), f"{name}: bound misses a real root")
-        frontier_row = dict(row, kind="frontier", lower=encode_constant(-bound, depth),
-                            upper=encode_constant(bound, depth),
+        frontier_row = dict(row, kind="frontier", lower=negate(payload["bound"], depth),
+                            upper=payload["bound"],
                             original_count=bounded_count, result=payload["frontier"])
         verify_frontier(frontier_row, decode, coefficient_field)
 

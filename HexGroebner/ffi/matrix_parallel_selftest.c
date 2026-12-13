@@ -18,19 +18,29 @@
 void lean_initialize_runtime_module(void);
 #include <stdatomic.h>
 #include <stdint.h>
-static unsigned started=0,restarts=0;
-/* Charged helper work in the current parallel frame and its leased budget. */
-static uint64_t budget=0;
-static _Atomic uint64_t spent=0;
-#define HEX_GROEBNER_PARALLEL_STARTED(b) (++started,budget=(b),atomic_store(&spent,0))
-#define HEX_GROEBNER_PARALLEL_SPENT(n) atomic_fetch_add(&spent,(n))
+static unsigned started=0,restarts=0,packed_restarts=0;
+/* Charged helper work in the current parallel frame and its leased budget, and
+   the helper work of the current call against its first frame's budget. */
+static uint64_t budget=0,call_budget=UINT64_MAX;
+static _Atomic uint64_t spent=0,call_spent=0;
+/* Set while check() runs packed F2 frames. */
+static int packed_frames=0;
+#define HEX_GROEBNER_PARALLEL_STARTED(b) (++started,budget=(b),atomic_store(&spent,0), \
+    call_budget==UINT64_MAX?(call_budget=(b)):0)
+#define HEX_GROEBNER_PARALLEL_SPENT(n) (atomic_fetch_add(&spent,(n)),atomic_fetch_add(&call_spent,(n)))
 #define HEX_GROEBNER_PARALLEL_STOPPED() assert(atomic_load(&spent)<=budget)
-#define HEX_GROEBNER_PARALLEL_RESTART() (++restarts)
+#define HEX_GROEBNER_PARALLEL_RESTART() (++restarts,packed_restarts+=packed_frames)
 /* The reference frames below disable grouping; small frames also group. */
 static int group_off=0;
-static _Atomic uint64_t group_updates=0;
+static _Atomic uint64_t group_updates=0,f2_jobs=0,f2_widths=0,packed_jobs=0,packed_widths=0;
 #define HEX_GROEBNER_GROUP_ENABLED (!group_off)
+/* Target pivots added to the known pivots of later delayed jobs. */
+static _Atomic uint64_t extended=0;
+static _Atomic uint64_t moved=0;
+#define HEX_GROEBNER_GROUP_EXTENDED(n,m) (atomic_fetch_add(&extended,(n)),atomic_fetch_add(&moved,(m)))
 #define HEX_GROEBNER_GROUP_MIN_TARGETS 2
+#define HEX_GROEBNER_GROUP_BINARY(packed,words) (atomic_fetch_add(&f2_jobs,1),atomic_fetch_or(&f2_widths,(words)), \
+    (packed)?(atomic_fetch_add(&packed_jobs,1),atomic_fetch_or(&packed_widths,(words))):0)
 #define HEX_GROEBNER_GROUP_USED(active) atomic_fetch_add(&group_updates,(active))
 /* F2 targets finished on dense free-column vectors; dense_off keeps the sparse scan. */
 static int dense_off=0;
@@ -154,6 +164,7 @@ static uint64_t stat(lean_object *r,unsigned i) {
 static unsigned checked=0;
 static void check(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt) {
     int binary=p==2;
+    packed_frames=binary && columns<=131072;
     lean_object *rs,*ts,*ss;
     build(p,columns,span,nt,&rs,&ts,&ss);
     lean_object *cs=lean_box(columns);
@@ -186,6 +197,32 @@ static void check(uint64_t p,uint64_t columns,uint64_t span,uint64_t nt) {
             lean_object *z=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,independent);
             assert(same_result(x,y) && same_result(x,z));
             lean_dec(x);lean_dec(y);lean_dec(z);lean_dec(sl);lean_dec(pl);checked+=2;
+        }
+        /* Packed F2 work cuts inside the targets exhaust a job's lease, and
+           byte allowances that admit the grouped payload but not a later
+           gather beside it restart that target sequentially. */
+        uint64_t words=(columns+63)/64,nr=lean_array_size(rs),capacity=nr+nt<columns?nr+nt:columns;
+        uint64_t frame=(capacity+1)*words*8+16*capacity;
+        if(columns>=64 && nr>=4 && nt>=64) frame+=nt*(words*8+16)+16*words*8;
+        for(uint64_t k=0;binary && columns<=131072 && k<64;++k) {
+            uint64_t b=bytes+frame+(k<32?k*8:(UINT64_C(1)<<(k-22)));
+            lean_object *sl=limits(UINT64_C(1)<<40,b,output,1,binary);
+            group_off=1;
+            lean_object *x=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,independent);
+            group_off=0;
+            lean_object *y=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,independent);
+            assert(same_result(x,y));
+            lean_dec(x);lean_dec(y);lean_dec(sl);++checked;
+        }
+        for(uint64_t k=0;binary && columns<=131072 && k<1024;++k) {
+            uint64_t w=k<512?work-1-5*k:work/2+(work/2)*(k-512)/512;
+            lean_object *sl=limits(w,UINT64_C(1)<<34,output,1,binary);
+            group_off=1;
+            lean_object *x=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,independent);
+            group_off=0;
+            lean_object *y=lean_hex_groebner_eliminate_matrix(p,sl,cs,rs,ts,ss,independent);
+            assert(same_result(x,y));
+            lean_dec(x);lean_dec(y);lean_dec(sl);++checked;
         }
         lean_dec(reference);
     }
@@ -221,6 +258,73 @@ static void check_chain(void) {
     lean_dec(reference);lean_dec(rs);lean_dec(ts);lean_dec(ss);
 }
 
+/* A delayed frame above the former 4096-target ceiling, with chunked known
+   pivots, equals the sequential frame for one and four threads. */
+static void check_large(uint64_t p) {
+    lean_object *rs,*ts,*ss;
+    build(p,600,600,5000,&rs,&ts,&ss);
+    lean_object *cs=lean_box(600);
+    uint64_t before=atomic_load(&extended);
+    for(uint8_t independent=0;independent<2;++independent) {
+        lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,1,0);
+        lean_object *pl=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,4,0);
+        group_off=1;
+        lean_object *x=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
+        group_off=0;
+        lean_object *y=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
+        lean_object *z=lean_hex_groebner_eliminate_matrix(p,pl,cs,rs,ts,ss,independent);
+        assert(!lean_is_scalar(x) && same_result(x,y) && same_result(x,z));
+        lean_dec(x);lean_dec(y);lean_dec(z);lean_dec(l);lean_dec(pl);checked+=2;
+    }
+    assert(atomic_load(&extended)>before);
+    lean_dec(rs);lean_dec(ts);lean_dec(ss);
+}
+
+/* One reducer and 32768 singleton targets with descending heads: every target
+   installs a pivot and needs no reduction, so extending every chunk would move
+   each earlier target pivot again. Extensions wait for the charged work to
+   cover their moves. */
+static void check_singletons(uint64_t p) {
+    const uint32_t n=32768;
+    uint32_t col[1];uint64_t val[1]={1};
+    lean_object *rs=matrix_empty(),*ts=matrix_empty(),*ss=matrix_empty();
+    unsigned width=p<=256?1:p<=65536?2:4;
+    col[0]=0;rs=lean_array_push(rs,row(col,val,1,width));
+    for(uint32_t t=0;t<n;++t) {col[0]=n-t;ts=lean_array_push(ts,row(col,val,1,width));}
+    for(uint32_t i=0;i<=n;++i) ss=lean_array_push(ss,lean_box(i%7));
+    lean_object *cs=lean_box(n+1);
+    lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,4,0);
+    uint64_t before=atomic_load(&moved);
+    group_off=1;
+    lean_object *x=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,0);
+    group_off=0;
+    lean_object *y=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,0);
+    assert(!lean_is_scalar(x) && same_result(x,y) && atomic_load(&moved)-before<=4*(uint64_t)n);
+    lean_dec(x);lean_dec(y);lean_dec(l);lean_dec(rs);lean_dec(ts);lean_dec(ss);checked+=1;
+}
+
+/* A packed F2 frame that groups, spends most of its work allowance on known
+   pivots and declines at its first remainder's output charge, so the sparse
+   retry runs too: the helper work of both attempts stays within the first
+   attempt's allowance. */
+static void check_retry(void) {
+    const uint64_t columns=129;
+    uint32_t cols[2];uint64_t vals[2]={1,1};
+    lean_object *rs=matrix_empty(),*ts=matrix_empty(),*ss=matrix_empty();
+    for(uint32_t h=0;h+1<columns;++h) {cols[0]=h;cols[1]=h+1;rs=lean_array_push(rs,row(cols,vals,2,1));}
+    cols[0]=0;
+    for(unsigned t=0;t<32;++t) ts=lean_array_push(ts,row(cols,vals,1,1));
+    lean_object *cs=lean_box(columns);
+    lean_object *l=limits(14000,UINT64_C(1)<<34,256,1,1);
+    unsigned before=started;
+    call_budget=UINT64_MAX;atomic_store(&call_spent,0);
+    lean_object *a=lean_hex_groebner_eliminate_matrix(2,l,cs,rs,ts,ss,1);
+    assert(lean_is_scalar(a) && started>=before+2 && call_budget!=UINT64_MAX &&
+        atomic_load(&call_spent)<=call_budget);
+    call_budget=UINT64_MAX;
+    lean_dec(l);lean_dec(rs);lean_dec(ts);lean_dec(ss);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     uint64_t primes[]={3,251,257,65521,65537,2147483647};
@@ -236,14 +340,23 @@ int main(void) {
     check(2,131073,200,130);
     dense_off=0;
     assert(atomic_load(&dense_targets));
+    uint64_t packed[][2]={{97,40},{301,100},{700,220},{600,300},{1031,600}};
+    for(unsigned j=0;j<sizeof(packed)/sizeof(packed[0]);++j) check(2,packed[j][0],400,packed[j][1]);
     empty_runs=1;
     check(65521,150,400,400);
     check(2147483647,301,400,1000);
     empty_runs=0;
+    packed_frames=0;
+    check_large(65521);
+    check_large(2147483647);
+    check_singletons(65521);
     check_chain();
-    assert(started && restarts && atomic_load(&group_updates));
-    printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts, %llu grouped lane updates, %llu dense F2 targets\n",
-        checked,started,restarts,(unsigned long long)atomic_load(&group_updates),
+    check_retry();
+    assert(started && restarts && atomic_load(&group_updates) && atomic_load(&f2_widths)==15 &&
+        atomic_load(&packed_widths)==15 && packed_restarts);
+    printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts (%u packed), %llu grouped lane updates, %llu F2 jobs (%llu packed), %llu dense F2 targets\n",
+        checked,started,restarts,packed_restarts,(unsigned long long)atomic_load(&group_updates),
+        (unsigned long long)atomic_load(&f2_jobs),(unsigned long long)atomic_load(&packed_jobs),
         (unsigned long long)atomic_load(&dense_targets));
     return 0;
 }

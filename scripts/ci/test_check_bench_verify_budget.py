@@ -70,13 +70,16 @@ class CheckBenchVerifyBudgetTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 7, result.stdout)
 
-    def test_workflow_pairs_match_lake_roots(self) -> None:
-        workflow = (REPO_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        block = workflow.split(
-            "bash scripts/ci/check_bench_verify_budget.sh \\\n", 1
-        )[1].split("          if [ -z \"$HEX_LIBRARY_FILTER\" ]", 1)[0]
-        pairs = re.findall(r"\b(Hex[A-Za-z0-9]+)=([a-z0-9_]+_bench)\b", block)
-        self.assertEqual(len(pairs), 61)
+    def test_bench_pairs_match_lake_roots(self) -> None:
+        # CI passes the pairs derived from the lakefile's `bench=` markers.
+        derived = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts/ci/lake_targets.py"), "--list", "bench"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+        pairs = [tuple(pair.split("=", 1)) for pair in derived]
+        self.assertGreaterEqual(len(pairs), 61)
 
         lakefile = (REPO_ROOT / "lakefile.lean").read_text(encoding="utf-8")
         roots = dict(

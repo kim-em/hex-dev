@@ -255,13 +255,21 @@ actual cached packed recurrence after coefficient interpretation; this
 selected-root instantiation uses the proved root-sum theorem through
 inverse soundness.
 
-`Bounds.find?` supplies the finite dyadic search for root isolation. It computes
+`Bounds.find?` supplies the finite bound search for root isolation. It computes
 coefficient absolute values once, then tries
-`2^j` for `1 ≤ j ≤ 2 * (degree p + 1)` and checks the strict Cauchy coefficient
-inequalities without coefficient division. `find?_exponent` records the finite
-range of every returned value; `find?_eq` proves agreement with separate
-candidate checks. `find?_none` records rejection of all candidates.
-`find?_dyadic` interprets them as dyadic powers when natural casts are preserved.
+`2^j` for `1 ≤ j ≤ 2 * (degree p + 1)` and finally the coefficient-height
+candidate `Bounds.height p = 2 + Σ_{i<n} |aᵢ|`, checking the strict Cauchy
+coefficient inequalities without coefficient division. The height candidate
+passes whenever `|aₙ| ≥ 1`: the companion's `height_check` proves this, and
+`find?_isSome` and `find?_isSome_monic` conclude that the search succeeds. In
+particular every monic squarefree factor that `roots` isolates gets a finite
+bound, however large its coefficients, and in non-Archimedean coefficient
+fields too; the whole-line route remains for the whole-line policy and for
+direct dispatch of polynomials with `|aₙ| < 1`. `find?_exponent` records that every returned
+value is a dyadic candidate in the finite range or the height candidate;
+`find?_eq` proves agreement with separate candidate checks. `find?_none`
+records rejection of all candidates. `find?_dyadic` interprets the dyadic
+candidates as dyadic powers when natural casts are preserved.
 The companion's `Bounds.check_sound` and `Bound.roots` prove that accepted
 values give strict open endpoints for all roots in any ordered field. These
 proofs reflect zero and preserve the actual coefficient arithmetic; they need
@@ -781,8 +789,8 @@ adjoined algebraic parents through both native materialization APIs.
 
 ### Bound selection and whole-line dispatch
 
-`Isolation.search? sign p` follows the fixed finite dyadic bound policy. On an
-accepted bound it prepares `(-B, B)` and calls capped refinement once. If every
+`Isolation.search? sign p` takes its bound from `Bounds.find?`: the finite
+dyadic candidates, then the coefficient-height candidate. On an accepted bound it prepares `(-B, B)` and calls capped refinement once. If every
 bound candidate fails, it prepares the shared Sturm producer on the whole line.
 The private `Search` constructor retains the actual dispatch trace; its bounded
 route contains the accepted bound and actual returned frontier, and its whole

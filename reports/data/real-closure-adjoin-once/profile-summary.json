@@ -1,0 +1,14 @@
+{
+ "samples": 284,
+ "method": "eu-stack snapshots of the lean-bench child thread for Hex.RealClosure.Tables.distinct10.child, 50 ms apart after 25 s of setup, executable `after`; inclusive sample counts by declared name",
+ "inclusive_by_declaration": {
+  "RealClosure_Tower_Context_adjoin_x3f": 280,
+  "RealClosure_Algebraic_Element_ofPoly": 275,
+  "RealClosure_Algebraic_Context_signQuery": 275,
+  "SignDet_Descriptor_buildSignsPrepared": 273,
+  "SignDet_buildTree": 89,
+  "SignDet_Replay_check": 184,
+  "RealClosure_Tower_rootData": 5,
+  "RealClosure_Algebraic_Element_ofCoeff": 0
+ }
+}

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct12.child    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=53eaf9a, 2026-12-12T06:08:26Z, host=cloud-desktop
+  repeat 0  6.578 s
+  median: 6.578 s    min: 6.578 s    max: 6.578 s
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 819_632 kB (across 1 ok repeat(s))
+exported to $DEST/paired/03-distinct12-child-after.json

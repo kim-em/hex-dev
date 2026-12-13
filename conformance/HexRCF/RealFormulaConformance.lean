@@ -22,7 +22,7 @@ degree-three residues, and rejection of zero or multiple remaining quantifiers.
 
 namespace Hex.RCF.RealFormulaConformance
 
-open Hex.RealFormula Hex.RCF.RealFormula Qq
+open Hex.RealFormula Hex.RCF.RealFormula Hex.VirtualSubst.RCF Qq
 
 private def cubic : ZPoly := DensePoly.ofCoeffs #[(-1 : Int), -1, 0, 1]
 
@@ -109,5 +109,23 @@ example : ∃ x : ℝ, x / 2 = 1 := by
     let proof ← Lean.Meta.mkAppM ``Iff.mp
       #[Lean.mkApp r.proof q(Fin.elim0 : Fin 0 → ℝ), h]
     goal.assign proof
+
+-- The `virtual_subst` hand-off: one residual quantifier, decoded and certified by `rcf`.
+private def cubeQs : List Quantifier := [.existsReal]
+private def cubeMatrix : Hex.VirtualSubst.Formula := .atom [([3], 1), ([0], -2)] .eq
+private def certifies (qs : List Quantifier) (φ : Hex.VirtualSubst.Formula) (s : Sentence) : Bool :=
+  match Hex.RCF.build? s with
+  | some r => Hex.VirtualSubst.RCF.check qs φ {} 1024 r.certificate
+  | none => false
+#guard certifies cubeQs cubeMatrix (.existsReal (.atom ⟨DensePoly.ofCoeffs #[(-2 : Int), 0, 0, 1], .eq⟩))
+-- Two remaining quantifiers, a matrix of the wrong arity, and a mismatched certificate are refused.
+#guard !Hex.VirtualSubst.RCF.check [.forallReal, .existsReal]
+  (.atom [([0, 3], 1), ([1, 0], -1)] .eq) {} 1024 .constants
+#guard !Hex.VirtualSubst.RCF.check cubeQs (.atom [([3, 0], 1)] .eq) {} 1024 .constants
+#guard !certifies cubeQs cubeMatrix (.forallReal .tt)
+-- An exponent above the degree cap is refused before any dense allocation.
+#guard !Hex.VirtualSubst.RCF.check cubeQs (.atom [([1000000000], 1), ([0], -2)] .eq) {} 1024
+  .constants
+#guard Hex.VirtualSubst.RCF.maxExponent cubeMatrix == 3
 
 end Hex.RCF.RealFormulaConformance

@@ -506,7 +506,23 @@ try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
 retain every sample.
 
-Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+Delayed frames that install target pivots also add them to the known pivots
+every `ring` jobs: once the calling thread has finished every target of a
+chunk, its new pivots join the sorted known heads, and later jobs reduce by
+them in the same lanes. Each new pivot was reduced by every pivot present at
+its installation, so it vanishes at every earlier known head, and the
+exactness argument above covers the extended set; rows and counters are
+unchanged. Without this, every target would apply each earlier target pivot on
+its own, so frame time would grow faster than the number of targets. An
+extension can move every current head, so it waits until the work charged
+since the previous one is at least their number; deferred pivots join at a
+later chunk. The payload additionally reserves `44*min(targets,free columns)`
+bytes for the extended heads and `52*min(targets,free columns)` bytes for
+sorting them. To admit a whole degree class,
+delayed frames take up to `2^20` targets, with a `2^48` shape bound and a
+`2^40` charged-work cap.
+
+Packed and sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
 with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
 consecutive targets, one bit per target in each column's cell of one to eight
 UInt64 words (the fewest that hold every target of the frame). A known pivot
@@ -524,7 +540,10 @@ the sequential restart above. Besides the shared known-pivot copies, each job
 buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
 the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
 bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
-scan, and when the jobs do not fit the frame runs sequentially.
+scan, and when the jobs do not fit the frame runs sequentially. Packed frames
+move each job remainder into their bit accumulator and finish it with the packed
+scan instead; they skip their known-pivot projection, and so group only when the
+packed physical bound holds without its table savings.
 [Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
 retain every sample.
 
@@ -1297,8 +1316,7 @@ bound is tested before each row, a band being charged at its first row. A class
 whose selected rows are all consumed without a matrix leaves the previous
 class's count in place, as msolve's `sg_round` returns before counting a round
 without rows. The counts can still differ from msolve's where the matrices do:
-Hex keeps a 1-singular selected row in a matrix with other rows, where msolve
-drops it before preprocessing, and the two group rows into bands differently.
+the two group rows into bands differently.
 Two points differ from msolve:
 - the counters span a degree class, which is msolve's round when the batch size
   does not cap it;
@@ -1330,9 +1348,13 @@ the pending signatures of least Schreyer degree, as an increasing-signature
 prefix of at most `batchSize` distinct signatures, with every pending copy,
 when the batch size caps the degree class. A signature yields one row
 `a·g` for the element of largest ratio whose signature divides it (rewrite
-criterion). Symbolic preprocessing adds for each monomial one reducer row, the
-multiple of the element of least ratio whose leading monomial divides it, unless
-its signature is not below the largest selected signature. Rows are sorted by
+criterion). As in msolve's `sg_round`, the 1-singular rule then consumes a
+signature without a row when no element of smaller ratio than its rewriter has
+a leading monomial dividing the row's leading monomial; a round whose selected
+signatures all go this way builds no matrix. Symbolic preprocessing adds for
+each monomial one reducer row, the multiple of the element of least ratio whose
+leading monomial divides it, unless its signature is not below the largest
+signature of a retained row. Rows are sorted by
 signature, and reduced in that order by `SymbolicMatrix.ordered`: a reducer
 row whose leading column is free is installed as a pivot, unreduced; a selected
 row is always reduced, in leading and tail terms, by the pivots of earlier rows,
@@ -1353,9 +1375,7 @@ reference with the same results and work, and contexts beyond the native
 bounds (more than 4096 variables, more than `2^20` columns) run the portable
 cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
 `2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
-new element; a selected row keeping a
-leading monomial that no element of smaller ratio than its rewriter divides is
-consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+new element; every other row that does not reduce to zero does. The labelled
 basis then goes through plain F4's final minimisation and interreduction.
 
 The result is an unchecked candidate. Signatures are untrusted producer data:
@@ -1375,7 +1395,10 @@ the elimination and decoding changes after them, the
 [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
 compare `auto` with plain and signature-only F4 over the corpus, and the
 [restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
-cover the restart, the `divisible` test, the batch limit and F₂ pivots.
+cover the restart, the `divisible` test, the batch limit and F₂ pivots. The
+[1-singular measurements](../reports/bench-results/hexgroebner-signature-singular.md)
+compare rows per round with msolve after the 1-singular rule moved before
+preprocessing.
 
 ## Standalone candidate computation
 

@@ -78,6 +78,8 @@ LAKE_DECL = re.compile(
     r"(package|require|lean_lib|lean_exe|extern_lib|target|script|def"
     r'|abbrev|opaque|input_file|module_facet|library_facet|package_facet)\s+("[^"\n]*"|«[^»\n]*»|[A-Za-z_][\w\'.]*[!?]*|\S+)')
 
+CI_MARKER = re.compile(r"^--\s*ci:")
+
 LAKE_COMMAND = re.compile(
     r"^(?:(?:private|protected|public|partial|unsafe|noncomputable|nonrec|meta|local|scoped)\s+)*"
     r"(?:namespace|section|end|open|export|set_option|attribute|variable|universe"
@@ -109,6 +111,12 @@ def lakefile_blocks(text: str) -> dict[str, str]:
     commands = 0
     uncertain = False
     for line, code in zip(text.split("\n"), strip_lean_comments(text, preserve_lines=True).split("\n"), strict=True):
+        if CI_MARKER.match(line) and not code.strip():
+            # A `-- ci:` comment states a target's CI membership (SPEC/CI.md
+            # § Target lists) and cannot change how Lake builds it, so the
+            # blocks read as if it were absent. The same text inside a
+            # string literal is code and stays.
+            continue
         declaration = re.sub(r"^(?:@\[[^\]]*\]\s*)+", "", code.lstrip())
         candidate = LAKE_DECL.match(declaration)
         if candidate and depth != 0 and not line.startswith((" ", "\t")):

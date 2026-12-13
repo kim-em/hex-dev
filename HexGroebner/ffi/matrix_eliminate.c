@@ -52,8 +52,10 @@
 
 #define MATRIX_QUANTUM UINT64_C(1048576)
 #define DELAYED_LOGICAL_QUANTUM (UINT64_C(1)<<42)
+/* Delayed frames admit whole degree classes: a larger shape bound. */
+#define DELAYED_SHAPE_QUANTUM (UINT64_C(1)<<48)
 #ifndef HEX_GROEBNER_DELAYED_QUANTUM
-#define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<36)
+#define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<40)
 #endif
 #define DELAYED_WORK_QUANTUM HEX_GROEBNER_DELAYED_QUANTUM
 #ifndef HEX_GROEBNER_DELAYED_DEFERRED
@@ -69,6 +71,10 @@
 #endif
 #ifndef HEX_GROEBNER_BINARY_PROJECT_USED
 #define HEX_GROEBNER_BINARY_PROJECT_USED() ((void)0)
+#endif
+/* Test hook: projection buffers allocated after grouping declined. */
+#ifndef HEX_GROEBNER_BINARY_PROJECT_ALLOCATED
+#define HEX_GROEBNER_BINARY_PROJECT_ALLOCATED(bytes) ((void)(bytes))
 #endif
 #ifndef HEX_GROEBNER_BINARY_SCAN_USED
 #define HEX_GROEBNER_BINARY_SCAN_USED() ((void)0)
@@ -101,6 +107,9 @@ typedef struct {
     lean_object *delayed_meta;
     lean_object *dense,*slots,*pivots,*native_pivots,*remainders,*binary_rows,*binary_meta,*project_rows,*project_meta,*project_table;
     uint64_t rank;
+    /* Helper work still allowed in this call, UINT64_MAX before any helper
+       budget starts (see matrix_helper_room). */
+    uint64_t *helper;
 } matrix_context;
 
 static uint64_t matrix_read(const uint8_t *p,unsigned w) {
@@ -127,6 +136,19 @@ static int matrix_charge(uint64_t *count,uint64_t amount,uint64_t limit) {
 static int matrix_work(matrix_context *c,uint64_t n) {
     uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
     return matrix_charge(&c->stats[0],n,cap);
+}
+/* A helper budget starts with the frame's remaining work allowance, reduced
+   by every earlier helper budget of the call: across a packed attempt and its
+   sparse retry, leased helper work never exceeds the first budget. */
+static uint64_t matrix_helper_room(const matrix_context *c) {
+    uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
+    uint64_t room=c->stats[0]<cap?cap-c->stats[0]:0;
+    return room<*c->helper?room:*c->helper;
+}
+/* A stopped budget of `initial` with `left` unleased; unreturned leases count as spent. */
+static void matrix_helper_spent(matrix_context *c,uint64_t initial,uint64_t left) {
+    if(*c->helper>initial) *c->helper=initial;
+    *c->helper-=initial-left;
 }
 static int matrix_bytes(matrix_context *c,uint64_t n) {
     return matrix_charge(&c->stats[3],n,c->limits[4]-c->scratch);
@@ -618,8 +640,12 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    40*min(rows,columns). Duplicate heads decline during installation; no larger
    stack bitmap is allocated. A charged decline can discard a bounded prefix
    before the reference-equivalent matrix path runs.
-   Opt-in delayed frames over primes below 2^31 use the sparse F2 dimensions,
-   a 2^42 admission bound and 2^36 charged-work cap. Their UInt64 accumulator
+   F2 frames with at least 32 nonempty targets reduce them by the known pivots
+   in bit-sliced jobs (matrix_group.h); rows, counters and declines equal the
+   sequential frame's.
+   Opt-in delayed frames over primes below 2^31 use the sparse F2 column and
+   reducer ceilings, at most 2^20 targets (a whole degree class), a 2^48
+   admission bound and a 2^40 charged-work cap. Their UInt64 accumulator
    and 40-byte pivot descriptors reserve the additional private payload.
    Canonical row validation precedes elimination.
    Dense workspace is owned; inputs, including overlapping arrays, are immutable.
@@ -680,8 +706,10 @@ static int matrix_prefer_sparse(b_lean_obj_arg limits,b_lean_obj_arg column_arg,
 
 static lean_obj_res matrix_eliminate_frame(uint64_t p,
         b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
-        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent,int force_sparse) {
+        b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent,int force_sparse,
+        uint64_t *helper) {
     matrix_context c={0};
+    c.helper=helper;
 #ifdef HEX_GROEBNER_PARALLEL
     parallel_frame parallel;
     int concurrent=0;
@@ -716,7 +744,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     /* Delayed frames share the sparse F2 frame's 2^20 dimensions. */
     int large=c.sparse_binary || c.delayed;
     if(c.columns>(large?1048576:wide?131072:4096) ||
-       nr>(large?1048576:wide?131072:1024) || nt>(wide?4096:64)) goto defer;
+       nr>(large?1048576:wide?131072:1024) || nt>(c.delayed?1048576:wide?4096:64)) goto defer;
     if(c.delayed && c.width<4 && c.columns && (p-1)*(p-1)>(UINT64_MAX-(p-1))/c.columns) goto defer;
     size_t rows=nr+nt,ns=lean_array_size(sugars);
     if(ns && ns!=rows) goto defer;
@@ -727,6 +755,9 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     if(c.columns>c.limits[0] || rows>c.limits[1]) goto defer;
     c.words=(c.columns+63)/64;c.capacity=rows<c.columns?rows:c.columns;
     c.project=c.binary && c.columns>=64 && nr>=4 && nt>=64;
+    /* Projection keeps its admission and reservation when targets are grouped
+       instead; only its buffers and table passes are skipped. */
+    int wanted=c.binary && group_wanted(targets,nt);
     if(c.delayed || c.sparse_binary) c.scratch=(8-c.width)*c.columns+sizeof(delayed_pivot)*c.capacity;
     if(c.binary) c.scratch=(c.capacity+1)*c.words*8+16*c.capacity;
     if(c.project) c.scratch+=nt*(c.words*8+16)+16*c.words*8;
@@ -747,7 +778,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     }
     uint64_t bound=rows*65+2*entries+workspace+
         nt*(entries+(nt+3)*c.columns+64)+c.columns;
-    if(bound>((c.delayed || c.sparse_binary)?DELAYED_LOGICAL_QUANTUM:c.quantum)) goto defer;
+    if(bound>(c.delayed?DELAYED_SHAPE_QUANTUM:c.sparse_binary?DELAYED_LOGICAL_QUANTUM:c.quantum)) goto defer;
     if(c.binary) {
         c.physical=rows*(c.words+8)+3*entries+4*nt*c.columns+5*c.columns+
             nt*(rows*c.words+64)+c.columns;
@@ -799,7 +830,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
            The full virtual payload remains reserved against the parent budget. */
         memset(matrix_binary_dense(&c),0,(size_t)c.words*8);
         c.binary_meta=matrix_zeros((size_t)c.capacity*16);
-        if(c.project) {
+        if(c.project && !wanted) {
             c.project_rows=matrix_zeros((size_t)nt*c.words*8);
             c.project_meta=matrix_zeros((size_t)nt*16);
             c.project_table=matrix_zeros((size_t)16*c.words*8);
@@ -816,7 +847,10 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     c.pivots=matrix_empty();c.native_pivots=matrix_empty();c.remainders=matrix_empty();
     for(size_t i=0;i<rows;++i) {
         if(i==nr) {
-            grouped=group_start(&group,&c,targets,sugars,nr,nt,ns,threads);
+            /* Packed frames group only when their physical bound holds
+               without the projection's table savings, which grouping forgoes. */
+            if(!c.project || c.physical<=BINARY_WORD_QUANTUM)
+                grouped=group_start(&group,&c,targets,sugars,nr,nt,ns,threads,!independent);
 #ifdef HEX_GROEBNER_PARALLEL
             if(!grouped) concurrent=parallel_start(&parallel,&c,targets,sugars,nr,nt,ns,threads);
 #endif
@@ -837,13 +871,23 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
         if(grouped) {if(group.started) HEX_GROEBNER_PARALLEL_RESTART(); \
             group_stop(&group,&c);grouped=0;} \
         memcpy(c.stats,before,sizeof(before)); \
-        memset(lean_sarray_cptr(c.dense),0,lean_sarray_size(c.dense));goto retry; } goto defer; } while(0)
+        memset(lean_sarray_cptr(c.dense),0,lean_sarray_size(c.dense)); \
+        if(c.binary) {memset(matrix_binary_dense(&c),0,(size_t)c.words*8);} goto retry; } goto defer; } while(0)
         if(c.project && i==nr) {
             uint64_t groups=matrix_binary_groups(&c);
             HEX_GROEBNER_BINARY_GROUPS(groups);
             uint64_t saved=3*c.words*nt*groups;
             if(c.physical-saved>BINARY_WORD_QUANTUM) goto defer;
-            if(!matrix_project_binary(&c,targets,sugars,nr,nt,ns)) goto defer;
+            if(grouped) c.project=0;
+            else {
+                if(!c.project_rows) {
+                    c.project_rows=matrix_zeros((size_t)nt*c.words*8);
+                    c.project_meta=matrix_zeros((size_t)nt*16);
+                    c.project_table=matrix_zeros((size_t)16*c.words*8);
+                    HEX_GROEBNER_BINARY_PROJECT_ALLOCATED((uint64_t)nt*c.words*8+16*nt+16*c.words*8);
+                }
+                if(!matrix_project_binary(&c,targets,sugars,nr,nt,ns)) goto defer;
+            }
         }
         uint8_t target=i>=nr;
         lean_object *row=lean_array_cptr(target?targets:reducers)[target?i-nr:i];
@@ -884,7 +928,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
             if(!c.project && !matrix_work(&c,n)) TARGET_FAIL();
             uint64_t last=matrix_read(lean_sarray_cptr(cs)+(n-1)*4,4),leading=0;
             if(grouped) {
-                group_job *job=group_wait(&group,i-nr);
+                group_job *job=group_wait(&group,&c,i-nr);
                 if(job->failed) TARGET_FAIL();
                 const group_lane *lane=&job->lanes[job->taken];
                 if(group.dense) {
@@ -1028,13 +1072,14 @@ defer:
 LEAN_EXPORT lean_obj_res lean_hex_groebner_eliminate_matrix(uint64_t p,
         b_lean_obj_arg limits,b_lean_obj_arg column_arg,b_lean_obj_arg reducers,
         b_lean_obj_arg targets,b_lean_obj_arg sugars,uint8_t independent) {
-    lean_obj_res result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,0);
+    uint64_t helper=UINT64_MAX;
+    lean_obj_res result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,0,&helper);
 #if !defined(HEX_GROEBNER_KEEP_PACKED_BINARY) && !defined(HEX_GROEBNER_FORCE_SPARSE_BINARY)
     if(lean_is_scalar(result) && sizeof(void*)==8 && p==2 && lean_ctor_get_uint8(limits,7*sizeof(void*)+1) &&
        lean_is_scalar(column_arg) && lean_unbox(column_arg)<=131072 &&
        lean_array_size(reducers)<=131072 &&
        !matrix_prefer_sparse(limits,column_arg,reducers,targets))
-        result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,1);
+        result=matrix_eliminate_frame(p,limits,column_arg,reducers,targets,sugars,independent,1,&helper);
 #endif
     /* One outcome per call, after any retry. */
     if(lean_is_scalar(result)) HEX_GROEBNER_MATRIX_DEFERRED(); else HEX_GROEBNER_MATRIX_ACCEPTED();

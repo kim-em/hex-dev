@@ -52,11 +52,11 @@ inductive Scoped : Nat → Type where
   | not (p : Scoped n) : Scoped n
   | and (p q : Scoped n) : Scoped n
   | or (p q : Scoped n) : Scoped n
+  | iff (p q : Scoped n) : Scoped n
   | quant (q : Quantifier) (p : Scoped (n + 1)) : Scoped n
   deriving DecidableEq
 
 def Scoped.imp (p q : Scoped n) : Scoped n := .or (.not p) q
-def Scoped.iff (p q : Scoped n) : Scoped n := .and (p.imp q) (q.imp p)
 
 def Scoped.toProp (p : Scoped n) (ρ : Fin n → ℝ) : Prop :=
   match p with
@@ -64,10 +64,12 @@ def Scoped.toProp (p : Scoped n) (ρ : Fin n → ℝ) : Prop :=
   | .not p => ¬p.toProp ρ
   | .and p q => p.toProp ρ ∧ q.toProp ρ
   | .or p q => p.toProp ρ ∨ q.toProp ρ
+  | .iff p q => (p.toProp ρ ↔ q.toProp ρ)
   | .quant q p => q.toProp fun x => p.toProp (append ρ x)
 
 /-- Normalize polarity on the scoped tree before moving any quantifier.
-Negated quantifiers are dualized, and implication is already expanded. -/
+Negated quantifiers are dualized. Implication is already expanded; `p ↔ q` expands
+here to `(¬p ∨ q) ∧ (¬q ∨ p)`. -/
 def Scoped.toPrenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
   match p with
   | .matrix p => .matrix (p.nnfWith neg)
@@ -76,6 +78,14 @@ def Scoped.toPrenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
       (p.toPrenexWith neg) (q.toPrenexWith neg)
   | .or p q => Prenex.join (if neg then .and else .or)
       (p.toPrenexWith neg) (q.toPrenexWith neg)
+  | .iff p q =>
+    let p' := p.toPrenexWith neg
+    let q' := q.toPrenexWith neg
+    let np := p.toPrenexWith (!neg)
+    let nq := q.toPrenexWith (!neg)
+    Prenex.join (if neg then .or else .and)
+      (Prenex.join (if neg then .and else .or) np q')
+      (Prenex.join (if neg then .and else .or) nq p')
   | .quant q p => .quant (if neg then q.dual else q) (p.toPrenexWith neg)
 
 def Scoped.toPrenex (p : Scoped n) : Prenex n := p.toPrenexWith false
@@ -142,6 +152,9 @@ theorem Scoped.toPrenexWith_correct (p : Scoped n) (neg : Bool) (ρ : Fin n → 
   | and p q ihp ihq | or p q ihp ihq =>
     cases neg <;> simp [toPrenexWith, Prenex.join_correct, toProp,
       Connective.toProp, ihp, ihq, imp_iff_not_or]
+  | iff p q ihp ihq =>
+    cases neg <;> simp only [toPrenexWith, Prenex.join_correct, toProp,
+      Connective.toProp, ihp, ihq] <;> simp <;> tauto
   | quant q p ih =>
     cases neg <;> cases q <;>
       simp [toPrenexWith, toProp, Prenex.toProp, Quantifier.toProp, Quantifier.dual, ih]
