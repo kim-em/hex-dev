@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import re
-import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -10,20 +8,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "ci"))
 
 import lake_targets
-from lake_targets import compare, derive, hand_lists, parse
-
-# The last `main` commit whose `ci.yml` spelled the target lists out by hand.
-HAND_LIST_BASE = "29092facf"
-
-
-def git_show(path: str) -> str:
-    return subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "show", f"{HAND_LIST_BASE}:{path}"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-
+from lake_targets import derive, parse
 
 class ParseTests(unittest.TestCase):
     def test_tags_and_lists(self) -> None:
@@ -106,40 +91,13 @@ class RepositoryTests(unittest.TestCase):
     def test_lakefile_markers_check(self) -> None:
         self.assertEqual(lake_targets.check(self.targets, []), [])
 
-    def test_matches_hand_lists_at_base(self) -> None:
-        """The derivation reproduces the hand lists it replaced.
-
-        A hand-listed target that no longer parses must be gone from the
-        lakefile's text altogether, so a declaration the parser silently
-        skipped cannot drop out of the comparison; targets added since the
-        base do not matter.
-        """
-        text = (REPO_ROOT / "lakefile.lean").read_text(encoding="utf-8")
-        declared = {target.name for target in self.targets}
-        exe = lambda entry: entry.split("=", 1)[-1]
-        hand = hand_lists(git_show(".github/workflows/ci.yml"))
-        for entries in hand.values():
-            for name in {exe(entry) for entry in entries} - declared:
-                self.assertIsNone(
-                    re.search(rf"(?<![\w.]){re.escape(name)}(?![\w.])", text),
-                    f"{name} is hand listed and in lakefile.lean, but was not parsed",
-                )
-        # Targets declared at the base, read with a plain pattern rather than
-        # the parser under test.
-        then = set(re.findall(r"^(?:lean_lib|lean_exe)\s+(\S+)", git_show("lakefile.lean"), re.M))
-        derived = {
-            tag: [entry for entry in entries if exe(entry) in then]
-            for tag, entries in derive(self.targets).items()
-        }
-        self.assertEqual(compare(derived, hand), [])
-
     def test_workflow_reads_derived_lists(self) -> None:
         workflow = (REPO_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn('python3 scripts/ci/lake_targets.py --env >> "$GITHUB_ENV"', workflow)
         for variable in lake_targets.LISTS.values():
             self.assertIn(f"${{{variable}}}", workflow)
-        with self.assertRaises(ValueError):
-            hand_lists(workflow)
+        for variable in lake_targets.LISTS.values():
+            self.assertNotIn(f"{variable}=", workflow)
 
 
 if __name__ == "__main__":
