@@ -326,7 +326,8 @@ coefficient `-2√2` of `π x` and the coefficient `2` of `π²` in
 `x² - 2√2 π x + 2π²`. Returns `d = A (x + β)² + R`, or `none` unless some
 coefficient of `R` was reduced. -/
 private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
-    (d : Expr) : MetaM (Option (Expr × Expr)) := do
+    (universal : Bool) (rule : Name) (whole : Bool) (d : Expr) :
+    MetaM (Option (Expr × Expr)) := do
   let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
   let some ix := atoms.exprs.findIdx? (· == x) | return none
   let mut leading : Rat := 0
@@ -345,6 +346,15 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   let residue := constant.add ((shift.mul shift).scale (-leading))
   unless residue.small do return none
   let some (collected, final, reduction) ← coefficients memo residue atoms | return none
+  -- When the comparison is the whole body and the residue is zero, the reduced
+  -- target is `A (x + β)² ⋈ 0` under one quantifier, whose truth is known: a
+  -- false one would only repeat the failure, so it is not rewritten.
+  if whole && (← rationalValue? final) == some 0 then
+    let positive := leading > 0
+    let holds := if universal then
+        (positive && rule == ``ge_eq) || (!positive && rule == ``le_eq)
+      else !((positive && rule == ``lt_eq) || (!positive && rule == ``gt_eq))
+    unless holds do return none
   let coefficient ← literal leading
   let shiftExpr ← shift.toExpr atoms.exprs
   -- The shift is new syntax; its registered subjects must validate, so a
@@ -386,7 +396,7 @@ private def comparison? (e : Expr) : MetaM (Option (Name × Expr × Expr)) := do
 
 /-- Rewrite every comparison of the body whose difference `rewrite` reduces.
 Returns `body = reduced`. -/
-private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
+private def body (rewrite : Name → Bool → Expr → MetaM (Option (Expr × Expr)))
     (b : Expr) : MetaM (Option (Expr × Expr)) := do
   let key ← mkFreshUserName `rcfComparison
   let holes ← IO.mkRef (#[] : Array (Expr × Expr × Expr))
@@ -394,7 +404,7 @@ private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
     if e.hasLooseBVars then return .continue
     let some (rule, lhs, rhs) ← comparison? e | return .continue
     let difference ← mkAppM ``HSub.hSub #[lhs, rhs]
-    let some (normal, proof) ← rewrite difference | return .done e
+    let some (normal, proof) ← rewrite rule (e == b) difference | return .done e
     let step ← mkAppM rule #[lhs, rhs]
     let rel := (← inferType step).appArg!
     let relFn := rel.appFn!.appFn!
@@ -426,7 +436,8 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
   | .forallE n t b bi =>
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
-      let rewrite := if complete then square entries x memo else normalize entries (some x) memo
+      let rewrite := fun rule whole d => if complete then square entries x memo true rule whole d
+        else normalize entries (some x) memo d
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
@@ -439,7 +450,8 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     unless (← whnfR t).isConstOf ``Real do return none
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
-      let rewrite := if complete then square entries x memo else normalize entries (some x) memo
+      let rewrite := fun rule whole d => if complete then square entries x memo false rule whole d
+        else normalize entries (some x) memo d
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
