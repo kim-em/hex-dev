@@ -477,8 +477,8 @@ with `A` a nonzero rational in the collected polynomial, is completed twice:
 the quadratic remainder is collected with its rational coefficients reduced,
 and it is then completed as above or kept when constant in the variable; a
 linear remainder declines. Some coefficient must reduce in one of the two
-remainders, and an emitted shift equal to `a` reuses its syntax so both
-squares share one coordinate. So `(x ^ 2 - 2 · √2 · π · x + 2 · π ^ 2) · (x ^ 2 + 1)`
+remainders, and an emitted shift that `ring` proves equal to `a` reuses its
+syntax so both squares share one coordinate. So `(x ^ 2 - 2 · √2 · π · x + 2 · π ^ 2) · (x ^ 2 + 1)`
 becomes `(x ^ 2 + -1 · (√2 · π) · x) ^ 2 + (x + -1 · (√2 · π)) ^ 2`. The verdict
 gate above also applies to a single quartic square with a zero remainder.
 Differences of degree three or above four in the variable are not completed.

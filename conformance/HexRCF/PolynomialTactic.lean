@@ -185,6 +185,10 @@ theorem quarticProduct : ∀ x : ℝ,
     (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 + 1) ≥ 0 := by rcf
 theorem quarticRoot : ∃ x : ℝ,
     (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 + 1) = 0 := by rcf
+-- The second square's zero residue does not trigger the verdict gate: this
+-- existential is true at `x = 0`.
+theorem quarticBelow : ∃ x : ℝ,
+    (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 - 1) < 0 := by rcf
 -- An original divisor blocks the rewrite, so the original diagnostic stands.
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
@@ -341,6 +345,7 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms quarticSquare
 #print axioms quarticProduct
 #print axioms quarticRoot
+#print axioms quarticBelow
 #print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative
