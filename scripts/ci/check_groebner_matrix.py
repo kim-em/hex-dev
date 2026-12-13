@@ -180,6 +180,7 @@ def run() -> None:
 #define lean_hex_groebner_signature_add_syzygy hex_test_unused_add_syzygy
 #define lean_hex_groebner_signature_install hex_test_unused_signature_install
 #define lean_hex_groebner_signature_reducers hex_test_unused_signature_reducers
+#define lean_hex_groebner_signature_screen hex_test_unused_signature_screen
 #include ROW_SOURCE
 #undef lean_hex_groebner_install_scan
 #undef lean_hex_groebner_compare_monomials
