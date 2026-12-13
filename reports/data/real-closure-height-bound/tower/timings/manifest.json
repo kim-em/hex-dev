@@ -1,0 +1,397 @@
+{
+  "schema": 1,
+  "kind": "timings",
+  "plan": "compare",
+  "rounds": 6,
+  "cases": [
+    "height1000"
+  ],
+  "arms": "complete,whole",
+  "cpu": 36,
+  "min_total_seconds": "0.2",
+  "schedule": "trial-major; arm order reversed on odd rounds",
+  "source": "5762c89999b7c809dd663b416bfc18a246497a81",
+  "dirty": false,
+  "platform": "Linux-6.12.120-145.219.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "started_utc": "2026-12-13T15:56:59.588744+00:00",
+  "binary_sha256": "dac90cabafb5709e2528a1416af68e05ba454b1f002cefa0ee9aed8f8764fc20",
+  "commands": [
+    {
+      "name": "00-height1000-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/00-height1000-complete.json"
+      ],
+      "started_utc": "2026-12-13T15:56:59.761672+00:00",
+      "load_before": [
+        181.94,
+        162.64,
+        136.81
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:01.775952+00:00",
+      "load_after": [
+        181.94,
+        162.64,
+        136.81
+      ],
+      "trial": 0,
+      "case": "height1000",
+      "arm": "complete",
+      "position": 0
+    },
+    {
+      "name": "00-height1000-whole",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.whole",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/00-height1000-whole.json"
+      ],
+      "started_utc": "2026-12-13T15:57:01.778173+00:00",
+      "load_before": [
+        181.94,
+        162.64,
+        136.81
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:04.737060+00:00",
+      "load_after": [
+        187.87,
+        164.19,
+        137.45
+      ],
+      "trial": 0,
+      "case": "height1000",
+      "arm": "whole",
+      "position": 1
+    },
+    {
+      "name": "01-height1000-whole",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.whole",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/01-height1000-whole.json"
+      ],
+      "started_utc": "2026-12-13T15:57:04.740100+00:00",
+      "load_before": [
+        187.87,
+        164.19,
+        137.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:06.990010+00:00",
+      "load_after": [
+        187.87,
+        164.19,
+        137.45
+      ],
+      "trial": 1,
+      "case": "height1000",
+      "arm": "whole",
+      "position": 0
+    },
+    {
+      "name": "01-height1000-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/01-height1000-complete.json"
+      ],
+      "started_utc": "2026-12-13T15:57:06.994721+00:00",
+      "load_before": [
+        187.87,
+        164.19,
+        137.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:09.475032+00:00",
+      "load_after": [
+        194.53,
+        165.96,
+        138.17
+      ],
+      "trial": 1,
+      "case": "height1000",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "02-height1000-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/02-height1000-complete.json"
+      ],
+      "started_utc": "2026-12-13T15:57:09.476430+00:00",
+      "load_before": [
+        194.53,
+        165.96,
+        138.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:11.707157+00:00",
+      "load_after": [
+        194.53,
+        165.96,
+        138.17
+      ],
+      "trial": 2,
+      "case": "height1000",
+      "arm": "complete",
+      "position": 0
+    },
+    {
+      "name": "02-height1000-whole",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.whole",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/02-height1000-whole.json"
+      ],
+      "started_utc": "2026-12-13T15:57:11.708235+00:00",
+      "load_before": [
+        194.53,
+        165.96,
+        138.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:13.826576+00:00",
+      "load_after": [
+        194.53,
+        165.96,
+        138.17
+      ],
+      "trial": 2,
+      "case": "height1000",
+      "arm": "whole",
+      "position": 1
+    },
+    {
+      "name": "03-height1000-whole",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.whole",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/03-height1000-whole.json"
+      ],
+      "started_utc": "2026-12-13T15:57:13.827637+00:00",
+      "load_before": [
+        194.53,
+        165.96,
+        138.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:15.925309+00:00",
+      "load_after": [
+        199.37,
+        167.44,
+        138.8
+      ],
+      "trial": 3,
+      "case": "height1000",
+      "arm": "whole",
+      "position": 0
+    },
+    {
+      "name": "03-height1000-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/03-height1000-complete.json"
+      ],
+      "started_utc": "2026-12-13T15:57:15.926298+00:00",
+      "load_before": [
+        199.37,
+        167.44,
+        138.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:18.006365+00:00",
+      "load_after": [
+        199.37,
+        167.44,
+        138.8
+      ],
+      "trial": 3,
+      "case": "height1000",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "04-height1000-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/04-height1000-complete.json"
+      ],
+      "started_utc": "2026-12-13T15:57:18.007501+00:00",
+      "load_before": [
+        199.37,
+        167.44,
+        138.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:19.955368+00:00",
+      "load_after": [
+        200.22,
+        168.15,
+        139.18
+      ],
+      "trial": 4,
+      "case": "height1000",
+      "arm": "complete",
+      "position": 0
+    },
+    {
+      "name": "04-height1000-whole",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.whole",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/04-height1000-whole.json"
+      ],
+      "started_utc": "2026-12-13T15:57:19.956325+00:00",
+      "load_before": [
+        200.22,
+        168.15,
+        139.18
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:22.056271+00:00",
+      "load_after": [
+        200.22,
+        168.15,
+        139.18
+      ],
+      "trial": 4,
+      "case": "height1000",
+      "arm": "whole",
+      "position": 1
+    },
+    {
+      "name": "05-height1000-whole",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.whole",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/05-height1000-whole.json"
+      ],
+      "started_utc": "2026-12-13T15:57:22.057508+00:00",
+      "load_before": [
+        200.22,
+        168.15,
+        139.18
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:24.195667+00:00",
+      "load_after": [
+        200.22,
+        168.15,
+        139.18
+      ],
+      "trial": 5,
+      "case": "height1000",
+      "arm": "whole",
+      "position": 0
+    },
+    {
+      "name": "05-height1000-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.height1000.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/timings/05-height1000-complete.json"
+      ],
+      "started_utc": "2026-12-13T15:57:24.196742+00:00",
+      "load_before": [
+        200.22,
+        168.15,
+        139.18
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T15:57:26.288060+00:00",
+      "load_after": [
+        202.13,
+        169.08,
+        139.64
+      ],
+      "trial": 5,
+      "case": "height1000",
+      "arm": "complete",
+      "position": 1
+    }
+  ],
+  "status": "completed",
+  "failed": [],
+  "ended_utc": "2026-12-13T15:57:26.289303+00:00"
+}

@@ -23,7 +23,8 @@ CASES = ["zero", "constant", "repeated", "nonmonic linear", "quadratic",
          "assembly repeated factors", "assembly root-free factor", "assembly simple zero",
          "nested algebraic coefficients", "nested algebraic multiplicities",
          "assembly nonzero cut point", "native common root contexts",
-         "nested infinitesimal algebraic replay"]
+         "nested infinitesimal algebraic replay", "height inverse infinitesimal"]
+HEIGHT = CASES.index("height inverse infinitesimal")
 RATIONAL_HEADS = [[], [5], [1, -2, 1], [-3, 2], [-2, 0, 1],
                   [0, 6, 0, -3], [-2, 0, 0, 1], [6, 0, -5, 0, 1]]
 
@@ -641,7 +642,8 @@ def verify_nested_replay(row):
 def verify(rows):
     check_version()
     require([r.get("case") for r in rows] == CASES, "missing, repeated or reordered cases")
-    for index, row in enumerate(rows[:10]):
+    # The direct isolation rows: the first ten and the final height row.
+    for index, row in [*enumerate(rows[:10]), (HEIGHT, rows[HEIGHT])]:
         require(set(row) == {"case", "depth", "head", "output"}, "foreign fixture fields")
         depth = row["depth"]
         require(type(depth) is int and depth == (0 if index < 8 else 1), "wrong coefficient depth")
@@ -670,8 +672,9 @@ def verify(rows):
             return list(rcf.api.MkRoots(p, rcf.context)) if len(p) > 1 else []
         p = polynomial(row["head"])
         eps = rcf.levels[0]
-        expected = RATIONAL_HEADS[index] if index < 8 else (
-            [-rcf.one, eps] if index == 8 else [2 * eps * eps, -3 * eps, rcf.one])
+        expected = RATIONAL_HEADS[index] if index < 8 else {
+            8: [-rcf.one, eps], 9: [2 * eps * eps, -3 * eps, rcf.one],
+            HEIGHT: [-rcf.one.__div__(eps), rcf.one]}[index]
         require(p == expected, "fixture does not contain the assigned input")
         output = row["output"]
         if not p or not rcf.squarefree(p):
@@ -720,6 +723,16 @@ def verify(rows):
             if index == 9:
                 require(route["nodes"] == 2 * len(p) and any(c["count"] > 1 for c in cells),
                         "close-root fixture did not exercise capped BKR completion")
+            if index == HEIGHT:
+                # Every dyadic candidate fails; the single root needs no bisection,
+                # so the route keeps its initial cell (-B, B).
+                bound = decode(route["bound"])
+                require(accepted_bounds == [candidates[-1]] and
+                        bound == 2 + rcf.one.__div__(eps),
+                        "height fixture did not take the coefficient-height bound")
+                require(route["nodes"] == 0 and intervals == [(-bound, bound)] and
+                        cells[0]["count"] == 1 and not points,
+                        "height fixture did not keep its initial cell")
         selected = points.copy()
         require(isinstance(output["descriptors"], list), "malformed descriptor list")
         for d in output["descriptors"]:

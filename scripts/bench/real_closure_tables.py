@@ -50,7 +50,7 @@ PREFIX = 'Hex.RealClosure.Tables'
 
 RATIONAL = ['realcount0', 'realcount2', 'realcount4', 'realcount6', 'realcount8',
             'nondyadic2', 'nondyadic4', 'nondyadic6', 'nondyadic8', 'distinct10', 'distinct12']
-TOWER = ['algebraic1', 'algebraic2', 'algebraic3', 'algebraic4', 'depth1', 'depth2', 'depth3']
+TOWER = ['algebraic1', 'algebraic2', 'algebraic3', 'algebraic4', 'depth1', 'depth2', 'depth3', 'height1000']
 CASES = RATIONAL + TOWER
 # Separated stages are timed on a subset whose roots exercise singleton,
 # bisected and complete-fallback cells, algebraic coefficients and depth.
@@ -86,6 +86,7 @@ WORKERS.update({
     'Hex_RealClosure_Algebraic_Context_adjoin': ('child_adjoins', False),
     'Hex_SignDet_Thom_compareSigns': ('thom_comparisons', False),
     'Hex_SignDet_RawDescriptor_check': ('descriptor_replays', False),
+    'Hex_SignDet_Descriptor_buildSignsFrom': ('selected_sign_builds', False),
 })
 KINDS = tuple(dict.fromkeys(kind for kind, _ in WORKERS.values()))
 
@@ -329,7 +330,9 @@ def parse_counts(stderr: str):
 
 def counts(args):
     destination = fresh(args.destination)
+    policy = ['whole'] if args.whole else []
     log = Log(destination, dict(schema=1, kind='counts', kinds=list(KINDS),
+                                policy='whole' if args.whole else 'standard',
                                 **provenance(args.dirty_ok)))
     ordinary = destination / 'ordinary'
     shutil.copy2(BINARY, ordinary)
@@ -337,8 +340,8 @@ def counts(args):
     cases = args.cases.split(',') if args.cases else CASES
     log.record['rows'] = []
     for case in cases:
-        control = log.run([ordinary, 'counts', case], f'ordinary-{case}')
-        observed = log.run([diagnostic, 'counts', case], f'counted-{case}')
+        control = log.run([ordinary, 'counts', case, *policy], f'ordinary-{case}')
+        observed = log.run([diagnostic, 'counts', case, *policy], f'counted-{case}')
         row = dict(case=case, ordinary_exit=control['exit_code'], counted_exit=observed['exit_code'])
         if control['exit_code'] == 0 and observed['exit_code'] == 0:
             same = ((destination / f'ordinary-{case}.stdout').read_text() ==
@@ -545,6 +548,9 @@ def main():
         p.add_argument('--cases', default='')
         if name == 'kernel':
             p.add_argument('--rounds', type=int, default=6)
+        if name == 'counts':
+            p.add_argument('--whole', action='store_true',
+                           help='count the whole-line policy instead of the standard route')
         if name in ['kernel', 'signatures']:
             p.add_argument('--timeout', type=int, default=3600)
         if name == 'timings':
