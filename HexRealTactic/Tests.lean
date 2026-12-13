@@ -124,7 +124,7 @@ example : ∀ x : ℝ, let c := (2 : ℝ); x ^ 2 + c > 0 := by rcf
 /-- error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
 virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 4, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
-nra: failed: nra: failed: projection determinant budget exhausted (dispatch limits `nra` to determinant size 6; `(method := .nra)` runs it with the full budget)
+nra: failed: nra: failed: projection determinant budget exhausted (dispatch limits `nra` to determinant size 6; `(method := .nra)` runs it with the default determinant size)
 cad: failed: cad: failed: projection exceeds the degree budget -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf

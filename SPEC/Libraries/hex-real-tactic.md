@@ -137,7 +137,8 @@ the methods of each goal in the order univariate, `virtual_subst`, `nra`,
 development host with load average 51 to 212 (context, not a filter). The
 runs are in `reports/data/hex-real-tactic-dispatch.json`, together with an
 earlier pair and audit arm taken before dispatch bounded `nra` (§ Bounding
-`nra`). The two sets agree except for `nra` on `n4`. The order effect is
+`nra`). The two sets agree on every outcome. The largest change is `nra` on
+`n4`, which failed after 72 s then and fails after 180 ms now. The order effect is
 small next to the gaps between methods. The median ratio of arm A to arm B
 times is 1.00 to 1.02 per method, and the largest max/min spread of a cell
 over the four runs is 1.76. No rerun was needed.
@@ -184,20 +185,21 @@ How the measurements set the order:
 
 At the coverings default budget, a failed `nra` attempt can cost more than
 a minute. On `n4` it runs 72 s before it fails, and on `u4` 95 s, while
-`cad` refuses both in 0.2 s. On `n4`, where the univariate method does not
+`cad` refuses them in 0.19 s and 0.11 s. On `n4`, where the univariate method does not
 apply, `cad` would only get its turn after that wait. The probes are in
 `reports/data/hex-real-tactic-nra-budget.json`:
 
 - The cells budget does not bound the time. With 50 to 1,000 cells, `n4`
   still fails after 65 to 70 s and `u4` after 90 to 96 s.
-- A heartbeat cap does not bound it either. With `maxHeartbeats 30000`, `n4`
-  fails after 118 s. The time is spent in compiled search code, which does
+- A heartbeat cap does not bound it either. With `maxHeartbeats 30000` and
+  50 cells, `n4` fails after 118 s. The time is spent in compiled search code, which does
   not count heartbeats; the heartbeat error comes only after it returns.
 - The determinant budget does bound it. `n4` projects a boundary of
   main-variable degree 4, determinant size 8, the coverings default
   `detSize`. With `detSize` 4 to 7, `n4` refuses in under a second
   ("projection determinant budget exhausted"), and the degree budget 8 does
-  the same.
+  the same. This is a measurement on `n4`, not a wall-clock bound: the
+  determinant check runs inside the recursive search.
 
 When dispatch tries `nra`, it therefore passes `detSize := 6`
 (`dispatchDetSize`), so the projected boundaries have main-variable degree at
@@ -205,13 +207,15 @@ most 3. Every goal of the measurement set that `nra` proves at the default
 budget is still proved: `u1`–`u3`, `q1`, `q4`, `n1`–`n3`, `n5` and `n6`,
 in 0.2 to 4.0 s with `detSize` 6, and also with 4, 5 and 7. With this
 budget, `nra` on `n4` fails in 180 ms (table above) and `cad` runs next.
-Through the front-end only `n6` reaches `nra`, which proves it in 2.0 s. A
-pinned `(method := .nra)` uses the full default budget. The error of a
+Through the front-end, dispatch reaches `nra` on `n4` and `n6` only: it
+refuses `n4` in 180 ms and proves `n6` in 2.0 s. A pinned `(method := .nra)`
+uses the default determinant size, with the given `cells`. The error of a
 dispatched `nra` that runs out of determinant budget says so.
 
-`u4` is not bounded by any budget field. Its time goes to model search and
-export: with `exportDegree` 4, `exportFuel` 2 or both it still runs 100 to
-114 s. It is a
+None of the budget settings probed bounds `u4`. Its time goes to model
+search and export. It runs 90 to 96 s with 50 to 1,000 cells, and 100 to
+114 s with `exportDegree` 4, `exportFuel` 2 or both. With `detSize` 4 to 7 it
+still ends in a heartbeat timeout. It is a
 univariate goal, so dispatch reaches `nra` on it only when the univariate
 method and `virtual_subst` have failed. Bounding that case is coverings work.
 

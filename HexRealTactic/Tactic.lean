@@ -187,7 +187,8 @@ def notApplicable (s : Shape) : Method → Option MessageData
 /-- The determinant budget of `nra` when dispatch tries it, below the coverings default of 8. A
 search that projects a boundary of main-variable degree 4 (determinant size 8) can run for minutes
 in compiled code, which neither heartbeats nor the cells budget interrupt, and then fail. With
-this budget such a search refuses in under a second and `cad` gets its turn. Every goal of the
+this budget the measured case refuses in under a second and `cad` gets its turn; it is a measured
+effect, not a wall-clock bound. Every goal of the
 dispatch measurements that `nra` proves at the default is still proved
 (SPEC/Libraries/hex-real-tactic.md § Bounding `nra`). A pinned `(method := .nra)` keeps the
 default. -/
@@ -301,9 +302,10 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     | none => return
     | some e =>
         let msg ← (← addMessageContext e.toMessageData).toString
-        let note := if m == .nra && (msg.splitOn "determinant budget").length > 1 then
-          m!" (dispatch limits `nra` to determinant size {dispatchDetSize}; \
-            `(method := .nra)` runs it with the full budget)" else m!""
+        let note :=
+          if m == .nra && msg.startsWith "nra: failed: projection determinant budget exhausted" then
+            m!" (dispatch limits `nra` to determinant size {dispatchDetSize}; \
+              `(method := .nra)` runs it with the default determinant size)" else m!""
         report := report.push m!"{m.name}: failed: {msg}{note}"
         if decisive && falseVerdicts.any (fun v => msg.startsWith v) then
           throwError "rcf: the goal is false, so no other method was tried.\n\
