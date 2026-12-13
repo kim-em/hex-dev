@@ -239,15 +239,13 @@ private def ringEq (lhs rhs : Expr) : MetaM Expr := do
 /-- Exact rational coefficients, memoized across the target. -/
 private abbrev Memo := IO.Ref (ExprMap (Option (Expr × Expr)))
 
-/-- Rewrite one difference `d` into its collected normal form `Σ cᵢ · mᵢ`, where
-`mᵢ` ranges over monomials in the variable and opaque atoms and `cᵢ` is a closed
-algebraic coefficient. A coefficient with a rational exact value becomes that
-literal, and zero terms are dropped. Returns `d = normal`, or `none` unless some
-algebraic coefficient has a rational value. -/
-private def normalize (entries : Array (Name × Expr)) (x : Option Expr) (memo : Memo)
-    (d : Expr) : MetaM (Option (Expr × Expr)) := do
-  let some (p, atoms) ← (collect entries x d |>.run {}).run | return none
-  -- Group by the non-algebraic part of each monomial.
+/-- Reduce the coefficients of a collected polynomial `p`: grouped by the
+non-algebraic part of each monomial, every closed algebraic coefficient with a
+rational exact value becomes that literal, and zero terms are dropped. Returns
+the collected form `Σ cᵢ · mᵢ`, the reduced form and their equality, or `none`
+unless some algebraic coefficient has a rational value. -/
+private def coefficients (memo : Memo) (p : Poly) (atoms : Atoms) :
+    MetaM (Option (Expr × Expr × Expr)) := do
   let mut groups : Std.HashMap Monomial Poly := {}
   for (m, q) in p.toList do
     let (leaf, rest) := m.partition fun (i, _) => atoms.algebraic[i]!
@@ -285,13 +283,69 @@ private def normalize (entries : Array (Name × Expr)) (x : Option Expr) (memo :
   let collectedExpr ← sumExpr collected atoms.exprs
   let markedExpr ← sumExpr marked atoms.exprs
   let finalExpr ← sumExpr final atoms.exprs
-  -- `d = Σ cᵢ · mᵢ` is a ring identity in the atoms.
-  let first ← ringEq d collectedExpr
   -- Each rational coefficient equals its literal.
-  let some (literalExpr, second) ← congruence key markedExpr collectedExpr holes | return none
-  -- Dropping zero terms is again a ring identity.
-  let third ← ringEq literalExpr finalExpr
-  return some (finalExpr, ← mkEqTrans (← mkEqTrans first second) third)
+  let some (literalExpr, first) ← congruence key markedExpr collectedExpr holes | return none
+  -- Dropping zero terms is a ring identity.
+  let second ← ringEq literalExpr finalExpr
+  return some (collectedExpr, finalExpr, ← mkEqTrans first second)
+
+/-- Rewrite one difference `d` into its collected normal form `Σ cᵢ · mᵢ`, where
+`mᵢ` ranges over monomials in the variable and opaque atoms and `cᵢ` is a closed
+algebraic coefficient, with the rational coefficients reduced (`coefficients`).
+Returns `d = normal`, or `none` unless some coefficient was reduced. -/
+private def normalize (entries : Array (Name × Expr)) (x : Option Expr) (memo : Memo)
+    (d : Expr) : MetaM (Option (Expr × Expr)) := do
+  let some (p, atoms) ← (collect entries x d |>.run {}).run | return none
+  let some (collected, final, reduction) ← coefficients memo p atoms | return none
+  -- `d = Σ cᵢ · mᵢ` is a ring identity in the atoms.
+  let expansion ← ringEq d collected
+  return some (final, ← mkEqTrans expansion reduction)
+
+/-- Complete the square of a difference `d` that is quadratic in the variable
+`x` with a nonzero rational leading coefficient: `d = A x² + B x + C` with `B`
+and `C` polynomials in the other atoms becomes `A (x + β)² + R` with
+`β = B / (2A)` and `R = C - A β²`, collected over the atoms and with the
+rational coefficients of `R` reduced (`coefficients`). This uses relations
+between coefficients of different monomials, such as `(√2)² = 2` between the
+coefficient `-2√2` of `π x` and the coefficient `2` of `π²` in
+`x² - 2√2 π x + 2π²`. Returns `d = A (x + β)² + R`, or `none` unless some
+coefficient of `R` was reduced. -/
+private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
+    (d : Expr) : MetaM (Option (Expr × Expr)) := do
+  let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
+  let some ix := atoms.exprs.findIdx? (· == x) | return none
+  let mut leading : Rat := 0
+  let mut linear : Poly := {}
+  let mut constant : Poly := {}
+  for (m, q) in p.toList do
+    let k := (m.find? (·.1 == ix)).map (·.2) |>.getD 0
+    let rest := m.filter (·.1 != ix)
+    if k == 2 && rest.isEmpty then leading := leading + q
+    else if k == 1 then linear := linear.addTerm rest q
+    else if k == 0 then constant := constant.addTerm rest q
+    else return none
+  if leading == 0 then return none
+  let shift := linear.scale (2 * leading)⁻¹
+  if shift.size * shift.size > maxTerms then return none
+  let residue := constant.add ((shift.mul shift).scale (-leading))
+  unless shift.small && residue.small do return none
+  let some (collected, final, reduction) ← coefficients memo residue atoms | return none
+  let coefficient ← literal leading
+  let squared ← mkAppM ``HPow.hPow
+    #[← mkAppM ``HAdd.hAdd #[x, ← shift.toExpr atoms.exprs], mkNatLit 2]
+  let completed ← if leading == 1 then pure squared
+    else mkAppM ``HMul.hMul #[coefficient, squared]
+  -- `d = A (x + β)² + (C - A β²)` is a ring identity in the atoms.
+  let expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+  let add ← withLocalDeclD `t (mkConst ``Real) fun t => do
+    mkLambdaFVars #[t] (← mkAppM ``HAdd.hAdd #[completed, t])
+  let congr ← mkCongrArg add reduction
+  let equality ← mkEqTrans expansion congr
+  -- A zero residue is dropped.
+  unless (← rationalValue? final) == some 0 do
+    return some (← mkAppM ``HAdd.hAdd #[completed, final], equality)
+  let dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, final]) completed
+  return some (completed, ← mkEqTrans equality dropped)
 
 /-- The comparison lemma and arguments for a real comparison, if any. -/
 private def comparison? (e : Expr) : MetaM (Option (Name × Expr × Expr)) := do
@@ -308,17 +362,18 @@ private def comparison? (e : Expr) : MetaM (Option (Name × Expr × Expr)) := do
   unless (← whnfR args[0]!).isConstOf ``Real do return none
   return some (rule, args[args.size - 2]!, args[args.size - 1]!)
 
-/-- Rewrite every comparison of the body whose difference has an algebraic
-coefficient with a rational value. Returns `body = reduced`. -/
-private def body (entries : Array (Name × Expr)) (x : Option Expr) (memo : Memo)
+/-- Rewrite every comparison of the body accepted by `inequalities` whose
+difference `rewrite` reduces. Returns `body = reduced`. -/
+private def body (rewrite : Expr → MetaM (Option (Expr × Expr))) (inequalities : Bool)
     (b : Expr) : MetaM (Option (Expr × Expr)) := do
   let key ← mkFreshUserName `rcfComparison
   let holes ← IO.mkRef (#[] : Array (Expr × Expr × Expr))
   let marked ← Meta.transform b (pre := fun e => do
     if e.hasLooseBVars then return .continue
     let some (rule, lhs, rhs) ← comparison? e | return .continue
+    if inequalities && (rule == ``eq_eq || rule == ``ne_eq) then return .done e
     let difference ← mkAppM ``HSub.hSub #[lhs, rhs]
-    let some (normal, proof) ← normalize entries x memo difference | return .done e
+    let some (normal, proof) ← rewrite difference | return .done e
     let step ← mkAppM rule #[lhs, rhs]
     let rel := (← inferType step).appArg!
     let relFn := rel.appFn!.appFn!
@@ -336,9 +391,10 @@ private def body (entries : Array (Name × Expr)) (x : Option Expr) (memo : Memo
 
 /-- The reduced target and the map from its proofs back to proofs of `target`,
 or `none` when no comparison has an algebraic coefficient with a rational value.
-The rewrite can remove a divisor, so the caller declines targets with original
-divisors other than rational literals. -/
-def reduce? (entries : Array (Name × Expr)) (target : Expr) :
+With `complete`, only inequalities of a universal target are rewritten, each to
+its completed square (`square`). The rewrite can remove a divisor, so the caller
+declines targets with original divisors other than rational literals. -/
+def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool := false) :
     MetaM (Option (Expr × (Expr → MetaM Expr))) := do
   let memo ← IO.mkRef {}
   let back (equality : Expr) (proof : Expr) : MetaM Expr :=
@@ -347,7 +403,8 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) :
   | .forallE n t b bi =>
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
-      let some (reduced, equality) ← body entries (some x) memo (b.instantiate1 x) | return none
+      let rewrite := if complete then square entries x memo else normalize entries (some x) memo
+      let some (reduced, equality) ← body rewrite complete (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
       let quantified ← mkCongrArg (.lam `P (← mkArrow t (mkSort 0))
@@ -355,11 +412,13 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) :
       let reducedTarget := Expr.forallE n t (← mkLambdaFVars #[x] reduced).bindingBody! bi
       return some (reducedTarget, back quantified)
   | _ =>
+    if complete then return none
     let_expr Exists t p := target | return none
     unless (← whnfR t).isConstOf ``Real do return none
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
-      let some (reduced, equality) ← body entries (some x) memo (b.instantiate1 x) | return none
+      let some (reduced, equality) ←
+        body (normalize entries (some x) memo) false (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
       let reducedFn ← mkLambdaFVars #[x] reduced

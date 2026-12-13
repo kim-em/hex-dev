@@ -150,6 +150,19 @@ theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,
     Real.pi * Real.sqrt 2 * Real.sqrt 2 = 2 * Real.pi := by rcf
+-- A quadratic inequality whose relation links coefficients of different
+-- monomials is rewritten to its completed square: in the tangent
+-- `x² - 2√2πx + 2π² = (x - √2π)²` the residue `(2 - (√2)²)π²` is zero.
+theorem squareTangent : ∀ x : ℝ,
+    x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 ≥ 0 := by rcf
+theorem squareMirror : ∀ x : ℝ,
+    -x ^ 2 + 2 * Real.sqrt 2 * Real.pi * x - 2 * Real.pi ^ 2 ≤ 0 := by rcf
+theorem squareStrict : ∀ x : ℝ,
+    x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 + Real.pi - 3 > 0 := by rcf
+theorem squareScaled : ∀ x : ℝ,
+    2 * x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + Real.pi ^ 2 + 1 > 0 := by rcf
+theorem squareProduct : ∀ x : ℝ,
+    x * (x - Real.sqrt 3 * Real.pi) ≥ -(3 / 4) * Real.pi ^ 2 := by rcf
 -- An original divisor blocks the rewrite, so the original diagnostic stands.
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
@@ -293,6 +306,11 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms relationOpaque
 #print axioms relationHalf
 #print axioms relationVacuous
+#print axioms squareTangent
+#print axioms squareMirror
+#print axioms squareStrict
+#print axioms squareScaled
+#print axioms squareProduct
 #print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative
