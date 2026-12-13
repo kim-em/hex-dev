@@ -628,6 +628,22 @@ In order, each of which shrinks the problem without any search:
 After these, `f` is primitive, nonconstant, and not divisible by any
 variable.
 
+**Absent variables.** Before any of this, `factorWith` drops the
+variables that do not occur in `f`. When `f.vars` is shorter than `n` and
+`f` is neither zero nor a monomial (those take the structural route above
+at full arity), `compress f.vars f` is `f` over the occurring variables only, in
+increasing index order and under `Mono.lex`; the pipeline factors it at
+arity `f.vars.length`, `expand` renames each factor back and
+renormalizes it for `cmp`, and `checkDecomp f` decides the carried-back
+answer, so nothing about the compression is trusted. A stopped search
+carries back its checked partial answer and its reason the same way.
+The search's cost grows with the arity of its ring, absent variables
+included: on `x₁₀x₁₆ − x₁₀x₁₂ − x₂x₃` in 19 variables the search at arity
+19 stops after 38–42 s with only the coarse answer, while `factorWith`
+returns the irreducible factor in about 3 ms. The compression is applied
+at this entry point only; the recursive entries of steps 2 and 4 run the
+arity-indexed pipeline directly.
+
 ### 1. Squarefree decomposition
 
 Call `sqfDecomp` from [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md). The
@@ -817,8 +833,9 @@ with the product multiplicity-free by admissibility condition 2.
 
 **A decomposition suffices here; irreducibility of the `Ω_m` is not
 needed.** V4 constrains the product and the values, not the nature of
-the pieces, so the recursive call is `factorWith` rather than
-`completeWith` and no certificate is produced for `Λ`. A coarser
+the pieces, so the recursive call runs the bounded pipeline one arity down
+(`lowerOps.run`, which `factorWith` wraps, without its compression) rather
+than `completeWith`, and no certificate is produced for `Λ`. A coarser
 decomposition only makes the assignment fail more often, which costs a
 point rather than correctness. This matters because the leading
 coefficient is one of the two places the pipeline recurses, and paying

@@ -83,6 +83,35 @@ private def repeatedRoute : Bool :=
 
 #guard repeatedRoute
 
+/- Absent variables are dropped before the search: the factors found over
+   the occurring variables are carried back, renormalized for the caller's
+   order, and checked against the input. -/
+private abbrev P4 := MvPoly 4 Int Mono.lex
+private abbrev G4 := MvPoly 4 Int Mono.grlex
+
+private def compressedRoute : Bool :=
+  let a : P4 := X 1
+  let b : P4 := X 3
+  let subject := (a - b) * (a * b + 1) ^ 2 * (b + 2)
+  match factor? subject with
+  | .ok answer =>
+      answer.raw.factors.length == 3 && checkDecomp subject answer.raw &&
+        answer.raw.factors.all fun entry => entry.factor.vars ⊆ [1, 3]
+  | .error _ => false
+
+#guard compressedRoute
+
+private def compressedOrder : Bool :=
+  let a : G4 := X 0
+  let b : G4 := X 2
+  let subject := (a - b ^ 2) * (1 - a * b)
+  match factor? subject with
+  | .ok answer =>
+      answer.raw.factors.length == 2 && checkDecomp subject answer.raw
+  | .error _ => false
+
+#guard compressedOrder
+
 /- A zero point budget remains a point failure, carries an independently
    checked coarse decomposition, and does no shell work or RNG advancement. -/
 private def noPoints : Config :=
@@ -143,6 +172,35 @@ private def oneOrigin : Config :=
         stoppedAnswer.found.raw.factors.any (fun entry =>
           entry.factor == later && entry.multiplicity == 2) &&
         checkDecomp subject stoppedAnswer.found.raw
+
+/- A stopped search over the occurring variables carries back its reason,
+   its generator state and its checked partial answer: the same subject in
+   coordinates 1 and 3 of four stops exactly as it does in two. -/
+#guard
+  let a : P4 := X 1
+  let b : P4 := X 3
+  let wide := (a + 1) * (a ^ 2 + b) ^ 2
+  let narrow := (x + 1) * (x ^ 2 + y) ^ 2
+  match factorWith oneOrigin wide, factorWith oneOrigin narrow with
+  | .error w, .error c =>
+      (match (w.reason : Failure 4 Mono.lex) with
+       | .point _ (some .notSquarefree) => true
+       | _ => false) &&
+        w.rand == c.rand &&
+        w.found.raw.factors.map (·.multiplicity) ==
+          c.found.raw.factors.map (·.multiplicity) &&
+        w.found.raw.factors.all (fun entry => entry.factor.vars ⊆ [1, 3]) &&
+        checkDecomp wide w.found.raw
+  | _, _ => false
+
+/- A monomial keeps the structural route at full arity. -/
+#guard
+  let subject : P4 := X 1 ^ 2 * X 3
+  match factor? subject with
+  | .ok answer =>
+      answer.raw.factors.map (·.factor) == [X 1, X 3] &&
+        checkDecomp subject answer.raw
+  | .error _ => false
 
 /- Regardless of bounded-search outcome, both arms expose only data tied to
    the original subject by `checkDecomp`. -/
