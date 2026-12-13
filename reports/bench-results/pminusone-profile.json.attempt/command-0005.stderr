@@ -7,4 +7,4 @@ retained samples:   4909 on bench thread (3 rejected outside windows)
 other-thread noise: 0 samples on non-bench threads within timed windows (informational)
 sensitivity ±5 ms: passed (leaf functions; configured total-variation floor 0.10)
 confidence:         passed
-filtered profile:   /home/kim/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-profile.json.attempt/filtered.json.gz
+filtered profile:   ~/worktrees/hex-dev/hex-dev-pollard-stage-2/reports/bench-results/pminusone-profile.json.attempt/filtered.json.gz

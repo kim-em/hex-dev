@@ -11,8 +11,9 @@ import HexGroebner.F4Fixtures
 Oracle: none (core); plain deterministic F4 is the reference. The corpus,
 fixture and Singular comparisons run through `scripts/bench/groebner_signature_check.py`.
 Mode: always.
-Covered operations: signature-based F4 with handover disabled, route dispatch
-and rejection, budgets, exhaustion and resumption.
+Covered operations: signature-based F4 without handover (`Route.signature`) and
+with the handover policy (`Route.auto`), route dispatch and rejection, the
+handover gate, budgets, exhaustion and resumption.
 Covered properties: the complete reduced basis equals plain F4's on every F4
 fixture in degree reverse lexicographic order over three primes, with and without
 a batch cap, and on cyclic-5; signature runs produce new labelled elements and
@@ -22,7 +23,10 @@ are in increasing leading-monomial order; a batch cap counts distinct
 signatures; every
 exhausted checkpoint resumes to the same basis and counters, keeps its route,
 batch cap and pending signatures, rejects a different route, and enforces a
-smaller basis allowance on its labelled basis.
+smaller basis allowance on its labelled basis; `Route.auto` returns plain F4's
+basis on every fixture and on cyclic-5, where it hands over, runs plain F4 on
+unsupported contexts, takes each gate test at its thresholds, and resumes across
+the handover.
 Covered edge cases: empty and zero inputs, unit ideals, duplicate and nonmonic
 generators, inhomogeneous and positive-dimensional systems, characteristic two
 and lexicographic order (rejected), the largest supported prime.
@@ -181,4 +185,94 @@ private def resumes : Bool := Id.run do
 
 #guard resumes
 
+/-- `Route.auto` returns plain F4's basis on every fixture over three primes and
+on cyclic-5, where it hands over at the gap test; the signature route never
+hands over. -/
+private def automatic : Bool := Id.run do
+  for field in [prime7, prime32003, prime31] do
+    for c in F4Fixtures.cases field do
+      let context : Context := ⟨field, c.variables, .grevlex⟩
+      let some (plain, _) := basis (computeWith context {} c.generators) | return false
+      let some (auto, stats) := basis (computeWith context { route := .auto } c.generators) | return false
+      if auto != plain || stats.route != .auto then return false
+  let context : Context := ⟨prime32003, 5, .grevlex⟩
+  let some (plain, _) := basis (computeWith context {} (cyclic 5)) | return false
+  let some (auto, a) := basis (computeWith context { route := .auto } (cyclic 5)) | return false
+  let some (_, s) := basis (computeWith context { route := .signature } (cyclic 5)) | return false
+  return auto == plain && a.signature.handover == some .gap && a.signature.handoverRound > 0 &&
+    s.signature.handover == none
+
+#guard automatic
+
+/-- On contexts the signature route rejects, `Route.auto` runs plain F4 at once,
+recording handover `.context` before the first round; every other counter equals
+plain F4's. -/
+private def contexts : Bool := Id.run do
+  for (field, order) in [(prime2, TermOrder.grevlex), (prime7, .lex), (prime7, .grlex)] do
+    let some c := (F4Fixtures.cases field)[4]? | return false
+    let context : Context := ⟨field, c.variables, order⟩
+    let some (plain, p) := basis (computeWith context {} c.generators) | return false
+    let some (auto, s) := basis (computeWith context { route := .auto } c.generators) | return false
+    if auto != plain || s.signature.handover != some .context ||
+        { s with route := .f4, signature := {} } != p then return false
+  return true
+
+#guard contexts
+/-- The handover gate's thresholds, on the boundaries of each test. -/
+private def gates : Bool :=
+  let test (g : Signature.Gate) (size : Nat) := (Signature.F4.handover g size).1
+  let w := 1000000
+  -- early: from 25 new elements, under 25% zero reductions or over 60% divisible
+  test { fresh := 25, zero := 6, gap := 2, work := w } 100 == some .early &&
+  test { fresh := 25, zero := 7, gap := 2, work := w } 100 == none &&
+  test { fresh := 24, zero := 0, gap := 2, work := w } 100 == none &&
+  test { fresh := 25, zero := 7, divisible := 16, gap := 2, work := w } 100 == some .early &&
+  -- taken once: a later class reaching gap 2 is not tested again
+  test { fresh := 25, zero := 0, gap := 2, early := true, work := w } 100 == none &&
+  -- gap: under half zero reductions, or over 60% divisible
+  test { fresh := 10, zero := 4, gap := 4, early := true, work := w } 100 == some .gap &&
+  test { fresh := 10, zero := 5, gap := 4, early := true, work := w } 100 == none &&
+  test { fresh := 10, zero := 5, divisible := 7, gap := 4, early := true, work := w } 100 == some .gap &&
+  test { fresh := 10, zero := 5, divisible := 7, gap := 4, early := true, late := true, work := w } 100 == none &&
+  -- outgrown: from 5 new elements, at least 80% divisible
+  test { fresh := 5, zero := 5, divisible := 4, work := w } 100 == some .outgrown &&
+  test { fresh := 4, zero := 5, divisible := 4, work := w } 100 == none &&
+  -- pairs: n·old + n(n-1)/2 ≥ 1000 and ≥ ⌊3w/2⌋
+  test { fresh := 10, zero := 10, work := 670 } 106 == some .pairs &&
+  test { fresh := 10, zero := 10, work := 671 } 106 == none &&
+  test { fresh := 10, zero := 10, work := 0 } 105 == none &&
+  -- the work bound is `⌊3w/2⌋`
+  test { fresh := 1, zero := 1, work := 667 } 1001 == some .pairs &&
+  test { fresh := 1, zero := 1, work := 668 } 1001 == none &&
+  test {} 100 == none
+
+#guard gates
+
+/-- Every round budget either completes cyclic-5 under `Route.auto` or exhausts
+at an atomic checkpoint, before and after the handover, with and without a batch
+cap. Resuming completes with the reference basis, the same handover reason and
+the same handover round, and rejects the signature route. -/
+private def handoverResumes : Bool := Id.run do
+  let context : Context := ⟨prime32003, 5, .grevlex⟩
+  let mut before := false
+  let mut after := false
+  for batchSize in [1024, 1] do
+    let limits : Limits := { route := .auto, batchSize }
+    let some (expected, total) := basis (computeWith context limits (cyclic 5)) | return false
+    for rounds in [:total.rounds + 1] do
+      match computeWith context { limits with rounds } (cyclic 5) with
+      | .candidate actual _ => if actual.polynomials != expected then return false
+      | .exhausted _ state =>
+        if state.signature.phase == .handover then after := true
+        if state.signature.phase == .rounds then before := true
+        let some (actual, statistics) := basis (resumeWith limits state) | return false
+        if actual != expected || statistics.signature.handover != total.signature.handover ||
+            statistics.signature.handoverRound != total.signature.handoverRound then return false
+        let .invalid .route _ := resumeWith { limits with route := .signature } state | return false
+      | _ => return false
+  return before && after
+
+#guard handoverResumes
+
 end Hex.Groebner.SignatureConformance
+

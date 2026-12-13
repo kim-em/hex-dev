@@ -307,7 +307,7 @@
     {
       "label": "0-3-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -329,7 +329,7 @@
     {
       "label": "0-3-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -351,7 +351,7 @@
     {
       "label": "0-3-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -373,7 +373,7 @@
     {
       "label": "0-3-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -395,7 +395,7 @@
     {
       "label": "0-7-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -417,7 +417,7 @@
     {
       "label": "0-7-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -439,7 +439,7 @@
     {
       "label": "0-7-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -461,7 +461,7 @@
     {
       "label": "0-7-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -483,7 +483,7 @@
     {
       "label": "0-15-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -505,7 +505,7 @@
     {
       "label": "0-15-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -527,7 +527,7 @@
     {
       "label": "0-15-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -549,7 +549,7 @@
     {
       "label": "0-15-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -571,7 +571,7 @@
     {
       "label": "1-3-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -593,7 +593,7 @@
     {
       "label": "1-3-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -615,7 +615,7 @@
     {
       "label": "1-3-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -637,7 +637,7 @@
     {
       "label": "1-3-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -659,7 +659,7 @@
     {
       "label": "1-7-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -681,7 +681,7 @@
     {
       "label": "1-7-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -703,7 +703,7 @@
     {
       "label": "1-7-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -725,7 +725,7 @@
     {
       "label": "1-7-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -747,7 +747,7 @@
     {
       "label": "1-15-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -769,7 +769,7 @@
     {
       "label": "1-15-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -791,7 +791,7 @@
     {
       "label": "1-15-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -813,7 +813,7 @@
     {
       "label": "1-15-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -835,7 +835,7 @@
     {
       "label": "2-3-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -857,7 +857,7 @@
     {
       "label": "2-3-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -879,7 +879,7 @@
     {
       "label": "2-3-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -901,7 +901,7 @@
     {
       "label": "2-3-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -923,7 +923,7 @@
     {
       "label": "2-7-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -945,7 +945,7 @@
     {
       "label": "2-7-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -967,7 +967,7 @@
     {
       "label": "2-7-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -989,7 +989,7 @@
     {
       "label": "2-7-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1011,7 +1011,7 @@
     {
       "label": "2-15-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1033,7 +1033,7 @@
     {
       "label": "2-15-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1055,7 +1055,7 @@
     {
       "label": "2-15-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1077,7 +1077,7 @@
     {
       "label": "2-15-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1099,7 +1099,7 @@
     {
       "label": "3-3-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1121,7 +1121,7 @@
     {
       "label": "3-3-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1143,7 +1143,7 @@
     {
       "label": "3-3-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1165,7 +1165,7 @@
     {
       "label": "3-3-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1187,7 +1187,7 @@
     {
       "label": "3-7-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1209,7 +1209,7 @@
     {
       "label": "3-7-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1231,7 +1231,7 @@
     {
       "label": "3-7-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1253,7 +1253,7 @@
     {
       "label": "3-7-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1275,7 +1275,7 @@
     {
       "label": "3-15-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1297,7 +1297,7 @@
     {
       "label": "3-15-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1319,7 +1319,7 @@
     {
       "label": "3-15-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1341,7 +1341,7 @@
     {
       "label": "3-15-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1363,7 +1363,7 @@
     {
       "label": "4-3-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1385,7 +1385,7 @@
     {
       "label": "4-3-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1407,7 +1407,7 @@
     {
       "label": "4-3-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1429,7 +1429,7 @@
     {
       "label": "4-3-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1451,7 +1451,7 @@
     {
       "label": "4-7-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1473,7 +1473,7 @@
     {
       "label": "4-7-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1495,7 +1495,7 @@
     {
       "label": "4-7-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1517,7 +1517,7 @@
     {
       "label": "4-7-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1539,7 +1539,7 @@
     {
       "label": "4-15-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1561,7 +1561,7 @@
     {
       "label": "4-15-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1583,7 +1583,7 @@
     {
       "label": "4-15-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1605,7 +1605,7 @@
     {
       "label": "4-15-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1627,7 +1627,7 @@
     {
       "label": "5-3-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1649,7 +1649,7 @@
     {
       "label": "5-3-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1671,7 +1671,7 @@
     {
       "label": "5-3-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1693,7 +1693,7 @@
     {
       "label": "5-3-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1715,7 +1715,7 @@
     {
       "label": "5-7-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1737,7 +1737,7 @@
     {
       "label": "5-7-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1759,7 +1759,7 @@
     {
       "label": "5-7-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1781,7 +1781,7 @@
     {
       "label": "5-7-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",
@@ -1803,7 +1803,7 @@
     {
       "label": "5-15-runDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runDirect",
@@ -1825,7 +1825,7 @@
     {
       "label": "5-15-runReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runReduced",
@@ -1847,7 +1847,7 @@
     {
       "label": "5-15-runCheckDirect",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckDirect",
@@ -1869,7 +1869,7 @@
     {
       "label": "5-15-runCheckReduced",
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377-poly-power/.lake/build/bin/hexsigndet_bench",
         "_child",
         "--bench",
         "Hex.SignDetBench.Joint.runCheckReduced",

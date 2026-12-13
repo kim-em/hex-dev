@@ -45,7 +45,7 @@ target hexecpppariio pkg : FilePath := do
 
 @[default_target]
 lean_lib HexECPPTheory where
-  roots := #[`HexECPPTheory, `HexECPPTheory.Native, `HexECPPTheory.Pari]
+  roots := #[`HexECPPTheory, `HexECPPTheory.Native, `HexECPPTheory.Pari, `HexECPPTheory.Auto]
 
 lean_lib HexECPPTheoryPariIO where
   roots := #[`HexECPPTheory.Pari.IO]

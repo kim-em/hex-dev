@@ -1,0 +1,45 @@
+Hex.MvPolyBench.runSumOfSquaresArithmetic    expected complexity: n * n * Nat.log2 (n * n + 1)    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=87d7c13-dirty, 2026-12-12T08:11:30Z, host=dev-desktop
+  param  per-call    repeats  C
+      8   78.909 µs  ×2^11    C=205.494 [trial 1/3] †
+     16  396.323 µs  ×2^8     C=192.794 [trial 1/3]
+     32    2.066 ms  ×2^6     C=201.727 [trial 1/3]
+     64   10.112 ms  ×2^4     C=205.723 [trial 1/3]
+    128   48.249 ms  ×2^2     C=210.348 [trial 1/3]
+    192  130.555 ms  ×2^0     C=226.951 [trial 1/3]
+    256  289.954 ms  ×2^0     C=253.472 [trial 1/3]
+    384  695.559 ms  ×2^0     C=277.474 [trial 1/3]
+    512    1.462 s   ×2^0     C=345.459 [trial 1/3]
+      8   78.104 µs  ×2^11    C=205.494 [trial 2/3] †
+     16  388.974 µs  ×2^8     C=192.794 [trial 2/3]
+     32    2.056 ms  ×2^6     C=201.727 [trial 2/3]
+     64    9.838 ms  ×2^4     C=205.723 [trial 2/3]
+    128   48.431 ms  ×2^2     C=210.348 [trial 2/3]
+    192  125.495 ms  ×2^0     C=226.951 [trial 2/3]
+    256  265.784 ms  ×2^0     C=253.472 [trial 2/3]
+    384  714.636 ms  ×2^0     C=277.474 [trial 2/3]
+    512    1.630 s   ×2^0     C=345.459 [trial 2/3]
+      8   81.573 µs  ×2^11    C=205.494 [trial 3/3] †
+     16  394.841 µs  ×2^8     C=192.794 [trial 3/3]
+     32    2.112 ms  ×2^6     C=201.727 [trial 3/3]
+     64   10.432 ms  ×2^4     C=205.723 [trial 3/3]
+    128   47.739 ms  ×2^2     C=210.348 [trial 3/3]
+    192  120.306 ms  ×2^0     C=226.951 [trial 3/3]
+    256  261.366 ms  ×2^0     C=253.472 [trial 3/3]
+    384  694.463 ms  ×2^0     C=277.474 [trial 3/3]
+    512    1.772 s   ×2^0     C=345.459 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=192.794, cMax=345.459, β=+0.141)
+  per-spawn floor (harness self-measurement): 45.171 ms
+  peak RSS: 66_440 kB..124_172 kB (across 27 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+        8  3/3      78.909 µs   78.104 µs   81.573 µs  4.396% 
+       16  3/3     394.841 µs  388.974 µs  396.323 µs  1.861% 
+       32  3/3       2.066 ms    2.056 ms    2.112 ms  2.747% 
+       64  3/3      10.112 ms    9.838 ms   10.432 ms  5.880% 
+      128  3/3      48.249 ms   47.739 ms   48.431 ms  1.435% 
+      192  3/3     125.495 ms  120.306 ms  130.555 ms  8.167% 
+      256  3/3     265.784 ms  261.366 ms  289.954 ms  10.756%
+      384  3/3     695.559 ms  694.463 ms  714.636 ms  2.900% 
+      512  3/3       1.630 s     1.462 s     1.772 s   18.998%
+exported to /tmp/mvpbench/out2/mvpoly-runSumOfSquaresArithmetic-blk2-B.json

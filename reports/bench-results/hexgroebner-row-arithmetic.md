@@ -42,7 +42,7 @@ on this route is the unsigned subtraction correction mask.
 [manifest](hexgroebner-row-arithmetic-cbca23e34e93.manifest) and
 [exact measured source](hexgroebner-row-arithmetic-sources-cbca23e34e93.tar.gz)
 are retained. Raw archive SHA256:
-`d7153ce3fa2c599ddb0dd4df3d6b10aa1678558c4c319eebaf3d772558439042`.
+`624953708d71d4ebe8a8e274e6b26f2397fb880ac00504c7585115040bb1d2cb`.
 
 ## Frozen whole-process diagnostic comparison
 
@@ -83,7 +83,7 @@ The [metadata](hexgroebner-row-arithmetic-diagnostic-cbca23e34e93.json) and
 [raw records](hexgroebner-row-arithmetic-diagnostic-cbca23e34e93.tar.gz) retain
 all inputs, outputs, exact driver, source manifest, scripts, samples and host
 observations. Archive SHA256:
-`28e6bd2b40c441501c0dfddb17de2f993b6b31f1fcce92f715f4efc5d9788d60`.
+`3646e70bdf5f4f500d4e2e439ae4e2be13cc0ad9a324468f80b0e26aa8b4f53a`.
 
 These fixed diagnostic observations are not the balanced acceptance suite or
 held-out data and make no leadership claim. Full basis certification, wider

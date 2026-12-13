@@ -32,7 +32,7 @@ The [raw exports and logs](hexgroebner-tail-sharing-e77aafef582a.tar.gz),
 [source manifest](hexgroebner-tail-sharing-e77aafef582a.manifest) and
 [analysis](hexgroebner-tail-sharing-e77aafef582a.analysis.json) are retained.
 The raw archive SHA256 is
-`08437f8476f3faaf4b491abc24fa02f91e7ba1c8985e0f29bff5859637bf980d`.
+`edbfc9dab32d2f6a949a6646bcb52632873799664ca01c87a5875ea16c374821`.
 
 ## Frozen diagnostic suite
 
@@ -63,7 +63,7 @@ The [diagnostic metadata and samples](hexgroebner-tail-sharing-diagnostic-e77aaf
 and [raw archive](hexgroebner-tail-sharing-diagnostic-e77aafef582a.tar.gz)
 retain all inputs, outputs, equality comparisons, scripts and the driver.
 The diagnostic archive SHA256 is
-`ea07d6af9cb569a25a3ba4b381770b22065f6ce7796e17a63a1acf1c4e0d9eaf`.
+`de3db510517655635a76cb1c8f658ce009344ab94966688ca52503825277abcd`.
 
 The 567-system conformance corpus also matches the separate-tail route,
 serial batching, scalar arithmetic, SymPy F5B and Singular. An independent

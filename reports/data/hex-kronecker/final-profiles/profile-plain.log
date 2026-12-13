@@ -1,4 +1,4 @@
-lean-bench profile: perf record --clockid mono -F 199 -g -o /tmp/hex-kronecker-profile-5e4whiwa/plain.data -- /home/kim/worktrees/hex-dev/hex-dev-issue-10270/.lake/build/bin/hexkronecker_bench _child --bench Hex.Kronecker.Bench.runPlain --param 15 --target-nanos 2000000000 --cache-mode warm
+lean-bench profile: perf record --clockid mono -F 199 -g -o /tmp/hex-kronecker-profile-5e4whiwa/plain.data -- ~/worktrees/hex-dev/hex-dev-issue-10270/.lake/build/bin/hexkronecker_bench _child --bench Hex.Kronecker.Bench.runPlain --param 15 --target-nanos 2000000000 --cache-mode warm
 WARNING: Kernel address maps (/proc/{kallsyms,modules}) are restricted,
 check /proc/sys/kernel/kptr_restrict and /proc/sys/kernel/perf_event_paranoid.
 

@@ -43,9 +43,95 @@ theorem repeated : ∃ x : ℝ, (x ^ 2 - Real.pi) ^ 2 = 0 ∧ 1 < x ∧ x < 2 :=
 theorem interval : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by
   rcf
 
+-- `√2` needs a provider request finer than the first, `2⁻⁴`.
+theorem mixed : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 3 := by rcf
+
+-- At the finer request the cells settle a false verdict.
+/-- error: rcf: real-coefficient statement is false -/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 21 / 10 := by rcf
+
+/-- `π` under another name, with a provider that repeats a useless bound for
+the first two requests and improves only from the third, `2⁻¹⁶`. -/
+@[irreducible] noncomputable def late : ℝ := Real.pi
+
+@[expose] def lateBounds (δ : Rat) : Bounds :=
+  if δ < 1 / 2 ^ 8 then ⟨3, 4, by decide⟩ else ⟨-4, 4, by decide⟩
+
+@[rcf_constant] def lateRegistration : Registration late where
+  version := 1
+  approximation := lateBounds
+  containment δ _ := by
+    have lower := Real.pi_gt_three.le
+    have upper := Real.pi_le_four
+    unfold lateBounds
+    split <;> norm_num [Contains, late] <;> constructor <;> linarith
+
+-- Repeated bounds skip a rebuild but do not stop refinement.
+theorem lateSquare : ∀ x : ℝ, x ^ 2 + late > 0 := by rcf
+
+-- An unresolved divisor guard is retried at the next request.
+theorem lateInverse : ∀ x : ℝ, x ^ 2 + 1 / late > 0 := by rcf
+
+-- `2 * π` and `π ^ 2` share `π`, so they are polynomials in one coordinate and
+-- the discriminant of this tangent quadratic is formally zero.
+theorem tangent : ∀ x : ℝ, x ^ 2 - 2 * Real.pi * x + Real.pi ^ 2 ≥ 0 := by rcf
+theorem shared : ∃ x : ℝ, x ^ 2 = 2 * Real.pi ∧ x ^ 4 = 4 * Real.pi ^ 2 ∧ 0 < x := by rcf
+-- `√π` is enclosed from `π`'s bounds.
+theorem sqrtRoot : ∃ x : ℝ, x ^ 2 = Real.sqrt Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+
+-- A rational tangent such as `x ^ 2` keeps direct bounds.
+theorem rationalTangent : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ late ≤ 4 := by rcf
+-- Maximal coordinates are tried first, so goals that need the bounds of a
+-- whole subterm keep them even when a registered subject is shared.
+theorem wholeBounds : ∀ x : ℝ, x ^ 2 + Real.pi ^ 8 > 1 ∧ x + Real.pi > x := by rcf
+theorem wholeSign : ∀ x : ℝ, x ^ 4 ≥ 0 ∧ (late - 3) ^ 2 + 1 > 0 ∧ late > 0 := by rcf
+-- An explicit square with a coordinate leading coefficient keeps direct bounds.
+theorem explicitSquare : ∀ x : ℝ, (x * late) ^ 2 ≥ 0 ∧ late ≤ 4 := by rcf
+
+/-- A registered constant far below `2⁻⁶⁴`. -/
+@[irreducible] noncomputable def tiny : ℝ := 1 / 2 ^ 130
+
+@[expose] def tinyBounds (_ : Rat) : Bounds := .singleton (1 / 2 ^ 130)
+
+@[rcf_constant] def tinyRegistration : Registration tiny where
+  version := 1
+  approximation := tinyBounds
+  containment _ _ := by
+    unfold tinyBounds
+    norm_num [Contains, Bounds.singleton, tiny]
+
+-- `√tiny = 2⁻⁶⁵` keeps a positive lower bound, so the divisor guard holds.
+theorem tinyRoot : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt tiny > 0 := by rcf
+@[irreducible] noncomputable def large : ℝ := 2 ^ 32
+
+@[expose] def largeBounds (_ : Rat) : Bounds := .singleton (2 ^ 32)
+
+@[rcf_constant] def largeRegistration : Registration large where
+  version := 1
+  approximation := largeBounds
+  containment _ _ := by
+    unfold largeBounds
+    norm_num [Contains, Bounds.singleton, large]
+
+-- A tangent the maximal pass proves directly keeps that route: the tangent
+-- rule applies only to the extended pass.
+theorem largeSquare : ∀ x : ℝ, (x - large) ^ 2 ≥ 0 := by rcf
+-- `√(π - 4) = 0`: the root of a nonpositive radicand bound is exactly zero.
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt (Real.pi - 4) ≥ 0 := by rcf
+
 -- An implication does not hide its nonlinear equation from method selection.
 theorem implication : ∃ x : ℝ, True → x ^ 2 = Real.pi := by
   rcf
+
+-- The designated witness `π` fails this inequality, so cells choose a sample.
+theorem below : ∃ x : ℝ, x ^ 2 < Real.pi - 3 := by rcf
+theorem product : ∃ x : ℝ, x ^ 2 - Real.pi * x < 0 := by rcf
+
+-- `π ^ 2` is one coefficient; the strict tie at `x = π` is syntactic.
+theorem tie : ∃ x : ℝ, x ^ 2 < Real.pi ^ 2 := by rcf
 
 theorem nonnegative : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 
@@ -53,10 +139,26 @@ theorem nonnegative : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
 #guard_msgs in
 example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 < 0 := by rcf
 
-/-- error: rcf: polynomial root isolation endpoint or depth search exhausted -/
+/-- error: rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds -/
 #guard_msgs in
 set_option rcf.algebraic.directDepth 0 in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+
+-- Bounds too wide to sign any bracketing endpoint end in the same diagnostic.
+@[irreducible] noncomputable def wide : ℝ := Real.pi
+@[expose] def wideBounds : Bounds := ⟨1, 2 ^ 62, by decide⟩
+@[rcf_constant, expose] def wideRegistration : Registration wide where
+  version := 1
+  approximation _ := wideBounds
+  containment _ _ := by
+    norm_num only [Contains, wideBounds, wide, Rat.cast_one, Rat.cast_pow, Rat.cast_ofNat]
+    constructor
+    · linarith [Real.pi_gt_three]
+    · linarith [Real.pi_lt_four]
+
+/-- error: rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds -/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 
 /-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
@@ -65,6 +167,21 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 #print axioms root
 #print axioms repeated
 #print axioms interval
+#print axioms mixed
+#print axioms lateSquare
+#print axioms lateInverse
+#print axioms tangent
+#print axioms shared
+#print axioms sqrtRoot
+#print axioms rationalTangent
+#print axioms wholeBounds
+#print axioms wholeSign
+#print axioms explicitSquare
+#print axioms tinyRoot
+#print axioms largeSquare
 #print axioms implication
 #print axioms nonnegative
+#print axioms below
+#print axioms product
+#print axioms tie
 end Hex.RCF.PolynomialTactic

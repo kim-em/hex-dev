@@ -120,10 +120,10 @@ IDENTITY = {"msolve": ("msolve", None), "msolve-f4": ("msolve", 0), "groebnerjl"
             "giac": ("giac", None), "singular": ("singular", None)}
 
 # animation timeline (seconds): each frame holds, then tweens to the next
-HOLD = 1.2
-TWEEN = 0.5
-HOLD_FIRST = 2.0
-HOLD_LAST = 4.0
+HOLD = 0.45
+TWEEN = 0.25
+HOLD_FIRST = 1.0
+HOLD_LAST = 3.0
 
 SVG_W = 940
 ML, MR, MT, PH = 72, 196, 70, 492
@@ -457,11 +457,11 @@ def build_svg(data, frames) -> str:
         seq = [v for v in values for _ in (0, 1)]
         return (f'<animate attributeName="{attr}" values="{";".join(seq)}" '
                 f'keyTimes="{";".join(f"{k:.5f}" for k in keytimes)}" calcMode="linear" '
-                f'dur="{T:.1f}s" repeatCount="indefinite"/>')
+                f'dur="{T:.2f}s" repeatCount="indefinite"/>')
 
     def discrete(vals, keys):
         return (f'<animate attributeName="opacity" values="{vals}" keyTimes="{keys}" calcMode="discrete" '
-                f'dur="{T:.1f}s" repeatCount="indefinite"/>')
+                f'dur="{T:.2f}s" repeatCount="indefinite"/>')
 
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SVG_W} {H}" '
            f'font-family="Helvetica, Arial, sans-serif">',

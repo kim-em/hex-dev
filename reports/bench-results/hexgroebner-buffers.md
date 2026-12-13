@@ -19,7 +19,7 @@ These are descriptive point estimates. Every completed observation, outlier and 
 
 All nine project gates and 36 strict Clang/GCC ASan/UBSan configurations are source-bound, including regular, forced-sparse and packed-only profiles. Compiler families, actual Lake compiler/flag declarations, generated driver templates, source manifests and all complete functional outputs are replayed. Native and portable wide-sparse kernels are registered with lean-bench using the O(C+n²) operation model, C=131073, eight targets and complete output/counter consumption. All 85 frozen benchmark verifications pass.
 
-Production capsule SHA-256: `b10736f32f83593bdc95ede90bf6deb1b52425ef2fc60083f2acb62a91eac98b`. Candidate production, certificate generation, independent native certification and kernel checking remain separate costs. Ordinary F₂ polynomial exponents retain their usual meaning; x and x² are distinct.
+Production capsule SHA-256: `ea5c77b9559746f3b35bf3adce8eaa9b8a52bbaf833d751ed9496c451c34a870`. Candidate production, certificate generation, independent native certification and kernel checking remain separate costs. Ordinary F₂ polynomial exponents retain their usual meaning; x and x² are distinct.
 
 
 | Kernel campaign | Function | Verdict | Flagged samples |
@@ -41,4 +41,4 @@ All 27 fixed held-out inputs have 108 successful processes, 54 equal complete ba
 
 The comparator is msolve commit 3672113ee2c696a2ac9c637636e0f7214f500ba1, Clang 23.1.3, -O3 -march=native, full reduced output, linear algebra mode 2 and one thread. Full primary solved coverage, equal-thread parallel comparisons, finite-extension coverage, deterministic producer correctness/termination and the fastest-open-source milestone remain required by issue #10987.
 
-Held-out stream SHA-256: `ae5f65b4e34870299f3f908b0a10a6e0e3a22e9c17aa131128a330267b40e30a`. All full bases, fixed inputs, failures, source/executable/compiler identities, raw samples, memory and family ratios are retained and independently replayed. Scientific performance claims never depend on CI timings.
+Held-out stream SHA-256: `61f2805ba3e7c52bd4d3ba4607ee387a3853058b304e861d360c3902d9cf4b75`. All full bases, fixed inputs, failures, source/executable/compiler identities, raw samples, memory and family ratios are retained and independently replayed. Scientific performance claims never depend on CI timings.

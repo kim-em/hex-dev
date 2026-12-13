@@ -9,21 +9,27 @@
 #include <string.h>
 #include <time.h>
 
+#include "code_mul.h"
+
 /* Implements Certificate.combinationDigitsAttemptPortable
    (CertificateCombination.lean): the quotient identity of
    `combination.c` for `Coefficients.digits p k mul neg`, whose codes are the
-   q = p^k base-p digit vectors added digitwise modulo p.
+   q = p^k base-p digit vectors added digitwise modulo p; and
+   combinationLogsAttemptPortable, the same for `Coefficients.logs p k T` with
+   the product `T.mul`, on tables that fit (`Table.fits`, otherwise none).
 
-   Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat,
-   neg (unused), n : Nat, basis, quotients and target as in `combination.c`.
+   Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat and
+   neg (unused), or T : Coefficients.Table, then n : Nat, basis, quotients and
+   target as in `combination.c`.
    The result is Option Bool: none outside `combinationDigitsSupported`,
    otherwise some (sum_k q_k * basis[k] == target).
 
    Validation reproduces `combinationDigitsSupported` exactly: 2 <= p < 2^32,
    p^k < 2^32, n <= 4096, every inspected polynomial canonical with codes in
    [1,q) and exponents < 2^31, every index addressing the basis, and every
-   product `mul a b` of a quotient code and a code of its basis member below q. Products are the closure's own values, so this file implements no
-   multiplication. Bounds on Nats are checked exactly (`read_nat`).
+   product `mul a b` of a quotient code and a code of its basis member below
+   q. Products are those of `code_mul.h`, memoized closure calls or exact
+   table lookups, so this file implements no other multiplication. Bounds on Nats are checked exactly (`read_nat`).
 
    On that range every code lies in [0,q), where digitwise addition is the
    abelian group (Z/p)^k, so the canonical portable sum of the products (which
@@ -237,10 +243,11 @@ static inline void table_add(table_t *t, const uint32_t *key, uint64_t hash, uin
     if (2 * t->count > t->capacity - 1 || t->count == t->entries_capacity) table_grow(t);
 }
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_combination_digits(b_lean_obj_arg p_arg,
-        b_lean_obj_arg k_arg, b_lean_obj_arg mul, b_lean_obj_arg neg, b_lean_obj_arg n_arg,
+/* The provider for the closure `mul` (`table` NULL) or for the tables `table`. */
+static lean_obj_res combination_check(b_lean_obj_arg p_arg, b_lean_obj_arg k_arg,
+        b_lean_obj_arg mul, b_lean_obj_arg table, b_lean_obj_arg n_arg,
         b_lean_obj_arg basis, b_lean_obj_arg quotients, b_lean_obj_arg target) {
-    (void)neg;
+    if (table && lean_array_size(lean_ctor_get(table, 1)) >= UINT64_C(2147483648)) return lean_box(0);
     uint64_t p;
     if (!read_nat(p_arg, UINT64_C(4294967296), &p) || p < 2) return lean_box(0);
     if (!lean_is_scalar(k_arg) || !lean_is_scalar(n_arg)) return lean_box(0);
@@ -287,20 +294,19 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combination_digits(b_lean_obj_arg p_a
         for (size_t i = 0; i < goal.len; i++)
             table_add(&t, goal.exps + i * n, goal.hashes[i], digit_neg(p, k, goal.coeffs[i]));
         uint32_t *key = xmalloc(n * sizeof(uint32_t));
+        code_mul_t cache = {0};
+        if (table) code_mul_table_init(&cache, table, q);
+        else code_mul_plain_init(&cache, mul, NULL, q);
         for (size_t r = 0; r < entries && ok; r++) {
             const poly_t *f = &qs[r], *g = &members[r];
             for (size_t a = 0; a < f->len && ok; a++) {
                 const uint32_t *fa = f->exps + a * n;
                 uint64_t fc = f->coeffs[a], fh = f->hashes[a];
                 for (size_t b = 0; b < g->len; b++) {
-                    lean_inc(mul);
-                    lean_object *c = lean_apply_2(mul, lean_uint64_to_nat(fc),
-                        lean_uint64_to_nat(g->coeffs[b]));
-                    uint64_t cv;
-                    int in_field = read_nat(c, q, &cv);
-                    lean_dec(c);
-                    if (!in_field) { ok = 0; break; }
-                    if (cv == 0) continue;
+                    int64_t m = code_mul(&cache, fc, g->coeffs[b]);
+                    if (m < 0) { ok = 0; break; }
+                    if (m == 0) continue;
+                    uint64_t cv = (uint64_t)m;
                     const uint32_t *gb = g->exps + b * n;
                     for (size_t j = 0; j < n; j++) key[j] = fa[j] + gb[j];
                     table_add(&t, key, fh + g->hashes[b], cv);
@@ -308,6 +314,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combination_digits(b_lean_obj_arg p_a
             }
         }
         free(key);
+        code_mul_free(&cache);
         if (ok) {
             uint8_t zero = 1;
             for (size_t i = 0; i < t.count; i++) if (t.values[i]) { zero = 0; break; }
@@ -322,4 +329,17 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combination_digits(b_lean_obj_arg p_a
     free(qs); free(members); free(weights);
     poly_free(&goal);
     return result;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_combination_digits(b_lean_obj_arg p_arg,
+        b_lean_obj_arg k_arg, b_lean_obj_arg mul, b_lean_obj_arg neg, b_lean_obj_arg n_arg,
+        b_lean_obj_arg basis, b_lean_obj_arg quotients, b_lean_obj_arg target) {
+    (void)neg;
+    return combination_check(p_arg, k_arg, mul, NULL, n_arg, basis, quotients, target);
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_combination_logs(b_lean_obj_arg p_arg,
+        b_lean_obj_arg k_arg, b_lean_obj_arg table, b_lean_obj_arg n_arg,
+        b_lean_obj_arg basis, b_lean_obj_arg quotients, b_lean_obj_arg target) {
+    return combination_check(p_arg, k_arg, NULL, table, n_arg, basis, quotients, target);
 }

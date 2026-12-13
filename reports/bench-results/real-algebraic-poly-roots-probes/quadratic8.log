@@ -5,4 +5,4 @@ Hex.RealAlgebraicBench.runQuadraticRoots8    [fixed] repeats=1
   median: — (no successful repeats)
   hash: all repeats agree
   expected hash: FAIL — expected 0xd1d12c2719ad7726, got no observed hash (no `ok` repeat produced one)
-exported to /home/kim/.local/state/hex/issue-10577-verification/poly-roots-smoke/quadratic8.json
+exported to ~/.local/state/hex/issue-10577-verification/poly-roots-smoke/quadratic8.json

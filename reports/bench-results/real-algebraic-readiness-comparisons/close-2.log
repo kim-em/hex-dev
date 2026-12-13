@@ -37,4 +37,4 @@ relative median (baseline = Hex.RealAlgebraicBench.runCloseCompare, the first CL
   Hex.RealAlgebraicBench.runQqbarCloseCompare: 0.359× (7.424 µs)
   Hex.RealAlgebraicBench.runQqbarProtocol: 0.307× (6.356 µs)
 agreement: all functions agree on output
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-2.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/real-algebraic-readiness-comparisons/close-2.json

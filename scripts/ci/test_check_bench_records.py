@@ -15,11 +15,13 @@ from scripts.bench import neutral  # noqa: E402
 from scripts.ci import check_bench_records as check  # noqa: E402
 
 
-def tar(members: dict[str, bytes]) -> bytes:
+def tar(members: dict[str, bytes], **owner) -> bytes:
     buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+    with tarfile.open(fileobj=buffer, mode="w:gz", format=tarfile.PAX_FORMAT) as archive:
         for name, data in members.items():
             info = tarfile.TarInfo(name)
+            for key, value in owner.items():
+                setattr(info, key, value)
             info.size = len(data)
             archive.addfile(info, io.BytesIO(data))
     return buffer.getvalue()
@@ -28,12 +30,13 @@ def tar(members: dict[str, bytes]) -> bytes:
 class PatternTest(unittest.TestCase):
     def test_rejects_private_strings(self):
         for text in [b'"host": "dev-dsk-someone-1a.example"', b"cd /local/home/someone/x",
-                     b"/home/someone/opt/msolve", b"HOME=/home/alice\0"]:
+                     b"/home/someone/opt/msolve", b"HOME=/home/alice\0", b"HOME=/home/kim\0",
+                     b"/home/ki\0"]:
             self.assertTrue(check.findings("f", text), text)
 
     def test_accepts_neutral_and_public_strings(self):
         for text in [b'"host": "dev-desktop"', b"~/opt/msolve", b".lake/build/bin/x",
-                     b"/home/runner/work/hex", b"HOME=/home/kim\0", b"/home/ki\0",
+                     b"/home/runner/work/hex", b"/home/ru\0",
                      b"-fdebug-prefix-map=/home/conda/feedstock_root"]:
             self.assertFalse(check.findings("f", text), text)
 
@@ -42,6 +45,41 @@ class PatternTest(unittest.TestCase):
         hits = check.scan_archive(Path("capsule.tar.gz"), data)
         self.assertEqual(len(hits), 1)
         self.assertIn("run/metadata.json", hits[0])
+
+    def test_archive_owners(self):
+        for owner in [{}, {"uname": "root", "gname": "root"}, {"uname": "0", "gname": "0"}]:
+            self.assertFalse(check.scan_archive(Path("a.tar.gz"), tar({"x": b""}, **owner)), owner)
+        for owner in [{"uname": "someone"}, {"gname": "staff"}, {"uid": 1000}, {"gid": 100},
+                      {"pax_headers": {"uname": "someone"}}, {"pax_headers": {"gid": "100"}}]:
+            hits = check.scan_archive(Path("a.tar.gz"), tar({"x": b""}, **owner))
+            self.assertEqual(len(hits), 1, owner)
+            self.assertNotIn("someone", hits[0])
+
+
+class BaseTest(unittest.TestCase):
+    def test_base_checks_only_changed_reports(self):
+        import subprocess
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git = ["git", "-C", directory, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+            subprocess.run(["git", "init", "-q", directory], check=True)
+            (root / "reports").mkdir()
+            (root / "reports/old.txt").write_text("/local/home/someone\n")
+            (root / "reports/kept.txt").write_text("clean\n")
+            subprocess.run([*git, "add", "."], check=True)
+            subprocess.run([*git, "commit", "-qm", "base"], check=True)
+            base = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+            with mock.patch.object(check, "ROOT", root):
+                self.assertEqual(check.main(["--base", base]), 0)
+                (root / "reports/kept.txt").write_text("cd /local/home/someone\n")
+                (root / "reports/new.txt").write_text("clean\n")
+                subprocess.run([*git, "add", "."], check=True)
+                subprocess.run([*git, "commit", "-qm", "head"], check=True)
+                self.assertEqual(check.changed("reports", base), ["reports/kept.txt", "reports/new.txt"])
+                self.assertEqual(check.main(["--base", base]), 1)
 
 
 class NeutralTest(unittest.TestCase):

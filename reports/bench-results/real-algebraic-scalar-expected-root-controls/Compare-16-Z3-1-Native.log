@@ -7,4 +7,4 @@ Hex.RealAlgebraicScaling.runCompare16    [fixed] repeats=1
   expected hash: matches
   peak RSS: 69_012 kB (across 1 ok repeat(s))
   ‼ median wall time below 1µs — possibly a compile-time-folded constant rather than work. If the workload is genuinely tiny this is fine; otherwise thread inputs through runtime state (e.g. `IO.Ref`, disk) so the body isn't closed at compile time. See issue #54.
-exported to /home/kim/.local/state/hex/issue-10577-proposals/real-algebraic-scalar-scaling/Compare-16-Z3-1-Native.json
+exported to ~/.local/state/hex/issue-10577-proposals/real-algebraic-scalar-scaling/Compare-16-Z3-1-Native.json

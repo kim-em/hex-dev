@@ -179,16 +179,16 @@ retain the generated-code and correctness checks. The preceding
 
 Archive SHA-256 values:
 
-- `metadata-baseline-profile.tar.gz`: `3009cb875a0b978901bd46a9b41cfba01b5b3c57973721c6ffb1169990264faa`
-- `metadata-checked-records-09e9e300a801.tar.gz`: `ec5c688d5dd82a842bb876de5cd583a3a7315c8c577af27ff7063332ad584ec2`
-- `metadata-csimp-bench-records-022db869dd08.tar.gz`: `548065e2c7812a3b2c62265485889695843f07cd7127d2be96ef45d918b6eeee`
-- `metadata-csimp-records-022db869dd08.tar.gz`: `3289068a64e06615e739786a5bcd1ba98414e461b4efacdbe286fbffe1e0a44b`
-- `metadata-inline-records-419928896e5a.tar.gz`: `121e35040eef199b428a44ccdd2e3b80b99f5e7064969934797906d17b8c962f`
-- `metadata-lean-bench-records-a169746e3a13.tar.gz`: `c5eaa74e5fc99f12a1cc5d7e7edb15ae5ede4f52bd37be131e4892553a8eb4d7`
-- `metadata-roundtrip-bench-records-6bb2e9080284-repeat.tar.gz`: `aa78f583c97e23a1f4e7e39e7db27fd426d919df7f82752375936bd09ce8fd74`
-- `metadata-roundtrip-bench-records-6bb2e9080284.tar.gz`: `45d1f5b21418ee0cfdbe36f1ea6d7512869b03c95aaddbfe3eb749a973972ce2`
-- `metadata-roundtrip-records-6bb2e9080284-repeat.tar.gz`: `777b4ce37699771436436e59434364b4e9ac52629d04049cfd6ac841012183ff`
-- `metadata-roundtrip-records-6bb2e9080284.tar.gz`: `556a78e07d37a4d5b9e1e780eb27e8b75556d885ad2c7ea6b9833e8c8955fa8d`
-- `metadata-roundtrip-validation.tar.gz`: `c23b25e683bc8e8ab5da4decbec00ebe4bc6e955680ff7375c3f7d125cd9665e`
-- `metadata-usize-records-a169746e3a13.tar.gz`: `4253d0fa5bdcd2950abeb18534e7e17ee490fcd4001dd4d3874f3e9fb272fb09`
-- `metadata-validation.tar.gz`: `cc6acb3a341bfa2d3065b5abfe298db8fd349318c23a24b546882d24f4feb64f`
+- `metadata-baseline-profile.tar.gz`: `8e4da35ec6b8c133200540838dfad0a76d1e48b3179d09324d3e95376f5b5e0c`
+- `metadata-checked-records-09e9e300a801.tar.gz`: `f0d4fb4a035e9dcb957f33835d364f804ca38bf96e9f450572c894911c0990a2`
+- `metadata-csimp-bench-records-022db869dd08.tar.gz`: `ca8e2a00bf035ee17125ae50f921a8098cd3e0b3271c4b507ea4393d7dfd79c6`
+- `metadata-csimp-records-022db869dd08.tar.gz`: `4a3fe7efc85c049809d0a5e6ea9aff10f49c1315661b0bb0a3b4961e7ff9a89f`
+- `metadata-inline-records-419928896e5a.tar.gz`: `c893ea21deb7033205aadddf3b865f877fcfa16ce84cdeed4d3b283a9d7b9880`
+- `metadata-lean-bench-records-a169746e3a13.tar.gz`: `f2b85afcdf2664c615793f8d20b5eed211b8c10de787711dd80ab7133e576883`
+- `metadata-roundtrip-bench-records-6bb2e9080284-repeat.tar.gz`: `520e16d2774bd495ebccaeea660f9b9379255cb434d31de8e0907cdbb246ff66`
+- `metadata-roundtrip-bench-records-6bb2e9080284.tar.gz`: `3cfe01349897a681ac31ebcb122d839014ef8569e86c64db1c98a6c2d46cd8c8`
+- `metadata-roundtrip-records-6bb2e9080284-repeat.tar.gz`: `b1abf370b5c6300bb32585e994bd9a1a9f755b1d6fb33224f2e106aa6d6ac4da`
+- `metadata-roundtrip-records-6bb2e9080284.tar.gz`: `4195615c6408046908608b57f4db3cba7803f2b03ccda113835a0deb7e59aa17`
+- `metadata-roundtrip-validation.tar.gz`: `5eddd8292bd019d22047828cd3005553d481897b6d0fab9d30574ebfc0dcd4c7`
+- `metadata-usize-records-a169746e3a13.tar.gz`: `9d9bbfd8d591656be5cf1c0f672e71cf35d23ae00fd80cc04beec771ff1fec7d`
+- `metadata-validation.tar.gz`: `7df98be80543d5d5c859cecaa938939f3c8c2723afb95a42366901e28981fde3`

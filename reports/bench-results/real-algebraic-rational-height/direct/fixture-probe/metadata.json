@@ -2,7 +2,7 @@
   "source_commit": "a7e5fb9ebe61344b7af1d6bfe6c16ca1e6b7d35a",
   "purpose": "Single fixture-preparation probe, not a scientific scaling verdict or comparison.",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
     "_child",
     "--bench",
     "Hex.RealAlgebraicBench.runRationalRecognition",

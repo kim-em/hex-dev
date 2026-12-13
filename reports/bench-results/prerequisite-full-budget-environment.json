@@ -124,7 +124,7 @@
       ],
       "exit_code": 0,
       "elapsed_seconds": 51.386330528000144,
-      "log": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-benches-build.log"
+      "log": "~/.local/state/hex/issue-10577-verification/root-rejection-full-benches-build.log"
     },
     {
       "argv": [
@@ -190,7 +190,7 @@
       ],
       "exit_code": 1,
       "elapsed_seconds": 5.858288413000082,
-      "log": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-budget.log"
+      "log": "~/.local/state/hex/issue-10577-verification/root-rejection-full-budget.log"
     }
   ],
   "kind": "Full-library local compiled operational verification, not scientific timing or portable CI headroom",

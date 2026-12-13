@@ -40,8 +40,8 @@ The [64/256 metadata](hexgroebner-batch256-2a390ee6b209.json) and
 [raw archive](hexgroebner-batch1024-2a390ee6b209.tar.gz), contain every input,
 output, comparison, exact driver, script, sample and host observation.
 Archive SHA256 checksums are respectively
-`ebdddabe90120908dc8a851c8ba3699bc7f941909a96f19ce3a1d7e0a028f833`
-and `574a13684689d39a4143a26bd1988b63566f7a732ad5a64ee5f59d5f6d018f5f`.
+`10da5cc8ce3e7af8335689aa8c5a9a8bf7e556980d32bc723b874130660edb5f`
+and `24d53b11fe58ff0d86a7959a186599c9cfc551ef4b3be3ffcbb4d1a8ea4a0c53`.
 
 ## Per-input matrix and process peaks at the reviewed source
 

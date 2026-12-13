@@ -72,7 +72,7 @@ A separate non-timed ownership probe observed all ten F₂ cases. Complete outpu
 
 The compiler experiments do not close the measured comparator gap or demonstrate that Lean language/runtime changes are necessary. The small suites do not meet the SPEC’s leadership acceptance requirements. [Issue #10987](https://github.com/kim-em/hex-dev/issues/10987) remains open.
 
-Raw capsule `f4-unselected-optimizations-294f219094cd.tar.xz`: SHA-256 `9202a44f406232084082fd1809d4be477b2db1372832bef7cfd87d94f6372d0f`.
+Raw capsule `f4-unselected-optimizations-294f219094cd.tar.xz`: SHA-256 `4f9be6763b27813a5d346cdc308970e0807eb9d8408886703fbb599f4eff9c83`.
 
 ```bash
 python3 scripts/bench/groebner_unselected_report.py \

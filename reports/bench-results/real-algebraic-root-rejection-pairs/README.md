@@ -36,7 +36,7 @@ scientific budget. Canonical real-root enumeration remains far slower than
 the external root backends; rejecting the nonreal roots resolves avoidable
 work, but does not resolve repeated canonical isolation of retained roots.
 The exact executables and raw records are also retained persistently under
-`/home/kim/.local/state/hex/issue-10577-measurements/`.
+`~/.local/state/hex/issue-10577-measurements/`.
 
 [source-equivalence.json](source-equivalence.json) identifies every fingerprinted
 source against `89bed09cf`, including the definitionally equal predicate alias

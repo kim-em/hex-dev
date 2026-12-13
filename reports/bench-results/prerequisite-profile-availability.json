@@ -2,7 +2,7 @@
   "source_commit": "ec066870a99727ed754b06796efc4134b5a4dda0",
   "host": "chungus2",
   "inventory": "reports/bench-results/prerequisite-readiness-profiles/inventory.json",
-  "method": "Path.exists() for each recorded capture directory; bounded recovery search in /home/kim and /var/tmp found no matching archive or capture. Some inaccessible paths were excluded.",
+  "method": "Path.exists() for each recorded capture directory; bounded recovery search in ~ and /var/tmp found no matching archive or capture. Some inaccessible paths were excluded.",
   "captures_checked": 38,
   "missing_at_recorded_path": 38,
   "records": [

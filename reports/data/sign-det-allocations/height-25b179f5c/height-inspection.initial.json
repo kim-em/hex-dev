@@ -1,7 +1,7 @@
 {
   "scope": "post-capture input validation; hashes are not capture-time provenance",
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10377-allocation/.lake/build/bin/hexsigndet_bench",
     "inspect-height-phases"
   ],
   "exit_code": 0,

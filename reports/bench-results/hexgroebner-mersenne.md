@@ -64,11 +64,11 @@ Archives contain source blobs for both kernel arms, compiled-driver source,
 frozen executable hashes, exact commands, all completed samples and analyses.
 SHA-256:
 
-- [mersenne-kernels-b3dd413988ad.tar.gz](raw/mersenne-kernels-b3dd413988ad.tar.gz): `84bed5d83d0aecbee8a0fe8715c7a7ea50e07cb41d4e6e64c858e51e403bcc75`
-- [mersenne-production-bench-b3dd413988ad-repeat.tar.gz](raw/mersenne-production-bench-b3dd413988ad-repeat.tar.gz): `6d9f0ee6ec37d3b0da2928db07e80cc6cfe7dd0583e526fc50c50163dd945eb5`
-- [mersenne-production-bench-b3dd413988ad.tar.gz](raw/mersenne-production-bench-b3dd413988ad.tar.gz): `dc8cbe5acf3e69fd30ada640e546dd0e16116ee666ed1412f0e2ad2f1936fe5b`
-- [mersenne-production-records-b3dd413988ad-repeat.tar.gz](raw/mersenne-production-records-b3dd413988ad-repeat.tar.gz): `325b801656a2d08028ec8a448160e2ca0e963dad3612ab6fa82f284af9558fc7`
-- [mersenne-production-records-b3dd413988ad.tar.gz](raw/mersenne-production-records-b3dd413988ad.tar.gz): `21b712e517a6bfdcb66d9aa5672c75dddcf3b3f6d1d2eb3a559a2b581f1684ab`
+- [mersenne-kernels-b3dd413988ad.tar.gz](raw/mersenne-kernels-b3dd413988ad.tar.gz): `3ea39971ae573e13252edb57ecf3ef6f1946c0cf621cffea3434fdda12f0ff2c`
+- [mersenne-production-bench-b3dd413988ad-repeat.tar.gz](raw/mersenne-production-bench-b3dd413988ad-repeat.tar.gz): `693ee187c15c5b0aeb1c82584bb5f9ef2d6114f7d4fa4552bfee44817fa0d9be`
+- [mersenne-production-bench-b3dd413988ad.tar.gz](raw/mersenne-production-bench-b3dd413988ad.tar.gz): `a493d4bbff7debc15714ed7a4816248931411c410665a57efc478fbf73d9ba4b`
+- [mersenne-production-records-b3dd413988ad-repeat.tar.gz](raw/mersenne-production-records-b3dd413988ad-repeat.tar.gz): `ee4b9cd2c3d86566b599f5bfd54636aa0b7cbc4c8e7f086a2cd4d0a5a87660b7`
+- [mersenne-production-records-b3dd413988ad.tar.gz](raw/mersenne-production-records-b3dd413988ad.tar.gz): `f728bfa1863c9c523aefde1cd7eb5e134a19c587f9f45a4cc8a798ddf7733cc5`
 
 ## Contiguous-only specialization
 
@@ -119,12 +119,12 @@ archive retains the failed concurrent build and successful sequential rebuild.
 
 SHA-256:
 
-- [mersenne-contiguous-kernels-3b7fe1f161ed.tar.gz](raw/mersenne-contiguous-kernels-3b7fe1f161ed.tar.gz): `8ee28ebc9bc0cfc68999fb9e3778db7863b92a6ddc4fd406c04ed9e9365b33bc`
-- [mersenne-contiguous-production-bench-3b7fe1f161ed.tar.gz](raw/mersenne-contiguous-production-bench-3b7fe1f161ed.tar.gz): `8be923872dfdb7bfe9dad2f647cc61c98be0c1f7e969870ec937f559f298ccb5`
-- [mersenne-contiguous-production-bench-3b7fe1f161ed-repeat.tar.gz](raw/mersenne-contiguous-production-bench-3b7fe1f161ed-repeat.tar.gz): `37ca3c4b71ba2400afc178b90a1e85bf1a43e80f7ed658e9e7a36e8296a2a9df`
-- [mersenne-contiguous-production-records-3b7fe1f161ed.tar.gz](raw/mersenne-contiguous-production-records-3b7fe1f161ed.tar.gz): `78075f84209c7202a59df3adfa2b99a6b20d240711b86cdec126e062ea04dc08`
-- [mersenne-contiguous-production-records-3b7fe1f161ed-repeat.tar.gz](raw/mersenne-contiguous-production-records-3b7fe1f161ed-repeat.tar.gz): `438bbeb46bdceb47a07b50e98f8f463db78822732eddc93ee291ee6131db922b`
-- [mersenne-contiguous-validation.tar.gz](raw/mersenne-contiguous-validation.tar.gz): `79e6ea3ec4602a49ed47210997fae13fa8491cae1b875fbc5f56ac196a9b7e61`
+- [mersenne-contiguous-kernels-3b7fe1f161ed.tar.gz](raw/mersenne-contiguous-kernels-3b7fe1f161ed.tar.gz): `72cc512a8183f3728c6b976e64adb5ca9680d1364b101c16ce9a2588ddc0431c`
+- [mersenne-contiguous-production-bench-3b7fe1f161ed.tar.gz](raw/mersenne-contiguous-production-bench-3b7fe1f161ed.tar.gz): `faa4f31abb04f4967fd2a7460f74e6c3775a9acb82a3c52f2cbe252d734ca0bd`
+- [mersenne-contiguous-production-bench-3b7fe1f161ed-repeat.tar.gz](raw/mersenne-contiguous-production-bench-3b7fe1f161ed-repeat.tar.gz): `95b68feea1f86d864ab6eb7215958732e9ec94743129fb22effebef73efcb3a8`
+- [mersenne-contiguous-production-records-3b7fe1f161ed.tar.gz](raw/mersenne-contiguous-production-records-3b7fe1f161ed.tar.gz): `6579e3299d7626d1eeaaf3a077beca0b6721d6f7a8fe8c5a6cd5ef2dee0f8263`
+- [mersenne-contiguous-production-records-3b7fe1f161ed-repeat.tar.gz](raw/mersenne-contiguous-production-records-3b7fe1f161ed-repeat.tar.gz): `21b27842fc0a78687a3698fe0a721f4323acdb6c64d296dd12191458cf659184`
+- [mersenne-contiguous-validation.tar.gz](raw/mersenne-contiguous-validation.tar.gz): `e5800fbe2f688933d6516a2aa6c1b657f8c4671cbceca0a75edfd7da6c641bca`
 
 ## Diagnostic results by field
 
@@ -140,7 +140,7 @@ implementation snapshots remain separate; no extra timing run is introduced.
 
 The original two-layout snapshot also completes the 14036-job full project
 conformance build. Its sanitizer counters and completed validation logs are
-retained in [mersenne-two-layout-validation.tar.gz](raw/mersenne-two-layout-validation.tar.gz), SHA-256 `2d83d6b3ff2238227f014f6230f1a9ae74214aef45fcf24ad6fa34d21e02bb92`.
+retained in [mersenne-two-layout-validation.tar.gz](raw/mersenne-two-layout-validation.tar.gz), SHA-256 `46c6f46e13e8aef381feffc1c5582d5d27902b151ceaa709fe41621673d67b69`.
 
 ## Separate dispatch
 
@@ -199,10 +199,10 @@ builds; the validation archive retains those completed logs separately.
 
 SHA-256:
 
-- [mersenne-dispatch-kernels-d1278bde9bd5.tar.gz](raw/mersenne-dispatch-kernels-d1278bde9bd5.tar.gz): `724ee0937d1215b01640297b67643f19062023160896ef6e8140b3cb91ccfca8`
-- [mersenne-dispatch-production-bench-d1278bde9bd5.tar.gz](raw/mersenne-dispatch-production-bench-d1278bde9bd5.tar.gz): `bb59a2aed5eff5e66e4fcb93b09ede5f620969abbf899ee5bdddeae36ace3538`
-- [mersenne-dispatch-production-records-d1278bde9bd5.tar.gz](raw/mersenne-dispatch-production-records-d1278bde9bd5.tar.gz): `4e077b0ffa279a2dc7ff0e5626073aeeaefd1a32e732f1620bf77d826733403c`
-- [mersenne-dispatch-validation.tar.gz](raw/mersenne-dispatch-validation.tar.gz): `7bb52de285ccef834fb3f2c92c1ec07bed6fb53e4a2109cf2526c7179fcf31a7`
+- [mersenne-dispatch-kernels-d1278bde9bd5.tar.gz](raw/mersenne-dispatch-kernels-d1278bde9bd5.tar.gz): `905be4611020f612c492b08db913823438e344f687f69145c90024bf8e2b2dcf`
+- [mersenne-dispatch-production-bench-d1278bde9bd5.tar.gz](raw/mersenne-dispatch-production-bench-d1278bde9bd5.tar.gz): `4c8fd6d4bea06b20742caa3ce9ca961ceb1f5d7679a15f4a265d5ee480eb9022`
+- [mersenne-dispatch-production-records-d1278bde9bd5.tar.gz](raw/mersenne-dispatch-production-records-d1278bde9bd5.tar.gz): `5c16292b373fe55fd931cbfc5e8803e2206131813e4e6c43cf47cd736dff6742`
+- [mersenne-dispatch-validation.tar.gz](raw/mersenne-dispatch-validation.tar.gz): `e42d93a52c8f1be5da04001ddefb60503f1369d3336fe8f9fcecb169e2fd4fc9`
 
 ## Coverage and source verification
 
@@ -225,4 +225,4 @@ The supplement includes the final complete source family and verification
 script. Earlier records sometimes reference a separately archived baseline;
 the final matched dispatch records include both complete source families.
 
-[mersenne-dispatch-coverage-validation.tar.gz](raw/mersenne-dispatch-coverage-validation.tar.gz), SHA-256 `569670364821b62b8b49d0f5d0033c85c6f3c45f028494c885efc32106295c2d`.
+[mersenne-dispatch-coverage-validation.tar.gz](raw/mersenne-dispatch-coverage-validation.tar.gz), SHA-256 `19a37a9ca136fcbed1f61b507337eb895ae565da6a6b2dfa4afd2bb72a4237d7`.

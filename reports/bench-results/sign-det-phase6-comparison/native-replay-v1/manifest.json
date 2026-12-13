@@ -14,9 +14,9 @@
     },
     {
       "path": "context.json.gz",
-      "raw_bytes": 14755,
-      "raw_sha256": "15930be9c5e718672c025f3a20900115b1b937ee69cbb622b1d48b75a9555287",
-      "gzip_sha256": "9ef3d54da7f052233ad4c695399c0359c1067e3cda89d158faa2787bc95093a6"
+      "raw_bytes": 14739,
+      "raw_sha256": "e08b133d804ee5b8b0c5cf843cfb487448aae60ebdc48560b94b986925c70688",
+      "gzip_sha256": "bb227bdd08cc847ac9d222eaaddc26a1eb5040a90c2a4e78cbb7a41f2be04ed6"
     },
     {
       "path": "guard-0.json.gz",

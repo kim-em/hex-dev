@@ -85,9 +85,9 @@ Archives include all raw outputs, samples, failures, memory, source manifests,
 Hex source blobs, msolve source, configure/engine identity, full-output
 comparisons, analysis and measurement scripts. SHA-256:
 
-- [msolve-l2-records-b1e96ea920dd.tar.gz](raw/msolve-l2-records-b1e96ea920dd.tar.gz): `c56c77b80fe48e48cce2c9e1f838c2a721a6eaddba8fa9c225a062b765c26b6d`
-- [msolve-l42-records-b1e96ea920dd.tar.gz](raw/msolve-l42-records-b1e96ea920dd.tar.gz): `ecc4d5f30bc28d3bc47d4701f2ed0be31c7874985b16c2a2016a2d8b470b6980`
+- [msolve-l2-records-b1e96ea920dd.tar.gz](raw/msolve-l2-records-b1e96ea920dd.tar.gz): `7b60f123c09564ef62b043ddb68fae7c72f387cfa1bf9458369b90543652b9f7`
+- [msolve-l42-records-b1e96ea920dd.tar.gz](raw/msolve-l42-records-b1e96ea920dd.tar.gz): `f7d2d0c226e717b8b8c3f1245d756915f9ff5069ffee11941f4334592afbbcc7`
 
-- [msolve-dispatch-engine-provenance.tar.gz](raw/msolve-dispatch-engine-provenance.tar.gz): `96ef12e37d4fa7766a6784d608406efcc95c2cc3bd5c3156f65ab7854426e3cd`
+- [msolve-dispatch-engine-provenance.tar.gz](raw/msolve-dispatch-engine-provenance.tar.gz): `86db7917285a823d1d7cf06e8a9a8b373ed82c010c83fddf77b7d62ef753068c`
 
-- [dispatch-round-trace-b1e96ea920dd.tar.gz](raw/dispatch-round-trace-b1e96ea920dd.tar.gz): `997df98f12d51f4d8f0dfd5cde9d9a45b2446d25c3bcd205ba72426925d554f1`
+- [dispatch-round-trace-b1e96ea920dd.tar.gz](raw/dispatch-round-trace-b1e96ea920dd.tar.gz): `5df04898de2d49a801e4d411830dc542d22ef722a39ee60bb8ae02da37b84685`

@@ -65,10 +65,13 @@ private theorem plasticReal : plasticAlgebraic.isReal = true := by
 private abbrev plasticCoefficient : Hex.RealAlgebraicNumber :=
   Hex.RealAlgebraicNumber.ofAlgebraic plasticAlgebraic plasticReal
 
+private theorem toAlgebraic_ofAlgebraic (a : Hex.AlgebraicNumber) (h : a.isReal = true) :
+    (Hex.RealAlgebraicNumber.ofAlgebraic a h).toAlgebraic = a := rfl
+
 private theorem plasticCoefficient_eq_selected :
-    plasticCoefficient = plasticSelected := by
-  apply Hex.RealAlgebraicNumber.ext
-  exact plasticNear
+    plasticCoefficient = plasticSelected :=
+  -- Keep the kernel from unfolding `rootNear` when comparing coordinates.
+  Hex.RealAlgebraicNumber.ext ((toAlgebraic_ofAlgebraic _ _).trans plasticNear)
 
 private theorem plasticPositive : ∀ x : ℝ,
     x + plasticSelected.toReal > x := by

@@ -26,4 +26,4 @@ Hex.RealAlgebraicBench.runRationalQuotient    expected complexity: b    [warm ca
       524_288  4/4     101.143 µs  100.977 µs  101.259 µs  0.278%
     1_048_576  4/4     205.864 µs  204.697 µs  206.136 µs  0.699%
     2_097_152  4/4     402.657 µs  402.063 µs  403.346 µs  0.319%
-exported to /home/kim/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalQuotient.json
+exported to ~/.local/state/hex/issue-10577-proposals/sqrt-initializer/current-main/height-science/RationalQuotient.json

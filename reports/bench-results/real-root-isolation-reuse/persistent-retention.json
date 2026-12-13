@@ -1,6 +1,6 @@
 {
   "before-clean": {
-    "path": "/home/kim/.local/state/hex/issue-10577-root-cache/before-clean",
+    "path": "~/.local/state/hex/issue-10577-root-cache/before-clean",
     "artifacts": {
       "HexRealAlgebraic-Roots.lean.txt": "0fb67cb79123c00b6cbda25a171e25801fe3543d3fd5e7148f153e84d3ff692d",
       "HexRealAlgebraicMathlib-Tests.lean.txt": "5fee29259634288086bf23ab3db329bda5e6c6eb357cf697dac4864e9a129a4d",
@@ -9,12 +9,12 @@
       "lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
       "lake-manifest.json.txt": "fd2dc4df30cd44e4d30568489d616e7bcc8a78747500139134be56f35ae746a4",
       "hexrealalgebraic_bench": "6d0cfa7dd90c78fb869808b725304bb6006e44d7503680b3ea97045577e57ae0",
-      "metadata.json": "cef109c87fbe63cee562fc3c8a50e204e1a04921b6e1b77012cf16f8688ffe6e",
+      "metadata.json": "6ba546117d31b40009acb61e19cf8e3b17629e0665c83d13789c7aa3039ed34b",
       "freeze.py.txt": "97c7746ee38e876bc7aec2423061b0e74b0c6e087418fb8ba4cdc4d18feb8b75"
     }
   },
   "after-clean": {
-    "path": "/home/kim/.local/state/hex/issue-10577-root-cache/after-clean",
+    "path": "~/.local/state/hex/issue-10577-root-cache/after-clean",
     "artifacts": {
       "HexRealAlgebraic-Roots.lean.txt": "c6a1385d0070b40fe10a8449d636da30fd9e04d8a071a0058a6fae9a5422a307",
       "HexRealAlgebraicMathlib-Tests.lean.txt": "9c149d4b60c1974fa0f47f43c702773080279e952d21e72630d4723712144a3c",
@@ -23,12 +23,12 @@
       "lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
       "lake-manifest.json.txt": "fd2dc4df30cd44e4d30568489d616e7bcc8a78747500139134be56f35ae746a4",
       "hexrealalgebraic_bench": "79bbfde0bee9c017a1b98dfcb814011bb5c84a72143339a1e27b81a53b166c8b",
-      "metadata.json": "b9d4b637595e8773c19e6ef43bcf8e74e03bc7a8533fcb3d582d16195405824a",
+      "metadata.json": "e41e8dcf02a7174bbefd3aa61f32cad3888d638c51e0990e1cd0191fed83ec30",
       "freeze.py.txt": "97c7746ee38e876bc7aec2423061b0e74b0c6e087418fb8ba4cdc4d18feb8b75"
     }
   },
   "after-fixed": {
-    "path": "/home/kim/.local/state/hex/issue-10577-root-cache/after-fixed",
+    "path": "~/.local/state/hex/issue-10577-root-cache/after-fixed",
     "artifacts": {
       "HexRealAlgebraic-Roots.lean.txt": "e48bbbfdba0cc2cccd895a041dbf689850a9bbd336390c72eeeba78639c68af3",
       "HexRealAlgebraicMathlib-Tests.lean.txt": "9c149d4b60c1974fa0f47f43c702773080279e952d21e72630d4723712144a3c",
@@ -37,12 +37,12 @@
       "lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
       "lake-manifest.json.txt": "fd2dc4df30cd44e4d30568489d616e7bcc8a78747500139134be56f35ae746a4",
       "hexrealalgebraic_bench": "2b6e864e794c8c1cd87718b75d7e024dccadb03e6fb44c1f48370a20dbf7aeab",
-      "metadata.json": "ea8af40a2593415d4d3b7dc71d4dd7d40851edb17af0e97f21cece2993546cec",
+      "metadata.json": "090e23794538e3a28e8aca862ede8781c1db05b50ab6969bc2dfdbb07ac5b0c9",
       "freeze.py.txt": "97c7746ee38e876bc7aec2423061b0e74b0c6e087418fb8ba4cdc4d18feb8b75"
     }
   },
   "profile-raw": {
-    "path": "/home/kim/.local/state/hex/issue-10577-root-cache/profile-raw",
+    "path": "~/.local/state/hex/issue-10577-root-cache/profile-raw",
     "artifacts": {
       "0.stdout": "6bf25bbc88341381df6621e7941ed9134895715f908823d50f9215e8da90483c",
       "0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -97,7 +97,7 @@
     }
   },
   "after-factor": {
-    "path": "/home/kim/.local/state/hex/issue-10577-root-cache/after-factor",
+    "path": "~/.local/state/hex/issue-10577-root-cache/after-factor",
     "artifacts": {
       "HexRealAlgebraic-Roots.lean.txt": "55ed820bda27f0f186601a296028f3601048d6fdd19f1dd85e9ac6488d5fb7be",
       "HexRealAlgebraicMathlib-Tests.lean.txt": "03bc8e4c26ca28b6efc0179e7e171ecb7c74c1087b38aeffe9427bd23d7d06e7",
@@ -106,7 +106,7 @@
       "lean-toolchain.txt": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
       "lake-manifest.json.txt": "fd2dc4df30cd44e4d30568489d616e7bcc8a78747500139134be56f35ae746a4",
       "hexrealalgebraic_bench": "81705ce38356f8a8b237241cf786871b273b9082f86cb172312bd0611481c759",
-      "metadata.json": "919508b11721865f2c0bc1b673176add770caadea4d1b05a65fec1770905bf00",
+      "metadata.json": "c2e18da81f079e0ef908002abf4d181adc3aa79317064a913703aab7adaec6d4",
       "freeze.py.txt": "97c7746ee38e876bc7aec2423061b0e74b0c6e087418fb8ba4cdc4d18feb8b75"
     }
   }

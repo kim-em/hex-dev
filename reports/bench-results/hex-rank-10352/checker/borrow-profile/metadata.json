@@ -6,7 +6,7 @@
     16.11474609375,
     17.7646484375
   ],
-  "binary": "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/profile-bin/hexrank_bench",
+  "binary": "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/profile-bin/hexrank_bench",
   "binary_sha256": "fead3a3426e008586315d41ddc661f430ee81d8981fb0fb768490efb24e1e2fd",
   "profiler_revision": "9356baa2f5757ee40320a897bd284914d5bb9f5e",
   "samply_version": "samply 0.13.1",
@@ -24,9 +24,9 @@
       "--call-graph",
       "dwarf",
       "-o",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf.data",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf.data",
       "--",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/profile-bin/hexrank_bench",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/profile-bin/hexrank_bench",
       "_child",
       "--bench",
       "Hex.RankBench.Quotient.checkFull",
@@ -44,8 +44,8 @@
       "--no-open",
       "--unstable-presymbolicate",
       "-o",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/samply.json.gz",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf.data"
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/samply.json.gz",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf.data"
     ],
     [
       "perf",
@@ -54,63 +54,63 @@
       "-F",
       "pid,tid,time,event",
       "-i",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf.data"
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf.data"
     ],
     [
       "/run/current-system/sw/bin/python3",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/scripts/profile/normalize_perf.py",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/scripts/profile/normalize_perf.py",
       "--profile",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/samply.json.gz",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/samply.json.gz",
       "--perf-script",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf-samples.txt",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/perf-samples.txt",
       "--spawn-anchor",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/spawn-anchor.json",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/spawn-anchor.json",
       "--output",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/normalized.json.gz"
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/normalized.json.gz"
     ],
     [
       "/run/current-system/sw/bin/python3",
       ".cache/issue-10352/profiler/scripts/filter_samply.py",
       "--samply-json",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/normalized.json.gz",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/normalized.json.gz",
       "--sidecar",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/timed.jsonl",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/timed.jsonl",
       "--spawn-anchor",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/spawn-anchor.json",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/spawn-anchor.json",
       "--out",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/filtered.json.gz",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/filtered.json.gz",
       "--diagnostics",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/diagnostics.json",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/diagnostics.json",
       "--label-filter",
       "kernel"
     ],
     [
       "/run/current-system/sw/bin/python3",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/scripts/profile/elf_symbols.py",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/filtered.json.gz",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/scripts/profile/elf_symbols.py",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/filtered.json.gz",
       "--output",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/symbols.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/symbols.json"
     ],
     [
       "/run/current-system/sw/bin/python3",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/scripts/profile/summarize_profile.py",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/filtered.json.gz",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/scripts/profile/summarize_profile.py",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/filtered.json.gz",
       "--symbols",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/symbols.json",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/symbols.json",
       "--diagnostics",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/diagnostics.json",
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/diagnostics.json",
       "--thread",
       "hexrank_bench",
       "--top",
       "25",
       "--output",
-      "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/summary.json"
+      "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/summary.json"
     ]
   ],
   "environment_overrides": [
     {
       "LEAN_BENCH_PROFILE_KERNEL": "1",
-      "LEAN_BENCH_TIMED_REGIONS_SIDECAR": "/home/kim/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/timed.jsonl"
+      "LEAN_BENCH_TIMED_REGIONS_SIDECAR": "~/worktrees/hex-dev/hex-dev-issue-10352/.cache/issue-10352/borrow-profile/borrowed-checker/timed.jsonl"
     },
     {},
     {},

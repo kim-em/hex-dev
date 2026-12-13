@@ -3449,4 +3449,4 @@ Hex.RowReduceBench.Field.height16WideOption    expected complexity: n ^ 2    [wa
       128  3/3     24.423 ms  24.346 ms  24.442 ms  0.392%
       256  3/3     28.463 ms  28.447 ms  29.115 ms  2.348%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-final.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10222/reports/bench-results/hex-row-reduce-fields-final.json

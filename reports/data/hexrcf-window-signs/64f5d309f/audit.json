@@ -3,7 +3,7 @@
   "source": "64f5d309f0a88ead12aeb86f1c7edc2698ba213a",
   "scope": "untimed current-source syntax audit; distinct expressions modulo Lean.Expr.eqv, same-module declaration bodies only; imported bodies are leaves",
   "audit_source_sha256": "e1da8a65654487dd203580d7e473d4b8484f074b72de059f131b5c8010e72822",
-  "compiler_output_sha256": "6943419f8a64240f37821002ab9c5c13c19990f6eca2143b3ca64c7aa49d455f",
+  "compiler_output_sha256": "3c0cd4187672f64618ce6669974c213748d5ed45c08906745824fe54df3a3309",
   "window_probe_sha256_before_build": {
     ".lake/build/lib/lean/HexRCF/ProofProbe/Windows/ReciprocalRefined.olean.private": "2e5259637227f9d59d8c2eb02d7fab77faedd4120a5440d5a970e76562ac5377",
     ".lake/build/lib/lean/HexRCF/ProofProbe/Windows/ReciprocalOriginal.olean.private": "cc0476d857def7f08bf5540c2aba0b59426a4ccb680437c8a0b84eb2d3897a9a",

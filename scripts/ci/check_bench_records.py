@@ -10,14 +10,17 @@ zip archives, for:
 
 * an internal desktop hostname (`dev-dsk-...`);
 * a path under `/local/home/`;
-* a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`.
+* a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`;
+* a tar member whose owner or group is not root: its user and group names
+  must be empty, `root` or `0`, and its numeric uid and gid zero, in the
+  member header and in any PAX extended header. Pack with
+  `tar --owner=0 --group=0 --numeric-owner`.
 
 `PUBLIC_HOMES` lists home directories that are not private: `runner` is the
-GitHub-hosted runner, `kim` the retired personal measurement host (whose
-records predate this check), `conda` the conda-forge build prefix baked into
+GitHub-hosted runner, `conda` the conda-forge build prefix baked into
 comparator binaries, and `demin` a path inside the committed upstream
 Groebner.jl source. Profiles truncate strings, so a prefix of one of these
-names (`/home/ki`) is accepted too.
+names (`/home/ru`) is accepted too.
 """
 from __future__ import annotations
 
@@ -32,15 +35,17 @@ import sys
 import tarfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORY = "reports"
-PUBLIC_HOMES = ("runner", "kim", "conda", "demin")
+PUBLIC_HOMES = ("runner", "conda", "demin")
 _PUBLIC = sorted({h[:n] for h in PUBLIC_HOMES for n in range(1, len(h) + 1)}, key=len, reverse=True)
 PATTERN = re.compile(
     rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*"
     % b"|".join(re.escape(h.encode()) for h in _PUBLIC))
+NEUTRAL_OWNERS = ("", "root", "0")
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.(gz|xz|bz2)|gz|xz|bz2|zip)$")
 
 
@@ -48,6 +53,16 @@ def findings(name: str, data: bytes) -> list[str]:
     match = PATTERN.search(data)
     # Print only a prefix, so a failing public CI log does not repeat the leak.
     return [f"{name}: {match.group()[:16].decode(errors='replace')}..."] if match else []
+
+
+def owner_findings(label: str, member: tarfile.TarInfo) -> list[str]:
+    # PAX `uname`/`gname`/`uid`/`gid` records override the ustar fields; check both.
+    pax = member.pax_headers
+    names = [member.uname, member.gname, pax.get("uname", ""), pax.get("gname", "")]
+    ids = [member.uid, member.gid, pax.get("uid", "0"), pax.get("gid", "0")]
+    neutral = all(n in NEUTRAL_OWNERS for n in names) and all(str(i) == "0" for i in ids)
+    # Do not print the owner: a failing public CI log would repeat the leak.
+    return [] if neutral else [f"{label}: owner is not root (repack with --owner=0 --group=0 --numeric-owner)"]
 
 
 def scan_archive(path: Path, data: bytes) -> list[str]:
@@ -58,6 +73,7 @@ def scan_archive(path: Path, data: bytes) -> list[str]:
             for member in archive:
                 label = f"{name}!{member.name}"
                 out += findings(label, member.name.encode())
+                out += owner_findings(label, member)
                 if member.isfile():
                     out += findings(label, archive.extractfile(member).read())
         return out
@@ -69,8 +85,8 @@ def scan_archive(path: Path, data: bytes) -> list[str]:
     return findings(name, data) + findings(name, opener(data))
 
 
-def scan(name: str) -> list[str]:
-    path = ROOT / name
+def scan(name: str, root: Path = ROOT) -> list[str]:
+    path = root / name
     try:
         data = path.read_bytes()
     except (FileNotFoundError, IsADirectoryError):
@@ -88,13 +104,31 @@ def tracked(directory: str) -> list[str]:
     return [n.decode() for n in listing.split(b"\0") if n]
 
 
+def changed(directory: str, base: str) -> list[str]:
+    """Files under `directory` added or modified between `base` and `HEAD`."""
+    listing = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--name-only", "-z", "--diff-filter=d", base, "HEAD",
+         "--", directory], cwd=ROOT)
+    return [n.decode() for n in listing.split(b"\0") if n]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("paths", nargs="*", help="files to check (default: all tracked reports)")
+    parser.add_argument("--base", help="check only the reports changed since this revision; "
+                        "the tree at the revision is assumed already checked")
     args = parser.parse_args(argv)
-    names = args.paths or tracked(DIRECTORY)
+    if args.base and args.paths:
+        parser.error("--base and explicit paths are exclusive")
+    if args.base:
+        names = changed(DIRECTORY, args.base)
+        if not names:
+            print(f"no report files changed since {args.base}")
+            return 0
+    else:
+        names = args.paths or tracked(DIRECTORY)
     with ProcessPoolExecutor() as pool:
-        hits = [hit for found in pool.map(scan, names, chunksize=16) for hit in found]
+        hits = [hit for found in pool.map(partial(scan, root=ROOT), names, chunksize=16) for hit in found]
     for hit in hits:
         print(f"identifying string in report: {hit}", file=sys.stderr)
     if hits:

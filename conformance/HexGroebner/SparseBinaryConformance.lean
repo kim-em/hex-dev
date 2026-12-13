@@ -95,14 +95,14 @@ def checkRuntime (nonce : Nat) (forced : Bool := false) : Except String Unit := 
             throw s!"cut budget differs C={columns} independent={independent}"
   return ()
 
-/-- Valid matrices immediately below, at and above the conservative 2^38 bound.
+/-- Valid matrices immediately below, at and above the conservative 2^42 bound.
 Only one reducer is nonempty and every target is empty, so replay stays small. -/
 def shapeChecks : Bool := Id.run do
   if USize.size != 2^64 then return true
-  for (columns,nr,entries,delta) in [(269193,459,995,0),(269194,39,12,1),(269194,179,3,2)] do
-    let nt := 1009
+  for (columns,nr,entries,delta) in [(261952,331,58,0),(261952,3042,15,1),(261951,205,4157,2)] do
+    let nt := 4096
     let bound := (nr+nt)*65+2*entries+5*columns+nt*(entries+(nt+3)*columns+64)+columns
-    if bound != 2^38+delta-1 then return false
+    if bound != 2^42+delta-1 then return false
     let some row := SparseRow.ofEntries field columns ((Array.range entries).map (·,(1:UInt64)))
       | return false
     let reducers := (Array.replicate nr ({} : SparseRow)).set! 0 row
@@ -112,6 +112,49 @@ def shapeChecks : Bool := Id.run do
     if !sameAttempt (Elimination.attempt field limits columns reducers targets #[] false) reference then
       return false
   return true
+
+/-- A packed selection whose `2^38` shape bound refuses the frame is retried
+as a sparse F2 frame under the `2^42` bound, natively and portably. -/
+def retryChecks : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let columns := 20000
+  let some reducer := SparseRow.ofEntries field columns #[(0,1),(1,1)] | return false
+  let mut targets := #[]
+  for i in [:4096] do
+    let some row := SparseRow.ofEntries field columns #[(i,1),(i+4096,1)] | return false
+    targets := targets.push row
+  let packed := Elimination.attemptPackedPortable field limits columns #[reducer] targets #[] false
+  let sparse := Elimination.attemptSparsePortable field limits columns #[reducer] targets #[] false
+  let reference := Elimination.attemptPortable field limits columns #[reducer] targets #[] false
+  if Elimination.selectSparse field limits columns #[reducer] targets ||
+      packed.isSome || sparse.isNone || !sameAttempt reference sparse ||
+      !Elimination.fits field limits columns #[reducer] targets #[] then return false
+  sameAttempt (Elimination.attempt field limits columns #[reducer] targets #[] false) reference
+
+/-- The packed selection counts every dense reducer toward table savings, but
+three dense heads followed by a sparse one never form a four-row table. The
+packed frame then refuses its exact word cost after installation, and the
+sparse F2 retry completes the frame. -/
+def retryLateChecks : Bool := Id.run do
+  if USize.size != 2^64 then return true
+  let columns := 32768
+  let mut reducers := #[]
+  for head in [:16384] do
+    let entries := if head % 4 == 3 then #[(head,(1:UInt64))]
+      else (Array.range 70).map fun j => (head+j,(1:UInt64))
+    let some row := SparseRow.ofEntries field columns entries | return false
+    reducers := reducers.push row
+  let mut targets := #[]
+  for i in [:2048] do
+    let some row := SparseRow.ofEntries field columns #[(20000+i,1)] | return false
+    targets := targets.push row
+  if Elimination.selectSparse field limits columns reducers targets ||
+      Elimination.binaryGroups columns reducers != 0 then return false
+  let packed := Elimination.attemptPackedPortable field limits columns reducers targets #[] false
+  let sparse := Elimination.attemptSparsePortable field limits columns reducers targets #[] false
+  let reference := Elimination.attemptPortable field limits columns reducers targets #[] false
+  if packed.isSome || sparse.isNone || !sameAttempt reference sparse then return false
+  sameAttempt (Elimination.attempt field limits columns reducers targets #[] false) reference
 
 /-- Reducer-count widening, independent zero remainders, exact dimensional
 ceilings and duplicate heads detected after sparse installation. -/
@@ -162,7 +205,7 @@ def malformedChecks : Bool := Id.run do
 
 /-- A smaller test-native quantum forces a bounded refusal; the public matrix
 operation still completes with the exact reference result and counters. -/
-def capChecks (nonce : Nat) (cap : Nat := 2^34) : Option Nat := do
+def capChecks (nonce : Nat) (cap : Nat := 2^36) : Option Nat := do
   let columns := 131073
   let (rs,ts) ← rows columns nonce
   let sugars := (Array.range (rs.size+ts.size)).map fun i => i+nonce%97
@@ -196,6 +239,74 @@ def capChecks (nonce : Nat) (cap : Nat := 2^34) : Option Nat := do
       else reducers := reducers.push row
   targets := targets.set! 29 targets[1]!
   return some (reducers,targets)
+
+/-- Reducers and `count` targets with seeded supports in the last 1536 columns:
+about two thirds of those columns carry a reducer head, targets include empty
+rows, copies of earlier targets and reducer rows, so remainders keep both
+reducer-free columns and earlier target heads. -/
+@[noinline] private def groupedRows (columns count nonce : Nat) :
+    Option (Array SparseRow × Array SparseRow) := Id.run do
+  let window := 1536
+  let base := columns-window
+  let mut state := nonce % 2^32
+  let mut reducers := #[]
+  let mut targets := #[]
+  for h in [:window] do
+    state := (1664525*state+1013904223) % 2^32
+    if state % 3 == 0 then continue
+    let mut support := #[base+h]
+    for _ in [:5] do
+      state := (1664525*state+1013904223) % 2^32
+      let column := base+h+1+state%(window-h)
+      if column < columns && !support.contains column then support := support.push column
+    let some row := SparseRow.ofEntries field columns
+        ((support.qsort (· < ·)).map fun j => (j,(1:UInt64))) | return none
+    reducers := reducers.push row
+  for i in [:count] do
+    state := (1664525*state+1013904223) % 2^32
+    if i%17 == 3 then targets := targets.push {}
+    else if i%13 == 7 then targets := targets.push targets[i/2]!
+    else if i%19 == 11 then targets := targets.push reducers[i%reducers.size]!
+    else
+      let mut support := #[]
+      for _ in [:9] do
+        state := (1664525*state+1013904223) % 2^32
+        let column := base+state%window
+        if !support.contains column then support := support.push column
+      let some row := SparseRow.ofEntries field columns
+          ((support.qsort (· < ·)).map fun j => (j,(1:UInt64))) | return none
+      targets := targets.push row
+  return some (reducers,targets)
+
+/-- Sparse F2 frames with enough targets to reduce them in bit-sliced jobs by
+the known reducers and finish them on dense free-column vectors: one job of
+64 or 256 lanes and several 512-lane jobs. The native frame equals the
+portable sparse frame, including exact and cut budgets. -/
+def checkGrouped (nonce : Nat) : Except String Unit := do
+  if USize.size != 2^64 then return ()
+  let columns := 131073
+  for count in [64,200,1100] do
+    let some (er,et) := groupedRows columns count nonce | throw "grouped reference rows"
+    let some (ar,nativeTargets) := groupedRows columns count nonce | throw "grouped native rows"
+    let sugars := (Array.range (er.size+et.size)).map fun i => 2^40+(i*7+nonce)%53
+    for independent in [false,true] do
+      let some reference := Elimination.attemptSparsePortable field limits columns er et sugars independent
+        | throw s!"grouped portable declined targets={count}"
+      if reference.stats.reductions ≤ count then throw "grouped reducer chains unused"
+      let actual := Elimination.attempt field limits columns ar nativeTargets sugars independent
+      if !sameAttempt actual (some reference) then
+        throw s!"grouped sparse result differs targets={count} independent={independent}"
+      if !sameRows ar er || !sameRows nativeTargets et then throw "grouped sparse inputs mutated"
+      let bytes := reference.stats.packedBytes+Elimination.delayedBytes field columns er.size et.size
+      let tight : MatrixLimits := { limits with work := reference.stats.work,packedBytes := bytes }
+      for budget in ([tight,{ tight with work := reference.stats.work-1 },
+          { tight with work := reference.stats.work/2 },
+          { tight with packedBytes := bytes-1 },
+          { tight with outputEntries := reference.stats.outputEntries-1 }] : List MatrixLimits) do
+        if !sameAttempt (Elimination.attempt field budget columns ar nativeTargets sugars independent)
+            (Elimination.attemptSparsePortable field budget columns er et sugars independent) then
+          throw s!"grouped sparse budget differs targets={count} independent={independent}"
+  return ()
 
 /-- Seeded short supports exercise dozens of known reducers and target pivots,
 including reused target heads, independent remainders and aliased target rows. -/

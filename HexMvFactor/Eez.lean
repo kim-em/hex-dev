@@ -7,7 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexMvFactor.Input
-public import HexMvGcd.Squarefree
+public import HexMvGcd.Squarefree.Int
 
 @[expose] public section
 
@@ -376,5 +376,62 @@ def factorSquarefree (lower : LowerFactor n) (cfg : Config)
             | .ok (mainFactors, r'') =>
                 .ok ⟨coefficientDecomp.raw.content,
                   embedded ++ mainFactors, r''⟩
+
+/-- `factorSquarefree` with the integer content and quotient of hex-mv-gcd,
+which skip the coefficient-content fold when a coefficient is a unit and the
+division by a content of `1`. `factorSquarefree_eq_fast` makes it the
+compiled form. -/
+def factorSquarefreeFast (lower : LowerFactor n) (cfg : Config)
+    (s : MvPoly (n + 1) Int cmp) (r : Rand) :
+    Except (EezProgress cmp) (EezResult cmp) :=
+  match chooseMain s with
+  | none => .error ⟨⟨.lift .arity, r⟩, 1, [s]⟩
+  | some i =>
+      let coefficientPart := MvPoly.intContentIn i Mono.lex s
+      let mainPart :=
+        MvPoly.intQuotient s (MvPoly.constIn i Mono.lex coefficientPart)
+      match lower coefficientPart r with
+      | .error progress =>
+          match progress.found with
+          | none => .error ⟨progress.error, 1, [s]⟩
+          | some coefficientDecomp =>
+              let embedded := embedFactors i coefficientDecomp.raw
+              if MvPoly.polyIsUnit mainPart then
+                .error
+                  ⟨progress.error,
+                    coefficientDecomp.raw.content * mainPart.leadingCoeff,
+                    embedded⟩
+              else
+                .error
+                  ⟨progress.error, coefficientDecomp.raw.content,
+                    embedded ++ [mainPart]⟩
+      | .ok (coefficientDecomp, r') =>
+          let embedded := embedFactors i coefficientDecomp.raw
+          if MvPoly.polyIsUnit mainPart then
+            .ok
+              ⟨coefficientDecomp.raw.content * mainPart.leadingCoeff,
+                embedded, r'⟩
+          else
+            match factorQueue lower cfg i (2 * mainPart.totalDegree + 1)
+                [mainPart] [] r' with
+            | .error progress =>
+                .error
+                  ⟨progress.error, coefficientDecomp.raw.content,
+                    embedded ++ progress.factors⟩
+            | .ok (mainFactors, r'') =>
+                .ok ⟨coefficientDecomp.raw.content,
+                  embedded ++ mainFactors, r''⟩
+
+@[csimp] theorem factorSquarefree_eq_fast :
+    @factorSquarefree = @factorSquarefreeFast := by
+  funext n cmp _ lower cfg s r
+  unfold factorSquarefree factorSquarefreeFast
+  cases chooseMain s with
+  | none => rfl
+  | some i =>
+      dsimp only
+      rw [MvPoly.intContentIn_eq]
+      rw [MvPoly.intQuotient_eq]
+      rfl
 
 end Hex.MvFactor

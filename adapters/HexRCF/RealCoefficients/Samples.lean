@@ -9,6 +9,7 @@ public import HexRCF.RealCoefficients.Formula
 public import HexRCF.RealCoefficients.RepresentationSpecialize
 public import HexRCF.Soundness
 public import HexRealClosureTheory.LocalSample
+public import HexRealClosureTheory.SampleSigns
 public import HexRealRootsTheory.RealClosed
 
 public section
@@ -194,16 +195,56 @@ theorem cell_total (original : Model parent ℝ) (values : Fin n → parent.Valu
   obtain ⟨x, inside⟩ := cell_real original values formula region present
   exact Row.eval_total _ _ _ (cell_signs original values formula region present x inside)
 
+/-- The producer's sign row. A sector between two roots takes the one-sided
+signs at its lower root, so no sample is built in the common field of both
+roots. Sections, rays and the whole line keep their native sample, which
+lives in a single root context; this also avoids the derivative scan at a
+high-multiplicity ray boundary. -/
+@[expose] def row (region : Tower.Sample.Region parent) (polynomials : List parent.Poly) :
+    List Int :=
+  match region with
+  | .between .. => region.localSigns polynomials
+  | _ => region.sample.signs polynomials
+
+/-- The producer's row is the native sample row on every actual cell. -/
+theorem row_eq (original : Model parent ℝ) (values : Fin n → parent.Value)
+    (formula : RealFormula.QF (n + 1)) (region : Tower.Sample.Region parent)
+    (present : region ∈ (family values formula).cells) :
+    row region (RepresentationSpecialize.prepare values formula) =
+      region.sample.signs (RepresentationSpecialize.prepare values formula) := by
+  cases region with
+  | between lower upper => exact (family values formula).localSigns_eq original _ present
+  | «section» | whole | left | right => rfl
+
+/-- The producer's row has the source meaning throughout its native cell. -/
+theorem row_formula (original : Model parent ℝ) (values : Fin n → parent.Value)
+    (formula : RealFormula.QF (n + 1)) (region : Tower.Sample.Region parent)
+    (present : region ∈ (family values formula).cells) (x : ℝ)
+    (inside : region.Mem original x) :
+    Row.eval formula (row region (RepresentationSpecialize.prepare values formula)) = some true ↔
+      formula.toProp (valuation original values x) := by
+  rw [row_eq original values formula region present]
+  exact cell_formula original values formula region present x inside
+
+private theorem row_total (original : Model parent ℝ) (values : Fin n → parent.Value)
+    (formula : RealFormula.QF (n + 1)) (region : Tower.Sample.Region parent)
+    (present : region ∈ (family values formula).cells) :
+    ∃ value, Row.eval formula
+      (row region (RepresentationSpecialize.prepare values formula)) = some value := by
+  rw [row_eq original values formula region present]
+  exact cell_total original values formula region present
+
 /-- Run native polynomial preparation, root/cell production and strict truth
-folding. The Boolean is diagnostic production output, not a frozen replay
-certificate or ordinary-kernel quotation evidence. All coordinates belong
-to one parent context; independent fields need prior proved conversion. -/
+folding over the rows of `row`. The Boolean is diagnostic production output,
+not a frozen replay certificate or ordinary-kernel quotation evidence. All
+coordinates belong to one parent context; independent fields need prior proved
+conversion. -/
 @[expose] def run (values : Fin n → parent.Value) (formula : RealFormula.QF (n + 1))
     (quantifier : RealFormula.Quantifier) : Option Bool :=
   let prepared := RepresentationSpecialize.prepare values formula
   let cells := (Tower.Sample.family parent prepared).cells
   let evaluate := fun region : Tower.Sample.Region parent =>
-    Row.eval formula (region.sample.signs prepared)
+    Row.eval formula (row region prepared)
   match quantifier with
   | .forallReal => OptionFold.all evaluate cells
   | .existsReal => OptionFold.any evaluate cells
@@ -213,30 +254,30 @@ private theorem forall_run (original : Model parent ℝ) (values : Fin n → par
     ∃ result, run values formula .forallReal = some result ∧
       (result = true ↔ ∀ x : ℝ, formula.toProp (valuation original values x)) := by
   obtain ⟨result, accepted, semantic⟩ := OptionFold.all_spec
-    (cell_total original values formula)
+    (row_total original values formula)
   refine ⟨result, accepted, semantic.trans ?_⟩
   constructor
   · intro all x
     obtain ⟨region, ⟨member, inside⟩, _⟩ := (family values formula).cells_unique original x
-    exact (cell_formula original values formula region member x inside).mp (all region member)
+    exact (row_formula original values formula region member x inside).mp (all region member)
   · intro all region member
     obtain ⟨x, inside⟩ := cell_real original values formula region member
-    exact (cell_formula original values formula region member x inside).mpr (all x)
+    exact (row_formula original values formula region member x inside).mpr (all x)
 
 private theorem exists_run (original : Model parent ℝ) (values : Fin n → parent.Value)
     (formula : RealFormula.QF (n + 1)) :
     ∃ result, run values formula .existsReal = some result ∧
       (result = true ↔ ∃ x : ℝ, formula.toProp (valuation original values x)) := by
   obtain ⟨result, accepted, semantic⟩ := OptionFold.any_spec
-    (cell_total original values formula)
+    (row_total original values formula)
   refine ⟨result, accepted, semantic.trans ?_⟩
   constructor
   · rintro ⟨region, member, truth⟩
     obtain ⟨x, inside⟩ := cell_real original values formula region member
-    exact ⟨x, (cell_formula original values formula region member x inside).mp truth⟩
+    exact ⟨x, (row_formula original values formula region member x inside).mp truth⟩
   · rintro ⟨x, truth⟩
     obtain ⟨region, ⟨member, inside⟩, _⟩ := (family values formula).cells_unique original x
-    exact ⟨region, member, (cell_formula original values formula region member x inside).mpr truth⟩
+    exact ⟨region, member, (row_formula original values formula region member x inside).mpr truth⟩
 
 end Hex.RCF.RealCoefficients.Samples
 

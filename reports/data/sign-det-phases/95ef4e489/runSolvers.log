@@ -48,4 +48,4 @@ Hex.SignDetBench.runSolvers    expected complexity: s * (Nat.log2 s + 1)    [war
       512  6/6     14.962 ms  14.928 ms  15.045 ms  0.780%
     1_024  6/6     32.739 ms  32.278 ms  33.883 ms  4.903%
     2_048  6/6     64.972 ms  64.474 ms  65.924 ms  2.231%
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runSolvers.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-phases/95ef4e489/runSolvers.json

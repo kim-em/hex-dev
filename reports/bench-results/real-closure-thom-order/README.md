@@ -125,7 +125,7 @@ unchanged. The timing source remains the frozen tag below.
 [sort-source.json](sort-source.json) binds the later replay to source
 `5408295214a3fea3a3b6d47525b9f8aeba59ff09` (tag
 `measurements/10378/thom-sort-5408295214`), the executable retained outside Git
-at `/home/kim/.codex/tasks/hex-10378/sort-diagnostic-v1/`, complete launcher
+at `~/.codex/tasks/hex-10378/sort-diagnostic-v1/`, complete launcher
 streams and a Git-blob-checked benchmark snapshot. Its analysis is
 [sort-analysis.json](sort-analysis.json). Both inventories are checked by the
 focused Python tests; regenerating them is separate from timing collection.

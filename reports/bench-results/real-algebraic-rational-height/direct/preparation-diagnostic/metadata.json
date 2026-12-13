@@ -2,7 +2,7 @@
   "purpose": "Diagnostic 20-second attach during unexpectedly expensive canonical fixture preparation; not operation-only Phase-4 attribution or scientific timing.",
   "pid": 326189,
   "child_command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
     "_child",
     "--bench",
     "Hex.RealAlgebraicBench.runRationalRecognition",
@@ -35,7 +35,7 @@
     "-p",
     "326189",
     "-o",
-    "/home/kim/.local/state/hex/issue-10577-profiles/rational-interior-preparation-a7e5fb9eb/perf.data",
+    "~/.local/state/hex/issue-10577-profiles/rational-interior-preparation-a7e5fb9eb/perf.data",
     "--",
     "sleep",
     "20"

@@ -1,6 +1,6 @@
 {
   "command": [
-    "/home/kim/worktrees/hex-dev/hex-dev-issue-10376/.lake/build/bin/hexorderedfn_bench",
+    "~/worktrees/hex-dev/hex-dev-issue-10376/.lake/build/bin/hexorderedfn_bench",
     "run",
     "--filter",
     "Hex.OrderedFnBench",
