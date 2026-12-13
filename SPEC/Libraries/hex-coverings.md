@@ -269,7 +269,15 @@ The search evaluates an atom's sign at a sample with a single irrational
 coordinate `γ` in `ℚ(γ)`, by the sign of the reduced value in `γ`'s real
 embedding, rather than by canonical arithmetic on its terms; a sum of
 canonical numbers can cost far more than its value suggests. At a section of
-an atom's own factor the sign is zero and is not evaluated.
+an atom's own factor the sign is zero and is not evaluated. For
+`∃ x : ℝ, x ^ 5 - x - 1 = 0` the search evaluated the atom at its root twice,
+47 s each, in the partial sum `(-1 - r) + r⁵` of two degree-5 numbers; in
+paired AB/BA trials `nra` now proves it in 20–24 s of `lake lean` wall time,
+most of it startup, instead of exceeding the heartbeat limit after 110–116 s
+(`pairs-sign.jsonl`). The tactic tests of both libraries keep their times,
+`cad` still declines the goal at its degree budget, and `hexcad_bench`'s QE
+benchmarks return the same answers at 0.85 to 1.00 times their medians
+(`cad-sign.jsonl`).
 
 A completeness claim requires a fair fallback: finite Collins projection
 closure, exhaustive stacks at each level, terminating sample export, and

@@ -261,8 +261,9 @@ def polyBounds {γ : AlgebraicNumber} (g x : Rat × Rat) (f : DensePoly (QAdjoin
     Rat × Rat :=
   evalBounds (f.coeffs.map (fieldBounds g)) x
 
-/-- The specialization of `p` over a prefix whose only irrational coordinate
-is `s[i] = γ`, as a polynomial in `x_k` over `ℚ(γ)`. -/
+/-- The specialization of `p`, of level at most `s.size + 1`, over a prefix
+whose only irrational coordinate is `s[i] = γ`, as a polynomial in `x_k` over
+`ℚ(γ)`. -/
 def specializeField (s : Array RAN) (i : Nat) (p : Poly n) : DensePoly (QAdjoin s[i]!.toAlgebraic) :=
   DensePoly.ofCoeffs ((Poly.coeffsIn s.size p).map (Sample.fieldValue s i))
 

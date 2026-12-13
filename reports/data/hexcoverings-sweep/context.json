@@ -14,7 +14,9 @@
     "F": "10d3b8b5f (main with the reifier change, Lean 4.35.0, the baseline of pairs-factor)",
     "G": "F with factoring in the coordinates a polynomial uses and prepared atom factors reused",
     "I": "fefa77f14 (main with the factoring change, the baseline of pairs-root)",
-    "J": "I with no projection stored or checked for the covering of x0"
+    "J": "I with no projection stored or checked for the covering of x0",
+    "K": "01c26763b (main with the x0 projection change) plus an uncommitted probe executable, the baseline of pairs-sign and cad-sign",
+    "L": "K with the sign at a sample with one irrational coordinate computed in its number field and section signs not evaluated"
   },
   "runs": {
     "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
@@ -29,7 +31,9 @@
     "pairs-factor.jsonl": "paired F/G: the 70 instances E proved and the 39 it left undecided, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 12 concurrent pairs; arm A is F and arm B is G",
     "factor-timings.csv": "single factorizations of tree G's search inputs, timed by an instrumented copy of the search: atoms of zankl/matrix-1-all-11 over their ring and over their coordinates, and the slowest factorizations left on zankl/matrix-2-all-6 and kissing/kissing_3_3",
     "pairs-root.jsonl": "paired I/J: the 70 instances proved in pairs-factor, zankl/matrix-1-all-50 and the goal results-final recorded as too long, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is I and arm B is J",
-    "reifier-source.csv": "tree I's phase probe (uncommitted; reify, search, export and native check of one Boolean case) on the four goals that decline at the reifier's source-node budget and the second goal over the former 20,000-character limit: the proposition's tree and distinct node counts, the decline under the default budget as nra reports it, and reification time and outcome with the source- and proof-node budgets multiplied by 10; 600 s cap"
+    "reifier-source.csv": "tree I's phase probe (uncommitted; reify, search, export and native check of one Boolean case) on the four goals that decline at the reifier's source-node budget and the second goal over the former 20,000-character limit: the proposition's tree and distinct node counts, the decline under the default budget as nra reports it, and reification time and outcome with the source- and proof-node budgets multiplied by 10; 600 s cap",
+    "pairs-sign.jsonl": "paired K/L: `lake lean` wall time, including about 20 s of startup, of four files (`∃ x : ℝ, x ^ 5 - x - 1 = 0` by nra and by cad, and K's HexCoveringsTheory and HexCADTheory tactic tests), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, 300 s cap; arm A is K and arm B is L; error lines keep the file name only",
+    "cad-sign.jsonl": "paired K/L: hexcad_bench's fixed QE benchmarks (median of 5 repeats each), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, host load 150 to 250; arm A is K and arm B is L"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",

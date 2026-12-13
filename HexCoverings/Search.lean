@@ -300,7 +300,9 @@ def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
   { cell := cellAround s bnd x, sample := x, boundary := bnd, lower := low }
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
-`x_k` is false. Factors of lower level stay in the cell's lower set. -/
+`x_k` is false. Factors of lower level stay in the cell's lower set. The
+factors of each conjunct divide its atom, as `prepare` supplies them, so the
+atom vanishes on every section. -/
 def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
   atoms.flatMap fun a =>
     if a.level != s.size + 1 then [] else
