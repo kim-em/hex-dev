@@ -586,6 +586,11 @@ may lose prerelease artifacts that remain present in the canonical release.
 The helper owns no whole-`.lake` cache; the explicit Hex cache below owns this
 policy and Mathlib's cache is managed separately. The public R2/Lake artifact
 cache is a fallback only when the GitHub cache has no compatible match.
+Lake fetches its artifacts in one parallel `curl` run with retries but no
+stall timeout, so the fallback step gives curl a `.curlrc` (through
+`CURL_HOME`) that aborts any transfer slower than 1 KB/s for 60 s, and
+bounds the whole fetch at 10 minutes. A stalled transfer is then retried
+or dropped instead of holding the job until the outer timeout.
 The GitHub snapshot is saved as above; the R2 artifact cache is published
 by successful trusted `main` builds after all verification gates pass.
 
