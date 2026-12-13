@@ -128,6 +128,34 @@ info: 'Hex.VirtualSubst.Tests.cubeSubst' depends on axioms: [propext, Classical.
 #guard_msgs in
 #print axioms cubeSubst
 
+-- Within a block of like quantifiers the pivot variable is eliminated first:
+-- `x = 0` leaves `y² = 1`, while `y` innermost has degree three.
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (prenex); 0 parameter(s) closed, 2 binder(s), 3 node(s)
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, x = 0 ∧ x * y ^ 3 + y ^ 2 = 1 := by virtual_subst?
+-- When the ranked order stalls with more than one binder, the reified order is
+-- tried: pivoting on `x` leaves `(yz)³ = 1` in two binders, while eliminating
+-- `z` and `y` first leaves a cubic in `x` for `rcf`.
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 3 binder(s), 7 node(s)
+-/
+#guard_msgs in
+example : ∃ x y z : ℝ, x = y * z ∧ x ^ 3 = 1 := by virtual_subst?
+-- A residual names the source binder of the refused coordinate after a swap.
+/--
+error: virtual_subst: degreeExceeded: `z` has degree 3, above the quadratic bound 2; residual prefix `∃ ∃`. The nested route also declined: degreeExceeded: the binder at depth 2 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
+-/
+#guard_msgs in
+example : ∃ x y z : ℝ, x = 0 ∧ y ^ 4 + z ^ 3 = 1 := by virtual_subst
+
 -- A false goal is reported, not proved.
 /--
 error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)

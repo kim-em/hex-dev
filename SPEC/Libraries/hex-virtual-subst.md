@@ -41,9 +41,10 @@ Use `toUnivariate` in a selected main variable, with a proved coordinate
 permutation and coefficient extraction. Pass the fixed lexicographic order
 on the remaining coordinates as `toUnivariate`'s coefficient comparator
 `cmp'`, so its coefficients already have the formula library's order.
-The reference kernel eliminates the innermost prenex binder, which is the last
-coordinate, and splits exponent lists at that coordinate directly, so the
-coordinate map is the identity.
+The reference kernel eliminates the last coordinate and splits exponent lists
+there directly, so within one elimination the coordinate map is the identity.
+Choosing another binder of a block of like quantifiers is a separate exchange
+of coordinates first (see the composition section).
 After normalization every atom is
 `p(x) = a*x² + b*x + c`, where `a,b,c : Poly n`. The eligibility check bounds
 **each atom's degree in x**, not total degree or the degree of a product of
@@ -397,7 +398,37 @@ universals use `¬ elim (¬φ)`, since substitution handles negation nodes.
 Each step is an equivalence for **all** remaining parameter valuations.
 Recompute degrees after every step. Equal adjacent quantifiers may be
 permuted with a proof and explicit coordinate maps; never commute an
-existential across a universal. Compositional rewriting of an innermost
+existential across a universal.
+
+The list-form `Kernel.qe` does permute them. It splits the prefix into
+maximal blocks of like quantifiers and eliminates the innermost block first.
+At each step of a block it ranks the block's coordinates and tries them in
+rank order, moving the candidate to the innermost coordinate by an exchange
+(`Formula.swapTo`). The first elimination that succeeds is taken.
+
+- **Rank** (`Order.order`, on the normalized matrix):
+  1. a coordinate with a Gauss pivot;
+  2. then the least degree;
+  3. then the innermost source binder.
+
+  The block tracks the source binder of each coordinate. An exchange moves the
+  innermost binder into the eliminated one's slot.
+- **Refusal.** When every candidate declines, the residual keeps the whole
+  remaining block over the unpermuted matrix. The reason is that of the first
+  candidate, naming its source binder.
+- **Cost.** Each candidate gets the full step budget, so a block that stalls
+  costs up to one elimination attempt per candidate.
+- **Proof.** Exchanging two coordinates of a block is an equivalence
+  (`prenexToProp_swap`): it is evaluation at the point with those entries
+  exchanged, a bijection of the block's values.
+- **Reified order.** `Budget.reorder := false` eliminates innermost first.
+  The ranked order is greedy, and its first step can leave a residual that the
+  reified order would not, such as `∃ x y z, x = yz ∧ x³ = 1`: pivoting on `x`
+  leaves `(yz)³ = 1` in two binders. So when the ranked order does not finish,
+  the tactic retries the prenex route in the reified order before declining,
+  and reports the ranked order's decline.
+
+The dependent `qe` on `Prenex` keeps the reified order. Compositional rewriting of an innermost
 quantified frontend subformula uses the same exact theorem before global
 prenex conversion, particularly for biconditionals: `Kernel.nested` eliminates
 each side of a `↔` node once and combines the quantifier-free results.

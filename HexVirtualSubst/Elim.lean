@@ -7,7 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexVirtualSubst.Substitution
-public import HexVirtualSubst.Gauss
+public import HexVirtualSubst.Order
 
 @[expose] public section
 
@@ -34,6 +34,9 @@ structure Budget where
   /-- Polynomial terms over all atom occurrences of the formula produced by one
   elimination. -/
   maxTerms : Nat := 1000000
+  /-- Whether a prefix block of like quantifiers is eliminated in the order
+  `Order.order` rather than innermost first. -/
+  reorder : Bool := true
   deriving DecidableEq, Repr, Inhabited
 
 /-- Stable decline reasons. Only the first group is produced by the core
@@ -58,6 +61,11 @@ inductive ElimResult (α : Type) where
   | success (ψ : α)
   | declined (reason : Reason)
   deriving DecidableEq, Repr
+
+/-- A decline reason for coordinate `j`, the coordinate eliminated in its place. -/
+def Reason.rename (j : Nat) : Reason → Reason
+  | .degreeExceeded _ d b => .degreeExceeded j d b
+  | r => r
 
 namespace Kernel
 
@@ -118,21 +126,65 @@ inductive Outcome where
   | residual («prefix» : List Quantifier) (matrix : Formula) (reason : Reason)
   deriving DecidableEq, Repr
 
-/-- Eliminate the prefix `qs` over the free arity `n`, innermost first,
+/-- Eliminate `q` of coordinate `m` after moving to it the first candidate `j`
+of `cands` for which that succeeds, returning `j`. A decline carries the
+first candidate's reason, naming its source binder `name j`. -/
+def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) :
+    List Nat → ElimResult (Nat × Formula)
+  | [] => .declined .malformed
+  | j :: js =>
+    match elimQuant q m (Formula.swapTo j m φ) budget with
+    | .success ψ => .success (j, ψ)
+    | .declined r =>
+      match elimFirst q m φ budget name js with
+      | .success x => .success x
+      | .declined _ => .declined (r.rename (name j))
+
+/-- The candidates for eliminating coordinate `n + b` of a block starting at
+`n`: by `Order.order`, or only `n + b` when `budget.reorder` is off. -/
+def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
+    List Nat :=
+  if budget.reorder then Order.order q n b slots φ else [n + b]
+
+/-- Eliminate a block of `b` quantifiers `q` over the free arity `n`, the
+candidates of each step tried in turn. `slots[i]` is the source binder of
+coordinate `n + i`; an exchange moves the innermost binder to the slot of the
+one eliminated. A residual keeps the block's remaining quantifiers. -/
+def elimBlock (q : Quantifier) (n : Nat) (budget : Budget) :
+    Nat → List Nat → Formula → Outcome
+  | 0, _, φ => .success φ
+  | b + 1, slots, φ =>
+    if ¬ φ.Valid (n + b + 1) then .residual (List.replicate (b + 1) q) φ .malformed else
+    match elimFirst q (n + b) φ budget (fun j => slots.getD (j - n) j)
+        (candidates q n b slots φ budget) with
+    | .success (j, ψ) =>
+      elimBlock q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b) ψ
+    | .declined r => .residual (List.replicate (b + 1) q) φ r
+
+/-- The maximal blocks of like quantifiers of a prefix, outermost first. -/
+def blocks : List Quantifier → List (Quantifier × Nat)
+  | [] => []
+  | q :: qs =>
+    match blocks qs with
+    | (q', b) :: bs => if q == q' then (q, b + 1) :: bs else (q, 1) :: (q', b) :: bs
+    | [] => [(q, 1)]
+
+/-- Eliminate the blocks `bs` over the free arity `n`, innermost first. -/
+def qeBlocks (n : Nat) (budget : Budget) : List (Quantifier × Nat) → Formula → Outcome
+  | [], φ => .success φ
+  | (q, b) :: bs, φ =>
+    match qeBlocks (n + b) budget bs φ with
+    | .success ψ => elimBlock q n budget b ((List.range b).map (n + ·)) ψ
+    | .residual qs' ψ r => .residual (List.replicate b q ++ qs') ψ r
+
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
 without validating the matrix. -/
 def qeAux (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) : Outcome :=
-  match qs with
-  | [] => .success φ
-  | q :: qs =>
-    match qeAux (n + 1) qs φ budget with
-    | .success ψ =>
-      match elimQuant q n ψ budget with
-      | .success χ => .success χ
-      | .declined r => .residual [q] ψ r
-    | .residual qs' ψ r => .residual (q :: qs') ψ r
+  qeBlocks n budget (blocks qs) φ
 
-/-- Eliminate the prefix `qs` over the free arity `n`, innermost first. The
-matrix must have arity `n + qs.length`. -/
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
+in the order `Order.order` within a block. The matrix must have arity
+`n + qs.length`. -/
 def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Outcome :=
   if φ.Valid (n + qs.length) then qeAux n qs φ budget else .residual qs φ .malformed
 

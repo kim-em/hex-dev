@@ -8,6 +8,7 @@ module
 
 public import HexVirtualSubstTheory.Correct
 public import HexVirtualSubstTheory.Gauss
+public import HexVirtualSubstTheory.Order
 public import HexRealFormulaTheory.Normalization
 
 @[expose] public section
@@ -135,45 +136,276 @@ theorem prenexToProp_cons (q : Quantifier) (n : Nat) (qs : List Quantifier) (φ 
   · exact exists_congr fun x => h _
   · exact forall_congr' fun x => h _
 
+theorem prenexToProp_append {B B' : List Quantifier} {φ φ' : Formula} :
+    ∀ (A : List Quantifier) (n : Nat) (ρ : Fin n → ℝ),
+      (∀ m, m = n + A.length → ∀ ρ' : Fin m → ℝ,
+        prenexToProp m B φ ρ' ↔ prenexToProp m B' φ' ρ') →
+      (prenexToProp n (A ++ B) φ ρ ↔ prenexToProp n (A ++ B') φ' ρ)
+  | [], n, ρ, h => h n (by simp) ρ
+  | q :: A, n, ρ, h =>
+    prenexToProp_cons q n (A ++ B) φ φ' ρ fun ρ' =>
+      prenexToProp_append A (n + 1) ρ' fun m hm => h m (by simp at hm ⊢; omega)
+
+theorem prenexToProp_replicate_exists : ∀ (b n : Nat) (φ : Formula) (ρ : Fin n → ℝ),
+    prenexToProp n (List.replicate b .existsReal) φ ρ ↔
+      ∃ w : List ℝ, w.length = b ∧ holds (List.ofFn ρ ++ w) φ
+  | 0, n, φ, ρ => by
+    simp only [List.replicate, prenexToProp, toProp_iff_holds]
+    constructor
+    · intro h; exact ⟨[], rfl, by simpa using h⟩
+    · rintro ⟨w, hw, h⟩
+      rw [List.length_eq_zero_iff.mp hw] at h
+      simpa using h
+  | b + 1, n, φ, ρ => by
+    simp only [List.replicate, prenexToProp, prenexToProp_replicate_exists b (n + 1), ofFn_append]
+    constructor
+    · rintro ⟨x, w, hw, h⟩
+      exact ⟨x :: w, by simp [hw], by simpa using h⟩
+    · rintro ⟨w, hw, h⟩
+      match w, hw with
+      | x :: w, hw => exact ⟨x, w, by simpa using hw, by simpa using h⟩
+
+theorem prenexToProp_replicate_forall : ∀ (b n : Nat) (φ : Formula) (ρ : Fin n → ℝ),
+    prenexToProp n (List.replicate b .forallReal) φ ρ ↔
+      ∀ w : List ℝ, w.length = b → holds (List.ofFn ρ ++ w) φ
+  | 0, n, φ, ρ => by
+    simp only [List.replicate, prenexToProp, toProp_iff_holds]
+    constructor
+    · intro h w hw
+      rw [List.length_eq_zero_iff.mp hw]
+      simpa using h
+    · intro h; simpa using h [] rfl
+  | b + 1, n, φ, ρ => by
+    simp only [List.replicate, prenexToProp, prenexToProp_replicate_forall b (n + 1), ofFn_append]
+    constructor
+    · intro h w hw
+      match w, hw with
+      | x :: w, hw => simpa using h x w (by simpa using hw)
+    · intro h x w hw
+      simpa using h (x :: w) (by simp [hw])
+
+/-- Exchanging two coordinates of one block of like quantifiers. -/
+theorem prenexToProp_swap (q : Quantifier) {n b j : Nat} {φ : Formula}
+    (hφ : φ.Valid (n + b + 1)) (hj : n ≤ j) (hj' : j ≤ n + b) (ρ : Fin n → ℝ) :
+    prenexToProp n (List.replicate (b + 1) q) (Formula.swapTo j (n + b) φ) ρ ↔
+      prenexToProp n (List.replicate (b + 1) q) φ ρ := by
+  have key : ∀ w : List ℝ, w.length = b + 1 →
+      (holds (List.ofFn ρ ++ w) (Formula.swapTo j (n + b) φ) ↔
+        holds (List.ofFn ρ ++ swapList 0 (j - n) b w) φ) := by
+    intro w hw
+    have hl : (List.ofFn ρ ++ w).length = n + b + 1 := by simp [hw]; omega
+    rw [holds_swapTo (by omega) (by omega) (by rw [hl]; exact hφ),
+      swapList_append _ _ (by simp; omega) (by simp)]
+    simp only [List.length_ofFn, Nat.add_sub_cancel_left]
+  have hlen : ∀ w : List ℝ, w.length = b + 1 → (swapList 0 (j - n) b w).length = b + 1 :=
+    fun w hw => by rw [length_swapList, hw]
+  have hinv : ∀ w : List ℝ, w.length = b + 1 → swapList 0 (j - n) b (swapList 0 (j - n) b w) = w :=
+    fun w hw => swapList_swapList (by omega) (by omega)
+  cases q
+  · rw [prenexToProp_replicate_exists, prenexToProp_replicate_exists]
+    constructor
+    · rintro ⟨w, hw, h⟩
+      exact ⟨_, hlen w hw, (key w hw).mp h⟩
+    · rintro ⟨w, hw, h⟩
+      refine ⟨_, hlen w hw, (key _ (hlen w hw)).mpr ?_⟩
+      rwa [hinv w hw]
+  · rw [prenexToProp_replicate_forall, prenexToProp_replicate_forall]
+    constructor
+    · intro h w hw
+      have := (key _ (hlen w hw)).mp (h _ (hlen w hw))
+      rwa [hinv w hw] at this
+    · intro h w hw
+      exact (key w hw).mpr (h _ (hlen w hw))
+
+theorem elimFirst_spec {q : Quantifier} {m : Nat} {φ : Formula} {budget : Budget}
+    {name : Nat → Nat} : ∀ {cands : List Nat} {j : Nat} {ψ : Formula},
+      Kernel.elimFirst q m φ budget name cands = .success (j, ψ) →
+        j ∈ cands ∧ Kernel.elimQuant q m (Formula.swapTo j m φ) budget = .success ψ
+  | [], j, ψ, h => by simp [Kernel.elimFirst] at h
+  | i :: is, j, ψ, h => by
+    simp only [Kernel.elimFirst] at h
+    cases h1 : Kernel.elimQuant q m (Formula.swapTo i m φ) budget with
+    | success χ =>
+      simp only [h1, ElimResult.success.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨List.mem_cons_self .., h1⟩
+    | declined r =>
+      simp only [h1] at h
+      cases h2 : Kernel.elimFirst q m φ budget name is with
+      | success x =>
+        simp only [h2, ElimResult.success.injEq] at h
+        subst h
+        obtain ⟨hi, h3⟩ := elimFirst_spec h2
+        exact ⟨List.mem_cons_of_mem _ hi, h3⟩
+      | declined r' => simp [h2] at h
+
+theorem mem_insert {x y : (Nat × Nat × Nat) × Nat} :
+    ∀ {ys : List ((Nat × Nat × Nat) × Nat)}, y ∈ Order.insert x ys → y = x ∨ y ∈ ys
+  | [], h => by simp [Order.insert] at h; exact .inl h
+  | z :: zs, h => by
+    simp only [Order.insert] at h
+    split at h
+    · rcases List.mem_cons.mp h with rfl | h
+      · exact .inr (List.mem_cons_self ..)
+      · rcases mem_insert h with rfl | h
+        · exact .inl rfl
+        · exact .inr (List.mem_cons_of_mem _ h)
+    · rcases List.mem_cons.mp h with rfl | h
+      · exact .inl rfl
+      · exact .inr h
+
+theorem mem_foldr_insert (rank : Nat → Nat × Nat × Nat) :
+    ∀ (cs : List Nat) {y : (Nat × Nat × Nat) × Nat},
+      y ∈ cs.foldr (fun j acc => Order.insert (rank j, j) acc) [] → y.2 ∈ cs
+  | [], y, h => by simp at h
+  | c :: cs, y, h => by
+    simp only [List.foldr_cons] at h
+    rcases mem_insert h with rfl | h
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (mem_foldr_insert rank cs h)
+
+theorem mem_candidates {q : Quantifier} {n b : Nat} {slots : List Nat} {φ : Formula}
+    {budget : Budget} {j : Nat} (h : j ∈ Kernel.candidates q n b slots φ budget) :
+    n ≤ j ∧ j ≤ n + b := by
+  unfold Kernel.candidates at h
+  split at h
+  · unfold Order.order at h
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp h
+    obtain ⟨i, hi, hix⟩ := List.mem_map.mp (mem_foldr_insert _ _ hx)
+    simp only [List.mem_range] at hi
+    omega
+  · simp only [List.mem_singleton] at h
+    omega
+
+/-- One step of a block: the chosen elimination leaves the rest of the block. -/
+theorem elimBlock_step {q : Quantifier} {n b : Nat} {φ χ : Formula} {budget : Budget}
+    {name : Nat → Nat} {slots : List Nat} {j : Nat} (hv : φ.Valid (n + b + 1))
+    (h : Kernel.elimFirst q (n + b) φ budget name
+      (Kernel.candidates q n b slots φ budget) = .success (j, χ))
+    (ρ : Fin n → ℝ) :
+    prenexToProp n (List.replicate b q) χ ρ ↔ prenexToProp n (List.replicate (b + 1) q) φ ρ := by
+  obtain ⟨hj, hel⟩ := elimFirst_spec h
+  obtain ⟨hj1, hj2⟩ := mem_candidates hj
+  rw [← prenexToProp_swap (j := j) q hv hj1 hj2, List.replicate_succ',
+    ← List.append_nil (List.replicate b q)]
+  refine (prenexToProp_append (B := [q]) (φ := Formula.swapTo j (n + b) φ) (B' := [])
+    (φ' := χ) _ n ρ fun m hm ρ' => ?_).symm.trans (by rw [List.append_nil])
+  simp only [List.length_replicate] at hm
+  subst hm
+  exact (elimQuant_correct hel ρ').symm
+
+theorem elimBlock_correct {q : Quantifier} {n : Nat} {budget : Budget} :
+    ∀ (b : Nat) {slots : List Nat} {φ ψ : Formula},
+      Kernel.elimBlock q n budget b slots φ = .success ψ → ∀ ρ : Fin n → ℝ,
+        RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n (List.replicate b q) φ ρ
+  | 0, _, φ, ψ, h, ρ => by
+    simp only [Kernel.elimBlock, Outcome.success.injEq] at h; subst h; rfl
+  | b + 1, slots, φ, ψ, h, ρ => by
+    unfold Kernel.elimBlock at h
+    split at h
+    · cases h
+    · rename_i hv
+      split at h
+      · rename_i j χ hχ
+        exact (elimBlock_correct b h ρ).trans (elimBlock_step (not_not.mp hv) hχ ρ)
+      · cases h
+
+theorem elimBlock_residual {q : Quantifier} {n : Nat} {budget : Budget} :
+    ∀ (b : Nat) {slots : List Nat} {φ ψ : Formula} {qs : List Quantifier} {r : Reason},
+      Kernel.elimBlock q n budget b slots φ = .residual qs ψ r → ∀ ρ : Fin n → ℝ,
+        prenexToProp n qs ψ ρ ↔ prenexToProp n (List.replicate b q) φ ρ
+  | 0, _, φ, ψ, qs, r, h, ρ => by simp [Kernel.elimBlock] at h
+  | b + 1, slots, φ, ψ, qs, r, h, ρ => by
+    unfold Kernel.elimBlock at h
+    split at h
+    · simp only [Outcome.residual.injEq] at h
+      obtain ⟨rfl, rfl, rfl⟩ := h
+      rfl
+    · rename_i hv
+      split at h
+      · rename_i j χ hχ
+        exact (elimBlock_residual b h ρ).trans (elimBlock_step (not_not.mp hv) hχ ρ)
+      · simp only [Outcome.residual.injEq] at h
+        obtain ⟨rfl, rfl, rfl⟩ := h
+        rfl
+
+/-- The prefix of a list of blocks. -/
+def flat (bs : List (Quantifier × Nat)) : List Quantifier :=
+  bs.flatMap fun x => List.replicate x.2 x.1
+
+theorem flat_blocks : ∀ qs : List Quantifier, flat (Kernel.blocks qs) = qs
+  | [] => rfl
+  | q :: qs => by
+    have ih := flat_blocks qs
+    simp only [Kernel.blocks]
+    split
+    · rename_i q' b bs hbs
+      rw [hbs] at ih
+      split
+      · rename_i hq
+        have hq : q = q' := by simpa using hq
+        subst hq
+        simpa [flat, List.replicate_succ] using ih
+      · simpa [flat] using ih
+    · rename_i hbs
+      rw [hbs] at ih
+      simpa [flat] using ih
+
+theorem qeBlocks_correct {budget : Budget} :
+    ∀ (bs : List (Quantifier × Nat)) {n : Nat} {φ ψ : Formula},
+      Kernel.qeBlocks n budget bs φ = .success ψ → ∀ ρ : Fin n → ℝ,
+        RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n (flat bs) φ ρ
+  | [], n, φ, ψ, h, ρ => by
+    simp only [Kernel.qeBlocks, Outcome.success.injEq] at h; subst h; rfl
+  | (q, b) :: bs, n, φ, ψ, h, ρ => by
+    simp only [Kernel.qeBlocks] at h
+    cases h' : Kernel.qeBlocks (n + b) budget bs φ with
+    | success ψ' =>
+      simp only [h'] at h
+      rw [elimBlock_correct b h ρ, ← List.append_nil (List.replicate b q)]
+      refine (prenexToProp_append (B := []) (φ := ψ') (B' := flat bs) (φ' := φ) _ n ρ
+        fun m hm ρ' => ?_).trans (by simp [flat])
+      simp only [List.length_replicate] at hm
+      subst hm
+      exact qeBlocks_correct bs h' ρ'
+    | residual qs' ψ' r => simp [h'] at h
+
+theorem qeBlocks_residual {budget : Budget} :
+    ∀ (bs : List (Quantifier × Nat)) {n : Nat} {φ ψ : Formula} {qs : List Quantifier}
+      {r : Reason}, Kernel.qeBlocks n budget bs φ = .residual qs ψ r → ∀ ρ : Fin n → ℝ,
+        prenexToProp n qs ψ ρ ↔ prenexToProp n (flat bs) φ ρ
+  | [], n, φ, ψ, qs, r, h, ρ => by simp [Kernel.qeBlocks] at h
+  | (q, b) :: bs, n, φ, ψ, qs, r, h, ρ => by
+    simp only [Kernel.qeBlocks] at h
+    cases h' : Kernel.qeBlocks (n + b) budget bs φ with
+    | success ψ' =>
+      simp only [h'] at h
+      rw [elimBlock_residual b h ρ, ← List.append_nil (List.replicate b q)]
+      refine (prenexToProp_append (B := []) (φ := ψ') (B' := flat bs) (φ' := φ) _ n ρ
+        fun m hm ρ' => ?_).trans (by simp [flat])
+      simp only [List.length_replicate] at hm
+      subst hm
+      exact qeBlocks_correct bs h' ρ'
+    | residual qs' ψ' r' =>
+      simp only [h', Outcome.residual.injEq] at h
+      obtain ⟨rfl, rfl, rfl⟩ := h
+      refine (prenexToProp_append (B := qs') (φ := ψ') (B' := flat bs) (φ' := φ) _ n ρ
+        fun m hm ρ' => ?_).trans (by simp [flat])
+      simp only [List.length_replicate] at hm
+      subst hm
+      exact qeBlocks_residual bs h' ρ'
+
 theorem qeAux_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
     (h : Kernel.qeAux n qs φ budget = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n qs φ ρ := by
-  induction qs generalizing n ψ with
-  | nil => simp only [Kernel.qeAux] at h; cases h; rfl
-  | cons q qs ih =>
-    simp only [Kernel.qeAux] at h
-    cases h' : Kernel.qeAux (n + 1) qs φ budget with
-    | success ψ' =>
-      simp only [h'] at h
-      cases hχ : Kernel.elimQuant q n ψ' budget with
-      | success χ =>
-        simp only [hχ, Outcome.success.injEq] at h
-        subst h
-        rw [elimQuant_correct hχ ρ]
-        exact prenexToProp_cons q n [] ψ' φ ρ (fun ρ' => ih h' ρ')
-      | declined r => simp [hχ] at h
-    | residual qs' ψ' r => simp [h'] at h
+  have := qeBlocks_correct _ h ρ
+  rwa [flat_blocks] at this
 
 theorem qeAux_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
     {r : Reason} (h : Kernel.qeAux n qs φ budget = .residual qs' ψ r) (ρ : Fin n → ℝ) :
     prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
-  induction qs generalizing n qs' ψ with
-  | nil => simp [Kernel.qeAux] at h
-  | cons q qs ih =>
-    simp only [Kernel.qeAux] at h
-    cases h' : Kernel.qeAux (n + 1) qs φ budget with
-    | success ψ' =>
-      simp only [h'] at h
-      cases hχ : Kernel.elimQuant q n ψ' budget with
-      | success χ => simp [hχ] at h
-      | declined r' =>
-        simp only [hχ, Outcome.residual.injEq] at h
-        obtain ⟨rfl, rfl, rfl⟩ := h
-        exact prenexToProp_cons q n [] ψ' φ ρ (fun ρ' => qeAux_correct h' ρ')
-    | residual qs'' ψ'' r' =>
-      simp only [h', Outcome.residual.injEq] at h
-      obtain ⟨rfl, rfl, rfl⟩ := h
-      exact prenexToProp_cons q n qs'' ψ'' φ ρ (fun ρ' => ih h' ρ')
+  have := qeBlocks_residual _ h ρ
+  rwa [flat_blocks] at this
 
 /-- `qe_correct` for the list-form prefix eliminator. -/
 theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}

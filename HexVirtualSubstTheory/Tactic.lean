@@ -71,11 +71,15 @@ structure Config where
   /-- Largest exponent of a residual handed to `rcf`; the translation to RCF's
   dense polynomials allocates one coefficient per power. -/
   maxDegree : Nat := 1024
+  /-- Eliminate a prefix block of like quantifiers in ranked order, falling
+  back to the reified order when that does not finish. -/
+  reorder : Bool := true
 
 declare_config_elab elabConfig Config
 
 def Config.budget (cfg : Config) : Budget :=
-  { maxSteps := cfg.maxSteps, maxNodes := cfg.maxNodes, maxTerms := cfg.maxTerms }
+  { maxSteps := cfg.maxSteps, maxNodes := cfg.maxNodes, maxTerms := cfg.maxTerms,
+    reorder := cfg.reorder }
 
 /-- The source binder of an output coordinate. -/
 def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
@@ -153,7 +157,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
     let (qsV, φV) ← evalParts parts
     let rows := cfg.maxReplay
     let some cert := produce 0 qsV φV budget rows
-      | match Kernel.qe 0 qsV φV budget with
+      | match Kernel.qe 0 qsV φV { budget with reorder := false } with
         | .residual _ _ reason =>
           throwError "virtual_subst: {describe r budget reason}; the certificate producer declined"
         | .success _ => throwError "virtual_subst: the certificate producer declined; \
@@ -211,42 +215,54 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
   let parts ← mkAppM ``kernelParts #[r.formula]
   let qs ← mkAppM ``Prod.fst #[parts]
   let φ ← mkAppM ``Prod.snd #[parts]
-  let outcome ← evalOutcome (mkApp4 (mkConst ``Kernel.qe) (mkNatLit 0) qs φ (quoteBudget budget))
-  match outcome with
-  | .residual pre ψ reason =>
-    let shown := String.intercalate " " (pre.map fun | .existsReal => "∃" | .forallReal => "∀")
-    let decline {α : Type} (why : MessageData) : MetaM α :=
-      throwError "virtual_subst: {describe r budget reason}; residual prefix `{shown}`. \
-        The nested route also declined: {describeNested r budget nestedReason}. \
-        The rcf fallback declined: {why}."
-    -- A one-quantifier residual without symbolic parameters goes to `rcf`.
-    let [q] := pre
-      | decline m!"it needs exactly one remaining quantifier"
-    unless RCF.maxExponent ψ ≤ cfg.maxDegree do
-      decline m!"the residual has degree {RCF.maxExponent ψ}, above maxDegree = {cfg.maxDegree}"
-    let some u := RealFormula.Kernel.Body.decode 1 ψ
-      | decline m!"the residual matrix is malformed"
-    let s := RCF.sentence q u
-    let some built := Hex.RCF.build? s
-      | decline m!"rcf certificate construction failed"
-    unless built.verdict do return ← falseVerdict
-    unless built.certificate.check s do
-      decline m!"the rcf certificate is not accepted (implementation failure)"
-    let cert ← Hex.RCF.Reify.certificateExpr built.certificate
-    let lhs := mkApp5 (mkConst ``RCF.check) qs φ (quoteBudget budget) (mkNatLit cfg.maxDegree) cert
-    let rhs := mkConst ``Bool.true
-    let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
-    let sentence := mkApp6 (mkConst ``RCF.check_sound) r.formula (quoteBudget budget)
-      (mkNatLit cfg.maxDegree) cert hEq ρ
-    let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence]) source
-    return (mkAppN closed (params ++ hyps),
-      ⟨"reflect (prenex) + rcf", params.size, r.binders.size, Formula.nodeCount ψ⟩)
-  | .success ψ =>
-    unless Kernel.evalClosed ψ do return ← falseVerdict
-  let lhs := mkApp3 (mkConst ``Kernel.decide?) qs φ (quoteBudget budget)
-  finish "reflect (prenex)" lhs
-    (fun h => mkApp4 (mkConst ``decide_correct) r.formula (quoteBudget budget) h ρ)
-    (← mkAppM ``Formula.nodeCount #[φ])
+  -- A decline is returned, so that a ranked order can fall back to the reified one.
+  let prenex (budget : Budget) : MetaM (Except MessageData (Expr × Report)) := do
+    let outcome ← evalOutcome
+      (mkApp4 (mkConst ``Kernel.qe) (mkNatLit 0) qs φ (quoteBudget budget))
+    match outcome with
+    | .residual pre ψ reason =>
+      let shown := String.intercalate " " (pre.map fun | .existsReal => "∃" | .forallReal => "∀")
+      let decline (why : MessageData) : Except MessageData (Expr × Report) :=
+        .error m!"virtual_subst: {describe r budget reason}; residual prefix `{shown}`. \
+          The nested route also declined: {describeNested r budget nestedReason}. \
+          The rcf fallback declined: {why}."
+      -- A one-quantifier residual without symbolic parameters goes to `rcf`.
+      let [q] := pre
+        | return decline m!"it needs exactly one remaining quantifier"
+      unless RCF.maxExponent ψ ≤ cfg.maxDegree do
+        return decline
+          m!"the residual has degree {RCF.maxExponent ψ}, above maxDegree = {cfg.maxDegree}"
+      let some u := RealFormula.Kernel.Body.decode 1 ψ
+        | return decline m!"the residual matrix is malformed"
+      let s := RCF.sentence q u
+      let some built := Hex.RCF.build? s
+        | return decline m!"rcf certificate construction failed"
+      unless built.verdict do return .ok (← falseVerdict)
+      unless built.certificate.check s do
+        return decline m!"the rcf certificate is not accepted (implementation failure)"
+      let cert ← Hex.RCF.Reify.certificateExpr built.certificate
+      let lhs := mkApp5 (mkConst ``RCF.check) qs φ (quoteBudget budget) (mkNatLit cfg.maxDegree)
+        cert
+      let rhs := mkConst ``Bool.true
+      let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
+      let sentence := mkApp6 (mkConst ``RCF.check_sound) r.formula (quoteBudget budget)
+        (mkNatLit cfg.maxDegree) cert hEq ρ
+      let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence]) source
+      return .ok (mkAppN closed (params ++ hyps),
+        ⟨"reflect (prenex) + rcf", params.size, r.binders.size, Formula.nodeCount ψ⟩)
+    | .success ψ =>
+      unless Kernel.evalClosed ψ do return .ok (← falseVerdict)
+      let lhs := mkApp3 (mkConst ``Kernel.decide?) qs φ (quoteBudget budget)
+      return .ok (← finish "reflect (prenex)" lhs
+        (fun h => mkApp4 (mkConst ``decide_correct) r.formula (quoteBudget budget) h ρ)
+        (← mkAppM ``Formula.nodeCount #[φ]))
+  match ← prenex budget with
+  | .ok res => return res
+  | .error why =>
+    unless budget.reorder do throwError why
+    match ← prenex { budget with reorder := false } with
+    | .ok res => return res
+    | .error _ => throwError why
 
 /-- Prove a real-arithmetic goal by quadratic virtual substitution. Free real
 locals are universally closed; hypotheses are used only when listed. -/

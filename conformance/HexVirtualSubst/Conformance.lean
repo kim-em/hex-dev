@@ -245,6 +245,47 @@ example : Kernel.elim 0 (.and (.atom [([1], 1)] .eq)
 #guard Kernel.elim 1 (.and (.atom [([1, 1], 1), ([0, 0], -1)] .eq) (.atom [([0, 3], 1)] .gt)) ==
   .declined (.degreeExceeded 1 3 2)
 
+/-! # Order within a block -/
+
+-- `∃ x y, x = 0 ∧ xy³ + y² = 1`: the pivot `x` is eliminated before the
+-- innermost `y`, of degree three, and leaves `y² = 1`.
+private def pivotOuter : Formula :=
+  .and (.atom [([1, 0], 1)] .eq) (.atom [([1, 3], 1), ([0, 2], 1), ([0, 0], -1)] .eq)
+#guard Kernel.qe 0 [ex, ex] pivotOuter == .success .tt
+#guard Kernel.elim 1 pivotOuter == .declined (.degreeExceeded 1 3 2)
+-- Blocks do not mix: under `∀ x ∃ y` the innermost `y` is eliminated first.
+#guard Kernel.qe 0 [all, ex] pivotOuter ==
+  .residual [all, ex] pivotOuter (.degreeExceeded 1 3 2)
+-- Without a pivot the least degree goes first, and a refusal of the whole block
+-- names the coordinate tried first: `x` of degree three, before `y` of degree four.
+private def cubicQuartic : Formula :=
+  .atom [([3, 0], 1), ([0, 4], 1), ([0, 0], -1)] .eq
+#guard Kernel.qe 0 [ex, ex] cubicQuartic ==
+  .residual [ex, ex] cubicQuartic (.degreeExceeded 0 3 2)
+example : Kernel.decide? [ex, ex] pivotOuter = some true := by decide +kernel
+#guard Order.order ex 0 1 [0, 1] pivotOuter == [0, 1]
+#guard Order.order ex 0 1 [0, 1] cubicQuartic == [0, 1]
+-- Ties go to the innermost source binder.
+#guard Order.order ex 0 1 [0, 1] (.atom [([2, 0], 1), ([0, 2], 1)] .eq) == [1, 0]
+#guard Order.order ex 0 1 [1, 0] (.atom [([2, 0], 1), ([0, 2], 1)] .eq) == [0, 1]
+-- The tie key does not depend on the block's current width.
+#guard Order.order ex 0 1 [2, 3] (.atom [([3, 0], 1), ([0, 3], 1)] .eq) == [1, 0]
+-- A declining first candidate gives way to the next, which is reported.
+private def cubeSquare : Formula :=
+  .and (.atom [([3, 0], 1), ([0, 0], -1)] .gt) (.atom [([0, 2], 1)] .gt)
+#guard Kernel.elimFirst ex 1 cubeSquare {} id [0, 1] ==
+  .success (1, .or (.atom [([3], 1), ([0], -1)] .gt) (.atom [([3], 1), ([0], -1)] .gt))
+-- When every candidate declines, the first one's reason names its source binder.
+#guard Kernel.elimFirst ex 1 cubicQuartic {} (· + 5) [0, 1] == .declined (.degreeExceeded 5 3 2)
+-- After the pivot `x` of `∃ x y z, x = 0 ∧ y⁴ + z³ = 1` takes the innermost slot,
+-- `z` occupies slot 0, and the residual's reason names its source binder 2.
+#guard Kernel.qe 0 [ex, ex, ex] (.and (.atom [([1, 0, 0], 1)] .eq)
+    (.atom [([0, 4, 0], 1), ([0, 0, 3], 1), ([0, 0, 0], -1)] .eq)) ==
+  .residual [ex, ex] (.atom [([3, 0], 1), ([0, 4], 1), ([0, 0], -1)] .eq) (.degreeExceeded 2 3 2)
+-- With `reorder` off, a block is eliminated innermost first.
+#guard Kernel.qe 0 [ex, ex] pivotOuter { reorder := false } ==
+  .residual [ex, ex] pivotOuter (.degreeExceeded 1 3 2)
+
 /-! # Refusals and budgets -/
 
 -- SPEC example 4: `∀ y ∃ x, x³ = y` reports the offending coordinate and degree.
