@@ -87,7 +87,14 @@ target hexarithWideO pkg : FilePath := hexArithOTarget pkg "wide_arith.c"
 -- Nat.extendedGcd: https://github.com/leanprover/lean4/pull/15160
 target hexarithGcdO pkg : FilePath := hexArithOTarget pkg "extended_gcd.c"
 
-/-- Override only Groebner native compilation; the default remains the host cc. -/
+/-- Override only Groebner native compilation; the default remains the host cc.
+The matrix state, elimination and scan objects define `NDEBUG`, as Lake's
+release build does for Lean-generated C. Every `lean.h` assertion they reach
+(array indices in `matrix_state.c`, the scalar-array size in `matrix_scan.c`)
+follows an explicit index, capacity or exclusivity check, so none guards a
+memory access; the selftests and the compiled matrix conformance build the
+same sources with assertions enabled. Other objects keep their assertions
+until their own call sites are audited the same way. -/
 def groebnerCompiler : FilePath :=
   FilePath.mk ((get_config? hexGroebnerCC).getD "cc")
 
@@ -204,7 +211,7 @@ target hexgroebnerStateO pkg : FilePath := do
   let inputs := source.zipWith (fun source _ => source) header
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "matrix_state.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
-    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING", "-DNDEBUG"]
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
@@ -223,7 +230,7 @@ target hexgroebnerEliminationO pkg : FilePath := do
   let inputs := inputs.zipWith (fun source _ => source) group
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "matrix_eliminate.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
-    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING", "-DNDEBUG"]
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
@@ -242,7 +249,7 @@ target hexgroebnerScanO pkg : FilePath := do
     #["-DHEX_GROEBNER_ENABLE_AVX512"] else #[]
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "matrix_scan.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
-    (#["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"] ++ vectorFlags)
+    (#["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING", "-DNDEBUG"] ++ vectorFlags)
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
@@ -696,10 +703,24 @@ lean_lib HexSturm where
 -- ci: lib
 @[default_target]
 lean_lib HexCoverings where
+  -- `nra` and `cad` run the search and the export as compiled code at elaboration time.
+  precompileModules := true
 
 -- ci: lib
 @[default_target]
 lean_lib HexCAD where
+  precompileModules := true
+
+-- ci: lib
+@[default_target]
+lean_lib HexCADTheory where
+
+-- Kahan's ellipse problem by `cad`: a manual build outside CI, since the kernel check of its
+-- certificate takes several minutes.
+-- ci: none
+lean_lib HexCADTheoryKahan where
+  srcDir := "conformance"
+  globs := #[.one `HexCADTheory.Kahan]
 
 -- ci: lib
 @[default_target]

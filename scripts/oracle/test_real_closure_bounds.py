@@ -24,6 +24,10 @@ class BoundsTests(unittest.TestCase):
     def test_rejects_wrong_bounds(self) -> None:
         for name, value in (
             ("sqrt two", "2"),
+            ("height candidate", "1001"),
+            ("root beyond all candidates", "1002"),
+            ("inverse infinitesimal", {"num": ["2"], "den": ["1"]}),
+            ("infinitesimal leading coefficient", {"num": ["3"], "den": ["1"]}),
             ("close roots", {"num": ["4"], "den": ["1"]}),
             ("inverse second infinitesimal", {
                 "num": [{"num": ["2"], "den": ["1"]}],

@@ -59,10 +59,19 @@ FORCED_MAIN = """import HexGroebner.NativeChecks
 import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_sparse_counts"] opaque sparseCounts : IO (UInt64 × UInt64 × UInt64 × UInt64 × UInt64)
 @[extern "hex_test_sparse_offsets"] opaque sparseOffsets (enabled : Bool) : IO Unit
+@[extern "hex_test_group"] opaque grouping (enabled : Bool) : IO Unit
+@[extern "hex_test_group_counts"] opaque groupCounts : IO (UInt64 × UInt64)
 
 def main : IO UInt32 := do
   let before ← sparseCounts
   let seed ← Hex.Groebner.NativeChecks.readSeed
+  let jobsBefore ← groupCounts
+  match Hex.Groebner.SparseBinaryConformance.jobChecks seed true with
+  | .error message => throw (IO.userError message)
+  | .ok () => pure ()
+  let jobsAfter ← groupCounts
+  if jobsAfter.1 ≤ jobsBefore.1 || jobsAfter.2 != 15 then
+    throw (IO.userError s!"forced sparse F2 grouped jobs unused: {jobsAfter}")
   for offsets in [false,true] do
     sparseOffsets offsets
     match Hex.Groebner.SparseBinaryConformance.checkRandom (seed+(if offsets then 7 else 0)) with
@@ -751,6 +760,11 @@ static uint64_t binary_tables=0;
 #define HEX_GROEBNER_BINARY_TABLE_USED() (++binary_tables)
 static uint64_t binary_projects=0;
 #define HEX_GROEBNER_BINARY_PROJECT_USED() (++binary_projects)
+#define HEX_GROEBNER_BINARY_PROJECT_ALLOCATED(bytes) (binary_bytes+=(bytes))
+static int group_enabled=1;
+static uint64_t group_jobs=0,group_widths=0;
+#define HEX_GROEBNER_GROUP_ENABLED group_enabled
+#define HEX_GROEBNER_GROUP_BINARY(packed,words) ((void)(packed),__atomic_fetch_add(&group_jobs,1,__ATOMIC_RELAXED),__atomic_fetch_or(&group_widths,(words),__ATOMIC_RELAXED))
 static uint64_t binary_sparse=0,binary_words=0,binary_high_words=0;
 #define HEX_GROEBNER_BINARY_SCAN_USED() (++binary_scans)
 #define HEX_GROEBNER_BINARY_PIVOTS_USED(n) (++binary_frames,binary_bytes+=lean_sarray_size(c.binary_rows)+lean_sarray_size(c.binary_meta)+(c.project_rows?lean_sarray_size(c.project_rows):0)+(c.project_meta?lean_sarray_size(c.project_meta):0)+(c.project_table?lean_sarray_size(c.project_table):0))
@@ -1028,6 +1042,14 @@ LEAN_EXPORT lean_obj_res hex_test_binary_tables(lean_obj_arg world) {
 }
 LEAN_EXPORT lean_obj_res hex_test_binary_projects(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(binary_projects));
+}
+LEAN_EXPORT lean_obj_res hex_test_group(uint8_t enabled,lean_obj_arg world) {
+ (void)world;group_enabled=enabled;return lean_io_result_mk_ok(lean_box(0));
+}
+LEAN_EXPORT lean_obj_res hex_test_group_counts(lean_obj_arg world) {
+ (void)world;lean_object *out=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(out,0,lean_box_uint64(__atomic_load_n(&group_jobs,__ATOMIC_RELAXED)));lean_ctor_set(out,1,lean_box_uint64(__atomic_load_n(&group_widths,__ATOMIC_RELAXED)));
+ return lean_io_result_mk_ok(out);
 }
 LEAN_EXPORT lean_obj_res hex_test_binary_paths(lean_obj_arg world) {
  (void)world;lean_object *out=lean_alloc_ctor(0,2,0),*tail=lean_alloc_ctor(0,2,0);
@@ -1473,6 +1495,8 @@ def checkMersenne : IO UInt64 := do
 @[extern "hex_test_binary_groups"] opaque binaryGroups : IO UInt64
 @[extern "hex_test_binary_tables"] opaque binaryTables : IO UInt64
 @[extern "hex_test_binary_projects"] opaque binaryProjects : IO UInt64
+@[extern "hex_test_group"] opaque grouping (enabled : Bool) : IO Unit
+@[extern "hex_test_group_counts"] opaque groupCounts : IO (UInt64 × UInt64)
 
 @[extern "hex_test_support_count"] opaque supportCount : IO UInt64
 @[extern "hex_test_support_aliases"] opaque supportAliases : IO Bool
@@ -1613,6 +1637,8 @@ private def checkBinaryBuffers : IO Unit := do
       !Hex.Groebner.ParallelConformance.producerChecks delayedSeed then
     throw (IO.userError "multithreaded matrix frames differ from the sequential frame")
   IO.println "multithreaded delayed/sparse F2 frames: every thread count and budget cut agrees"
+  -- Exact projection and table counters describe frames without grouped targets.
+  grouping false
   let allocationBefore ← binaryCounts
   let targetBefore ← binaryPaths
   let targetSeed ← Hex.Groebner.NativeChecks.readSeed
@@ -1635,6 +1661,19 @@ private def checkBinaryBuffers : IO Unit := do
   if after.1 != before.1+2 || after.2.2 != before.2.2+allocated.toUInt64 ||
       (← binaryProjects) != projectsBefore+2 then
     throw (IO.userError "projected private buffer payload differs")
+
+private def checkJobs (seed : Nat) : IO Unit := do
+  let before ← groupCounts
+  if !Hex.Groebner.EliminationConformance.binaryRandomChecks seed then
+    throw (IO.userError "seeded wide grouped/reference mismatch")
+  for columns in [701,131137] do
+    match Hex.Groebner.SparseBinaryConformance.jobChecks (seed+columns) false columns with
+    | .error message => throw (IO.userError message)
+    | .ok () => pure ()
+  let after ← groupCounts
+  if after.1 ≤ before.1 || after.2 != 15 then
+    throw (IO.userError s!"grouped F2 jobs or widths unused: {after}")
+  IO.println s!"grouped F2 jobs/widths: {after}"
 
 private def checkBinary (seed : Nat) : IO Unit := do
   let symbolicSeed ← Hex.Groebner.NativeChecks.readSeed
@@ -1686,6 +1725,8 @@ private def checkBinary (seed : Nat) : IO Unit := do
   if after.1 ≤ before.1 || after.2.1 ≤ before.2.1 || after.2.2 ≤ before.2.2 then
     throw (IO.userError "private F2 pivots or word scan unused")
   IO.println s!"private F2 frames/scans/bytes: {after}"
+  grouping true
+  checkJobs seed
   let f4Before ← binaryCounts
   if !Hex.Groebner.EliminationConformance.binaryFresh seed then
     throw (IO.userError "packed F2 complete F4/reference mismatch")

@@ -506,7 +506,7 @@ try one job buffer and otherwise run sequentially, so the portable body is
 unchanged. [Grouped-kernel measurements](../reports/bench-results/hexgroebner-group.md)
 retain every sample.
 
-Sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+Packed and sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
 with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
 consecutive targets, one bit per target in each column's cell of one to eight
 UInt64 words (the fewest that hold every target of the frame). A known pivot
@@ -524,7 +524,10 @@ the sequential restart above. Besides the shared known-pivot copies, each job
 buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
 the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
 bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
-scan, and when the jobs do not fit the frame runs sequentially.
+scan, and when the jobs do not fit the frame runs sequentially. Packed frames
+move each job remainder into their bit accumulator and finish it with the packed
+scan instead; they skip their known-pivot projection, and so group only when the
+packed physical bound holds without its table savings.
 [Sparse F2 grouping measurements](../reports/bench-results/hexgroebner-f2-group.md)
 retain every sample.
 

@@ -212,16 +212,25 @@ def main : IO Unit := do
   emitRatSearch "dispatch bounded nonmonic" (DensePoly.scale 3 dispatchCubic)
   emitRatSearch "dispatch bounded negative scalar" (DensePoly.scale (-3) dispatchCubic)
   emitRatSearch "dispatch bounded fractional scalar" (DensePoly.scale (1 / 2) dispatchCubic)
-  emitRatSearch "dispatch whole rational root" (linearFactor (1000 : Rat))
+  emitRatSearch "dispatch height rational root" (linearFactor (1000 : Rat))
+  emitRatSearch "dispatch whole rational root" (DensePoly.ofCoeffs #[-1 / 2, (1 / 1000 : Rat)])
   emitRatSearch "dispatch constant" (DensePoly.C 3)
   emitRatSearch "dispatch zero rejected" 0
   emitRatSearch "dispatch repeated root rejected" (linearFactor (1 : Rat) * linearFactor 1)
   emitSearch "dispatch bounded close infinitesimals" 1 fraction sign₁ close
-  emitSearch "dispatch whole inverse infinitesimal" 1 fraction sign₁ (linearFactor epsilon⁻¹)
-  emitSearch "dispatch whole inverse second infinitesimal" 2 nestedFraction sign₂ (linearFactor delta⁻¹)
+  emitSearch "dispatch height inverse infinitesimal" 1 fraction sign₁ (linearFactor epsilon⁻¹)
+  emitSearch "dispatch height inverse second infinitesimal" 2 nestedFraction sign₂
+    (linearFactor delta⁻¹)
+  emitSearch "dispatch whole infinitesimal leading coefficient" 1 fraction sign₁
+    (DensePoly.ofCoeffs #[-1, epsilon])
+  emitSearch "dispatch whole second infinitesimal leading coefficient" 2 nestedFraction sign₂
+    (DensePoly.ofCoeffs #[-1, delta])
 
-  emitRatSearch "dispatch whole negative scalar" (DensePoly.scale (-3) (linearFactor (1000 : Rat)))
-  emitRatSearch "dispatch whole root-free" (DensePoly.ofCoeffs #[1000000, 0, (1 : Rat)])
+  emitRatSearch "dispatch height negative scalar" (DensePoly.scale (-3) (linearFactor (1000 : Rat)))
+  emitRatSearch "dispatch height root-free" (DensePoly.ofCoeffs #[1000000, 0, (1 : Rat)])
+  emitRatSearch "dispatch whole negative scalar"
+    (DensePoly.scale (-1 / 2000) (linearFactor (1000 : Rat)))
+  emitRatSearch "dispatch whole root-free" (DensePoly.ofCoeffs #[1, 0, (1 / 1000000 : Rat)])
   emitRatSearch "dispatch whole repeated root rejected" (linearFactor (1000 : Rat) * linearFactor 1000)
   emitZeroRat "extract zero polynomial" 0
   emitZeroRat "extract positive constant" (DensePoly.C 3)

@@ -96,6 +96,7 @@ struct parallel_frame {
     parallel_slot *slots;
     parallel_worker *workers;
     _Atomic uint64_t next,done,budget;
+    uint64_t initial;
     _Atomic int stop;
 };
 
@@ -216,7 +217,10 @@ static void parallel_stop(parallel_frame *f,matrix_context *c) {
         for(uint64_t k=0;k<f->ring;++k) {free(f->slots[k].columns);free(f->slots[k].values);}
         free(f->slots);f->slots=NULL;
     }
-    if(f->started) {HEX_GROEBNER_PARALLEL_STOPPED();f->started=0;}
+    if(f->started) {
+        matrix_helper_spent(c,f->initial,atomic_load_explicit(&f->budget,memory_order_relaxed));
+        HEX_GROEBNER_PARALLEL_STOPPED();f->started=0;
+    }
     if(f->known) {lean_dec(f->known);f->known=NULL;}
     c->scratch-=f->bytes;f->bytes=0;
 }
@@ -229,8 +233,8 @@ static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg tar
     /* Without known reducers the helpers would only copy rows. */
     if(threads<2 || nt<HEX_GROEBNER_PARALLEL_MIN_TARGETS || !(c->delayed || c->sparse_binary) ||
        c->binary || c->project || !c->columns || !c->rank) return 0;
-    uint64_t cap=c->limits[5]<c->quantum?c->limits[5]:c->quantum;
-    if(c->stats[0]>=cap) return 0;
+    uint64_t room=matrix_helper_room(c);
+    if(!room) return 0;
     if(threads>nt) threads=(unsigned)nt;
     uint64_t ring=4*(uint64_t)threads;
     if(ring>nt) ring=nt;
@@ -252,7 +256,7 @@ static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg tar
     f->known=matrix_zeros((size_t)c->columns*4);
     memcpy(lean_sarray_cptr(f->known),lean_sarray_cptr(c->slots),(size_t)c->columns*4);
     atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
-    atomic_init(&f->budget,cap-c->stats[0]);
+    atomic_init(&f->budget,room);f->initial=room;
     for(unsigned k=0;k<threads;++k) {
         parallel_worker *w=&f->workers[k];
         w->frame=f;w->ctx=*c;
@@ -272,7 +276,7 @@ static int parallel_start(parallel_frame *f,matrix_context *c,b_lean_obj_arg tar
     }
     if(!helpers) goto fail;
     f->started=1;
-    HEX_GROEBNER_PARALLEL_STARTED(cap-c->stats[0]);
+    HEX_GROEBNER_PARALLEL_STARTED(room);
     return 1;
 fail:
     parallel_stop(f,c);return 0;
