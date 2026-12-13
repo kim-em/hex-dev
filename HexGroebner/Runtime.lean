@@ -107,6 +107,12 @@ inductive Handover where
   | divisible
   /-- The pairs of a degree class's new elements outweigh its multiply-adds. -/
   | pairs
+  /-- Before the first round: every indexed generator is a binomial, so the
+  rows plain F4 reduces stay binomials (`Signature.F4.direct`). -/
+  | binomial
+  /-- Before the first round: the indexed generators' leading monomials are
+  pairwise coprime, so they already form a Gröbner basis. -/
+  | coprime
   deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- Absolute cumulative allowances, also used when resuming a computation.

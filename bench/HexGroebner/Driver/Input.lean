@@ -57,7 +57,7 @@ def signature (s : SignatureStatistics) : Json := Json.mkObj [
     | some h => toJson (match h with
       | .context => "context" | .dense => "dense" | .work => "work" | .early => "early"
       | .gap => "gap" | .outgrown => "outgrown" | .divisible => "divisible"
-      | .pairs => "pairs")),
+      | .pairs => "pairs" | .binomial => "binomial" | .coprime => "coprime")),
   ("handoverRound",toJson s.handoverRound)]
 
 def statistics (s : Statistics) : Json := Json.mkObj [
