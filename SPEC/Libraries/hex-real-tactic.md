@@ -65,8 +65,8 @@ skipped and why, and the outcome and wall time of each attempt.
 ## Shape pass
 
 The front-end reads off the goal without reifying it, after unfolding
-local definitions as the methods do. A binder is real when its type is `ℝ`
-up to reducible unfolding. The pass reads:
+local definitions as the methods do. A binder is real when its type is closed
+and definitionally `ℝ`. The pass reads:
 
 - the leading block of real quantifiers, `∀ x : ℝ` and `∃ x : ℝ`, through
   antecedents such as `x > 0 →` or `x ∈ Set.Ioc a b →`, that is, arrows
@@ -98,8 +98,8 @@ attempt runs on a saved state with a fresh heartbeat budget. A failure,
 including a runtime exception such as heartbeat exhaustion, restores the
 state and moves to the next method. Interrupts propagate.
 
-A checked false verdict ends dispatch when the local context has no
-propositional hypothesis. A method decides the goal under the hypotheses it
+A checked false verdict ends dispatch when there are no hints and the local
+context has no propositional hypothesis, local definitions included. A method decides the goal under the hypotheses it
 used, and the methods use different ones. The univariate method uses none.
 Existential `nra` uses none. `nra`, `cad` and `virtual_subst` drop
 hypotheses that do not reify. With no hypotheses in the context every method
@@ -137,6 +137,9 @@ the methods of each goal in the order univariate, `virtual_subst`, `nra`,
 `taskset` to a CPU chosen by `scripts/bench/idle_core.py`, on the shared
 development host with load average 96 to 453 (context, not a filter). The
 runs are in `reports/data/hex-real-tactic-dispatch.json` (tree `332ebac8a`).
+The file also holds one later arm A at the final front-end. It records the
+skipped calls explicitly. It attempts and skips the same calls as the paired
+runs, and its times are 0.69 to 1.43 times their medians.
 The order effect is small next to the gaps between methods: the median ratio
 of arm A to arm B times is 1.03 to 1.29 per method, and the largest
 max/min spread of a cell over the four runs is 1.74. No rerun was needed.
@@ -167,7 +170,7 @@ max/min spread of a cell over the four runs is 1.74. No rerun was needed.
 How the measurements set the order:
 
 - **Univariate first.** On one-variable goals it takes 4 to 7 ms, more than
-  20 times less than any other method. Its failure is just as cheap.
+  15 times less than any other method. Its failure is just as cheap.
 - **`virtual_subst` second.** It proves 15 of the 20 goals, including every
   quadratic, block and alternating goal that any method proves except `n6`
   and `c4`. Each proof takes 150 to 610 ms, below `nra` and `cad` on every

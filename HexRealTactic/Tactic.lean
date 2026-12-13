@@ -102,11 +102,12 @@ def isOpaque (e : Expr) : Bool :=
         (n == ``HPow.hPow && e.getAppNumArgs == 6 && (e.getArg! 1).isConstOf ``Real)
   | _ => false
 
-/-- `ℝ`, up to reducible unfolding of a closed type. -/
+/-- `ℝ`, up to definitional unfolding of a closed type, as the methods' reifiers check it. A
+type that mentions an enclosing binder is not read as `ℝ`. -/
 def isReal (ty : Expr) : MetaM Bool := do
   if ty.isConstOf ``Real then return true
   if ty.hasLooseBVars || ty.hasMVar then return false
-  return (← whnfR ty).isConstOf ``Real
+  withNewMCtxDepth <| isDefEq ty (mkConst ``Real)
 
 /-- A real existential `∃ x : ℝ, p x`, with its body under the bound variable. -/
 def realExists? (e : Expr) : MetaM (Option Expr) := do
@@ -217,12 +218,10 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           let hyps ← contextHyps
           if hyps.isEmpty then return ← runVirtualSubst stx #[]
           let saved ← saveState
-          try runVirtualSubst stx hyps
-          catch e =>
+          tryCatchRuntimeEx (runVirtualSubst stx hyps) fun e => do
             if e.isInterrupt then throw e
             saved.restore (restoreInfo := true)
-            try runVirtualSubst stx #[]
-            catch e' =>
+            tryCatchRuntimeEx (withCurrHeartbeats (runVirtualSubst stx #[])) fun e' => do
               if e'.isInterrupt then throw e'
               saved.restore (restoreInfo := true)
               throw e
@@ -259,18 +258,19 @@ def falseVerdicts : List String :=
     "virtual_subst: the closed computation is false", "nra: the goal is false",
     "cad: the goal is false", "cad: the stated answer disagrees with the elimination"]
 
-/-- Whether the local context has a propositional hypothesis. -/
+/-- Whether the local context has a propositional hypothesis, including a local definition. -/
 def hasPropHyp : TacticM Bool := withMainContext do
   for d in ← getLCtx do
-    if d.isImplementationDetail || d.isLet then continue
+    if d.isImplementationDetail then continue
     if ← isProp d.type then return true
   return false
 
 /-- The front-end: run the pinned method, or try the applicable allowed methods in order.
 
 A method's false verdict decides the goal under the hypotheses that method used, and the methods
-use different hypotheses. Dispatch therefore stops at a false verdict only when the local context
-has no propositional hypothesis, so that every method decides the same sentence. -/
+use different hypotheses. Dispatch therefore stops at a false verdict only when there are no
+hints and the local context has no propositional hypothesis, so that every method decides the
+same sentence. -/
 def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : TacticM Unit := do
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
@@ -279,7 +279,7 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
-  let decisive := !(← hasPropHyp)
+  let decisive := hints.isNone && !(← hasPropHyp)
   let mut report : Array MessageData := #[]
   for m in order do
     unless cfg.methods.contains m do

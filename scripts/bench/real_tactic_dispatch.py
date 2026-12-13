@@ -67,11 +67,10 @@ GOALS = [
 ]
 
 TRACE = re.compile(r"^\[rcf\.dispatch\] (\S+): (proved|failed) in ([0-9.]+) ms")
-# `lake lean` prints trace messages without a position. Each tactic call opens its trace with
-# exactly one `shape:` line, and the file elaborates in order, so the k-th `shape:` line belongs
-# to the k-th call.
 SKIP = re.compile(r"^\[rcf\.dispatch\] (\S+): not applicable")
-SHAPE = re.compile(r"^\[rcf\.dispatch\] shape:")
+# `lake lean` prints trace messages without a position, in file order. Each tactic call is
+# preceded by a `@call k` marker, so a call that fails before tracing does not shift the rest.
+MARKER = re.compile(r"^@call (\d+)$")
 
 
 def arm_file(goals: list, order: list[str]) -> tuple[str, list[tuple[str, str]]]:
@@ -81,6 +80,7 @@ def arm_file(goals: list, order: list[str]) -> tuple[str, list[tuple[str, str]]]
     where: list[tuple[str, str]] = []
     for gid, _, stmt in goals:
         for m in order:
+            lines.append(f'#eval IO.println "@call {len(where)}"')
             where.append((gid, m))
             lines.append(f"example {stmt} := by rcf (methods := [.{m}])")
     return "\n".join(lines) + "\n", where
@@ -104,17 +104,17 @@ def run_arm(name: str, goals: list, order: list[str], cpu: int, timeout: int) ->
     wall = time.monotonic() - t0
     os.unlink(path)
     rows: dict[str, dict[str, dict]] = {}
-    call = -1
+    call = None
     for text in out.splitlines():
-        if SHAPE.match(text):
-            call += 1
-        elif (t := TRACE.match(text)) and 0 <= call < len(where):
-            gid, m = where[call]
-            if TRACE_NAME[m] != t.group(1):
-                raise RuntimeError(f"call {call}: expected {TRACE_NAME[m]}, got {t.group(1)}")
+        if (k := MARKER.match(text)):
+            call = int(k.group(1))
+            continue
+        if call is None:
+            continue
+        gid, m = where[call]
+        if (t := TRACE.match(text)) and t.group(1) == TRACE_NAME[m]:
             rows.setdefault(gid, {})[m] = {"outcome": t.group(2), "ms": float(t.group(3))}
-        elif SKIP.match(text) and 0 <= call < len(where):
-            gid, m = where[call]
+        elif (k := SKIP.match(text)) and k.group(1) == TRACE_NAME[m]:
             rows.setdefault(gid, {})[m] = {"outcome": "skipped"}
     # A call with no outcome: the run timed out or Lean stopped before it.
     for gid, m in where:
@@ -128,6 +128,7 @@ def summarize(runs: list[dict]) -> None:
         cells = []
         for m in METHODS:
             samples = [r["rows"].get(gid, {}).get(m) for r in runs]
+            missing = sum(1 for s in samples if not s or s["outcome"] == "missing")
             samples = [s for s in samples if s and "ms" in s]
             if not samples:
                 outs = {r["rows"].get(gid, {}).get(m, {}).get("outcome", "-") for r in runs}
@@ -135,13 +136,15 @@ def summarize(runs: list[dict]) -> None:
                 continue
             med = statistics.median(s["ms"] for s in samples)
             outs = {s["outcome"] for s in samples}
-            cells.append(f"{'/'.join(sorted(outs)):>13} {med:8.1f}")
+            note = f"{'/'.join(sorted(outs))}{f' ({missing} missing)' if missing else ''}"
+            cells.append(f"{note:>13} {med:8.1f}")
         print(f"{gid:5} " + " ".join(cells) + f"  {cls}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", type=int, default=1, help="AB and BA pairs")
+    ap.add_argument("--arms", default="ABBA", help="arm sequence of one pair")
     ap.add_argument("--timeout", type=int, default=3600)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--goals", nargs="*", help="goal ids to run (default: all)")
@@ -150,7 +153,7 @@ def main() -> None:
     a, b = METHODS, list(reversed(METHODS))
     runs = []
     for _ in range(args.pairs):
-        for name in ["A", "B", "B", "A"]:
+        for name in args.arms:
             cpu = idle_core.pick()
             runs.append(run_arm(name, goals, a if name == "A" else b, cpu, args.timeout))
             print(f"arm {name} on cpu {cpu}: {runs[-1]['wall_s']:.1f} s, "
