@@ -70,7 +70,7 @@ def boundChecks : Bool := Id.run do
 
 #guard boundChecks
 
-/-- info: 'Hex.Groebner.MonomialTable.sortDescending_eq' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MonomialTable.sortDescending_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms MonomialTable.sortDescending_eq
 
 end Hex.Groebner.SortConformance
