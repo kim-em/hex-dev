@@ -1624,8 +1624,8 @@ Families, chosen to isolate the costs the complexity table separates:
 
 **Performance target.** On the **dense EEZ** and **repeated factors** bench targets, this library
 solves every rung that FLINT's `fmpz_mpoly_factor` solves under the
-declared cap and stays within a stated constant of it there. That is the
-ratio [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) defers to
+declared cap and takes at most 25 times FLINT's time on each such rung.
+That is the ratio [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) defers to
 this library, on the two families where the two implementations are doing
 the same work. On every other family FLINT is recorded for orientation
 only: its sparse Hensel lifting and Zippel interpolation have no
