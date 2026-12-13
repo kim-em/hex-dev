@@ -48,7 +48,7 @@ state described by `Ran`, for the closure `Fuel.hull` of the seed over the
 starting arena. -/
 theorem close_spec {context : Context} {limits : Limits} {index : ReducerIndex}
     {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
-    {s : Workspace} {T₀ : MonomialTable}
+    {choices : Std.HashMap Nat Nat} {s : Workspace} {T₀ : MonomialTable}
     (hT : TableValid s.table context.variables) (hS : SupportValid s.support)
     (hC : Cache.Valid s.table context.variables cache)
     (hT₀ : Coherent T₀ context.variables) (hx₀ : Extends T₀ s.table)
@@ -56,7 +56,7 @@ theorem close_spec {context : Context} {limits : Limits} {index : ReducerIndex}
     (hB : ∀ g ∈ basis, Canonical context T₀ g.polynomial)
     (hI : ∀ r ∈ initial, RowMultiple s.table context.variables basis r)
     (htar : ∀ t ∈ targets, Canonical context s.table t.polynomial) :
-    Holds ((close context limits index basis targets cache initial).run s)
+    Holds ((close context limits index basis targets cache initial choices).run s)
       (Ran context s.table basis targets initial (hull context s.table basis initial targets)
         limits.monomials) (fun _ _ => True) := by
   have hA₀ : T₀.arity = context.variables := hT₀.arity
@@ -207,11 +207,11 @@ theorem close_spec {context : Context} {limits : Limits} {index : ReducerIndex}
         simp [hne, (hc _).mpr hm]
       have hA : w.table.arity = context.variables := hI.table.arity
       rw [holds_bind]
-      rcases hf : (ReducerIndex.find context limits index basis w.support.queue[cur]!).run w with
+      rcases hf : (ReducerIndex.choose context limits index basis choices w.support.queue[cur]!).run w with
         ⟨_ | o, w1⟩
       · trivial
       rw [holds_ok]
-      obtain ⟨hch, -, hans⟩ := Index.find_answer hidx rfl hT₀ hI.table.coherent
+      obtain ⟨hch, -, hans⟩ := Index.choose_answer hidx rfl hT₀ hI.table.coherent
         (hx₀.trans hI.extend) hL (hI.lt _ hmq) hf
       have hans := hans o rfl
       cases o with

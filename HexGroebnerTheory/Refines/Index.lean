@@ -169,6 +169,56 @@ theorem find_answer {context : Context} {limits : Limits} {index : ReducerIndex}
   exact lookup_answer hsv hlead harity hT hT' hext hL hm remaining
     (by simpa [Native.Trie.lookup] using h3) (by simpa [Native.Trie.lookup] using h2)
 
+/-- `choose` has the contract of `find`: an earlier choice is kept only while it
+is a nonzero basis element whose leading monomial divides the query, and
+otherwise `find` answers. -/
+theorem choose_answer {context : Context} {limits : Limits} {index : ReducerIndex}
+    {basis : Array BasisElement} {choices : Std.HashMap Nat Nat} {monomial : Nat} {s s' : Workspace}
+    {r : Except ComputeError (Option Nat)} {T : MonomialTable} {n : Nat}
+    (hidx : Indexes index T n basis) (hn : context.variables = n)
+    (hT : Coherent T n) (hT' : Coherent s.table n) (hext : Extends T s.table)
+    (hL : Leads T basis) (hm : monomial < s.table.count)
+    (h : (ReducerIndex.choose context limits index basis choices monomial).run s = (r, s')) :
+    Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
+      ∀ x, r = .ok x → Answer s.table n basis monomial x := by
+  unfold ReducerIndex.choose at h
+  split at h
+  · rename_i b _
+    rw [run_bind] at h
+    cases h1 : (Computation.spend limits (context.variables + 1)).run s with
+    | mk r1 s1 =>
+    rw [h1] at h
+    have c1 := spend_run h1
+    have a1 : s1.statistics.allocatedBytes = s.statistics.allocatedBytes := by
+      unfold Computation.spend at h1
+      rw [run_bind, run_get] at h1
+      simp only at h1
+      split at h1 <;> cases h1 <;> rfl
+    cases r1 with
+    | error e => cases h; exact ⟨c1, a1, fun _ hx => by cases hx⟩
+    | ok u =>
+      simp only at h
+      rw [run_bind, run_get] at h
+      simp only at h
+      split at h
+      · rename_i hc
+        cases h
+        refine ⟨c1, a1, fun x hx => ?_⟩
+        cases hx
+        simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at hc
+        obtain ⟨⟨hlt, hnz⟩, hdiv⟩ := hc
+        have hnz' : Nonzero basis b := ⟨hlt, hnz⟩
+        refine ⟨hnz', ?_⟩
+        rw [c1.table] at hdiv
+        exact (divides_iff hT' (Nat.lt_of_lt_of_le (hL b hnz') hext.count) hm).mp hdiv
+      · obtain ⟨c2, a2, h2⟩ := find_answer hidx hn hT (c1.table ▸ hT') (c1.table ▸ hext) hL
+          (c1.table ▸ hm) h
+        exact ⟨c1.trans c2, a2.trans a1, fun x hx => c1.table ▸ h2 x hx⟩
+  · exact find_answer hidx hn hT hT' hext hL hm h
+
+/-- info: 'HexGroebnerTheory.Refines.Index.choose_answer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms choose_answer
+
 /-- info: 'HexGroebnerTheory.Refines.Index.find_answer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms find_answer
 

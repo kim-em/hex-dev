@@ -46,10 +46,11 @@ open Hex.Groebner Computation Preprocess
 
 variable {f : Flags} {context : Context} {index : ReducerIndex}
   {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
+  {choices : Std.HashMap Nat Nat} {record : Bool}
 
 private theorem core (v₀ : Values) :
     Stable f (fun s => Input context index basis targets cache initial s ∧ values s = v₀)
-      (fun L => SymbolicMatrix.prepareWith context L index basis targets cache initial)
+      (fun L => SymbolicMatrix.prepareWith context L index basis targets cache initial choices record)
       (fun _ _ => True) := by
   refine Stable.congr ?_ fun L _ => prepareWith_eq ..
   refine Stable.bind seed_stable fun closed => ?_
@@ -67,7 +68,8 @@ private theorem core (v₀ : Values) :
     omega
   exact Stable.bind (Q := fun _ _ => True)
     ((sortSupport_stable (P := fun _ => True) context).weaken (fun _ _ => trivial)
-      fun _ _ _ => trivial) fun _ => Stable.pure _ fun _ _ => trivial
+      fun _ _ _ => trivial) fun _ => Stable.bind (Q := fun _ _ => True)
+        (Stable.spend _ fun _ _ => trivial) fun _ => Stable.pure _ fun _ _ => trivial
 
 /-- **Symbolic preprocessing is stable.** On every workspace satisfying `P`,
 which supplies the input of `Preprocess.prepareWith_spec` with pairwise
@@ -77,7 +79,7 @@ requirement includes `limits.monomials ≥ |Fuel.hull|`, so the fuel check never
 fires, besides the arena count bounds of the interning in the closure loop. -/
 theorem prepareWith_stable (P : Workspace → Prop)
     (hP : ∀ s, P s → Input context index basis targets cache initial s) :
-    Stable f P (fun L => SymbolicMatrix.prepareWith context L index basis targets cache initial)
+    Stable f P (fun L => SymbolicMatrix.prepareWith context L index basis targets cache initial choices record)
       (fun M s' => ∃ s, P s ∧ Prepared context s s' basis targets initial M) := by
   refine ((Stable.of_values fun v₀ => (core (f := f) v₀).weaken (fun s ⟨hs, hv⟩ => ⟨hP s hs, hv⟩)
       fun _ _ h => h).and_run (R := fun s M s' => Prepared context s s' basis targets initial M)
@@ -101,7 +103,7 @@ theorem prepare_stable (P : Workspace → Prop)
     fun L s M s' hs _ h => ?_).weaken (fun _ h => h) fun _ _ h => h.2
   · unfold SymbolicMatrix.prepare
     refine Stable.bind (build_stable (P := P) context basis) fun index => ?_
-    refine (prepareWith_stable (cache := .empty) (initial := #[]) _ fun s' ⟨s, hs, hidx, hch⟩ => ?_).weaken
+    refine (prepareWith_stable (cache := .empty) (initial := #[]) (choices := {}) (record := false) _ fun s' ⟨s, hs, hidx, hch⟩ => ?_).weaken
       (fun _ h => h) fun _ _ _ => trivial
     obtain ⟨hT, hS, hB, htar⟩ := hP s hs
     have ht := hch.table

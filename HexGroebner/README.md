@@ -56,7 +56,12 @@ every thread count; a parallel failure restarts that target sequentially. The
 [thread-scaling measurements](../reports/bench-results/hexgroebner-threads.md)
 retain samples at 1–16 threads and matched msolve `-t N` runs.
 F4 checkpoints retain a `ReducerCache` of multiplied reducers from the same
-append-only monomial arena. Stable IDs survive exponent-width changes.
+append-only monomial arena. A batch whose pair priority still has queued pairs
+also records the reducer chosen for each column monomial. Later batches of that
+priority keep an earlier choice while that basis element still divides the
+monomial, so they rebuild the same reducer rows and hit the cache instead of
+switching to a reducer the index now prefers. A priority that fits in one batch
+records nothing. Stable IDs survive exponent-width changes.
 Minimal-basis selection keeps the first representative of each minimal leading
 monomial. Its read-only scan accumulates work locally and commits the exact
 successful or exhausted prefix once. Traced and untraced drivers share this
@@ -104,9 +109,13 @@ Shared and aliased buffers retain their original contents. Field/order metadata 
 reuse, and the complete base payload identifies the basis polynomial. A cache
 hit checks the complete base polynomial, comparing at most 4096 bytes per native
 call; basis changes cannot silently reuse a different row. Sugar and certificate
-derivations are rebuilt from the current basis. The private cache retains at most
-65536 entries, charges eight logical key bytes per insertion and all comparison
-work to the parent allowance, and shares already charged polynomial buffers.
+derivations are rebuilt from the current basis. The private cache holds at
+most 65536 entries across priorities that each fit in one batch. A priority that
+spans several batches starts from an empty cache of at most 131072 entries, and
+the first priority after it from an empty cache of the usual size. The cache
+charges eight logical key bytes per insertion
+and all comparison work to the parent allowance, and shares already charged
+polynomial buffers.
 When key storage would not fit, multiplication continues without caching that
 product. Every hit also validates all product exponents against the current
 arena, with at most 4096 coordinate comparisons per native call; incompatible

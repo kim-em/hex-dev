@@ -329,7 +329,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   if bound.any (gate.subs > ·) then return ← handOver checkpoint .work
   if checkpoint.policy && dense round then return ← handOver checkpoint .dense
   let rows := round.rows.zipIdx.map fun (r, i) => SymbolicReducer.mk r.source r.multiplier r.polynomial i
-  let matrix : SymbolicMatrix := ⟨round.columns, rows, #[], round.cache⟩
+  let matrix : SymbolicMatrix := { columns := round.columns, reducers := rows, targets := #[], cache := round.cache }
   let modes := ByteArray.mk (round.rows.map fun r =>
     if r.selected then Native.Signature.selectedMode
     else if r.duplicate then Native.Signature.duplicateMode else Native.Signature.reducerMode)

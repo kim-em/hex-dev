@@ -232,9 +232,96 @@ theorem find_stable (context : Context) (index : ReducerIndex) (basis : Array Ba
 
 end
 
+private theorem divides_work (T : MonomialTable) (W : Nat) :
+    MonomialTable.divides { T with work := W } = MonomialTable.divides T := by
+  funext a b; unfold MonomialTable.divides; rfl
+
+private theorem choose_stable₀ (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
+    (choices : Std.HashMap Nat Nat) (monomial : Nat) :
+    Stable f P (fun L => ReducerIndex.choose context L index basis choices monomial)
+      (fun _ _ => True) := by
+  unfold ReducerIndex.choose
+  generalize (if choices.isEmpty then none else choices[monomial]?) = o
+  cases o with
+  | none => exact stable context index basis monomial
+  | some b =>
+    refine Stable.bind (Q := fun _ _ => True) (Stable.spend _ fun _ _ => trivial) fun _ => ?_
+    refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₀ _ => ?_
+    · have hd := congrArg (fun v : Values => MonomialTable.divides v.table) hv
+      simp only [values, divides_work] at hd
+      simp only [hd]
+    exact Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial)
+      fun _ => stable context index basis monomial
+
+/-- `choose` changes only the work counter. -/
+private theorem choose_eq {context : Context} {limits : Limits} {index : ReducerIndex}
+    {basis : Array BasisElement} {choices : Std.HashMap Nat Nat} {monomial : Nat} {s s' : Workspace}
+    {r : Except ComputeError (Option Nat)}
+    (h : (ReducerIndex.choose context limits index basis choices monomial).run s = (r, s')) :
+    s' = { s with statistics.work := s'.statistics.work } := by
+  have find_eq : ∀ t t' r', (ReducerIndex.find context limits index basis monomial).run t = (r', t') →
+      t' = { t with statistics.work := t'.statistics.work } := by
+    intro t t' r' h'
+    rw [Index.find_run] at h'
+    obtain ⟨-, rfl⟩ := Prod.mk.inj h'
+    rfl
+  unfold ReducerIndex.choose at h
+  split at h
+  · rw [Index.run_bind] at h
+    cases h1 : (Computation.spend limits (context.variables + 1)).run s with
+    | mk r1 s1 =>
+    rw [h1] at h
+    have e1 : s1 = { s with statistics.work := s1.statistics.work } := by
+      unfold Computation.spend at h1
+      rw [Index.run_bind, Index.run_get] at h1
+      simp only at h1
+      split at h1 <;> cases h1 <;> rfl
+    cases r1 with
+    | error e => cases h; exact e1
+    | ok u =>
+      simp only at h
+      rw [Index.run_bind, Index.run_get] at h
+      simp only at h
+      split at h
+      · cases h; exact e1
+      · rw [find_eq _ _ _ h, e1]
+  · exact find_eq _ _ _ h
+
+@[expose] public section
+
+/-- `choose` is stable with the postcondition of `find_stable`: it changes only
+the work counter and returns a reducer answer (`Index.choose_answer`). -/
+theorem choose_stable (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
+    (choices : Std.HashMap Nat Nat) (monomial : Nat) :
+    Stable f P (fun L => ReducerIndex.choose context L index basis choices monomial)
+      (fun x s' => ∃ s, P s ∧
+      s' = { s with statistics.work := s'.statistics.work } ∧
+      ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
+        Coherent T n → Coherent s.table n → Extends T s.table → Leads T basis →
+        monomial < s.table.count →
+        Index.Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
+          Answer s.table n basis monomial x) :=
+  ((choose_stable₀ (P := P) context index basis choices monomial).and_run (R := fun s x s' =>
+      s' = { s with statistics.work := s'.statistics.work } ∧
+      ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
+        Coherent T n → Coherent s.table n → Extends T s.table → Leads T basis →
+        monomial < s.table.count →
+        Index.Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
+          Answer s.table n basis monomial x)
+    fun _ _ _ _ _ _ h => ⟨choose_eq h, fun {_ _} hidx hn hT hT' hext hL hm =>
+      let ⟨h1, h2, h3⟩ := choose_answer hidx hn hT hT' hext hL hm h
+      ⟨h1, h2, h3 _ rfl⟩⟩).weaken (fun _ h => h) fun _ _ h => h.2
+
+end
+
 end HexGroebnerTheory.Refines.Settle
 
 /--
 info: 'HexGroebnerTheory.Refines.Settle.find_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.find_stable
+
+/--
+info: 'HexGroebnerTheory.Refines.Settle.choose_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.choose_stable

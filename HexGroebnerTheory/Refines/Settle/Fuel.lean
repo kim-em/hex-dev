@@ -63,6 +63,7 @@ end Ran
 
 variable {context : Context} {limits : Limits} {index : ReducerIndex}
   {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
+  {choices : Std.HashMap Nat Nat} {record : Bool}
   {s w : Workspace} {T₀ : MonomialTable} {st : ReducerCache × Nat × Array SymbolicReducer}
 
 /-- **Closure size.** On the valid input of `Preprocess.prepareWith_spec`, the
@@ -76,7 +77,7 @@ theorem close_card
     (hB : ∀ g ∈ basis, Canonical context T₀ g.polynomial)
     (hI : ∀ r ∈ initial, RowMultiple s.table context.variables basis r)
     (htar : ∀ t ∈ targets, Canonical context s.table t.polynomial)
-    (h : (close context limits index basis targets cache initial).run s = (.ok st, w)) :
+    (h : (close context limits index basis targets cache initial choices).run s = (.ok st, w)) :
     w.support.queue.size ≤ (hull context s.table basis initial targets).card :=
   ((close_spec hT hS hC hT₀ hx₀ hidx hB hI htar).ok h).card
 
@@ -94,7 +95,7 @@ theorem close_complete
     (hI : ∀ r ∈ initial, RowMultiple s.table context.variables basis r)
     (htar : ∀ t ∈ targets, Canonical context s.table t.polynomial)
     (hf : (hull context s.table basis initial targets).card ≤ limits.monomials)
-    (h : (close context limits index basis targets cache initial).run s = (.ok st, w)) :
+    (h : (close context limits index basis targets cache initial choices).run s = (.ok st, w)) :
     st.2.1 = w.support.queue.size :=
   ((close_spec hT hS hC hT₀ hx₀ hidx hB hI htar).ok h).complete hf
 
@@ -109,14 +110,14 @@ theorem prepareWith_columns {s' : Workspace} {M : SymbolicMatrix}
     (hB : ∀ g ∈ basis, Canonical context T₀ g.polynomial)
     (hI : ∀ r ∈ initial, RowMultiple s.table context.variables basis r)
     (htar : ∀ t ∈ targets, Canonical context s.table t.polynomial)
-    (h : (SymbolicMatrix.prepareWith context limits index basis targets cache initial).run s =
+    (h : (SymbolicMatrix.prepareWith context limits index basis targets cache initial choices record).run s =
       (.ok M, s')) :
     M.columns.size ≤ (hull context s.table basis initial targets).card := by
   refine Holds.ok (Q := fun M _ => M.columns.size ≤ (hull context s.table basis initial targets).card)
     (E := fun _ _ => True) ?_ h
   rw [prepareWith_eq]
   simp only [holds_bind]
-  rcases hc : (close context limits index basis targets cache initial).run s with ⟨_ | st, w⟩
+  rcases hc : (close context limits index basis targets cache initial choices).run s with ⟨_ | st, w⟩
   · trivial
   rw [holds_ok]
   have hR := (close_spec hT hS hC hT₀ hx₀ hidx hB hI htar).ok hc
@@ -128,7 +129,9 @@ theorem prepareWith_columns {s' : Workspace} {M : SymbolicMatrix}
   rw [holds_bind]
   rcases hso : (Computation.sortSupport context limits).run w with ⟨_ | cols, w'⟩
   · trivial
-  rw [holds_ok, holds_pure]
+  rw [holds_ok]
+  refine holds_spend_bind _ _ _ _ (fun _ _ => ?_) (fun _ _ => trivial)
+  rw [holds_pure]
   have hI' := hR.closing
   obtain ⟨hmem, -, -, hsv', hq', ht'⟩ := sortSupport_columns hI'.table.coherent hI'.support hI'.lt hso
   have hH : Hulled (hull context s.table basis initial targets) w' := fun id hid => by
