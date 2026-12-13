@@ -413,6 +413,13 @@ jobs:
       - name: Verify conformance matrix invariant
         if: steps.guard.outputs.skip != 'true'
         run: python3 scripts/conformance_targets.py --check
+      # Every lakefile target states its CI membership (SPEC/CI.md § Target
+      # lists); the derived lists replace hand lists in this workflow.
+      - name: Check lakefile CI target markers
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          python3 scripts/ci/lake_targets.py --check
+          python3 -m unittest scripts/ci/test_lake_targets.py
       - name: Validate committed PNT+ inventory (offline)
         if: steps.guard.outputs.skip != 'true'
         run: |
@@ -629,17 +636,20 @@ jobs:
       - name: Assert Mathlib will not rebuild (lake build --no-build)
         if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true') }}
         run: lake build --no-build Mathlib
-      # Two target sets. HEX_LIB_TARGETS are the libraries we cache: their oleans
-      # are the expensive elaboration and they restore cleanly. Executables are
-      # deliberately NOT cached -- the artifact cache restores an exe's module
-      # outputs but not its linked `bin/` binary, so a restored exe looks
-      # up-to-date yet cannot run. By never publishing them, exes always link
-      # fresh against the restored libs, which is cheap.
+      # The target sets come from the `-- ci:` markers on the declarations in
+      # lakefile.lean (SPEC/CI.md § Target lists), so a new library edits only
+      # the lakefile. HEX_LIB_TARGETS are the libraries we cache: their oleans
+      # are the expensive elaboration and they restore cleanly. Executables
+      # (HEX_EXE_TARGETS) are deliberately NOT cached -- the artifact cache
+      # restores an exe's module outputs but not its linked `bin/` binary, so a
+      # restored exe looks up-to-date yet cannot run. By never publishing them,
+      # exes always link fresh against the restored libs, which is cheap.
+      # HEX_CONFORMANCE_TARGETS feeds the conformance build and
+      # HEX_BENCH_VERIFY_PAIRS the bench verify tail.
       - name: Define the hex-dev cache + build target sets
         if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: |
-          echo "HEX_LIB_TARGETS=HexBasic HexTruncatedSeries HexTruncatedSeriesTheory HexArith HexPoly HexPolyFast HexRationalFn HexRationalFnTheory HexOrderedFn HexOrderedFnTheory HexOrderedFnTests HexRationalFnKernelProbe HexMvPoly HexGroebner HexModArith HexGF2 HexPolyZ HexRoots HexResultant HexRealRootsTheoryReplayProbe HexSturm HexSignDet HexSignDetTheory HexSignDetTheoryProofProbe HexSignDetTheoryDiagnostics HexSturmTheory HexSturmTheoryTests HexRealClosure HexRealClosureTheory HexRealClosureTests HexRealClosureTheoryTests HexRCFProofProbe HexRealFormula HexRealFormulaTheory HexCoverings HexCAD HexCoveringsTheory HexCADTheory HexRCFRealFormula HexRCFRealCoefficients HexQuerySemantics RealClosureConsumer HexRealFormulaProofProbe HexPolyFp HexGFqRing HexGFqField HexBerlekamp HexHensel HexConway HexGFq HexPrimality HexECPP HexECPPTheory HexIntFactor HexIntFactorTests HexIntFactorMixedFrozen HexPrimalityKernelProbe HexPrimalityElabProbe HexPrimalityTheoryProofProbe HexECPPTheoryProofProbe HexIntFactorKernelProbe HexMvGcdKernelProbe HexMvFactorKernelProbe HexBerlekampZassenhaus HexRealRoots HexMatrix HexRowReduce HexPosDef HexPosDefTheory HexPosDefTheoryTests HexPosDefTheoryProofProbe HexDeterminant HexBareiss HexModularMatrix HexModularMatrixTheory HexRank HexDet HexHermite HexSmith HexCharPoly HexMinPoly HexPolySmith HexGramSchmidt HexLatticeEnum HexLatticeEnumTheory HexLatticeEnumTests HexPermGroup HexPermGroupTheory HexPermGroupTests HexLLL HexMatrixTheory HexRankTheory HexRankTests HexRankTheoryProofProbe HexGenericRank HexGenericRankTheory HexGenericRankTests HexGenericRankTheoryProofProbe HexBareissTheoryProofProbe HexPolyDet HexPolyDetTheory HexHermiteTheory HexSmithTheory HexSmithTests HexDetTheory HexCharPolyTheory HexMinPolyTheory HexStructuralTacticTests HexStructuralTacticProofProbe HexPolySmithTheory HexDeterminantalIdeal HexDeterminantalIdealTheory HexDeterminantalIdealTests HexDeterminantalIdealTheoryProofProbe HexGramSchmidtTheory HexLLLTheory HexBerlekampZassenhausTheory HexBerlekampZassenhausTheoryProofProbe HexBerlekampTheoryProofProbe HexPrimalityTheory HexIntFactorTheory HexIntFactorTheoryTests HexIntFactorTheoryProofProbe HexPolyFpTheory HexFactorizationModules HexRealRootsTheory HexGF2Theory HexGFqTheory HexMvPolyTheory HexMvGcdTheory HexMvHenselTheory HexMvFactorTheory HexMvPolyTheoryProofProbe HexMvPolyBenchSupport HexReflect HexReflectTheory HexKronecker HexKroneckerTheory HexKroneckerTests HexRCF HexRootsTheory HexResultantTheory HexNumberField HexNumberFieldTheory HexRealAlgebraic HexRealAlgebraicTheory HexRealAlgebraicTheoryTests HexNumberFieldTower HexNumberFieldTowerTheory HexReleaseTests HexReleaseExamples HexAggregateCheck HexGraphIsoProofProbe HexGraphIsoSparseProofProbe HexGraphIsoTheoryProofProbe HexPermGroupTheoryProofProbe HexPolyDetTheoryProofProbe HexCharPolyTheoryProofProbe" >> "$GITHUB_ENV"
-          echo "HEX_EXE_TARGETS=hexgroebner_compute hexgroebner_compute_full hexgroebner_certify hexgroebner_lasvegas hexgroebner_reuse hexgroebner_bench hextruncatedseries_bench hexarith_bench hexpoly_bench hexpolyfast_bench hexrationalfn_bench hexorderedfn_bench hexpolysmith_bench hexmvpoly_bench hexrealformula_bench hexcad_bench hexreflect_bench hexmvgcd_bench hexmvhensel_bench hexmvfactor_bench hexsparsepoly_bench hexpolyz_bench hexpolyfp_bench hexmodarith_bench hexmodular_bench hexgf2_bench hexgfqring_bench hexgfqfield_bench hexgfq_bench hexhensel_bench hexprimality_bench hexecpp_bench hexprimality_squfof_measure hexprimality_policy_probe hexprimality_field_probe hexprimality_factor_experiment hexprimality_fuel_probe hexintfactor_bench hexintfactor_field_bench hexberlekamp_bench hexbz_bench hexconway_bench hexconway_replay hexmatrix_bench hexgraphiso_bench hexpermgroup_bench hexstrassen_compare hexrowreduce_bench hexdeterminant_bench hexdeterminantalideal_bench hexbareiss_bench hexposdef_bench hexpolydet_bench hexmodularmatrix_bench hexrank_bench hexgenericrank_bench hexdet_bench hexcharpoly_bench hexminpoly_bench hexgramschmidt_bench hexlatticeenum_bench hexhermite_bench hexsmith_bench hexsigndet_bench hexsigndet_arithmetic_trace hexsigndet_interacting_trace hexsigndet_interacting_bench hexsigndet_nested_trace hexsturm_bench hexrealalgebraic_bench hexrealclosure_bench hexrealclosure_samples_bench hexrealclosure_trivial_bench hexrealclosure_tables hexrealclosure_phase4 hexrealclosure_normalization_bench hexrealclosure_nested_normalization hexrealclosure_codec_bytes hexrealroots_bench hexrcf_bench hexroots_bench hexresultant_bench hexnumberfield_bench hexnumberfieldtower_bench tower_factor_diff hexinterval_decision_bench hexroots_demo hex_interval_representation_spike hex_interval_center_spike hex_interval_scale_spike hex_interval_scheduler_spike hex_interval_policy_frontier_spike hex_arith_floor hexlll_bench hexlll_gram_bench hexlll_external_reduction hexbz_factor_service" >> "$GITHUB_ENV"
+          python3 scripts/ci/lake_targets.py --env >> "$GITHUB_ENV"
       # On main pushes, and on dispatches that ask for it, warm external
       # dependencies outside the measurement, then perform each clean build
       # once before the rest of the graph. Hosted limits bound regressions;
@@ -733,31 +743,7 @@ jobs:
           LEAN_NUM_THREADS=2 RAYON_NUM_THREADS=2 lake build "${heavy[@]/%/:deps}"
           LEAN_NUM_THREADS=1 RAYON_NUM_THREADS=1 lake build "${heavy[@]}"
           LEAN_NUM_THREADS=2 RAYON_NUM_THREADS=2 lake build \
-            HexConformance HexMvFactorizationTests NautyFFI/nautyffi_tests hextruncatedseries_emit_fixtures \
-            hexmvpoly_emit_fixtures hexrealformula_emit_fixtures hexcoverings_emit_fixtures hexcad_emit_fixtures hexsparsepoly_emit_fixtures \
-            hexmodular_emit_fixtures hexpolyzgcd_emit_fixtures \
-            hexpolysmith_emit_fixtures hexrationalfn_emit_fixtures hexorderedfn_emit_fixtures hexorderedfn_emit_real_fixtures hexorderedfn_liouville_test \
-            hexdeterminantalideal_emit_fixtures \
-            hexpoly_emit_fixtures hexpolyfp_emit_fixtures \
-            hexberlekamp_emit_fixtures \
-            hexbz_emit_fixtures hexpolyz_emit_fixtures \
-            hexgf2_emit_fixtures hexgfq_emit_fixtures \
-            hexgfqring_emit_fixtures hexgfqfield_emit_fixtures \
-            hexhensel_emit_fixtures hexprimality_emit_fixtures hexecpp_emit_fixtures hexecpp_emit_class_polynomials \
-            hexintfactor_emit_fixtures \
-            hexconway_emit_fixtures \
-            hexrowreduce_emit_fixtures hexdeterminant_emit_fixtures \
-            hexbareiss_emit_fixtures hexmodularmatrix_emit_fixtures hexrank_emit_fixtures hexgenericrank_emit_fixtures hexhermite_emit_fixtures \
-            hexdet_emit_fixtures hexdet_emit_carrier_fixtures \
-            hexsmith_emit_fixtures hexcharpoly_emit_fixtures hexcharpoly_emit_carrier_fixtures \
-            hexminpoly_emit_fixtures \
-            hexgramschmidt_emit_fixtures hexlatticeenum_emit_fixtures \
-            hexlll_emit_fixtures hexrealroots_emit_fixtures hexsigndet_emit_fixtures hexsigndet_field_checks \
-            hexrcf_emit_fixtures \
-            hexroots_emit_fixtures hexresultant_emit_fixtures \
-            hexnumberfield_emit_fixtures hexrealalgebraic_emit_fixtures hexrealalgebraic_conformance \
-            hexnumberfield_quadratic \
-            hexnumberfieldtower_emit_fixtures hexgraphiso_emit_trace hexgraphiso_emit_campaign
+            ${HEX_CONFORMANCE_TARGETS} NautyFFI/nautyffi_tests
           if [ -z "$HEX_LIBRARY_FILTER" ] || [[ " $HEX_LIBRARY_FILTER " == *" HexIntFactor "* ]]; then
             lake build HexIntFactorFieldConformance HexIntFactorTests
           fi
@@ -837,39 +823,7 @@ jobs:
         run: |
           # Whatever the outcome, tell the oracle pool it may use every CPU.
           trap 'touch "$RUNNER_TEMP/bench.done"' EXIT
-          bash scripts/ci/check_bench_verify_budget.sh \
-            HexTruncatedSeries=hextruncatedseries_bench \
-            HexGroebner=hexgroebner_bench HexArith=hexarith_bench HexPoly=hexpoly_bench \
-            HexPolyFast=hexpolyfast_bench HexRationalFn=hexrationalfn_bench HexOrderedFn=hexorderedfn_bench \
-            HexPolySmith=hexpolysmith_bench HexMvPoly=hexmvpoly_bench HexRealFormula=hexrealformula_bench HexCAD=hexcad_bench \
-            HexReflect=hexreflect_bench HexKronecker=hexkronecker_bench \
-            HexMvGcd=hexmvgcd_bench HexMvHensel=hexmvhensel_bench \
-            HexMvFactor=hexmvfactor_bench HexPolyZ=hexpolyz_bench \
-            HexPolyZGcd=hexpolyzgcd_bench HexSparsePoly=hexsparsepoly_bench \
-            HexPolyFp=hexpolyfp_bench HexModArith=hexmodarith_bench \
-            HexModular=hexmodular_bench HexModularMatrix=hexmodularmatrix_bench HexGF2=hexgf2_bench \
-            HexGFqRing=hexgfqring_bench HexGFqField=hexgfqfield_bench \
-            HexGFq=hexgfq_bench HexHensel=hexhensel_bench \
-            HexPrimality=hexprimality_bench HexECPP=hexecpp_bench HexIntFactor=hexintfactor_bench \
-            HexBerlekamp=hexberlekamp_bench HexBerlekampZassenhaus=hexbz_bench \
-            HexConway=hexconway_bench HexDeterminant=hexdeterminant_bench \
-            HexDeterminantalIdeal=hexdeterminantalideal_bench \
-            HexDet=hexdet_bench \
-            HexMatrix=hexmatrix_bench HexRowReduce=hexrowreduce_bench \
-            HexPosDef=hexposdef_bench \
-            HexRank=hexrank_bench \
-            HexGenericRank=hexgenericrank_bench HexPolyDet=hexpolydet_bench \
-            HexHermite=hexhermite_bench HexSmith=hexsmith_bench \
-            HexCharPoly=hexcharpoly_bench HexMinPoly=hexminpoly_bench \
-            HexGramSchmidt=hexgramschmidt_bench HexLatticeEnum=hexlatticeenum_bench \
-            HexLLL=hexlll_gram_bench HexRealRoots=hexrealroots_bench \
-            HexSturm=hexsturm_bench HexRealAlgebraic=hexrealalgebraic_bench HexSignDet=hexsigndet_bench \
-            HexRealClosure=hexrealclosure_bench \
-            HexRCF=hexrcf_bench HexRoots=hexroots_bench \
-            HexResultant=hexresultant_bench HexNumberField=hexnumberfield_bench \
-            HexNumberFieldTower=hexnumberfieldtower_bench \
-            HexGraphIso=hexgraphiso_bench \
-            HexPermGroup=hexpermgroup_bench
+          bash scripts/ci/check_bench_verify_budget.sh ${HEX_BENCH_VERIFY_PAIRS}
           if [ -z "$HEX_LIBRARY_FILTER" ] || [[ " $HEX_LIBRARY_FILTER " == *" HexRationalFn "* ]]; then
             .lake/build/bin/hexrationalfn_bench inspect-nested > "$RUNNER_TEMP/rationalfn-nested.jsonl"
             python3 scripts/bench/rationalfn_constants.py --check-inputs "$RUNNER_TEMP/rationalfn-nested.jsonl"
