@@ -2168,6 +2168,18 @@ lean_exe hexcoverings_det_bench where
   root := `HexCoverings.DetBench
   supportInterpreter := true
 
+-- Manual kernel-time breakdown of one `nra` refutation.
+lean_exe hexcoverings_replay_profile where
+  srcDir := "conformance"
+  root := `HexCoverings.ReplayProfile
+  supportInterpreter := true
+
+-- Manual coverage sweep of `nra` over SMT-LIB and corpus instances.
+lean_exe hexcoverings_sweep where
+  srcDir := "conformance"
+  root := `HexCoverings.Sweep
+  supportInterpreter := true
+
 -- Manual kernel-cost comparison of candidate replay encodings.
 lean_exe hexcoverings_encoding_bench where
   srcDir := "conformance"
