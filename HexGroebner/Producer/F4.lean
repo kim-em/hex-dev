@@ -22,6 +22,8 @@ structure Checkpoint where
   queue : PairQueue := {}
   phase : F4.Phase := .input
   cache : ReducerCache := .empty
+  choices : Std.HashMap Nat Nat := {}
+  priority : Nat := 0
 
 def degree (limits : Limits) (p : Polynomial) : Work Nat := do
   lift (Computation.spend limits p.size)
@@ -65,7 +67,7 @@ def initial (context : Context) (limits : Limits) (nodeLimit : Nat)
 
 def round (context : Context) (limits : Limits) (nodeLimit : Nat)
     (checkpoint : Checkpoint) : Work Checkpoint := do
-  if checkpoint.queue.heap.isEmpty then return { checkpoint with phase := .interreduce }
+  if checkpoint.queue.heap.isEmpty then return { checkpoint with phase := .interreduce, choices := {} }
   let workspace ← lift get
   if workspace.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   lift (modify fun s => { s with statistics.rounds := s.statistics.rounds+1 })
@@ -75,14 +77,17 @@ def round (context : Context) (limits : Limits) (nodeLimit : Nat)
   let (pairs,queue) ← lift (checkpoint.queue.select context limits index values)
   lift (modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size })
   if pairs.isEmpty then return { checkpoint with queue }
-  let rows ← lift (PairRows.prepare context limits values pairs checkpoint.cache)
+  let same := checkpoint.priority == pairs[0]!.priority
+  let more := queue.heap.first?.any (·.priority == pairs[0]!.priority)
+  let cache := checkpoint.cache.enter same more
+  let rows ← lift (PairRows.prepare context limits values pairs cache)
   lift (Computation.spend limits rows.targets.size)
   let mut targets := #[]
   for row in rows.targets do
     let root ← monomial context limits nodeLimit row.multiplier checkpoint.basis[row.basis]!.root
     targets := targets.push ⟨⟨row.polynomial, row.sugar⟩, root⟩
   let matrix ← lift (SymbolicMatrix.prepareWith context limits index values (plain targets)
-    rows.cache rows.reducers)
+    rows.cache rows.reducers (if same then checkpoint.choices else {}) more)
   let new ← solve context limits nodeLimit checkpoint.basis targets matrix true false
   let basis := checkpoint.basis ++ new
   if let some g ← unit limits new then
@@ -91,7 +96,8 @@ def round (context : Context) (limits : Limits) (nodeLimit : Nat)
   let mut queue := queue
   for pair in pairs do queue ← lift (queue.resolve limits pair.left pair.right)
   queue ← install context limits basis queue checkpoint.basis.size
-  return { basis,queue,phase := .pairs,cache := matrix.cache }
+  let priority := pairs[0]!.priority
+  return { basis,queue,phase := .pairs,cache := matrix.cache,choices := matrix.choices,priority }
 
 def interreduce (context : Context) (limits : Limits) (nodeLimit : Nat)
     (basis : Array Element) (cache : ReducerCache) : Work (Array Element) := do

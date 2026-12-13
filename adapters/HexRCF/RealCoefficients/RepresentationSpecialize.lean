@@ -49,7 +49,7 @@ private theorem evaluate_monomial (x : K) (k : Nat) (c : E) :
       Polynomial.monomial k (f c) := by
     ext i
     simp only [HexPolyTheory.Interpret.coeff_interpret, DensePoly.coeff_monomial,
-      Polynomial.coeff_monomial]
+      Polynomial.coeff_monomial, Finsupp.single_apply]
     by_cases at_degree : i = k
     · subst i
       simp only [ite_true]

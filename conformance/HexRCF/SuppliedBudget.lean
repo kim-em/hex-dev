@@ -22,6 +22,9 @@ class SearchTag (n : Nat) : Prop where
 private instance {n : Nat} [SearchTag (n + 1)] : SearchTag n := ⟨True.intro⟩
 
 namespace Divergent
+-- Mathlib's `concreteInstances` linter would try to synthesize the premise
+-- `SearchTag 0`, which diverges by design.
+set_option linter.concreteInstances false in
 scoped instance proposed [SearchTag 0] : polynomial.CheckedIrreducible := by
   change CertificationInputs.polynomial.CheckedIrreducible
   exact CertificationInputs.checked

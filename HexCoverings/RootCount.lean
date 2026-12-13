@@ -79,10 +79,7 @@ namespace LiteralSample
 def checkValue (s : LiteralSample) (F : ZPoly) (w : SignWitness) : Bool :=
   decide (0 < w.scale) &&
   DensePoly.beqCoeffs (DensePoly.scale w.scale F) (s.m * w.quotient + w.remainder) &&
-  if w.remainder.isZero then w.sign == 0 else
-  match s.interval? with
-  | some I => IntTarskiCertificate.check s.m w.remainder I w.sign w.cert
-  | none => false
+  s.remainderOK w.remainder w.sign w.cert
 
 /-- Specialize a member of level `j` (exponent lists of length `j`) in its
 first `j - 1` coordinates, keeping the last as `x`. -/

@@ -91,8 +91,8 @@ theorem recursiveMap_injective [CommSemiring R] [DecidableEq R] :
   apply MvPoly.ext
   intro m
   have hc := congrArg
-    (fun f =>
-      (Polynomial.coeff f e).coeff (monoEquiv m)) h
+    (fun f : Polynomial _ =>
+      (f.coeff e).coeff (monoEquiv m)) h
   simpa [recursiveMap] using hc
 
 /-- The comparison map preserves zero. -/

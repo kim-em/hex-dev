@@ -156,6 +156,12 @@ already supplied by hex-reflect:
 - Thread expression, exponent, term, formula-node, and proof-reconstruction
   budgets through the consumer; preserve provider conditions and decline
   reasons. No undisclosed assumption or native evaluation result is a proof.
+  The reifier charges its comparison views, atom proofs and final proof by
+  distinct proof nodes, so the context those proofs share is charged once;
+  tactic proofs and the ring provider's usage are charged separately. An
+  atom's proof is composed with its semantics through a stated lemma, not by
+  a definitional-equality search, and the valuation equality its coordinates
+  need is proved once per projected and ring valuation and reused.
 
 Unsupported carriers, higher-order predicates, non-real binders, dependent
 binder types, and unrecognized arithmetic decline with a source location.

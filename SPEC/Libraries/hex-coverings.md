@@ -184,8 +184,10 @@ containing exactly one root `θ` of `m`, and coordinates `aᵢ(θ)/dᵢ` with
 Irreducibility is not required, so `ℚ[t]/(m)` is not assumed to be a field. A
 Sturm certificate proves that `θ` exists and is unique. Substitution
 identities `D * f(a₁/d₁, …, aₖ/dₖ) = m * q + r` in `ℤ[t]`, with an explicit
-positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. Root
-indices checked under these substitutions distinguish conjugates.
+positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. A zero or
+nonzero constant `r` has its own sign; only a nonconstant `r` needs a Tarski
+certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
+substitutions distinguish conjugates.
 
 `export : SearchSample n → Budget → ExportOutcome n` produces this data from a
 search sample. `export_sound` states that accepted export denotes the search
@@ -441,6 +443,59 @@ variable count, atom count, degree and coefficient size, and include sparse
 and dense inputs, repeated projection support, rational and algebraic
 samples, repeated roots, degree drops and variable orders. Z3 and cvc5
 timings are orientation for a different, uncertified obligation.
+
+### Coverage sweep
+
+`scripts/bench/coverings_sweep.py` with the manual exe `hexcoverings_sweep`
+runs `nra` on the smallest instances of the SMT-LIB 2026 QF_NRA families
+meti-tarski (160), hycomp (50), zankl (50) and kissing (15), on the 15
+smallest hycomp instances whose Boolean cases leave real arithmetic, and on
+the search corpus (53); data in `reports/data/hexcoverings-sweep`. Each
+instance is the goal `∀ x, ¬ (assertions)`; Boolean variables, an artifact of
+the SMT-LIB encoding, are case-split by the driver and folded. Z3 is the
+oracle, and every decided instance agrees with it.
+
+With a 300 s budget per instance, 299 of the 343 are decided: 182 refuted by a
+counterexample, 67 proved, and 50 hycomp instances false on their Boolean
+structure alone. The rest are, by frequency: the reifier's node budget or
+recursion depth (27, zankl matrix problems and hycomp with 6–18 variables),
+not finishing within the budget, which covers elaboration, search and kernel
+checking (14: kissing 8 and zankl 5 with 9 or more variables, and one
+hycomp instance), goals too large for the translation (2) and a failed refutation
+export (1). One further hycomp instance, counted under the
+reifier, declined some Boolean cases and ran out of time on the rest. No instance reached the determinant, degree, cell or sample
+budgets.
+
+Rechecking a proved goal in the kernel took a median 37% of its elaboration
+time. `hexcoverings_replay_profile` splits a refutation's kernel check into its
+parts: on `zankl/gen-15`
+(`x² = 2 ∧ y² = 3 ∧ x = y`) root-count facts took most of the component time,
+and 424 of the 556 values they check with a nonzero remainder had constant
+remainders, each signed through a Tarski certificate. Signing those directly
+gives, over the 63 instances the baseline proved, in paired AB/BA trials, 0.66
+times the kernel time and 0.85 times the elaboration time (medians), and up to
+2.2 GB less peak memory. The remaining replay cost includes Tarski checks of
+nonconstant remainders.
+
+Signing a linear remainder directly when its signs at both endpoints agree and
+are nonzero was measured the same way and left the kernel time unchanged (0.99
+times, median of 189 pairs), although the profile timed the 32 such checks on
+`gen-15` at 7 ms instead of about 75 ms each. A check timed in isolation
+overstates its share of the whole refutation check, so a candidate change is
+judged on the whole check, not on the profile.
+
+The 27 reifier declines (21 at the proof-node budget, 6 at the recursion depth)
+were not limits of the goals. Each atom's proof was charged in full although
+the atoms share their context: on `zankl/matrix-1-all-11` the charges reached
+1,085,660 against a final proof of 31,864 distinct nodes. Matching an atom's
+proof to its semantics by definitional equality unfolded the atom's
+polynomial. With the semantics composed by a stated lemma, shared nodes charged
+once and one valuation equality per scope, paired AB/BA trials (three per
+instance, 300 s) give 0.93 times the elaboration time on the 63 proved
+instances (median; 970 s to 862 s in total) with unchanged kernel time and
+outcomes. Of the 27, 3 are proved, 2 refuted by a counterexample and 15 run out
+of the budget in search; 7 still decline, 3 hycomp goals at the source-node
+budget and 4 zankl goals whose ring batch charges its proofs as unshared trees.
 
 ## Conformance and manual
 

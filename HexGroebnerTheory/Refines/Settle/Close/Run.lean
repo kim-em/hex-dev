@@ -29,6 +29,7 @@ open Solve (holds_ok holds_ite holds_get holds_throw holds_get_bind holds_forIn'
 
 variable {context : Context} {limits : Limits} {index : ReducerIndex}
   {basis targets : Array BasisElement} {cache : ReducerCache} {initial : Array SymbolicReducer}
+  {choices : Std.HashMap Nat Nat} {record : Bool}
   {s : Workspace}
 
 /-- **Seeding.** On the input of `Input`, a successful seeding phase ends in the
@@ -177,7 +178,7 @@ theorem body_ok (h : Input context index basis targets cache initial s) {closed 
     (hc : ∀ m, closed.contains m ↔ m ∈ initial.toList.map lead) (i : Nat) (st : State) {w : Workspace}
     (hI : Closing context s.table basis targets initial w st.1 st.2.1 st.2.2)
     (hH : Hulled (hull context s.table basis initial targets) w) :
-    Holds ((body context limits index basis (!initial.isEmpty) closed i st).run w)
+    Holds ((body context limits index basis choices (!initial.isEmpty) closed i st).run w)
       (fun r w' => match r with
         | .yield b => Closing context s.table basis targets initial w' b.1 b.2.1 b.2.2 ∧
             Hulled (hull context s.table basis initial targets) w' ∧ b.2.1 = st.2.1 + 1
@@ -232,11 +233,11 @@ theorem body_ok (h : Input context index basis targets cache initial s) {closed 
     simp [hne, (hc _).mpr hm]
   have hA : w.table.arity = context.variables := hI.table.arity
   rw [holds_bind]
-  rcases hf : (ReducerIndex.find context limits index basis w.support.queue[cur]!).run w with
+  rcases hf : (ReducerIndex.choose context limits index basis choices w.support.queue[cur]!).run w with
     ⟨_ | o, w1⟩
   · trivial
   rw [holds_ok]
-  obtain ⟨hch, -, hans⟩ := Index.find_answer hidx rfl hT₀ hI.table.coherent
+  obtain ⟨hch, -, hans⟩ := Index.choose_answer hidx rfl hT₀ hI.table.coherent
     (hx₀.trans hI.extend) hL (hI.lt _ hmq) hf
   have hans := hans o rfl
   cases o with

@@ -12,7 +12,7 @@ package Hex where
   leanOptions := #[⟨`doc.verso, true⟩, ⟨`doc.verso.suggestions, false⟩]
 
 require verso from git
-  "https://github.com/leanprover/verso.git" @ "v4.35.0"
+  "https://github.com/leanprover/verso.git" @ "v4.36.0"
 
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "1f9b4414105d86e487a4ac4c3d3397076a44d0d2"
+    "aa3cfad1274c06cff25f2b58848498b3c3f68d0f"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "074063781836922cb02701cd12943c9f51731afa"
+    "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
@@ -634,6 +634,9 @@ lean_lib HexSturm where
 
 @[default_target]
 lean_lib HexCoverings where
+
+@[default_target]
+lean_lib HexCAD where
 
 @[default_target]
 lean_lib HexSignDet where
@@ -1797,6 +1800,7 @@ lean_lib HexConformance where
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
     ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.KernelModels,
       `HexCoverings.KernelRefutations].map Glob.one
+    ++ #[`HexCAD.Corpus, `HexCAD.Conformance].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 
@@ -2198,10 +2202,26 @@ lean_exe hexvirtualsubst_emit_fixtures where
   srcDir := "conformance"
   root := `HexVirtualSubst.EmitFixtures
 
+lean_exe hexcad_emit_fixtures where
+  srcDir := "conformance"
+  root := `HexCAD.EmitFixtures
+
 -- Manual kernel-cost comparison of the projection determinants.
 lean_exe hexcoverings_det_bench where
   srcDir := "conformance"
   root := `HexCoverings.DetBench
+  supportInterpreter := true
+
+-- Manual kernel-time breakdown of one `nra` refutation.
+lean_exe hexcoverings_replay_profile where
+  srcDir := "conformance"
+  root := `HexCoverings.ReplayProfile
+  supportInterpreter := true
+
+-- Manual coverage sweep of `nra` over SMT-LIB and corpus instances.
+lean_exe hexcoverings_sweep where
+  srcDir := "conformance"
+  root := `HexCoverings.Sweep
   supportInterpreter := true
 
 -- Manual kernel-cost comparison of candidate replay encodings.
@@ -2261,10 +2281,10 @@ lean_lib HexGroebnerBenchSupport where
 -- reach only initialized modules. Other compiler revisions use ordinary init
 -- until their internal archive contract has been checked explicitly;
 -- CI's `scripts/ci/check_groebner_initialization.py --require-pinned` fails
--- until this pin (v4.35.0) is reviewed and moved with the toolchain.
+-- until this pin (v4.36.0) is reviewed and moved with the toolchain.
 target hexgroebnerInitialize pkg : FilePath := do
   let archive := (← getLeanLibDir) / nameToStaticLib "initialize_minimal"
-  if Lean.githash == "eb6cafb7290e8bd5f2937522d8d804f58f02bafc" && (← archive.pathExists) then
+  if Lean.githash == "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9" && (← archive.pathExists) then
     inputBinFile archive
   else
     let source ← inputTextFile (pkg.dir / "HexGroebner" / "ffi" / "initialization_fallback.c")
@@ -3952,3 +3972,7 @@ lean_exe hexrealclosure_tables where
 lean_exe hexgroebner_emit_division where
   srcDir := "conformance"
   root := `HexGroebner.EmitDivision
+
+lean_exe hexcad_bench where
+  srcDir := "bench"
+  root := `HexCAD.Bench

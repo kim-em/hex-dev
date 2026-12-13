@@ -18,7 +18,8 @@ theorem polynomial_value (n : Nat) : HexRootsTheory.toPolyℂ (polynomial n) =
     if n % 2 = 0 then Polynomial.X ^ (n / 2) + 1 else Polynomial.X ^ n - 1 := by
   unfold polynomial
   split <;> apply Polynomial.ext <;> intro k <;>
-    simp [Polynomial.coeff_X_pow, Polynomial.coeff_one, Polynomial.coeff_monomial]
+    simp [Polynomial.coeff_X_pow, Polynomial.coeff_one, Polynomial.coeff_monomial,
+      Finsupp.single_apply]
     <;> split_ifs <;> norm_num <;> omega
 
 theorem polynomial_ne_zero {n : Nat} (hn : 2 < n) : polynomial n ≠ 0 := by

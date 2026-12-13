@@ -167,7 +167,7 @@ theorem remaining_lt_allowance (state : State) (hgeometry : state.geometry) :
     simp only [Nat.add_mul,Nat.mul_add,Nat.one_mul,Nat.mul_one] at *
     omega
 
-/-- info: 'Hex.Groebner.MatrixState.remaining_lt_allowance' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MatrixState.remaining_lt_allowance' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms remaining_lt_allowance
 
 /-- The outer allowance strictly exceeds a new computation's phase count. -/
@@ -345,9 +345,9 @@ theorem finishState_result (state : State) (quantum : Nat) (native : Bool)
 /-- info: 'Hex.Groebner.MatrixState.advance_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms advance_closed
 
-/-- info: 'Hex.Groebner.MatrixState.remaining_pos' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MatrixState.remaining_pos' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms remaining_pos
-/-- info: 'Hex.Groebner.MatrixState.start_remaining' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.MatrixState.start_remaining' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms start_remaining
 
 end Hex.Groebner.MatrixState

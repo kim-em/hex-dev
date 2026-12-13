@@ -170,10 +170,6 @@ theorem orderOf_gen_of_primitive {n : Nat} (h : Hex.Conway.SupportedEntry p n)
     List.all_eq_true] at hcheck
   rcases hcheck with ⟨⟨hfactor, hfullPower⟩, hperPower⟩
   apply orderOf_eq_of_pow_and_pow_div_prime
-  · have hn : 0 < n := by
-      simpa only [HexGFqTheory.GFq.conwayPoly_degree h] using
-        Hex.Conway.conwayPoly_nonconstant p n h
-    exact Nat.sub_pos_of_lt (Nat.one_lt_pow (Nat.ne_of_gt hn) h.prime.one_lt)
   · change (ofPolyHom (Hex.Conway.conwayPoly p n h)
       (Hex.Conway.conwayPoly_nonconstant p n h) h.prime
       (Hex.Conway.conwayPoly_irreducible p n h) Hex.FpPoly.X) ^
