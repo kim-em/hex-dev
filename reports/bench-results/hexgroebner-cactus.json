@@ -170,6 +170,18 @@
       "order": 5488,
       "capsule": "raw/f4-cactus-4c5777c05-bcca5924eb60.tar.xz",
       "capsule_sha256": "9578822cff76eff3a75bfb96b7c18653238e77f51ab353b6db0c5cb1ccea7382"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "pr": 11250,
+      "pr_commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "subject": "perf(groebner): pipelined prefetch and word arithmetic in native product interning (Part of #10987) (#11250)",
+      "date": "2026-12-13",
+      "order": 5513,
+      "capsule": "raw/f4-cactus-314ef1b4d-61ef3b31f508.tar.xz",
+      "capsule_sha256": "674883bb7f91d7816d26309bc477d0c6c4b180ebcc052c632f6fe966ad568a8d"
     }
   ],
   "comparators": {
