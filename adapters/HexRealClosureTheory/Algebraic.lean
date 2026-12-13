@@ -268,6 +268,32 @@ private theorem linear_side_sign' {A B c t s : K} (hc : A + B * c = 0) (ht : c <
     _root_.sign_pos (sub_pos.mpr hs)]
 
 include hn hi in
+/-- A cached root count of one leaves only the selected root in the interval. -/
+theorem Context.rootsIn_singleton (context : Context E Ctx coeffSign parent)
+    (handle : SignDet.QueryHandle context.root) (cached : context.handle = some handle)
+    (count : context.rootCount = some 1) :
+    Tarski.rootsIn (interpret f hz context.root.raw.head) (context.root.raw.lower.map f)
+        (context.root.raw.upper.map f) =
+      {context.rootValue f hz h1 ha hs hm hnat hsign} := by
+  have binding : context.rootCount = some (Sturm.countPrepared handle.domain) := by
+    rw [context.count_checked, cached]
+    rfl
+  have count_eq : Sturm.countPrepared handle.domain = 1 :=
+    Option.some.inj (binding.symm.trans count)
+  obtain ⟨operation, head, lower, upper⟩ := handle.bindings
+  have counted := HexSturmTheory.countPrepared_sound f hz h1 ha hs hm hnat
+    coeffSign hsign hn hi handle.domain operation
+  rw [head, lower, upper, count_eq] at counted
+  have cardinal : (Tarski.rootsIn (interpret f hz context.root.raw.head)
+      (context.root.raw.lower.map f) (context.root.raw.upper.map f)).card = 1 := by
+    exact_mod_cast counted.symm
+  obtain ⟨x, singleton⟩ := Finset.card_eq_one.mp cardinal
+  have chosen := (context.root.root_spec f hz h1 ha hs hm hnat hsign).1
+  rw [singleton, Finset.mem_singleton] at chosen
+  rw [singleton]
+  exact congrArg _ chosen.symm
+
+include hn hi in
 /-- The one-evaluation side test for a crossing linear query in a count-one
 interval: the query vanishes at `c` inside the interval, and the squarefree
 defining polynomial's sign at `c` against its sign at the upper endpoint
@@ -292,23 +318,7 @@ theorem Context.rootSide_spec (context : Context E Ctx coeffSign parent)
   have hx : H.eval x = 0 := context.evalPoly_head f hz h1 ha hs hm hnat hsign
   -- Exactly one root of the defining polynomial in the interval.
   obtain ⟨handle, cached⟩ := context.handle_success f hz h1 ha hs hm hnat hsign hn hi
-  have binding : context.rootCount = some (Sturm.countPrepared handle.domain) := by
-    rw [context.count_checked, cached]
-    rfl
-  have count_eq : Sturm.countPrepared handle.domain = 1 :=
-    Option.some.inj (binding.symm.trans count)
-  obtain ⟨operation, head, lower, upper⟩ := handle.bindings
-  have counted := HexSturmTheory.countPrepared_sound f hz h1 ha hs hm hnat
-    coeffSign hsign hn hi handle.domain operation
-  rw [head, lower, upper, count_eq] at counted
-  have cardinal : (Tarski.rootsIn H (context.root.raw.lower.map f)
-      (context.root.raw.upper.map f)).card = 1 := by
-    exact_mod_cast counted.symm
-  obtain ⟨r, singleton⟩ := Finset.card_eq_one.mp cardinal
-  have hr : x = r := by
-    have := chosen
-    rw [singleton, Finset.mem_singleton] at this
-    exact this
+  have singleton := context.rootsIn_singleton f hz h1 ha hs hm hnat hsign hn hi handle cached count
   have unique : ∀ y, f lo < y → y < f up → H.eval y = 0 → y = x := by
     intro y h₁ h₂ h₃
     have mem : y ∈ Tarski.rootsIn H (context.root.raw.lower.map f)
@@ -317,7 +327,7 @@ theorem Context.rootSide_spec (context : Context E Ctx coeffSign parent)
       simp only [hlo, hup, Endpoint.map, Tarski.inInterval_finite]
       exact ⟨h₃, h₁, h₂⟩
     rw [singleton, Finset.mem_singleton] at mem
-    rw [mem, hr]
+    exact mem
   -- The query as a linear function and its root `c`.
   set A := f (p.coeff 0)
   set B := f (p.coeff 1)
@@ -497,25 +507,12 @@ theorem Context.singleSign?_spec (context : Context E Ctx coeffSign parent)
     split at accepted
     · rename_i single
       have equal := Option.some.inj accepted
-      have binding : context.rootCount = some (Sturm.countPrepared handle.domain) := by
-        rw [context.count_checked, cached]
-        rfl
-      have count_eq : Sturm.countPrepared handle.domain = 1 :=
-        Option.some.inj (binding.symm.trans single)
+      have singleton := context.rootsIn_singleton f hz h1 ha hs hm hnat hsign hn hi handle
+        cached single
       obtain ⟨operation, head, lower, upper⟩ := handle.bindings
-      have count := HexSturmTheory.countPrepared_sound f hz h1 ha hs hm hnat
-        coeffSign hsign hn hi handle.domain operation
-      rw [head, lower, upper, count_eq] at count
-      have cardinal : (Tarski.rootsIn (interpret f hz context.root.raw.head)
-          (context.root.raw.lower.map f) (context.root.raw.upper.map f)).card = 1 := by
-        exact_mod_cast count.symm
-      obtain ⟨x, singleton⟩ := Finset.card_eq_one.mp cardinal
-      have chosen := (context.root.root_spec f hz h1 ha hs hm hnat hsign).1
-      rw [singleton, Finset.mem_singleton] at chosen
       have query := HexSturmTheory.queryPrepared_sound f hz h1 ha hs hm hnat
         coeffSign hsign hn hi handle.domain operation p
-      rw [head, lower, upper, Tarski.rootSum_singleton _ _ _ _ x singleton] at query
-      rw [← chosen] at query
+      rw [head, lower, upper, Tarski.rootSum_singleton _ _ _ _ _ singleton] at query
       exact equal.symm.trans query
     · cases accepted
 
