@@ -62,10 +62,11 @@ real quantifiers, by kernel replay of a refutation of the negation or of a
 model certificate.
 
 The search runs within a `Budget` whose default allows 2,000 cells.
-`nra (cells := n)` raises the cell budget for one goal, and front ends pass a
-whole budget to the entry point `Hex.Coverings.Tactic.nra goal budget`. The
-default stays small so that an undecided goal fails quickly, and a goal known
-to need a larger search asks for it.
+`nra (cells := n)` sets the cell budget for one goal, and front ends pass a
+whole budget to the entry point `Hex.Coverings.Tactic.nra goal budget`, which
+leaves the goal unassigned when it fails. A larger default makes some
+undecided goals run much longer before they fail (see the coverage sweep), so
+a goal that needs a larger search asks for it.
 
 The `real_arith` tactic is the eventual combined front door. It tries exact
 closed evaluation, then `rcf` on a univariate residue without parameters,
@@ -525,7 +526,7 @@ a dense quartic in 5 (`factor-timings.csv`).
 Of the 8 that decline, 7 exhaust the cell budget and one the determinant
 budget. A ladder of budgets (`budget-ladder.jsonl`) decides 3 of them with
 10,000 cells and 6 with 20,000, and none more with 50,000; a determinant size
-above 8 decides none and turns the determinant exit into a timeout. With
+of 10 or 12 decides none and turns the determinant exit into a timeout. With
 20,000 cells for every goal, paired AB/BA trials (three per instance, 600 s,
 `pairs-cells.jsonl`) keep the outcomes and times of the 70 proved instances
 (medians 1.01 times elaboration, 1.00 times kernel), refute 4 of the 8 by a

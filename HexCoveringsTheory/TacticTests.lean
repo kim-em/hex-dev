@@ -67,9 +67,12 @@ example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧
 
 example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra (cells := 20000)
 
--- Front ends call the entry point with their own budget.
+-- Front ends call the entry point with their own budget, and may retry a goal it failed on.
 example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
-  run_tac do Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { cells := 20000 }
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    try Hex.Coverings.Tactic.nra goal { cells := 1 } catch _ => pure ()
+    Hex.Coverings.Tactic.nra goal { cells := 20000 }
 
 public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
 

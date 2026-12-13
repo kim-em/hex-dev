@@ -295,9 +295,10 @@ partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
 
 /-- Close `goal`, a quantifier-free polynomial goal over `ℝ` under universal or existential real
 binders, by a kernel-checked coverings certificate found within `budget`. This is the entry point
-of the `nra` tactic, for front ends that pass their own budget. -/
+of the `nra` tactic, for front ends that pass their own budget. On failure the metavariable
+context is restored, so `goal` is unassigned and a caller may retry it. -/
 def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
-  goal.withContext do
+  commitIfNoEx <| goal.withContext do
     let target ← whnfR (← instantiateMVars (← goal.getType))
     if target.isAppOfArity ``Exists 2 then
       if (← localReals).any fun x => target.containsFVar x.fvarId! then
@@ -306,8 +307,8 @@ def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
     else proveForall goal budget
 
 /-- Prove a quantifier-free polynomial goal over `ℝ` under universal or existential real binders
-by a kernel-checked coverings certificate. `nra (cells := n)` raises the search's cell budget
-from its default of 2,000. -/
+by a kernel-checked coverings certificate. `nra (cells := n)` sets the search's cell budget,
+which is 2,000 by default. -/
 syntax (name := nraTac) "nra" (" (" &"cells" " := " num ")")? : tactic
 
 @[tactic nraTac] def evalNra : Tactic := fun stx ↦ do
