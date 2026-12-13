@@ -15,6 +15,7 @@
 # Usage:
 #   scripts/release/provision_cache_secrets.sh            # provision
 #   scripts/release/provision_cache_secrets.sh --check    # report, change nothing
+#   scripts/release/provision_cache_secrets.sh --rotate   # also overwrite existing secrets
 #
 # `--check` needs no token, so it is safe to run anywhere `gh` is authenticated.
 set -euo pipefail
@@ -23,7 +24,7 @@ cd "$(dirname "$0")/../.."
 
 KEY_FILE=${HEX_LAKE_CACHE_KEY_FILE:-$HOME/.config/hex/lake-cache-key}
 SECRET_NAME=HEX_LAKE_CACHE_KEY
-ACCOUNT=5acf032f740d48aa656788e28cabcf2e
+ACCOUNT=ec2169bdf033f56b009956d4b64ba8ef
 BUCKET=hex-cache
 # The signed S3 API host, for uploads.
 ARTIFACT_ENDPOINT="https://$ACCOUNT.r2.cloudflarestorage.com/$BUCKET/artifacts"
@@ -31,7 +32,7 @@ REVISION_ENDPOINT="https://$ACCOUNT.r2.cloudflarestorage.com/$BUCKET/revisions"
 # The public host, for downloads: Lake's fetcher sends no credentials, so reads
 # go through the bucket's public URL rather than the S3 API. Set here so that
 # teaching the mirrors to restore their own dependencies needs no second pass.
-PUBLIC=https://pub-1ad7cebeb89e49d5afe6887b57e7956a.r2.dev
+PUBLIC=https://hex-cache.taucetiproject.org
 ARTIFACT_ENDPOINT_PUBLIC="$PUBLIC/artifacts"
 REVISION_ENDPOINT_PUBLIC="$PUBLIC/revisions"
 
@@ -83,7 +84,9 @@ TXT
 }
 
 check_only=false
+rotate=false
 [[ ${1:-} == "--check" ]] && check_only=true
+[[ ${1:-} == "--rotate" ]] && rotate=true
 
 mapfile -t repos < <(python3 - <<'PY'
 import yaml
@@ -142,7 +145,7 @@ for repo in "${repos[@]}"; do
     gh variable set HEX_LAKE_CACHE_REVISION_ENDPOINT_PUBLIC --repo "$repo" --body "$REVISION_ENDPOINT_PUBLIC" >/dev/null
     changed+=" variables"
   fi
-  if [[ "$have_secret" != 1 ]]; then
+  if [[ "$have_secret" != 1 ]] || $rotate; then
     printf '%s' "$key" | gh secret set "$SECRET_NAME" --repo "$repo" >/dev/null
     changed+=" secret"
   fi
