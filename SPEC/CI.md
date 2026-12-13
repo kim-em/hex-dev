@@ -770,10 +770,7 @@ marker is misplaced, a tag is unknown or applies to the other declaration
 kind, a target is declared twice, or a `bench=` owner is not a
 `libraries.yml` library. A new target therefore has to state its membership,
 either by joining a list or with `none`. Lines inside `/- ... -/` block
-comments are ignored. `scripts/ci/test_lake_targets.py` also compares the
-derived lists with the hand lists of the last commit that spelled them out,
-restricted to targets declared then. A hand-listed target must either keep
-its membership or be gone from `lakefile.lean` entirely.
+comments are ignored.
 
 The lists are in lakefile order, which is the order `Bench verify` runs its
 pairs in. `ci.yml` still names a few targets outside these lists by hand:

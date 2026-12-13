@@ -37,8 +37,6 @@ Modes:
 - `--list KIND`: print one derived list, space separated.
 - `--check`: fail if a declaration has no marker, an unknown or misplaced
   tag, or a `bench=` owner that is not a `libraries.yml` library.
-- `--compare WORKFLOW`: fail unless the derived lists equal the hand lists
-  of an older `ci.yml` that still spelled them out.
 
 Stdlib only.
 """
@@ -247,49 +245,12 @@ def check(targets: list[Target], errors: list[str]) -> list[str]:
     return errors
 
 
-def hand_lists(workflow: str) -> dict[str, list[str]]:
-    """The lists an older `ci.yml` spelled out, before they were derived."""
-    lib = re.search(r'HEX_LIB_TARGETS=([^"\n]*)', workflow)
-    exe = re.search(r'HEX_EXE_TARGETS=([^"\n]*)', workflow)
-    conformance = re.search(r"lake build \\\n\s*(HexConformance .*?)\n\s*if \[", workflow, re.S)
-    bench = re.search(
-        r"check_bench_verify_budget\.sh \\\n(.*?)\n\s*if \[", workflow, re.S
-    )
-    if not (lib and exe and conformance and bench):
-        raise ValueError("workflow does not spell out the hand target lists")
-    words = lambda block: block.replace("\\", " ").split()
-    return {
-        "lib": lib.group(1).split(),
-        "exe": exe.group(1).split(),
-        # A dependency package's target, kept literal in `ci.yml`.
-        "conformance": [t for t in words(conformance.group(1)) if t != "NautyFFI/nautyffi_tests"],
-        "bench": words(bench.group(1)),
-    }
-
-
-def compare(derived: dict[str, list[str]], hand: dict[str, list[str]]) -> list[str]:
-    problems = []
-    for tag, names in hand.items():
-        for label, values in (("hand", names), ("derived", derived[tag])):
-            duplicates = sorted({value for value in values if values.count(value) > 1})
-            if duplicates:
-                problems.append(f"{LISTS[tag]}: {label} list repeats {duplicates}")
-        missing = sorted(set(names) - set(derived[tag]))
-        extra = sorted(set(derived[tag]) - set(names))
-        if missing:
-            problems.append(f"{LISTS[tag]}: derived list lacks {missing}")
-        if extra:
-            problems.append(f"{LISTS[tag]}: derived list adds {extra}")
-    return problems
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--env", action="store_true")
     mode.add_argument("--list", choices=sorted(LISTS))
     mode.add_argument("--check", action="store_true")
-    mode.add_argument("--compare", type=Path, metavar="WORKFLOW")
     parser.add_argument("--lakefile", type=Path, default=REPO_ROOT / "lakefile.lean")
     args = parser.parse_args()
 
@@ -310,15 +271,8 @@ def main() -> int:
     if args.env:
         for tag, variable in LISTS.items():
             print(f"{variable}={' '.join(lists[tag])}")
-    elif args.list:
-        print(" ".join(lists[args.list]))
     else:
-        problems = compare(lists, hand_lists(args.compare.read_text(encoding="utf-8")))
-        for problem in problems:
-            print(f"error: {problem}", file=sys.stderr)
-        if not problems:
-            print("lake_targets: derived lists equal the workflow's hand lists")
-        return 1 if problems else 0
+        print(" ".join(lists[args.list]))
     return 0
 
 
