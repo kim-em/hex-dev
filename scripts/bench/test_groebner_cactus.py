@@ -59,6 +59,53 @@ def campaign_files(campaign, *, hex_scale, fingerprint, comparator="msolve", sig
     return files
 
 
+def frame_files(*, hex_scale, previous_scale, fingerprint, previous_sha="c" * 64, coverage=(),
+                hex_timeouts=(), compute="e" * 64):
+    """A method-2 frame: frame.json and one three-arm campaign per input.
+
+    Coverage inputs run arms A and B in two orders; the rest A, B and P in six.
+    A timeout entry is a case name (every repetition) or (case, repetition)."""
+    files = {"frame.json": dict(method=2, previous_commit="1" * 40, previous_compute_sha256=previous_sha,
+                                orders=cactus.ORDERS, coverage_orders=cactus.COVERAGE_ORDERS,
+                                coverage=sorted(coverage), jobs=14)}
+    for f, family in enumerate(cactus.FAMILIES):
+        for i in range(9):
+            case = f"{family}{i}"
+            full = case not in coverage
+            arms, orders = ("ABP", cactus.ORDERS) if full else ("AB", cactus.COVERAGE_ORDERS)
+            b = 0.01 * (1 + i + f)
+            seconds = dict(A=b * hex_scale, B=b, P=b * previous_scale)
+            samples, ratios, done = [], [], {arm: 0 for arm in arms}
+            for block, order in enumerate(orders):
+                ok = {}
+                for arm in order:
+                    ok[arm] = not (arm == "A" and (case in hex_timeouts or (case, block) in hex_timeouts))
+                    done[arm] += ok[arm]
+                    wall = int(round(seconds[arm] * (1 + 0.01 * block) * 1e9)) if ok[arm] else 300 * 10**9
+                    samples.append(dict(case=case, family=family, p=2, block=block, arm=arm, wall_nanos=wall,
+                                        user_nanos=int(wall * 0.8), system_nanos=int(wall * 0.1),
+                                        status="ok" if ok[arm] else "timeout",
+                                        canonical_basis_sha256="h" + case if ok[arm] else None))
+                if ok["A"]:
+                    a, bb = [next(x["wall_nanos"] for x in samples if x["block"] == block and x["arm"] == arm)
+                             for arm in "AB"]
+                    ratios.append(a / bb)
+            meta = dict(campaign_status="completed", source_unchanged=True, suite_sha256=SUITE_SHA256,
+                        sampled=False, msolve_mode=2, threads=1, timeout_seconds=300, corpus_split="primary",
+                        samples=samples, source_fingerprint=fingerprint, manifest_binary_sha256=dict(compute=compute),
+                        binary_sha256=dict(A=compute, B="d" * 64, **({"P": previous_sha} if full else {})),
+                        comparator="msolve", comparator_options=dict(msolve_signature_f4=None),
+                        selected_cases=[case], arms=arms, orders=orders, warmed={"A": []})
+            meta["binary_sha256_after"] = dict(meta["binary_sha256"])
+            unit = f"{family}/{case}/msolve"
+            files[f"{unit}/metadata.json"] = meta
+            files[f"{unit}/analysis.json"] = dict(
+                per_family={family: cactus.geomean(ratios)} if ratios else {},
+                solved_cases={arm: int(done[arm] == len(orders)) for arm in arms})
+            files[f"{unit}/inputs/suite.json"] = SUITE
+    return files
+
+
 def write_capsule(path, top, files):
     with tarfile.open(path, "w:xz") as tar:
         for name, value in sorted(files.items()):
@@ -101,6 +148,92 @@ class CactusTests(unittest.TestCase):
         records = root / "records.json"
         records.write_text(json.dumps(dict(format=1, frames=frames[::-1], comparators=statics)))
         return records
+
+    def with_frame(self, root: Path, files: dict, name="frame2.tar.xz") -> Path:
+        """The fixture plus a method-2 frame after frame 1, whose Hex is its previous arm."""
+        records = self.fixture(root)
+        digest = write_capsule(root / "raw" / name, "frame2", files)
+        value = json.loads(records.read_text())
+        value["frames"].append(dict(capsule=f"raw/{name}", capsule_sha256=digest, campaign="msolve",
+                                    commit="2" * 40, pr=102, date="2026-01-03", order=2, subject="perf: y",
+                                    harness="h"))
+        records.write_text(json.dumps(value))
+        return records
+
+    def test_method2_ratios(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee",
+                                coverage={"cyclic8", "kat8"}, hex_timeouts={("noon3", 4)})
+            data = cactus.load(self.with_frame(Path(directory), files))
+            old, new = data["frames"][1], data["frames"][2]
+            self.assertEqual((old["method"], new["method"]), (1, 2))
+            self.assertEqual(new["previous"], "1" * 40)
+            # headline: in-campaign Hex/msolve over every repetition of every jointly solved pair
+            self.assertTrue(math.isclose(new["result"]["balanced"], 1.5, rel_tol=1e-6))
+            noon = new["result"]["per_family"]["noon"]
+            self.assertEqual((noon["pairs"], noon["solved"], noon["lost"]), (53, [8, 9], ["noon3"]))
+            cyclic = new["result"]["per_family"]["cyclic"]
+            self.assertEqual((cyclic["pairs"], cyclic["solved"]), (8 * 6 + 2, [9, 9]))
+            # cross-checks: Hex/previous, chained from the previous frame, CPU time
+            self.assertTrue(math.isclose(new["step"]["balanced"], 0.75, rel_tol=1e-6))
+            for family in cactus.FAMILIES:
+                expected = old["result"]["per_family"][family]["ratio"] * new["step"]["per_family"][family]
+                self.assertTrue(math.isclose(new["chained"]["per_family"][family], expected, rel_tol=1e-12))
+            self.assertTrue(math.isclose(new["cpu"]["balanced"], 1.5, rel_tol=1e-6))
+            self.assertIsNone(old["step"])
+            self.assertEqual(len(new["hex"]), 89)
+            self.assertEqual(new["unsolved"], ["noon3"])
+            table = cactus.build_table(data)
+            self.assertIn("- Method 1 (frames 1–2):", table)
+            self.assertIn("- Method 2 (frame 3):", table)
+            self.assertIn("Hex/previous | Chained | CPU Hex/msolve |", table)
+            self.assertIn("| 3 | 3 | `222222222` | #102 | 2026-01-03 | `eeeeeeeeeeee` | 2 | 89 | 1.500 | 0.750 |", table)
+            history = cactus.build_svg(data, data["frames"])
+            self.assertIn("Measurement method 1 (", history)
+            self.assertIn(") from 222222222.", history)
+            self.assertIn("method 2", cactus.build_svg(data, data["frames"][-1:]))
+
+    def test_method2_previous_must_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee", previous_sha="9" * 64)
+            with self.assertRaisesRegex(ValueError, "previous arm is not the Hex of an earlier frame"):
+                cactus.load(self.with_frame(Path(directory), files))
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee")
+            files["kat/kat4/msolve/metadata.json"]["binary_sha256"]["P"] = "9" * 64
+            files["kat/kat4/msolve/metadata.json"]["binary_sha256_after"]["P"] = "9" * 64
+            other = Path(directory) / "other"
+            other.mkdir()
+            with self.assertRaisesRegex(ValueError, "did not time the previous frame's Hex"):
+                cactus.load(self.with_frame(other, files))
+
+    def test_method2_rejects_bad_campaigns(self):
+        def mutate_bases(files):
+            files["eco/eco2/msolve/metadata.json"]["samples"][4]["canonical_basis_sha256"] = "other"
+
+        def mutate_slot(files):
+            files["eco/eco2/msolve/metadata.json"]["samples"].pop()
+
+        def mutate_schedule(files):
+            files["eco/eco2/msolve/metadata.json"]["orders"] = cactus.COVERAGE_ORDERS
+
+        def mutate_cold(files):
+            files["eco/eco2/msolve/metadata.json"]["warmed"] = None
+
+        def mutate_missing(files):
+            del files["eco/eco2/msolve/metadata.json"]
+
+        for mutate, message in [(mutate_bases, "bases of A and"), (mutate_slot, "schedule slot"),
+                                (mutate_schedule, "method-2 schedule"), (mutate_cold, "method-2 schedule"),
+                                (mutate_missing, "missing campaign")]:
+            with self.subTest(mutate.__name__), tempfile.TemporaryDirectory() as directory:
+                files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee")
+                mutate(files)
+                with self.assertRaisesRegex(ValueError, message):
+                    cactus.load(self.with_frame(Path(directory), files))
+
+    def test_unit_cost(self):
+        self.assertEqual(cactus.unit_cost([2.0, 1.0], True), 30.0)
+        self.assertEqual(cactus.unit_cost([None, 1.0], False), 2 * (cactus.TIMEOUT + 1.0))
 
     def test_ratios_and_coverage(self):
         with tempfile.TemporaryDirectory() as directory:
