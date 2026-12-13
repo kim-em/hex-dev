@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
 from scripts.bench.build_nested_normalization_counts import digest, recipe
-from scripts.bench.meti_counts import WORKERS as METI_WORKERS, instrument
+from scripts.bench import meti_counts
 
 TARGET = 'hexrealclosure_tables'
 BINARY = ROOT / '.lake/build/bin' / TARGET
@@ -62,7 +62,7 @@ STAGES = ['complete', 'yun', 'isolate', 'prepare', 'queries', 'bkr', 'replay', '
 # (`Sturm.orderSign`) are inlined at every use and have no entry to count;
 # reencoding has no compiled entry in this executable; root sorting compares
 # Thom words directly rather than through `Descriptor.compare`.
-WORKERS = dict(METI_WORKERS)
+WORKERS = dict(meti_counts.WORKERS)
 WORKERS.update({
     # `find?` tests its dyadic candidates inline; `candidate?`/`check` only
     # state the accepted condition, so a search is the observable unit.
@@ -86,6 +86,19 @@ WORKERS.update({
     'Hex_SignDet_RawDescriptor_check': ('descriptor_replays', False),
 })
 KINDS = tuple(dict.fromkeys(kind for kind, _ in WORKERS.values()))
+
+
+def instrument(source: str):
+    """Run `meti_counts.instrument` with this table's workers.
+
+    The MetiTarski archive pins `meti_counts.py` byte for byte, so its
+    selector tables are rebound for the call rather than parameterised."""
+    saved = meti_counts.WORKERS, meti_counts.KINDS
+    meti_counts.WORKERS, meti_counts.KINDS = WORKERS, KINDS
+    try:
+        return meti_counts.instrument(source)
+    finally:
+        meti_counts.WORKERS, meti_counts.KINDS = saved
 
 
 def now():
@@ -208,7 +221,7 @@ def build_counts(destination: Path, log: Log):
         if not argument.endswith('.c.o.export') or not Path(argument).is_file():
             continue
         original = Path(argument.removesuffix('.o.export'))
-        changed, functions = instrument(original.read_text(), WORKERS)
+        changed, functions = instrument(original.read_text())
         if not functions:
             continue
         copied, target = destination / f'{index}.c', destination / f'{index}.o'
