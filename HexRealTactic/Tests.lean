@@ -104,6 +104,21 @@ cad: failed: cad: failed: projection exceeds the degree budget -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf
 
+/-! ## Shapes and hypotheses -/
+
+/-- An antecedent between two universal binders keeps one block, so `nra` applies. -/
+example : ∀ x : ℝ, 0 < x → ∀ y : ℝ, 0 < x + y ^ 2 := by rcf (methods := [.nra])
+
+/-- The univariate method ignores `h` and finds the goal false; since it did not see every
+hypothesis, dispatch goes on, and `virtual_subst` proves the goal from `h`. -/
+example (h : (1 : ℝ) < 0) : ∀ x : ℝ, x ^ 2 < 0 := by rcf
+
+/-- `virtual_subst` fails with the cubic hypothesis `h` and succeeds without it. -/
+example (x y : ℝ) (_h : y ^ 3 = x) : x ^ 2 + 1 > 0 := by rcf (methods := [.virtualSubst])
+
+/-- A local definition is unfolded before the shape is read. -/
+example : ∀ x : ℝ, let c := (2 : ℝ); x ^ 2 + c > 0 := by rcf
+
 /-! ## The method tactics remain available -/
 
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst

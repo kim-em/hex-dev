@@ -102,54 +102,62 @@ def isOpaque (e : Expr) : Bool :=
         (n == ``HPow.hPow && e.getAppNumArgs == 6 && (e.getArg! 1).isConstOf ``Real)
   | _ => false
 
+/-- `ℝ`, up to reducible unfolding of a closed type. -/
+def isReal (ty : Expr) : MetaM Bool := do
+  if ty.isConstOf ``Real then return true
+  if ty.hasLooseBVars || ty.hasMVar then return false
+  return (← whnfR ty).isConstOf ``Real
+
 /-- A real existential `∃ x : ℝ, p x`, with its body under the bound variable. -/
-def realExists? (e : Expr) : Option Expr :=
+def realExists? (e : Expr) : MetaM (Option Expr) := do
   match e.getAppFnArgs with
-  | (``Exists, #[ty, .lam _ _ body _]) => if ty.isConstOf ``Real then some body else none
-  | _ => none
+  | (``Exists, #[ty, .lam _ _ body _]) => return if ← isReal ty then some body else none
+  | _ => return none
 
 /-- Count the real quantifiers of `e`, every one of which lies outside the leading block. -/
-partial def countNested (e : Expr) : StateM Shape Unit := do
+partial def countNested (e : Expr) : StateT Shape MetaM Unit := do
   match e with
   | .forallE _ d b _ =>
-      if d.isConstOf ``Real then
+      if ← isReal d then
         modify fun s => { s with binders := s.binders + 1, nested := true }
       countNested d; countNested b
   | .lam _ d b _ => countNested d; countNested b
   | .mdata _ b => countNested b
   | .letE _ t v b _ => countNested t; countNested v; countNested b
   | .app .. =>
-      if (realExists? e).isSome then
+      if (← realExists? e).isSome then
         modify fun s => { s with binders := s.binders + 1, nested := true }
       e.withApp fun f args => do countNested f; args.forM countNested
   | _ => pure ()
 
-/-- Read the leading block of real quantifiers of `e`, then the rest. -/
-partial def scanBlock (e : Expr) : StateM Shape Unit := do
+/-- Read the leading block of real quantifiers of `e`, then the rest. An arrow whose body does
+not use its proof is an antecedent and does not end the block. -/
+partial def scanBlock (e : Expr) : StateT Shape MetaM Unit := do
   match e with
   | .mdata _ b => scanBlock b
   | .forallE _ d b _ =>
-      if d.isConstOf ``Real then
+      if ← isReal d then
         modify fun s => { s with block := s.block.push true, binders := s.binders + 1 }
         scanBlock b
-      else if !b.hasLooseBVars then
+      else if !b.hasLooseBVar 0 then
         countNested d; scanBlock b
       else countNested e
   | _ =>
-      match realExists? e with
+      match ← realExists? e with
       | some body =>
           modify fun s => { s with block := s.block.push false, binders := s.binders + 1 }
           scanBlock body
       | none => countNested e
 
-/-- The shape of `target` in the current local context. -/
+/-- The shape of `target` in the current local context. Local definitions are unfolded first,
+as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
-  let target ← instantiateMVars target
-  let ((), s) := (scanBlock target).run {}
+  let target ← zetaReduce (← instantiateMVars target)
+  let ((), s) ← (scanBlock target).run {}
   let mut params := 0
   for d in ← getLCtx do
     if d.isImplementationDetail || d.isLet then continue
-    if d.type.isConstOf ``Real && target.containsFVar d.fvarId then params := params + 1
+    if (← isReal d.type) && target.containsFVar d.fvarId then params := params + 1
   return { s with params, atom := target.find? isOpaque }
 
 /-- Why `m` cannot prove a goal of shape `s`, if it cannot. -/
@@ -175,8 +183,27 @@ def notApplicable (s : Shape) : Method → Option MessageData
 
 /-! ## Running a method -/
 
-/-- Run `m` on the main goal. -/
-def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Array Expr) : TacticM Unit := do
+/-- The hypotheses of the local context that reify quantifier-free over its real variables:
+those `nra` and `cad` use. -/
+def contextHyps : TacticM (Array Expr) := withMainContext do
+  Hex.CAD.Tactic.contextHyps (← Hex.Coverings.Tactic.localReals)
+
+/-- Prove the main goal by `virtual_subst` from the hypotheses `hyps`. -/
+def runVirtualSubst (stx : Syntax) (hyps : Array Expr) : TacticM Unit := do
+  let goal ← getMainGoal
+  goal.withContext do
+    let target ← instantiateMVars (← goal.getType)
+    let (proof, _) ← Hex.VirtualSubst.Tactic.prove {} stx target hyps
+    unless ← isDefEq (← inferType proof) target do
+      throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
+    goal.assign proof
+  replaceMainGoal []
+
+/-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
+and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
+the degree of a goal it does not need. The error reported is that of the first run. -/
+def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Unit := do
   match m with
   | .rcf =>
       let goal ← getMainGoal
@@ -184,14 +211,21 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Array Expr) : Tactic
         goal.assign (← Hex.RCF.proveGoal (← instantiateMVars (← goal.getType)))
       replaceMainGoal []
   | .virtualSubst =>
-      let goal ← getMainGoal
-      goal.withContext do
-        let target ← instantiateMVars (← goal.getType)
-        let (proof, _) ← Hex.VirtualSubst.Tactic.prove {} stx target hints
-        unless ← isDefEq (← inferType proof) target do
-          throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
-        goal.assign proof
-      replaceMainGoal []
+      match hints with
+      | some hs => runVirtualSubst stx hs
+      | none =>
+          let hyps ← contextHyps
+          if hyps.isEmpty then return ← runVirtualSubst stx #[]
+          let saved ← saveState
+          try runVirtualSubst stx hyps
+          catch e =>
+            if e.isInterrupt then throw e
+            saved.restore (restoreInfo := true)
+            try runVirtualSubst stx #[]
+            catch e' =>
+              if e'.isInterrupt then throw e'
+              saved.restore (restoreInfo := true)
+              throw e
   | .nra =>
       -- TODO: pass `cfg.cells` once `nra` takes a cells budget.
       unless cfg.cells == ({} : Hex.Coverings.Budget).cells do
@@ -201,9 +235,9 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Array Expr) : Tactic
   | .cad => Hex.CAD.Tactic.evalCad stx
   | .auto => throwError "rcf: internal error: `auto` is not a method"
 
-/-- Run `m` with a fresh heartbeat budget, rolling back and returning its error if it fails.
-Interrupts propagate. -/
-def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Array Expr) :
+/-- Run `m` with a fresh heartbeat budget, rolling back and returning its error if it fails,
+including a runtime error such as heartbeat exhaustion. Interrupts propagate. -/
+def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM (Option Exception) := do
   let saved ← saveState
   let start ← IO.monoNanosNow
@@ -219,49 +253,33 @@ def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Array Expr) :
     trace[rcf.dispatch] "{m.name}: proved in {ms} ms"
   return result
 
-/-- Messages of the methods' checked false verdicts. A method that reports a goal false has
-decided it under the hypotheses it used; when those are all the hypotheses of the context, no
-other method can prove the goal, and dispatch stops. A verdict whose wording is not listed here
-only costs the remaining attempts. -/
+/-- How the methods' checked false verdicts begin. -/
 def falseVerdicts : List String :=
   ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
     "virtual_subst: the closed computation is false", "nra: the goal is false",
     "cad: the goal is false", "cad: the stated answer disagrees with the elimination"]
 
-/-- The hypotheses `virtual_subst` receives: the hints, or else the hypotheses of the local
-context that reify quantifier-free over its real variables, which `nra` and `cad` use. -/
-def hypotheses (hints : Option (Array Expr)) : TacticM (Array Expr) := withMainContext do
-  match hints with
-  | some hs => pure hs
-  | none => Hex.CAD.Tactic.contextHyps (← Hex.Coverings.Tactic.localReals)
-
-/-- The propositional hypotheses of the local context. -/
-def propHyps : TacticM (Array Expr) := withMainContext do
-  let mut out := #[]
+/-- Whether the local context has a propositional hypothesis. -/
+def hasPropHyp : TacticM Bool := withMainContext do
   for d in ← getLCtx do
     if d.isImplementationDetail || d.isLet then continue
-    if ← isProp d.type then out := out.push d.toExpr
-  return out
+    if ← isProp d.type then return true
+  return false
 
-/-- The front-end: run the pinned method, or try the applicable allowed methods in order. -/
+/-- The front-end: run the pinned method, or try the applicable allowed methods in order.
+
+A method's false verdict decides the goal under the hypotheses that method used, and the methods
+use different hypotheses. Dispatch therefore stops at a false verdict only when the local context
+has no propositional hypothesis, so that every method decides the same sentence. -/
 def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : TacticM Unit := do
-  let hyps ← hypotheses hints
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
-    return ← run cfg.method cfg stx hyps
+    return ← run cfg.method cfg stx hints
   let s ← withMainContext do shape (← getMainTarget)
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
-  -- A false verdict decides the goal only when the method saw every hypothesis.
-  let all ← propHyps
-  let context ← withMainContext do
-    Hex.CAD.Tactic.contextHyps (← Hex.Coverings.Tactic.localReals)
-  let used : Method → Array Expr
-    | .virtualSubst => hyps
-    | .nra | .cad => context
-    | _ => #[]
-  let unused (seen : Array Expr) := all.filter (!seen.contains ·)
+  let decisive := !(← hasPropHyp)
   let mut report : Array MessageData := #[]
   for m in order do
     unless cfg.methods.contains m do
@@ -271,12 +289,12 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
       trace[rcf.dispatch] "{m.name}: not applicable: {why}"
       report := report.push m!"{m.name}: not applicable: {why}"
       continue
-    match ← attempt m cfg stx hyps with
+    match ← attempt m cfg stx hints with
     | none => return
     | some e =>
-        let msg ← e.toMessageData.toString
+        let msg ← (← addMessageContext e.toMessageData).toString
         report := report.push m!"{m.name}: failed: {msg}"
-        if falseVerdicts.any (msg.contains ·) && (unused (used m)).isEmpty then
+        if decisive && falseVerdicts.any (fun v => msg.startsWith v) then
           throwError "rcf: the goal is false, so no other method was tried.\n\
             {MessageData.joinSep report.toList "\n"}"
   throwError "rcf: no method proved the goal.\n{MessageData.joinSep report.toList "\n"}"
@@ -285,7 +303,12 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
 univariate `rcf`, `virtual_subst`, `nra` or `cad`, falling through to the next when one fails.
 `(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
 tried; `(cells := n)` sets the cells budget of `nra`; `[h₁, …]` lists the hypotheses for
-`virtual_subst`, which otherwise receives those that `nra` and `cad` use. `set_option trace.rcf.dispatch true` shows the methods tried and their times. -/
+`virtual_subst`, which otherwise receives those that `nra` and `cad` use.
+`set_option trace.rcf.dispatch true` shows the methods tried and their times.
+
+This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it takes over every
+`rcf` parsed where this module is imported. Syntax quoted as `(tactic| rcf)` by a module that
+does not import it keeps the univariate tactic. -/
 syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tactic
 
 @[tactic rcf] def evalRcf : Tactic := fun stx => withMainContext do

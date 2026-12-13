@@ -2,10 +2,12 @@
 """Measure the elaboration time of each method of the `rcf` front-end.
 
 Every goal of `GOALS` is elaborated once per method, through
-`rcf (methods := [.m])`, so a method that the shape pass rules out costs
-nothing and an applicable one is timed by the `rcf.dispatch` trace, which
-reports the wall time of the attempt: search, certificate construction and
-kernel replay of the auxiliary theorems, success or failure. The dispatch order
+`rcf (methods := [.m])`: exactly what dispatch would run for that method. A
+method that the shape pass rules out is recorded as `skipped` and costs
+nothing. An attempt is timed by the `rcf.dispatch` trace, which reports its
+wall time: search, certificate construction and kernel replay of the auxiliary
+theorems, whether it succeeds or fails. A call with no outcome, after a timeout
+or an early Lean failure, is recorded as `missing`. The dispatch order
 of `HexRealTactic` is chosen from these times (SPEC/Libraries/hex-real-tactic.md
 § Dispatch order).
 
@@ -68,6 +70,7 @@ TRACE = re.compile(r"^\[rcf\.dispatch\] (\S+): (proved|failed) in ([0-9.]+) ms")
 # `lake lean` prints trace messages without a position. Each tactic call opens its trace with
 # exactly one `shape:` line, and the file elaborates in order, so the k-th `shape:` line belongs
 # to the k-th call.
+SKIP = re.compile(r"^\[rcf\.dispatch\] (\S+): not applicable")
 SHAPE = re.compile(r"^\[rcf\.dispatch\] shape:")
 
 
@@ -110,6 +113,12 @@ def run_arm(name: str, goals: list, order: list[str], cpu: int, timeout: int) ->
             if TRACE_NAME[m] != t.group(1):
                 raise RuntimeError(f"call {call}: expected {TRACE_NAME[m]}, got {t.group(1)}")
             rows.setdefault(gid, {})[m] = {"outcome": t.group(2), "ms": float(t.group(3))}
+        elif SKIP.match(text) and 0 <= call < len(where):
+            gid, m = where[call]
+            rows.setdefault(gid, {})[m] = {"outcome": "skipped"}
+    # A call with no outcome: the run timed out or Lean stopped before it.
+    for gid, m in where:
+        rows.setdefault(gid, {}).setdefault(m, {"outcome": "missing"})
     return {"arm": name, "cpu": cpu, "loadavg": load, "wall_s": wall, "rows": rows}
 
 
@@ -119,9 +128,10 @@ def summarize(runs: list[dict]) -> None:
         cells = []
         for m in METHODS:
             samples = [r["rows"].get(gid, {}).get(m) for r in runs]
-            samples = [s for s in samples if s]
+            samples = [s for s in samples if s and "ms" in s]
             if not samples:
-                cells.append(f"{'n/a':>22}")
+                outs = {r["rows"].get(gid, {}).get(m, {}).get("outcome", "-") for r in runs}
+                cells.append(f"{'/'.join(sorted(outs)):>22}")
                 continue
             med = statistics.median(s["ms"] for s in samples)
             outs = {s["outcome"] for s in samples}

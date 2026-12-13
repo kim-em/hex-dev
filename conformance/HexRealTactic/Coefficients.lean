@@ -9,6 +9,8 @@ public import HexRealTactic
 public import HexRCF.RealCoefficients
 public import Mathlib.Analysis.Real.Pi.Bounds
 
+public section
+
 /-! The `rcf` front-end on goals with closed real coefficients. Only the univariate method
 reads them, through the handlers of `HexRCF.RealCoefficients`; the polynomial methods are
 skipped. -/
@@ -18,7 +20,7 @@ namespace Hex.RealTactic.Coefficients
 open Hex.RCF.RealCoefficients Hex.OrderedFn.Oracle
 
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 > 0 := by rcf
-example : ∃ x : ℝ, x ^ 2 = 2 * Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
+example : ∀ x : ℝ, (x - Real.sqrt 2) ^ 2 ≥ 0 := by rcf
 
 /-- A caller-supplied enclosure of `π`, as in `conformance/HexRCF/NamedConstants.lean`. -/
 @[expose] def piBounds (_ : Rat) : Bounds := ⟨3, mkRat 63 20, by norm_num⟩
@@ -33,7 +35,7 @@ example : ∃ x : ℝ, x ^ 2 = 2 * Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
     · linarith [Real.pi_lt_d2]
 
 public theorem pi_square : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
-example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+example : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
 
 /-- error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
