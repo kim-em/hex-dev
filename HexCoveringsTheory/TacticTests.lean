@@ -47,8 +47,8 @@ example (x : ℝ) : ∃ y : ℝ, y > x := by nra
 #guard_msgs in
 example : ∀ x : ℝ, x * x > 0 := by nra
 
-/-- error: nra: failed: refutation export failed -/
-#guard_msgs in
+-- The covering of `x₀` has no stored projection, so its family is not bounded by the
+-- determinant budget.
 example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
 
 /-- error: nra: the goal is false; the formula has no real solution -/

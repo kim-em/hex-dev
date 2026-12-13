@@ -210,7 +210,9 @@ data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
 5. sign evidence for each family at the sample, shared across obligations.
 
 Each family must contain the full Collins projection of the family above it,
-checked member by member through glue P. A subset check is unsound. Factoring
+checked member by member through glue P. A subset check is unsound. The
+family of `x₀` lies over the single point of `ℝ⁰`, where every polynomial is
+sign-invariant, so its projection is neither stored nor checked. Factoring
 or removing content is allowed as storage only with checked product identities
 that give the sign of every original member. Root isolation of a specialized
 polynomial over `ℚ(θ)` replays Sturm sequences over the sample, using the
@@ -385,7 +387,8 @@ and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 `d`, Bareiss is 1.9 times Laplace at `d = 2` and 2.7 times at `d = 3`, about
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
 projection keeps Laplace, whose lawfulness is definitional, and the search
-refuses projections whose determinants exceed `Budget.detSize`.
+refuses projections whose determinants exceed `Budget.detSize`; the family of
+`x₀`, which is not projected, is not bounded.
 
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness
