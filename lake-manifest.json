@@ -25,7 +25,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "8a37daf1074c3bdbd0da479b55538bad4a0022db",
+   "rev": "6bec307b3cc9ca2031d044df4a555a851b5884c1",
    "name": "«lean-bench»",
    "manifestFile": "lake-manifest.json",
    "inputRev": "master",
