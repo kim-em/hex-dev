@@ -47,10 +47,9 @@ remain available as the entry points of their methods.
   error is reported verbatim. The default `.auto` dispatches.
 - `(methods := [.m₁, …])` restricts the methods dispatch may try. The order
   stays the dispatch order.
-- `(cells := n)` is the cells budget of the coverings search of `nra`. The
-  default 2,000 is the coverings default. A different value reaches `nra`
-  through its entry-point parameter once `nra` takes one. Until then a value
-  other than the default is refused when `nra` runs.
+- `(cells := n)` is the cells budget of the coverings search of `nra`,
+  passed to the entry point `Hex.Coverings.Tactic.nra goal budget`. The
+  default 2,000 is the coverings default.
 - `[h₁, …]` are the hypotheses handed to `virtual_subst`, which uses only
   the hypotheses it is given. Without them it first receives the hypotheses
   that `nra` and `cad` use on their own: those of the local context that
@@ -135,61 +134,86 @@ The table gives the median of four runs: one AB/BA pair, where arm A runs
 the methods of each goal in the order univariate, `virtual_subst`, `nra`,
 `cad` and arm B in reverse. Each run is one `lake lean` process pinned with
 `taskset` to a CPU chosen by `scripts/bench/idle_core.py`, on the shared
-development host with load average 96 to 453 (context, not a filter). The
-runs are in `reports/data/hex-real-tactic-dispatch.json` (tree `332ebac8a`).
-The file also holds one later arm A at the final front-end. It records the
-skipped calls explicitly. It attempts and skips the same calls as the paired
-runs, and its times are 0.69 to 1.43 times their medians.
-The order effect is small next to the gaps between methods: the median ratio
-of arm A to arm B times is 1.03 to 1.29 per method, and the largest
-max/min spread of a cell over the four runs is 1.74. No rerun was needed.
+development host with load average 51 to 212 (context, not a filter). The
+runs are in `reports/data/hex-real-tactic-dispatch.json`, together with an
+earlier pair and audit arm taken before dispatch bounded `nra` (§ Bounding
+`nra`). The two sets agree except for `nra` on `n4`. The order effect is
+small next to the gaps between methods. The median ratio of arm A to arm B
+times is 1.00 to 1.02 per method, and the largest max/min spread of a cell
+over the four runs is 1.76. No rerun was needed.
 
 | Goal | Statement | univariate | `virtual_subst` | `nra` | `cad` |
 | --- | --- | --- | --- | --- | --- |
-| u1 | `∀ x : ℝ, x ^ 2 + 1 > 0` | proved 7 ms | proved 183 ms | proved 253 ms | proved 365 ms |
-| u2 | `∃ x : ℝ, x ^ 3 = 2` | proved 6 ms | proved 150 ms | proved 224 ms | proved 884 ms |
-| u3 | `∀ x : ℝ, x ^ 6 - 3 * x ^ 2 + 3 > 0` | proved 5 ms | proved 214 ms | proved 807 ms | failed 108 ms |
-| u4 | `∃ x : ℝ, x ^ 5 - x - 1 = 0` | proved 6 ms | proved 206 ms | failed 95.5 s | failed 110 ms |
-| u5 | `∀ x : ℝ, x ^ 2 > 0` | failed 4 ms | failed 98 ms | failed 122 ms | failed 97 ms |
-| q1 | `∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y` | skipped | proved 203 ms | proved 1.4 s | proved 1.4 s |
-| q2 | `∀ a b : ℝ, a < b → ∃ x : ℝ, a < x ∧ x < b` | skipped | proved 338 ms | skipped | proved 4.3 s |
-| q3 | `∀ b : ℝ, ∃ x : ℝ, x ^ 2 + b * x - 1 = 0` | skipped | proved 219 ms | skipped | proved 2.0 s |
-| q4 | `(x : ℝ) (hx : x > 0) : x * x * x > 0` | skipped | proved 150 ms | proved 468 ms | proved 511 ms |
-| n1 | `∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0` | skipped | proved 353 ms | proved 433 ms | proved 2.9 s |
-| n2 | `∀ x y : ℝ, x * x + y * y = 1 → x < 2` | skipped | proved 258 ms | proved 1.4 s | proved 2.9 s |
-| n3 | `∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 ≥ x * y + y * z + z * x` | skipped | proved 408 ms | proved 8.8 s | proved 8.2 s |
-| n4 | `∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y` | skipped | failed 147 ms | failed 71.8 s | failed 189 ms |
-| n5 | `∃ x y : ℝ, x ^ 3 - y ^ 2 = 1 ∧ x + y > 3` | skipped | proved 610 ms | proved 404 ms | proved 7.1 s |
-| n6 | `∀ x y : ℝ, x ^ 3 * y ^ 3 + 1 > 0 ∨ x * y < 0` | skipped | failed 158 ms | proved 2.3 s | proved 3.9 s |
-| c1 | `∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0` | skipped | proved 210 ms | skipped | proved 859 ms |
-| c2 | `∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2` | skipped | proved 180 ms | skipped | proved 555 ms |
-| c3 | `(a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0` | skipped | proved 484 ms | skipped | proved 4.2 s |
-| c4 | `∀ x : ℝ, ∃ y : ℝ, y ^ 3 + x * y + 1 = 0` | skipped | failed 139 ms | skipped | proved 6.9 s |
-| c5 | `∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0` | skipped | failed 142 ms | skipped | failed 130 ms |
+| u1 | `∀ x : ℝ, x ^ 2 + 1 > 0` | proved 6 ms | proved 123 ms | proved 214 ms | proved 304 ms |
+| u2 | `∃ x : ℝ, x ^ 3 = 2` | proved 6 ms | proved 138 ms | proved 204 ms | proved 764 ms |
+| u3 | `∀ x : ℝ, x ^ 6 - 3 * x ^ 2 + 3 > 0` | proved 4 ms | proved 152 ms | proved 752 ms | failed 101 ms |
+| u4 | `∃ x : ℝ, x ^ 5 - x - 1 = 0` | proved 6 ms | proved 170 ms | failed 90.8 s | failed 99 ms |
+| u5 | `∀ x : ℝ, x ^ 2 > 0` | failed 4 ms | failed 83 ms | failed 99 ms | failed 80 ms |
+| q1 | `∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y` | skipped | proved 162 ms | proved 1.2 s | proved 1.1 s |
+| q2 | `∀ a b : ℝ, a < b → ∃ x : ℝ, a < x ∧ x < b` | skipped | proved 270 ms | skipped | proved 3.4 s |
+| q3 | `∀ b : ℝ, ∃ x : ℝ, x ^ 2 + b * x - 1 = 0` | skipped | proved 189 ms | skipped | proved 1.8 s |
+| q4 | `(x : ℝ) (hx : x > 0) : x * x * x > 0` | skipped | proved 217 ms | proved 396 ms | proved 413 ms |
+| n1 | `∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0` | skipped | proved 255 ms | proved 372 ms | proved 2.2 s |
+| n2 | `∀ x y : ℝ, x * x + y * y = 1 → x < 2` | skipped | proved 211 ms | proved 1.1 s | proved 2.2 s |
+| n3 | `∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 ≥ x * y + y * z + z * x` | skipped | proved 334 ms | proved 7.8 s | proved 6.6 s |
+| n4 | `∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y` | skipped | failed 129 ms | failed 180 ms | failed 173 ms |
+| n5 | `∃ x y : ℝ, x ^ 3 - y ^ 2 = 1 ∧ x + y > 3` | skipped | proved 504 ms | proved 369 ms | proved 6.6 s |
+| n6 | `∀ x y : ℝ, x ^ 3 * y ^ 3 + 1 > 0 ∨ x * y < 0` | skipped | failed 137 ms | proved 2.0 s | proved 3.3 s |
+| c1 | `∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0` | skipped | proved 191 ms | skipped | proved 733 ms |
+| c2 | `∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2` | skipped | proved 158 ms | skipped | proved 472 ms |
+| c3 | `(a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0` | skipped | proved 412 ms | skipped | proved 3.7 s |
+| c4 | `∀ x : ℝ, ∃ y : ℝ, y ^ 3 + x * y + 1 = 0` | skipped | failed 126 ms | skipped | proved 6.3 s |
+| c5 | `∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0` | skipped | failed 125 ms | skipped | failed 111 ms |
 
 How the measurements set the order:
 
-- **Univariate first.** On one-variable goals it takes 4 to 7 ms, more than
+- **Univariate first.** On one-variable goals it takes 4 to 6 ms, more than
   15 times less than any other method. Its failure is just as cheap.
 - **`virtual_subst` second.** It proves 15 of the 20 goals, including every
   quadratic, block and alternating goal that any method proves except `n6`
-  and `c4`. Each proof takes 150 to 610 ms, below `nra` and `cad` on every
-  goal but `n5`. It declines in 100 to 160 ms, so falling through it is
+  and `c4`. Each proof takes 120 to 510 ms, less than `nra` and `cad` on
+  every goal but `n5`. It declines in 80 to 140 ms, so falling through it is
   cheap.
 - **`nra` before `cad`.** `nra` and `cad` are reached only when the methods
   before them fail. Where both prove the goal, `nra` is faster on `u1`,
-  `u2`, `q4`, `n1`, `n2`, `n5` and `n6`, by factors from 1.1 to 18. On `n6`,
-  the one block goal only these two prove, it takes 2.3 s against 3.9 s. It
-  is at most 8% slower on `q1` and `n3`.
+  `u2`, `q4`, `n1`, `n2`, `n5` and `n6`, by factors from 1.04 to 18. On
+  `n6`, the one block goal only these two prove, it takes 2.0 s against
+  3.3 s. It is slower on `q1` (9%) and `n3` (19%).
 
-A failed `nra` attempt can be expensive. On `n4` and `u4` it runs out of
-heartbeats after 72 s and 95 s, where `cad` refuses in 0.2 s on its degree
-budget. Moving `cad` ahead of `nra` would not remove that cost on `n4`: when
-`cad` refuses, `nra` runs next either way. It would add 1.6 s to `n6`. The
-shape pass reads nothing that separates `n4` from the block goals `nra`
-proves, so `nra` is not skipped on shape. The cost of a failing `nra` grows
-with its cells budget and with `maxHeartbeats`, since each attempt gets a
-fresh heartbeat budget.
+## Bounding `nra`
+
+At the coverings default budget, a failed `nra` attempt can cost more than
+a minute. On `n4` it runs 72 s before it fails, and on `u4` 95 s, while
+`cad` refuses both in 0.2 s. On `n4`, where the univariate method does not
+apply, `cad` would only get its turn after that wait. The probes are in
+`reports/data/hex-real-tactic-nra-budget.json`:
+
+- The cells budget does not bound the time. With 50 to 1,000 cells, `n4`
+  still fails after 65 to 70 s and `u4` after 90 to 96 s.
+- A heartbeat cap does not bound it either. With `maxHeartbeats 30000`, `n4`
+  fails after 118 s. The time is spent in compiled search code, which does
+  not count heartbeats; the heartbeat error comes only after it returns.
+- The determinant budget does bound it. `n4` projects a boundary of
+  main-variable degree 4, determinant size 8, the coverings default
+  `detSize`. With `detSize` 4 to 7, `n4` refuses in under a second
+  ("projection determinant budget exhausted"), and the degree budget 8 does
+  the same.
+
+When dispatch tries `nra`, it therefore passes `detSize := 6`
+(`dispatchDetSize`), so the projected boundaries have main-variable degree at
+most 3. Every goal of the measurement set that `nra` proves at the default
+budget is still proved: `u1`–`u3`, `q1`, `q4`, `n1`–`n3`, `n5` and `n6`,
+in 0.2 to 4.0 s with `detSize` 6, and also with 4, 5 and 7. With this
+budget, `nra` on `n4` fails in 180 ms (table above) and `cad` runs next.
+Through the front-end only `n6` reaches `nra`, which proves it in 2.0 s. A
+pinned `(method := .nra)` uses the full default budget. The error of a
+dispatched `nra` that runs out of determinant budget says so.
+
+`u4` is not bounded by any budget field. Its time goes to model search and
+export: with `exportDegree` 4, `exportFuel` 2 or both it still runs 100 to
+114 s. It is a
+univariate goal, so dispatch reaches `nra` on it only when the univariate
+method and `virtual_subst` have failed. Bounding that case is coverings work.
 
 ## Tests
 

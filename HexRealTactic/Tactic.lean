@@ -184,6 +184,15 @@ def notApplicable (s : Shape) : Method → Option MessageData
 
 /-! ## Running a method -/
 
+/-- The determinant budget of `nra` when dispatch tries it, below the coverings default of 8. A
+search that projects a boundary of main-variable degree 4 (determinant size 8) can run for minutes
+in compiled code, which neither heartbeats nor the cells budget interrupt, and then fail. With
+this budget such a search refuses in under a second and `cad` gets its turn. Every goal of the
+dispatch measurements that `nra` proves at the default is still proved
+(SPEC/Libraries/hex-real-tactic.md § Bounding `nra`). A pinned `(method := .nra)` keeps the
+default. -/
+def dispatchDetSize : Nat := 6
+
 /-- The hypotheses of the local context that reify quantifier-free over its real variables:
 those `nra` and `cad` use. -/
 def contextHyps : TacticM (Array Expr) := withMainContext do
@@ -203,8 +212,8 @@ def runVirtualSubst (stx : Syntax) (hyps : Array Expr) : TacticM Unit := do
 /-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
 and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
 the degree of a goal it does not need. The error reported is that of the first run. -/
-def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
-    TacticM Unit := do
+def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
+    (pinned : Bool := false) : TacticM Unit := do
   match m with
   | .rcf =>
       let goal ← getMainGoal
@@ -226,11 +235,10 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
               saved.restore (restoreInfo := true)
               throw e
   | .nra =>
-      -- TODO: pass `cfg.cells` once `nra` takes a cells budget.
-      unless cfg.cells == ({} : Hex.Coverings.Budget).cells do
-        throwError "nra: this version of `nra` has no cells option; only the default \
-          {({} : Hex.Coverings.Budget).cells} is available"
-      Hex.Coverings.Tactic.evalNra stx
+      let budget : Hex.Coverings.Budget :=
+        if pinned then { cells := cfg.cells } else { cells := cfg.cells, detSize := dispatchDetSize }
+      Hex.Coverings.Tactic.nra (← getMainGoal) budget
+      replaceMainGoal []
   | .cad => Hex.CAD.Tactic.evalCad stx
   | .auto => throwError "rcf: internal error: `auto` is not a method"
 
@@ -274,7 +282,7 @@ same sentence. -/
 def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : TacticM Unit := do
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
-    return ← run cfg.method cfg stx hints
+    return ← run cfg.method cfg stx hints (pinned := true)
   let s ← withMainContext do shape (← getMainTarget)
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
@@ -293,7 +301,10 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     | none => return
     | some e =>
         let msg ← (← addMessageContext e.toMessageData).toString
-        report := report.push m!"{m.name}: failed: {msg}"
+        let note := if m == .nra && (msg.splitOn "determinant budget").length > 1 then
+          m!" (dispatch limits `nra` to determinant size {dispatchDetSize}; \
+            `(method := .nra)` runs it with the full budget)" else m!""
+        report := report.push m!"{m.name}: failed: {msg}{note}"
         if decisive && falseVerdicts.any (fun v => msg.startsWith v) then
           throwError "rcf: the goal is false, so no other method was tried.\n\
             {MessageData.joinSep report.toList "\n"}"

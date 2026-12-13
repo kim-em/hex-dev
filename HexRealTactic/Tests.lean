@@ -119,6 +119,23 @@ example (x y : ℝ) (_h : y ^ 3 = x) : x ^ 2 + 1 > 0 := by rcf (methods := [.vir
 /-- A local definition is unfolded before the shape is read. -/
 example : ∀ x : ℝ, let c := (2 : ℝ); x ^ 2 + c > 0 := by rcf
 
+-- Dispatch bounds the determinant size of `nra`, so this hopeless search refuses at once
+-- instead of running for over a minute, and `cad` still runs.
+/-- error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
+virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 4, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
+nra: failed: nra: failed: projection determinant budget exhausted (dispatch limits `nra` to determinant size 6; `(method := .nra)` runs it with the full budget)
+cad: failed: cad: failed: projection exceeds the degree budget -/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
+
+-- `cells` reaches the coverings search.
+/-- error: nra: failed: cell budget exhausted -/
+#guard_msgs in
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells := 1)
+
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells := 20000)
+
 /-! ## The method tactics remain available -/
 
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst
