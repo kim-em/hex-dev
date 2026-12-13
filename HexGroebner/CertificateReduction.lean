@@ -95,20 +95,24 @@ inductive Pair where
   deriving Repr, BEq, Inhabited
 
 /-- Whether the unordered pair `(i, j)` is justified by `table`, by the product
-criterion, or by being diagonal. -/
-def known (heads : Array (Option (List Nat × Nat))) (table : Array Bool) (i j : Nat) : Bool :=
-  i == j || table[i * heads.size + j]?.getD false ||
+criterion, or by being diagonal. The table is a bitset with bit
+`i * heads.size + j` for each recorded pair: kernel reduction decides each
+`Nat` bit operation in one step, whereas every `Array.set!` would have to be
+reduced through again by each later lookup. Compiled replay uses an
+`Array Bool` twin (`checkPairsBatched`). -/
+def known (heads : Array (Option (List Nat × Nat))) (table : Nat) (i j : Nat) : Bool :=
+  i == j || table.testBit (i * heads.size + j) ||
     match heads[i]?, heads[j]? with
     | some (some a), some (some b) => coprime a.1 b.1
     | _, _ => false
 
 /-- Record a justified pair in both orientations. -/
-def record (s : Nat) (table : Array Bool) (i j : Nat) : Array Bool :=
-  (table.set! (i * s + j) true).set! (j * s + i) true
+def record (s : Nat) (table : Nat) (i j : Nat) : Nat :=
+  table ||| 1 <<< (i * s + j) ||| 1 <<< (j * s + i)
 
 /-- Check one entry against the pairs justified by earlier entries. -/
 def checkPair (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
-    (heads : Array (Option (List Nat × Nat))) (table : Array Bool) : Pair → Option (Array Bool)
+    (heads : Array (Option (List Nat × Nat))) (table : Nat) : Pair → Option Nat
   | .reduce i j quotients =>
     match basis[i]?, basis[j]?, heads[i]?, heads[j]? with
     | some f, some g, some (some a), some (some b) =>
@@ -133,7 +137,7 @@ def checkPair (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Po
 
 /-- Replay pair justifications in order. -/
 def checkPairList (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
-    (heads : Array (Option (List Nat × Nat))) : Array Bool → List Pair → Option (Array Bool)
+    (heads : Array (Option (List Nat × Nat))) : Nat → List Pair → Option Nat
   | table, [] => some table
   | table, pair :: pairs => do
     let table ← checkPair C n order basis heads table pair
@@ -150,7 +154,7 @@ def checkPairs (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array P
     heads.toList.all (fun head => match head with
       | some term => term.2 == 1
       | none => false) &&
-    match checkPairList C n order basis heads (Array.replicate (basis.size * basis.size) false) pairs with
+    match checkPairList C n order basis heads 0 pairs with
     | none => false
     | some table => (List.range basis.size).all fun i => (List.range basis.size).all fun j =>
         known heads table i j

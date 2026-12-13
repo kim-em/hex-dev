@@ -7,6 +7,13 @@
 #if !defined(HEX_GROEBNER_NO_LEAN) || defined(HEX_GROEBNER_TRIE_SELFTEST)
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h>
+
+/* Node cap of the packed format, matching `Native.Trie.validPortable`. */
+#define HEX_GROEBNER_TRIE_NODES 1048576
+
+static uint8_t trie_check(uint64_t arity,const uint8_t *nodes,const uint8_t *edges,
+        uint64_t n,uint64_t e,uint64_t max_leading,uint8_t *parents);
 
 static inline uint64_t trie_read(const uint8_t *p,unsigned width) {
     uint64_t out=0;
@@ -18,9 +25,17 @@ static inline uint64_t trie_read(const uint8_t *p,unsigned width) {
 static uint8_t trie_valid(uint64_t arity,const uint8_t *nodes,size_t node_bytes,
         const uint8_t *edges,size_t edge_bytes,uint64_t max_leading) {
     uint64_t n=node_bytes/24,e=edge_bytes/8;
-    if(arity>4096 || node_bytes%24 || !n || n>16384 || edge_bytes%8 || e+1!=n ||
+    if(arity>4096 || node_bytes%24 || !n || n>HEX_GROEBNER_TRIE_NODES || edge_bytes%8 || e+1!=n ||
        max_leading>UINT32_MAX || trie_read(nodes,4)!=0) return 0;
-    uint8_t parents[16384]={0};
+    uint8_t *parents=calloc(n,1);
+    if(!parents) abort();
+    uint8_t valid=trie_check(arity,nodes,edges,n,e,max_leading,parents);
+    free(parents);
+    return valid;
+}
+
+static uint8_t trie_check(uint64_t arity,const uint8_t *nodes,const uint8_t *edges,
+        uint64_t n,uint64_t e,uint64_t max_leading,uint8_t *parents) {
     uint64_t cursor=0;
     for(uint64_t i=0;i<n;++i) {
         const uint8_t *record=nodes+i*24;
@@ -51,21 +66,12 @@ static uint8_t trie_valid(uint64_t arity,const uint8_t *nodes,size_t node_bytes,
 struct trie_result {uint32_t key;uint64_t work;uint8_t status;};
 static inline struct trie_result trie_decline(void) {return (struct trie_result){0,0,3};}
 
-/* A View carries the portable tree-validation proof. Each nonroot has one
-   parent, depths increase, and there are at most 16384 nodes and 16383 edges. Validation is bounded separately
-   from the 32768-unit query quantum, which covers every admitted walk.
-   The fixed stack and work/edge guards additionally bound malformed raw probes.
-   No storage is modified and no pointer outlives the call. */
-static struct trie_result trie_lookup(uint64_t arity,uint64_t max_leading,unsigned w,
-        uint64_t count,uint64_t query,const uint8_t *arena,size_t arena_bytes,
-        const uint8_t *metadata,size_t metadata_bytes,
-        const uint8_t *nodes,size_t node_bytes,const uint8_t *edges,size_t edge_bytes,
-        uint64_t remaining) {
-    uint64_t n=node_bytes/24;
-    if(arity>4096 || (w!=1 && w!=2 && w!=4) || !n || n>16384 || node_bytes%24 ||
-       edge_bytes!=(n-1)*8 || count>UINT32_MAX || query>=count || max_leading>=count ||
-       arena_bytes!=count*arity*w || metadata_bytes!=count*24) return trie_decline();
-    uint32_t pending[16384],sp=1;
+/* Walk of `trie_lookup` over a caller-owned stack of `cap` entries. */
+static struct trie_result trie_walk(uint64_t arity,unsigned w,
+        uint64_t count,uint64_t query,const uint8_t *arena,const uint8_t *metadata,
+        const uint8_t *nodes,uint64_t n,const uint8_t *edges,size_t edge_bytes,
+        uint64_t remaining,uint32_t *pending,size_t cap) {
+    uint32_t sp=1;
     pending[0]=0;
     uint32_t best=0,best_priority=0;
     uint32_t lower=(uint32_t)trie_read(nodes+16,4);
@@ -106,13 +112,42 @@ static struct trie_result trie_lookup(uint64_t arity,uint64_t max_leading,unsign
                 const uint8_t *edge=edges+((uint64_t)start+k)*8;
                 if(trie_read(edge,4)<=exponent) {
                     uint32_t child=(uint32_t)trie_read(edge+4,4);
-                    if(child>=n || sp>=16384) return trie_decline();
+                    if(child>=n || sp>=cap) return trie_decline();
                     pending[sp++]=child;
                 }
             }
         }
     }
     return (struct trie_result){best,work,1};
+}
+
+/* A View carries the portable tree-validation proof. Each nonroot has one
+   parent, depths increase, and there are at most 2^20 nodes. Validation is bounded separately
+   from the 32768-unit query quantum; a walk that would exceed it declines.
+   Each push follows a charged edge after the charged root visit, so a valid
+   walk holds at most min(n, 32768) pending nodes. Trees of at most 16384
+   nodes use a 64 KiB inline stack, larger ones a heap stack. The stack and
+   work/edge guards additionally bound malformed raw probes.
+   No storage is modified and no pointer outlives the call. */
+static struct trie_result trie_lookup(uint64_t arity,uint64_t max_leading,unsigned w,
+        uint64_t count,uint64_t query,const uint8_t *arena,size_t arena_bytes,
+        const uint8_t *metadata,size_t metadata_bytes,
+        const uint8_t *nodes,size_t node_bytes,const uint8_t *edges,size_t edge_bytes,
+        uint64_t remaining) {
+    uint64_t n=node_bytes/24;
+    if(arity>4096 || (w!=1 && w!=2 && w!=4) || !n || n>HEX_GROEBNER_TRIE_NODES || node_bytes%24 ||
+       edge_bytes!=(n-1)*8 || count>UINT32_MAX || query>=count || max_leading>=count ||
+       arena_bytes!=count*arity*w || metadata_bytes!=count*24) return trie_decline();
+    size_t cap=n<32768?(size_t)n:32768;
+    uint32_t inline_pending[16384];
+    if(cap<=16384) return trie_walk(arity,w,count,query,arena,metadata,nodes,n,edges,edge_bytes,
+        remaining,inline_pending,cap);
+    uint32_t *pending=malloc(cap*sizeof(uint32_t));
+    if(!pending) abort();
+    struct trie_result r=trie_walk(arity,w,count,query,arena,metadata,nodes,n,edges,edge_bytes,
+        remaining,pending,cap);
+    free(pending);
+    return r;
 }
 
 #ifndef HEX_GROEBNER_NO_LEAN

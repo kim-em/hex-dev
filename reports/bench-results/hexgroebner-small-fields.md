@@ -438,6 +438,6 @@ Archive SHA-256 values:
 - `small-fields-calibrated-records-c8fa3b5641aa.tar.gz`: `551f151194a1f9cfaf9f3ee7ffa27c7b49a2db31d6241d26407f46d7946fb2cb`
 - `small-fields-pure-calibrated-records-c8fa3b5641aa.tar.gz`: `1337e4be3f25260c588bcecd065788c70dd9d9b794d90ed769e07d48fea3c38a`
 - `small-fields-final-calibrated-records-97a2e5357071.tar.gz`: `39d7b22b415d81ba5d3464198c1f5ffbef2d67471ed1056244f22ee3470d816b`
-- `small-fields-expanded-validation.tar.gz`: `58c00381756d5d733fe62c7682a3fd83c9def37a9c48d52cc41c1c76354a98d6`
-- `small-fields-coarse-timers.tar.gz`: `145019d205c747346f0051d4b025523cec11fd2cb656f121b7bf0da32d9bd25d`
+- `small-fields-expanded-validation.tar.gz`: `605042c11b067b2316b99f7298a3fbfa8b40daf05dd22068d82ea9885ecc0794`
+- `small-fields-coarse-timers.tar.gz`: `7f6f37817eb1a060c4375994a3816dbd6d16253410c4c4be185098581559883a`
 - `small-fields-followup-validation.tar.gz`: `bc405425df117000370bc6e027fce7a09bfe19387c08901c92f4fac62362ca0d`

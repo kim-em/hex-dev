@@ -179,7 +179,7 @@ repos:
     umbrella: true
     spec: hex-ecpp-theory
     test_modules: [HexECPPTheory.Tests]
-    build_modules: [HexECPPTheory.Native, HexECPPTheory.Pari]
+    build_modules: [HexECPPTheory.Native, HexECPPTheory.Pari, HexECPPTheory.Auto]
     pins: [hex-basic, hex-arith, hex-primality, hex-ecpp, hex-primality-theory]
     lakefile: lean
     lake_declarations: [hexecpppariio, HexECPPTheory, HexECPPTheoryPariIO]

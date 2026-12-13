@@ -1,0 +1,28 @@
+{
+  "cpu": 189,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "lean": "4.35.0-rc3",
+  "host": "shared development host",
+  "command": [
+    "bash",
+    "run_pairs.sh",
+    "<tree A>",
+    "<tree B>",
+    "<out.csv>",
+    "6",
+    "189"
+  ],
+  "arms": {
+    "A": "baseline checker at 7b2f9088f",
+    "B": "tree A with shared-scale-armB.patch applied: both bracket endpoints of a root-count fact over one shared denominator 2^K, read off the dyadic without Rat, in the checker and the exporter. For the measurement only, the patch replaces the proof of Fact.check_sound by sorry and drops the TacticTests axiom audits; it is never committed as source."
+  },
+  "runs": {
+    "pairs-shared-scale.csv": "six paired trials, AB/BA alternating",
+    "pairs-shared-scale-rerun.csv": "one unchanged rerun after the inconclusive first run",
+    "smoke.csv": "baseline smoke run before the harness also rechecked decide +kernel auxiliary lemmas, retained"
+  },
+  "source_sha256": {
+    "conformance/HexCoverings/ReplayTime.lean": "58ff5385170b1af21deca78cdb8a9ad54e3d6dae34136ccabd0dedfcb22bc1cd"
+  },
+  "source_note": "the runs used this harness before a docstring-only edit"
+}

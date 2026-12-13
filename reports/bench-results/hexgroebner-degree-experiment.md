@@ -71,5 +71,5 @@ runner inherited an incorrect `protocol.B` description of zero scans; separate
 protocol corrections identify the actual degree experiment, without rewriting
 raw metadata. No zero-scan optimization is present in either arm.
 
-- [degree-production-bench-0fdb6c42a1c6.tar.gz](raw/degree-production-bench-0fdb6c42a1c6.tar.gz): `331c4e4d807d0e9ee50450275d88d52ad6135e5307069712c36b9dc250f5aa60`
-- [degree-production-records-0fdb6c42a1c6.tar.gz](raw/degree-production-records-0fdb6c42a1c6.tar.gz): `dc28ec42dfe54cb36aa635333f22a57043749f2813f6883bcef7002d52277238`
+- [degree-production-bench-0fdb6c42a1c6.tar.gz](raw/degree-production-bench-0fdb6c42a1c6.tar.gz): `0ecc9a91ac4621f8829d8d3d85e0699621b5c7ac9d503ac68f4025de5d6552a5`
+- [degree-production-records-0fdb6c42a1c6.tar.gz](raw/degree-production-records-0fdb6c42a1c6.tar.gz): `a87c4279be6334bd8deac043eef41219cf37951a5123b2571196974aed92c545`

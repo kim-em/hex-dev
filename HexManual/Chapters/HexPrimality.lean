@@ -134,6 +134,13 @@ that data to a new module. Existing destinations are preserved. Importing
 `HexECPPTheory.Pari` also provides the explicit PARI production route.
 These optional imports do not change ordinary `primality`.
 
+Importing `HexECPPTheory.Auto` instead lets plain `primality?` use the same
+search automatically, with a smaller fixed allocation. For integers above 160
+bits it tries elliptic curves first and falls back to Pocklington construction;
+for smaller integers it tries elliptic curves only after construction fails.
+The {ref "hex-ecpp-auto"}[ECPP chapter] describes the details. Without this
+import, `primality?` behaves exactly as described below.
+
 # Reusable certificates with `primality?`
 %%%
 tag := "hex-primality-construction"
