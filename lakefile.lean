@@ -630,9 +630,21 @@ lean_lib HexSturm where
 
 @[default_target]
 lean_lib HexCoverings where
+  -- `nra` and `cad` run the search and the export as compiled code at elaboration time.
+  precompileModules := true
 
 @[default_target]
 lean_lib HexCAD where
+  precompileModules := true
+
+@[default_target]
+lean_lib HexCADTheory where
+
+-- Kahan's ellipse problem by `cad`: a manual build outside CI, since the kernel check of its
+-- certificate takes several minutes.
+lean_lib HexCADTheoryKahan where
+  srcDir := "conformance"
+  globs := #[.one `HexCADTheory.Kahan]
 
 @[default_target]
 lean_lib HexSignDet where
