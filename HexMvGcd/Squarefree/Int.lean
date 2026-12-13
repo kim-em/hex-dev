@@ -20,7 +20,12 @@ lawful coefficient instances make the canonical gcd unique: any checked
 certificate names the same normalized polynomial. `intGcd` uses that to
 return `1` as soon as one image coprimality certificate at a word-sized prime
 replays, instead of running the dispatcher's prepasses and small-prime search
-first. `intQuotient`, `intContentIn` and `intYunLoop` skip exact divisions
+first. When the pair is not coprime, `wordGcdCert?` proposes a heuristic
+candidate and certifies its cofactors' coprimality with the same image
+certificate; the dispatcher would certify them by PRS, which on the
+cofactors of a repeated factor costs seconds. `intGcdCof` keeps the
+certificate's cofactors as the quotients, and `intQuotient`, `intContentIn`
+and `intYunLoop` skip exact divisions
 and content folds whose value is already determined. `intSqfDecomp` is
 `sqfDecomp` with those substitutions, and `intSqfDecomp_eq` proves the two
 equal, so callers over `Int` can use it through `@[csimp]`.
@@ -75,9 +80,162 @@ theorem tryCoprimeCert?_gcd {R : Type _} [IsMonomialOrder cmp]
 def coprimePrime : Option ZMod64.Prime :=
   (ZMod64.primesBelow (2 ^ 31 - 1) 1)[0]?
 
+/-- An unchecked route-1 coprimality witness at `coprimePrime`. The caller's
+`checkGcd` is its only replay. -/
+def wordCoprime? [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    Option (CoprimeCert n Int cmp) :=
+  match coprimePrime with
+  | none => none
+  | some P => ((coprimeOps (R := Int) n).tryAt cmp P (intCoeffHom P) false
+      (Rand.ofSeed 0) f h).1
+
+/-- Replay a gcd candidate with the given cofactors. Their coprimality witness
+is a route-1 image certificate at `coprimePrime`, not the PRS certificate
+`checkedCandidate?` falls back to: on the cofactors of a repeated factor that
+PRS costs more than the rest of the gcd. `checkGcd` is the acceptance gate. -/
+def wordCertify? [IsMonomialOrder cmp] (f h g cofL cofR : MvPoly n Int cmp) :
+    Option (GcdCert n Int cmp) :=
+  match wordCoprime? cofL cofR with
+  | none => none
+  | some coprime =>
+      let cert := GcdCert.mk g cofL cofR coprime
+      if checkGcd f h cert then some cert else none
+
+/-- Certify a gcd candidate `g`. Proposed cofactors are tried first; if they
+are absent or rejected, the cofactors come from exact division. -/
+def wordCandidate? [IsMonomialOrder cmp] (f h g : MvPoly n Int cmp)
+    (cofL? cofR? : Option (MvPoly n Int cmp)) : Option (GcdCert n Int cmp) :=
+  if g == 0 then none
+  else
+    let proposed := match cofL?, cofR? with
+      | some cofL, some cofR => wordCertify? f h g cofL cofR
+      | _, _ => none
+    match proposed with
+    | some cert => some cert
+    | none =>
+        match divExact? f g, divExact? h g with
+        | some cofL, some cofR => wordCertify? f h g cofL cofR
+        | _, _ => none
+
+/-- `heuristicEval` by Horner's rule over the terms in decreasing Kronecker
+position: `heuristicEval` raises the base to every term's full position, while
+this multiplies the running value only by the gap to the next term. -/
+def kroneckerEval [IsMonomialOrder cmp] (degrees : Mono n) (base : Nat)
+    (p : MvPoly n Int cmp) : Int :=
+  let strides := (List.finRange n).map fun i => (i, heuristicStride degrees i)
+  let position := fun (m : Mono n) =>
+    strides.foldl (fun acc entry => acc + m[entry.1] * entry.2) 0
+  let terms : Array (Nat × Int) :=
+    (p.termsList.map fun term => (position term.1, term.2)).toArray.qsort
+      fun a b => a.1 > b.1
+  let b : Int := Int.ofNat base
+  let state := terms.foldl
+    (fun (state : Int × Nat) term => (state.1 * b ^ (state.2 - term.1) + term.2, term.1))
+    (0, (terms[0]?.map (·.1)).getD 0)
+  state.1 * b ^ state.2
+
+/-- The polynomial whose Kronecker image is `value / divisor`, if that integer
+division is exact. -/
+def kroneckerQuotient? [IsMonomialOrder cmp] (degrees : Mono n) (base : Nat)
+    (value divisor : Int) : Option (MvPoly n Int cmp) :=
+  if divisor == 0 || value % divisor != 0 then none
+  else some (heuristicReconstruct degrees base (value / divisor))
+
+/-- One heuristic (GCDHEU) candidate, as `intHeuristicCandidateAt` computes
+it but through `kroneckerEval`, together with both cofactors read off the
+same images: the cofactor of `f` is reconstructed from `f(ξ) / g(ξ)`. -/
+def kroneckerGuess [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) (base : Nat) :
+    MvPoly n Int cmp × Option (MvPoly n Int cmp) × Option (MvPoly n Int cmp) :=
+  let degrees := Mono.lcm f.degrees h.degrees
+  let fContent := content f
+  let hContent := content h
+  let fValue := kroneckerEval degrees base f
+  let hValue := kroneckerEval degrees base h
+  let value : Int := Int.ofNat (Int.gcd (fValue / fContent) (hValue / hContent))
+  let raw := heuristicReconstruct (cmp := cmp) degrees base value
+  let g := polyNormalize (C (GcdOps.gcd fContent hContent) * primPart raw)
+  let gValue := kroneckerEval degrees base g
+  (g, kroneckerQuotient? degrees base fValue gValue,
+    kroneckerQuotient? degrees base hValue gValue)
+
+/-- Up to `tries` heuristic candidates at growing evaluation bases, each
+certified by `wordCandidate?`. A base whose projected evaluation size exceeds
+the default heuristic bit budget ends the search. -/
+def wordHeuristicLoop [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    Nat → Nat → Option (GcdCert n Int cmp)
+  | 0, _ => none
+  | tries + 1, base =>
+      if intHeuristicCost f h base > GcdConfig.default.heuristicBitBudget then none
+      else
+        let guess := kroneckerGuess f h base
+        match wordCandidate? f h guess.1 guess.2.1 guess.2.2 with
+        | some cert => some cert
+        | none => wordHeuristicLoop f h tries (2 * base + 1)
+
+/-- The non-coprime fast route of `intGcd`: heuristic candidates, starting
+from the dispatcher's first base, certified at `coprimePrime`. -/
+def wordGcdCert? [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    Option (GcdCert n Int cmp) :=
+  wordHeuristicLoop f h 4
+    (max 3 (2 * max (heuristicCoeffNorm f) (heuristicCoeffNorm h) + 1))
+
+theorem wordCertify?_checks [IsMonomialOrder cmp]
+    {f h g cofL cofR : MvPoly n Int cmp} {cert : GcdCert n Int cmp}
+    (hc : wordCertify? f h g cofL cofR = some cert) : checkGcd f h cert = true := by
+  unfold wordCertify? at hc
+  split at hc
+  · contradiction
+  · dsimp only at hc
+    split at hc
+    · rename_i hcheck
+      cases hc
+      exact hcheck
+    · contradiction
+
+theorem wordCandidate?_checks [IsMonomialOrder cmp]
+    {f h g : MvPoly n Int cmp} {cofL? cofR? : Option (MvPoly n Int cmp)}
+    {cert : GcdCert n Int cmp}
+    (hc : wordCandidate? f h g cofL? cofR? = some cert) : checkGcd f h cert = true := by
+  unfold wordCandidate? at hc
+  split at hc
+  · contradiction
+  · dsimp only at hc
+    split at hc
+    · rename_i hprop
+      cases hc
+      revert hprop
+      split
+      · exact wordCertify?_checks
+      · intro h; contradiction
+    · split at hc
+      · exact wordCertify?_checks hc
+      · contradiction
+
+theorem wordHeuristicLoop_checks [IsMonomialOrder cmp]
+    {f h : MvPoly n Int cmp} {tries base : Nat} {cert : GcdCert n Int cmp}
+    (hc : wordHeuristicLoop f h tries base = some cert) : checkGcd f h cert = true := by
+  induction tries generalizing base with
+  | zero => simp [wordHeuristicLoop] at hc
+  | succ tries ih =>
+      unfold wordHeuristicLoop at hc
+      split at hc
+      · contradiction
+      · dsimp only at hc
+        split at hc
+        · rename_i hcand
+          cases hc
+          exact wordCandidate?_checks hcand
+        · exact ih hc
+
+theorem wordGcdCert?_checks [IsMonomialOrder cmp]
+    {f h : MvPoly n Int cmp} {cert : GcdCert n Int cmp}
+    (hc : wordGcdCert? f h = some cert) : checkGcd f h cert = true :=
+  wordHeuristicLoop_checks hc
+
 /-- `gcd` over `Int`. Zero and unit arguments are answered directly. Otherwise
 one route-1 image certificate at `coprimePrime` is tried first; if it replays
-the gcd is `1`, and if not the dispatcher runs as before. -/
+the gcd is `1`. If not, `wordGcdCert?` proposes the gcd, and only if it
+declines does the dispatcher run. -/
 def intGcd [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) : MvPoly n Int cmp :=
   if h == 0 then polyNormalize f
   else if f == 0 then polyNormalize h
@@ -88,7 +246,10 @@ def intGcd [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) : MvPoly n Int cmp :=
     | some P =>
         match (tryCoprimeCert? P (intCoeffHom P) false (Rand.ofSeed 0) f h).1 with
         | some _ => 1
-        | none => gcd f h
+        | none =>
+            match wordGcdCert? f h with
+            | some cert => cert.gcd
+            | none => gcd f h
 
 theorem intGcd_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
     intGcd f h = gcd f h := by
@@ -116,7 +277,10 @@ theorem intGcd_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
           · rename_i cert hcert
             rcases tryCoprimeCert?_gcd hcert with ⟨hcheck, hone⟩
             rw [gcd_eq_of_checkGcd hcheck, hone]
-          · rfl
+          · split
+            · rename_i cert hcert
+              exact (gcd_eq_of_checkGcd (wordGcdCert?_checks hcert)).symm
+            · rfl
 
 /-- `quotient` over `Int`, skipping the division loop when the divisor is `1`,
 equal to the dividend, or the dividend is zero. -/
@@ -179,6 +343,62 @@ theorem intDivExact?_eq [IsMonomialOrder cmp] (f g : MvPoly n Int cmp) :
     rw [hg']
     rfl
 
+/-- `intGcd` together with the quotients of both arguments by it. When a
+certificate decides the gcd, the quotients are its cofactors, so they are not
+divided out a second time. -/
+def intGcdCof [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    MvPoly n Int cmp × MvPoly n Int cmp × MvPoly n Int cmp :=
+  let divided := fun (g : MvPoly n Int cmp) => (g, intQuotient f g, intQuotient h g)
+  if h == 0 || f == 0 || polyIsUnit f || polyIsUnit h then divided (intGcd f h)
+  else
+    match coprimePrime with
+    | none => divided (gcd f h)
+    | some P =>
+        match (tryCoprimeCert? P (intCoeffHom P) false (Rand.ofSeed 0) f h).1 with
+        | some _ => (1, f, h)
+        | none =>
+            match wordGcdCert? f h with
+            | some cert => (cert.gcd, cert.cofL, cert.cofR)
+            | none => divided (gcd f h)
+
+private theorem quotient_one [IsMonomialOrder cmp] (f : MvPoly n Int cmp) :
+    quotient f 1 = f := by
+  rw [quotient, (divExact?_eq one_ne_zero').mpr (MvPoly.mul_one f).symm]
+  rfl
+
+private theorem quotient_of_eq_mul [IsMonomialOrder cmp] {f g q : MvPoly n Int cmp}
+    (hf : f ≠ 0) (hfg : f = g * q) : quotient f g = q := by
+  have hg : g ≠ 0 := by
+    rintro rfl
+    exact hf (hfg.trans (MvPoly.zero_mul q))
+  rw [quotient, (divExact?_eq hg).mpr (hfg.trans (MvPoly.mul_comm g q))]
+  rfl
+
+theorem intGcdCof_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    intGcdCof f h = (gcd f h, quotient f (gcd f h), quotient h (gcd f h)) := by
+  unfold intGcdCof
+  dsimp only
+  split
+  · rw [intGcd_eq, intQuotient_eq, intQuotient_eq]
+  · rename_i hdeg
+    have hf : f ≠ 0 := by
+      intro hf; subst hf; simp at hdeg
+    have hh : h ≠ 0 := by
+      intro hh; subst hh; simp at hdeg
+    split
+    · rw [intQuotient_eq, intQuotient_eq]
+    · split
+      · rename_i cert hcert
+        rcases tryCoprimeCert?_gcd hcert with ⟨hcheck, hone⟩
+        rw [gcd_eq_of_checkGcd hcheck, hone, quotient_one, quotient_one]
+      · split
+        · rename_i cert hcert
+          have hcheck := wordGcdCert?_checks hcert
+          rcases checkGcd_sound hcheck with ⟨hfg, hhg, _, _⟩
+          rw [gcd_eq_of_checkGcd hcheck, quotient_of_eq_mul hf hfg,
+            quotient_of_eq_mul hh hhg]
+        · rw [intQuotient_eq, intQuotient_eq]
+
 /-- `contentIn` over `Int`: a unit coefficient makes the content `1`. -/
 def intContentIn {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
@@ -206,7 +426,7 @@ theorem intContentIn_eq {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     rw [← contentIn_normalized i cmp' p, polyNormalize_unit _ hunit]
   · rfl
 
-/-- `yunLoop` over `Int` with `intGcd` and `intQuotient`. -/
+/-- `yunLoop` over `Int` with `intGcdCof`. -/
 def intYunLoop [IsMonomialOrder cmp] (i : Fin n) (fuel k : Nat)
     (b d : MvPoly n Int cmp) (acc : List (SqfFactor n Int cmp)) :
     List (SqfFactor n Int cmp) :=
@@ -215,9 +435,10 @@ def intYunLoop [IsMonomialOrder cmp] (i : Fin n) (fuel k : Nat)
   | fuel + 1 =>
       if polyIsUnit b then acc.reverse
       else
-        let factor := intGcd b d
-        let nextB := intQuotient b factor
-        let nextC := intQuotient d factor
+        let step := intGcdCof b d
+        let factor := step.1
+        let nextB := step.2.1
+        let nextC := step.2.2
         let nextD := nextC - derivative i nextB
         let acc := if polyIsUnit factor then acc else ⟨factor, k⟩ :: acc
         intYunLoop i fuel (k + 1) nextB nextD acc
@@ -228,7 +449,7 @@ theorem intYunLoop_eq [IsMonomialOrder cmp] (i : Fin n) (fuel k : Nat)
   induction fuel generalizing k b d acc with
   | zero => rfl
   | succ fuel ih =>
-      simp only [intYunLoop, yunLoop, intGcd_eq, intQuotient_eq, ih]
+      simp only [intYunLoop, yunLoop, intGcdCof_eq, ih]
 
 /-- `sqfStep` over `Int` with the substitutions above. -/
 def intSqfStep {m : Nat} (lower : SqfOpsAt Int m) : SqfOpsAt Int (m + 1) where
@@ -249,9 +470,9 @@ def intSqfStep {m : Nat} (lower : SqfOpsAt Int m) : SqfOpsAt Int (m + 1) where
           let mainScalar := mainSplit.1
           let mainPart := mainSplit.2
           let deriv := derivative i mainPart
-          let repeated := intGcd mainPart deriv
-          let b := intQuotient mainPart repeated
-          let c := intQuotient deriv repeated
+          let step := intGcdCof mainPart deriv
+          let b := step.2.1
+          let c := step.2.2
           let d := c - derivative i b
           let mainFactors :=
             intYunLoop i (mainPart.totalDegree + 1) 1 b d []
@@ -267,7 +488,7 @@ theorem intSqfStep_eq {m : Nat} (lower : SqfOpsAt Int m) :
   unfold intSqfStep sqfStep
   congr
   funext cmp _ p
-  simp only [intContentIn_eq, intQuotient_eq, intGcd_eq, intYunLoop_eq]
+  simp only [intContentIn_eq, intQuotient_eq, intGcdCof_eq, intYunLoop_eq]
   rfl
 
 /-- `sqfOps` over `Int`. -/
