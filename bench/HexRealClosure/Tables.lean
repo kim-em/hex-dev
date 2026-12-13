@@ -7,6 +7,7 @@ Authors: Kim Morrison
 import HexRealClosure.TowerRoots
 import HexRealClosure.Trivial
 import HexRealClosure.RootPolicy
+import HexRealClosure.TowerRootPolicy
 import HexRealAlgebraic.Roots
 import HexSignDet.Codec.Coefficients
 import LeanBench
@@ -150,11 +151,29 @@ private def depthCase (d : Nat) : Except String Input := do
     poly := x * x - DensePoly.C level.value, canonical := canonicalPoly #[-alpha, 0, 1]
     rational := none, depth := d, realRoots := 2 }
 
+/-- Over `ℚ(√2)`: `(X - s√2)(X - s√2 - 1)`. For `s = 1000` both roots lie
+beyond every dyadic candidate, so the coefficient-height bound applies; capped
+bisection leaves them in one cell, which BKR completes. -/
+private def heightCase (s : Nat) : Except String Input := do
+  let level ← tower 1
+  let alpha ← match canonicalTower 1 with
+    | .ok alpha => pure (ULift.up.{1} alpha)
+    | .error e => throw e
+  let alpha := alpha.down
+  let c := level.context
+  let root : c.Value := natValue c s * level.value
+  let p : DensePoly c.Value := (x - DensePoly.C root) * (x - DensePoly.C (root + 1))
+  let r := RealAlgebraicNumber.ofRat (s : Rat) * alpha
+  return {
+    name := s!"height{s}", family := "height", param := s, level := level, poly := p
+    canonical := canonicalProduct [#[-r, 1], #[-(r + 1), 1]], rational := none, depth := 1
+    realRoots := 2 }
+
 /-- The registered case names, in schedule order. -/
 def caseNames : List String :=
   ([0, 2, 4, 6, 8].map (s!"realcount{·}")) ++ ([2, 4, 6, 8].map (s!"nondyadic{·}")) ++
     ([10, 12, 14, 16].map (s!"distinct{·}")) ++ ([1, 2, 3, 4].map (s!"algebraic{·}")) ++
-    ([1, 2, 3].map (s!"depth{·}"))
+    ([1, 2, 3].map (s!"depth{·}")) ++ ["height1000"]
 
 /-- Build one case by name. -/
 def case? (name : String) : Except String Input := do
@@ -165,6 +184,7 @@ def case? (name : String) : Except String Input := do
   if let some n := number "distinct" then return distinct n
   if let some k := number "algebraic" then return ← algebraic k
   if let some d := number "depth" then return ← depthCase d
+  if let some k := number "height" then return ← heightCase k
   throw s!"unknown case {name}"
 
 /-! ## Retained production data -/
@@ -284,6 +304,12 @@ private def stages (input : Input) (retained : Retained input.level.context) :
     match c.roots? (← ref.get).poly with
     | .ok (.finite entries) => expect "complete" (entries.length == roots)
     | _ => expect "complete" false
+  -- The whole-line route that factors took before the height candidate,
+  -- without its failed dyadic search.
+  let whole : Op := fun _ => do
+    match c.rootsWith? .whole (← ref.get).poly with
+    | .ok (.finite entries) => expect "whole" (entries.length == roots)
+    | _ => expect "whole" false
   let canonicalOp : Op := fun _ => do
     match (← canonical.get).roots with
     | .finite entries => expect "canonical" (entries.size == roots)
@@ -343,7 +369,7 @@ private def stages (input : Input) (retained : Retained input.level.context) :
     let r ← ref.get
     let signs := r.poly.toArray.foldl (fun acc v => acc + (c.sign v).natAbs) 0
     expect "coefficient signs" (signs > 0)
-  let common := [("complete", complete), ("canonical", canonicalOp), ("yun", yun),
+  let common := [("complete", complete), ("whole", whole), ("canonical", canonicalOp), ("yun", yun),
     ("isolate", isolate), ("prepare", prepare), ("queries", queries), ("bkr", bkr),
     ("replay", replay), ("dagreplay", dagReplay), ("dagforward", mutated false),
     ("dagcycle", mutated true), ("serialize", serialize),

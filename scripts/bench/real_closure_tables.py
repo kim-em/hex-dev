@@ -50,7 +50,7 @@ PREFIX = 'Hex.RealClosure.Tables'
 
 RATIONAL = ['realcount0', 'realcount2', 'realcount4', 'realcount6', 'realcount8',
             'nondyadic2', 'nondyadic4', 'nondyadic6', 'nondyadic8', 'distinct10', 'distinct12']
-TOWER = ['algebraic1', 'algebraic2', 'algebraic3', 'algebraic4', 'depth1', 'depth2', 'depth3']
+TOWER = ['algebraic1', 'algebraic2', 'algebraic3', 'algebraic4', 'depth1', 'depth2', 'depth3', 'height1000']
 CASES = RATIONAL + TOWER
 # Separated stages are timed on a subset whose roots exercise singleton,
 # bisected and complete-fallback cells, algebraic coefficients and depth.
