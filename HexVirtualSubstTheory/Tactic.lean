@@ -238,6 +238,10 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
           return ← decline m!"it takes only degree refusals"
         unless pre.length ≤ cfg.maxCadVars do
           return ← decline m!"{pre.length} binders remain, above maxCadVars = {cfg.maxCadVars}"
+        let maxFactor := ({} : Hex.Coverings.Budget).degree
+        unless CAD.degree ψ ≤ maxFactor do
+          return ← decline m!"an atom has total degree {CAD.degree ψ}, above the factor degree \
+            budget {maxFactor}"
         let some m := RealFormula.Kernel.Body.decode pre.length ψ
           | decline m!"the residual matrix is malformed"
         let run ← match Hex.CAD.qeRun 0 pre.toArray m Hex.CAD.Cert.certOptions with
@@ -246,8 +250,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
         if run.result.formula matches .ff then return ← falseVerdict
         let some cert := Hex.CAD.Cert.exportCert run.problem (.tt : QF 0) run.tree
           | decline m!"certificate export failed (export fuel, degree or determinant budget)"
-        let (qsV, φV) ← evalParts parts
-        unless CAD.check qsV φV budget cert do
+        unless Hex.CAD.Cert.checkQE ⟨0, pre, ψ, .tt⟩ cert do
           return ← decline m!"the cad certificate is not accepted (implementation failure)"
         let certE := Hex.CAD.Tactic.Quote.cover (← Hex.Coverings.Tactic.Quote.make) cert
         let lhs := mkApp4 (mkConst ``CAD.check) qs φ (quoteBudget budget) certE

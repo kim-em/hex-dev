@@ -124,6 +124,12 @@ error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic boun
 -/
 #guard_msgs in
 example : ∀ a : ℝ, ∃ x : ℝ, x ^ 3 = 2 * a + 2 ∨ x = a ^ 2 := by virtual_subst
+-- An atom above `cad`'s factor degree budget is refused before factoring.
+/--
+error: virtual_subst: degreeExceeded: `x` has degree 49, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 49, above the quadratic bound 2. The cad fallback declined: an atom has total degree 49, above the factor degree budget 48.
+-/
+#guard_msgs in
+example : ∀ y : ℝ, ∃ x : ℝ, x ^ 49 = y := by virtual_subst
 -- Residuals with more than `maxCadVars` binders are refused without running `cad`.
 /--
 error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The cad fallback declined: 2 binders remain, above maxCadVars = 1.

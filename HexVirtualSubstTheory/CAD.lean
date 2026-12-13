@@ -36,6 +36,12 @@ theorem holds_iff (qs : List Quantifier) (ψ : Formula) {k : Nat} (ρ : Fin k �
     cases q <;>
       simp only [Kernel.prenexToProp, HexCADTheory.Holds, ih, HexCADTheory.ofFn_append]
 
+/-- The largest total degree of an atom polynomial. The tactic refuses a
+residual above CAD's factor degree budget before factoring it, because the
+factorizer allocates dense coefficient arrays. -/
+@[expose] def degree (ψ : Formula) : Nat :=
+  ψ.polys.foldl (fun d p => p.foldl (fun d t => max d t.1.sum) d) 0
+
 /-- Check a CAD certificate for the residual of prenex elimination on a
 sentence: the certificate must show that the residual is true. -/
 @[expose] def check (qs : List Quantifier) (φ : Formula) (budget : Budget)

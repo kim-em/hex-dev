@@ -397,12 +397,18 @@ checks the `cad` certificate `cert` (`Hex.CAD.Cert.checkQE`) for the
 statement with no free coordinates, the residual prefix and matrix, and the
 answer `True`. `CAD.check_sound` composes `qeParts_residual`, `CAD.holds_iff`
 (the residual's `Kernel.prenexToProp` is CAD's `Holds`) and
-`HexCADTheory.checkQE_sound`. The tactic refuses a residual with more than
-`maxCadVars` binders (default `3`) before running CAD, and runs CAD under
-`Hex.CAD.Cert.certOptions`, which refuses a projection level above the
-checker's determinant budget before computing any determinant or lifting any
-cell. A false CAD verdict is reported, not proved. The route is reported as
-`reflect (prenex) + cad on residual` with the residual prefix. Budget
+`HexCADTheory.checkQE_sound`. Before running CAD the tactic refuses a
+residual with more than `maxCadVars` binders (default `3`) or an atom of total
+degree above CAD's factor degree budget (`Hex.Coverings.Budget.degree`, 48).
+It runs CAD under `Hex.CAD.Cert.certOptions`, which checks each projection
+level against the checker's determinant budget before expanding that level's
+determinants, and completes the projection before lifting any cell. A false CAD verdict is reported, not proved. The route is reported as
+`reflect (prenex) + cad on residual` with the residual prefix. Handing over
+the residual rather than running `cad` on the whole sentence is measured by
+`scripts/bench/virtual_subst_cad.py`: when virtual substitution removes a
+quadratic binder, `cad` decomposes one coordinate fewer, saving 0.9–1.7 s per
+goal and a third to three fifths of the kernel time on its probe goals; when it
+removes none, the two routes cost the same. Budget
 refusals (`stepBudget`, `nodeBudget`, `termBudget`) and malformed input are
 not handed to CAD. Any other residual is reported with the reasons the
 hand-offs declined. Composing proofs this way measured the
