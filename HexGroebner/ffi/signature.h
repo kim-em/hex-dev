@@ -187,7 +187,7 @@ static inline void sig_band_sub_one(uint64_t *restrict bd,const struct sig_pivot
    rel, applied lazily where their entries are read. Outputs go to oc/ov. */
 static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
         const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
-        uint32_t *on,uint64_t *work,uint64_t *reductions,int avx) {
+        uint32_t *on,uint64_t *work,uint64_t *reductions,uint64_t *subs,int avx) {
     const uint64_t p=f->p,big=f->big;
     uint64_t from=f->columns,last=0;
     uint64_t rel[SIG_BAND][SIG_BAND],e[SIG_BAND],inv[SIG_BAND];
@@ -216,7 +216,7 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
             if(nz==1) sig_band_sub_one(bd,pv,one,m[one],big);
             else if(avx) sig_band_sub_avx512(bd,pv,m,big);
             else sig_band_sub_scalar(bd,pv,m,big);
-            *work+=(uint64_t)pv->n*nz;*reductions+=nz;
+            *work+=(uint64_t)pv->n*nz;*subs+=(uint64_t)pv->n*nz;*reductions+=nz;
             if(pv->col[pv->n-1]>last) last=pv->col[pv->n-1];
             continue;
         }
@@ -244,7 +244,7 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
    outputs and counters, without the band's interleaving. */
 static void sig_single(struct sig_frame *f,uint64_t *restrict dr,const sig_u32 *col,
         const sig_u32 *val,uint32_t n,uint32_t *oc,uint32_t *ov,uint32_t *on,
-        uint64_t *work,uint64_t *reductions) {
+        uint64_t *work,uint64_t *reductions,uint64_t *subs) {
     const uint64_t p=f->p,big=f->big;
     uint64_t from=col[0],last=col[n-1];
     uint32_t o=0;
@@ -260,7 +260,7 @@ static void sig_single(struct sig_frame *f,uint64_t *restrict dr,const sig_u32 *
             for(uint32_t j=1;j<pv->n;++j) {
                 uint64_t *y=dr+c[j];uint64_t t=*y+m*w[j];*y=t>=big?t-big:t;
             }
-            *work+=pv->n;++*reductions;
+            *work+=pv->n;*subs+=pv->n;++*reductions;
             if(c[pv->n-1]>last) last=c[pv->n-1];
             continue;
         }
@@ -381,17 +381,28 @@ static lean_object *sig_pack(const sig_u32 *x,size_t n,unsigned w) {
     return out;
 }
 
+/* min multiply-add bound 2^62, read as sig_budget. */
+static uint64_t sig_cap(b_lean_obj_arg x) {
+    const uint64_t cap=UINT64_C(1)<<62;
+    if(lean_is_scalar(x)) {uint64_t b=lean_unbox(x);return b<cap?b:cap;}
+    if(sizeof(void *)>=8) return cap;
+    lean_object *bound=lean_uint64_to_nat(cap);
+    int below=lean_nat_lt(x,bound);
+    lean_dec(bound);
+    return below?lean_uint64_of_nat(x):cap;
+}
 static lean_object *sig_result(lean_object *kinds,lean_object *cols,lean_object *vals,
-        uint64_t next,uint64_t work,uint64_t reductions,uint8_t status) {
-    lean_object *out=lean_alloc_ctor(0,6,1);
+        uint64_t next,uint64_t work,uint64_t reductions,uint64_t subs,uint64_t stop,uint8_t status) {
+    lean_object *out=lean_alloc_ctor(0,8,1);
     lean_ctor_set(out,0,kinds);lean_ctor_set(out,1,cols);lean_ctor_set(out,2,vals);
     lean_ctor_set(out,3,lean_uint64_to_nat(next));lean_ctor_set(out,4,lean_uint64_to_nat(work));
     lean_ctor_set(out,5,lean_uint64_to_nat(reductions));
-    lean_ctor_set_uint8(out,6*sizeof(void*),status);
+    lean_ctor_set(out,6,lean_uint64_to_nat(subs));lean_ctor_set(out,7,lean_uint64_to_nat(stop));
+    lean_ctor_set_uint8(out,8*sizeof(void*),status);
     return out;
 }
 static lean_object *sig_reject(void) {
-    return sig_result(lean_alloc_sarray(1,0,0),lean_alloc_array(0,0),lean_alloc_array(0,0),0,0,0,0);
+    return sig_result(lean_alloc_sarray(1,0,0),lean_alloc_array(0,0),lean_alloc_array(0,0),0,0,0,0,0,0);
 }
 
 static int sig_load(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
@@ -471,7 +482,7 @@ static int sig_keep(struct sig_frame *f,struct sig_row *x,uint64_t inv) {
 
 LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_arg columns_arg,
         b_lean_obj_arg rows,b_lean_obj_arg values,b_lean_obj_arg modes,b_lean_obj_arg start_arg,
-        b_lean_obj_arg pcols,b_lean_obj_arg pvals,b_lean_obj_arg slots,b_lean_obj_arg budget_arg) {
+        b_lean_obj_arg pcols,b_lean_obj_arg pvals,b_lean_obj_arg slots,b_lean_obj_arg budget_arg,b_lean_obj_arg cap_arg) {
     if(p<3 || p>=UINT64_C(2147483648) || !lean_is_scalar(columns_arg) || !lean_is_scalar(start_arg))
         return sig_reject();
     struct sig_frame f;memset(&f,0,sizeof f);
@@ -479,7 +490,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     f.big=(UINT64_C(1)<<63)/p*p;
     size_t nr=lean_array_size(rows),np=lean_array_size(pcols);
     uint64_t start=lean_unbox(start_arg);
-    uint64_t budget=sig_budget(budget_arg);
+    uint64_t budget=sig_budget(budget_arg),cap=sig_cap(cap_arg);
     if(f.columns>1048576 || nr>16777216 || np>16777216 || lean_array_size(values)!=nr ||
        lean_sarray_size(modes)!=nr || start>nr || lean_array_size(pvals)!=np ||
        lean_sarray_size(slots)!=4*f.columns) return sig_reject();
@@ -510,7 +521,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     uint64_t *made=malloc((nr-start+1)*8);
     if(!made) lean_internal_panic_out_of_memory();
     size_t nmade=0;
-    uint64_t work=0,reductions=0,next=nr;
+    uint64_t work=0,reductions=0,subs=0,stop=0,next=nr;
     uint64_t r=start;
     int rejected=0;
     while(r<nr) {
@@ -536,7 +547,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         unsigned nb=1;
         bx[0]=x;br[0]=r;work+=n+1;
         uint64_t l=r+1;
-        while(nb<SIG_BAND && l<nr && work<budget) {
+        while(nb<SIG_BAND && l<nr) {
             struct sig_row y;
             if(md[l]>2 || !sig_take(&f,rows,values,l,&y)) {rejected=1;break;}
             uint8_t m2=md[l];
@@ -555,8 +566,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         uint32_t on[SIG_BAND];
         if(nb==1) {
             if(!dr && !(dr=calloc(cols+1,8))) lean_internal_panic_out_of_memory();
-            sig_single(&f,dr,bc[0],bv[0],bn[0],oc[0],ov[0],on,&work,&reductions);
-        } else sig_band(&f,bd,bc,bv,bn,nb,oc,ov,on,&work,&reductions,avx);
+            sig_single(&f,dr,bc[0],bv[0],bn[0],oc[0],ov[0],on,&work,&reductions,&subs);
+        } else sig_band(&f,bd,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,avx);
         for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]);
         for(unsigned b=0;b<nb;++b) {
             if(!on[b]) {kinds[br[b]-start]=0;continue;}
@@ -571,6 +582,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
             made[nmade++]=br[b];kinds[br[b]-start]=2;
         }
         if(rejected) break;
+        /* past the multiply-add bound: msolve stops before the next row */
+        if(subs>cap) {stop=r+1;next=l;break;}
         r=l;
     }
     for(unsigned b=0;b<SIG_BAND;++b) {free(oc[b]);free(ov[b]);}
@@ -596,7 +609,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     }
     lean_object *kb=sig_bytes(kinds,next-start);
     free(kinds);free(made);sig_release(&f);
-    return sig_result(kb,ocols,ovals,next,work,reductions,1);
+    return sig_result(kb,ocols,ovals,next,work,reductions,subs,stop,1);
 }
 
 static int sig_set_valid(uint64_t arity,b_lean_obj_arg set) {

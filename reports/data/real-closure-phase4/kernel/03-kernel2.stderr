@@ -1,0 +1,24 @@
+parsing took 0.261ms
+parsing took 0.0019ms
+cumulative profiling times:
+	attribute application 0.00955ms
+	compilation (IR) 0.24ms
+	compilation (LCNF base) 6.27ms
+	compilation (LCNF impure) 1.32ms
+	compilation (LCNF mono) 2.65ms
+	congr simp thm 2.04ms
+	elaboration 488ms
+	fix level params 0.0945ms
+	instantiate metavars 0.00549ms
+	interpretation 0.133ms
+	let-to-have transformation 0.0407ms
+	linting 7.11ms
+	module linting 0.00191ms
+	overlappingInstancesLinter 0.454ms
+	parsing 0.276ms
+	process pre-definitions 24.7ms
+	share common exprs 0.62ms
+	simp 16.8ms
+	tacticAnalysis 1.18ms
+	type checking 504ms
+	typeclass inference 4.74ms

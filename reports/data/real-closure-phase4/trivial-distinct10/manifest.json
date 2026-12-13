@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "kind": "timings",
+  "plan": "compare",
+  "rounds": 1,
+  "cases": [
+    "distinct10"
+  ],
+  "arms": "trivial",
+  "cpu": 172,
+  "min_total_seconds": "0.2",
+  "schedule": "trial-major; arm order reversed on odd rounds",
+  "source": "f627154cc0cb3ac1123ea7fa903fb92500982a05",
+  "dirty": false,
+  "platform": "Linux-6.12.116-143.222.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "binary_sha256": "b2236855a2fc66b06db7c5de8f0649426e361db8bc15269a48309d11b6c74604",
+  "started_utc": "2026-12-12T04:28:08.629502+00:00",
+  "commands": [
+    {
+      "name": "00-distinct10-trivial",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.distinct10.trivial",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/trivial-distinct10/00-distinct10-trivial.json"
+      ],
+      "started_utc": "2026-12-12T04:28:08.630253+00:00",
+      "load_before": [
+        46.24,
+        36.95,
+        32.59
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-12T04:31:13.315285+00:00",
+      "load_after": [
+        46.28,
+        39.56,
+        34.26
+      ],
+      "trial": 0,
+      "case": "distinct10",
+      "arm": "trivial",
+      "position": 0
+    }
+  ],
+  "status": "completed",
+  "ended_utc": "2026-12-12T04:31:13.316145+00:00"
+}

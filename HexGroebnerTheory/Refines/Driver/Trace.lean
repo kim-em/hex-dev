@@ -99,7 +99,8 @@ private theorem decode_ok {state : ResumeState} {limits : Limits} {s s' : Worksp
   exact H.ok h
 
 private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : limits.route = .f4)
-    (hr : initial.route = .f4) : Done limits initial (resumeBasis limits initial) := by
+    (hr : initial.route = .f4) (he : initial.signature.echelon = #[]) :
+    Done limits initial (resumeBasis limits initial) := by
   generalize hx : resumeBasis limits initial = x
   delta resumeBasis at hx
   dsimp only [Id.run] at hx
@@ -113,17 +114,18 @@ private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : lim
   have key := loop'
     (fun b : Option (Except ComputeResult ResumeState) × ResumeState => b.1 = none ∧
       b.2.context = initial.context ∧ b.2.generators = initial.generators ∧ b.2.route = .f4 ∧
+      b.2.signature = initial.signature ∧
       Relation.ReflTransGen (Step initial.context { limits with scheduling := initial.scheduling }
         initial.generators) (initial.workspace, initial.checkpoint) (b.2.workspace, b.2.checkpoint))
     (fun b => ∀ v, b.1 = some v → Done limits initial v)
-    hf ⟨rfl, rfl, rfl, hr, .refl⟩ ?_ ?_
+    hf ⟨rfl, rfl, rfl, hr, rfl, .refl⟩ ?_ ?_
   · rcases r with ⟨_ | v, state⟩
     · subst hx; exact fun _ _ => fail_ne
     · subst hx
       rcases key with ⟨⟨⟩, _⟩ | key
       exact key v rfl
   · intro x b b' hI hx
-    obtain ⟨hn, hctx, hgen, hroute, htrace⟩ := hI
+    obtain ⟨hn, hctx, hgen, hroute, hsig, htrace⟩ := hI
     split at hx
     · cases hx
     · split at hx
@@ -133,13 +135,16 @@ private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : lim
           have hf : (Route.f4 != Route.f4) = false := by decide
           simp [hf])
       · split at hx
+        · rename_i hs
+          exact absurd hs (by rw [hsig, he]; simp)
+        split at hx
         split at hx
         · cases hx
           rename_i heq
-          exact ⟨rfl, hctx, hgen, hroute, htrace.tail (by rw [← hctx, ← hgen]; exact heq)⟩
+          exact ⟨rfl, hctx, hgen, hroute, hsig, htrace.tail (by rw [← hctx, ← hgen]; exact heq)⟩
         · cases hx
   · intro x b b' hI hx
-    obtain ⟨hn, hctx, hgen, hroute, htrace⟩ := hI
+    obtain ⟨hn, hctx, hgen, hroute, hsig, htrace⟩ := hI
     split at hx
     · rename_i hph
       cases hx
@@ -154,6 +159,9 @@ private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : lim
           have hf : (Route.f4 != Route.f4) = false := by decide
           simp [hf])
       · split at hx
+        · rename_i hs
+          exact absurd hs (by rw [hsig, he]; simp)
+        split at hx
         split at hx
         · cases hx
         · cases hx
@@ -162,13 +170,14 @@ private theorem resume_basis (limits : Limits) (initial : ResumeState) (hl : lim
           exact fun _ _ => fail_ne
 
 private theorem resume (limits : Limits) (initial : ResumeState) (hl : limits.route = .f4) (hr : initial.route = .f4)
+    (he : initial.signature.echelon = #[])
     {c : Candidate} {st : Statistics}
     (h : resumeWith limits initial = .candidate c st) :
     ∃ s cp, Relation.ReflTransGen (Step initial.context { limits with scheduling := initial.scheduling }
         initial.generators) (initial.workspace, initial.checkpoint) (s, cp) ∧
       cp.phase = .complete ∧ ∃ s', (F4.decodeBasis initial.context
         { limits with scheduling := initial.scheduling } cp.basis).run s = (.ok c.polynomials, s') := by
-  have hd := resume_basis limits initial hl hr
+  have hd := resume_basis limits initial hl hr he
   delta resumeWith at h
   split at h
   · rename_i state hs
@@ -200,7 +209,7 @@ private theorem trace {context : Context} {limits : Limits} {generators : Array 
       ∃ s', (F4.decodeBasis context limits cp.basis).run s = (.ok c.polynomials, s') := by
   delta computeWith at h
   rw [ite_eq_right (by rw [route]; cases Signature.supports context <;> decide)] at h
-  obtain ⟨s, cp, ht, hp, hd⟩ := resume limits _ route route h
+  obtain ⟨s, cp, ht, hp, hd⟩ := resume limits _ route route (by dsimp only; split <;> rfl) h
   have e : { limits with scheduling := limits.scheduling } = limits := rfl
   dsimp only at ht hd
   rw [e] at ht hd

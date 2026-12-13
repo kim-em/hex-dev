@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic4.dagreplay    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:49:37Z, host=cloud-desktop
+  repeat 0  386.181 µs  (×2^10, total 395.450 ms)
+  median: 386.181 µs    min: 386.181 µs    max: 386.181 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 69_332 kB (across 1 ok repeat(s))
+exported to $DEST/stages/04-nondyadic4-dagreplay.json

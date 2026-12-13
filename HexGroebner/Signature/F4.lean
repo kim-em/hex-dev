@@ -13,7 +13,7 @@ public section
 /-! Deterministic signature-based F4 rounds (SPEC `## Signature-based F4`).
 `computeWith` dispatches here on `Limits.route = .signature`, which never hands
 over, and on `.auto`, which applies the handover policy `F4.handover` and then
-restarts plain F4 from the input generators. The labelled phase ends in plain F4's final
+restarts plain F4 from the indexed generators. The labelled phase ends in plain F4's final
 minimisation and interreduction (`F4.step` in phase `.interreduce`). The result
 is an unchecked candidate like plain F4's. No termination or completeness claim
 is made: certification establishes whether a completed candidate is the reduced
@@ -25,24 +25,31 @@ open Computation
 
 /-- Signature-route phases. `interreduce` hands the labelled basis to plain F4's
 final interreduction; `complete` carries the unit basis; `handover` abandons the
-labelled state for plain F4 from the input generators. -/
+labelled state for plain F4 from the indexed generators. -/
 inductive Phase where
   | input | rounds | interreduce | complete | handover
   deriving BEq, Inhabited
 
 /-- Handover-gate counters of the current degree class: the rounds selecting one
-degree's pending signatures, which are a single round without a batch cap. -/
+degree's pending signatures, which are a single round without a batch cap, and
+a single round of msolve's signature F4, which has no batch cap. -/
 structure Gate where
   /-- New elements, zero reductions, new elements whose leading monomial an
-  older element's divides, and elimination work of the class so far. -/
+  older element's divides, and multiply-adds of the class so far. The
+  multiply-adds are msolve's `nsubs`: for each pivot applied in elimination, its
+  entries, leading entry included, times the rows applying it
+  (`Native.Signature.Step.subs`). -/
   fresh : Nat := 0
   zero : Nat := 0
   divisible : Nat := 0
-  work : Nat := 0
+  subs : Nat := 0
+  /-- Whether a round of the class built a matrix. -/
+  built : Bool := false
   /-- Largest Schreyer degree minus leading degree of a new element of the class. -/
   gap : Nat := 0
-  /-- Elimination work of the previous class that built a matrix, as msolve
-  compares with its previous round and forms no round without rows. -/
+  /-- Multiply-adds of the previous class that built a matrix: msolve's `psubs`,
+  which a round without rows leaves unchanged, since `sg_round` returns before
+  it counts. -/
   previous : Nat := 0
   /-- Whether the early and gap tests have been taken. -/
   early : Bool := false
@@ -63,6 +70,10 @@ structure Checkpoint where
   gate : Gate := {}
   /-- Committed labelled rounds, which number a handover's round. -/
   ordinal : Nat := 0
+  /-- The reduced row echelon input generators, in elimination order: the
+  indexed generators before sorting, and the basis plain F4 starts from at a
+  handover. -/
+  echelon : Array BasisElement := #[]
   deriving Inhabited
 
 namespace F4
@@ -108,7 +119,7 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
   for i in [:m] do state ← state.push context limits generators[i]! i one leads[i]!
   for i in [:m] do state ← state.principal context limits i
   for i in [:m] do state ← state.install context limits i
-  return { phase := .rounds, state }
+  return { phase := .rounds, state, echelon }
 
 private def bump (f : SignatureStatistics → SignatureStatistics) : Computation Unit :=
   modify fun s => { s with statistics.signature := f s.statistics.signature }
@@ -196,8 +207,13 @@ the thresholds of msolve's `sg_hand_over` (`src/neogb/sigf4.c`, 037477e3):
 - `gap`: at the first class whose gap reaches 4, fewer zero reductions than half
   the new elements, or more than 60% of them divisible;
 - `outgrown`: at least 5 new elements, at least 80% of them divisible;
+- `divisible`: at least 50 new elements, fewer zero reductions than 25% of them
+  and at least 30% of them divisible. msolve has no such test; on the corpus
+  cyclic and reimer systems it fires before msolve's `early`, `gap` or work
+  tests, and it does not fire on kat, dense-quadratic, noon or minrank, which
+  msolve keeps in signature mode;
 - `pairs`: the pairs the new elements form, `n·old + n(n-1)/2`, at least 1000
-  and at least `⌊3w/2⌋` for the class's elimination work `w`.
+  and at least `⌊3w/2⌋` for the class's multiply-adds `w`.
 A new element is divisible when the leading monomial of an element older than
 its class divides its leading monomial. The gate's `early` and `late` flags
 record which tests have been taken. -/
@@ -213,29 +229,34 @@ def handover (gate : Gate) (size : Nat) : Option Handover × Gate := Id.run do
     gate := { gate with late := true }
     if 2 * gate.zero < n || 10 * gate.divisible > 6 * n then return (some .gap, gate)
   if n ≥ 5 && 10 * gate.divisible ≥ 8 * n then return (some .outgrown, gate)
+  if n ≥ 50 && 100 * gate.zero < 25 * n && 10 * gate.divisible ≥ 3 * n then
+    return (some .divisible, gate)
   let old := size - n
   let pairs := n * old + n * (n - 1) / 2
-  if pairs ≥ 1000 && pairs ≥ 3 * gate.work / 2 then return (some .pairs, gate)
+  if pairs ≥ 1000 && pairs ≥ 3 * gate.subs / 2 then return (some .pairs, gate)
   return (none, gate)
 
 /-- Test the gate at the end of a degree class of `size` elements, and start the
 next class. -/
 private def close (gate : Gate) (size : Nat) : Option Handover × Gate :=
   let (reason, next) := handover gate size
-  (reason, { next with fresh := 0, zero := 0, divisible := 0, work := 0, gap := 0,
-                       previous := if gate.work > 0 then gate.work else gate.previous })
+  (reason, { next with fresh := 0, zero := 0, divisible := 0, subs := 0, built := false, gap := 0,
+                       previous := if gate.built then gate.subs else gate.previous })
 
+/-- Hand over to plain F4, which restarts from the reduced row echelon input
+generators, as msolve does. The labelled basis is discarded. -/
 private def handOver (checkpoint : Checkpoint) (reason : Handover) : Computation Checkpoint := do
   bump fun s => { s with handover := some reason }
   modify fun s => { s with statistics.signature.handoverRound := checkpoint.ordinal + 1 }
   return { phase := .handover, batchSize := checkpoint.batchSize, policy := checkpoint.policy,
-           ordinal := checkpoint.ordinal + 1 }
+           ordinal := checkpoint.ordinal + 1, echelon := checkpoint.echelon }
 
-/-- msolve's least stopped round, `SG_WORK_MIN = 2^27` multiply-adds, in Hex
-elimination work units: `2^30`. Elimination work charges several units per
-multiply-add; the factor 8 makes the stops on kat12 (none) and cyclic9 (at its
-twelfth degree) agree with msolve's. -/
-def workMin : Nat := 2 ^ 30
+/-- msolve's work bound of a round (`sg_round`, `src/neogb/sigf4.c`, 037477e3):
+more than `SG_WORK_GROWTH = 24` times the multiply-adds of the previous round
+that built a matrix, and more than `SG_WORK_MIN = 2^27`; no bound when that
+round made no multiply-adds. -/
+def workBound (previous : Nat) : Option Nat :=
+  if previous == 0 then none else some (max (24 * previous) (2 ^ 27))
 
 /-- Whether a round's matrix is dense, as msolve's test before its sparse
 elimination: at least 1000 signature rows and at least 10% of all row-column
@@ -269,9 +290,10 @@ private def divisible (context : Context) (limits : Limits) (state : State) (old
 /-- One atomic round: select, rewrite, preprocess, reduce in signature order,
 then install the syzygy signatures and pairs of the new elements before testing
 for completion. Under the handover policy a dense matrix hands over before
-elimination; a degree class whose elimination work exceeds 24 times that of
-the previous class (`Gate.previous`), and `workMin`, stops and hands over; and the gate `handover` is tested when a
-degree class is complete. A handover discards the round's elements. -/
+elimination; a degree class whose multiply-adds exceed `workBound` of the
+previous class's (`Gate.previous`) stops and hands over; and the gate
+`handover` is tested when a degree class is complete. A handover discards the
+round's elements. -/
 def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
   if checkpoint.state.pending.isEmpty then return { checkpoint with phase := .interreduce }
@@ -300,24 +322,20 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   let signed := (round.rows.filter (·.selected)).size
   bump fun s => { s with rows := s.rows + total, signatureRows := s.signatureRows + signed }
   spend limits round.rows.size
+  let gate := checkpoint.gate
+  -- msolve's work bound, applied to the degree class: an earlier batch past it
+  -- stops the class before this batch's rows.
+  let bound := if checkpoint.policy then workBound gate.previous else none
+  if bound.any (gate.subs > ·) then return ← handOver checkpoint .work
   if checkpoint.policy && dense round then return ← handOver checkpoint .dense
   let rows := round.rows.zipIdx.map fun (r, i) => SymbolicReducer.mk r.source r.multiplier r.polynomial i
   let matrix : SymbolicMatrix := ⟨round.columns, rows, #[], round.cache⟩
   let modes := ByteArray.mk (round.rows.map fun r =>
     if r.selected then Native.Signature.selectedMode
     else if r.duplicate then Native.Signature.duplicateMode else Native.Signature.reducerMode)
-  let gate := checkpoint.gate
-  let before := (← get).statistics.work
-  -- msolve's `SG_WORK_GROWTH` and `SG_WORK_MIN`, applied to the degree class.
-  let allowed := max (24 * gate.previous) workMin
-  let capped := checkpoint.policy && gate.previous > 0 && before + (allowed - gate.work) < limits.work
-  let bounded := if capped then { limits with work := before + (allowed - gate.work) } else limits
-  -- The cap is applied only below the caller's allowance; a charge crossing
-  -- both is a handover, after which plain F4 meets the caller's allowance.
-  let attempt ← tryCatch (some <$> matrix.ordered context bounded modes (kept round.rows)) fun error =>
-    if capped && error matches .exhausted .work then pure none else throw error
-  let some pivots := attempt | return ← handOver checkpoint .work
-  let work := (← get).statistics.work - before
+  let cap := bound.map (· - gate.subs)
+  let (some pivots, subs) ← matrix.ordered context limits modes (kept round.rows) cap |
+    return ← handOver checkpoint .work
   let zeros := (← get).statistics.signature.zeroReductions
   let (fresh, state) ← classify context limits state round.rows pivots
   let zero := (← get).statistics.signature.zeroReductions - zeros
@@ -326,7 +344,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     if limits.basis == 0 then throw (.exhausted .basis)
     return { phase := .complete, state := { basis := #[⟨g, 0⟩] }, cache := round.cache }
   let mut gate := { gate with fresh := gate.fresh + fresh.size, zero := gate.zero + zero,
-                              work := gate.work + work }
+                              subs := gate.subs + subs, built := true }
   if checkpoint.policy then
     -- Elements older than the degree class.
     let old := state.basis.size - (gate.fresh - fresh.size)

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic4.yun    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e8cc50c, 2026-12-12T04:19:50Z, host=cloud-desktop
+  repeat 0  25.282 µs  (×2^13, total 207.112 ms)
+  median: 25.282 µs    min: 25.282 µs    max: 25.282 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 65_856 kB (across 1 ok repeat(s))
+exported to $DEST/stages/00-nondyadic4-yun.json

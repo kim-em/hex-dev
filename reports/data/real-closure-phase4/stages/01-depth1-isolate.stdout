@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth1.isolate    [fixed] repeats=1
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=e98baa9, 2026-12-12T04:33:05Z, host=cloud-desktop
+  repeat 0  213.675 µs  (×2^10, total 218.804 ms)
+  median: 213.675 µs    min: 213.675 µs    max: 213.675 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 70_188 kB (across 1 ok repeat(s))
+exported to $DEST/stages/01-depth1-isolate.json
