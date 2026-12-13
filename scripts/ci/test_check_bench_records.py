@@ -56,6 +56,32 @@ class PatternTest(unittest.TestCase):
             self.assertNotIn("someone", hits[0])
 
 
+class BaseTest(unittest.TestCase):
+    def test_base_checks_only_changed_reports(self):
+        import subprocess
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            git = ["git", "-C", directory, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+            subprocess.run(["git", "init", "-q", directory], check=True)
+            (root / "reports").mkdir()
+            (root / "reports/old.txt").write_text("/local/home/someone\n")
+            (root / "reports/kept.txt").write_text("clean\n")
+            subprocess.run([*git, "add", "."], check=True)
+            subprocess.run([*git, "commit", "-qm", "base"], check=True)
+            base = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+            with mock.patch.object(check, "ROOT", root):
+                self.assertEqual(check.main(["--base", base]), 0)
+                (root / "reports/kept.txt").write_text("cd /local/home/someone\n")
+                (root / "reports/new.txt").write_text("clean\n")
+                subprocess.run([*git, "add", "."], check=True)
+                subprocess.run([*git, "commit", "-qm", "head"], check=True)
+                self.assertEqual(check.changed("reports", base), ["reports/kept.txt", "reports/new.txt"])
+                self.assertEqual(check.main(["--base", base]), 1)
+
+
 class NeutralTest(unittest.TestCase):
     def test_host_label(self):
         saved = os.environ.pop(neutral.HOST_ENV, None)

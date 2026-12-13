@@ -1,0 +1,13 @@
+Hex.MvGcdBench.runRepeatedGcd3e2m21    [fixed] repeats=5
+  env: lean=4.35.0-rc3, os=linux, arch=x86_64, commit=21ab1c4-dirty, 2026-12-12T07:09:34Z, host=dev-desktop
+  repeat 0  8.036 ms  (×2^5, total 257.168 ms)
+  repeat 1  7.819 ms  (×2^5, total 250.203 ms)
+  repeat 2  8.211 ms  (×2^5, total 262.753 ms)
+  repeat 3  8.216 ms  (×2^5, total 262.916 ms)
+  repeat 4  8.138 ms  (×2^5, total 260.403 ms)
+  median: 8.138 ms    min: 7.819 ms    max: 8.216 ms
+  hash: all repeats agree
+  observed hash: 0x7f1bab94f043e452
+  expected hash: matches
+  peak RSS: 70_448 kB..70_792 kB (across 5 ok repeat(s))
+exported to reports/bench-results/hex-mv-factor-repeated-21ab1c486/ab-RepeatedGcd3e2m21-blk2-B.json

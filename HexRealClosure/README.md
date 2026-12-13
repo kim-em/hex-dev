@@ -45,8 +45,8 @@ Run `lake build HexRealClosure.Tests HexQuerySemantics` and
 `python3 HexRealClosure/verify.py` from the repository root. The test uses
 `(X²−2)(X−3)` with the root in `(1,2)`, plus a non-monic definition and a
 checked factor split. The Python oracle computes exact arithmetic in ℚ(√2)
-independently of Lean for 29 cases and is run manually; CI builds the Lean
-`#guard` tests.
+independently of Lean for 29 cases; CI builds the Lean `#guard` tests and runs
+the oracle.
 The companion proofs use the shared theorem
 `HexRealRootsTheory.Tarski.check_rootSum` and only Lean’s standard logical axioms.
 

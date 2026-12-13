@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Admission controller for the burst runners (SPEC/CI.md § Runners).
 # Every minute: cancel any queued run whose jobs request hex-burst but which
-# is not a same-repository pull request by kim-em; launch one single-job host
+# is neither a same-repository pull request by kim-em nor kim-em's push to
+# this repository's main; launch one single-job host
 # per remaining queued hex-burst job, up to CAP hosts in total; terminate
 # hosts older than MAX_HOURS. Hosts are only created for admitted jobs.
 # Usage: HEX_BURST_ACCOUNT=<id> supervise.sh CAP [INSTANCE_TYPE] [MAX_HOURS]
@@ -35,7 +36,8 @@ while true; do
       -q '[.jobs[] | select(.status=="queued" and (.labels|index("hex-burst")))] | length' 2>/dev/null || echo 0)
     (( n == 0 )) && continue
     ok=$(gh api "repos/$repo/actions/runs/$run" -q \
-      '(.event=="pull_request" and .head_repository.full_name=="'"$repo"'" and .actor.login=="kim-em" and .triggering_actor.login=="kim-em")' 2>/dev/null || echo false)
+      '(.head_repository.full_name=="'"$repo"'" and .actor.login=="kim-em" and .triggering_actor.login=="kim-em"
+        and (.event=="pull_request" or (.event=="push" and .head_branch=="main")))' 2>/dev/null || echo false)
     if [[ "$ok" == true ]]; then
       wanted=$((wanted + n))
     else

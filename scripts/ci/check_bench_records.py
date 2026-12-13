@@ -35,6 +35,7 @@ import sys
 import tarfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -84,8 +85,8 @@ def scan_archive(path: Path, data: bytes) -> list[str]:
     return findings(name, data) + findings(name, opener(data))
 
 
-def scan(name: str) -> list[str]:
-    path = ROOT / name
+def scan(name: str, root: Path = ROOT) -> list[str]:
+    path = root / name
     try:
         data = path.read_bytes()
     except (FileNotFoundError, IsADirectoryError):
@@ -103,13 +104,31 @@ def tracked(directory: str) -> list[str]:
     return [n.decode() for n in listing.split(b"\0") if n]
 
 
+def changed(directory: str, base: str) -> list[str]:
+    """Files under `directory` added or modified between `base` and `HEAD`."""
+    listing = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--name-only", "-z", "--diff-filter=d", base, "HEAD",
+         "--", directory], cwd=ROOT)
+    return [n.decode() for n in listing.split(b"\0") if n]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("paths", nargs="*", help="files to check (default: all tracked reports)")
+    parser.add_argument("--base", help="check only the reports changed since this revision; "
+                        "the tree at the revision is assumed already checked")
     args = parser.parse_args(argv)
-    names = args.paths or tracked(DIRECTORY)
+    if args.base and args.paths:
+        parser.error("--base and explicit paths are exclusive")
+    if args.base:
+        names = changed(DIRECTORY, args.base)
+        if not names:
+            print(f"no report files changed since {args.base}")
+            return 0
+    else:
+        names = args.paths or tracked(DIRECTORY)
     with ProcessPoolExecutor() as pool:
-        hits = [hit for found in pool.map(scan, names, chunksize=16) for hit in found]
+        hits = [hit for found in pool.map(partial(scan, root=ROOT), names, chunksize=16) for hit in found]
     for hit in hits:
         print(f"identifying string in report: {hit}", file=sys.stderr)
     if hits:
