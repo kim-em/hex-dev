@@ -66,3 +66,16 @@ public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x -
 /-- info: 'two_circles' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms two_circles
+
+-- The search checks the heartbeat limit and cancellation before each sample, so a long search
+-- stops at the limit. This one evaluates atoms at samples with two irrational coordinates.
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (2000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example : ∃ x y : ℝ, x ^ 5 - x - 1 = 0 ∧ y ^ 5 - x * y - 1 = 0 := by nra

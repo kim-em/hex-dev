@@ -232,7 +232,7 @@ def proveForall (goal : MVarId) : MetaM Unit := do
     let target ← instantiateMVars (← goal.getType)
     let (qf, h, φ) ← reifyQF target params hyps
     let n := params.size
-    match solve (QF.not φ) with
+    match ← solveM (Core.checkSystem "nra" : MetaM Unit) (QF.not φ) with
     | .unsat cert =>
       let certE := (← Quote.make).cover cert
       let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
@@ -265,7 +265,7 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) : MetaM Unit := d
   if xs.isEmpty then throwError "nra: the goal is neither universal nor existential over ℝ"
   let (qf, h, φ) ← reifyQF body xs #[]
   let n := xs.size
-  match solve φ with
+  match ← solveM (Core.checkSystem "nra" : MetaM Unit) φ with
   | .sat cert =>
     let certE := (← Quote.make).model cert
     let check := mkApp3 (mkConst ``checkModel) (toExpr n) (← mkAppM ``QF.kernelBody #[qf]) certE
