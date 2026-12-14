@@ -187,6 +187,18 @@ private def sumSquaresCert : Option Cert.RefutationCert := match solve sumSquare
     (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2) with
   | .unsat _ => true | _ => false
 
+-- The covering characterization is search-only: the search still refutes,
+-- and `solve` declines to export the refutation.
+#guard match search sumSquares { characterization := .covering } with
+  | .unsat _ => true | _ => false
+#guard match solve sumSquares { characterization := .covering } with
+  | .unknown _ => true | _ => false
+-- Several boundary polynomials and chain points: the circle–parabola system.
+#guard match search (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
+    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2)
+    { characterization := .covering } with
+  | .unsat _ => true | _ => false
+
 -- The covering of `x₀` stores no projection. Negative mutations reject:
 -- another formula, a dropped child, a dropped chain boundary, a wrong
 -- assignment, a dropped or wrong projection identity one level down, a

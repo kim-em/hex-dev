@@ -98,6 +98,20 @@ partial def maxBoundary (ts : List (Tree n)) : Nat :=
 
 end Tree
 
+/-- How the search generalizes a covering of `x_{k+1}` over a sample to a
+cell of `x_k`. -/
+inductive Characterization where
+  /-- The Collins projection of the union of the children's boundary
+  polynomials. Certificates replay this. -/
+  | full
+  /-- The covering characterization of Ábrahám, Davenport, England and
+  Kremer, with Collins projections: see `coveringPairs`. Search only: the
+  certificate checker does not accept it yet, so `solve` answers `unknown`
+  instead of exporting such a refutation. Models are unaffected: they are
+  checked against the formula directly. -/
+  | covering
+  deriving Inhabited, Repr, BEq, DecidableEq
+
 /-- Resource bounds. Exhaustion returns `unknown`, never `unsat`. -/
 structure Budget where
   /-- Maximum number of classified cells over the whole search. -/
@@ -115,6 +129,12 @@ structure Budget where
   exportDegree : Nat := 64
   /-- Maximum isolation refinements during model export. -/
   exportFuel : Nat := 12
+  /-- The characterization used to generalize coverings. -/
+  characterization : Characterization := .full
+  /-- Whether the search tallies the projection determinant work in
+  `Stats.determinants` and `Stats.maxDeterminant`. Off by default, since the
+  tally walks the reducta a second time. -/
+  countWork : Bool := false
   deriving Inhabited, Repr
 
 /-- Every member of a family to be projected in coordinate `k` is within the
@@ -293,6 +313,62 @@ def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
   let low := cover.foldl (fun acc t => union acc t.info.lower) []
   union low (project (k + 1) bnd)
 
+/-- The pairs of boundary polynomials whose Collins cross terms the covering
+characterization of the children `cover` of `x_{k+1}` over the sample `t`
+requires, as indices into the union `bnd` of their boundaries.
+
+The chain is the sorted list of the children's finite endpoints. Each chain
+point gets one *defining polynomial*: a member of `bnd` with a root there, of
+least degree in `x_{k+1}` and then fewest terms. The pairs are:
+
+* for each child and each of its boundary polynomials `q`, the defining
+  polynomial `d` of each finite endpoint of the child's cell, when `q ≠ d` and
+  `q` has a root on that endpoint's side at `t` (at or below the lower
+  endpoint, at or above the upper one);
+* the defining polynomials of consecutive chain points, when they differ.
+
+The characterization is then the Collins projection of every member of `bnd`
+alone, the cross terms of these pairs, and the children's lower
+polynomials. -/
+def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (cover : List (Tree n)) :
+    List (Nat × Nat) :=
+  let roots : Array (Array RAN) := (bnd.map (rootsOver t)).toArray
+  let idx (p : Poly n) : Nat := bnd.idxOf p
+  let rootsOf (p : Poly n) : Array RAN := roots.getD (idx p) #[]
+  let k := t.size
+  let key (p : Poly n) : Nat × Nat := (Poly.degIn k p, p.termsList.length)
+  let defining (e : RAN) : Option Nat :=
+    let cands := (List.range bnd.length).filter fun i =>
+      (roots.getD i #[]).any fun r => compare r e == .eq
+    cands.foldl (fun best i => match best with
+      | none => some i
+      | some b =>
+        let (a1, a2) := key bnd[i]!
+        let (b1, b2) := key bnd[b]!
+        if a1 < b1 || (a1 == b1 && a2 < b2) then some i else some b) none
+  let chain := sortedEndpoints (cover.map (·.info.cell))
+  let defs : Array (Option Nat) := chain.map defining
+  let defAt (e : RAN) : Option Nat :=
+    (chain.findIdx? fun c => compare c e == .eq).bind fun i => defs.getD i none
+  let mk (a b : Nat) : Nat × Nat := if a ≤ b then (a, b) else (b, a)
+  let within := cover.flatMap fun c =>
+    let (lo, hi) : Option RAN × Option RAN := match c.info.cell with
+      | .section r => (some r, some r)
+      | .sector lo hi => (lo, hi)
+    c.info.boundary.flatMap fun q =>
+      let i := idx q
+      let below := match lo with
+        | some e => if (rootsOf q).any (fun r => decide (r ≤ e)) then (defAt e).toList else []
+        | none => []
+      let above := match hi with
+        | some e => if (rootsOf q).any (fun r => decide (e ≤ r)) then (defAt e).toList else []
+        | none => []
+      (below ++ above).filterMap fun d => if d == i then none else some (mk i d)
+  let chained := ((defs.toList.zip defs.toList.tail).filterMap fun
+    | (some a, some b) => if a == b then none else some (mk a b)
+    | _ => none)
+  (within ++ chained).eraseDups
+
 /-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
 `ps`, which all have level at most `k + 1`. -/
 def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
@@ -325,6 +401,18 @@ def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
 structure Stats where
   cells : Nat := 0
   projections : Nat := 0
+  /-- Boundary polynomials projected, summed over projections. -/
+  members : Nat := 0
+  /-- Pairs of boundary polynomials selected for cross terms, summed over
+  projections: every unordered pair for `.full`, the pairs of `coveringPairs`
+  for `.covering`. -/
+  pairs : Nat := 0
+  /-- Principal subresultant coefficient determinants of reducta pairs of
+  positive degrees, summed over projections (see `pscWork`); tallied only when
+  `Budget.countWork` is set. -/
+  determinants : Nat := 0
+  /-- Largest such determinant size. -/
+  maxDeterminant : Nat := 0
   deriving Inhabited, Repr
 
 /-- Covering search over the prefix `s`. -/
@@ -356,7 +444,29 @@ def cover (φ : Prepared n) (atoms : List (Conjunct n)) (budget : Budget) :
             let bnd := children.foldl (fun acc t => union acc t.info.boundary) []
             unless budget.detSizeOk (s.size + 1) bnd do
               return .unknown "projection determinant budget exhausted"
-            let r := characterize s.size children
+            let k := s.size + 1
+            let low := children.foldl (fun acc t => union acc t.info.lower) []
+            let (raw, pairs, work) : List (Poly n) × Nat × (Nat × Nat) :=
+              match budget.characterization with
+              | .full =>
+                (collinsRaw k bnd, bnd.length * (bnd.length - 1) / 2,
+                  if budget.countWork then collinsWork k bnd else (0, 0))
+              | .covering =>
+                let ps := coveringPairs t bnd children
+                let single := bnd.foldl (fun acc q => union acc (collinsRaw k [q])) []
+                let cross := ps.foldl (fun acc (ij : Nat × Nat) =>
+                  union acc (crossRaw k bnd[ij.1]! bnd[ij.2]!)) []
+                let work := if budget.countWork then
+                  ((bnd.map (singleWork k)) ++ ps.map fun (ij : Nat × Nat) =>
+                    crossWork k bnd[ij.1]! bnd[ij.2]!).foldl
+                    (fun (acc w : Nat × Nat) => (acc.1 + w.1, max acc.2 w.2)) (0, 0)
+                  else (0, 0)
+                (union single cross, ps.length, work)
+            modify fun st => { st with
+              members := st.members + bnd.length, pairs := st.pairs + pairs,
+              determinants := st.determinants + work.1,
+              maxDeterminant := max st.maxDeterminant work.2 }
+            let r := union low (factorSet raw)
             if r.any (fun p => p.totalDegree > budget.degree) then
               return .unknown "projection degree budget exhausted"
             cells := cells ++ [.split (explain s r x) children]

@@ -66,6 +66,52 @@ def collinsRaw (k : Nat) (family : List (Poly n)) : List (Poly n) :=
     let q := Poly.normalize p
     if q = 0 || Poly.isConst q then out else insertNew out q) []
 
+/-- Raw Collins cross terms of two polynomials with respect to coordinate `k`:
+the principal subresultant coefficients of every reductum of `q` with every
+reductum of `d`. Together with `collinsRaw k [q]` and `collinsRaw k [d]` they
+make up `collinsRaw k [q, d]`, up to the sign of each member, since
+`psc s r = ± psc r s`. Normalized, without constants and duplicates. -/
+def crossRaw (k : Nat) (q d : Poly n) : List (Poly n) :=
+  let tq := (DensePoly.reducta (Poly.toDense k (Poly.normalize q))).eraseDups
+  let td := (DensePoly.reducta (Poly.toDense k (Poly.normalize d))).eraseDups
+  (tq.flatMap fun r => td.flatMap fun s =>
+    DensePoly.Subresultant.pscsWith Poly.detSquare r s).foldl (fun out p =>
+    let p := Poly.normalize p
+    if p = 0 || Poly.isConst p then out else insertNew out p) []
+
+/-- Determinant work of the principal subresultant coefficients of reducta
+pairs of degrees `(a, b)`: the number of determinants and the largest matrix
+size, where the `j`-th coefficient is a determinant of size `a + b - 2 j`.
+Pairs with a constant or zero reductum are not counted, although the
+executable still evaluates them: their coefficients are powers of a single
+coefficient, so the count is of the nontrivial determinants. -/
+def pscWork (pairs : List (Nat × Nat)) : Nat × Nat :=
+  pairs.foldl (fun (count, size) (a, b) =>
+    if a = 0 || b = 0 then (count, size) else (count + min a b + 1, max size (a + b))) (0, 0)
+
+/-- Degrees of the reducta of `p` in coordinate `k`, without duplicates
+(the zero reductum and the constant reductum both have degree zero). -/
+def reductaDegrees (k : Nat) (p : Poly n) : List Nat :=
+  (DensePoly.reducta (Poly.toDense k (Poly.normalize p))).eraseDups.map (·.natDegree)
+
+/-- Determinant work of `collinsRaw k [q]`: each reductum with its derivative
+and with every reductum of `q`. -/
+def singleWork (k : Nat) (q : Poly n) : Nat × Nat :=
+  let ds := reductaDegrees k q
+  pscWork (ds.map (fun a => (a, a - 1)) ++ ds.flatMap fun a => ds.map (a, ·))
+
+/-- Determinant work of `crossRaw k q d`. -/
+def crossWork (k : Nat) (q d : Poly n) : Nat × Nat :=
+  let dq := reductaDegrees k q
+  let dd := reductaDegrees k d
+  pscWork (dq.flatMap fun a => dd.map (a, ·))
+
+/-- Determinant work of `collinsRaw k family`. -/
+def collinsWork (k : Nat) (family : List (Poly n)) : Nat × Nat :=
+  let views := (family.map Poly.normalize).eraseDups.map (Poly.toDense k)
+  let ds := (views.flatMap DensePoly.reducta).eraseDups.map (·.natDegree)
+  pscWork (ds.map (fun a => (a, a - 1)) ++ ds.flatMap fun a => ds.map (a, ·))
+
 /-- Collins projection of a family with respect to coordinate `k`, stored as
 normalized irreducible factors without duplicates. -/
 def project (k : Nat) (family : List (Poly n)) : List (Poly n) :=
