@@ -17,10 +17,20 @@ jobs run in parallel, each under a wall-clock timeout. `--rerun` restricts a
 run to the instances a previous results file has not decided in the reified
 order.
 
+`e2e` runs the tactic itself, `virtual_subst` with its `rcf` hand-off, on
+every case, in the checkout `--tree`, with the setup `lake build
+HexVirtualSubstTests` writes there. A case is proved when its theorem
+elaborates and the kernel accepts it, false when the tactic reports a false
+closed verdict, and otherwise declined, or timed out with the instance.
+`compare` tallies e2e runs of several checkouts over the instances they share.
+
 Usage:
   virtual_subst_coverage.py run --smtlib DIR --work DIR --out results.jsonl
       [--timeout 120] [--jobs 8] [--rerun previous.jsonl]
   virtual_subst_coverage.py summarize results.jsonl [--base full.jsonl]
+  virtual_subst_coverage.py e2e --smtlib DIR --work DIR --tree DIR --out e2e.jsonl
+      [--timeout 600] [--jobs 6]
+  virtual_subst_coverage.py compare NAME=e2e.jsonl ...
 """
 
 from __future__ import annotations
@@ -31,6 +41,7 @@ import concurrent.futures as cf
 import json
 from pathlib import Path
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -184,6 +195,110 @@ def summarize(args):
         print(f'{n:4d}  {k}')
 
 
+E2E_SETUP = Path('.lake/build/ir/HexVirtualSubstTheory/Tests.setup.json')
+E2E_HEADER = 'import HexVirtualSubstTheory\nset_option maxHeartbeats 0\nopen Classical\n'
+FALSE = 'the closed computation is false'
+
+
+def e2e_one(rec, prop: Path | None, tree: Path, timeout: int):
+    if rec.get('translation') != 'ok':
+        return {**rec, 'cases_out': []}
+    if prop is None:
+        return {**rec, 'cases_out': [], 'folded_all': True}
+    cases = [line for line in prop.read_text().splitlines() if line.strip()]
+    src = prop.with_suffix('.e2e.lean')
+    first = E2E_HEADER.count('\n') + 1
+    # Case `i` is the theorem on line `first + 2 i`, followed by its marker.
+    src.write_text(E2E_HEADER + ''.join(
+        f'theorem case{i} : {c} := by virtual_subst\n#print "vs-case {i}"\n'
+        for i, c in enumerate(cases)))
+    t0 = time.monotonic()
+    stdout, stderr, timed_out = bounded(
+        ['lake', 'env', 'lean', '--setup', str(tree / E2E_SETUP), str(src)], timeout, cwd=tree)
+    wall = time.monotonic() - t0
+    # A case without a marker or an error was cut off by the timeout, or lost
+    # to a crash of the run (`unfinished`).
+    out = [{'outcome': 'timeout' if timed_out else 'unfinished'} for _ in cases]
+    done, errors = set(), {}
+    for line in stdout.splitlines():
+        if line.startswith('vs-case '):
+            # A marker the kill cut short is not counted.
+            field = line[len('vs-case '):].strip()
+            if field.isdigit() and int(field) < len(cases):
+                done.add(int(field))
+        elif line.startswith(f'{src}:') and ': error: ' in line:
+            row = int(line[len(str(src)) + 1:].split(':')[0])
+            msg = line.partition(': error: ')[2]
+            i = (row - first) // 2
+            if 0 <= i < len(cases) and i not in errors:
+                errors[i] = {'outcome': 'false' if FALSE in msg else 'declined',
+                             'message': msg[:400]}
+    for i in done:
+        out[i] = {'outcome': 'proved'}
+    # An error is reported once its theorem has finished, marker or not.
+    for i, e in errors.items():
+        out[i] = e
+    crashed = not timed_out and any(c['outcome'] == 'unfinished' for c in out)
+    return {**rec, 'cases_out': out, 'timed_out': timed_out, 'wall_s': wall,
+            'stderr': (stderr or stdout)[-2000:] if timed_out or crashed else ''}
+
+
+def e2e(args):
+    tree = Path(args.tree).resolve()
+    if not (tree / E2E_SETUP).exists():
+        sys.exit(f'{tree / E2E_SETUP} is missing: run `lake build HexVirtualSubstTests` there')
+    jobs = instances(Path(args.smtlib), Path(args.work).resolve())
+    with open(args.out, 'x') as f, cf.ThreadPoolExecutor(args.jobs) as pool:
+        for res in pool.map(lambda j: e2e_one(j[0], j[1], tree, args.timeout), jobs):
+            f.write(json.dumps(res) + '\n')
+            f.flush()
+
+
+def e2e_verdict(rec):
+    """`decided`, `undecided` or `MISMATCH` for an instance with cases, else
+    `None`. An unsat instance is decided when every case is proved, a sat one
+    when some case is reported false."""
+    cs = rec.get('cases_out') or []
+    if not cs:
+        return None
+    outs = [c['outcome'] for c in cs]
+    status = rec.get('status')
+    if status == 'unsat':
+        if 'false' in outs:
+            return 'MISMATCH'
+        return 'decided' if all(o == 'proved' for o in outs) else 'undecided'
+    if status == 'sat':
+        if all(o == 'proved' for o in outs):
+            return 'MISMATCH'
+        return 'decided' if 'false' in outs else 'undecided'
+    return None
+
+
+def compare(args):
+    runs = {}
+    for spec in args.runs:
+        name, _, path = spec.partition('=')
+        runs[name] = {r['name']: r for r in map(json.loads, open(path))}
+    names = set.intersection(*(set(r) for r in runs.values()))
+    names = sorted(n for n in names if all(e2e_verdict(r[n]) for r in runs.values()))
+    print(f'{len(names)} instances with cases in every run')
+    for status in ('unsat', 'sat'):
+        ns = [n for n in names if next(iter(runs.values()))[n].get('status') == status]
+        print(f'{status} ({len(ns)}):')
+        base = None
+        for name, r in runs.items():
+            dec = {n for n in ns if e2e_verdict(r[n]) == 'decided'}
+            bad = [n for n in ns if e2e_verdict(r[n]) == 'MISMATCH']
+            outs = collections.Counter(c['outcome'] for n in ns for c in r[n]['cases_out'])
+            line = f'  {name}: {len(dec)} decided; cases {dict(sorted(outs.items()))}'
+            if bad:
+                line += f'; MISMATCH {bad}'
+            if base is not None:
+                line += f'; gained {sorted(dec - base)}; lost {sorted(base - dec)}'
+            print(line)
+            base = dec if base is None else base
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -195,11 +310,20 @@ def main():
     r.add_argument('--timeout', type=int, default=120)
     r.add_argument('--jobs', type=int, default=8)
     r.add_argument('--rerun')
+    e = sub.add_parser('e2e')
+    e.add_argument('--smtlib', required=True)
+    e.add_argument('--work', required=True)
+    e.add_argument('--tree', required=True)
+    e.add_argument('--out', required=True)
+    e.add_argument('--timeout', type=int, default=600)
+    e.add_argument('--jobs', type=int, default=6)
+    c = sub.add_parser('compare')
+    c.add_argument('runs', nargs='+', metavar='NAME=e2e.jsonl')
     s = sub.add_parser('summarize')
     s.add_argument('results')
     s.add_argument('--base', help='the full run a `--rerun` results file refines')
     args = p.parse_args()
-    {'run': run, 'summarize': summarize}[args.cmd](args)
+    {'run': run, 'summarize': summarize, 'e2e': e2e, 'compare': compare}[args.cmd](args)
 
 
 if __name__ == '__main__':

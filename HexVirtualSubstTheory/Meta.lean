@@ -31,7 +31,8 @@ open Lean Meta
 open Hex.RealFormula
 
 def quoteBudget (b : Budget) : Expr :=
-  mkApp3 (mkConst ``Budget.mk) (mkNatLit b.maxSteps) (mkNatLit b.maxNodes) (mkNatLit b.maxTerms)
+  mkApp4 (mkConst ``Budget.mk) (mkNatLit b.maxSteps) (mkNatLit b.maxNodes) (mkNatLit b.maxTerms)
+    (toExpr b.reorder)
 
 def quoteCmp : Cmp → Expr
   | .eq => mkConst ``Cmp.eq | .ne => mkConst ``Cmp.ne | .lt => mkConst ``Cmp.lt

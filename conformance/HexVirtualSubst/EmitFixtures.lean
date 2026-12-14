@@ -100,7 +100,11 @@ private def named : List Json := [
   decideRecord "no-maximum" [ex, all] (.atom [([1, 0], 1), ([0, 1], -1)] .gt),
   decideRecord "unit-root" [all, ex] (.atom [([0, 2], 1), ([1, 1], 1), ([0, 0], -1)] .eq),
   decideRecord "sqrt-two" [ex] (.and (.atom [([2], 1), ([0], -2)] .eq) (.atom [([1], 1)] .gt)),
-  decideRecord "gauss-cube" [all, ex] (.atom [([0, 1], 1), ([3, 0], -1)] .eq)]
+  decideRecord "gauss-cube" [all, ex] (.atom [([0, 1], 1), ([3, 0], -1)] .eq),
+  decideRecord "block-pivot" [ex, ex]
+    (.and (.atom [([1, 0], 1)] .eq) (.atom [([1, 3], 1), ([0, 2], 1), ([0, 0], -1)] .eq)),
+  decideRecord "block-pivot-forall" [all, all]
+    (.or (.atom [([1, 0], 1)] .ne) (.atom [([1, 3], 1), ([0, 2], 1), ([0, 0], 1)] .gt))]
 
 /-! # Seeded random cases -/
 

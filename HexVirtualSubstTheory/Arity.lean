@@ -330,6 +330,24 @@ theorem decode_isSome {φ : Formula} (hφ : φ.Valid n) : ∃ χ, φ.decode n = 
     obtain ⟨χ', h'⟩ := ihq hφ.2
     exact ⟨.or χ χ', by simp [Kernel.Body.decode, h, h']⟩
 
+theorem Kernel.disjuncts_ne_malformed {φ : Formula} {budget : Budget} :
+    ∀ {pts : List TestPoint} {nodes terms : Nat},
+      Kernel.disjuncts n φ budget pts nodes terms ≠ .declined .malformed
+  | [], _, _ => by simp [Kernel.disjuncts]
+  | t :: ts, nodes, terms => by
+    unfold Kernel.disjuncts
+    split
+    · simp
+    dsimp only
+    split
+    · simp
+    split
+    · simp
+    · split
+      · simp
+      · rename_i r h
+        rw [← h]; exact Kernel.disjuncts_ne_malformed
+
 theorem Kernel.elimCore_ne_malformed {φ : Formula} (hφ : φ.Valid (n + 1)) (budget : Budget)
     {neg : Bool} :
     Kernel.elimCore n φ budget neg ≠ .declined .malformed := by
@@ -341,7 +359,12 @@ theorem Kernel.elimCore_ne_malformed {φ : Formula} (hφ : φ.Valid (n + 1)) (bu
     · simp
     · split
       · simp
-      · split <;> simp
+      · split
+        · simp
+        · split
+          · simp
+          · rename_i r h
+            intro hr; cases hr; exact Kernel.disjuncts_ne_malformed h
 
 /-- The public eliminator never reports `malformed`: its input is encoded at
 the right arity, and the output always decodes. -/
