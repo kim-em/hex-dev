@@ -327,8 +327,7 @@ coefficient `-2√2` of `π x` and the coefficient `2` of `π²` in
 `x² - 2√2 π x + 2π²`. Returns `d = A (x + β)² + R`, or `none` unless some
 coefficient of `R` was reduced. -/
 private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
-    (universal : Bool) (rule : Name) (whole : Bool) (d : Expr)
-    (require : Bool := true) (preferred : Option Expr := none) :
+    (d : Expr) (require : Bool := true) (preferred : Option Expr := none) :
     MetaM (Option (Expr × Expr)) := do
   let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
   let some ix := atoms.exprs.findIdx? (· == x) | return none
@@ -349,15 +348,6 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   unless residue.small do return none
   let some (collected, final, reduction) ← coefficients memo residue atoms require
     | return none
-  -- When the comparison is the whole body and the residue is zero, the reduced
-  -- target is `A (x + β)² ⋈ 0` under one quantifier, whose truth is known: a
-  -- false one would only repeat the failure, so it is not rewritten.
-  if whole && (← rationalValue? final) == some 0 then
-    let positive := leading > 0
-    let holds := if universal then
-        (positive && rule == ``ge_eq) || (!positive && rule == ``le_eq)
-      else !((positive && rule == ``lt_eq) || (!positive && rule == ``gt_eq))
-    unless holds do return none
   let coefficient ← literal leading
   let mut shiftExpr ← shift.toExpr atoms.exprs
   -- Reuse an equal shift already emitted, so both squares share one coordinate.
@@ -395,8 +385,7 @@ its rational coefficients reduced; `r` is then completed as a quadratic
 coefficient must reduce in one of the two remainders. In
 `(x² - 2√2 π x + 2π²)(x² + 1)` this gives `(x² - √2 π x)² + (x - √2 π)²`. -/
 private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
-    (universal : Bool) (rule : Name) (whole : Bool) (d : Expr) :
-    MetaM (Option (Expr × Expr)) := do
+    (d : Expr) : MetaM (Option (Expr × Expr)) := do
   let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
   let some ix := atoms.exprs.findIdx? (· == x) | return none
   let mut leading : Rat := 0
@@ -426,7 +415,7 @@ private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     if error.isInterrupt || error.isRuntime then throw error
     return none
   -- Complete the reduced remainder, or keep it when it is constant in `x`.
-  let (rest, restEq) ← match ← square entries x memo universal rule false reduced
+  let (rest, restEq) ← match ← square entries x memo reduced
       (require := !changed) (preferred := some shiftExpr) with
     | some r => pure r
     | none =>
@@ -437,13 +426,6 @@ private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   let completed ← if leading == 1 then pure squared
     else mkAppM ``HMul.hMul #[← literal leading, squared]
   let zero := (← rationalValue? rest) == some 0
-  -- As for `square`: one square with a zero remainder has a known verdict.
-  if whole && zero then
-    let positive := leading > 0
-    let holds := if universal then
-        (positive && rule == ``ge_eq) || (!positive && rule == ``le_eq)
-      else !((positive && rule == ``lt_eq) || (!positive && rule == ``gt_eq))
-    unless holds do return none
   -- `d = A (x² + a x)² + r` is a ring identity in the atoms.
   let expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
   let add ← withLocalDeclD `t (mkConst ``Real) fun t => do
@@ -471,7 +453,7 @@ private def comparison? (e : Expr) : MetaM (Option (Name × Expr × Expr)) := do
 
 /-- Rewrite every comparison of the body whose difference `rewrite` reduces.
 Returns `body = reduced`. -/
-private def body (rewrite : Name → Bool → Expr → MetaM (Option (Expr × Expr)))
+private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
     (b : Expr) : MetaM (Option (Expr × Expr)) := do
   let key ← mkFreshUserName `rcfComparison
   let holes ← IO.mkRef (#[] : Array (Expr × Expr × Expr))
@@ -479,7 +461,7 @@ private def body (rewrite : Name → Bool → Expr → MetaM (Option (Expr × Ex
     if e.hasLooseBVars then return .continue
     let some (rule, lhs, rhs) ← comparison? e | return .continue
     let difference ← mkAppM ``HSub.hSub #[lhs, rhs]
-    let some (normal, proof) ← rewrite rule (e == b) difference | return .done e
+    let some (normal, proof) ← rewrite difference | return .done e
     let step ← mkAppM rule #[lhs, rhs]
     let rel := (← inferType step).appArg!
     let relFn := rel.appFn!.appFn!
@@ -511,10 +493,10 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
   | .forallE n t b bi =>
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
-      let rewrite := fun rule whole d => do
+      let rewrite := fun d => do
         unless complete do return ← normalize entries (some x) memo d
-        if let some r ← square entries x memo true rule whole d then return some r
-        quartic entries x memo true rule whole d
+        if let some r ← square entries x memo d then return some r
+        quartic entries x memo d
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
@@ -527,10 +509,10 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     unless (← whnfR t).isConstOf ``Real do return none
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
-      let rewrite := fun rule whole d => do
+      let rewrite := fun d => do
         unless complete do return ← normalize entries (some x) memo d
-        if let some r ← square entries x memo false rule whole d then return some r
-        quartic entries x memo false rule whole d
+        if let some r ← square entries x memo d then return some r
+        quartic entries x memo d
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]

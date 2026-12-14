@@ -472,9 +472,17 @@ providers of the original target are validated first, so a registration error
 stands even when the reduced target has no registered subject. This uses relations of the algebraic field that only
 appear after polynomial arithmetic, such as `√2 · √2 = 2` in
 `π · √2 · √2 - 2 · π` and `√2 · √3 = √6` in `π · √2 · √3 - π · √6`. A reduced
-target without registered subjects goes to the exact frontend. If every
-reduced target fails, the original failure is reported, so every goal and
-diagnostic of the original target is unchanged.
+target without registered subjects goes to the exact frontend. Each reduced
+target is equal to the original (the rewrite is a proved equality of
+propositions), so a final verdict of this handler on a reduced target (a
+replayed false verdict or a zero divisor) is final for the original and is
+reported; the exact frontend's own refutations are not. Otherwise, if every
+reduced target fails, the original failure is reported, so every goal the
+original target proves and every diagnostic other than a final verdict is
+unchanged. Only duplicate registrations are validated on the original: a
+provider whose approximation or containment fails is not consulted again, so a
+reduced target without its subject can still prove the goal or report a false
+verdict.
 
 A relation between coefficients of different monomials is used only through a
 completed square. In `x ^ 2 - 2 · √2 · π · x + 2 · π ^ 2 ≥ 0`, a tangent at
@@ -493,10 +501,10 @@ exactly zero, so the target becomes `(x + -1 · (√2 · π)) ^ 2 ≥ 0`, where 
 closed `β` is one coordinate. The same gates and collection bounds apply, to `β` and `R` as well. A linear
 comparison such as an explicit witness `x = √2 · π` has no `x ^ 2` term and is
 kept, so it still selects the witness. A comparison that is the whole body
-with a zero residue becomes `A · (x + β) ^ 2 ⋈ 0` under the one quantifier, whose
-truth is known; when it is false (for example `∀ x, … ≠ 0` or `∃ x, … < 0` with
-`A > 0`) it is not rewritten, so the false target fails without another
-schedule. A difference that is quartic in the variable, `A · x ^ 4 + B₃ · x ^ 3 + …`
+with a zero residue becomes `A · (x + β) ^ 2 ⋈ 0` under the one quantifier; when
+that is false (for example `∀ x, … > 0`, `∀ x, … ≠ 0` or `∃ x, … < 0` with
+`A > 0`), the cells can refute it, and that replayed false verdict is reported
+for the original target. A difference that is quartic in the variable, `A · x ^ 4 + B₃ · x ^ 3 + …`
 with `A` a nonzero rational in the collected polynomial, is completed twice:
 `A · (x ^ 2 + a · x) ^ 2` with `a = B₃ / (2 · A)` matches the two leading terms,
 the quadratic remainder is collected with its rational coefficients reduced,
@@ -504,8 +512,7 @@ and it is then completed as above or kept when constant in the variable; a
 linear remainder declines. Some coefficient must reduce in one of the two
 remainders, and an emitted shift that `ring` proves equal to `a` reuses its
 syntax so both squares share one coordinate. So `(x ^ 2 - 2 · √2 · π · x + 2 · π ^ 2) · (x ^ 2 + 1)`
-becomes `(x ^ 2 + -1 · (√2 · π) · x) ^ 2 + (x + -1 · (√2 · π)) ^ 2`. The verdict
-gate above also applies to a single quartic square with a zero remainder.
+becomes `(x ^ 2 + -1 · (√2 · π) · x) ^ 2 + (x + -1 · (√2 · π)) ^ 2`.
 Differences of degree three or above four in the variable are not completed.
 
 The tactic refines the request until the proof settles: it tries `δ = 2⁻⁴, 2⁻⁸,

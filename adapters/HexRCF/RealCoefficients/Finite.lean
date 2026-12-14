@@ -1079,10 +1079,12 @@ private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
     -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
     -- failure, interruption or resource exhaustion restores the saved state.
     -- A retry is optional, so resource exhaustion in it reports the original
-    -- failure; an interruption propagates.
+    -- failure; an interruption propagates. Each reduced target is equal to the
+    -- original, so its final verdict is the original's and is reported.
     let (proof?, _) ← tryFinally' (do
         tryCatchRuntimeEx attempt fun error => do
           if error.isInterrupt then throw error
+          if ← final error then throw error
           pure none)
       (fun result => do
         match result with
@@ -1104,11 +1106,12 @@ only appear after polynomial arithmetic; then comparisons quadratic in the
 variable with a rational leading coefficient rewritten to their completed
 squares when a coefficient of the residue reduces to a rational value
 (`Relations.square`, which also declines a shift whose providers do not
-validate and a whole-body comparison whose zero-residue verdict is false), which
-uses relations between coefficients of
-different monomials, as in the tangent `x² - 2√2 π x + 2π² ≥ 0`; quartic
-comparisons are completed twice (`Relations.quartic`). If all fail,
-the original failure is reported.
+validate), which uses relations between coefficients of different monomials,
+as in the tangent `x² - 2√2 π x + 2π² ≥ 0`; quartic comparisons are completed
+twice (`Relations.quartic`). Each reduced target is equal to the original, so
+a replayed false verdict or zero divisor on one is final, as in
+`∀ x, x² - 2√2 π x + 2π² > 0`, false at `x = √2 π`. If all fail, the original
+failure is reported.
 
 Closed algebraic coefficients are enclosed once for all of these attempts
 (`Shared`): a round that meets an unenclosed one is discarded, the enclosure is
