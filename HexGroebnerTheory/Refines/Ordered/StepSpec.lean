@@ -58,7 +58,7 @@ theorem free {a : Bool} {x : Nat} (h : (a && x == 0) = true) : x = 0 := by
 
 theorem one {x : Nat} (h : ¬(x != 1) = true) : x = 1 := by simpa using h
 
-theorem lt_rows {s l n : Nat} (h : ¬(decide (s ≥ Signature.bandRows) || decide (l ≥ n)) = true) : l < n := by
+theorem lt_rows {s b l n : Nat} (h : ¬(decide (s ≥ b) || decide (l ≥ n)) = true) : l < n := by
   simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at h; omega
 
 theorem nz2 {n : Nat} {a : Bool} (h : ¬(n == 0 || a) = true) : 0 < n := by
