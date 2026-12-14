@@ -98,6 +98,46 @@ theorem mem_required_chained {i : ℕ} (hi : i + 1 < pts.length)
 
 end Required
 
+section Pairs
+
+variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {fams : List (List ℕ)}
+
+/-- The checked identities of a covering: none over `ℝ⁰`, where every polynomial is
+sign-invariant, and one for every member of the required projection above it. -/
+def ReqOK (path : Cert.Path) (k : ℕ) (fam : List KPoly) (fams : List (List ℕ))
+    (req : List Cert.Prod) : Prop :=
+  k = 0 ∨ ((requiredProjection k fam fams).length == req.length &&
+    ((requiredProjection k fam fams).zip req).all fun ((q, pr) : KPoly × Cert.Prod) ↦
+      pr.check path k q) = true
+
+theorem pairOK_self (hgood : PathGood path k) {req : List Cert.Prod}
+    (hreq : ReqOK path k fam fams req) {q : ℕ} {f : KPoly} (hq : [q] ∈ fams)
+    (hf : fam[q]? = some f) : PairOK k fam (pathSet path k) q q := by
+  intro p hp
+  rcases hreq with rfl | hreq
+  · exact Set.subsingleton_of_subsingleton.signInvariant
+  rw [subMembers_pair hf hf] at hp
+  have e : ([f, f].map (member k)).toFinset = ([f].map (member k)).toFinset := by simp
+  rw [e] at hp
+  exact requiredProjection_signInvariant_single hgood hreq hq hf p hp
+
+theorem pairOK_pair (hgood : PathGood path k) {req : List Cert.Prod}
+    (hreq : ReqOK path k fam fams req) {q d : ℕ} {f g : KPoly} (hF : Covering.pairOf q d ∈ fams)
+    (hq : [q] ∈ fams) (hd : [d] ∈ fams) (hf : fam[q]? = some f) (hg : fam[d]? = some g) :
+    PairOK k fam (pathSet path k) q d := by
+  rcases hreq with rfl | hreq
+  · exact fun _ _ ↦ Set.subsingleton_of_subsingleton.signInvariant
+  unfold Covering.pairOf at hF
+  split at hF
+  · intro p hp
+    rw [subMembers_pair hf hg] at hp
+    exact requiredProjection_signInvariant_pair hgood hreq hF hq hd hf hg p hp
+  · refine PairOK.symm fun p hp ↦ ?_
+    rw [subMembers_pair hg hf] at hp
+    exact requiredProjection_signInvariant_pair hgood hreq hF hd hq hg hf p hp
+
+end Pairs
+
 end Covering
 
 end HexCoveringsTheory
