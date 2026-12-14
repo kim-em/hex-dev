@@ -95,12 +95,14 @@ def divDerivIn (j v : Nat) (p : Poly N) : Poly N :=
 
 /-- Lazard's evaluation of `p` over the prefix `s` (McCallum, Parusiński and
 Paunescu 2019), as an integer polynomial whose specialization at `s` is not
-identically zero. For each prefix coordinate `x_j` in turn, `p` is replaced
-by its lowest-order divided derivative in `x_j` that does not vanish
-identically at `x_0 = s₀, …, x_j = s_j`: dividing by `(x_j - s_j)^v` and
-substituting `x_j = s_j` is the `v`-th divided derivative at `s_j`. -/
-def lazardEval (s : Array RAN) (p : Poly N) : Poly N := Id.run do
+identically zero, with its exponents: one per prefix coordinate. For each
+prefix coordinate `x_j` in turn, `p` is replaced by its lowest-order divided
+derivative in `x_j` that does not vanish identically at `x_0 = s₀, …,
+x_j = s_j`: dividing by `(x_j - s_j)^v` and substituting `x_j = s_j` is the
+`v`-th divided derivative at `s_j`. -/
+def lazardExps (s : Array RAN) (p : Poly N) : List Nat × Poly N := Id.run do
   let mut g := p
+  let mut vs : Array Nat := #[]
   for j in [0:s.size] do
     let t := s.extract 0 (j + 1)
     -- Differentiation in `x_j` commutes with grouping by the later exponents.
@@ -110,7 +112,11 @@ def lazardEval (s : Array RAN) (p : Poly N) : Poly N := Id.run do
       if groups.all (fun q => Sample.eval t (divDerivIn j v q) == 0) then v := v + 1
       else break
     if v > 0 then g := divDerivIn j v g
-  return g
+    vs := vs.push v
+  return (vs.toList, g)
+
+/-- Lazard's evaluation of `p` over the prefix `s` (`lazardExps`). -/
+def lazardEval (s : Array RAN) (p : Poly N) : Poly N := (lazardExps s p).2
 
 /-- Build the stack of `ps` over `s`. Under Lazard's operator a nullified
 factor contributes the roots of its Lazard evaluation; its sign is still

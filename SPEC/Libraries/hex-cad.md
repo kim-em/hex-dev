@@ -160,7 +160,9 @@ coordinates, the answer's constant value must equal the root covering's
 value. `certify` runs `qe` under McCallum's operator when asked and
 Collins' otherwise, and exports the certificate from the run's
 decomposition (`qeRun`); a McCallum run whose certificate fails to export
-or check is rerun under Collins'. The checker refuses `.lazard`.
+or check is rerun under Collins'. Lazard certificates are exported from a
+Lazard run (`exportCert`) and checked by `replay`; `checkQE` refuses
+`.lazard` until T9 proves them sound.
 
 **Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`).
 `checkQE_sound`: if `checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
@@ -296,8 +298,9 @@ also rerun with Collins': factors nullified over a free cell can leave cells
 with equal signatures that Collins' projection separates.
 
 Collins remains the default. A certificate records its operator
-(`Statement.operator`): the checker accepts Collins' and McCallum's
-(`mcProjection`), and refuses Lazard's.
+(`Statement.operator`): `checkQE` accepts Collins' and McCallum's
+(`mcProjection`); `replay` also checks Lazard's (`lzProjection`), which
+`checkQE` refuses until T9.
 
 ### Certifying McCallum answers
 
@@ -386,20 +389,37 @@ Valuation-invariance implies sign-invariance.
 - **One operator per certificate**, as for McCallum, with the same fallback
   to Collins'.
 - **The basis.** As for McCallum, without the constant coefficient: each
-  member is primitive in the main variable (a gcd certificate of its
-  coefficients, or the constant-coefficient check as a first version) and
-  has positive degree, and `Res(f, f′)` and each `Res(f, g)` are nonzero.
-  No non-nullification is needed.
+  member has positive degree, `Res(f, f′)` and each `Res(f, g)` are nonzero,
+  and each member is primitive in the main variable, certified one base
+  variable `x_j` at a time (`primIn`): some nonzero coefficient is free of
+  `x_j`, or two coefficients have a nonzero resultant in `x_j`. Then no
+  common divisor of the coefficients has positive degree in any base
+  variable, so it is a unit over `ℝ`. A constant coefficient certifies
+  every variable at once. No non-nullification is needed.
 - **Full stacks and path invariant.** Children are cells of the whole
   family's Lazard stack. The path invariant is constant Lazard valuation of
   every lower family member on the base cell, the analogue of McCallum's
   constant order.
 - **Nullified fibres.** Over a sample where a member's fibre vanishes
-  identically, the certificate replays its Lazard evaluation: for each
-  coordinate in turn, the order `v` of the lowest divided derivative that
-  does not vanish at the sample (`1 / v!` times the `v`-th derivative), the
-  vanishing of the lower ones, and root counts of the resulting univariate
-  polynomial in place of the ordinary fibre's.
+  identically, the cover replays its Lazard evaluation (`Nullified`,
+  `lazardOf`): for each base coordinate `x_j` in turn, the order `v_j` of
+  the lowest divided derivative (`1 / v!` times the `v`-th derivative) that
+  does not vanish identically at the sample, with a sign-zero witness at
+  the parent sample for every coefficient, in the later coordinates, of the
+  lower ones. Differentiation in `x_j` commutes with substituting the
+  earlier coordinates, so the evaluation is the specialization of the mixed
+  divided derivative of orders `v`, an integer polynomial. The cover's root
+  counts are read for the evaluation in place of the member
+  (`lazardFamily`), and every child's counts must show that no member's
+  fibre, ordinary or Lazard, vanishes identically (`fibresNonzero`). For a
+  replaced member this makes each `v_j` the largest power removed; for the
+  others it shows that they are not nullified, so no evidence can be
+  omitted. Cells
+  valid for the Lazard evaluations at a sample are cells of the Lazard
+  stack (`HexCADTheory/LazardStack.lean`, `LazardDelineation.isStackCell`):
+  the real-root part `∏ (X - θᵢ)^{mᵢ}` of each evaluation has the same real
+  roots and a constant degree, so it is delineated by the stack's root
+  functions.
 - **Valuation order.** Lazard valuations are taken in the producer's order
   `x₀, x₁, …` of Hex coordinates. Tau Ceti moves the lifted coordinate to
   the front and reindexes with `(finRotate _).symm`
