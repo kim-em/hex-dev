@@ -44,9 +44,11 @@ once and has at most one chosen reducer. Multiplication can extend the arena and
 trigger checked exponent widening, without invalidating any existing identifier.
 Optional initial reducers are nonzero basis multiples with distinct leading IDs;
 their source indices and multipliers must refer to this basis/arena, and each
-payload must equal that multiplier times its source basis polynomial. This is
-a trusted internal precondition; complete certificate replay independently
-checks the resulting derivations. `choices` are earlier reducer choices over a
+payload must equal that multiplier times its source basis polynomial. A
+nonempty `cache` must likewise come from this workspace: its products are
+returned on a hit without re-reading their exponents (`ReducerCache.multiply`).
+These are trusted internal preconditions; complete certificate replay
+independently checks the resulting derivations. `choices` are earlier reducer choices over a
 prefix of this basis, reused by `ReducerIndex.choose` while they still divide.
 With `record`, the returned `choices` extend them by the leading monomial of every
 reducer, charging for a copy of the incoming map; otherwise none are returned. -/

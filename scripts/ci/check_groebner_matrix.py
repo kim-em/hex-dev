@@ -2005,12 +2005,13 @@ def main : IO Unit := do
   IO.println s!"packed interning: searches={f4Searches}, accepted={f4Accepted}, lookups={f4Accepted-f4Inserts}, insertions={f4Inserts}, unique={f4Unique}, deferrals={f4Deferred}, F4 deferrals={f4Deferred-primitiveDeferred}"
   let f4Compared ← byteCount
   let f4Products ← productCount
-  if f4Products ≤ primitiveProducts then throw (IO.userError "F4 did not exercise arena product validation")
+  -- Cache hits return stored products without re-reading their exponents.
+  if f4Products != primitiveProducts then throw (IO.userError "F4 re-validated cached products")
   if f4Compared ≤ primitiveCompared then throw (IO.userError "F4 did not exercise cache comparison")
   Hex.Groebner.NativeChecks.runCache
   let cacheCompared ← byteCount
   let cacheProducts ← productCount
-  if cacheProducts ≤ f4Products then throw (IO.userError "cache checks did not exercise arena product validation")
+  if cacheProducts ≤ f4Products then throw (IO.userError "cache audits did not exercise arena product validation")
   if cacheCompared ≤ f4Compared then throw (IO.userError "cache checks did not exercise byte binding")
   let mersenne ← checkMersenne
   let indexAfter ← indexCount

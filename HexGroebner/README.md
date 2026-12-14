@@ -117,11 +117,12 @@ charges eight logical key bytes per insertion
 and all comparison work to the parent allowance, and shares already charged
 polynomial buffers.
 When key storage would not fit, multiplication continues without caching that
-product. Every hit also validates all product exponents against the current
-arena, with at most 4096 coordinate comparisons per native call; incompatible
-identifier meanings in public raw calls over arenas produced by the interning
-API therefore cannot return a stale row.
-The portable route checks the same exact identities. Full caches permit
+product. A hit compares the complete base polynomial and returns the stored
+product without re-reading its exponents. A nonempty cache is therefore a trusted
+precondition of the raw calls that accept one (`SymbolicMatrix.prepareWith`,
+`PairRows.prepare`, `Signature.Symbolic.prepare`): it must come from the same
+workspace, like the polynomials and initial reducers passed with it. The F4
+drivers meet this by construction. Full caches permit
 replacement of an existing key, charging each insertion cumulatively.
 The [cache measurements](../reports/bench-results/hexgroebner-arena-cache.md)
 retain full-system results, small-case regressions and fixed-benchmark variability.

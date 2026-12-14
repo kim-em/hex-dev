@@ -315,32 +315,20 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
     split at hrun
     · rename_i hsame
       simp only [Bool.and_eq_true] at hsame
-      rw [run_bind, run_get] at hrun
-      dsimp only at hrun
-      rw [run_bind] at hrun
-      revert hrun
-      rcases hsp' : (Computation.spend limits (p.size * s₂.table.arity)).run.run s₂ with
-        ⟨_ | x, s₃⟩
-      · intro hrun; cases hrun
-      obtain ⟨ht₃, hs₃, -⟩ := Columns.spend_charges hsp'
-      intro hrun
-      dsimp only at hrun
-      split at hrun
-      · rw [run_pure] at hrun
-        injection hrun with h1 h2
-        injection h1 with h1
-        injection h1 with h1 h3
-        subst h1 h2 h3
-        have hbase : entry.base = p := by
-          have ext : ∀ a b : Hex.Groebner.Polynomial, a.support = b.support →
-              a.coefficients = b.coefficients → a = b := by
-            rintro ⟨⟩ ⟨⟩ h1 h2; subst h1 h2; rfl
-          exact ext _ _ (sameBytes_sound hsame.1) (sameBytes_sound hsame.2)
-        have hprod := hb key entry he
-        rw [hbase, hkey] at hprod
-        rw [ht₃, ht₂, hs₃, hs₂]
-        exact ⟨h, Extends.refl _, rfl, hb, hprod⟩
-      · exact miss s₃ (ht₃.trans ht₂) (hs₃.trans hs₂) hrun
+      rw [run_pure] at hrun
+      injection hrun with h1 h2
+      injection h1 with h1
+      injection h1 with h1 h3
+      subst h1 h2 h3
+      have hbase : entry.base = p := by
+        have ext : ∀ a b : Hex.Groebner.Polynomial, a.support = b.support →
+            a.coefficients = b.coefficients → a = b := by
+          rintro ⟨⟩ ⟨⟩ h1 h2; subst h1 h2; rfl
+        exact ext _ _ (sameBytes_sound hsame.1) (sameBytes_sound hsame.2)
+      have hprod := hb key entry he
+      rw [hbase, hkey] at hprod
+      rw [ht₂, hs₂]
+      exact ⟨h, Extends.refl _, rfl, hb, hprod⟩
     · exact miss s₂ ht₂ hs₂ hrun
   · exact miss s₁ rfl rfl hrun
 

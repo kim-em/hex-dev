@@ -13,8 +13,8 @@ import all HexGroebner.Polynomial
 import all HexGroebner.Runtime
 import all HexGroebner.Monomial
 
-/-! Stability of the reducer cache `ReducerCache.multiply`. A hit is validated
-by comparisons that read the arena only through its values; an insertion is
+/-! Stability of the reducer cache `ReducerCache.multiply`. A hit compares base
+payloads only, which do not depend on the allowances; an insertion is
 reserved with its 8-byte key charge, so the returned cache does not depend on
 the allowances. The postcondition is that of `Cache.multiply_spec`. -/
 
@@ -26,10 +26,6 @@ open Hex.Groebner Computation
 private theorem degree_work (T : MonomialTable) (W : Nat) :
     MonomialTable.degree { T with work := W } = MonomialTable.degree T := by
   funext id; unfold MonomialTable.degree; rfl
-
-private theorem sameProducts_work (T : MonomialTable) (W : Nat) :
-    ReducerCache.sameProducts { T with work := W } = ReducerCache.sameProducts T := by
-  funext native base product multiplier; unfold ReducerCache.sameProducts; rfl
 
 private def Pre (context : Context) (base : Hex.Groebner.Polynomial) (u : Nat) (s : Workspace) : Prop :=
   TableValid s.table context.variables ∧ Canonical context s.table base ∧ u < s.table.count
@@ -87,16 +83,7 @@ private theorem cached (f : Flags) (context : Context) (cache : ReducerCache)
   | none => exact miss f context _ base u _
   | some entry =>
     refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h) fun _ => ?_
-    refine Stable.ite (fun _ => ?_) fun _ => miss f context _ base u _
-    refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₁ _ => ?_
-    · have hp := congrArg (fun v : Values => ReducerCache.sameProducts v.table) hv
-      have ha := congrArg (fun v : Values => v.table.arity) hv
-      simp only [values, sameProducts_work] at hp ha
-      simp only [hp, ha]
-    refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h.1) fun _ => ?_
-    exact Stable.ite_flags (ReducerCache.sameProducts s₁.table f.nativeMonomials base entry.product u)
-      (fun L hL => by rw [← hL]; rfl) (fun _ => Stable.pure _ fun _ _ => trivial)
-      fun _ => miss f context _ base u _
+    exact Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => miss f context _ base u _
 
 /-- **The reducer cache is stable**, with the product contract of
 `Cache.multiply_spec` stated in the final arena. -/
