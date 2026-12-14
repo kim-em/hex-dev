@@ -392,6 +392,17 @@ carries the invariant to each child. Both operators instantiate the generic
 `Covering.checkRefutationWith_sound_not` concludes `φ` everywhere from a
 refutation of `¬ φ` under either operator.
 
+In paired AB/BA trials of Collins' against McCallum's covering certificates
+(with the Collins fallback) on the same 103 sweep instances
+(`pairs-mccallum.jsonl`), both prove 70 instances and no instance is proved by
+one only; the paired ratio of elaboration plus kernel replay time has median
+0.984 and quartiles 0.92 and 1.08 over the 199 trials where both prove, and
+peak memory is unchanged (median ratio 0.99). Every sampled McCallum-arm proof,
+including the slowest, used McCallum's operator. `etcs_braking_2.01` proves in
+two trials in each arm, in 100 to 107 s of elaboration in both. These runs
+predate integer-point chain certificates and `mcCerts`, which change only how
+certificates are checked or refused at `x₀`.
+
 ## Search, termination and fall-through
 
 Compiled search assigns coordinates, selects conflicts, builds cells,
