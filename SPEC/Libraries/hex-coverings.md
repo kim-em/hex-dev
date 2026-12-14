@@ -546,6 +546,17 @@ instance's level-7 family (8 base variables):
 | 4 × 4, 3200-term resultant | 450 s | 142 s |
 | 8 × 8, 1085-term resultant | not run (Bareiss over 40 min) | 423 s |
 
+McCallum's and Lazard's projections of a family (`mcProjection`,
+`lzProjection`, with the primitivity check `primIn` and the chain certificates
+of their resultants, `ResCerts`) are in `HexCoverings.McCallum`, and McCallum's
+lifting over a path on which the checked projection members have constant order
+(`McSpec`, `McGood`, `McGood.exists_delineation`) in
+`HexCoveringsTheory.McCallum`, with `OrderConst` in `HexCoveringsTheory.Order`
+and the analytic path cells in `HexCoveringsTheory.Analytic`. They keep the
+`Hex.CAD.Cert` and `HexCADTheory` namespaces of the CAD certificates that use
+them (hex-cad), and sit below both libraries so that covering certificates can
+use them too.
+
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness
 `scripts/bench/rcf_kernel_replay.py`, paired against the previous checker):
