@@ -11,27 +11,27 @@ Each frame measures Hex at a `main` commit against default msolve (signature-bas
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 14–27): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 2 (frames 14–28): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
-## Latest frame: `318e0d5bc` (#11237)
+## Latest frame: `211f42abb` (#11349)
 
 ![HexGroebner F4 cactus plot, latest frame](hexgroebner-cactus.svg)
 
 | Family | Hex/msolve | Pairs | Solved Hex/msolve | Status | Hex/previous | Chained | CPU Hex/msolve |
 |---|---:|---:|---|---|---:|---:|---:|
-| cyclic | 1.801 | 36 | 6/7 | loses coverage: cyclic10-2 | 0.985 | 1.669 | 1.770 |
-| kat | 1.216 | 30 | 5/5 | slower | 0.989 | 1.217 | 1.241 |
-| eco | 2.272 | 42 | 7/7 | slower | 1.019 | 2.228 | 2.255 |
-| noon | 1.958 | 54 | 9/9 | slower | 0.988 | 1.925 | 2.026 |
-| reimer | 1.203 | 54 | 9/9 | slower | 0.990 | 1.209 | 1.200 |
-| minrank | 1.384 | 54 | 9/9 | slower | 0.985 | 1.443 | 1.434 |
-| sparse-structured | 1.057 | 54 | 9/9 | slower | 1.009 | 1.028 | 1.034 |
-| dense-quadratic | 2.071 | 54 | 9/9 | slower | 1.016 | 2.039 | 2.110 |
-| triangular | 1.082 | 54 | 9/9 | slower | 1.017 | 1.097 | 1.071 |
-| positive-dimensional | 1.011 | 54 | 9/9 | slower | 0.979 | 1.019 | 1.001 |
-| **family-balanced** | **1.442** | | **81/82** | | **0.998** | **1.429** | **1.447** |
+| cyclic | 1.741 | 36 | 6/7 | loses coverage: cyclic10-2 | 1.020 | — | 1.769 |
+| kat | 1.040 | 30 | 5/6 | loses coverage: kat14-15 | 0.870 | — | 1.158 |
+| eco | 2.195 | 38 | 6/6 | slower | 0.998 | — | 2.393 |
+| noon | 1.675 | 54 | 9/9 | slower | 0.779 | — | 1.611 |
+| reimer | 1.152 | 54 | 9/9 | slower | 0.970 | — | 1.267 |
+| minrank | 1.458 | 54 | 9/9 | slower | 0.980 | — | 1.490 |
+| sparse-structured | 0.994 | 54 | 9/9 | faster | 0.898 | — | 1.038 |
+| dense-quadratic | 1.518 | 54 | 9/9 | slower | 0.766 | — | 1.579 |
+| triangular | 1.098 | 54 | 9/9 | slower | 1.027 | — | 1.119 |
+| positive-dimensional | 0.998 | 54 | 9/9 | faster | 0.920 | — | 1.051 |
+| **family-balanced** | **1.339** | | **80/82** | | **0.918** | **—** | **1.399** |
 
 ## Magma and Maple
 
@@ -50,21 +50,21 @@ Default msolve, plain-F4 msolve, Giac and Groebner.jl ran on both hosts, in the 
 
 Overall RMS residual 16%. Left-out RMS predicts each native solver from a fit to the others, which is the error to expect for a further native solver. The last column extrapolates each shared solver as if it were new and compares its family-balanced ratio to default msolve with the ratio measured here. Per family it is larger (0.74–1.09), and Magma's and Maple's own compute-speed ratio between the two microarchitectures is not measurable here: refitting without one native anchor moves k over 0.94–1.03.
 
-Latest frame `318e0d5bc`: Hex over the extrapolated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
+Latest frame `211f42abb`: Hex over the extrapolated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
 
 | Family | Hex/Magma (est.) | Hex/Maple FGb (est.) |
 |---|---:|---:|
-| cyclic | 1.410 | 0.766 |
-| kat | 0.522 | 0.376 |
-| eco | 1.109 | 0.776 |
-| noon | 0.616 | 0.569 |
-| reimer | 0.665 | 0.628 |
-| minrank | 0.665 | 0.427 |
-| sparse-structured | 0.635 | 0.502 |
-| dense-quadratic | 0.822 | 0.570 |
-| triangular | 0.530 | 0.361 |
-| positive-dimensional | 0.510 | 0.330 |
-| **family-balanced** | **0.707** | **0.509** |
+| cyclic | 1.339 | 0.728 |
+| kat | 0.499 | 0.360 |
+| eco | 1.152 | 0.686 |
+| noon | 0.510 | 0.471 |
+| reimer | 0.662 | 0.625 |
+| minrank | 0.655 | 0.420 |
+| sparse-structured | 0.688 | 0.545 |
+| dense-quadratic | 0.677 | 0.469 |
+| triangular | 0.549 | 0.375 |
+| positive-dimensional | 0.766 | 0.495 |
+| **family-balanced** | **0.712** | **0.504** |
 
 Solved there (every block with the reference basis, or stopped by the output-file limit after computing it): Magma 84/90, Maple FGb 83/90. Process statuses: Magma 162 ok, 6 output_limit, 12 timeout; Maple FGb 162 ok, 4 solver_error, 14 timeout.
 
@@ -111,6 +111,7 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 25 | 22 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.464 | 0.767 | 0.552 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
 | 26 | 23 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 0.599 | 0.431 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
 | 27 | 24 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 0.707 | 0.509 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
+| 28 | 25 | `211f42abb` | #11349 | 2026-12-15 | `f8bb5e0b7e59` | 2 | 80 | 1.339 | 0.918 | — | 0.712 | 0.504 | 1.74 | 1.04 | 2.20 | 1.68 | 1.15 | 1.46 | 0.99 | 1.52 | 1.10 | 1.00 |
 
 ## Output-file limit
 
@@ -170,13 +171,15 @@ Every process may write at most 256 MiB per output file. A run that reaches the 
 | frame 26 `180977736` | msolve | kat14-31 | 1/2 | 166.8 | no |
 | frame 27 `318e0d5bc` | msolve | kat14-15 | 1/2 | 139.2 | no |
 | frame 27 `318e0d5bc` | msolve | kat14-31 | 1/2 | 213.5 | no |
+| frame 28 `211f42abb` | msolve | kat14-15 | 2/2 | 122.6, 126.3 | yes |
+| frame 28 `211f42abb` | msolve | kat14-31 | 1/2 | 225.9 | no |
 | msolve plain F4 | msolve plain F4 | kat14-15 | 2/2 | 225.0, 244.3 | yes |
 
 ## Curves
 
 | Solver | Campaign | Solved | Executable id | Capsule | Paired Hex fingerprint |
 |---|---|---:|---|---|---|
-| msolve default (target) | `msolve`, latest frame | 82 | `20bc95f1a6ec` | [`f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz`](raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz) | `d7a4b11b2329` |
+| msolve default (target) | `msolve`, latest frame | 82 | `20bc95f1a6ec` | [`f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz`](raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz) | `f8bb5e0b7e59` |
 | msolve plain F4 | `msolve-f4` | 83 | `20bc95f1a6ec` | [`f4-comparators-msolve-f4-primary-6690937e062b.tar.xz`](raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz) | `6690937e062b` |
 | Groebner.jl | `groebnerjl` | 77 | `f75f255745cf` | [`f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz) | `cc563fc58405` |
 | Giac | `giac` | 78 | `2b1b98aa7e6f` | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `1e03fa56dc8e` |
@@ -190,6 +193,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | Capsule | SHA-256 |
 |---|---|
 | [`f4-cactus-180977736-4de664e57d0b.tar.xz`](raw/f4-cactus-180977736-4de664e57d0b.tar.xz) | `ea4ef28741da9148a723dc5dbb70b2a680083540b61262ec02bd23ec42f951f1` |
+| [`f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz`](raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz) | `0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17` |
 | [`f4-cactus-2cffd7059-416deabbd3f6.tar.xz`](raw/f4-cactus-2cffd7059-416deabbd3f6.tar.xz) | `6a5cc4849582fcad7afc4e53ce836fc63d9d52775aca231f39569c9d0a0f0998` |
 | [`f4-cactus-314ef1b4d-07bfa270deba.tar.xz`](raw/f4-cactus-314ef1b4d-07bfa270deba.tar.xz) | `821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62` |
 | [`f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz`](raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz) | `dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e` |
@@ -234,6 +238,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 - `7989f38a6`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11169 and #11260.
 - `6a4cb997b`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11261 and #11267.
 - `4f5934611`: Re-taken by frame method 2, replacing the method-1 capsule f4-cactus-4f5934611-c1a2d0075719 (balanced 1.242), whose first msolve process in every family campaign stalled about 200 ms against about 12 ms; see raw/f4-cactus-remeasure-6a4cb997b-4f5934611.tar.xz.
+- `211f42abb`: Library default route changes from .f4 to .auto at this commit.
 - `msolve-f4`: Reuses the plain-F4 campaign of hexgroebner-comparators.md; same msolve build as the default-msolve frames.
 - `groebnerjl`: Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged.
 - `singular`: Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged.
