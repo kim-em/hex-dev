@@ -94,29 +94,47 @@ variable {n : Nat}
 
 /-! # Main-variable heuristic -/
 
-/-- Whether the main-variable leading coefficient is a nonzero constant. -/
-def constantLeading (s : MvPoly (n + 1) Int cmp) (i : Fin (n + 1)) : Bool :=
-  let lc := MvHensel.lcIn i Mono.lex s
-  lc != 0 && lc.vars.isEmpty
+/-- What the main-variable rule compares for one variable `j`: whether the
+leading coefficient in `j` is a nonzero constant, its number of terms, and
+the degree in `j`. -/
+structure MainKey where
+  constant : Bool
+  support : Nat
+  degree : Nat
+
+/-- The `MainKey` of `j`, read off the terms of `s` without building the
+leading coefficient: its terms are those of degree `degreeOf j s` in `j`,
+and it is a nonzero constant when the only such term has no other
+variable. -/
+def mainKey (s : MvPoly (n + 1) Int cmp) (j : Fin (n + 1)) : MainKey :=
+  let d := MvPoly.degreeOf j s
+  let state := s.termsList.foldl
+    (fun (state : Nat × Bool) term =>
+      if term.1[j] == d then
+        (state.1 + 1, state.2 && term.1.toList.sum == d)
+      else state)
+    (0, true)
+  { constant := state.1 == 1 && state.2, support := state.1, degree := d }
 
 /-- The SPEC's lexicographic preference: constant leading coefficient,
 smaller leading-coefficient support, then larger main degree. -/
-def betterMain (s : MvPoly (n + 1) Int cmp)
-    (candidate incumbent : Fin (n + 1)) : Bool :=
-  let candidateLc := MvHensel.lcIn candidate Mono.lex s
-  let incumbentLc := MvHensel.lcIn incumbent Mono.lex s
-  let candidateConst := candidateLc != 0 && candidateLc.vars.isEmpty
-  let incumbentConst := incumbentLc != 0 && incumbentLc.vars.isEmpty
-  if candidateConst != incumbentConst then candidateConst
-  else if candidateLc.termCount != incumbentLc.termCount then
-    candidateLc.termCount < incumbentLc.termCount
-  else MvPoly.degreeOf incumbent s < MvPoly.degreeOf candidate s
+def MainKey.better (candidate incumbent : MainKey) : Bool :=
+  if candidate.constant != incumbent.constant then candidate.constant
+  else if candidate.support != incumbent.support then
+    candidate.support < incumbent.support
+  else incumbent.degree < candidate.degree
 
-/-- Choose a variable which occurs in the subject. -/
+/-- Choose a variable which occurs in the subject, computing each variable's
+key once. -/
 def chooseMain (s : MvPoly (n + 1) Int cmp) : Option (Fin (n + 1)) :=
   match s.vars with
   | [] => none
-  | i :: is => some (is.foldl (fun best j => if betterMain s j best then j else best) i)
+  | i :: is =>
+      some (is.foldl
+        (fun (best : Fin (n + 1) × MainKey) j =>
+          let key := mainKey s j
+          if key.better best.2 then (j, key) else best)
+        (i, mainKey s i)).1
 
 /-! # Subset recombination -/
 
@@ -222,6 +240,62 @@ def groupProbe {cmp' : Mono n → Mono n → Ordering}
 
 /-! # Prime, lift, and recombination attempts -/
 
+/-- Whether `∏ factors = target`, decided by Kronecker substitution. The
+degrees of the factors must add up to those of `target` in every variable,
+so both sides lie in `target`'s degree box. Their coefficients are below the
+larger of `target`'s one-norm and the product of the factors' one-norms, so
+the substitution at a base above twice that is injective on both sides, and
+comparing two integers decides the identity. -/
+def productIs (factors : List (MvPoly (n + 1) Int cmp))
+    (target : MvPoly (n + 1) Int cmp) : Bool :=
+  let degrees := target.degrees
+  let oneNorm := fun (p : MvPoly (n + 1) Int cmp) =>
+    p.termsList.foldl (fun total term => total + term.2.natAbs) 0
+  let base := 2 * max (oneNorm target) (factors.foldl (fun acc g => acc * oneNorm g) 1) + 1
+  (List.finRange (n + 1)).all (fun v =>
+      factors.foldl (fun total g => total + MvPoly.degreeOf v g) 0 ==
+        MvPoly.degreeOf v target) &&
+    MvPoly.kroneckerEval degrees base target ==
+      factors.foldl (fun acc g => acc * MvPoly.kroneckerEval degrees base g) 1
+
+/-- `MvHensel.lift` on an input that `MvHensel.failure?` has already
+accepted, with the product identity of `MvHensel.check` decided by
+`productIs`. The route is untrusted: the final `checkDecomp` multiplies the
+factors out, so the lift's own check need not do it a second time. -/
+def liftValid {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
+    (inp : MvHensel.Input n cmp cmp') : Except MvHensel.Failure (MvHensel.Cert n cmp) :=
+  match MvHensel.liftShifted? inp with
+  | none => .error (.reconstruct inp.setup.modulus)
+  | some shifted =>
+      let factors := MvHensel.reconstruct inp.setup.main inp.setup.point shifted
+      if factors.length == inp.images.length &&
+          (List.range inp.images.length).all (fun j =>
+            MvHensel.imageAt inp.setup.main cmp' inp.setup.point
+                (factors.getD j 0) == inp.images.getD j 0) &&
+          (List.range inp.images.length).all (fun j =>
+            MvHensel.lcIn inp.setup.main cmp' (factors.getD j 0) ==
+              inp.leading.getD j 0) &&
+          productIs factors inp.target then
+        .ok { factors }
+      else .error (.reconstruct inp.setup.modulus)
+
+/-- `MvHensel.liftWith` with `liftValid` on an already accepted input: a
+raised exponent is validated before it is lifted, as `MvHensel.lift` does. -/
+def liftAccepted {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp'] :
+    Nat → MvHensel.Input n cmp cmp' → Except MvHensel.Failure (MvHensel.Cert n cmp)
+  | 0, inp => liftValid inp
+  | fuel + 1, inp =>
+      match liftValid inp with
+      | .ok cert => .ok cert
+      | .error failure@(.reconstruct _) =>
+          match MvHensel.raiseExponent? inp with
+          | none => .error failure
+          | some next =>
+              match MvHensel.failure? next with
+              | some failure => .error failure
+              | none => liftAccepted fuel next
+      | .error failure => .error failure
+
 /-- The multivariate Hensel-lifting configuration derived from the factorization
 configuration. -/
 def henselConfig (cfg : Config) : MvHensel.Config :=
@@ -245,7 +319,7 @@ def tryGrouped {cmp' : Mono n → Mono n → Ordering}
           | .error .primesExhausted => tryGrouped cfg i target probe r rest
           | .error (.invalid failure) => .error ⟨.lift failure, r⟩
           | .ok inp =>
-              match MvHensel.liftWith (henselConfig cfg) inp with
+              match liftAccepted cfg.doublings inp with
               | .ok cert =>
                   match cert.factors with
                   | [left, right] => .ok (some (.grouped left right))
@@ -267,7 +341,7 @@ def tryProbe {cmp' : Mono n → Mono n → Ordering}
     | .error .primesExhausted => .ok (.declined .primes)
     | .error (.invalid failure) => .error ⟨.lift failure, r⟩
     | .ok inp =>
-        match MvHensel.liftWith (henselConfig cfg) inp with
+        match liftAccepted cfg.doublings inp with
         | .ok cert => .ok (.found (.atoms cert.factors))
         | .error (.reconstruct _) =>
             match tryGrouped cfg i target probe r
