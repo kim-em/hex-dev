@@ -471,7 +471,7 @@ run_elab do
     let _ ← Finite.check prepared.source (← Finite.build prepared)
     attr.add ``squareRegistration stx .global
     let names ← Hex.RCF.handlerNames
-    let some exactIndex := names.idxOf? ``RealCoefficients.Tactic.handle |
+    let some exactIndex := names.idxOf? ``RealCoefficients.CommonTactic.dispatch |
       throwError "missing exact algebraic handler"
     let some suppliedIndex := names.idxOf? ``RealCoefficients.Tactic.supplied |
       throwError "missing supplied-bound handler"
