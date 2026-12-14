@@ -57,10 +57,11 @@ def link (l : Hex.CAD.Cert.Link) : Expr :=
     Q.witness l.loSide, Q.witness l.hiSide,
     listExpr q(Hex.Coverings.SignWitness) (l.coords.map Q.witness)]
 
-/-- Quote nullification evidence. -/
-def nullified (nu : Hex.CAD.Cert.Nullified) : Expr :=
-  mkAppN (mkConst ``Hex.CAD.Cert.Nullified.mk) #[toExpr nu.member, toExpr nu.exps,
-    listExpr q(Hex.Coverings.SignWitness) (nu.zeros.map Q.witness)]
+/-- Quote fibre evidence. -/
+def fibre (e : Hex.CAD.Cert.Fibre) : Expr :=
+  mkAppN (mkConst ``Hex.CAD.Cert.Fibre.mk) #[toExpr e.exps,
+    listExpr q(Hex.Coverings.SignWitness) (e.zeros.map Q.witness), toExpr e.deg,
+    Q.witness e.nonzero]
 
 mutual
 /-- Quote a child of a covering. -/
@@ -82,7 +83,7 @@ partial def cover : Hex.CAD.Cert.Cover → Expr
       listExpr q(Hex.CAD.Cert.Link) (chainLinks.map (link Q)),
       listExpr q(Hex.CAD.Cert.Node) (children.map node),
       listExpr q(Hex.CAD.Cert.Link) (childLinks.map (link Q)), toExpr assign,
-      listExpr q(Hex.CAD.Cert.Nullified) (nus.map (nullified Q))]
+      listExpr q(Hex.CAD.Cert.Fibre) (nus.map (fibre Q))]
 end
 
 end Quote

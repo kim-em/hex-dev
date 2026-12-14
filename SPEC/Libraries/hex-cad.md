@@ -316,8 +316,9 @@ argument is unchanged.
 - **One operator per certificate.** The producer chooses one operator for
   the run, so the certificate carries one operator tag and every level of a
   McCallum certificate is a McCallum level. `Projection.build` with
-  `certified` checks the constant coefficient (`constCoeff`) before
-  computing any determinant, and the certification entry point (`certify`)
+  `certified` checks primitivity one base variable at a time (`primCert`,
+  the producer's form of the checker's `primIn`) before computing any
+  determinant, and the certification entry point (`certify`)
   reruns with Collins' operator if export or
   replay of the McCallum certificate is refused (`qeCore` returns before
   export, so it cannot see that refusal).
@@ -342,19 +343,23 @@ argument is unchanged.
   content terms of `mcCallumProjection` are units. The certificate checks
   that each member has positive degree in the main variable, that its
   discriminant and the resultant of each pair are nonzero polynomials, and
-  that one coefficient in the main variable is a nonzero integer constant.
-  The checks read the denoted polynomial in the main variable (`views`),
-  so a noncanonical term list cannot fake a degree or a coefficient
-  (`mcProjection`). That coefficient
-  makes the member primitive over `ℝ[base]`, so a nonzero discriminant gives
-  squarefree and a nonzero resultant gives relatively prime: over the
-  fraction field the polynomials are coprime, and constant divisors of a
-  primitive polynomial are units (`HexResultantTheory/Primitive.lean`, no
-  unique factorization needed). It also makes no
-  fibre nullified at any base point, which is `hfiber`, with no sample sign
-  witnesses. A member with no constant coefficient makes the run fall back
-  to Collins. A general primitivity and non-nullification certificate is
-  later work, if measurement shows the fallback is common.
+  that it is primitive, one base variable `x_j` at a time (`primIn`): some
+  nonzero coefficient is free of `x_j`, or two coefficients have a nonzero
+  resultant in `x_j`, so no common divisor of the coefficients has positive
+  degree in any base variable. The checks read the denoted polynomial in
+  the main variable (`views`), so a noncanonical term list cannot fake a
+  degree or a coefficient (`mcProjection`). Primitivity over `ℝ[base]`
+  makes a nonzero discriminant give squarefree and a nonzero resultant give
+  relatively prime: over the fraction field the polynomials are coprime,
+  and constant divisors of a primitive polynomial are units
+  (`HexResultantTheory/Primitive.lean`, no unique factorization needed).
+- **Non-nullification.** Below the root each cover carries, for every
+  member, a sign witness at the parent sample for a nonzero coefficient
+  (`Fibre`, `fibreFamily`). Every coefficient is a projection member, so it
+  has constant order on the base cell, so it is nonzero throughout, and the
+  member is nullified nowhere on the cell, which is `hfiber`. Over `ℝ⁰` a member of
+  positive degree is its own nonzero fibre. A member nullified over the
+  sample makes export fail, and the run falls back to Collins.
 - **Projection glue.** Constant order transfers to `F.mcCallumProjection B`
   from the lower families. Order is additive over products, so a member
   that is a `Prod` witness of lower family members has constant order.
@@ -399,20 +404,21 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   family's Lazard stack. The path invariant is constant Lazard valuation of
   every lower family member on the base cell, the analogue of McCallum's
   constant order.
-- **Nullified fibres.** Over a sample where a member's fibre vanishes
-  identically, the cover replays its Lazard evaluation (`Nullified`,
-  `lazardOf`): for each base coordinate `x_j` in turn, the order `v_j` of
+- **Fibre evidence.** Every cover carries one `Fibre` per family member, in
+  family order. For a member that is not nullified at the parent sample
+  the entry has no exponents and witnesses one nonzero coefficient of the
+  fibre. For a nullified member the cover replays its Lazard evaluation
+  (`lazardOf`): for each base coordinate `x_j` in turn, the order `v_j` of
   the lowest divided derivative (`1 / v!` times the `v`-th derivative) that
   does not vanish identically at the sample, with a sign-zero witness at
   the parent sample for every coefficient, in the later coordinates, of the
-  lower ones. Differentiation in `x_j` commutes with substituting the
-  earlier coordinates, so the evaluation is the specialization of the mixed
+  lower ones, and a nonzero-coefficient witness for the final evaluation.
+  Differentiation in `x_j` commutes with substituting the earlier
+  coordinates, so the evaluation is the specialization of the mixed
   divided derivative of orders `v`, an integer polynomial. The cover's root
   counts are read for the evaluation in place of the member
-  (`lazardFamily`), and every child's counts must show that no member's
-  fibre, ordinary or Lazard, vanishes identically (`fibresNonzero`). For a
-  replaced member this makes each `v_j` the largest power removed; for the
-  others it shows that they are not nullified, so no evidence can be
+  (`fibreFamily`). The final nonzero witness makes each `v_j` the largest
+  power removed, and since every member has an entry no evidence can be
   omitted. Cells
   valid for the Lazard evaluations at a sample are cells of the Lazard
   stack (`HexCADTheory/LazardStack.lean`, `LazardDelineation.isStackCell`):

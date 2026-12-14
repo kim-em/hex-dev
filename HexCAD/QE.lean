@@ -50,7 +50,7 @@ structure Options where
   /-- Refuse the run when a projection level has a member of degree above
   this in its main variable (`Projection.build`). -/
   maxDegree : Option Nat := none
-  /-- Refuse McCallum levels that a certificate cannot check (`Projection.build`). -/
+  /-- Refuse McCallum and Lazard levels that a certificate cannot check (`Projection.build`). -/
   certified : Bool := false
   deriving Inhabited
 
