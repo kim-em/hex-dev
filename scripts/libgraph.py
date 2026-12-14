@@ -90,6 +90,7 @@ BUILD_ONLY_LIBS = {
     "HexPolyDetTheoryDiagnostics",
     "HexKroneckerTests",
     "HexVirtualSubstTests",
+    "HexRealTacticTests",
     "HexVirtualSubstTheoryProofProbe",
     "HexVirtualSubstRouteProbes",
     "HexVirtualSubstCoverage",

@@ -1,0 +1,383 @@
+{
+ "note": "Hex.Coverings.Tactic.nra on the dispatch goals that nra proves at the default budget, plus n4 and u4, with the determinant budget lowered; one lake lean process pinned to one CPU (scripts/bench/idle_core.py). Statements are those of scripts/bench/real_tactic_dispatch.py.",
+ "tree": "nra-cells-option (a61b40ade) plus the front-end",
+ "detsize_sweep": [
+  {
+   "goal": "u1",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 273
+  },
+  {
+   "goal": "u2",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 701
+  },
+  {
+   "goal": "u3",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 3055
+  },
+  {
+   "goal": "q1",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 1345
+  },
+  {
+   "goal": "q4",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 793
+  },
+  {
+   "goal": "n1",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 1440
+  },
+  {
+   "goal": "n2",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 1773
+  },
+  {
+   "goal": "n3",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 6276
+  },
+  {
+   "goal": "n5",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 1132
+  },
+  {
+   "goal": "n6",
+   "detSize": 4,
+   "outcome": "proved",
+   "ms": 1545
+  },
+  {
+   "goal": "n4",
+   "detSize": 4,
+   "outcome": "failed",
+   "ms": 917,
+   "reason": "nra: failed: projection determinant budget exhausted"
+  },
+  {
+   "goal": "u4",
+   "detSize": 4,
+   "outcome": "failed",
+   "reason": "heartbeat timeout at whnf (runtime error, not caught by the probe; time not recorded)"
+  },
+  {
+   "goal": "u1",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 202
+  },
+  {
+   "goal": "u2",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 424
+  },
+  {
+   "goal": "u3",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 807
+  },
+  {
+   "goal": "q1",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 658
+  },
+  {
+   "goal": "q4",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 559
+  },
+  {
+   "goal": "n1",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 1049
+  },
+  {
+   "goal": "n2",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 778
+  },
+  {
+   "goal": "n3",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 3795
+  },
+  {
+   "goal": "n5",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 542
+  },
+  {
+   "goal": "n6",
+   "detSize": 5,
+   "outcome": "proved",
+   "ms": 999
+  },
+  {
+   "goal": "n4",
+   "detSize": 5,
+   "outcome": "failed",
+   "ms": 749,
+   "reason": "nra: failed: projection determinant budget exhausted"
+  },
+  {
+   "goal": "u4",
+   "detSize": 5,
+   "outcome": "failed",
+   "reason": "heartbeat timeout at whnf (runtime error, not caught by the probe; time not recorded)"
+  },
+  {
+   "goal": "u1",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 195
+  },
+  {
+   "goal": "u2",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 400
+  },
+  {
+   "goal": "u3",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 817
+  },
+  {
+   "goal": "q1",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 685
+  },
+  {
+   "goal": "q4",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 572
+  },
+  {
+   "goal": "n1",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 1064
+  },
+  {
+   "goal": "n2",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 806
+  },
+  {
+   "goal": "n3",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 3995
+  },
+  {
+   "goal": "n5",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 526
+  },
+  {
+   "goal": "n6",
+   "detSize": 6,
+   "outcome": "proved",
+   "ms": 1025
+  },
+  {
+   "goal": "n4",
+   "detSize": 6,
+   "outcome": "failed",
+   "ms": 841,
+   "reason": "nra: failed: projection determinant budget exhausted"
+  },
+  {
+   "goal": "u4",
+   "detSize": 6,
+   "outcome": "failed",
+   "reason": "heartbeat timeout at whnf (runtime error, not caught by the probe; time not recorded)"
+  },
+  {
+   "goal": "u1",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 310
+  },
+  {
+   "goal": "u2",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 469
+  },
+  {
+   "goal": "u3",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 904
+  },
+  {
+   "goal": "q1",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 735
+  },
+  {
+   "goal": "q4",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 656
+  },
+  {
+   "goal": "n1",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 1212
+  },
+  {
+   "goal": "n2",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 925
+  },
+  {
+   "goal": "n3",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 4665
+  },
+  {
+   "goal": "n5",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 735
+  },
+  {
+   "goal": "n6",
+   "detSize": 7,
+   "outcome": "proved",
+   "ms": 1321
+  },
+  {
+   "goal": "n4",
+   "detSize": 7,
+   "outcome": "failed",
+   "ms": 822,
+   "reason": "nra: failed: projection determinant budget exhausted"
+  },
+  {
+   "goal": "u4",
+   "detSize": 7,
+   "outcome": "failed",
+   "reason": "heartbeat timeout at whnf (runtime error, not caught by the probe; time not recorded)"
+  }
+ ],
+ "other_probes": [
+  {
+   "goal": "n4",
+   "budget": "cells 50, 200, 500, 1000",
+   "outcome": "failed",
+   "ms": [
+    65806,
+    65480,
+    66115,
+    69653
+   ],
+   "reason": "heartbeat timeout at whnf"
+  },
+  {
+   "goal": "u4",
+   "budget": "cells 50, 200, 500, 1000",
+   "outcome": "failed",
+   "ms": [
+    94432,
+    96117,
+    93194,
+    90260
+   ],
+   "reason": "heartbeat timeout at whnf"
+  },
+  {
+   "goal": "n4",
+   "budget": "cells 50, maxHeartbeats 30000",
+   "outcome": "failed",
+   "ms": 118000,
+   "reason": "heartbeat timeout at whnf after 118 s: the time is spent in compiled code, which heartbeats do not interrupt"
+  },
+  {
+   "goal": "n4",
+   "budget": "degree 8",
+   "outcome": "failed",
+   "ms": 576,
+   "reason": "projection degree budget exhausted"
+  },
+  {
+   "goal": "n4",
+   "budget": "exportDegree 8, exportFuel 2",
+   "outcome": "failed",
+   "reason": "heartbeat timeout at whnf"
+  },
+  {
+   "goal": "n4",
+   "budget": "samplesPerLevel 10",
+   "outcome": "failed",
+   "reason": "heartbeat timeout at whnf"
+  },
+  {
+   "goal": "u4",
+   "budget": "exportDegree 4",
+   "outcome": "failed",
+   "ms": 113969,
+   "reason": "model export failed"
+  },
+  {
+   "goal": "u4",
+   "budget": "exportFuel 2",
+   "outcome": "failed",
+   "ms": 111827,
+   "reason": "heartbeat timeout at whnf"
+  },
+  {
+   "goal": "u4",
+   "budget": "exportDegree 4, exportFuel 2",
+   "outcome": "failed",
+   "ms": 99941,
+   "reason": "model export failed"
+  }
+ ],
+ "heartbeats_default_budget": {
+  "u1": 2924,
+  "u2": 3316,
+  "u3": 15649,
+  "q1": 11444,
+  "q4": 4808,
+  "n1": 5883,
+  "n2": 10149,
+  "n3": 65569,
+  "n5": 4956,
+  "n6": 17675
+ }
+}

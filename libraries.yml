@@ -703,6 +703,11 @@ libraries:
     mathlib: true
     done_through: 0
     status: active
+  HexRealTactic:
+    deps: [HexRCF, HexVirtualSubstTheory, HexCoveringsTheory, HexCADTheory]
+    mathlib: true
+    done_through: 0
+    status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
     mathlib: false
