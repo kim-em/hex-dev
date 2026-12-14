@@ -65,8 +65,12 @@ diagnostic value; it does not prove the corresponding source goal. -/
 
 /-- Bounded fraction-free proposal construction from fixed coefficient bounds.
 Missing signs can influence an untrusted proposal but cannot survive the exact
-sign inventory and full replay preflight. Every atom occurrence is retained. -/
-def buildResult (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
+sign inventory and full replay preflight. Every atom occurrence is retained.
+`refine` may replace the proposed root intervals before any evidence is built
+for them; it receives the sign reader, the radical core and its total query. -/
+def buildResult (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
+    (refine : (Poly n → Int) → DensePoly (Poly n) → TarskiCertificate (Poly n) (Poly n) Unit →
+      IsolationCert → Option IsolationCert := fun _ _ _ => some) :
     Except Error (Certificate n) := do
   let sign := fun q : Poly n => (PolynomialBounds.sign? bounds q).getD 0
   let product := RepresentationCarrier.product (formula.polys.map query)
@@ -75,6 +79,7 @@ def buildResult (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
     SignedRemainderChain.normalizeId () radical.core 1 .negInf .posInf | throw .query
   let some intervals := FieldIsolate.fromQuery? sign point radical.core total depth |
     throw .isolation
+  let some intervals := refine sign radical.core total intervals | throw .isolation
   let isolation : IsolationReplay (Poly n) Unit := {
     isolations := intervals
     total

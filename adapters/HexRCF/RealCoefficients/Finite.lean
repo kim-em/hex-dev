@@ -562,6 +562,18 @@ private def buildPolynomial (prepared : Prepared)
         #[mkApp boundsExpr i, mkApp prepared.source.valuation i])
     let contained ← FieldLiteral.proveFinCases containmentType (prepared.coefficients.map (·.proof))
     let depth := FieldLiteral.rcf.algebraic.directDepth.get (← getOptions)
+    -- Exact linear atoms beside the other atoms' cells; otherwise the whole product.
+    if let some split := LinearAtoms.build bounds formula depth then
+      match LinearAtoms.run formula quantifier split with
+      | some false => throwError PolynomialLiteral.falseVerdict
+      | some true =>
+        -- `checkLinear` restores the state on failure; the whole product is then tried.
+        try
+          let proof ← PolynomialLiteral.checkLinear bounds formula quantifier split boundsExpr
+            prepared.source.valuation contained formulaExpr
+          return ⟨prepared, proof⟩
+        catch _ => pure ()
+      | none => pure ()
     let data ← match PolynomialBuild.buildResult bounds formula depth with
       | .ok data => pure data
       | .error .radical => throwError "rcf: proposed polynomial radical failed replay"

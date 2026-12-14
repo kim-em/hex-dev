@@ -1286,6 +1286,8 @@ lean_lib HexRCFRealCoefficients where
     `HexRCF.RealCoefficients.PolynomialRadical,
     `HexRCF.RealCoefficients.PolynomialBuild,
     `HexRCF.RealCoefficients.PolynomialSoundness,
+    `HexRCF.RealCoefficients.LinearAtoms,
+    `HexRCF.RealCoefficients.LinearAtomsSoundness,
     `HexRCF.RealCoefficients.PolynomialLiteral,
     `HexRCF.RealCoefficients.Samples, `HexRCF.RealCoefficients.Gather, `HexRCF.RealCoefficients.GatherCells, `HexRCF.RealCoefficients.AlgebraicCells,
     `HexRCF.RealCoefficients.RegisteredGather, `HexRCF.RealCoefficients.ReconciledGather,
