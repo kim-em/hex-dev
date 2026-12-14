@@ -495,52 +495,45 @@ def tryCoprimeCert? {n : Nat} {R : Type u}
   let run := coprimeRun P φ exact rand f h
   (run.1.toOption, run.2)
 
-/-- The word-sized prime that confirms a `content` miss. -/
-def confirmPrime : Option ZMod64.Prime :=
-  (ZMod64.primesBelow (2 ^ 31 - 1) 1)[0]?
+/-- The prime supply of integer route 1: sixteen word-sized primes, below
+`2 ^ 31`. -/
+def wordPrimes : List ZMod64.Prime :=
+  (ZMod64.primesBelow (2 ^ 31 - 1) 16).toList
 
 /-- Search a finite prime supply, threading fresh points through every failed
-attempt. The first `content` miss is retried once at `confirm`: a small
-prime can make two coprime coefficients agree, a word-sized prime rarely
-does. If the miss recurs there the search ends and returns it; otherwise the
-search continues without a further confirmation. -/
+attempt. In the non-exact pass a `content` miss ends the search and is
+returned: at a word-sized prime the coefficients of a content step rarely
+agree by accident, so the pair usually has a real common factor, which only
+the exact pass's PRS fallback certifies. The exact pass goes on to the next
+prime, since the test on the two completed contents has no fallback. -/
 def intCoprimeLoop {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    (exact : Bool) (f h : MvPoly n Int cmp) (confirm : Option ZMod64.Prime) :
+    (exact : Bool) (f h : MvPoly n Int cmp) :
     List ZMod64.Prime → Nat → Rand →
       Except CoprimeMiss (GcdCert n Int cmp) × Rand
   | _, 0, rand => (.error .image, rand)
   | [], _, rand => (.error .image, rand)
   | prime :: primes, fuel + 1, rand =>
       let run := coprimeRun prime (intCoeffHom prime) exact rand f h
-      match run.1, confirm with
-      | .ok cert, _ => (.ok cert, run.2)
-      | .error .content, some big =>
-          let check := coprimeRun big (intCoeffHom big) exact run.2 f h
-          match check.1 with
-          | .ok cert => (.ok cert, check.2)
-          | .error .content => (.error .content, check.2)
-          | .error _ => intCoprimeLoop exact f h none primes fuel check.2
-      | .error _, _ => intCoprimeLoop exact f h confirm primes fuel run.2
+      match run.1 with
+      | .ok cert => (.ok cert, run.2)
+      | .error .content =>
+          if exact then intCoprimeLoop exact f h primes fuel run.2
+          else (.error .content, run.2)
+      | .error _ => intCoprimeLoop exact f h primes fuel run.2
 
 /-- Route 1 over integers: one image gcd per variable, with all image degree,
 Bezout, content, and recursive certificates replayed by `checkGcd`.  The
-non-exact search runs first and ends early on a confirmed `content` miss: the
-content pair then usually has a real common factor, which only the exact
-pass's PRS fallback certifies, and the remaining small primes would mostly
-repeat the descent.  The confirmation reruns the whole attempt at
-`confirmPrime` and compares only the kind of miss, so it is a heuristic:
-coefficients that also agree modulo `confirmPrime` end the first pass even
-when a later small prime would have certified them. -/
+non-exact pass runs first over `wordPrimes`, then the exact pass. -/
 def intTryCoprimeCert? {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (primeFuel : Nat) (rand : Rand) (f h : MvPoly n Int cmp) :
     Option (GcdCert n Int cmp) × Rand :=
-  let supply := smallPrimeSupply 47 primeFuel
-  match intCoprimeLoop false f h confirmPrime supply primeFuel rand with
+  let supply := wordPrimes.take primeFuel
+  match intCoprimeLoop false f h supply primeFuel rand with
   | (.ok cert, rand') => (some cert, rand')
   | (.error _, rand') =>
-      let run := intCoprimeLoop true f h none supply primeFuel rand'
+      let run := intCoprimeLoop true f h supply primeFuel rand'
       (run.1.toOption, run.2)
 
 /-- Integer route 1 on an already route-0-reduced problem. -/
