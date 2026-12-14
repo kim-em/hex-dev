@@ -30,6 +30,7 @@ public import HexGroebnerTheory.Termination
 public import HexGroebnerTheory.Standard
 public import HexGroebnerTheory.Criterion
 public import HexGroebnerTheory.Coverage
+public import HexGroebnerTheory.Refines.Signature.Reducers
 public import HexGroebnerTheory.Signature.Basic
 public import HexGroebnerTheory.Signature.Cover
 public import HexGroebnerTheory.Echelon
