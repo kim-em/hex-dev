@@ -1,0 +1,528 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexVirtualSubst.Refute
+public import Std.Data.HashMap
+
+@[expose] public section
+
+/-!
+The Positivstellensatz producer. It searches for a `Leaf.psatz` refutation of a
+conjunct list by linear programming: the unknowns are nonnegative weights of
+products of premises and squares, polynomial multipliers of the equations, and
+a nonnegative constant, constrained so that the combination vanishes
+identically and the constant plus the weights of strict products is one.
+
+A floating-point phase-one simplex finds a feasible vertex. Its support is
+then solved exactly over `ℚ`, scaled to integers, and accepted only if
+`Leaf.check` accepts the resulting leaf, so rounding can make the producer
+decline but never produce a wrong certificate. Products of up to `k` pool items
+of total degree at most `D` are tried along a ladder of `(k, D)` rungs, first
+with the premises alone and then with the squares `(xᵢ - xⱼ)²` of the
+differences of the variables, and for at most four variables the squares
+`(xᵢ + xⱼ - 2xₖ)²`. A shared work budget, counted in tableau entries updated,
+bounds the whole search.
+-/
+
+namespace Hex.VirtualSubst.Psatz
+
+open Hex.RealFormula ListPoly
+
+/-- Search limits. They bound the search of an incomplete method: when they run out the
+producer finds nothing and `psatz` fails like any method that does not prove its goal. In
+dispatch the `rcf` front-end then goes on to the complete methods, so the limits never make
+`rcf` decline a goal; run alone, by `(method := .psatz)` or `(methods := [.psatz])`, the
+failure is the error. -/
+structure Options where
+  /-- The `(k, D)` rungs: products of at most `k` pool items of total degree at most `D`. -/
+  ladder : List (Nat × Nat) := [(1, 2), (2, 2), (2, 3), (3, 3), (2, 4), (3, 4), (4, 4)]
+  /-- Columns of one linear program. -/
+  maxColumns : Nat := 3000
+  /-- Work units over the whole search: one per floating-point tableau entry allocated or
+  updated by a pivot, `Scalar.entryCost` per exact one, as much per entry of an exact
+  reconstruction step, and one per refutation node. -/
+  work : Nat := 40000000
+  /-- Tableau entries up to which a linear program is solved again exactly when the vertex of
+  the floating-point simplex does not reconstruct. -/
+  exactSize : Nat := 60000
+  /-- Variables up to which the centered squares `(xᵢ + xⱼ - 2xₖ)²` join the pool. -/
+  centered : Nat := 4
+  deriving Repr, Inhabited
+
+/-- Total degree of a polynomial. -/
+def degree (p : ListPoly) : Nat := p.foldl (fun d t => max d (t.1.foldl (· + ·) 0)) 0
+
+/-- The exponent list of `xᵢ` in `n` coordinates. -/
+def unit (n i : Nat) : List Nat := (List.range n).map fun j => if j = i then 1 else 0
+
+/-- `Σ cᵢ xᵢ` over `n` coordinates, canonical. -/
+def linear (n : Nat) (cs : List (Nat × Int)) : ListPoly :=
+  MvPoly.Kernel.normalize (cs.map fun (i, c) => (unit n i, c))
+
+/-- The coordinates that occur in `p`. -/
+def support (p : ListPoly) : List Nat :=
+  p.foldl (fun acc t => (t.1.zipIdx.filterMap fun (e, i) => if e = 0 then none else some i)
+    |>.foldl (fun a i => if a.contains i then a else a ++ [i]) acc) []
+
+/-- Exponent lists of total degree at most `d` in `n` coordinates. -/
+def monomials (n d : Nat) : List (List Nat) :=
+  match n with
+  | 0 => [[]]
+  | n + 1 => (List.range (d + 1)).flatMap fun e =>
+      (monomials n (d - e)).map fun m => e :: m
+
+/-- The number of exponent lists of total degree at most `d` in `n` coordinates, the binomial
+coefficient `(n + d choose d)`, or `cap + 1` if it exceeds `cap`. -/
+def monomialCount (n d cap : Nat) : Nat := Id.run do
+  let mut c := 1
+  for i in [1:d + 1] do
+    -- `c` is `(n + i - 1 choose i - 1)`, and `c * (n + i)` is divisible by `i`
+    c := c * (n + i) / i
+    if cap < c then return cap + 1
+  return c
+
+/-- A pool item: a polynomial known to be nonnegative, its degree, whether it is strictly
+positive, and where it comes from: a conjunct index, or a square. -/
+structure Item where
+  poly : ListPoly
+  deg : Nat
+  strict : Bool
+  source : Sum Nat ListPoly
+
+instance : Inhabited Item := ⟨⟨[], 0, false, .inl 0⟩⟩
+
+/-- A column of the linear program. -/
+inductive Column where
+  /-- A product of pool items, by index. -/
+  | product (items : List Nat) (strict : Bool)
+  /-- `±m * e` for equation `e` (a conjunct index) and monomial `m`. -/
+  | multiple (eq : Nat) (mono : List Nat) (sign : Bool)
+  /-- The constant `1`. -/
+  | one
+  deriving Inhabited
+
+/-- Multisets of item indices of size `1..k`, as nondecreasing lists, of total degree at most
+`D`; `none` once there are more than `cap` of them. -/
+def products (items : Array Item) (k D cap : Nat) :
+    Option (Array (List Nat × ListPoly × Bool)) := Id.run do
+  let mut out : Array (List Nat × ListPoly × Bool) := #[]
+  -- frontier: (indices, last index, polynomial, degree, strict)
+  let mut frontier : Array (List Nat × Nat × ListPoly × Nat × Bool) := #[]
+  for h : i in [0:items.size] do
+    let it := items[i]
+    if it.deg ≤ D then
+      frontier := frontier.push ([i], i, it.poly, it.deg, it.strict)
+  for round in [0:k] do
+    let mut next := #[]
+    for (is, last, p, d, st) in frontier do
+      out := out.push (is.reverse, p, st)
+      if round + 1 < k then
+        for h : j in [last:items.size] do
+          let it := items[j]
+          if d + it.deg ≤ D then
+            -- every product built is a column, so stop as soon as they exceed the cap
+            if cap ≤ out.size + next.size then return none
+            next := next.push (j :: is, j, ListPoly.mul p it.poly, d + it.deg, st && it.strict)
+    if cap < out.size then return none
+    frontier := next
+  return some out
+
+/-! # Phase-one simplex -/
+
+/-- The arithmetic the simplex runs in: `Float`, with tolerances, or `Rat`, exactly. -/
+class Scalar (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, Inhabited α, Repr α where
+  zero : α
+  one : α
+  ofInt : Int → α
+  lt : α → α → Bool
+  /-- Values within this of zero are treated as zero. -/
+  eps : α
+  /-- The smallest pivot accepted. -/
+  pivotTol : α
+  /-- The largest phase-one objective read as feasible. -/
+  objTol : α
+  /-- Work units charged per tableau entry. -/
+  entryCost : Nat
+
+instance : Scalar Float where
+  zero := 0
+  one := 1
+  ofInt := Float.ofInt
+  lt a b := a < b
+  eps := 1e-11
+  pivotTol := 1e-9
+  objTol := 1e-4
+  entryCost := 1
+
+instance : Scalar Rat where
+  zero := 0
+  one := 1
+  ofInt i := i
+  lt a b := decide (a < b)
+  eps := 0
+  pivotTol := 0
+  objTol := 0
+  entryCost := 32
+
+/-- A dense tableau of `rows` constraint rows of `width` entries each, row-major, with the
+reduced-cost row of the phase-one objective and the basic column of each row. -/
+structure Tableau (α : Type) where
+  rows : Nat
+  width : Nat
+  data : Array α
+  cost : Array α
+  basis : Array Nat
+
+variable {α : Type} [Scalar α]
+
+def Tableau.get (t : Tableau α) (i j : Nat) : α := t.data[i * t.width + j]!
+
+/-- Whether `a` is zero up to the tolerance. -/
+def isZero (a : α) : Bool := !(Scalar.lt Scalar.eps a || Scalar.lt a (-Scalar.eps))
+
+/-- Pivot on row `r`, column `q`. -/
+def Tableau.pivot (t : Tableau α) (r q : Nat) : Tableau α := Id.run do
+  let w := t.width
+  let mut data := t.data
+  let piv := data[r * w + q]!
+  for j in [0:w] do
+    data := data.set! (r * w + j) (data[r * w + j]! / piv)
+  for i in [0:t.rows] do
+    if i != r then
+      let f := data[i * w + q]!
+      unless isZero f do
+        for j in [0:w] do
+          let v := data[r * w + j]!
+          unless isZero v do
+            data := data.set! (i * w + j) (data[i * w + j]! - f * v)
+  let mut cost := t.cost
+  let f := cost[q]!
+  unless isZero f do
+    for j in [0:w] do
+      let v := data[r * w + j]!
+      unless isZero v do
+        cost := cost.set! j (cost[j]! - f * v)
+  return { t with data, cost, basis := t.basis.set! r q }
+
+/-- The outcome of phase one. -/
+inductive Phase where
+  /-- A feasible vertex, by its basic structural columns. -/
+  | feasible (basis : Array Nat)
+  /-- The artificial objective stays positive. -/
+  | infeasible
+  /-- The work ran out, or the floating-point search broke down. -/
+  | unsure
+
+/-- Phase one on `A x = b`, `x ≥ 0`, `b ≥ 0`, given as sparse columns over `m` rows: the
+structural columns basic at a feasible vertex, or why there is none, together with the
+remaining work. Entering columns follow
+Dantzig's rule, switching to Bland's rule after a run of degenerate pivots so that the exact
+search cannot cycle. -/
+def phaseOne (m : Nat) (cols : Array (List (Nat × α))) (b : Array α) (work : Nat) :
+    Phase × Nat := Id.run do
+  let n := cols.size
+  let w := n + m + 1
+  let z : α := Scalar.zero
+  let mut data := Array.replicate (m * w) z
+  for h : j in [0:n] do
+    for (i, v) in cols[j] do
+      data := data.set! (i * w + j) v
+  for i in [0:m] do
+    data := data.set! (i * w + n + i) Scalar.one
+    data := data.set! (i * w + n + m) b[i]!
+  let mut cost := Array.replicate w z
+  for i in [0:m] do
+    for j in [0:w] do
+      if j < n || j == n + m then
+        cost := cost.set! j (cost[j]! - data[i * w + j]!)
+  let mut t : Tableau α :=
+    { rows := m, width := w, data, cost, basis := (Array.range m).map (n + ·) }
+  let mut work := work
+  -- consecutive degenerate pivots; past 20, Bland's rule for the rest of the search
+  let mut stalled := 0
+  repeat
+    let mut q := n
+    let mut best : α := -Scalar.eps
+    for j in [0:n] do
+      let c := t.cost[j]!
+      if Scalar.lt c best then
+        best := c; q := j
+        if stalled > 20 then break
+    if q == n then break
+    -- ratio test, ties to the smallest basic index
+    let mut r := m
+    let mut ratio : α := z
+    for i in [0:m] do
+      let a := t.get i q
+      if Scalar.lt Scalar.pivotTol a then
+        let v := t.get i (n + m) / a
+        if r == m || Scalar.lt (v + Scalar.eps) ratio ||
+            (!Scalar.lt (ratio + Scalar.eps) v && t.basis[i]! < t.basis[r]!) then
+          r := i; ratio := v
+    -- no pivot: impossible in exact phase one, so a floating-point breakdown
+    if r == m then return (.unsure, work)
+    stalled := if stalled > 20 then stalled else if Scalar.lt Scalar.eps ratio then 0
+      else stalled + 1
+    let step := Scalar.entryCost α * m * w
+    if work < step then return (.unsure, 0)
+    work := work - step
+    t := t.pivot r q
+  if Scalar.lt Scalar.objTol (-t.cost[n + m]!) then return (.infeasible, work)
+  return (.feasible (t.basis.filter (· < n)), work)
+
+/-! # Exact reconstruction -/
+
+/-- Solve `A y = b` exactly for the columns `S`, by Gauss–Jordan elimination over `ℚ` on the
+rows those columns or `b` touch, within `work` units: `Scalar.entryCost` per entry allocated
+and per entry of each row update. Returns `none` if the system is inconsistent or the work runs
+out, with the work left. Free unknowns are zero. -/
+def solveExact (m : Nat) (cols : Array (List (Nat × Int))) (b : Array Int) (S : Array Nat)
+    (work : Nat) : Option (Array Rat) × Nat := Id.run do
+  let mut touched : Array Nat := #[]
+  for i in [0:m] do
+    if b[i]! != 0 then touched := touched.push i
+  for j in S do
+    for (i, _) in cols[j]! do
+      unless touched.contains i do touched := touched.push i
+  let k := S.size
+  -- one row update, or the allocation of one row
+  let rowCost := Scalar.entryCost Rat * (k + 1)
+  let alloc := rowCost * touched.size
+  if work < alloc then return (none, 0)
+  let mut work := work - alloc
+  let mut rows : Array (Array Rat) := touched.map fun i =>
+    (S.map fun j => match (cols[j]!.find? (·.1 == i)) with
+      | some (_, v) => (v : Rat)
+      | none => 0).push (b[i]! : Rat)
+  let mut pivots : Array (Nat × Nat) := #[]
+  let mut r := 0
+  for c in [0:k] do
+    match (List.range rows.size).find? fun i => r ≤ i && rows[i]![c]! != 0 with
+    | none => pure ()
+    | some p =>
+      let tmp := rows[p]!
+      rows := rows.set! p rows[r]!
+      let pr := tmp.map (· / tmp[c]!)
+      rows := rows.set! r pr
+      for i in [0:rows.size] do
+        if i != r then
+          let f := rows[i]![c]!
+          if f != 0 then
+            if work < rowCost then return (none, 0)
+            work := work - rowCost
+            rows := rows.set! i ((rows[i]!.zip pr).map fun (a, b) => a - f * b)
+      pivots := pivots.push (r, c)
+      r := r + 1
+  for i in [r:rows.size] do
+    if rows[i]![k]! != 0 then return (none, work)
+  let mut y := Array.replicate k (0 : Rat)
+  for (i, c) in pivots do
+    y := y.set! c rows[i]![k]!
+  return (some y, work)
+
+/-- Least common multiple of the denominators. -/
+def denominators (ys : Array Rat) : Nat := ys.foldl (fun l y => Nat.lcm l y.den) 1
+
+/-! # The leaf search -/
+
+/-- One linear program at rung `(k, D)` over the pool `items`. -/
+def attempt (n : Nat) (cs : List Formula) (items : Array Item) (eqs : Array (Nat × ListPoly))
+    (k D : Nat) (opts : Options) (work : Nat) : Option Leaf × Nat := Id.run do
+  let multiples := eqs.foldl (fun c (_, e) =>
+    if degree e ≤ D then c + 2 * monomialCount n (D - degree e) opts.maxColumns else c) 0
+  if opts.maxColumns < multiples + 1 then return (none, work)
+  let some prods := products items k D (opts.maxColumns - multiples - 1) | return (none, work)
+  let mut polys : Array ListPoly := #[]
+  let mut kinds : Array Column := #[]
+  for (is, p, st) in prods do
+    polys := polys.push p; kinds := kinds.push (.product is st)
+  for (j, e) in eqs do
+    let de := degree e
+    if de ≤ D then
+      for mono in monomials n (D - de) do
+        let me := MvPoly.Kernel.mulTerm (mono, 1) e
+        polys := polys.push me; kinds := kinds.push (.multiple j mono true)
+        polys := polys.push (ListPoly.neg me); kinds := kinds.push (.multiple j mono false)
+  polys := polys.push [(MvPoly.Kernel.zeroExp n, 1)]; kinds := kinds.push .one
+  -- rows: one per exponent, then the normalization row
+  let mut index : Std.HashMap (List Nat) Nat := {}
+  for p in polys do
+    for t in p do
+      unless index.contains t.1 do index := index.insert t.1 index.size
+  let m := index.size + 1
+  let normRow := index.size
+  let mut cols : Array (List (Nat × Int)) := #[]
+  for h : j in [0:polys.size] do
+    let p := polys[j]
+    let mut col := p.map fun t => (index.getD t.1 0, t.2)
+    match kinds[j]! with
+    | .product _ true | .one => col := col ++ [(normRow, 1)]
+    | _ => pure ()
+    cols := cols.push col
+  let b := (Array.replicate m (0 : Int)).set! normRow 1
+  -- each column scaled to largest entry one, which leaves the support of a solution unchanged
+  let floatCols := cols.map fun c =>
+    let top := c.foldl (fun a (_, v) => max a (Float.ofInt v).abs) (0 : Float)
+    c.map fun (i, v) => (i, Float.ofInt v / top)
+  -- right-hand sides perturbed to break the degeneracy of the zero rows; a basis feasible for
+  -- small enough perturbations is feasible for the exact right-hand side
+  let floatB := (Array.range m).map fun i =>
+    Float.ofInt b[i]! + 1e-7 * (1 + Float.ofNat (i * 7919 % 997) / 997)
+  let size := m * (cols.size + m + 1)
+  if work < size then return (none, 0)
+  let (phase, work) := phaseOne m floatCols floatB (work - size)
+  -- the exact solution on the floating-point basis, dropping columns that come out negative
+  let mut y? : Option (Array Nat × Array Rat) := none
+  let mut work := work
+  if let .feasible S := phase then
+    let mut S := S
+    for _ in [0:4] do
+      let (y?', w) := solveExact m cols b S work
+      work := w
+      match y?' with
+      | some y =>
+        if y.all (0 ≤ ·) then
+          y? := some (S, y)
+          break
+        S := (S.zip y).filterMap fun (j, v) => if 0 < v then some j else none
+      | none => break
+  -- an exact retry when the floating-point vertex does not reconstruct; not after a
+  -- floating-point infeasible verdict, since exact solves of the many infeasible low rungs would
+  -- spend the work the rung with the certificate needs
+  let retry := match phase with | .infeasible => false | _ => size ≤ opts.exactSize
+  let exactAlloc := Scalar.entryCost Rat * size
+  if y?.isNone && retry && exactAlloc < work then
+    let (phase, w) := phaseOne m (cols.map fun c => c.map fun (i, v) => (i, ((v : Int) : Rat)))
+      (b.map fun v => ((v : Int) : Rat)) (work - exactAlloc)
+    work := w
+    if let .feasible S := phase then
+      let (y?', w) := solveExact m cols b S work
+      work := w
+      if let some y := y?' then
+        if y.all (0 ≤ ·) then y? := some (S, y)
+  let some (S, y) := y? | return (none, work)
+  let L := denominators y
+  let scaled : Array Int := y.map fun v => (v * (L : Rat)).num
+  let mut terms : Array Product := #[]
+  let mut mults : Array (Nat × ListPoly) := #[]
+  for h : s in [0:S.size] do
+    let c := scaled[s]!
+    if c == 0 then continue
+    match kinds[S[s]]! with
+    | .product is _ =>
+      let (fs, sqs) := is.foldr (fun i (fs, sqs) => match items[i]!.source with
+        | .inl c => (c :: fs, sqs)
+        | .inr s => (fs, s :: sqs)) ([], [])
+      terms := terms.push ⟨fs, sqs, c.toNat⟩
+    | .multiple j mono sign =>
+      let t : MvPoly.Kernel.Term Int := (mono, if sign then c else -c)
+      mults := match mults.findIdx? (·.1 == j) with
+        | some i => mults.modify i fun (j, μ) => (j, ListPoly.add μ [t])
+        | none => mults.push (j, [t])
+    | .one => pure ()
+  let leaf := Leaf.psatz terms.toList
+    (mults.toList.map fun (j, μ) => (j, MvPoly.Kernel.normalize μ))
+  if leaf.check cs then return (some leaf, work) else return (none, work)
+
+/-- The pool of a conjunct list: its factors, and the squares of the given rung. -/
+def pool (cs : List Formula) (squares : List ListPoly) : Array Item := Id.run do
+  let mut items := #[]
+  for h : i in [0:cs.length] do
+    if let some (p, st) := factor cs[i] then
+      let p := MvPoly.Kernel.normalize p
+      items := items.push ⟨p, degree p, st, .inl i⟩
+  for s in squares do
+    let sq := ListPoly.mul s s
+    items := items.push ⟨sq, degree sq, false, .inr s⟩
+  return items
+
+/-- The square families of the ladder, by index: none, differences, and for at most
+`opts.centered` variables also centered differences. A family is built only when the search
+reaches it, and not at all if it alone has more squares than a linear program has columns. -/
+def squareFamily (n : Nat) (vars : List Nat) (opts : Options) : Nat → Option (List ListPoly)
+  | 0 => some []
+  | 1 =>
+    let v := vars.length
+    if v < 2 || opts.maxColumns < v * (v - 1) / 2 then none else
+    some <| vars.flatMap fun i => (vars.filter (i < ·)).map fun j => linear n [(i, 1), (j, -1)]
+  | 2 =>
+    if vars.length < 3 || opts.centered < vars.length then none else
+    let pairs := vars.flatMap fun i => (vars.filter (i < ·)).map fun j => (i, j)
+    some <| pairs.map (fun (i, j) => linear n [(i, 1), (j, -1)]) ++
+      vars.flatMap fun k => pairs.filterMap fun (i, j) =>
+        if k = i || k = j then none else some (linear n [(i, 1), (j, 1), (k, -2)])
+  | _ => none
+
+/-- Search for a `Leaf.psatz` refutation of `cs` over `n` coordinates. -/
+def leaf (n : Nat) (cs : List Formula) (opts : Options) (work : Nat) : Option Leaf × Nat :=
+  Id.run do
+  let eqs := (cs.zipIdx.filterMap fun (c, i) => (equality c).map fun e =>
+    (i, MvPoly.Kernel.normalize e)).toArray
+  let vars := cs.foldl (fun acc c => match factor c, equality c with
+    | some (p, _), _ | none, some p => (support p).foldl
+        (fun a i => if a.contains i then a else a ++ [i]) acc
+    | none, none => acc) []
+  let mut work := work
+  for f in [0:3] do
+    let some squares := squareFamily n vars opts f | continue
+    let items := pool cs squares
+    for (k, D) in opts.ladder do
+      if work = 0 then return (none, 0)
+      let (r, w) := attempt n cs items eqs k D opts work
+      work := w
+      if r.isSome then return (r, work)
+  return (none, work)
+
+/-- The first `p ≠ 0` conjunct with `p` of degree at least two, when there are at most three:
+such a conjunct is split into `p < 0` and `p > 0`, since as the factor `p*p` it would need
+products of degree at least four. -/
+def splitNe (cs : List Formula) : Option Nat :=
+  let splits := cs.zipIdx.filterMap fun
+    | (.atom p .ne, i) => if 2 ≤ degree p then some i else none
+    | _ => none
+  if splits.length ≤ 3 then splits.head? else none
+
+/-- Produce a refutation of `cs` over `n` coordinates: split disjunctive conjuncts and the
+`≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz leaf for each remaining
+branch. -/
+partial def produceAux (n : Nat) (cs : List Formula) (opts : Options) (work : Nat) :
+    Option (Refutation × Nat) :=
+  -- every node costs one unit, so that splits are bounded by the work too
+  if work = 0 then none else
+  let work := work - 1
+  match closedLeaf cs with
+  | some r => some (.leaf r, work)
+  | none =>
+    match firstOr cs with
+    | some i =>
+      match cs[i]? with
+      | some (.or p q) => do
+        let (l, work) ← produceAux n (expand (cs.set i p)) opts work
+        let (r, work) ← produceAux n (expand (cs.set i q)) opts work
+        return (.branch i l r, work)
+      | _ => none
+    | none =>
+      match splitNe cs with
+      | some i =>
+        match cs[i]? with
+        | some (.atom p .ne) => do
+          let (l, work) ← produceAux n (cs.set i (.atom p .lt)) opts work
+          let (r, work) ← produceAux n (cs.set i (.atom p .gt)) opts work
+          return (.branch i l r, work)
+        | _ => none
+      | none =>
+        match leaf n cs opts work with
+        | (some r, work) => some (.leaf r, work)
+        | (none, _) => none
+
+/-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, if one is found
+within the options' budget. -/
+def produce (n : Nat) (cs : List Formula) (opts : Options := {}) : Option Refutation :=
+  (produceAux n cs opts opts.work).map (·.1)
+
+end Hex.VirtualSubst.Psatz

@@ -72,6 +72,11 @@ def quoteLeaf : Leaf → Expr
   | .clash i j => mkApp2 (mkConst ``Leaf.clash) (mkNatLit i) (mkNatLit j)
   | .combine ineqs eqs squares =>
     mkApp3 (mkConst ``Leaf.combine) (toExpr ineqs) (toExpr eqs) (toExpr squares)
+  | .psatz terms eqs =>
+    mkApp2 (mkConst ``Leaf.psatz)
+      (quoteList (mkConst ``Product) (terms.map fun t =>
+        mkApp3 (mkConst ``Product.mk) (toExpr t.factors) (toExpr t.squares) (mkNatLit t.weight)))
+      (toExpr eqs)
 
 def quoteRefutation : Refutation → Expr
   | .leaf r => mkApp (mkConst ``Refutation.leaf) (quoteLeaf r)

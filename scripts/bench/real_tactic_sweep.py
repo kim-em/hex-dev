@@ -7,8 +7,9 @@ list) and translated by `scripts/bench/coverings_sweep.py`, as the
 `virtual_subst_coverage.py e2e` run does. Every case of an instance becomes
 `theorem caseI : P := by T` for each arm's tactic `T`:
 
-- `rcf`: the front-end, dispatching over all four methods;
+- `rcf`: the front-end, dispatching over all five methods;
 - `rcf_univariate`: `rcf (method := .rcf)`, the univariate real-coefficient method;
+- `psatz`: `rcf (method := .psatz)`, the Positivstellensatz method;
 - `virtual_subst`, `nra`, `cad`: the tactics themselves, with their own defaults.
 
 An instance is one job. Its arms run back to back, each one `lake env lean`
@@ -56,6 +57,7 @@ TRACE = 'set_option trace.rcf.dispatch true\n'
 ARMS = {
     'rcf': 'rcf',
     'rcf_univariate': 'rcf (method := .rcf)',
+    'psatz': 'rcf (method := .psatz)',
     'virtual_subst': 'virtual_subst',
     'nra': 'nra',
     'cad': 'cad',

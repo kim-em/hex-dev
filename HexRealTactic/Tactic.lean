@@ -22,6 +22,9 @@ them in order until one closes the goal:
 * `rcf`: one quantified real variable and no real parameters, with the closed real coefficients
   that the `@[rcf_handler]` handlers in the environment read: those of the development adapter
   `HexRCF.RealCoefficients` read `Real.sqrt 2` and registered constants such as `Real.pi`;
+* `psatz`: a universal polynomial goal, by a Positivstellensatz certificate: the negated goal
+  and the hypotheses are refuted by a nonnegative combination of their products and of squares,
+  found by linear programming and checked by the kernel as one polynomial identity;
 * `virtual_subst`: virtual substitution, for goals of low degree in the quantified variables;
 * `nra`: one block of quantifiers that are all `∀` or all `∃`, by cylindrical coverings;
 * `cad`: any polynomial first-order goal, by cylindrical algebraic decomposition.
@@ -47,18 +50,20 @@ initialize registerTraceClass `rcf.dispatch
 inductive Method where
   | auto
   | rcf
+  | psatz
   | virtualSubst
   | nra
   | cad
   deriving DecidableEq, Repr, Inhabited
 
 /-- The methods in dispatch order. -/
-def order : List Method := [.rcf, .virtualSubst, .nra, .cad]
+def order : List Method := [.rcf, .psatz, .virtualSubst, .nra, .cad]
 
 /-- The tactic that runs a method on its own. -/
 def Method.name : Method → String
   | .auto => "auto"
   | .rcf => "rcf"
+  | .psatz => "psatz"
   | .virtualSubst => "virtual_subst"
   | .nra => "nra"
   | .cad => "cad"
@@ -196,6 +201,11 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
       else if s.block.any (!·) && s.params != 0 then
         some m!"an existential goal may not mention real variables of the local context"
       else none
+  | .psatz =>
+      if let some e := s.atom then some m!"the goal is not polynomial: it contains {e}"
+      else if s.nested || s.block.any (!·) then
+        some m!"it needs one block of `∀` quantifiers"
+      else none
   | .virtualSubst | .cad =>
       if let some e := s.atom then some m!"the goal is not polynomial: it contains {e}"
       else none
@@ -242,6 +252,16 @@ the degree of a goal it does not need. The error reported is that of the first r
 def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     (pinned : Bool := false) : TacticM Unit := do
   match m with
+  | .psatz =>
+      let goal ← getMainGoal
+      goal.withContext do
+        let target ← instantiateMVars (← goal.getType)
+        let hyps ← match hints with | some hs => pure hs | none => pure (← contextHyps).1
+        let proof ← Hex.VirtualSubst.Tactic.provePsatz stx target hyps
+        unless ← isDefEq (← inferType proof) target do
+          throwError "psatz: assembled proof has the wrong type (implementation failure)"
+        goal.assign proof
+      replaceMainGoal []
   | .rcf =>
       let goal ← getMainGoal
       goal.withContext do
@@ -408,10 +428,10 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   throwError "rcf: no method proved the goal.\n{MessageData.joinSep report.toList "\n"}"
 
 /-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the
-univariate `rcf`, `virtual_subst`, `nra` or `cad`, falling through to the next when one fails.
-`(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
+univariate `rcf`, `psatz`, `virtual_subst`, `nra` or `cad`, falling through to the next when one
+fails. `(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
 tried; `(cells := n)` sets the cells budget of `nra`; `[h₁, …]` lists the hypotheses for
-`virtual_subst`, which otherwise receives those that `nra` and `cad` use.
+`psatz` and `virtual_subst`, which otherwise receive those that `nra` and `cad` use.
 `set_option trace.rcf.dispatch true` shows the methods tried and their times.
 
 This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it takes over every

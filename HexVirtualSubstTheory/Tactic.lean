@@ -15,6 +15,7 @@ public meta import HexVirtualSubstTheory.Soundness
 public meta import HexVirtualSubstTheory.Certificate
 public meta import HexRealFormulaTheory.Reify
 public meta import HexVirtualSubstTheory.Meta
+public meta import HexVirtualSubst.Psatz
 
 public meta section
 
@@ -290,6 +291,45 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     match ← prenex { budget with reorder := false } with
     | .ok res => return res
     | .error _ => throwError why
+
+/-- Prove `target` from `hyps` by a Positivstellensatz refutation of its negated matrix
+(`Psatz.produce`), which the kernel checks by reducing `Kernel.refuteSentence`. The goal must
+be a universal sentence once its free real locals are closed. -/
+def provePsatz (stx : Syntax) (target : Expr) (hyps : Array Expr)
+    (opts : Psatz.Options := {}) : MetaM Expr := do
+  let target ← zetaReduce (← instantiateMVars target)
+  let hypTypes ← hyps.mapM fun h => do zetaReduce (← instantiateMVars (← inferType h))
+  let params ← realParameters (hypTypes.push target)
+  let body ← hypTypes.foldrM (fun t b => mkArrow t b) target
+  let source ← mkForallFVars params body
+  if source.hasFVar then
+    let mut locals := #[]
+    for d in ← getLCtx do
+      if !d.isImplementationDetail && source.containsFVar d.fvarId then
+        locals := locals.push m!"{d.toExpr} : {d.type}"
+    throwError "psatz: the goal depends on a local that is neither real nor a selected \
+      hypothesis: {MessageData.joinSep locals.toList ", "}"
+  let r ← Reify.reify! source (config := { reference := stx })
+  let budget : Budget := {}
+  let parts ← mkAppM ``kernelParts #[r.formula]
+  let qs ← mkAppM ``Prod.fst #[parts]
+  let φ ← mkAppM ``Prod.snd #[parts]
+  let (qsV, φV) ← evalParts parts
+  unless qsV.all (· == .forallReal) do
+    throwError "psatz: the goal is not a universal sentence"
+  let some ref := Psatz.produce qsV.length (expand [nnf false φV]) opts
+    | throwError "psatz: no Positivstellensatz certificate within the search budget"
+  unless Kernel.refuteSentence qsV φV ref budget do
+    throwError "psatz: the produced refutation is not accepted (implementation failure)"
+  let refE := quoteRefutation ref
+  let lhs := mkApp4 (mkConst ``Kernel.refuteSentence) qs φ refE (quoteBudget budget)
+  let rhs := mkConst ``Bool.true
+  let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
+  let ρ := mkApp (mkConst ``Fin.elim0 [1]) (mkConst ``Real)
+  let sentence := mkApp5 (mkConst ``refuteSentence_correct) r.formula refE (quoteBudget budget)
+    hEq ρ
+  let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[mkApp r.proof ρ, sentence]) source
+  return mkAppN closed (params ++ hyps)
 
 /-- Prove a real-arithmetic goal by quadratic virtual substitution. Free real
 locals are universally closed; hypotheses are used only when listed. -/

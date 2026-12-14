@@ -164,14 +164,18 @@ the goal:
    Sturm sequences. It applies when the goal has exactly one real
    quantifier, at its head, and mentions no real variable of the local
    context.
-2. *Virtual substitution* (`virtual_subst`, see
+2. *Positivstellensatz* (`rcf (method := .psatz)`): a universal polynomial
+   goal. The negated goal and the hypotheses are refuted by a nonnegative
+   combination of their products and of squares, found by linear
+   programming and checked by the kernel as one polynomial identity.
+3. *Virtual substitution* (`virtual_subst`, see
    {ref "hex-virtual-subst"}[virtual substitution]): quantifier elimination for
    goals of degree at most two in each quantified variable, with any
    quantifier structure.
-3. *Cylindrical algebraic coverings* (`nra`, see
+4. *Cylindrical algebraic coverings* (`nra`, see
    {ref "hex-coverings"}[coverings]): a block of `∀` or a block of `∃` over a
    quantifier-free body, with no fixed degree bound.
-4. *Cylindrical algebraic decomposition* (`cad`, see
+5. *Cylindrical algebraic decomposition* (`cad`, see
    {ref "hex-cad"}[CAD]): any formula of the language, including quantifier
    elimination statements `P ↔ R`.
 
@@ -180,7 +184,8 @@ The order follows the measured cost of each method on goals it proves
 Before trying a method, `rcf` reads the shape of the goal syntactically and
 skips methods that cannot apply: the univariate method unless the goal has
 exactly one real quantifier, at its head, and no real variable of the
-context; `nra` when quantifiers alternate; and the three polynomial methods
+context; `psatz` unless the goal is a universal sentence with one block of
+`∀`; `nra` when quantifiers alternate; and the four polynomial methods
 when the goal contains `Real.pi`, `Real.sqrt`, `Real.exp`, `Real.log`, a
 trigonometric function or a real power. Other terms outside the language,
 such as `|x|` or `p / q`, reach the method and are refused by its reader,
@@ -189,7 +194,7 @@ heartbeat budget; if it fails, its partial work is discarded and the next
 method runs on the original goal.
 
 When no method proves the goal and it contains terms outside the language,
-`rcf` purifies it and runs the three polynomial methods again (see
+`rcf` purifies it and runs the four polynomial methods again (see
 {ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]). A goal with no
 real variable at all, such as `√2 < 1.4143`, is given to the univariate
 method as `∀ _x : ℝ, …`.
@@ -213,7 +218,7 @@ tag := "hex-real-tactic-options"
 %%%
 
 * `rcf (method := .m)` runs only the method `m`, one of `.rcf`,
-  `.virtualSubst`, `.nra` and `.cad`, even where the shape check would skip
+  `.psatz`, `.virtualSubst`, `.nra` and `.cad`, even where the shape check would skip
   it, and reports that method's own error. It takes precedence over
   `methods`. The default, `.auto`, dispatches.
 * `rcf (methods := [.m₁, …])` restricts the methods that dispatch may try.
@@ -287,6 +292,7 @@ one.
 /--
 error: rcf: no method proved the goal.
 rcf: not allowed by `methods`
+psatz: not allowed by `methods`
 virtual_subst: not allowed by `methods`
 nra: not applicable: it needs one block of quantifiers
   that are all `∀` or all `∃`
@@ -345,6 +351,8 @@ tag := "hex-real-tactic-hypotheses"
 The methods read hypotheses differently:
 
 * The univariate method reads only the goal.
+* `psatz` uses the hypotheses listed as hints `rcf [h₁, …]`, and without
+  hints those that `nra` uses for a universal goal.
 * `nra` uses, for a universal goal, every hypothesis of the local context
   that is a quantifier-free formula of the language over the real variables
   of the context. Antecedents inside the goal, as in `∀ x, x > 0 → …`, are

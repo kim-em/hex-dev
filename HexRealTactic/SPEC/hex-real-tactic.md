@@ -7,6 +7,7 @@ cost until one closes the goal:
 
 | Method | Tactic | Library | Goals |
 | --- | --- | --- | --- |
+| Positivstellensatz | `rcf (method := .psatz)` | [hex-virtual-subst](hex-virtual-subst.md) | universal polynomial goals refuted by products of the hypotheses, the negated goal and squares |
 | univariate | `rcf` | [hex-rcf](../../HexRCF/SPEC/hex-rcf.md) | one quantified real variable, ℤ/ℚ, algebraic and registered-constant coefficients |
 | virtual substitution | `virtual_subst` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) | any quantifier structure, low degree in the quantified variables |
 | coverings | `nra` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md) | one block of `∀` or of `∃` over a quantifier-free polynomial body |
@@ -42,8 +43,8 @@ remain available as the entry points of their methods.
 
 ## Options
 
-- `(method := .m)` runs the method `m` (`.rcf`, `.virtualSubst`, `.nra`,
-  `.cad`) and nothing else, even where the shape pass would skip it. Its own
+- `(method := .m)` runs the method `m` (`.psatz`, `.rcf`, `.virtualSubst`,
+  `.nra`, `.cad`) and nothing else, even where the shape pass would skip it. Its own
   error is reported verbatim. The default `.auto` dispatches.
 - `(methods := [.m₁, …])` restricts the methods dispatch may try. The order
   stays the dispatch order.
@@ -58,8 +59,9 @@ remain available as the entry points of their methods.
   that `nra` and `cad` use on their own: those of the local context that
   reify quantifier-free over its real variables. If it fails with these, it
   runs again with none, since a hypothesis the goal does not need can raise
-  its degree. The error reported is that of the first run. The univariate
-  method uses no hypotheses.
+  its degree. The error reported is that of the first run. The hints are
+  also the hypotheses of `psatz`, which otherwise uses those that `nra` and
+  `cad` use, once. The univariate method uses no hypotheses.
 
 `set_option trace.rcf.dispatch true` logs the shape, each method that was
 skipped and why, and the outcome and wall time of each attempt.
@@ -84,12 +86,16 @@ A method is skipped only when the goal is outside the inputs it accepts:
 
 - univariate: unless the goal has exactly one real quantifier, at its head,
   and no real variable of the local context;
-- `virtual_subst`, `nra`, `cad`: when the goal has a non-polynomial term. The
-  shared reifier refuses every non-variable atom.
+- `psatz`, `virtual_subst`, `nra`, `cad`: when the goal has a non-polynomial
+  term. The shared reifier refuses every non-variable atom.
+- `psatz`: when a real quantifier is nested or the block has an `∃`; it
+  refutes the negated matrix of a universal sentence.
 - `nra`: when a quantifier is nested, or when the block mixes `∀` and `∃`, or
   when an existential goal mentions real variables of the local context.
 
-The pass never skips a method that could prove the goal. A goal it lets
+The pass never skips a method that could prove the goal, with one exception:
+`psatz` prenexes its goal, so run alone it also proves some nested goals that
+prenex to one block of `∀`, which dispatch leaves to the complete methods. A goal it lets
 through may still be refused by the method, which then fails at the method's
 own reifier.
 
@@ -128,6 +134,7 @@ dispatch order:
 ```
 rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
+psatz: failed: <the method's error>
 virtual_subst: failed: <the method's error>
 nra: not allowed by `methods`
 cad: failed: <the method's error>
@@ -225,7 +232,7 @@ allowance.
 
 ## Dispatch order
 
-The order is univariate, `virtual_subst`, `nra`, `cad`.
+The order is univariate, `psatz`, `virtual_subst`, `nra`, `cad`.
 
 Every goal of `scripts/bench/real_tactic_dispatch.py` is elaborated with
 each method that the shape pass lets through, as `rcf (methods := [.m])`, which
@@ -284,6 +291,45 @@ How the measurements set the order:
   `u2`, `q4`, `n1`, `n2`, `n5` and `n6`, by factors from 1.04 to 18. On
   `n6`, the one block goal only these two prove, it takes 2.0 s against
   3.3 s. It is slower on `q1` (9%) and `n3` (19%).
+
+`psatz` was placed second from `reports/data/hex-real-tactic-dispatch-psatz.json`:
+the same harness and goals with `psatz` added, four runs in an AB/BA pair
+with arm A in the order univariate, `psatz`, `virtual_subst`, `nra`, `cad`,
+load average 108 to 266. Its median times:
+
+| Goal | `psatz` | Goal | `psatz` |
+| --- | --- | --- | --- |
+| u1 | failed 96 ms | q4 | proved 167 ms |
+| u3 | failed 86 ms | n2 | failed 100 ms |
+| u5 | failed 77 ms | n3 | proved 272 ms |
+| q1 | proved 138 ms | n4 | failed 113 ms |
+| n6 | failed 112 ms | others | skipped (existential) |
+
+- **After the univariate method.** A `psatz` attempt costs 77 to 113 ms
+  even when it fails at once: reifying the goal and evaluating its kernel
+  form, which `virtual_subst` also pays. In first place it would add that to
+  every univariate win of 4 to 14 ms. Second, it costs a univariate goal
+  nothing, since the univariate method proves it first or ends dispatch with
+  a checked false verdict.
+- **Before `virtual_subst`.** It proves `q1`, `q4` and `n3` 13 to 40% faster
+  than `virtual_subst`, and fails in about the time `virtual_subst` takes to
+  decline. On the goals only later methods prove, a failed `psatz` adds 100
+  to 113 ms (`n2`, `n6`). Its value is the polynomial goals no other method
+  proves in reasonable time: of ten goals on which `rcf` timed out at 60 s
+  (competition inequalities and Mathlib `nlinarith` goals), it proves nine in
+  0.5 to 3 s, where `virtual_subst` first spent up to 4 minutes in kernel
+  replay or failed. The tenth needs a case split on whether a box is
+  degenerate, which the leaf does not make.
+- **On the larger benchmarks.** On the 53 instances of
+  `reports/data/hex-real-tactic-sweep-instances.txt`
+  (`scripts/bench/real_tactic_sweep.py`, its `psatz` arm, and `rcf` without
+  `psatz` as `rcf (methods := [.rcf, .virtualSubst, .nra, .cad])`), `rcf`
+  decides 27 instances with and without `psatz`, and `psatz` alone decides
+  2. On the 486 goals of the `rcf` usefulness corpus, `rcf` with `psatz`
+  proves 10 goals it did not prove within 60 s, of which `psatz` alone proves
+  all ten. The one goal it proved before and not after took 46 s before and
+  times out at 60 s in both arms when rerun. A failed `psatz` there takes 218 ms at the median and 1.2 s at
+  the 95th percentile.
 
 Every method runs on the original goal: a failed attempt restores the saved
 state, so when `virtual_subst` eliminates some quantifiers and then declines,

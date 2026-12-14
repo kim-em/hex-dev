@@ -39,6 +39,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
 
 /-- error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
+psatz: not applicable: the goal is not polynomial: it contains Real.pi
 virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
 nra: not applicable: the goal is not polynomial: it contains Real.pi
 cad: not applicable: the goal is not polynomial: it contains Real.pi
