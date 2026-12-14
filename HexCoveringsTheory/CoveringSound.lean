@@ -578,7 +578,7 @@ theorem child_sign_section {c : Node} (hc : c ∈ children) {i : ℕ} {members :
       rw [hP.card_roots hgood.conn harity x ⟨bx k y, hx₀⟩]
       exact h0
 
-omit hreq hpts [Nonempty (pathSet path k)] in
+omit harity hreq hpts [Nonempty (pathSet path k)] in
 /-- The counts of a member at a chain point it does not vanish at. -/
 theorem chain_cards {i : ℕ} (hi : i < pts.length) {y : List ℝ} (hy : PtOK path k pts[i].2 y)
     (hroot : Cert.isRootOf pts[i].2 (k + 1) fam pts[i].1.member pts[i].1.index = true)
@@ -730,7 +730,7 @@ theorem child_sign_sector
     cases hl : Cert.lookup pts[h].2 (k + 1) fam[m] with
     | none => simp [List.getElem?_eq_getElem hh, hl] at hs
     | some cnt =>
-      obtain ⟨hzero, -, hhi0, htot⟩ := chain_cards hgood harity hh hyh hrooth hf hl (hz _)
+      obtain ⟨hzero, -, hhi0, htot⟩ := chain_cards hgood hh hyh hrooth hf hl (hz _)
       simp [List.getElem?_eq_getElem hh, hl, hzero] at hs
       rcases hi_const_or hgood harity hreq hpts hc hhead hm hf hh hl with hconst | hzr | hzr
       · intro x
@@ -749,7 +749,7 @@ theorem child_sign_sector
     cases hl : Cert.lookup pts[l].2 (k + 1) fam[m] with
     | none => simp [List.getElem?_eq_getElem hl', hl] at hs
     | some cnt =>
-      obtain ⟨hzero, hlo0, -, htot⟩ := chain_cards hgood harity hl' hyl hrootl hf hl (hz _)
+      obtain ⟨hzero, hlo0, -, htot⟩ := chain_cards hgood hl' hyl hrootl hf hl (hz _)
       simp [List.getElem?_eq_getElem hl', hl, hzero] at hs
       rcases lo_const_or hgood harity hreq hpts hc hhead hm hf hl' hl with hconst | hzr | hzr
       · intro x
@@ -774,8 +774,8 @@ theorem child_sign_sector
     cases hhc : Cert.lookup pts[h].2 (k + 1) fam[m] with
     | none => simp [List.getElem?_eq_getElem hl', List.getElem?_eq_getElem hh, hl, hhc] at hs
     | some ch =>
-      obtain ⟨hzl, hlo0, -, -⟩ := chain_cards hgood harity hl' hyl hrootl hf hl (hz _)
-      obtain ⟨hzh, -, hhi0, htoth⟩ := chain_cards hgood harity hh hyh hrooth hf hhc (hz _)
+      obtain ⟨hzl, hlo0, -, -⟩ := chain_cards hgood hl' hyl hrootl hf hl (hz _)
+      obtain ⟨hzh, -, hhi0, htoth⟩ := chain_cards hgood hh hyh hrooth hf hhc (hz _)
       simp [List.getElem?_eq_getElem hl', List.getElem?_eq_getElem hh, hl, hhc, hzl, hzh] at hs
       have hlc := lo_const_or hgood harity hreq hpts hc hhead hm hf hl' hl
       have hhc' := hi_const_or hgood harity hreq hpts hc hhead hm hf hh hhc
@@ -792,6 +792,118 @@ theorem child_sign_sector
         · simp [hzh] at h'
         · have := hT ⟨bx k yh, hyh.mem hgood.length⟩
           omega
+
+/-- **A child.** A checked child of a covering over a good path extends it to a good path. -/
+theorem child_good {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain)
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {c : Node} (hc : c ∈ children) {cell : Covering.Cell} {members : List ℕ}
+    {point : Cert.Point} (hhead : c.head = (cell, members, point)) {rc : Cert.Cell}
+    (hres : cell.resolve chain = some rc) (hml : ∀ m ∈ members, m < fam.length)
+    {cs : Cert.Counts} {y : List ℝ} (hy : PtOK path k cs y)
+    (hsec : checkSector cs (k + 1) fam pts members cell = true) :
+    PathGood (path ++ [⟨rc, fam, members⟩]) (k + 1) := by
+  refine hgood.snoc_of harity (child_conn hgood harity hreq hpts hch hlo hres) fun m hm ↦ ?_
+  rcases cell with i | ⟨lo, hi⟩
+  · obtain ⟨hi, rfl⟩ := resolve_section hch hres
+    rw [section_set hgood harity hreq hpts hi]
+    exact child_sign_section hgood harity hreq hpts hc hhead hi hm (hml m hm)
+  · obtain ⟨hlo', hhi', hord, LO, HI, hLO, hHI, rfl⟩ := resolve_sector hch hres
+    rw [sector_set hgood harity hreq hpts hLO hHI]
+    exact child_sign_sector hgood harity hreq hpts hlo hc hhead hlo' hhi' hord hy hsec hm (hml m hm)
+
+theorem chainBound_le
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {i j : ℕ} (hij : i ≤ j) (hj : j < pts.length) (x : pathSet path k) :
+    chainBound fam (pathSet path k) pts i x ≤ chainBound fam (pathSet path k) pts j x := by
+  rcases hij.lt_or_eq with h | rfl
+  · rw [chainBound_eq (by omega), chainBound_eq hj]
+    exact (chain_lt hgood harity hreq hpts hlo h hj x).le
+  · exact le_rfl
+
+/-- **Coverage.** Over a checked chain, every point of the cylinder lies in the resolved cell of
+a child assigned to its chain cell. -/
+theorem exists_assigned {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain)
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {assign : List ℕ} (hassignlen : assign.length = 2 * pts.length + 1)
+    (hassign : ∀ c i, (c, i) ∈ assign.zipIdx →
+      ∃ child, children[c]? = some child ∧ child.head.1.contains i = true)
+    (hres : ∀ child ∈ children, ∃ rc, child.head.1.resolve chain = some rc)
+    (x : pathSet path k) (t : ℝ) :
+    ∃ child ∈ children, ∃ rc, child.head.1.resolve chain = some rc ∧
+      (x, t) ∈ rc.toCell.set (onBase fam (pathSet path k)) := by
+  set rs := (List.range pts.length).map fun i ↦ chainBound fam (pathSet path k) pts i x
+  have hrs (i : ℕ) : rs[i]? = if i < pts.length then
+      some (chainBound fam (pathSet path k) pts i x) else none := by
+    by_cases hi : i < pts.length <;> simp [rs, hi]
+  have hchain : rs.IsChain (· < ·) := by
+    rw [List.isChain_iff_getElem]
+    intro i hi
+    have hi' : i + 1 < pts.length := by simpa [rs] using hi
+    simp only [rs, List.getElem_map, List.getElem_range]
+    rw [chainBound_eq (by omega), chainBound_eq hi']
+    exact chain_lt_succ hgood harity hreq hpts hi' hlo x
+  obtain ⟨ci, hci, hcell⟩ := exists_chainCell hchain t
+  have hlen : rs.length = pts.length := by simp [rs]
+  rw [hlen] at hci
+  obtain ⟨child, hchild, hcont⟩ := hassign assign[ci] ci (by
+    rw [List.mem_iff_getElem?]
+    exact ⟨ci, by simp [List.getElem?_eq_getElem (by omega : ci < assign.length)]⟩)
+  have hmem := List.mem_of_getElem? hchild
+  obtain ⟨rc, hrc⟩ := hres child hmem
+  refine ⟨child, hmem, rc, hrc, ?_⟩
+  generalize child.head.1 = cell at hcont hrc
+  rcases cell with j | ⟨lo, hi⟩
+  · obtain ⟨hj, rfl⟩ := resolve_section hch hrc
+    simp only [Covering.Cell.contains, beq_iff_eq] at hcont
+    subst hcont
+    rw [section_set hgood harity hreq hpts hj]
+    rcases hcell with ⟨-, h⟩ | ⟨h, -⟩
+    · have : (2 * j + 1) / 2 = j := by omega
+      rw [this, hrs, if_pos hj, Option.some.injEq] at h
+      exact ⟨x, congrArg (Prod.mk x) h⟩
+    · omega
+  · obtain ⟨hlo', hhi', hord, LO, HI, hLO, hHI, rfl⟩ := resolve_sector hch hrc
+    rw [sector_set hgood harity hreq hpts hLO hHI]
+    simp only [Covering.Cell.contains, Bool.and_eq_true] at hcont
+    have hcl : ∀ l ∈ lo, 2 * l + 1 < ci := by
+      intro l hl
+      subst hl
+      simpa using hcont.1
+    have hch' : ∀ h ∈ hi, ci < 2 * h + 1 := by
+      intro h hh
+      subst hh
+      simpa using hcont.2
+    simp only [mem_ofPred_eq, Option.forall_mem_map]
+    rcases hcell with ⟨hodd, h⟩ | ⟨heven, hbelow, habove⟩
+    · have hp : ci / 2 < pts.length := by
+        by_contra hn
+        rw [hrs, if_neg hn] at h
+        contradiction
+      rw [hrs, if_pos hp, Option.some.injEq] at h
+      subst h
+      constructor
+      · intro l hl
+        have := hcl l hl
+        rw [chainBound_eq (hlo' l hl), chainBound_eq hp]
+        exact chain_lt hgood harity hreq hpts hlo (by omega) hp x
+      · intro h hh
+        have := hch' h hh
+        rw [chainBound_eq (hhi' h hh), chainBound_eq hp]
+        exact chain_lt hgood harity hreq hpts hlo (by omega) (hhi' h hh) x
+    · constructor
+      · intro l hl
+        have := hcl l hl
+        have hp : ci / 2 - 1 < pts.length := by have := hlo' l hl; omega
+        have h1 := hbelow _ (by omega) (by rw [hrs, if_pos hp])
+        exact (chainBound_le hgood harity hreq hpts hlo (by omega) hp x).trans_lt h1
+      · intro h hh
+        have := hch' h hh
+        have hp : ci / 2 < pts.length := by have := hhi' h hh; omega
+        have h1 := habove _ (by rw [hrs, if_pos hp])
+        exact h1.trans_le (chainBound_le hgood harity hreq hpts hlo (by omega) (hhi' h hh) x)
 
 end Child
 
