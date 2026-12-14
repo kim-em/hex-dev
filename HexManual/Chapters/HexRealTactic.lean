@@ -26,6 +26,8 @@ and inequalities. The statement may combine them with `∧`, `∨`, `¬`, `→` 
 `↔`, quantify over `ℝ` with `∀` and `∃` in any arrangement, and mention real
 variables and hypotheses of the local context. On such a goal `rcf` either
 proves it, reports that it is false, or explains why it could not decide it.
+Each method works within budgets on degrees, search and certificate size, so
+a goal in the fragment can still be left undecided when it is too large.
 Every proof is checked by the Lean kernel and uses only the axioms
 `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -164,18 +166,21 @@ the goal:
    quantifier structure.
 3. *Cylindrical algebraic coverings* (`nra`, see
    {ref "hex-coverings"}[coverings]): a block of `∀` or a block of `∃` over a
-   quantifier-free body, in any degree.
+   quantifier-free body, with no fixed degree bound.
 4. *Cylindrical algebraic decomposition* (`cad`, see
    {ref "hex-cad"}[CAD]): any formula of the language, including quantifier
    elimination statements `P ↔ R`.
 
 The order follows the measured cost of each method on goals it proves
 ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order)).
-Before trying a method, `rcf` reads the shape of the goal and skips methods
-that cannot apply: the univariate method when there is not exactly one
-quantified variable, `nra` when quantifiers alternate, and the three
-polynomial methods when the goal contains a non-polynomial term. A method is
-never skipped on a goal it could prove. Each attempt runs with a fresh
+Before trying a method, `rcf` reads the shape of the goal syntactically and
+skips methods that cannot apply: the univariate method unless the goal has
+exactly one real quantifier, at its head, and no real variable of the
+context; `nra` when quantifiers alternate; and the three polynomial methods
+when the goal contains `Real.pi`, `Real.sqrt`, `Real.exp`, `Real.log`, a
+trigonometric function or a real power. Other terms outside the language,
+such as `|x|` or `p / q`, reach the method and are refused by its reader,
+with a message naming the term. Each attempt runs with a fresh
 heartbeat budget; if it fails, its partial work is discarded and the next
 method runs on the original goal.
 
@@ -199,7 +204,8 @@ tag := "hex-real-tactic-options"
 
 * `rcf (method := .m)` runs only the method `m`, one of `.rcf`,
   `.virtualSubst`, `.nra` and `.cad`, even where the shape check would skip
-  it, and reports that method's own error.
+  it, and reports that method's own error. It takes precedence over
+  `methods`. The default, `.auto`, dispatches.
 * `rcf (methods := [.m₁, …])` restricts the methods that dispatch may try.
   The order stays the dispatch order.
 * `rcf (cells := n)` sets the cell budget of the `nra` search (default
@@ -215,11 +221,12 @@ example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by
   rcf (method := .nra) (cells := 20000)
 ```
 
-When dispatch tries `nra`, it limits the size of the determinants the search
-may build, because a hopeless search can otherwise run for minutes in
-compiled code before it fails. A goal that needs the larger default limit is
-proved by pinning the method. On the quartic below dispatch gives up on
-`nra` at once, while the pinned method proves it:
+When dispatch tries `nra`, it limits the size of the projection
+determinants the search may use to 6, below the default of 8, because a
+hopeless search can otherwise run for minutes in compiled code before it
+fails. A goal that needs the default limit is proved by pinning the method.
+On the quartic below, the dispatched `nra` stops at the determinant limit
+(in under a second in the measurements), while the pinned method proves it:
 
 ```lean
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
@@ -237,10 +244,13 @@ An `rcf` call ends in one of three ways.
 
 *Proved.* The goal is closed by a kernel-checked proof.
 
-*False.* A method found the goal false by an exact computation. `rcf`
-reports this only when the verdict covers the goal as stated: when the local
-context has no hypothesis and no hints were given, every method decides the
-same sentence, so no other method is tried.
+*False.* A method found the goal false by an exact computation. For a goal
+with parameters, this means that some values of the parameters satisfy the
+hypotheses the method used and falsify the goal. A false verdict is a
+diagnostic computed by the method's compiled code, not a proof of the
+negation. When the local context has no propositional hypothesis and no
+hints were given, every method decides the same sentence, so dispatch stops
+at the first false verdict:
 
 ```lean
 /--
@@ -256,7 +266,10 @@ example : ∃ x : ℝ, x * x < 0 := by
 ```
 
 *Undecided.* No method proved the goal. The error has one line per method,
-in dispatch order, saying why it was skipped or how it failed:
+in dispatch order, saying why it was skipped or how it failed. With
+hypotheses in the context, a method's own false verdict can appear on its
+line: the methods use different hypotheses, so dispatch goes on to the next
+one.
 
 ```lean
 /--
@@ -279,8 +292,8 @@ The common reasons are:
 * `degreeExceeded` (virtual substitution): a quantified variable occurs with
   degree above two, and the residual could not be handed on.
 * `projection exceeds the degree budget` (`cad`) and `projection determinant
-  budget exhausted` (`nra`): the polynomials produced by projection grew
-  beyond the method's limits.
+  budget exhausted` (`nra`): a projection polynomial, or the determinant that
+  would compute it, is beyond the method's limits.
 * `cell budget exhausted` (`nra`): the search visited more cells than
   allowed; raise `cells`.
 * `real-formula: …`: the goal contains something outside the formula
@@ -309,8 +322,8 @@ example (x : ℝ) (h : |x| < 1) : ∃ y : ℝ, x * y = 1 := by
   rcf (method := .cad)
 ```
 
-So a false verdict from `rcf` always means that the goal, with all its
-hypotheses, is false.
+So a false verdict from `rcf` always concerns the goal with all of its
+hypotheses.
 
 # Hypotheses
 %%%
@@ -322,10 +335,13 @@ The methods read hypotheses differently:
 * The univariate method reads only the goal.
 * `nra` uses, for a universal goal, every hypothesis of the local context
   that is a quantifier-free formula of the language over the real variables
-  of the context. For an existential goal it uses none, and the goal may not
-  mention real variables of the context.
+  of the context. Antecedents inside the goal, as in `∀ x, x > 0 → …`, are
+  part of the goal and must be in the language. For an existential goal it
+  uses no hypothesis, and the goal may not mention real variables of the
+  context.
 * `cad` uses the same hypotheses as `nra`, and also on existential goals.
-* Virtual substitution uses the hypotheses listed as hints `rcf [h₁, …]`.
+* Virtual substitution uses the hypotheses listed as hints `rcf [h₁, …]`;
+  hints affect only this method.
   Without hints, dispatch first gives it the hypotheses `nra` and `cad` would
   use, and, if that fails, runs it again with none, since a hypothesis the
   goal does not need can raise its degree.
@@ -344,7 +360,8 @@ example (x : ℝ) (hx : x * x = 1) :
 ```
 
 Hypotheses about other types, and real hypotheses outside the language, are
-not used. They never make a method report a true goal false.
+not used, and the methods report which ones they dropped when that matters
+(see {ref "hex-real-tactic-failures"}[reading the result]).
 
 # Constants: `π` and square roots
 %%%
@@ -373,9 +390,20 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by
   rcf
 ```
 
-The univariate method needs exactly one quantified variable. The polynomial
-methods do not read constants, so a goal with `π` and two variables is not
-decided:
+The univariate method needs exactly one real quantifier, at the head of a
+quantifier-free body, and no real variable of the context. A comparison of
+constants alone can be put in this form with a dummy quantifier:
+
+```lean
+example : ∀ _x : ℝ, 3.1415 < Real.pi := by
+  rcf
+
+example : ∀ _x : ℝ, Real.sqrt 2 < 1.4143 := by
+  rcf
+```
+
+The polynomial methods do not read constants, so a goal with `π` and two
+variables is not decided:
 
 ```lean
 /--
@@ -394,11 +422,13 @@ example : ∀ x y : ℝ, x * Real.pi + y ^ 2 + 4 > 0 := by
   rcf
 ```
 
-Algebraic constants are exact, so identities and non-strict comparisons
-between them are decided. Bounds on `π` are finite, so the univariate method
-proves a comparison involving `π` only when it holds with a margin that the
-bounds resolve. Other constants, such as `Real.exp 1`, can be registered with
-an enclosure of your own, as described in {ref "hex-rcf"}[HexRCF].
+Algebraic constants are represented exactly, so identities between them are
+decided too. `π` is known only through its rational bounds: a goal is proved
+when the bounds certify every sign and root fact the decision needs, as in
+the examples above, and a statement that would need the exact value of `π`,
+such as an identity between transcendental numbers, is not proved. Other
+constants, such as `Real.exp 1`, can be registered with an enclosure and a
+proof that it contains the constant, as described in {ref "hex-rcf"}[HexRCF].
 
 # Non-polynomial terms
 %%%
@@ -417,18 +447,19 @@ example (x : ℝ) (hx : 0 < x) : x + 1 / x ≥ 2 := by
   rcf
 ```
 
-The goal after `generalize` is a polynomial goal in `x` and `t`. It implies
-the original, since `t` is replaced back by `1 / x`, so proving it is enough.
+The `have` proves the fact about the original term. `generalize` then
+replaces `1 / x` by a fresh variable `t`, both in the fact and in the goal,
+leaving a polynomial goal in `x` and `t` with the hypothesis `x * t = 1`. That
+goal implies the original, by taking `t := 1 / x`, so proving it is enough.
+A term that mentions a quantified variable must be generalized after that
+variable is introduced, for example after `intro x`.
+
 If the facts are too weak, `rcf` may find the generalized goal false; that
-says nothing about the original goal. The usual facts are:
-
-* `t = a / b`: `t * b = a`, given `b ≠ 0`.
-* `t = Real.sqrt e`: `0 ≤ t` and `t ^ 2 = e`, given `0 ≤ e`.
-* `t = |e|`: `0 ≤ t` and `t ^ 2 = e ^ 2`, or `t = e ∨ t = -e`.
-* `t = max a b`: `a ≤ t`, `b ≤ t` and `t = a ∨ t = b`.
-
-With these facts the generalized goal is equivalent to the original one, so
-`rcf` also decides it.
+says nothing about the original goal. With facts that determine `t` exactly,
+the generalized goal is equivalent to the original, so `rcf` decides it,
+within its budgets. {ref "hex-real-tactic-language-purify"}[The formula
+language] lists such facts for division, square roots, absolute values,
+`max` and `min`.
 
 # Performance
 %%%
@@ -439,9 +470,10 @@ All times below are wall-clock times on a shared development host, include
 the kernel check, and depend on the host; they are observations, not
 budgets.
 
-* *Small goals.* On the twenty goals of the dispatch measurement, the
-  univariate method takes 4 to 6 ms, virtual substitution 120 to 510 ms, and
-  `nra` and `cad` from 0.2 s to several seconds
+* *Small goals.* On the twenty goals of the dispatch measurement, a
+  successful attempt, including the kernel replay, takes 4 to 6 ms with the
+  univariate method, 120 to 510 ms with virtual substitution, and from 0.2 s
+  to several seconds with `nra` and `cad`
   ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order),
   data in `reports/data/hex-real-tactic-dispatch.json`).
 * *Goals from Mathlib, competitions and Zulip.* A study of 486 such goals
@@ -449,14 +481,18 @@ budgets.
   measured on the `rcf` front-end of kim-em/hex-dev#11284) found `rcf`
   typically takes 0.2 to 2 s, three to six times the time of `nlinarith` on
   goals both prove. On the polynomial miniF2F statements `rcf` proves 47 of
-  55 and `nlinarith` without hints 28. On Mathlib's own `nlinarith` call
-  sites both prove almost every goal, and `rcf` is about six times slower.
+  55 and `nlinarith` without hints 28. On the 55 Mathlib `nlinarith` call
+  sites whose goal could be checked standalone (of 97 selected), `rcf`
+  proves 53 and `nlinarith` 52, and the median ratio of their times on goals
+  both prove is 5.9.
 * *Larger goals.* Cost grows quickly with the number of variables and the
   degree; full CAD is doubly exponential in the number of variables in the
   worst case. In the study `rcf` timed out (60 s) on ten goals, among them
   Mathlib goals with eight to ten variables and many linear hypotheses that
-  `nlinarith` proves in under 0.3 s. On 53 instances of the SMT-LIB QF\_NRA
-  benchmarks it decides 27 within 900 s
+  `nlinarith` proves in under 0.3 s. On a set of 52 SMT-LIB QF\_NRA
+  instances and one further goal, it decides 27 (proves them or finds them
+  false) with a 900 s timeout per instance, as many as its best single
+  method
   ([scoreboard](https://github.com/kim-em/hex-dev/blob/main/reports/data/hex-real-tactic-scoreboard.md)).
 
 # `rcf`, `positivity`, `nlinarith` and `linear_combination`
@@ -467,23 +503,26 @@ tag := "hex-real-tactic-comparison"
 Mathlib's tactics for real arithmetic solve different problems:
 
 * `positivity` proves `0 < e`, `0 ≤ e` and `e ≠ 0` by the syntactic structure
-  of `e`. It is fast, understands `Real.sqrt`, `Real.exp`, absolute values
-  and many other functions, and uses no hypotheses beyond positivity facts
-  about atoms.
-* `nlinarith` multiplies pairs of hypotheses and hint terms and then calls
-  `linarith`, which finds a nonnegative linear combination of the resulting
-  facts that is contradictory. It is fast and treats any term it does not
+  of `e`. It is fast and understands `Real.sqrt`, `Real.exp`, absolute values
+  and many other functions. It uses hypotheses only as sign facts about
+  subterms, never in combination.
+* `nlinarith` adds the products of pairs of hypotheses and hint terms, and
+  the squares it detects, to the hypotheses, and then calls `linarith`,
+  which looks for a nonnegative linear combination of these facts that is
+  contradictory. It is fast and treats any term it does not
   understand as an atom, but it is incomplete: many true inequalities need
   hints such as `sq_nonneg (x - y)`, and it gives no verdict when it fails.
   It proves goals of the form "hypotheses imply a comparison" and does not
   prove existential statements or disjunctions.
-* `linear_combination e` proves an equality from equalities, given the
-  coefficients `e`. `polyrith`, which found such coefficients with an
-  external computer algebra service, no longer works in Mathlib.
+* `linear_combination e` proves an equality, or an inequality, from the
+  combination `e` of hypotheses that you supply. `polyrith`, which found such
+  combinations for equalities with an external computer algebra service, no
+  longer works, since that service was shut down.
 
 `rcf` is a decision procedure for its fragment. It needs no hints, proves
-existential, disjunctive, alternating and `↔` statements, and tells true
-from false goals. It is slower, and only polynomial in the variables.
+existential, disjunctive, alternating and `↔` statements, and, within its
+budgets, tells true goals from false ones. It is slower, and only polynomial
+in the variables.
 
 `rcf` runs only its own methods. It does not try `positivity` or
 `nlinarith` first. To use the fast tactics where they apply and `rcf`
@@ -522,12 +561,22 @@ tag := "hex-real-tactic-trust"
 %%%
 
 `rcf` adds no trusted step. Each method searches outside the kernel, by
-compiled code, and produces a certificate: sign tables and root counts for
-the univariate method, an exact quantifier elimination for virtual
-substitution, a covering of the space by cells or an exact model for `nra`,
-and a decomposition with sample points for `cad`. The kernel replays the
-certificate and applies the method's soundness theorem. No `native_decide`,
-no `Lean.ofReduceBool` and no new axiom is involved:
+compiled code, and the kernel checks the result against the method's
+soundness theorem:
+
+* the univariate method: sign tables and Sturm root counts, replayed by
+  evaluation;
+* virtual substitution: by default the elimination itself, which the kernel
+  runs again by evaluation, together with the univariate certificate when
+  the residual is handed on;
+* `nra`: a covering of the space by cells, with sign and root-count facts at
+  literal sample points, or an exact model;
+* `cad`: the cells the quantifiers need, with sample points, projection
+  identities and stack coverage.
+
+No `native_decide`, no `Lean.ofReduceBool` and no new axiom is involved, so
+a theorem proved by `rcf` depends only on the standard axioms and on the
+hints you supply:
 
 ```lean (name := realTacticAxioms)
 theorem amGm : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by

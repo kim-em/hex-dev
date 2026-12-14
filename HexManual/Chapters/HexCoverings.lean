@@ -19,7 +19,8 @@ tag := "hex-coverings"
 
 `nra` decides whether a system of polynomial constraints in several real
 variables has a solution. It proves goals of the form `∀ x₁ … xₙ, φ` and
-`∃ x₁ … xₙ, φ` with `φ` quantifier-free, in any degree. It is the third
+`∃ x₁ … xₙ, φ` with `φ` quantifier-free, with no fixed degree bound, within
+its search budgets. It is the third
 method of {ref "hex-real-tactic"}[`rcf`] and lives in `HexCoveringsTheory`.
 
 # The problem it solves
@@ -72,14 +73,20 @@ tag := "hex-coverings-method"
 The search follows the model-constructing approach of NLSAT (Jovanović and
 de Moura) and the cylindrical algebraic coverings of Ábrahám, Davenport,
 England and Kremer. It assigns the variables one at a time to sample values.
-When a partial assignment `x₁ = a₁, …, xₖ = aₖ` cannot be extended to a
-solution, it builds a *cell* around the sample: a connected region, defined
-by the roots of polynomials obtained by projection (resultants,
-discriminants and coefficients), on which every relevant polynomial has
-constant sign, so the formula is false on the whole cell. It then continues
-with a sample outside the cells found so far. Cells over the same base are
-combined into a *covering* of the line above it, and coverings over a base
-cell are lifted to the cylinder above it.
+Over a partial assignment `x₁ = a₁, …, xₖ₋₁ = aₖ₋₁`, it looks for a value of
+`xₖ` that extends it. Each value that fails excludes a point or an open
+interval of the line above the sample, bounded by real roots of the
+polynomials in the formula, on which the formula stays false. When these
+intervals and points cover the whole line, no extension exists. The search
+then projects the polynomials that bound them (with resultants,
+discriminants and coefficients) to obtain a *cell* around
+`(a₁, …, aₖ₋₁)` in the lower-dimensional space over which the same
+argument holds: over the cell, the bounding roots vary continuously and stay
+ordered, and the polynomials keep their signs between them, so no point of
+the cell extends either. Only the polynomials needed for this
+argument must be sign-invariant, and the cells may overlap. The search then
+moves to a sample outside the cells found so far. A covering of the first
+coordinate's line by such cells refutes the formula.
 
 If the search finds a point where `φ` holds, that point is a model. If the
 cells it builds cover all of `ℝⁿ`, the formula has no solution. Both are
@@ -94,8 +101,10 @@ used through the Tau Ceti library.
 tag := "hex-coverings-limits"
 %%%
 
-When the search refutes the negation of a universal goal it proves the goal;
-when it finds a model of the negation, the goal is false:
+When the search refutes the negation of a universal goal it proves the goal.
+When it finds a model of the negation and used every hypothesis in the
+context, the goal is false; if it dropped a hypothesis, the goal is reported
+undecided instead:
 
 ```lean
 /--
@@ -107,8 +116,10 @@ example : ∀ x : ℝ, x * x > 0 := by
   nra
 ```
 
-The search runs within a budget. `nra (cells := n)` sets the number of cells
-it may build (default 2,000). Exhausting a budget leaves the goal open and
+The search runs within budgets. `nra (cells := n)` sets the number of cells
+the whole search may build (default 2,000); further limits bound the degrees
+and determinant sizes of projection and the size of the exported
+certificate. Exhausting a budget leaves the goal open and
 says which budget ran out:
 
 ```lean

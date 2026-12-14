@@ -17,9 +17,9 @@ set_option pp.rawOnError true
 tag := "hex-cad"
 %%%
 
-`cad` decides any first-order formula over `ℝ` built from polynomial
-equations and inequalities, with any alternation of quantifiers, and checks
-quantifier elimination statements. It is the last method of
+`cad` decides first-order formulas over `ℝ` built from polynomial equations
+and inequalities, with any alternation of quantifiers, within its degree and
+cell budgets, and checks quantifier elimination statements. It is the last method of
 {ref "hex-real-tactic"}[`rcf`], the most general and usually the most
 expensive. It lives in `HexCADTheory`.
 
@@ -44,9 +44,10 @@ example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by
   cad
 ```
 
-A goal `P ↔ R` with `R` quantifier-free is read as a quantifier elimination
-statement: `cad` checks that `R` is equivalent to `P` for every value of the
-free variables. You state the answer; `cad` checks it.
+A top-level goal `P ↔ R` with `R` quantifier-free is read as a quantifier
+elimination statement: `cad` checks that `R` is equivalent to `P` for every
+value of the free variables that satisfies the hypotheses it uses. You state
+the answer; `cad` checks it.
 
 ```lean
 example (a : ℝ) :
@@ -92,27 +93,37 @@ in cylinders: over each cell of `ℝᵏ⁻¹`, the cells of `ℝᵏ` above it ar
 graphs of finitely many continuous root functions (*sections*) and the
 regions between them (*sectors*), a *stack*.
 
-* *Projection* eliminates variables from the innermost outwards. It replaces
-  the polynomials in `xₖ` by polynomials in `x₁ … xₖ₋₁` (coefficients,
-  discriminants, resultants and subresultant coefficients) whose sign
-  invariance on a cell guarantees that the roots in `xₖ` do not cross or
-  vanish over it (delineability). `cad` uses Collins' projection; the
-  library also implements McCallum's and Lazard's smaller projections.
+* *Projection* runs first and eliminates variables from the innermost
+  outwards. It replaces the polynomials in `xₖ` by polynomials in
+  `x₁ … xₖ₋₁`: for Collins' operator, the coefficients of the polynomials and
+  the principal subresultant coefficients of their reducta, among them
+  discriminants and resultants. Over a connected cell of `ℝᵏ⁻¹` on which all
+  of these have constant sign, each polynomial in `xₖ` either vanishes
+  identically over the whole cell or has a constant number of distinct real
+  roots, given by continuous ordered functions that do not cross
+  (delineability). `cad` uses Collins' operator; the library also implements
+  McCallum's and Lazard's smaller operators.
 * *Lifting* builds the cells from the bottom up. Over each cell it isolates
   the real roots of the polynomials at a sample point of the cell, giving the
   stack's sections and sectors, each with an exact sample point.
 * *Evaluation* reads off the truth value of the quantifier-free matrix on
   each cell of the full space at its sample point, and folds the quantifiers
   over stacks: an `∃` cell is true when some cell of its stack is, a `∀` cell
-  when every cell is. Partial CAD (Collins and Hong) stops lifting where the
-  truth value is already determined.
-* The *solution formula* for free variables describes the true cells by the
-  signs of projection polynomials.
+  when every cell is. Partial CAD (Collins and Hong) does not lift a cell
+  whose truth value the signs known so far already fix, and stops a stack
+  at the first true cell under `∃` or false cell under `∀`. The free
+  variables are always lifted completely.
+* The *solution formula* describes the true cells of the free variables by
+  sign conditions on projection polynomials that separate them from the
+  false ones. When true and false cells have the same signs, the projection
+  is enlarged with derivatives (Hong's augmented projection) and the
+  construction retried; it can still decline.
 
-The kernel checks the decomposition, not the search that found it: projection
-identities by polynomial multiplication, each sample point and its cell by
-root counts, coverage of each stack, the signs of the atoms at the samples,
-and the quantifier folds. Soundness rests on Collins' delineability theorem,
+The kernel checks a certificate built from the decomposition, not the search
+that found it: projection identities by polynomial multiplication, each
+sample point and its cell by root counts, coverage of each stack where a
+quantifier needs it, the signs of the atoms at the samples, and the
+quantifier folds. Soundness rests on Collins' delineability theorem,
 through the Tau Ceti library, as for {ref "hex-coverings"}[`nra`].
 
 # Limits and failures
@@ -134,9 +145,11 @@ example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by
   cad
 ```
 
-The atoms of a stated answer `R` must be products of projection factors of
-`P`, within the export budgets; otherwise the check declines, with
-`certificate export failed`, rather than disagrees.
+To certify a stated answer `R`, the polynomials of its atoms must be,
+up to constant factors, products of projection factors of `P`. Otherwise the
+check declines with `certificate export failed`, even when `R` is
+equivalent to `P`; restating `R` in terms of the polynomials of `P` can
+help.
 
 References: G. E. Collins, _Quantifier elimination for real closed fields by
 cylindrical algebraic decomposition_, 1975; G. E. Collins and H. Hong,

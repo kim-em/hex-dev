@@ -36,10 +36,11 @@ A term is a polynomial with rational coefficients in the real variables:
 * numerals, decimal literals such as `1.5`, and casts of numerals such as
   `((3 : ℕ) : ℝ)`;
 * `a + b`, `a - b`, `-a`, `a * b`;
-* `a / c` with `c` a nonzero numeral, such as `x / 2` or `x / (-3)`;
-* `a ^ k` with `k` a natural-number literal of at most 64.
+* `a / c` with `c` a nonzero rational constant, such as `x / 2`,
+  `x / (-3)` or `x / (1 / 2)`;
+* `a ^ k` with `k` a natural-number literal, at most 64 by default.
 
-Local definitions are unfolded. Rational coefficients are cleared by a
+`let` definitions in the goal are unfolded. Rational coefficients are cleared by a
 positive common denominator in each atom, so the atoms the methods see have
 integer coefficients.
 
@@ -51,6 +52,9 @@ example : ∀ x : ℝ, 1.5 * x ^ 2 + 0.25 > 0 := by
   rcf (method := .cad)
 
 example : ∀ x : ℝ, x / (-2) ≤ x ^ 2 + 1 := by
+  rcf (method := .cad)
+
+example : ∀ x : ℝ, x / (1 / 2) = 2 * x := by
   rcf (method := .cad)
 
 example : ∀ x : ℝ, ((3 : ℕ) : ℝ) * x ^ 2 ≥ 0 := by
@@ -66,8 +70,9 @@ An atom compares two terms with `=`, `≠`, `<`, `≤`, `>` or `≥`. Formulas a
 built from atoms, `True` and `False` with `¬`, `∧`, `∨`, `→` and `↔`, and the
 real quantifiers `∀ x : ℝ` and `∃ x : ℝ`. Bounded quantifiers are read as
 guarded ones: `∀ x > 0, p x` as `∀ x, x > 0 → p x`, and
-`∃ x ∈ Set.Ioc a b, p x` as `∃ x, (a < x ∧ x ≤ b) ∧ p x`, provided the bounds
-are terms.
+`∃ x ∈ Set.Ioc a b, p x` as `∃ x, (a < x ∧ x ≤ b) ∧ p x`, and similarly for
+the other intervals `Set.Icc`, `Set.Ioo`, `Set.Ioi` and so on, provided the
+bounds are terms.
 
 ```lean
 example : ∀ x > (0 : ℝ), x ^ 3 > 0 := by
@@ -75,11 +80,14 @@ example : ∀ x > (0 : ℝ), x ^ 3 > 0 := by
 
 example : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = 2 := by
   rcf (method := .cad)
+
+example : ∀ x ∈ Set.Icc (0 : ℝ) 1, x ^ 2 ≤ x := by
+  rcf (method := .cad)
 ```
 
-A goal `P ↔ R` with `R` quantifier-free is, for `cad`, a quantifier
-elimination statement: `R` is checked to be equivalent to `P` for every value
-of the free variables.
+A top-level goal `P ↔ R` with `R` quantifier-free is, for `cad`, a
+quantifier elimination statement: `R` is checked to be equivalent to `P` for
+every value of the free variables that satisfies the hypotheses `cad` uses.
 
 # Parameters and hypotheses
 %%%
@@ -88,7 +96,8 @@ tag := "hex-real-tactic-language-context"
 
 A real variable of the local context that occurs in the goal is a
 *parameter*. The goal is proved for every value of the parameters, and a
-false verdict means the goal fails for some value of them.
+false verdict means that some values of them satisfy the hypotheses the
+method used and falsify the goal.
 
 A hypothesis is used by the methods that use hypotheses (see
 {ref "hex-real-tactic-hypotheses"}[hypotheses]) when it is a quantifier-free
@@ -110,7 +119,7 @@ The reifier refuses, with a message naming the offending subterm:
   functions and other functions;
 * powers with a real or variable exponent;
 * casts of variables, such as `(n : ℝ)` for `n : ℕ`;
-* literal exponents above 64;
+* literal exponents above the exponent budget (64 by default);
 * quantifiers over types other than `ℝ`.
 
 ```lean
@@ -141,8 +150,8 @@ that determines `t`. With Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and
 `Real.sqrt e = 0` for `e < 0`, the constraints that pin down each term
 exactly are:
 
-* `t = a / b`: `t * b = a ∨ (b = 0 ∧ t = 0)`; given `b ≠ 0`, just
-  `t * b = a`.
+* `t = a / b`: `(b ≠ 0 ∧ t * b = a) ∨ (b = 0 ∧ t = 0)`; given `b ≠ 0`,
+  just `t * b = a`.
 * `t = Real.sqrt e`: `0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0))`; given `0 ≤ e`,
   just `0 ≤ t ∧ t ^ 2 = e`.
 * `t = |e|`: `0 ≤ t ∧ (t = e ∨ t = -e)`.

@@ -27,13 +27,19 @@ than one variable. It lives in `HexVirtualSubstTheory`.
 tag := "hex-virtual-subst-problem"
 %%%
 
-Given a formula `∃ x, φ(x, y)` in which `x` occurs with degree at most two in
-every atom, virtual substitution computes a quantifier-free formula `ψ(y)`
-equivalent to it for every value of the parameters `y`. A universal
-quantifier is eliminated as `¬ ∃ x, ¬ φ`. Eliminating the quantifiers from the
-innermost outwards turns a goal into a quantifier-free formula in its free
-variables, which is then checked by exact rational arithmetic. Each step is
-an equivalence, so the method decides the goal: it proves a true goal and
+Given a formula `∃ x, φ(x, y)` with `φ` quantifier-free and `x` of degree at
+most two in every atom, virtual substitution computes a quantifier-free
+formula `ψ(y)` equivalent to it for every value of the parameters `y`. A
+universal quantifier is eliminated as `¬ ∃ x, ¬ φ`. The degree condition is
+checked at each step, for the variable being eliminated; substitution can
+raise the degree of the remaining variables. Within a block of like
+quantifiers the variables may be eliminated in any order, and the tactic
+picks a variable that it can eliminate.
+
+The tactic first closes the real variables of the context universally, so
+eliminating every quantifier leaves a closed formula, which is evaluated by
+exact rational arithmetic. Each step is an equivalence, so when every
+elimination succeeds the method decides the goal: it proves a true goal and
 reports a false one.
 
 ```lean
@@ -64,9 +70,10 @@ tag := "hex-virtual-subst-method"
 %%%
 
 The method is Weispfenning's quadratic virtual substitution. Fix the
-parameters. The real roots of the atoms of `φ`, as polynomials in `x`, cut
-the line into finitely many points and open intervals, and every atom has a
-constant sign on each piece. So `∃ x, φ(x)` holds exactly when `φ` holds at
+parameters. The real roots of the atoms of `φ` that are nonzero as
+polynomials in `x` cut the line into finitely many points and open intervals,
+and every atom has a constant sign on each piece; an atom that vanishes
+identically has sign zero everywhere. So `∃ x, φ(x)` holds exactly when `φ` holds at
 one of finitely many *test points*:
 
 * `-∞`, standing for every sufficiently small `x`;
@@ -76,23 +83,32 @@ one of finitely many *test points*:
 For an atom `a x² + b x + c` the roots are given symbolically by the
 quadratic formula, under the guard `a ≠ 0 ∧ b² - 4ac ≥ 0`, together with the
 degenerate cases `a = 0 ∧ b ≠ 0` (root `-c/b`) and `a = b = 0`. The test
-points are never computed as numbers. Substituting `(-b ± √D)/(2a)` into an
-atom and clearing the square root and the denominator gives a formula in the
-parameters, by sign rules on `p + q √D`. At `r + ε` the sign of an atom is
-the sign of the first of the atom and its derivatives that does not vanish at
-`r`, and at `-∞` it is read off the coefficients from the leading one down,
-with the parity of the degree. The result is
-a polynomial formula with no radicals, so the next quantifier can be
-eliminated in the same way.
+points are never computed as numbers. The result of the elimination is the
+disjunction, over the test points, of the guard of the point and of `φ` with
+the point substituted *virtually*:
+
+* at a root `(-b ± √D)/(2a)`, an atom `p(x) ⋈ 0` becomes a condition on the
+  parameters: write `p` at the root as `(u + v √D) / w`, multiply by a
+  positive even power of the denominator, and decide the sign of `u + v √D`
+  by cases on the signs of `u` and `v` and of `u² - v² D`;
+* at `r + ε`, the sign of an atom is that of the first of the atom and its
+  successive derivatives that does not vanish at `r`, and zero if all vanish;
+* at `-∞`, the sign is read off the coefficients from the leading one down,
+  with the parity of the degree.
+
+The result is a polynomial formula with no radicals, so the next quantifier
+can be eliminated in the same way.
 
 Two refinements extend the degree bound:
 
 * *Gauss elimination.* An equation `b x + c = 0` with `b` a nonzero integer,
-  as a conjunct of the matrix, determines `x`, which is then substituted at
-  any degree.
-* *Hand-off to the univariate method.* When the elimination leaves a single
-  quantified variable and no parameter, the remaining sentence, of any degree,
-  is decided by {ref "hex-rcf"}[the univariate procedure].
+  as a conjunct of the matrix, determines `x`: `∃ x, φ` is equivalent to `φ`
+  at `x = -c/b`, with no other test points, whatever the degree of `x`
+  elsewhere in `φ`.
+* *Hand-off to the univariate method.* When the elimination stops with a
+  single quantified variable and no parameter left, the remaining sentence is
+  decided by {ref "hex-rcf"}[the univariate procedure], if its degree is at
+  most `maxDegree` (1024 by default).
 
 ```lean
 example : ∀ x y : ℝ,
@@ -127,9 +143,10 @@ example : ∃ x : ℝ, x ^ 3 = 2 := by
 tag := "hex-virtual-subst-limits"
 %%%
 
-A quantified variable that occurs with degree three or more, with no Gauss
-pivot and more than one variable left, is refused with `degreeExceeded`,
-naming the variable:
+When no remaining variable can be eliminated, because each occurs with
+degree three or more and has no Gauss pivot, and the residual cannot be handed
+to the univariate method, the tactic declines with `degreeExceeded`, naming
+the variable:
 
 ```lean
 /--
@@ -194,8 +211,8 @@ tag := "hex-virtual-subst-kernel"
 
 By default the elimination itself is the certificate: the kernel evaluates the
 eliminator on the reified formula and applies the theorem that each step is
-an equivalence. `(mode := .certificate)` instead replays a sign truth table
-produced by compiled code, and `(mode := .refute)` proves a universal
+an equivalence. `(mode := .certificate)` instead checks an output proposed by
+compiled code, with a sign truth table that the kernel replays, and `(mode := .refute)` proves a universal
 sentence by a refutation of its negation.
 
 The executable algorithm is Mathlib-free. Its correctness theorem follows the
