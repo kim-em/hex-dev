@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCAD.Cert
+public import HexCoverings.McCallum
 public import HexCoveringsTheory.Cover
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 

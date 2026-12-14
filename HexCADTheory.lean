@@ -5,13 +5,11 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCADTheory.Analytic
 public import HexCADTheory.Cert
 public import HexCADTheory.Formula
 public import HexCADTheory.LazardStack
 public import HexCADTheory.Link
 public import HexCADTheory.McCallum
-public import HexCADTheory.Order
 public import HexCADTheory.Tactic
 public import HexCADTheory.TacticTests
 

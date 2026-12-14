@@ -131,7 +131,8 @@ each bound child is nonempty over every point of its base. The construction
 needs only the delineability theorem that the coverings glue already
 consumes, not the CAD existence theorems.
 
-**Checker** (`HexCAD/Cert.lean`). The certificate is a tree in the
+**Checker** (`HexCAD/Cert.lean`; McCallum's and Lazard's projections in
+`HexCoverings/McCallum.lean`). The certificate is a tree in the
 format of hex-coverings' refutation certificates (`Hex.Coverings.Cert`:
 root-index `Cell`s, `Point`s with root-count `Fact`s, `Prod` identities
 for every member of `collinsProjectionWith` of each level's family, chains
@@ -164,7 +165,8 @@ or check is rerun under Collins'. Lazard certificates are exported from a
 Lazard run (`exportCert`) and checked by `replay`; `checkQE` refuses
 `.lazard` until T9 proves them sound.
 
-**Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`).
+**Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`; McCallum's
+lifting in `HexCoveringsTheory/McCallum.lean`).
 `checkQE_sound`: if `checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
 `Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x`, where `Holds` folds
 the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
@@ -355,7 +357,7 @@ argument is unchanged.
 - **Path invariant.** For a McCallum level, `PathGood` is strengthened: the
   base cell is a preconnected analytic submanifold (shared with Lazard:
   `isAnalyticSubmanifold_pathSet_nil` and `exists_stackCell_pathSet_append`
-  in `HexCADTheory/Analytic.lean`), and every member of
+  in `HexCoveringsTheory/Analytic.lean`), and every member of
   every lower family has constant order on it. The lifting theorem
   re-establishes both on each child, for the members of the new family.
   Members of lower families keep their order through the padding of

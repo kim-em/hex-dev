@@ -10,6 +10,7 @@ public import HexCoverings.Basic
 public import HexCoverings.Projection
 public import HexCoverings.Chain
 public import HexCoverings.Lifting
+public import HexCoverings.McCallum
 public import HexCoverings.Search
 public import HexCoverings.Sample
 public import HexCoverings.Model
