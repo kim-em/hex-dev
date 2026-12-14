@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
+public import HexCADTheory.Analytic
 public import HexCADTheory.Cert
 public import HexCADTheory.Formula
 public import HexCADTheory.Link

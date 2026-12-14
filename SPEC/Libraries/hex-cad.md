@@ -319,7 +319,9 @@ argument is unchanged.
   certificate checks that it is a section or sector of the full chain. A
   deciding branch still exports only the cells it needs.
 - **Path invariant.** For a McCallum level, `PathGood` is strengthened: the
-  base cell is a preconnected analytic submanifold, and every member of
+  base cell is a preconnected analytic submanifold (shared with Lazard:
+  `isAnalyticSubmanifold_pathSet_nil` and `exists_stackCell_pathSet_append`
+  in `HexCADTheory/Analytic.lean`), and every member of
   every lower family has constant order on it. The lifting theorem
   re-establishes both on each child, for the members of the new family.
   Members of lower families keep their order through the padding of
