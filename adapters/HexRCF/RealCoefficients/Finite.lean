@@ -146,12 +146,36 @@ private def rational (source : Expr) : MetaM Enclosure := do
   unless rest.isEmpty do throwError "rcf: could not quote rational containment"
   checked source bounds (← instantiateMVars goal)
 
+/-- Checked enclosures of closed algebraic coefficients, shared by every
+provider request, pass and reduced target of one `handle` call. Each is proved
+once, at the finest request, outside every attempt's transaction, so its proof
+auxiliaries survive the restores of failed attempts. An attempt that meets an
+algebraic coefficient without one records it in `pending` and fails; `handle`
+then proves the pending enclosures and runs again. If the finest enclosure
+fails, each attempt encloses that coefficient at its own request, as without
+sharing. -/
+private structure Shared where
+  /-- Bounds, containment proof, and the type of every constant the proof uses. -/
+  enclosures : IO.Ref (ExprMap (Option (Bounds × Expr × Array (Name × Expr))))
+  pending : IO.Ref (Array Expr)
+
+/-- The declarations `proof` uses, with their types. A restore that dropped an
+auxiliary can be followed by a different auxiliary under the same name. -/
+private def Shared.signature (proof : Expr) : MetaM (Array (Name × Expr)) :=
+  proof.getUsedConstants.mapM fun name => return (name, (← getConstInfo name).type)
+
+private def Shared.deferred (shared : Option Shared) : MetaM Bool := do
+  let some shared := shared | return false
+  return !(← shared.pending.get).isEmpty
+
 -- One preparation fixes the registry and request. Exact source keys preserve
 -- subject/embedding identity; the local cache never enters a certificate.
 private structure Cache where
   map : IO.Ref (ExprMap Enclosure)
   /-- Whether the extensions of the second, split pass apply (`Prepared.extended`). -/
   extended : Bool
+  /-- The enclosures of `handle`'s algebraic coefficients; `none` encloses in place. -/
+  shared : Option Shared := none
 
 /-- Dyadic bounds for `√x` from bounds for `x`, rounded outward to a grid of
 width at most `2⁻⁶⁵`, finer when needed to keep a positive lower bound
@@ -200,7 +224,20 @@ private partial def observed (cache : Cache) (entries : Array (Name × Expr)) (r
 
 private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
-  let (bounds, proof) ← AlgebraicBounds.enclose source request
+  let (bounds, proof) ← match cache.shared with
+    | none => AlgebraicBounds.enclose source request
+    | some shared => match (← shared.enclosures.get)[source]? with
+      | some (some (bounds, proof, signature)) =>
+        let env ← getEnv
+        unless signature.all fun (name, type) =>
+            (env.find? name).any (·.type == type) do
+          throwError "rcf: a shared algebraic enclosure lost its proof auxiliaries"
+        pure (bounds, proof)
+      -- The finest enclosure failed: enclose at this request, as before.
+      | some none => AlgebraicBounds.enclose source request
+      | none =>
+        shared.pending.modify (·.push source)
+        throwError "rcf: algebraic enclosure deferred to the shared enclosures"
   observed cache entries request (← checked source bounds proof)
 
 /-- Bounds for `√x` from bounds for `x`, rounded outward by `sqrtBounds`. -/
@@ -418,7 +455,8 @@ private def zeroDivisor : String := "rcf: original closed divisor is zero"
 /-- Freeze supplied bounds and discharge every source guard before proof search.
 An exact zero is invalid; a nonseparating bound is unresolved. -/
 private def prepareCore (target : Expr) (request : Rat := 1 / 16)
-    (source? : Option Reify.Source := none) (extended : Bool := false) : MetaM Prepared := do
+    (source? : Option Reify.Source := none) (extended : Bool := false)
+    (shared : Option Shared := none) : MetaM Prepared := do
   unless 0 < request do throwError "rcf: bound request must be positive"
   let candidates ← Registration.candidates
   let source ← match source? with
@@ -427,7 +465,7 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
       | .ok source => pure source
       | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
   let entries ← Registration.used candidates (source.coefficients ++ source.divisors)
-  let cache : Cache := { map := ← IO.mkRef {}, extended }
+  let cache : Cache := { map := ← IO.mkRef {}, extended, shared }
   let mut guards := #[]
   let mut guardBounds := #[]
   for divisor in source.divisors do
@@ -867,7 +905,8 @@ private def final (error : Exception) : MetaM Bool := do
 /-- Enclosure-based proof for one target. `exhausted` is set exactly when the
 thrown exception is the failure of every provider request, so admission,
 elaboration and kernel errors are never mistaken for it. -/
-private def handleCore (exhausted : IO.Ref Bool) : Hex.RCF.Handler := fun target => do
+private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
+    Hex.RCF.Handler := fun target => do
   let entries ← Registration.candidates
   let source ← match ← Reify.prepare target {} (entries.map Prod.snd) with
     | .ok source => pure source
@@ -898,7 +937,7 @@ private def handleCore (exhausted : IO.Ref Bool) : Hex.RCF.Handler := fun target
     let mut failure : Option Exception := none
     for request in requests do
       let attempt : MetaM (Option Expr) := transaction do
-        let prepared ← prepareCore target request (some source) extended
+        let prepared ← prepareCore target request (some source) extended shared
         let bounds := frozenBounds prepared
         -- A provider may return the same bounds for a finer request; the
         -- certificate would not change, so skip it but keep refining.
@@ -915,6 +954,8 @@ private def handleCore (exhausted : IO.Ref Bool) : Hex.RCF.Handler := fun target
         -- A replayed false verdict or a zero divisor is final.
         if ← final error then throw error
         failure := some error
+        -- `handle` reruns once the deferred enclosures are proved.
+        if ← Shared.deferred shared then break
     return .error (failure.getD (.error .missing m!"rcf: no provider request was attempted"))
   -- Maximal coordinates first, so every goal they prove keeps its proof. Only
   -- then split shared registered subjects, which exposes exact identities such
@@ -922,6 +963,9 @@ private def handleCore (exhausted : IO.Ref Bool) : Hex.RCF.Handler := fun target
   let firstError ← match ← refine source with
     | .ok proof => return .proved proof
     | .error error => pure error
+  if ← Shared.deferred shared then
+    exhausted.set true
+    throw firstError
   -- The extended pass: shared subjects split, square roots of registered
   -- non-algebraic radicands enclosed, and universal tangents sent to cells.
   let split ← match ← Reify.prepare target {} (entries.map Prod.snd) (split := true) with
@@ -940,8 +984,8 @@ private def handleCore (exhausted : IO.Ref Bool) : Hex.RCF.Handler := fun target
 /-- Solve a reduced target without recursing into this handler: by the
 enclosure-based proof, or, when the reduction removed every registered
 subject, by the rational solver and then the exact algebraic handlers. -/
-private def solveReduced (target : Expr) : MetaM (Option Expr) := do
-  match ← handleCore (← IO.mkRef false) target with
+private def solveReduced (shared : Shared) (target : Expr) : MetaM (Option Expr) := do
+  match ← handleCore (← IO.mkRef false) shared target with
   | .proved proof => return some proof
   | .failed _ => return none
   | .declined =>
@@ -955,6 +999,55 @@ private def solveReduced (target : Expr) : MetaM (Option Expr) := do
       | .proved proof => return some proof
       | _ => saved.restore
     return none
+
+/-- One round of `handle` over the shared algebraic enclosures. -/
+private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
+  let saved ← saveState
+  -- Only the failure of every provider request is retried; a decline, a
+  -- `.failed` result such as a source-admission error, a final verdict and any
+  -- other exception stand.
+  let exhausted ← IO.mkRef false
+  let failure ← try
+      return ← handleCore exhausted shared target
+    catch error =>
+      unless ← exhausted.get do throw error
+      pure error
+  saved.restore
+  -- `handle` reruns once the deferred enclosures are proved.
+  if ← Shared.deferred shared then throw failure
+  let rational : MetaM (Option Expr) := do
+    let (reduced, back) ← reduceRational (← Registration.candidates) target
+    if reduced == target then return none
+    match ← handleCore (← IO.mkRef false) shared reduced with
+    | .proved proof => return some (← back proof)
+    | _ => return none
+  let relations (complete : Bool) : MetaM (Option Expr) := do
+    -- The rewrite could remove an original divisor and its guard.
+    if ← hasDivisor target then return none
+    -- The reduced target may lose a registered subject; validate the
+    -- providers of the original target first, so a registration error stands.
+    discard <| Registration.used (← Registration.candidates) #[target]
+    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target complete
+      | return none
+    let some proof ← solveReduced shared reduced | return none
+    return some (← back proof)
+  for attempt in [rational, relations false, relations true] do
+    -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
+    -- failure, interruption or resource exhaustion restores the saved state.
+    -- A retry is optional, so resource exhaustion in it reports the original
+    -- failure; an interruption propagates.
+    let (proof?, _) ← tryFinally' (do
+        tryCatchRuntimeEx attempt fun error => do
+          if error.isInterrupt then throw error
+          pure none)
+      (fun result => do
+        match result with
+        | some (some _) => pure ()
+        | _ => saved.restore)
+    if let some proof := proof? then return .proved proof
+    -- A later retry must not prove the goal before this one could.
+    if ← Shared.deferred shared then throw failure
+  throw failure
 
 /-- Registered-constant entry point. The original target is tried first, so
 every goal it proves keeps its proof and every final verdict stands. After the
@@ -971,50 +1064,47 @@ validate and a whole-body comparison whose zero-residue verdict is false), which
 uses relations between coefficients of
 different monomials, as in the tangent `x² - 2√2 π x + 2π² ≥ 0`; quartic
 comparisons are completed twice (`Relations.quartic`). If all fail,
-the original failure is reported. -/
+the original failure is reported.
+
+Closed algebraic coefficients are enclosed once for all of these attempts
+(`Shared`): a round that meets an unenclosed one is discarded, the enclosure is
+proved at the finest request, and the attempts run again. Each round encloses a
+new coefficient, so the rounds terminate. -/
 def handle : Hex.RCF.Handler := fun target => do
-  let saved ← saveState
-  -- Only the failure of every provider request is retried; a decline, a
-  -- `.failed` result such as a source-admission error, a final verdict and any
-  -- other exception stand.
-  let exhausted ← IO.mkRef false
-  let failure ← try
-      return ← handleCore exhausted target
-    catch error =>
-      unless ← exhausted.get do throw error
-      pure error
-  saved.restore
-  let rational : MetaM (Option Expr) := do
-    let (reduced, back) ← reduceRational (← Registration.candidates) target
-    if reduced == target then return none
-    match ← handleCore (← IO.mkRef false) reduced with
-    | .proved proof => return some (← back proof)
-    | _ => return none
-  let relations (complete : Bool) : MetaM (Option Expr) := do
-    -- The rewrite could remove an original divisor and its guard.
-    if ← hasDivisor target then return none
-    -- The reduced target may lose a registered subject; validate the
-    -- providers of the original target first, so a registration error stands.
-    discard <| Registration.used (← Registration.candidates) #[target]
-    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target complete
-      | return none
-    let some proof ← solveReduced reduced | return none
-    return some (← back proof)
-  for attempt in [rational, relations false, relations true] do
-    -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
-    -- failure, interruption or resource exhaustion restores the saved state.
-    -- A retry is optional, so resource exhaustion in it reports the original
-    -- failure; an interruption propagates.
-    let (proof?, _) ← tryFinally' (do
-        tryCatchRuntimeEx attempt fun error => do
+  let shared : Shared := { enclosures := ← IO.mkRef {}, pending := ← IO.mkRef #[] }
+  let finest := requests.foldl min (1 / 2 ^ 64)
+  repeat
+    let saved ← saveState
+    let outcome ← try pure (Except.ok (← run shared target))
+      catch error =>
+        if error.isInterrupt || error.isRuntime then throw error
+        pure (.error error)
+    let pending ← shared.pending.get
+    if let .ok (.proved proof) := outcome then return .proved proof
+    if pending.isEmpty then
+      match outcome with
+      | .ok result => return result
+      | .error error => throw error
+    saved.restore
+    shared.pending.set #[]
+    -- Only a miss is deferred, so some pending coefficient is new.
+    let known ← shared.enclosures.get
+    unless pending.any (!known.contains ·) do
+      throwError "rcf: deferred algebraic enclosures made no progress"
+    for source in pending do
+      if (← shared.enclosures.get).contains source then continue
+      -- Transactional: a proved enclosure keeps its auxiliaries for every
+      -- later round; a failed one leaves no state.
+      -- Any failure, including resource exhaustion, falls back to enclosing
+      -- at each request inside its attempt, as without sharing.
+      let enclosure ← tryCatchRuntimeEx
+        (do
+          let (bounds, proof) ← AlgebraicBounds.enclose source finest
+          return some (bounds, proof, ← Shared.signature proof)) fun error => do
           if error.isInterrupt then throw error
-          pure none)
-      (fun result => do
-        match result with
-        | some (some _) => pure ()
-        | _ => saved.restore)
-    if let some proof := proof? then return .proved proof
-  throw failure
+          pure none
+      shared.enclosures.modify (·.insert source enclosure)
+  throwError "rcf: unreachable"
 
 end Hex.RCF.RealCoefficients.Finite
 

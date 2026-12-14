@@ -43,10 +43,10 @@ theorem repeated : ∃ x : ℝ, (x ^ 2 - Real.pi) ^ 2 = 0 ∧ 1 < x ∧ x < 2 :=
 theorem interval : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by
   rcf
 
--- `√2` needs a provider request finer than the first, `2⁻⁴`.
+-- `√2` is enclosed once for the goal, at the finest request `2⁻⁶⁴`.
 theorem mixed : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 3 := by rcf
 
--- At the finer request the cells settle a false verdict.
+-- At those bounds the cells settle a false verdict.
 /-- error: rcf: real-coefficient statement is false -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 21 / 10 := by rcf
@@ -72,6 +72,14 @@ theorem lateSquare : ∀ x : ℝ, x ^ 2 + late > 0 := by rcf
 
 -- An unresolved divisor guard is retried at the next request.
 theorem lateInverse : ∀ x : ℝ, x ^ 2 + 1 / late > 0 := by rcf
+
+-- `√2` and `√3` are each enclosed once per goal, outside every attempt's
+-- transaction. These proofs use those enclosures after the failed requests
+-- before `2⁻¹⁶` are restored, and after the original target is restored for
+-- a reduced one (`squareRoot` below); a lost auxiliary would leave the proof
+-- referring to an unknown declaration, which the kernel rejects.
+theorem sharedLate : ∀ x : ℝ, x ^ 2 + late * Real.sqrt 2 > 0 := by rcf
+theorem sharedTwo : ∀ x : ℝ, x ^ 2 + late * Real.sqrt 2 + late * Real.sqrt 3 > 0 := by rcf
 
 -- `2 * π` and `π ^ 2` share `π`, so they are polynomials in one coordinate and
 -- the discriminant of this tangent quadratic is formally zero.
@@ -317,6 +325,8 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms wholeBounds
 #print axioms wholeSign
 #print axioms explicitSquare
+#print axioms sharedLate
+#print axioms sharedTwo
 #print axioms tinyRoot
 #print axioms largeSquare
 #print axioms rationalFactor
