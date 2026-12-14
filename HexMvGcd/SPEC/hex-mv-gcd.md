@@ -1134,6 +1134,10 @@ of variables grows.
 
 ### 3. Brown's dense modular algorithm
 
+For integer coefficients, route 3 first offers sparse inputs to Zippel's
+sparse interpolation, described in the next section, and runs Brown when
+that declines.
+
 Two nested evaluation and reconstruction schemes: primes with CRT for the
 integer coefficients, and points with dense interpolation for each
 variable.
@@ -1197,8 +1201,8 @@ consistent with its being one of the unverified producers.
 ### Zippel's sparse interpolation
 
 `Zippel.lean` holds Zippel's sparse interpolation over a word-sized prime
-field `F_p`. It is the core of a sparse modular route and is not yet part
-of the dispatch.
+field `F_p`, and the integer route built on it, which route 3 tries before
+Brown.
 
 The interpolated polynomial `H` is seen only through an *image oracle*:
 given values `a` for the `n` variables other than the main one, it returns
@@ -1251,6 +1255,44 @@ variables at once gives every coefficient, which is the step a later prime
 needs once one prime has found the support. `assemble` turns a skeleton
 back into a polynomial with the main variable first.
 
+**The integer route.** `intZippelCert?` runs on the route-0-reduced pair:
+
+- *When it runs.* Both inputs must be sparse, with at most a quarter of
+  the monomials of a dense polynomial of the same degrees, and the degree
+  bounds below must sum to at most `4 (t_f + t_h) + 64`, since each prime
+  costs at least one image per unit of bound; other inputs go to Brown.
+  Rational gcds reach this route through their primitive integer models. The main variable is the one of smallest larger degree
+  among those of positive degree in both inputs at which at least one
+  of the two leading coefficients is a single term. With no such
+  variable the route declines.
+- *Normalisation.* `γ` is that single term, or the monomial gcd times
+  the integer gcd when both leading coefficients are single terms. Then
+  `lc(gcd)` divides `γ`, so `γ · gcd / lc(gcd)` differs from the gcd by
+  a single term and is as sparse as it.
+- *Degree bounds.* The bound for a variable is its degree in `γ` plus
+  the smaller of its degrees in the inputs.
+- *Primes.* The route tries up to eight primes below `2^31`, skipping
+  without charge those dividing the scalar of `γ` or of either leading
+  coefficient. The first runs the full interpolation. Later primes reuse its support through
+  `solveSkeleton?` and fall back to the full interpolation when that
+  fails. A prime whose support differs starts the CRT afresh, and a
+  failed interpolation skips the prime.
+- *Candidate.* Once the accumulated CRT lifts of two successive primes
+  agree on the same support, the reconstructed polynomial with its
+  monomial content and integer content removed is the candidate; when the
+  primes run out, the last lift is offered once unstabilized. The gcd's
+  content in the other variables divides the single-term leading
+  coefficient, so it is an integer times a monomial, which route 0 has
+  already removed. A rejected candidate sends the route on to the next
+  prime, and it finally declines to Brown. Each interpolation attempt
+  draws from a generator seeded by a fresh word, so a failed attempt
+  never passes its draws on.
+- *Acceptance.* The candidate goes through `checkedCandidate?` on the
+  original inputs: exact division by the candidate, a coprimality
+  certificate for the two cofactors, and `checkGcd`. This route adds no
+  certificate constructor and no proof obligation; like Brown it is an
+  unverified producer.
+
 Nothing here is trusted. A polynomial assembled from these images can
 reach a caller only as a candidate that `checkedCandidate?` and `checkGcd`
 accept or reject, like Brown's.
@@ -1299,11 +1341,12 @@ the architecture.
 
 ### Routes not specified here
 
-Sparse Hensel lifting is not specified as a route. Zippel's interpolation
-core is specified above but is not yet in the dispatch. Until a sparse
-route is, the performance claim against FLINT is "competitive on the
-dense and coprime families", not "approaching FLINT in general", and the
-benchmark section says so.
+Sparse Hensel lifting is not specified as a route. The Zippel route
+covers sparse integer gcds whose inputs have a single-term leading
+coefficient in some variable, and rational gcds through their integer
+models; sparse prime-field gcds still go to Brown. The performance claim against FLINT is therefore
+"competitive on the dense and coprime families", not "approaching FLINT
+in general", and the benchmark section says so.
 
 ## Squarefree decomposition
 
@@ -1618,6 +1661,7 @@ decomposition.
 | `tryCoprimeCert?` | one image gcd per variable | `≤ n` image gcds |
 | `isCoprime` | exact checked gcd followed by a unit test | dispatcher-dependent |
 | heuristic gcd | one `Int.gcd`, integers of `O(t · log ξ · ∏(dⱼ+1))` bits | 1 integer gcd |
+| Zippel | per added variable, `B_j (T + 1)` images for `T` the largest skeleton block; `T + 1` per later prime | `O(n · d · T)` image gcds |
 | Brown | one image gcd per evaluation point, per prime | `O(D)` image gcds |
 | extended PRS | subresultant chain, primitive part once | no useful bound |
 | `sqfDecomp` | one gcd per level per variable | `O(n · M)` gcds |
@@ -1760,17 +1804,15 @@ certificates through `by decide +kernel`: base, direct Bézout, modular split,
 `splitBezout`, `ratLift`, nested content folds, zero, and unit cases. Hex-mv-poly's
 kernel suite cannot substitute for this recursive checker coverage.
 
-Families chosen to isolate each core route and to expose the known sparse
-gap:
+Families chosen to isolate each core route:
 
 - **Coprime pairs**, 2 to 8 variables, dense and sparse. Decides whether
   route 1 works. The required property is that the time is a small
   multiple of the time to evaluate the inputs `n` times. A regression
   means an interpolation is running when it should not.
 - **Dense gcds**, 3 to 5 variables, degree 5 to 20 in each. Route 3.
-- **Sparse stress**, 5 to 12 variables, high degree, few terms. This
-  records the known gap while no sparse route is specified; it does not
-  claim to isolate a route.
+- **Sparse stress**, 5 to 12 variables, high degree, few terms. The
+  Zippel route.
 - **Swell cases**, small inputs whose subresultant remainder sequence has
   enormous coefficients. Route 4, and the argument for having the others.
 - **Rational coefficients**, the same inputs over `ℚ`, checking the
@@ -1797,14 +1839,14 @@ is not a performance comparator.
 
 Both performance comparators are recorded for orientation. FLINT selects among Brown,
 Zippel, a sparse Hensel route, and subresultants with tuned crossovers, while
-this library specifies Brown and the subresultant fallback; Singular likewise
-has sparse routes outside this SPEC. A required broad ratio would therefore
+this library specifies Brown, a Zippel route for sparse integer inputs with a
+single-term leading coefficient, and the subresultant fallback; Singular
+likewise has sparse routes outside this SPEC. A required broad ratio would therefore
 check routes that do not exist. Performance target: on
 the **coprime** family the ratio should be within a small constant, since all
 three sides should discharge the inputs without full interpolation. A large
 ratio there means the fast path is not firing. No advance ratio claim is made
-on the remaining families, especially sparse stress, where the comparator
-route has no Hex counterpart.
+on the remaining families.
 
 ## The theory layer
 
@@ -1951,7 +1993,7 @@ HexMvGcd/
   Fast.lean         -- routes 0 and 1, tryCoprimeCert?
   Heu.lean          -- route 2, the Kronecker substitution and its budget
   Brown.lean        -- route 3
-  Zippel.lean       -- sparse interpolation over a prime field
+  Zippel.lean       -- sparse interpolation over a prime field, route 3's sparse producer
   Gcd.lean          -- config/backends, dispatch, public API, GcdOps instance
   Squarefree.lean   -- Yun, the content recursion, radical, isSquarefree
   Squarefree/Int.lean -- intSqfDecomp, the integer form equal to sqfDecomp

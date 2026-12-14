@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexBasic.Rand
+public import HexModular
 public import HexMvGcd.Fast
 
 @[expose] public section
@@ -281,3 +282,210 @@ def assemble {n : Nat} {α : Type} {cmp : Mono (n + 1) → Mono (n + 1) → Orde
       (((#v[d] ++ term.1).cast (Nat.add_comm 1 n) : Mono (n + 1)), lift term.2)
 
 end Hex.MvPoly.Zippel
+
+namespace Hex.MvPoly
+
+open Zippel
+
+/-! # The integer layer -/
+
+/-- The leading-coefficient multiple used to normalize images: the single
+term among the leading coefficients of `f` and `h` in the main variable,
+or the monomial and integer gcd of both when both are single terms. -/
+def zippelGamma? {n : Nat} (f h : Coeffs n) : Option (List (Mono n × Int)) :=
+  match f.back?.getD [], h.back?.getD [] with
+  | [a], [b] =>
+      some [(Vector.zipWith min a.1 b.1, Int.ofNat (Int.gcd a.2 b.2))]
+  | [a], _ => some [a]
+  | _, [b] => some [b]
+  | _, _ => none
+
+/-- Coefficients in variable zero, as term lists in the other variables. -/
+def zippelCoeffs {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] (f : MvPoly (n + 1) Int cmp) : Coeffs n :=
+  (toUnivariate (0 : Fin (n + 1)) Mono.lex f).toArray.map termsList
+
+/-- CRT state over one support. -/
+structure ZippelCrt (n : Nat) where
+  support : Array (Array (Mono n))
+  coeffs : Array (Array Modular.Crt)
+  previous : Option (Array (Array Int))
+
+/-- Interpolate at one prime, reusing `support?` when it is given and
+solves; otherwise the full variable-by-variable interpolation runs. Each
+attempt draws from a generator seeded by a fresh word, so a failed attempt
+never hands its draws on. -/
+def zippelAtPrime? {n : Nat} (P : ZMod64.Prime) (f h : Coeffs n)
+    (gamma : List (Mono n × Int)) (bounds : Array Nat)
+    (support? : Option (Array (Array (Mono n)))) (r : Rand) :
+    Option (Array (Array (Mono n)) × Array (Array Int)) × Rand :=
+  letI : ZMod64.Bounds P.m := P.bounds
+  letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+  let image := gcdImage? (p := P.m) f h gamma
+  let lift := fun (c : ZMod64 P.m) => Int.ofNat c.toNat
+  let full := fun (r : Rand) =>
+    let (seed, r') := r.next
+    match interpolateAll? (n := n) image bounds ⟨seed⟩ with
+    | none => (none, r')
+    | some (skel, _) =>
+        (some (skel.map (·.map (·.1)), skel.map (·.map fun t => lift t.2)), r')
+  match support? with
+  | none => full r
+  | some support =>
+      let (seed, r') := r.next
+      match solveSkeleton? image support ⟨seed⟩ with
+      | some (cs, _) => (some (support, cs.map (·.map lift)), r')
+      | none => full r'
+
+/-- Fold one prime's residues into the CRT state, starting afresh when the
+support changed. -/
+def ZippelCrt.offer {n : Nat} (state? : Option (ZippelCrt n)) (modulus : Nat)
+    (support : Array (Array (Mono n))) (residues : Array (Array Int)) :
+    Option (ZippelCrt n) :=
+  let start := do
+    let coeffs ← residues.mapM (·.mapM fun c => Modular.Crt.init.push c modulus)
+    pure (ZippelCrt.mk support coeffs none)
+  match state? with
+  | some state =>
+      if state.support == support then
+        match (state.coeffs.zip residues).mapM
+            (fun (pair : Array Modular.Crt × Array Int) =>
+              (pair.1.zip pair.2).mapM fun (q : Modular.Crt × Int) =>
+                q.1.push q.2 modulus) with
+        | some coeffs =>
+            some (ZippelCrt.mk state.support coeffs
+              (some (state.coeffs.map fun cs => cs.map (·.value))))
+        | none => start
+      else start
+  | none => start
+
+/-- The integer candidate from symmetric CRT values: the polynomial with
+the main variable first, its monomial and integer content removed. -/
+def zippelCandidate {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] (support : Array (Array (Mono n)))
+    (values : Array (Array Int)) : MvPoly (n + 1) Int cmp :=
+  let raw : MvPoly (n + 1) Int cmp := assemble id
+    ((support.zip values).map fun (ms, cs) => ms.zip cs)
+  let terms := raw.termsList
+  match terms with
+  | [] => raw
+  | first :: rest =>
+      let low := rest.foldl (fun m t => Vector.zipWith min m t.1) first.1
+      let g := terms.foldl (fun g t => Int.gcd g t.2) 0
+      polyNormalize <| ofTerms <| terms.map fun t =>
+        (Vector.zipWith (· - ·) t.1 low, t.2 / Int.ofNat g)
+
+/-- Integer Zippel loop over word primes with variable zero as the main
+variable.  A candidate is offered to `accept` once the accumulated CRT
+lifts of two successive primes agree on the same support; a rejected
+candidate lets the loop go on to the next prime.  When the primes run out
+the last accumulated lift is offered once more, unstabilized. -/
+def intZippelLoop {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] {β : Type} (accept : MvPoly (n + 1) Int cmp → Option β)
+    (fC hC : Coeffs n) (gamma : List (Mono n × Int)) (bounds : Array Nat) :
+    List ZMod64.Prime → Option (ZippelCrt n) → Rand → Option β × Rand
+  | [], state?, r =>
+      match state? with
+      | some state =>
+          let values := state.coeffs.map (·.map (·.value))
+          if state.previous == some values then (none, r)
+          else (accept (zippelCandidate state.support values), r)
+      | none => (none, r)
+  | P :: primes, state?, r =>
+      let run := zippelAtPrime? P fC hC gamma bounds
+        (state?.map (·.support)) r
+      match run.1 with
+      | none => intZippelLoop accept fC hC gamma bounds primes state? run.2
+      | some (support, residues) =>
+          match ZippelCrt.offer state? P.m support residues with
+          | none => intZippelLoop accept fC hC gamma bounds primes state? run.2
+          | some state =>
+              let values := state.coeffs.map (·.map (·.value))
+              let accepted :=
+                if state.previous == some values then
+                  accept (zippelCandidate state.support values)
+                else none
+              match accepted with
+              | some result => (some result, run.2)
+              | none =>
+                  intZippelLoop accept fC hC gamma bounds primes (some state) run.2
+
+/-- Involution exchanging variable zero and `main`. -/
+def zippelSwap {n : Nat} (main : Fin n) : Fin n → Fin n :=
+  let zero : Fin n := ⟨0, Nat.zero_lt_of_lt main.isLt⟩
+  fun i => if i = zero then main else if i = main then zero else i
+
+/-- The main variable: among the variables of positive degree in both
+inputs at which one of the two leading coefficients is a single term, the
+one of smallest larger degree. -/
+def zippelMain? {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] (f h : MvPoly (n + 1) Int cmp) : Option (Fin (n + 1)) :=
+  (List.finRange (n + 1)).foldl (fun best i =>
+    let df := degreeOf i f
+    let dh := degreeOf i h
+    if df = 0 || dh = 0 then best
+    else
+      let single := fun (q : MvPoly (n + 1) Int cmp) (d : Nat) =>
+        (q.termsList.filter fun t => t.1[i] == d).length == 1
+      if !(single f df || single h dh) then best
+      else match best with
+        | none => some i
+        | some j =>
+            if max df dh < max (degreeOf j f) (degreeOf j h) then some i
+            else best) none
+
+/-- Monomials of a dense polynomial with the same degrees, capped. -/
+def denseCount {n : Nat} {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
+    (f : MvPoly n Int cmp) (cap : Nat) : Nat :=
+  (List.finRange n).foldl (fun acc i => min cap (acc * (degreeOf i f + 1))) 1
+
+/-- Word primes tried by the integer Zippel route. -/
+def zippelPrimeFuel : Nat := 8
+
+/-- Zippel's sparse modular gcd for route-0-reduced integer inputs.  It
+declines on dense inputs, which stay with Brown, and when neither
+leading coefficient is a single term in any variable, which leaves no
+known multiple of the gcd's leading coefficient to normalize images by.
+The candidate is accepted only through `checkedCandidate?`. -/
+def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
+    [order : IsMonomialOrder cmp]
+    (primeFuel : Nat) (f h : MvPoly n Int cmp) (r : Rand) :
+    Option (GcdCert n Int cmp) × Rand :=
+  match n, cmp, order, f, h with
+  | 0, _, _, _, _ => (none, r)
+  | m + 1, cmp, _, f, h =>
+      let sparse := fun (q : MvPoly (m + 1) Int cmp) =>
+        4 * q.termsList.length ≤ denseCount q (4 * q.termsList.length + 1)
+      if !(sparse f && sparse h) then (none, r)
+      else
+        match zippelMain? f h with
+        | none => (none, r)
+        | some main =>
+            let swap := zippelSwap main
+            let f' := rename cmp swap f
+            let h' := rename cmp swap h
+            let fC := zippelCoeffs f'
+            let hC := zippelCoeffs h'
+            match zippelGamma? fC hC with
+            | none => (none, r)
+            | some gamma =>
+                let gammaPoly : MvPoly m Int Mono.lex := ofTerms gamma
+                let bounds := (List.finRange m).toArray.map fun j =>
+                  degreeOf j gammaPoly + min (degreeOf j.succ f') (degreeOf j.succ h')
+                -- Each prime costs at least one image per unit of degree bound;
+                -- beyond the input size that is no longer sparse work.
+                let budget := 4 * (f.termsList.length + h.termsList.length) + 64
+                if bounds.foldl (· + ·) 0 > budget then (none, r) else
+                -- Primes dividing a leading coefficient's scalar or `γ`'s
+                -- give no image, so they are skipped without charge.
+                let scalars := [(gamma.head?.map (·.2)).getD 1,
+                  ((fC.back?.bind List.head?).map (·.2)).getD 1,
+                  ((hC.back?.bind List.head?).map (·.2)).getD 1]
+                let primes :=
+                  ((ZMod64.primesBelow (2 ^ 31 - 1) (primeFuel + 8)).toList.filter
+                    fun P => scalars.all fun c => c % Int.ofNat P.m != 0).take primeFuel
+                let accept := fun (candidate : MvPoly (m + 1) Int cmp) =>
+                  checkedCandidate? f h (rename cmp swap candidate)
+                intZippelLoop accept fC hC gamma bounds primes none r
+
+end Hex.MvPoly

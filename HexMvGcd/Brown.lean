@@ -8,6 +8,7 @@ module
 
 public import HexModular
 public import HexMvGcd.Heu
+public import HexMvGcd.Zippel
 public import HexPolyZGcd.Gcd
 
 @[expose] public section
@@ -632,7 +633,11 @@ def intConcreteProposalGeneric {n : Nat}
       | none =>
           match intHeuristicCert? cfg f h with
           | some cert => ⟨some cert, fast.rand⟩
-          | none => ⟨intBrownCert? cmp cfg f h, fast.rand⟩
+          | none =>
+              let sparse := intZippelCert? cmp zippelPrimeFuel f h fast.rand
+              match sparse.1 with
+              | some cert => ⟨some cert, sparse.2⟩
+              | none => ⟨intBrownCert? cmp cfg f h, sparse.2⟩
 
 /-- Concrete integer producer.  Arity one delegates immediately to the
 released dense integer kernel; other arities use the multivariate routes. -/
