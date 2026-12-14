@@ -11,8 +11,8 @@ public import HexCADTheory.Link
 /-!
 # Soundness of quantifier-elimination certificates
 
-`checkQE_sound`: a certificate accepted by `Hex.CAD.Cert.checkQE S` shows that the quantified
-matrix `Q y. φ (x, y)` and the answer `ψ x` agree at every point `x` of the free coordinates.
+`checkQE_sound`: a certificate accepted by `Hex.CAD.Cert.checkQE S` under Collins' operator
+(`S.operator = .collins`) shows that the quantified matrix `Q y. φ (x, y)` and the answer `ψ x` agree at every point `x` of the free coordinates.
 
 The proof is the induction of refutation soundness (`HexCoveringsTheory.checkCover_sound`) with
 values in place of conflicts. Over a good path of `k` levels:
@@ -192,10 +192,11 @@ theorem answer_check {k : ℕ} {e : Option Bool} {value v : Bool}
 /-- The guard of a child: the checks common to every child, and its link to the parent. -/
 theorem childCore_of_guard {k : ℕ} {fam : List KPoly} {pts : List (Cert.Boundary × Cert.Counts)}
     {cell : Cert.Cell} {members : List ℕ} {point : Cert.Point} {cs : Cert.Counts}
-    {parent : Option LiteralSample} {link : Option Hex.CAD.Cert.Link}
+    {parent : Option LiteralSample} {link : Option Hex.CAD.Cert.Link} {extra : Bool}
     (h : (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
       cell.bounds.all members.contains && Hex.CAD.Cert.linked parent point.sample link &&
-      cell.mem cs (k + 1) fam && Cert.checkSector cs (k + 1) fam pts members cell) = true) :
+      cell.mem cs (k + 1) fam && Cert.checkSector cs (k + 1) fam pts members cell &&
+      extra) = true) :
     ChildCore k fam pts cell members point cs ∧
       Hex.CAD.Cert.linked parent point.sample link = true := by
   simp only [ChildCore, Bool.and_eq_true] at h ⊢
@@ -324,7 +325,8 @@ theorem value_cons {k : ℕ} {q : Quantifier} (hk : S.n ≤ k) (hq : S.qs[k - S.
   simp only [Value, hx, List.length_append, List.length_singleton, e₁, e₂]
   cases q <;> rfl
 
-theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := by
+theorem cover_sound (hop : S.operator = .collins) {fuel : ℕ} (ih : NodeOK S fuel) :
+    CoverOK S (fuel + 1) := by
   intro path k parent cover v hgood hkn hP h
   obtain ⟨fam, proj, chain, chainLinks, children, childLinks, assign⟩ := cover
   dsimp only [Hex.CAD.Cert.checkCover] at h
@@ -337,7 +339,7 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
   obtain ⟨hptsc, hpairs⟩ := hB
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb
-  have hproj := projection_signInvariant hgood (by simpa using hprojc)
+  have hproj := projection_signInvariant hgood (by simpa [Hex.CAD.Cert.projOK, hop] using hprojc)
   -- the chain points are linked to the parent, so lie in the path
   have hok : ∀ p ∈ pts, ChainOK path k fam p := by
     intro p hp
@@ -465,13 +467,13 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK S fuel) : CoverOK S (fuel + 1) := 
         exact ⟨t, fun h ↦ by simpa using ht.1 h⟩
     · contradiction
 
-theorem checkCover_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) :
-    ∀ fuel, NodeOK S fuel ∧ CoverOK S fuel
+theorem checkCover_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n)
+    (hop : S.operator = .collins) : ∀ fuel, NodeOK S fuel ∧ CoverOK S fuel
   | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
       fun _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkCover] at h⟩
   | fuel + 1 =>
-    have ih := checkCover_sound hφ hψ fuel
-    ⟨node_sound hφ hψ ih.2, cover_sound ih.1⟩
+    have ih := checkCover_sound hφ hψ hop fuel
+    ⟨node_sound hφ hψ ih.2, cover_sound hop ih.1⟩
 
 end Induction
 
@@ -492,12 +494,14 @@ theorem closedValue_sound {φ : Kernel.Body} {b : Bool}
   exact (kleene_spec ρ φ _ [] hos).2 b (by simpa [Hex.CAD.Cert.closedValue] using h)
 
 open Hex.CAD.Cert in
-/-- **Quantifier-elimination soundness.** A certificate accepted by `checkQE S` shows that the
-quantified matrix of `S` and its answer agree at every point of the free coordinates. -/
-theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true)
-    (x : Fin S.n → ℝ) : Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x := by
+/-- **Quantifier-elimination soundness.** A certificate accepted by `checkQE S` under Collins'
+operator shows that the quantified matrix of `S` and its answer agree at every point of the free
+coordinates. -/
+theorem checkQE_sound {S : Statement} {cert : QECert} (hop : S.operator = .collins)
+    (h : checkQE S cert = true) (x : Fin S.n → ℝ) :
+    Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x := by
   simp only [checkQE, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨hφ, hψ⟩, h⟩ := h
+  obtain ⟨⟨⟨hφ, hψ⟩, -⟩, h⟩ := h
   have hN : S.arity = S.n + S.qs.length := rfl
   have hbx : bx S.n (List.ofFn x) = x := by
     funext i
@@ -519,7 +523,7 @@ theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true
         have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
         rw [this]
         exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
-      have hc := (checkCover_sound hφ hψ _).2 [] 0 none cert v hgood (by omega) rfl hv
+      have hc := (checkCover_sound hφ hψ hop _).2 [] 0 none cert v hgood (by omega) rfl hv
       rcases Nat.eq_zero_or_pos S.n with hn | hn
       · have hx : List.ofFn x = [] := List.eq_nil_of_length_eq_zero (by simp [hn])
         have hval := hc.1 (by omega) [] rfl (fun j hj ↦ by simp at hj)
@@ -575,9 +579,10 @@ open Hex.CAD.Cert in
 /-- **Quantifier elimination for prenex formulas.** A certificate accepted for the prefix view
 of `φ` and the answer `ψ` proves `φ ↔ ψ`. -/
 theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody⟩ cert = true)
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩ cert =
+      true)
     (ρ : Fin n → ℝ) : φ.toProp ρ ↔ ψ.toProp ρ :=
-  (toProp_iff_holds φ ρ).trans ((checkQE_sound h ρ).trans (QF.kernel_correct ψ ρ))
+  (toProp_iff_holds φ ρ).trans ((checkQE_sound rfl h ρ).trans (QF.kernel_correct ψ ρ))
 
 /-- An equivalence under a hypothesis, from the equivalence of the two implications. The `cad`
 tactic proves `H → (P ↔ R)` this way, eliminating `H → P` with the answer `H → R`. -/

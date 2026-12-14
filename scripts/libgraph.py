@@ -47,6 +47,7 @@ BUILD_ONLY_LIBS = {
     "HexSignDetTheoryDiagnostics",
     "HexSignDetTheoryDepthThree",
     "HexCADTheoryKahan",
+    "HexCADTheoryReplay",
     "HexBerlekampKernelProbe",
     "HexPrimalityKernelProbe",
     "HexPrimalityElabProbe",

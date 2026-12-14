@@ -172,7 +172,8 @@ open Hex.CAD.Cert in
 prefix view of `φ` and the answer `ψ` gives a quantifier-free formula of ordered rings equivalent
 to `φ` at every assignment of its free variables. -/
 theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody⟩ cert = true) :
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩ cert =
+      true) :
     ψ.formula.IsQF ∧ ∀ v : Fin n → ℝ, φ.formula.Realize v ↔ ψ.formula.Realize v :=
   ⟨ψ.isQF_formula, fun v ↦ by
     rw [Prenex.realize_formula, QF.realize_formula]
@@ -182,7 +183,8 @@ open Hex.CAD.Cert in
 /-- A checked certificate is a witness of Tau Ceti's `exists_isQF_realize_iff` for the formula of
 `φ`, with no parameters from `ℝ`. -/
 theorem exists_isQF_realize_iff_of_checkQE {φ : Prenex n} {ψ : QF n} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody⟩ cert = true) :
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩ cert =
+      true) :
     ∃ χ : Formula ℒ (ℝ ⊕ Fin n), χ.IsQF ∧
       ∀ v : Fin n → ℝ, (φ.formula.relabel Sum.inr).Realize (Sum.elim id v) ↔
         χ.Realize (Sum.elim id v) := by

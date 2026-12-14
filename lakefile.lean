@@ -765,6 +765,12 @@ lean_lib HexCADTheoryKahan where
   srcDir := "conformance"
   globs := #[.one `HexCADTheory.Kahan]
 
+-- Kernel replay of corpus certificates under Collins' and McCallum's operators.
+-- ci: lib
+lean_lib HexCADTheoryReplay where
+  srcDir := "conformance"
+  globs := #[.one `HexCADTheory.Replay]
+
 -- ci: lib
 @[default_target]
 lean_lib HexSignDet where
