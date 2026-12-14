@@ -59,11 +59,12 @@ def flintFactor {n : Nat} (f : P n) : IO Answer := do
     | _ => throw <| IO.userError "FLINT factor reply: malformed factor"
   return canonical content factors
 
-/-- Hex's factorization of `f`, in canonical form; a stopped search is an
-error, so the registration fails rather than hashing a partial answer. -/
-def hexFactor {n : Nat} (f : P n) : IO Answer :=
-  match MvFactor.factor? f with
-  | .ok D => return answerOf D.raw
+/-- Hex's factorization of `f` under `cfg`, in canonical form; a stopped
+search is an error, so the registration fails rather than hashing a partial
+answer. -/
+def hexFactorWith {n : Nat} (cfg : MvFactor.Config) (f : P n) : IO Answer :=
+  match MvFactor.factorWith cfg f with
+  | .ok (D, _) => return answerOf D.raw
   | .error stopped =>
       let reason := match stopped.reason with
         | .zero => "zero"
@@ -72,7 +73,11 @@ def hexFactor {n : Nat} (f : P n) : IO Answer :=
         | .recombine levels => s!"recombine at {levels} levels"
         | .irreducible _ => "irreducible"
         | .random _ => "random"
-      throw <| IO.userError s!"hex-mv-factor: factor? stopped: {reason}"
+      throw <| IO.userError s!"hex-mv-factor: factorization stopped: {reason}"
+
+/-- `hexFactorWith` at `Config.default`, the public `factor?`. -/
+def hexFactor {n : Nat} (f : P n) : IO Answer :=
+  hexFactorWith MvFactor.Config.default f
 
 /-- Steady-state framing and dispatch cost of one driver request. -/
 def runFlintOverhead (_ : Unit) : IO Nat := do

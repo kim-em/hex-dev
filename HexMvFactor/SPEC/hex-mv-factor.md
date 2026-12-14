@@ -754,24 +754,37 @@ starting from `0`, and within a shell draws the order from the supplied
 identity in a variable whose coordinate is zero, so a point with many
 zeros keeps the target sparse.
 
-**Prime coordinates when no shell point is admissible.** Small
-coordinates share small primes with each other and with the content of
-the image, and Wang's assignment needs every evaluated factor of `Λ` to
-keep a prime of its own. When `Λ` is a product of several variables,
-every point of the small shells can fail that, as `.degreeDrop` where a
-coordinate is `0` and as `.leadingSplit` elsewhere. When the shells
-yield no admissible point, the search therefore tries up to
-`cfg.primePoints` further points whose coordinates are distinct primes
-taken from the first `n + 8` primes from `11` upward. Point `k` rotates
-that list by `k`, so the smallest primes come first, and draws the
-coordinate signs from fresh random words. A product of variables then
-evaluates to values with pairwise distinct primes, which is the
-separation Wang's assignment needs; the image content can still share
-those primes, and such a point is rejected like any other. These points
-are larger, so they come only after the shells; when the shells admit a
-point, the search and its generator state are unchanged. The phase is
-skipped when there are no variables besides the main one, since then the
-only point is the origin, and when `cfg.pointScouts = 0`.
+**Prime coordinates.** Small coordinates share small primes with each
+other and with the content of the image, and Wang's assignment needs every
+evaluated factor of `Λ` to keep a prime of its own. When `Λ` is a product of
+several variables, every point of the small shells can fail that, as
+`.degreeDrop` where a coordinate is `0` and as `.leadingSplit` elsewhere.
+Small coordinates can also make an irreducible target split at every shell
+point, as for resultants of quadrics whose images at coordinates in
+`{-1, 0, 1}` all have four factors. The search therefore also uses points
+whose coordinates are distinct primes taken from the first `n + 8` primes
+from `11` upward. Point `k` rotates that list by `k`, so the smallest primes
+come first, and draws the coordinate signs from fresh random words. A product
+of variables then evaluates to values with pairwise distinct primes, which is
+the separation Wang's assignment needs; the image content can still share
+those primes, and such a point is rejected like any other. These points are
+larger, so they come only after the shells, in one of two ways:
+
+- when the shells yield no admissible point, up to `cfg.primePoints` prime
+  points are scouted exactly as the shells are;
+- when every admissible shell image has three or more factors, the first
+  prime point is probed. If its image has fewer factors than the best shell
+  image, the probe is placed ahead of the shell probes and the worst shell
+  probe is dropped, so at most `cfg.pointScouts` probes are kept. Otherwise
+  the shell result, generator state included, is returned unchanged, so a
+  genuinely reducible target pays one extra probe.
+
+An irreducible prime image ends EEZ lifting at once, as at a shell point; the
+checked decomposition is still certified by `checkDecomp`. When the shells
+admit a point whose image has at most two factors, the search and its
+generator state are unchanged. The prime phase is skipped when there are no
+variables besides the main one, since then the only point is the origin, and
+when `cfg.primePoints = 0` or `cfg.pointScouts = 0`.
 
 **Preferring points with fewer image factors.** The number of
 univariate factors bounds the recombination search, and different
@@ -1398,7 +1411,7 @@ pieces in the decomposition of `lcIn i cmp' f`.
 | structural reductions | monomial gcd fold, scalar content fold | `O(v · t)` machine operations |
 | `sqfDecomp` | hex-mv-gcd, Yun with content recursion | `O(v · M)` multivariate gcds |
 | one point test | one evaluation and one `ZPoly` gcd | `O(t · v)` coefficient operations plus one univariate gcd |
-| point search | shells until admissible, then prime coordinates if no shell point is admissible, then scouting | `≤ pointFuel + primePoints` point tests |
+| point search | shells until admissible, then scouting, then prime coordinates if no shell point is admissible or every shell image has three or more factors | `≤ pointFuel + primePoints` point tests |
 | univariate factorization | `ZPoly.factorize` at degree `d₁` | one call per admissible point, so up to `pointScouts` of them |
 | leading-coefficient decomposition | recursive entry at arity `n`, hoisted out of the point loop | one factorization in `v - 1` variables per main variable |
 | distribution | gcd-stripping non-divisor test, then division by the evaluated factors | `O(w²)` integer gcds plus `O(r · w)` exact divisions, and no integer factorization |
@@ -1620,9 +1633,11 @@ Families, chosen to isolate the costs the complexity table separates:
   assignment.
 - **Factor count**, `r` from 2 to 8 at fixed degrees, which drives the
   recombination search.
-- **Recombination stress**, inputs whose image splits into many more
-  pieces than `f` does, so that the measured cost is lifts per accepted
-  factor.
+- **Recombination stress**, inputs whose image at every shell point
+  splits into more pieces than `f` does. The rungs run with
+  `primePoints := 0`, so the measured cost is lifts per accepted factor.
+  One rung at the default configuration measures the prime-coordinate
+  phase, which finds a point with exactly as many images as factors.
 - **Point difficulty**, inputs whose small points mostly drop the
   degree or give non-squarefree images, measuring the point search
   rather than the lift.

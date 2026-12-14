@@ -21,7 +21,8 @@ squarefreeness is tested on the primitive image, and the complete leading
 coefficient assignment is retained in an accepted probe.  Shells are visited
 in increasing infinity norm; a fresh splitmix word gives every point in one
 shell a deterministic random ordering key.  When no shell point is
-admissible, points with distinct prime coordinates follow.
+admissible, or every admissible shell image has three or more factors,
+points with distinct prime coordinates follow.
 -/
 
 namespace Hex.MvFactor
@@ -40,7 +41,8 @@ structure Config where
   /-- Maximum infinity-norm shell enumerated for evaluation points. -/
   pointShell : Nat
   /-- Maximum number of prime-coordinate points examined when no shell
-  point is admissible. -/
+  point is admissible; when every shell image has three or more factors,
+  one is tried (none when `primePoints = 0`). -/
   primePoints : Nat
   /-- Maximum number of candidate primes examined. -/
   primeFuel : Nat
@@ -367,7 +369,9 @@ def insertProbe (candidate : Probe n cmp cmp') :
       else probe :: insertProbe candidate probes
 
 /-- Enumerate bounded evaluation-point shells and retain the best probes.
-When no shell point is admissible, prime-coordinate points follow. -/
+When no shell point is admissible, prime-coordinate points follow.  When
+every admissible shell image has three or more factors, one
+prime-coordinate point is tried for an image with fewer factors. -/
 def scoutPoints (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (r : Rand) :
@@ -399,13 +403,44 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
               else
                 go r (fuel - 1) (scouts + 1) (attempts + 1) last best
                   accepted points
+  -- After the shells, look for a prime-coordinate probe with fewer image
+  -- factors than `bound`, trying at most `fuel` points.  The probe found
+  -- leads the kept probes, and the worst is dropped to stay within
+  -- `pointScouts`.
+  let rec improve (bound fuel attempts : Nat) (last : Option PointReject)
+      (base : PointSearchResult n cmp cmp') :
+      List (Fin n → Int) → Option (PointSearchResult n cmp cmp')
+    | [] => none
+    | a :: points =>
+        if fuel = 0 then none
+        else
+          match probe cfg i cmp' a s lc base.rand with
+          | .ok (candidate, _) =>
+              if candidate.images.length < bound then
+                some ⟨some candidate,
+                  (candidate :: base.accepted).take cfg.pointScouts,
+                  attempts + 1, last, base.rand⟩
+              else improve bound (fuel - 1) (attempts + 1) last base points
+          | .error reject =>
+              improve bound (fuel - 1) (attempts + 1) (some reject) base points
   let shells := boundedShellOrder n cfg.pointShell cfg.pointFuel r
   let first := go shells.2 cfg.pointFuel 0 0 none none [] shells.1
-  if !first.accepted.isEmpty || cfg.primePoints = 0 || cfg.pointScouts = 0 ||
-      n = 0 then first
-  else
+  let bestCount := (first.best.map (·.images.length)).getD 0
+  if cfg.primePoints = 0 || cfg.pointScouts = 0 || n = 0 then first
+  else if first.accepted.isEmpty then
     let primed := primeOrder n cfg.primePoints first.rand
-    go primed.2 cfg.primePoints 0 first.attempts first.lastReject none []
-      primed.1
+    go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
+      first.accepted primed.1
+  else if bestCount < 3 then first
+  else
+    -- Small coordinates can make an irreducible target split at every shell
+    -- point; a prime-coordinate image with fewer factors is lifted first.
+    -- One point suffices for that, and keeps the cost on a genuinely
+    -- reducible target to one more probe; without an improvement the shell
+    -- result, generator state included, is returned unchanged.
+    let primed := primeOrder n (min cfg.primePoints 1) first.rand
+    let base := { first with rand := primed.2 }
+    (improve bestCount 1 first.attempts first.lastReject base
+      primed.1).getD first
 
 end Hex.MvFactor

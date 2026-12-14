@@ -138,10 +138,11 @@ private def emitFactorCases : IO Unit := do
 
   /- The repeated factor `(y + 1)²` lies entirely in the content in `x`. -/
   emitFactor "factor/repeated-in-content" "lex" ((y + 1) ^ 2 * (x + y))
-  /- Recombination: at every point the default scouting examines one of the
-  factors `x² - g_j(y)·x - c_j` has a split image, so the product reaches the
-  lift with more images than factors and only grouped recombination
-  assembles them (two factors with three images, three with up to five). -/
+  /- Recombination: at every shell point one of the factors
+  `x² - g_j(y)·x - c_j` has a split image, so the shell images have more
+  factors than the product (two factors with three images, three with up to
+  five). The prime-coordinate phase then finds a point with exactly as many
+  images as factors. -/
   let r1 := x ^ 2 - (y ^ 3 - y) * x - 1
   let r2 := x ^ 2 - C 2 * (y ^ 2 - 4) * x - 4
   let r3 := x ^ 2 - C 3 * (y ^ 2 - 1) * x - 9

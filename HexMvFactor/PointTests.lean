@@ -186,6 +186,42 @@ private def productLeading : Decomp 2 Mono.lex :=
   withPrimes.accepted.isEmpty && withPrimes.attempts == 1 &&
     withPrimes.rand == without.rand
 
+/- `x³ - x + y` is irreducible, but its image at the origin, the only shell
+   point here, has three factors; the prime phase finds an irreducible
+   image. -/
+#guard
+  let cfg := { Config.default with pointFuel := 1, pointShell := 0 }
+  let target := x ^ 3 - x + y
+  let result := scoutPoints cfg 0 Mono.lex target constantLeading
+    (Rand.ofSeed 7)
+  (result.best.map (·.images.length)) == some 1 &&
+    result.accepted.map (·.images.length) == [1, 3] &&
+    result.rand == (primeOrder 1 1
+      (scoutPoints { cfg with primePoints := 0 } 0 Mono.lex target
+        constantLeading (Rand.ofSeed 7)).rand).2
+
+/- A genuine three-factor target ties at the prime point: the shell result
+   is returned unchanged, generator state included. -/
+#guard
+  let target := (x + 1) * (x + y) * (x - y + 2)
+  let seed := Rand.ofSeed 5
+  let withPrimes := scoutPoints Config.default 0 Mono.lex target
+    constantLeading seed
+  let without := scoutPoints { Config.default with primePoints := 0 } 0
+    Mono.lex target constantLeading seed
+  withPrimes.accepted.map (·.images.length) ==
+      without.accepted.map (·.images.length) &&
+    withPrimes.rand == without.rand &&
+    (withPrimes.best.map (·.images.length)) == some 3
+
+#guard
+  let cfg := { Config.default with
+    pointFuel := 1, pointShell := 0, primePoints := 0 }
+  let target := x ^ 3 - x + y
+  let result := scoutPoints cfg 0 Mono.lex target constantLeading
+    (Rand.ofSeed 7)
+  (result.best.map (·.images.length)) == some 3
+
 /- Prime coordinates are distinct. -/
 #guard
   let points := (primeOrder 6 8 (Rand.ofSeed 3)).1
