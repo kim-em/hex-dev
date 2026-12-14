@@ -8,6 +8,7 @@ module
 
 public import HexCoverings.Basic
 public import HexCoverings.Projection
+public import HexCoverings.Chain
 public import HexCoverings.Lifting
 public import HexCoverings.Search
 public import HexCoverings.Sample

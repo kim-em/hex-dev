@@ -15,12 +15,14 @@ Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
 - Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
+- Resultant certificates: `Chain.produce`, `Chain.check`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
 - Refutations: `Cert.refutation`, `Cert.checkRefutation`, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
+- Produced chain certificates are accepted and return the Laplace `psc 0`.
 - Projection contains the leading coefficient, discriminant and resultant factors.
 - Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
 - Rational sample points lie strictly inside their gaps.
@@ -70,6 +72,30 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard Poly.detSquare (n := 2) (size := 2) (fun i j => if i = j then 0 else c 1) == c (-1)
 #guard Poly.detSquare (size := 2) (fun i j => #[#[x, y], #[c 1, c 1]][i]![j]!) == x - y
 #guard Poly.detSquare (n := 2) (size := 0) (fun _ _ => 0) == 1
+
+-- Chain certificates return the Laplace resultant, over one base variable.
+private def chainAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
+  match Chain.check 1 (Chain.coeffLists v) (Chain.coeffLists w) (Chain.produce v w) with
+  | some r =>
+    MvPoly.Kernel.beq r (MvPoly.Kernel.toList (Poly.psc v w v.natDegree w.natDegree 0))
+  | none => false
+
+private def chainRejects (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
+  (Chain.check 1 (Chain.coeffLists v) (Chain.coeffLists w) (Chain.produce v w)).isNone
+
+private def b : RealFormula.Poly 1 := MvPoly.X 0
+
+#guard chainAgrees (DensePoly.ofList [b, 0, 1]) (DensePoly.ofList [-1, b, 1])
+#guard chainAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+#guard chainAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [b, 0, 1])
+#guard chainAgrees (DensePoly.ofList [1, 2, 3, 4, 5]) (DensePoly.ofList [b, -1])
+#guard chainAgrees (DensePoly.ofList [b, 1, b, 1]) (DensePoly.ofList [1, b, 1])
+#guard chainAgrees (DensePoly.ofList [1, b + 1, b + 1, 1]) (DensePoly.ofList [1, b, 1])
+-- Outside the packing bounds the certificate is rejected, not mis-checked: `Res(X³, y^32768 X + 1)`
+-- is `1`, but its first scale `y^65536` does not fit.
+#guard chainRejects (DensePoly.ofList [0, 0, 0, 1]) (DensePoly.ofList [1, b ^ 32768])
+-- A constant second argument is outside the checker's domain.
+#guard chainRejects (DensePoly.ofList [b, 1]) (DensePoly.ofList [b])
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard
