@@ -126,7 +126,20 @@ target hexgroebnerMonomialO pkg : FilePath := do
 target hexgroebnerCombinationO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "combination.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination.o") source
+  let shared ← inputTextFile (directory / "combination_shared.h")
+  let inputs := source.zipWith (fun source _ => source) shared
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination.o") inputs
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+target hexgroebnerDivideO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "divide.c")
+  let shared ← inputTextFile (directory / "combination_shared.h")
+  let inputs := source.zipWith (fun source _ => source) shared
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "divide.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -447,6 +460,15 @@ lean_lib HexGroebnerContainmentNative where
     .one `HexGroebner.CertificateReplayNative]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerContainmentDigitsO, hexgroebnerReplayO]
+
+-- S-polynomial division by the basis for basis replay; the C calls only the
+-- Lean runtime.
+-- ci: none
+lean_lib HexGroebnerDivideNative where
+  roots := #[`HexGroebnerDivideNative]
+  globs := #[.one `HexGroebnerDivideNative, .one `HexGroebner.CertificatePairBatch]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerDivideO]
 
 -- Batched S-pair replay over digit codes; the C calls only the Lean runtime.
 -- ci: none

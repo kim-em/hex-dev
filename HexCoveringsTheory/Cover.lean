@@ -154,6 +154,23 @@ theorem mem_pathSet_snoc {l : Cert.Level} (hk : path.length = k) {x : Fin k → 
   · simpa [List.take_left' hlen, List.getD_eq_getElem?_getD, List.getElem?_append_right,
       hlen] using ht
 
+/-- The set of a path extended by a child cell is the image of the cell over the path's set,
+appending the new coordinate. -/
+theorem pathSet_append_eq_image (hk : path.length = k) {members : List ℕ} {cell : Cert.Cell}
+    (hbounds : ∀ g ∈ cell.bounds, g ∈ members) :
+    pathSet (path ++ [⟨cell, fam, members⟩]) (k + 1) =
+      snocCylinder (pathSet path k) '' cell.toCell.set (subBase fam members (pathSet path k)) := by
+  ext ρ
+  constructor
+  · intro h
+    obtain ⟨hx, ht⟩ := init_mem_pathSet hk h
+    refine ⟨(⟨Fin.init ρ, hx⟩, ρ (Fin.last k)), ?_, by simp [snocCylinder, Fin.snoc_init_self]⟩
+    rw [set_subBase_iff hbounds, mem_set_onBase]
+    exact ht
+  · rintro ⟨z, hz, rfl⟩
+    rw [set_subBase_iff hbounds, mem_set_onBase] at hz
+    exact mem_pathSet_snoc hk z.1.2 hz
+
 /-- **Extending a path.** A child cell valid for its subfamily over a good path, with the
 subfamily delineated over the path's set, extends it to a good path. -/
 theorem PathGood.snoc (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
@@ -162,18 +179,7 @@ theorem PathGood.snoc (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈
     (hvalid : cell.toCell.Valid (subBase fam members _) x₀) :
     PathGood (path ++ [⟨cell, fam, members⟩]) (k + 1) := by
   set S := pathSet path k
-  have himage : pathSet (path ++ [⟨cell, fam, members⟩]) (k + 1) =
-      snocCylinder S '' cell.toCell.set (subBase fam members S) := by
-    ext ρ
-    constructor
-    · intro h
-      obtain ⟨hx, ht⟩ := init_mem_pathSet hgood.length h
-      refine ⟨(⟨Fin.init ρ, hx⟩, ρ (Fin.last k)), ?_, by simp [snocCylinder, Fin.snoc_init_self]⟩
-      rw [set_subBase_iff hbounds, mem_set_onBase]
-      exact ht
-    · rintro ⟨z, hz, rfl⟩
-      rw [set_subBase_iff hbounds, mem_set_onBase] at hz
-      exact mem_pathSet_snoc hgood.length z.1.2 hz
+  have himage := pathSet_append_eq_image (fam := fam) hgood.length hbounds
   have : ConnectedSpace S := isConnected_iff_connectedSpace.1 ⟨⟨_, x₀.2⟩, hgood.conn⟩
   refine ⟨by simp [hgood.length], fun l hl f hf u hu ↦ ?_, ?_, fun x hx ↦ ?_⟩
   · rcases List.mem_append.1 hl with hl | hl
