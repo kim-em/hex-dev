@@ -250,7 +250,7 @@ jobs:
               # change to those libraries builds those chapters alone
               # (SPEC/CI.md § Tiers).
               case "$f" in
-                HexRealTactic/*|HexRealFormula/*|HexRealFormulaTheory/*|HexVirtualSubst/*|HexVirtualSubstTheory/*|HexCoverings/*|HexCoveringsTheory/*|HexCAD/*|HexCADTheory/*|HexRCF/*|adapters/HexRCF/*)
+                HexRealTactic*.lean|HexRealFormula*.lean|HexVirtualSubst*.lean|HexCoverings*.lean|HexCAD*.lean|HexRCF*.lean|adapters/HexRCF/*.lean)
                   rcf_manual=true ;;
               esac
               # The ECM factor-policy replay (about 3 minutes) runs nightly,
@@ -277,6 +277,7 @@ jobs:
           [ "$tier" != nightly ] || conformance=false
           conway_rebuild=false
           if [ "$tier" = main ] || [ "$INPUT_CONWAY_REBUILD" = true ]; then conway_rebuild=true; fi
+          [ "$docs_only" != true ] || rcf_manual=false
           {
             echo "tier=$tier"
             echo "base=$base"
