@@ -379,6 +379,10 @@ bounds for `π`:
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 > 0 := by
   rcf
 
+-- (x - √2) ^ 2 ≥ 0, with equality at x = √2.
+example : ∀ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * x + 2 ≥ 0 := by
+  rcf
+
 example : ∀ x : ℝ, x ^ 2 + Real.pi > 0 := by
   rcf
 
