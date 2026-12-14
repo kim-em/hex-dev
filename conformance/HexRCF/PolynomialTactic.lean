@@ -43,7 +43,7 @@ theorem repeated : ∃ x : ℝ, (x ^ 2 - Real.pi) ^ 2 = 0 ∧ 1 < x ∧ x < 2 :=
 theorem interval : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by
   rcf
 
--- `√2` is enclosed once for the goal, at the finest request `2⁻⁶⁴`.
+-- `√2` is enclosed from its exact radicand at each request (`Contains.sqrt`).
 theorem mixed : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 3 := by rcf
 
 -- At those bounds the cells settle a false verdict.
@@ -73,13 +73,20 @@ theorem lateSquare : ∀ x : ℝ, x ^ 2 + late > 0 := by rcf
 -- An unresolved divisor guard is retried at the next request.
 theorem lateInverse : ∀ x : ℝ, x ^ 2 + 1 / late > 0 := by rcf
 
--- `√2` and `√3` are each enclosed once per goal, outside every attempt's
--- transaction. These proofs use those enclosures after the failed requests
--- before `2⁻¹⁶` are restored, and after the original target is restored for
--- a reduced one (`squareRoot` below); a lost auxiliary would leave the proof
--- referring to an unknown declaration, which the kernel rejects.
-theorem sharedLate : ∀ x : ℝ, x ^ 2 + late * Real.sqrt 2 > 0 := by rcf
-theorem sharedTwo : ∀ x : ℝ, x ^ 2 + late * Real.sqrt 2 + late * Real.sqrt 3 > 0 := by rcf
+-- `2 ^ (1 / 3)` and `3 ^ (1 / 3)` are each enclosed once per goal, outside
+-- every attempt's transaction. These proofs use those enclosures after the
+-- failed requests before `2⁻¹⁶` are restored, and after the original target is
+-- restored for a reduced one (`sharedReduced`, where `c * c * c - 2` becomes
+-- `0` but `c` remains); a lost auxiliary would leave the proof referring to an
+-- unknown declaration, which the kernel rejects.
+theorem sharedLate : ∀ x : ℝ, x ^ 2 + late * (2 : ℝ) ^ (1 / 3 : ℝ) > 0 := by rcf
+theorem sharedTwo : ∀ x : ℝ,
+    x ^ 2 + late * (2 : ℝ) ^ (1 / 3 : ℝ) + late * (3 : ℝ) ^ (1 / 3 : ℝ) > 0 := by rcf
+theorem sharedReduced : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / 3 : ℝ) * (Real.pi *
+    ((2 : ℝ) ^ (1 / 3 : ℝ) * (2 : ℝ) ^ (1 / 3 : ℝ) * (2 : ℝ) ^ (1 / 3 : ℝ) - 2)) ≥ 0 := by rcf
+-- A square root of a rational is not shared: its enclosure from the exact
+-- radicand is cheap, so each request rounds it to that request's grid.
+theorem directLate : ∀ x : ℝ, x ^ 2 + late * Real.sqrt 2 > 0 := by rcf
 
 -- `2 * π` and `π ^ 2` share `π`, so they are polynomials in one coordinate and
 -- the discriminant of this tangent quadratic is formally zero.
@@ -327,6 +334,8 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms explicitSquare
 #print axioms sharedLate
 #print axioms sharedTwo
+#print axioms sharedReduced
+#print axioms directLate
 #print axioms tinyRoot
 #print axioms largeSquare
 #print axioms rationalFactor

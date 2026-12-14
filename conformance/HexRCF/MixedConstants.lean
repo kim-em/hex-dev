@@ -74,6 +74,16 @@ theorem pi_cancelled : ∀ x : ℝ,
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / (Real.sqrt 2 - Real.sqrt 2) > 0 := by rcf
 
+/-- A source divisor inside a rational radicand stays a guard of the original
+sentence: the monotone root enclosure does not discharge it. -/
+theorem pi_rational_guard : ∀ x : ℝ,
+    x ^ 2 + Real.pi - Real.sqrt (2 + 1 / (3 - 1)) > 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ,
+    x ^ 2 + Real.pi - Real.sqrt (2 + 0 / (1 - 1)) > 0 := by rcf
+
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
 example : ∀ x : ℝ,
@@ -379,12 +389,26 @@ private meta def checkRootProof (name : Lean.Name) (seen : Lean.NameHashSet) : L
   Hex.RCF.checkAxioms name (Lean.mkConst name)
 
 run_meta do
+  -- A square root of a rational is enclosed by monotonicity from its exact
+  -- radicand: no exact frontend, selected-field replay or embedding.
   for name in [`Hex.RCF.MixedConstants.pi_radical, `Hex.RCF.MixedConstants.pi_other_radical,
-      `Hex.RCF.MixedConstants.exp_radical, `Hex.RCF.MixedConstants.pi_rational_root,
-      `Hex.RCF.MixedConstants.exp_selected, `Hex.RCF.MixedConstants.exp_normalized,
-      `Hex.RCF.MixedConstants.exp_field, `Hex.RCF.MixedConstants.pi_negative_field,
+      `Hex.RCF.MixedConstants.pi_rational_root, `Hex.RCF.MixedConstants.pi_inverse_root,
       `Hex.RCF.MixedConstants.pi_positive_divisor,
       `Hex.RCF.MixedConstants.pi_negative_divisor, `Hex.RCF.MixedConstants.pi_cancelled,
+      `Hex.RCF.MixedConstants.pi_rational_guard] do
+    let seen ← reached name
+    unless seen.contains ``Contains.sqrt do
+      throwError "rational square root was not enclosed by monotonicity"
+    for forbidden in [``SquareTwo.valuation, ``RationalRoot.selected,
+        ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound,
+        ``Hex.RCF.RealCoefficients.Replay.check_sound,
+        ``Hex.RCF.RealCoefficients.rootInterval, ``Hex.RealAlgebraicNumber.approxBall] do
+      if seen.contains forbidden then
+        throwError "rational square root used the algebraic route {forbidden}"
+    Hex.RCF.checkAxioms name (Lean.mkConst name)
+  for name in [`Hex.RCF.MixedConstants.exp_radical,
+      `Hex.RCF.MixedConstants.exp_selected, `Hex.RCF.MixedConstants.exp_normalized,
+      `Hex.RCF.MixedConstants.exp_field, `Hex.RCF.MixedConstants.pi_negative_field,
       `Hex.RCF.MixedConstants.pi_nested, `Hex.RCF.MixedConstants.exp_shifted,
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
@@ -399,24 +423,11 @@ run_meta do
         ``Hex.RCF.RealCoefficients.FieldBuild.produceWithin] do
       if seen.contains forbidden then
         throwError "mixed constant proof embedded algebraic production"
-  unless (← reached `Hex.RCF.MixedConstants.pi_rational_root).contains ``RationalRoot.selected do
-    throwError "mixed rational-root proof did not use its checked embedding"
   for name in [`Hex.RCF.MixedConstants.pi_nested, `Hex.RCF.MixedConstants.exp_shifted,
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
     checkRootProof name (← reached name)
-  unless (← reached `Hex.RCF.MixedConstants.pi_inverse_root).contains ``RationalRoot.selected do
-    throwError "inverse-written root did not use its checked embedding"
-  Hex.RCF.checkAxioms `Hex.RCF.MixedConstants.pi_inverse_root
-    (Lean.mkConst `Hex.RCF.MixedConstants.pi_inverse_root)
-  unless (← reached `Hex.RCF.MixedConstants.pi_other_radical).contains
-      ``Hex.RCF.RealCoefficients.FieldCells.forall_formula do
-    throwError "mixed sqrt3 proof did not use prepared finite replay"
-  for (name, marker) in [(`Hex.RCF.MixedConstants.pi_radical, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.pi_positive_divisor, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.pi_negative_divisor, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.pi_cancelled, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.exp_radical, ``CubeTwo.valuation),
+  for (name, marker) in [(`Hex.RCF.MixedConstants.exp_radical, ``CubeTwo.valuation),
       (`Hex.RCF.MixedConstants.exp_selected, ``Selected.valuation),
       (`Hex.RCF.MixedConstants.exp_field, ``Selected.field_valuation),
       (`Hex.RCF.MixedConstants.pi_negative_field, ``Selected.field_valuation)] do
@@ -587,4 +598,30 @@ run_elab do
   let certificate ← Finite.build prepared
   let _ ← Finite.check prepared.source certificate
 
+-- A coarse provider for a rational radicand does not widen the root: the
+-- radicand's exact value is used and the provider claim is still observed.
+@[rcf_constant] def threeRegistration : Registration (3 : ℝ) where
+  version := 1
+  approximation _ := ⟨0, 100, by decide⟩
+  containment _ _ := by norm_num [Hex.OrderedFn.Oracle.Contains]
+
+theorem pi_coarse_radicand : ∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0 := by rcf
+
+run_elab do
+  let prepared ← Finite.prepare q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0)
+  let some evidence := prepared.coefficients.find? fun e => e.source == q(Real.sqrt 3) |
+    throwError "missing rational-root enclosure with a coarse radicand provider"
+  -- Outward rounding moves each endpoint by at most one grid step.
+  unless evidence.bounds.upper - evidence.bounds.lower ≤ prepared.request / 2 &&
+      evidence.observations.map (·.declaration) == #[``threeRegistration] do
+    throwError "coarse radicand provider widened the root or lost its observation: \
+      {evidence.bounds.lower}, {evidence.bounds.upper}, \
+      {evidence.observations.map (·.declaration)}"
+  let certificate ← Finite.build prepared
+  let _ ← Finite.check prepared.source certificate
+
 end Hex.RCF.MixedConstants
+
+/-- info: 'Hex.RCF.MixedConstants.pi_coarse_radicand' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RCF.MixedConstants.pi_coarse_radicand

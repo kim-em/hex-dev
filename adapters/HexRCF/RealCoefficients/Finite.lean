@@ -178,12 +178,16 @@ private structure Cache where
   shared : Option Shared := none
 
 /-- Dyadic bounds for `√x` from bounds for `x`, rounded outward to a grid of
-width at most `2⁻⁶⁵`, finer when needed to keep a positive lower bound
+width at most `request / 4`, finer when needed to keep a positive lower bound
 positive. An endpoint is exact only when its root lies on the grid. -/
-private def sqrtBounds (a : Bounds) : Bounds :=
-  -- A positive lower bound below `2⁻⁶⁴` needs a finer scale to stay positive.
+private def sqrtBounds (request : Rat) (a : Bounds) : Bounds :=
+  -- The least `e` with `2 ^ e ≥ 4 / request`.
+  let target := (4 / request).ceil.toNat
+  let grid := if 2 ^ target.log2 < target then target.log2 + 1 else target.log2
+  -- A positive lower bound `x ≥ 2 ^ (-s)` has `√x ≥ 2 ^ (-(s + 1) / 2)`; a finer
+  -- grid keeps it positive.
   let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
-  let scale : Nat := 2 ^ (64 + small / 2 + 1)
+  let scale : Nat := 2 ^ max grid (small / 2 + 2)
   let lower : Rat := if a.lower ≤ 0 then 0 else
     (Nat.sqrt (a.lower * (scale * scale : Nat)).floor.toNat : Rat) / scale
   -- `√x = 0` for `x ≤ 0`; a radicand bound at most zero gives exactly zero.
@@ -203,6 +207,23 @@ private def rootCoordinate (entries : Array (Name × Expr)) (source : Expr) : Me
   if ← RationalRoot.hasSyntax source then return false
   if (← Registration.matching entries #[e.appArg!]).isEmpty then return false
   return !(← Registration.exactSyntax e.appArg!)
+
+/-- Bounds for `√x` from an enclosure of `x`, rounded outward by `sqrtBounds`. -/
+private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM Enclosure := do
+  let bounds := sqrtBounds request inner.bounds
+  let literal ← boundsExpr bounds
+  let lower ← mkAppM ``Bounds.lower #[literal]
+  let upper ← mkAppM ``Bounds.upper #[literal]
+  let lowerSide ← mkDecideProof (← mkAppM ``Or
+    #[← mkAppM ``LE.le #[lower, ← ratExpr 0],
+      ← mkAppM ``LE.le #[← mkAppM ``HMul.hMul #[lower, lower],
+        ← mkAppM ``Bounds.lower #[inner.literal]]])
+  let upperSide ← mkDecideProof (← mkAppM ``And
+    #[← mkAppM ``LE.le #[← ratExpr 0, upper],
+      ← mkAppM ``LE.le #[← mkAppM ``Bounds.upper #[inner.literal],
+        ← mkAppM ``HMul.hMul #[upper, upper]]])
+  checked source bounds
+    (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
 
 mutual
 private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
@@ -243,21 +264,7 @@ private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (
 /-- Bounds for `√x` from bounds for `x`, rounded outward by `sqrtBounds`. -/
 private partial def sqrt (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source radicand : Expr) : MetaM Enclosure := do
-  let inner ← enclose cache entries request radicand
-  let bounds := sqrtBounds inner.bounds
-  let literal ← boundsExpr bounds
-  let lower ← mkAppM ``Bounds.lower #[literal]
-  let upper ← mkAppM ``Bounds.upper #[literal]
-  let lowerSide ← mkDecideProof (← mkAppM ``Or
-    #[← mkAppM ``LE.le #[lower, ← ratExpr 0],
-      ← mkAppM ``LE.le #[← mkAppM ``HMul.hMul #[lower, lower],
-        ← mkAppM ``Bounds.lower #[inner.literal]]])
-  let upperSide ← mkDecideProof (← mkAppM ``And
-    #[← mkAppM ``LE.le #[← ratExpr 0, upper],
-      ← mkAppM ``LE.le #[← mkAppM ``Bounds.upper #[inner.literal],
-        ← mkAppM ``HMul.hMul #[upper, upper]]])
-  checked source bounds
-    (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
+  sqrtOf request source (← enclose cache entries request radicand)
 
 private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
@@ -299,6 +306,13 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       | .ok _ => pure ()
     if (← (Hex.RCF.Reify.recognizeCoefficient source).run).isOk then
       return ← observed cache entries request (← rational source)
+    -- `√q` for a rational `q`: monotonicity from the radicand's exact
+    -- enclosure (`Contains.sqrt`), without a selected-field presentation.
+    if e.isAppOfArity ``Real.sqrt 1 then
+      if (← (Hex.RCF.Reify.recognizeCoefficient e.appArg!).run).isOk then
+        -- The exact radicand, even when a provider matches it; its claims are
+        -- still frozen as observations.
+        return ← observed cache entries request (← sqrtOf request source (← rational e.appArg!))
     return ← algebraic cache entries request source
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].contains op && args.size == 6 then
     let left ← enclose cache entries request args[4]!

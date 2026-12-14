@@ -410,8 +410,13 @@ containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-A closed algebraic coefficient such as `√2` has no provider: its enclosure is
-proved by the exact frontend (`AlgebraicBounds.enclose`). The handler proves
+A square root `√q` of a rational `q` has no provider: its enclosure is
+rounded outward from the exact radicand by monotonicity (`Contains.sqrt`), on
+the dyadic grid of the request, so its proof checks two rational inequalities.
+Any other closed algebraic coefficient, such as `√(3 + √2)` or `2 ^ (1 / 3)`,
+has its enclosure proved by the exact frontend (`AlgebraicBounds.enclose`).
+Source divisors inside a radicand remain guards of the original sentence, so
+`√(2 + 0 / (1 - 1))` is rejected as a zero divisor. The handler proves
 each such enclosure once per goal, at the finest request, and shares it with
 every provider request, pass and reduced target. It is proved outside the
 attempts' transactions, so its proof auxiliaries survive their restores: an
@@ -521,13 +526,13 @@ nonpositive radicand bound. An interval that merely contains zero leaves the
 sign unresolved, so `π - π` needs an algebraic identity. If the enclosures leave
 a needed sign undetermined, the tactic fails with that diagnostic rather than
 reporting a false sentence. Registered constants combine with algebraic
-coefficients, whose enclosures come from selected-root replay at the same
-request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a request finer than `2⁻⁴`
-for `√2`. A square root whose radicand mentions a registered subject and is
+coefficients, whose enclosures come from `Contains.sqrt` or selected-root
+replay at the same request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
+request finer than `2⁻⁴` for `√2`. A square root whose radicand mentions a registered subject and is
 outside the exact algebraic syntax, such as `√π`, has no selected-field
 presentation. In the extended pass it is one more coordinate, enclosed from the
 radicand's bounds (`Contains.sqrt`), rounded outward to a dyadic grid of width
-at most `2⁻⁶⁵`, finer when a positive radicand bound needs it; the identity
+at most a quarter of the request, finer when a positive radicand bound needs it; the identity
 `(√π) ^ 2 = π` is not used. As for exact-handler deferral, the goal's syntax
 decides, so a registered algebraic alias under a root keeps the exact algebraic
 route.
