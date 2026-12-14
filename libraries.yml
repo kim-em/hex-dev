@@ -112,7 +112,7 @@ libraries:
   HexCoveringsTheory:
     deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
     mathlib: true
-    done_through: 1
+    done_through: 0
     status: active
   HexMvPoly:
     deps: [HexPoly, HexBasic, HexModArith]
@@ -701,12 +701,12 @@ libraries:
   HexCADTheory:
     deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]
     mathlib: true
-    done_through: 1
+    done_through: 0
     status: active
   HexRealTactic:
     deps: [HexRCF, HexVirtualSubstTheory, HexCoveringsTheory, HexCADTheory]
     mathlib: true
-    done_through: 1
+    done_through: 0
     status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
