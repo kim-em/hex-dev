@@ -81,8 +81,18 @@ private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
 #guard Kernel.elimSet 1 (.and (.atom p .eq) (.atom [([0, 1], 1)] .gt)) == Kernel.rootPoints 1 p
 #guard (Kernel.rootPoints 1 p).length == 3
 #guard Kernel.pointBound false 1 (.atom p .eq) == 3
--- Under `∀` the equation comes from the negated matrix, `p ≠ 0 ∨ y > 0`.
+-- Under `∀` the matrix `p ≠ 0 ∨ y > 0` has the counterexample matrix `p = 0 ∧ y ≤ 0`,
+-- whose equation restricts the set.
 #guard Kernel.pointBound true 1 (.or (.atom p .ne) (.atom [([0, 1], 1)] .gt)) == 3
+-- `∀ x, x² - a ≠ 0 ∨ x ≥ 0` holds exactly when `a ≤ 0`, from the two roots alone.
+#guard Kernel.decide? [.forallReal] (.or (.atom [([2], 1), ([0], 4)] .ne) (.atom [([1], 1)] .ge))
+  { maxSteps := 2 } == some true
+#guard Kernel.decide? [.forallReal] (.or (.atom [([2], 1), ([0], -4)] .ne) (.atom [([1], 1)] .ge))
+  { maxSteps := 2 } == some false
+-- `∃ x, a x² + b x + 1 = 0` at `(a, b) = (0, 1), (1, 2)` and not at `(0, 0), (1, 1)`.
+#guard [(0, 1), (1, 2), (0, 0), (1, 1)].map (fun (a, b) =>
+    Kernel.decide? [.existsReal] (.atom [([2], a), ([1], b), ([0], 1)] .eq) { maxSteps := 3 }) ==
+  [some true, some true, some false, some false]
 -- `x*y - x = 0` vanishes identically in `y` at `x = 0`, so the full set is used.
 #guard !Kernel.nonvanishing 1 [([1, 1], 1), ([1, 0], -1)]
 #guard Kernel.elimSet 1 (.atom [([1, 1], 1), ([1, 0], -1)] .eq) ==

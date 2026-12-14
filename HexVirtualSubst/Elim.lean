@@ -222,15 +222,19 @@ def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name 
       | .declined _ => .declined (r.rename (name j))
 
 /-- An upper bound on the size of the elimination set of coordinate `n` of
-`φ`, or of `¬ φ` when `neg` holds. A restricted set counts its roots exactly.
-Otherwise a distinct atom polynomial with constant coefficients counts its
+`φ`, or of `¬ φ` when `neg` holds, computing no discriminant with
+nonconstant coefficients. A restricted set counts two quadratic roots if its
+equation is quadratic, and one linear root if it is linear unless its
+quadratic coefficient is a nonzero constant. Otherwise a distinct atom polynomial with constant coefficients counts its
 own points exactly. Any other counts four quadratic points if it is
 quadratic, and two linear points if it is linear unless its quadratic
-coefficient is a nonzero constant, whose guard is false; no discriminant is
-computed for it. -/
+coefficient is a nonzero constant, whose guard is false. -/
 def pointBound (neg : Bool) (n : Nat) (φ : Formula) : Nat :=
   match (Gauss.equations neg φ).find? (nonvanishing n) with
-  | some p => (rootPoints n p).length
+  | some p =>
+    let q := ListPoly.quadratic n p
+    (if q.a.isEmpty then 0 else 2) +
+      (if q.b.isEmpty || (ListPoly.constVal? q.a).isSome && !q.a.isEmpty then 0 else 1)
   | none =>
   1 + ((dedup (Formula.polys φ)).map fun p =>
     let q := ListPoly.quadratic n p

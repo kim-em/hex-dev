@@ -161,8 +161,11 @@ every witness of `∃ x, φ` is one of the roots of `p`. The finite root points 
 its guard) are therefore an elimination set by themselves. No `−∞` or `+ ε`
 point is needed, and no other atom contributes boundaries. `Kernel.elimSet`
 takes the first such equation, and the full set `testPoints` when there is
-none. A parametric equation whose every coefficient may vanish needs the full
-set, since it holds for every `x` where they do.
+none. The full set is needed only where all coefficients can vanish at once,
+since there the equation holds for every `x`. The constant coefficient is a
+sufficient syntactic certificate that they cannot; an equation such as
+`y*x + (1 - y) = 0`, whose coefficients never vanish together, still takes the
+full set.
 
 The proof reuses the completeness argument: a root of a polynomial that does
 not vanish identically is the value of one of its guarded root points
@@ -170,7 +173,8 @@ not vanish identically is the value of one of its guarded root points
 (`substitute_eventually`). Every restricted point is a point of `testPoints`
 (`elimSet_sub`), so soundness and arity carry over (`elimSet_correct`). The
 other atoms must still be of degree at most two in `x`. The ranking's size
-bound counts the restricted set exactly (`Kernel.pointBound`).
+bound counts at most two quadratic roots and one linear root for the
+restricted set (`Kernel.pointBound`).
 
 ## Substitution tables
 
@@ -452,7 +456,7 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   - it has a pivot, whose work Gauss caps; or
   - its degree exceeds two, a cheap decline; or
   - `Kernel.pointBound` times the matrix's node and term counts fits the
-    budgets. It bounds the number of test points without computing the
+    budgets. It bounds the size of the elimination set without computing the
     discriminants of atoms with nonconstant coefficients, which cost as much as
     the test points themselves. Such an atom counts four quadratic points and
     two linear ones, the latter only when its quadratic coefficient is not a
