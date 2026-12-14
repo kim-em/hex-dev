@@ -333,7 +333,7 @@ open Hex.Coverings in
 Lazard's operators need one entry of `fs` per member, showing that its fibre over the parent
 sample `P` is not identically zero: McCallum's for the member itself, Lazard's for the member or,
 when it is nullified, for its Lazard evaluation, which replaces it (`lazardOf`). McCallum's
-projection contains every coefficient, which has constant sign on the base cell, so a member
+projection contains every coefficient, which has constant order on the base cell, so a member
 whose fibre is nonzero at the sample is not nullified anywhere on the cell. -/
 def fibreFamily (op : Operator) (parent : Option LiteralSample) (k : Nat) (fam : List KPoly)
     (fs : List Fibre) : Option (List KPoly) :=
