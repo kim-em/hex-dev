@@ -383,10 +383,55 @@ def factorOps : (n : Nat) → FactorOpsAt n
   | 0 => factorBase
   | n + 1 => factorStep (factorOps n)
 
-/-- Bounded factorization with explicit configuration and generator state. -/
+/-! # Compression to the occurring variables -/
+
+/-- `f` over the variables `vars` only, in their order: variable `j` of the
+result is variable `vars[j]` of `f`. -/
+def compress (vars : List (Fin n)) (f : MvPoly n Int cmp) :
+    MvPoly vars.length Int Mono.lex :=
+  MvPoly.ofTerms (f.termsList.map fun (m, c) =>
+    (Hex.Vector.ofFn' fun (j : Fin vars.length) => m[vars[j]], c))
+
+/-- Carry a decomposition over the variables `vars` back to all `n`
+variables, renormalizing each factor for `cmp`. -/
+def expand (vars : List (Fin n)) (D : Decomp vars.length Mono.lex) :
+    Decomp n cmp :=
+  normalizeDecomp D.content (D.factors.map fun entry =>
+    ⟨MvPoly.rename cmp (fun j => vars[j]) entry.factor, entry.multiplicity⟩)
+
+/-- Carry a stopping reason over the variables `vars` back to all `n`
+variables. -/
+def Failure.expand (vars : List (Fin n)) :
+    Failure vars.length Mono.lex → Failure n cmp
+  | .zero => .zero
+  | .point attempts last => .point attempts last
+  | .lift inner => .lift inner
+  | .recombine levels => .recombine levels
+  | .irreducible factor =>
+      .irreducible (MvPoly.rename cmp (fun j => vars[j]) factor)
+  | .random error => .random error
+
+/-- Bounded factorization with explicit configuration and generator state.
+
+The search runs over the variables that occur in `f`: when some of the `n`
+variables are absent and `f` is not a monomial or zero, `f` is compressed to
+the ring of the occurring ones, factored there, and the factors are carried
+back and checked against `f`. The search's cost grows with the arity of its
+ring, absent variables included. -/
 def factorWith (cfg : Config) (f : MvPoly n Int cmp) :
     Except (Partial f) (CheckedDecomp f × Rand) :=
-  (factorOps n).run cmp cfg f cfg.rand
+  let vars := f.vars
+  if vars.length = n || (structural? f).isSome then
+    (factorOps n).run cmp cfg f cfg.rand
+  else
+    match (factorOps vars.length).run Mono.lex cfg (compress vars f) cfg.rand with
+    | .ok (D, r) =>
+        let E := expand vars D.raw
+        if h : checkDecomp f E = true then .ok (⟨E, h⟩, r)
+        else stopped f (.lift .imageProduct) r
+    | .error stoppedAnswer =>
+        stoppedWith f (expand vars stoppedAnswer.found.raw)
+          (stoppedAnswer.reason.expand vars) stoppedAnswer.rand
 
 /-- Deterministic convenience entry point using `Config.default`. -/
 def factor? (f : MvPoly n Int cmp) :

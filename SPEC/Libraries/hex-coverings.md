@@ -663,9 +663,11 @@ was in multivariate factorization, of atoms and of projection members. The
 factorizer's cost grows with the number of variables of its ring, absent ones
 included: the 3-term atom `x₁₀x₁₆ − x₁₀x₁₂ − x₂x₃` of a 19-variable zankl goal
 took 20–28 s to factor, and takes 2 ms over its 5 coordinates.
-`Poly.factors` therefore factors in the coordinates a polynomial uses; the
-checker verifies only the products of the factors, so the change does not
-touch replay. In paired AB/BA trials (three per instance, 300 s) the 70
+The factorizer therefore factors in the coordinates a polynomial uses
+(`MvFactor.factorWith`, [hex-mv-factor](../../HexMvFactor/SPEC/hex-mv-factor.md));
+the checker verifies only the products of the factors, so the change does not
+touch replay. In paired AB/BA trials of the compression as first done in
+`Poly.factors` (three per instance, 300 s) the 70
 proved instances keep their outcomes, elaboration and kernel time (medians
 1.00 and 0.99 times). Of the 37 undecided instances that translate, 1 is
 proved, 5 are refuted by a counterexample and 8 decline within the time budget
