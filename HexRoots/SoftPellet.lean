@@ -571,4 +571,48 @@ iterations: this uncertainty already permits a root at the centre. -/
 @[expose] def softRootFree (p : ZPoly) (s : DyadicSquare) : Bool :=
   softPrecisions.any fun bits => softRootFreeAt p s bits
 
+/-- Some positive root count passes the base-radius Pellet comparison at this
+level. With `uᵢ := hiᵢ·rhiⁱ`, `ℓᵢ := loᵢ·rloⁱ` and `U := Σ uᵢ`, count `k` passes
+when `U − uₖ < ℓₖ`, so some `k > 0` passes exactly when `U < max_{k>0} (uₖ + ℓₖ)`.
+One fold computes both sides. A `true` result only stops the coarse discard
+early, which is always sound, so this needs no soundness proof. -/
+@[expose] def softPositiveCount (cs : Array CoeffBall) (rlo rhi : Dyadic) : Bool :=
+  let step := fun (acc : Nat × Dyadic × Option Dyadic × Dyadic × Dyadic) (c : CoeffBall) =>
+    let (k, total, best, plo, phi) := acc
+    let u := c.hi * phi
+    let v := u + c.lo * plo
+    let best := if k = 0 then best else
+      match best with
+      | none => some v
+      | some b => some (if b < v then v else b)
+    (k + 1, total + u, best, plo * rlo, phi * rhi)
+  let (_, total, best, _, _) := cs.foldl step (0, 0, none, 1, 1)
+  match best with
+  | none => false
+  | some b => decide (total < b)
+
+/-- The coarse `T₀` discard on Graeffe levels: the `k = 0` comparison at each
+level, stopping early once a positive root count passes. -/
+@[expose] def coarseGraeffeLoop (bits : Nat) :
+    Nat → Array CoeffBall → Dyadic → Dyadic → Bool
+  | 0, cs, rlo, rhi => softPelletAt cs 0 rlo rhi
+  | rounds + 1, cs, rlo, rhi =>
+      softPelletAt cs 0 rlo rhi ||
+        (!softPositiveCount cs rlo rhi &&
+          coarseGraeffeLoop bits rounds (graeffe bits cs) (rlo * rlo) (rhi * rhi))
+
+/-- The early stop only removes successes, so the coarse loop implies the
+plain `k = 0` loop. -/
+theorem coarseGraeffeLoop_implies {bits rounds : Nat} {cs : Array CoeffBall}
+    {rlo rhi : Dyadic} (h : coarseGraeffeLoop bits rounds cs rlo rhi = true) :
+    softRootFreeLoop bits rounds cs rlo rhi = true := by
+  induction rounds generalizing cs rlo rhi with
+  | zero => exact h
+  | succ rounds ih =>
+      simp only [coarseGraeffeLoop, Bool.or_eq_true, Bool.and_eq_true] at h
+      simp only [softRootFreeLoop, Bool.or_eq_true]
+      rcases h with h | ⟨_, h⟩
+      · exact Or.inl h
+      · exact Or.inr (ih h)
+
 end Hex

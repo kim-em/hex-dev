@@ -200,18 +200,24 @@ The value comes from a paired sweep over seven polynomial families of degree 4
 to 40, recorded in the SPEC's performance section. -/
 @[expose] def coarseSoftSize : Nat := 21
 
+/-- Coarse-square `T₀` discard sharing one exact Taylor shift. The exact
+single-radius test runs first. If it is inconclusive, the same coefficients
+seed 64-bit balls for the Graeffe levels. Each level tests the `k = 0`
+comparison at the base radius and stops once a positive root count passes. -/
+@[expose] def coarseRootFree (p : ZPoly) (s : DyadicSquare) : Bool :=
+  let cs := taylor p s.center
+  pelletAt cs 0 s.radiusLo s.radiusHi ||
+    coarseGraeffeLoop 64 (graeffeRounds p.natDegree) (seededTaylorBalls cs s 64)
+      softSqrt2Lo softSqrt2Hi
+
 /-- Graeffe `T₀` discard with exact fallback. Coarse squares (`prec < 32`) of
-polynomials with at least `coarseSoftSize` coefficients seed the coefficient
-balls from one exact Taylor shift. Deep squares of polynomials with at least 32
-coefficients use the fully soft constructor whose mantissas are independent of
-centre bit-length. Every other square uses the exact test. -/
+polynomials with at least `coarseSoftSize` coefficients use `coarseRootFree`.
+Deep squares of polynomials with at least 32 coefficients use the fully soft
+constructor whose mantissas are independent of centre bit-length. Every other
+square uses the exact test. -/
 @[expose] def rootFree (p : ZPoly) (s : DyadicSquare) : Bool :=
   if s.prec < 32 then
-    if coarseSoftSize ≤ p.size then
-      let ks := (Array.range p.size).toList
-      match softSeededRootCount? p s ks 64 with
-      | some 0 => true
-      | _ => exactRootFree p s
+    if coarseSoftSize ≤ p.size then coarseRootFree p s
     else exactRootFree p s
   else if 32 ≤ p.size then softRootFree p s || exactRootFree p s
   else exactRootFree p s
@@ -222,11 +228,9 @@ theorem exactRootFree_implies_rootFree {p : ZPoly} {s : DyadicSquare}
   unfold rootFree
   split
   · split
-    · dsimp only
-      generalize softSeededRootCount? p s (Array.range p.size).toList 64 = result
-      cases result with
-      | none => simp [h]
-      | some k => cases k <;> simp [h]
+    · unfold coarseRootFree
+      unfold exactRootFree at h
+      simp [h]
     · exact h
   · split
     · simp [h]
