@@ -18,7 +18,7 @@ verdict and, for `sat`, the exact model: every coordinate as its canonical
 minimal polynomial with a rational isolating interval (or an exact rational),
 and the literal sample of the `checkModel`-accepted model certificate. An
 `unsat` record states whether the exported refutation certificate passed
-`Cert.checkRefutation`.
+`Covering.checkRefutation`.
 `scripts/oracle/coverings_z3.py` decides each formula independently with
 pinned Z3 and checks every model by asserting the formula at the unique
 root in each interval. `unknown` is not a disagreement.
@@ -57,14 +57,14 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
   let φ := case.formula
   let (verdict, model, refutation) := match search φ with
     | .sat m => ("sat", some m, none)
-    | .unsat c => ("unsat", none, some (Cert.refutation φ c))
+    | .unsat c => ("unsat", none, some (Covering.refutation φ c))
     | .unknown _ => ("unknown", none, none)
   let refutation := refutation.map fun cert =>
-    cert.filter (Cert.checkRefutation case.arity φ.kernelBody)
+    cert.filter (Covering.checkRefutation case.arity φ.kernelBody)
   let refuted := refutation.map Option.isSome
   -- Literal refutations are recorded by size and hash: they run from kilobytes to
   -- megabytes. `KernelRefutations` replays a representative set in the kernel.
-  let literalRefutation := refutation.join.map Literal.cover
+  let literalRefutation := refutation.join.map Literal.Covering.cover
   let checked := model.map fun m => holdsAt m φ
   -- The literal sample of the model certificate, checked by `checkModel`.
   let literal := model.bind fun m => (modelCert φ.kernelBody m).bind fun cert =>
@@ -114,17 +114,17 @@ def leanRefutation (index : Nat) (name : String) : IO (Option String) := do
     | IO.eprintln s!"unknown case {name}"; return none
   let φ := case.formula
   let .unsat c := search φ | IO.eprintln s!"{name} is not unsat"; return none
-  let some cert := Cert.refutation φ c | IO.eprintln "export failed"; return none
-  unless Cert.checkRefutation case.arity φ.kernelBody cert do
+  let some cert := Covering.refutation φ c | IO.eprintln "export failed"; return none
+  unless Covering.checkRefutation case.arity φ.kernelBody cert do
     IO.eprintln "compiled check failed"; return none
-  let certText := Literal.cover cert
+  let certText := Literal.Covering.cover cert
   return some s!"
 /-- `{name}`: certificate {certText.utf8ByteSize} bytes. -/
 def rformula{index} : Kernel.Body := {Literal.body φ.kernelBody}
 
-def refutation{index} : Cert.RefutationCert := {certText}
+def refutation{index} : Covering.RefutationCert := {certText}
 
-theorem refuted{index} : Cert.checkRefutation {case.arity} rformula{index} refutation{index} = true := by
+theorem refuted{index} : Covering.checkRefutation {case.arity} rformula{index} refutation{index} = true := by
   decide +kernel"
 
 /-- A module of kernel-checked refutation certificates for the named cases. -/

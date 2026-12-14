@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexCoverings.RefuteExport
+public import HexCoverings.CoveringExport
 
 @[expose] public section
 
@@ -19,10 +19,10 @@ namespace Hex.Coverings
 open Hex Hex.RealFormula
 
 /-- Solver outcome. A model is certified by `checkModel` and a refutation by
-`Cert.checkRefutation`. -/
+`Covering.checkRefutation`. -/
 inductive Outcome (n : Nat) where
   | sat (cert : ModelCert)
-  | unsat (cert : Cert.RefutationCert)
+  | unsat (cert : Covering.RefutationCert)
   | unknown (reason : String)
 
 /-- Search, then export and self-check the certificate. -/
@@ -35,14 +35,11 @@ def solve (φ : QF n) (budget : Budget := {}) : Outcome n :=
       else .unknown "exported model rejected"
     | none => .unknown "model export failed"
   | .unsat c =>
-    if budget.characterization = .covering then
-      .unknown "covering characterization has no certificate"
-    else
-      match Cert.refutation φ c budget with
-      | some cert =>
-        if Cert.checkRefutation n φ.kernelBody cert then .unsat cert
-        else .unknown "exported refutation rejected"
-      | none => .unknown "refutation export failed"
+    match Covering.refutation φ c budget with
+    | some cert =>
+      if Covering.checkRefutation n φ.kernelBody cert then .unsat cert
+      else .unknown "exported refutation rejected"
+    | none => .unknown "refutation export failed"
   | .unknown r => .unknown r
 
 end Hex.Coverings

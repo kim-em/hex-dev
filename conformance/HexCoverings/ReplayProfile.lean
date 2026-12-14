@@ -12,7 +12,7 @@ Where the kernel time of an `nra` refutation goes.
 The argument is a file holding a universal Lean proposition over `ℝ`. It is
 reduced as `nra` reduces it (introduce, reify, search and export), then the
 kernel checks, each as its own closed `… = true` theorem: the whole
-`Cert.checkRefutation`, and separately every sample root count, every
+`Covering.checkRefutation`, and separately every sample root count, every
 root-count fact, every conflict sign and every checked projection in the
 certificate. Separate checks share no kernel cache, so their sum can exceed
 the whole. A fact's values are timed only where the checker evaluates them:
@@ -92,7 +92,8 @@ where
     return out
 
 mutual
-partial def nodeItems (Q : Quote) (polys : List KPoly) (k : Nat) : Cert.Node → MetaM (List Item)
+partial def nodeItems (Q : Quote) (polys : List KPoly) (k : Nat) :
+    Covering.Node → MetaM (List Item)
   | .conflict _ _ p atoms => do
     let mut out ← pointItems Q (k + 1) p
     let s := Q.sample p.sample
@@ -104,14 +105,19 @@ partial def nodeItems (Q : Quote) (polys : List KPoly) (k : Nat) : Cert.Node →
   | .split _ _ p c => do
     return (← pointItems Q (k + 1) p) ++ (← coverItems Q polys (k + 1) c)
 
-partial def coverItems (Q : Quote) (polys : List KPoly) (k : Nat) : Cert.Cover → MetaM (List Item)
+partial def coverItems (Q : Quote) (polys : List KPoly) (k : Nat) :
+    Covering.Cover → MetaM (List Item)
   | .mk fam _ chain children _ => do
     -- The checker checks no projection for the covering of `x₀`.
     let mut out : List Item := []
     if k != 0 then
-      let qs := Cert.projection k fam
-      let proj ← mkAppM ``BEq.beq #[← mkAppM ``Cert.projection #[toExpr k, toExpr fam], toExpr qs]
-      out := [Item.mk "projection" k s!"{fam.length} members, {qs.length} factors" proj]
+      let pts := (chain.mapM fun (b : Covering.Bound) => b.point.counts.map (b, ·)).getD []
+      let fams := Covering.required k fam pts children
+      let qs := Covering.requiredProjection k fam fams
+      let proj ← mkAppM ``BEq.beq
+        #[← mkAppM ``Covering.requiredProjection #[toExpr k, toExpr fam, toExpr fams], toExpr qs]
+      out := [Item.mk "projection" k
+        s!"{fam.length} members, {fams.length} required families, {qs.length} factors" proj]
     for b in chain do
       out := out ++ (← pointItems Q (k + 1) b.point)
     for c in children do
@@ -143,7 +149,7 @@ unsafe def run (args : List String) : IO UInt32 := do
         | .unsat cert =>
           let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
           let Q ← Quote.make
-          let whole := mkApp3 (mkConst ``Cert.checkRefutation) (toExpr n) body (Q.cover cert)
+          let whole := mkApp3 (mkConst ``Covering.checkRefutation) (toExpr n) body (Q.cover cert)
           let polys := Kernel.atomPolys (QF.not φ).kernelBody
           return (whole, ← coverItems Q polys 0 cert)
         | .sat _ => throwError "the goal is false"

@@ -19,7 +19,8 @@ Covered operations:
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
-- Refutations: `Cert.refutation`, `Cert.checkRefutation`, with mutations.
+- Refutations: `solve` certifies with `Covering.checkRefutation`; `Cert.refutation` and
+  `Cert.checkRefutation`, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
 - Produced chain certificates are accepted and return the Laplace `psc 0`.
@@ -202,23 +203,26 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
 
 private def sumSquares : QF 2 := .atom ⟨x * x + y * y, .lt⟩
 
-private def sumSquaresCert : Option Cert.RefutationCert := match solve sumSquares with
-  | .unsat cert => some cert
+/-- The refutation of `sumSquares` in the `Cert` format, which checks the
+Collins projection of each whole family. -/
+private def sumSquaresCert : Option Cert.RefutationCert := match search sumSquares with
+  | .unsat c => Cert.refutation sumSquares c
   | _ => none
 
 -- `solve` exports and self-checks refutations; the circle–parabola system
 -- needs algebraic boundary points.
 #guard sumSquaresCert.isSome
+#guard match solve sumSquares with
+  | .unsat _ => true | _ => false
 #guard match solve (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
     (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2) with
   | .unsat _ => true | _ => false
 
--- The covering characterization is search-only: the search still refutes,
--- and `solve` declines to export the refutation.
+-- The covering characterization refutes and certifies.
 #guard match search sumSquares { characterization := .covering } with
   | .unsat _ => true | _ => false
 #guard match solve sumSquares { characterization := .covering } with
-  | .unknown _ => true | _ => false
+  | .unsat _ => true | _ => false
 -- Several boundary polynomials and chain points: the circle–parabola system.
 #guard match search (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
     (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2)

@@ -124,4 +124,25 @@ partial def cover : Cert.Cover → String
       s!"{list (children.map node)} {list (assign.map nat)} : Cert.Cover)"
 end
 
+namespace Covering
+
+def cell : Covering.Cell → String
+  | .section i => s!"(.section {i})"
+  | .sector lo hi => s!"(.sector {opt nat lo} {opt nat hi})"
+
+mutual
+partial def node : Covering.Node → String
+  | .conflict c m p a =>
+    s!"(.conflict {cell c} {list (m.map nat)} {point p} {list (a.map (opt known))})"
+  | .split c m p s => s!"(.split {cell c} {list (m.map nat)} {point p} {cover s})"
+
+partial def cover : Covering.Cover → String
+  | .mk fam req chain children assign =>
+    let bnd (b : Covering.Bound) := s!"(⟨{b.member}, {b.index}, {point b.point}⟩ : Covering.Bound)"
+    s!"(.mk {list (fam.map terms)} {list (req.map prod)} {list (chain.map bnd)} " ++
+      s!"{list (children.map node)} {list (assign.map nat)} : Covering.Cover)"
+end
+
+end Covering
+
 end Hex.Coverings.Literal

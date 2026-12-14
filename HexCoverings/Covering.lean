@@ -47,8 +47,8 @@ Together they make up the Collins projection of the pair. Lower-level polynomial
 separate requirement: the identities factor over the subfamilies of the
 ancestor cells.
 
-The checker does not yet have a soundness theorem; `Cert.checkRefutation`
-remains the checked certificate format.
+`HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound;
+`solve` and `nra` certify refutations in this format.
 -/
 
 namespace Hex.Coverings.Covering

@@ -215,8 +215,11 @@ data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
    root-count evidence at the sample;
 5. sign evidence for each family at the sample, shared across obligations.
 
-Each family must contain the full Collins projection of the family above it,
-checked member by member through glue P. A subset check is unsound. The
+In the `Cert` format each family must contain the full Collins projection of
+the family above it, checked member by member through glue P. A subset check
+is unsound. The covering characterization (below) instead checks the
+projections of the required singletons and pairs, which the checker
+recomputes from the covering itself. The
 family of `x₀` lies over the single point of `ℝ⁰`, where every polynomial is
 sign-invariant, so its projection is neither stored nor checked. Factoring
 or removing content is allowed as storage only with checked product identities
@@ -292,9 +295,37 @@ needed to keep the covering's cells intact over the base cell:
 
 The search selects it with `Budget.characterization := .covering`, choosing
 defining polynomials and pairs by the same rules, and `Covering.refutation`
-exports trees of either characterization in this format.
-`Covering.checkRefutation` has no soundness theorem yet, so `solve` and `nra`
-still export and check `Cert` certificates.
+exports trees of either characterization in this format. `solve` and `nra`
+export, check and replay `Covering` certificates in both modes; `Cert.Cover`
+and `Cert.checkRefutation` remain as a checked format with their own soundness
+theorem.
+
+`Covering.checkRefutation_sound` (`HexCoveringsTheory/CoveringSound.lean`)
+follows the soundness argument of the covering characterization. Over a good
+path with base cell `S`:
+
+- the checked identities make the Collins projection of every required family
+  sign-invariant on `S`, so each required singleton and pair is delineated over
+  `S` (`PairOK`);
+- the defining polynomial of each chain point is delineated, so the chain
+  point's root is a continuous function of the base (`chain_bound`), and the
+  delineation of each pair of consecutive defining polynomials keeps
+  consecutive chain points ordered over all of `S` (`chain_lt`);
+- each child cell is then a section (the graph of a bound function) or a sector
+  (the region between two ordered bound functions), hence connected;
+- a child member `q` is sign-invariant on the child's cell. It vanishes on all of
+  `S` or nowhere. Over a sector, the delineation of `{q, d}` keeps constant the
+  number of distinct roots of `q` at or below the lower bound and strictly below
+  the upper bound. For an omitted pair, the counts at its chain point show that
+  `q` has no root on that side, and the singleton delineation keeps `q`'s root
+  count constant. So the counts checked at the bounding chain points
+  (`checkSector`) hold over all of `S`, and `q` has no root inside the sector. On
+  a section, `q` vanishes everywhere or nowhere on the graph by the same counts;
+- every point of the cylinder over `S` lies in a chain cell, and so in the cell
+  of the child assigned to that chain cell (`exists_assigned`).
+
+So each child extends the path to a good path, and induction over the
+covering tree gives `¬ ∃ ρ, φ.toProp ρ`.
 
 ## Search, termination and fall-through
 
