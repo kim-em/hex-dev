@@ -128,10 +128,11 @@ inductive Outcome where
 
 /-- Eliminate `q` of coordinate `m` after moving to it the first candidate `j`
 of `cands` for which that succeeds, returning `j`. A decline carries the
-first candidate's reason, naming its source binder `name j`. -/
+first candidate's reason, naming its source binder `name j`; with no
+candidate, `nodeBudget`. -/
 def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) :
     List Nat → ElimResult (Nat × Formula)
-  | [] => .declined .malformed
+  | [] => .declined .nodeBudget
   | j :: js =>
     match elimQuant q m (Formula.swapTo j m φ) budget with
     | .success ψ => .success (j, ψ)
@@ -140,11 +141,26 @@ def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name 
       | .success x => .success x
       | .declined _ => .declined (r.rename (name j))
 
+/-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
+coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
+capped; or its degree exceeds two, a cheap decline; or the test points times
+the size of `φ` fit the node and term budgets. A size decline is found only
+after the output is built, so a predicted one is not attempted. -/
+def feasible (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (j : Nat) : Bool :=
+  Order.pivot q j m φ || decide (2 < Formula.lastDegree j φ) ||
+    let k := (testPoints m (Formula.swapTo j m φ)).length
+    decide (k * Formula.nodeCount φ ≤ budget.maxNodes) &&
+      decide (k * Formula.termCount φ ≤ budget.maxTerms)
+
 /-- The candidates for eliminating coordinate `n + b` of a block starting at
-`n`: by `Order.order`, or only `n + b` when `budget.reorder` is off. -/
+`n`: by `Order.order` those that are `feasible`, or only `n + b` when
+`budget.reorder` is off. -/
 def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
     List Nat :=
-  if budget.reorder then Order.order q n b slots φ else [n + b]
+  if budget.reorder then
+    let ψ := Formula.normalizeAtoms φ
+    (Order.order q n b slots ψ).filter (feasible q (n + b) ψ budget)
+  else [n + b]
 
 /-- Eliminate a block of `b` quantifiers `q` over the free arity `n`, the
 candidates of each step tried in turn. `slots[i]` is the source binder of

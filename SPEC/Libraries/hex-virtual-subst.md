@@ -416,8 +416,15 @@ rank order, moving the candidate to the innermost coordinate by an exchange
 - **Refusal.** When every candidate declines, the residual keeps the whole
   remaining block over the unpermuted matrix. The reason is that of the first
   candidate, naming its source binder.
-- **Cost.** Each candidate gets the full step budget, so a block that stalls
-  costs up to one elimination attempt per candidate.
+- **Feasibility** (`Kernel.feasible`). A size decline is found only after the
+  whole output is built, so a candidate is attempted only if:
+  - it has a pivot, whose work Gauss caps; or
+  - its degree exceeds two, a cheap decline; or
+  - its test points times the matrix's node and term counts fit the budgets.
+
+  A step with no feasible candidate declines with `nodeBudget` before any
+  attempt.
+- **Cost.** Each attempted candidate gets the full step budget.
 - **Proof.** Exchanging two coordinates of a block is an equivalence
   (`prenexToProp_swap`): it is evaluation at the point with those entries
   exchanged, a bijection of the block's values.

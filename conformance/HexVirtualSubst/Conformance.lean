@@ -282,6 +282,14 @@ private def cubeSquare : Formula :=
 #guard Kernel.qe 0 [ex, ex, ex] (.and (.atom [([1, 0, 0], 1)] .eq)
     (.atom [([0, 4, 0], 1), ([0, 0, 3], 1), ([0, 0, 0], -1)] .eq)) ==
   .residual [ex, ex] (.atom [([3, 0], 1), ([0, 4], 1), ([0, 0], -1)] .eq) (.degreeExceeded 2 3 2)
+-- A candidate whose test points times the matrix size exceed the budget is not
+-- attempted; with none left, the step declines with `nodeBudget`.
+#guard Kernel.candidates ex 0 1 [0, 1] (.atom [([2, 0], 1), ([0, 2], 1), ([0, 0], -1)] .eq)
+  { maxNodes := 1 } == []
+#guard Kernel.qe 0 [ex, ex] (.atom [([2, 0], 1), ([0, 2], 1), ([0, 0], -1)] .eq) { maxNodes := 1 } ==
+  .residual [ex, ex] (.atom [([2, 0], 1), ([0, 2], 1), ([0, 0], -1)] .eq) .nodeBudget
+-- Pivots and degrees above two stay candidates whatever the size.
+#guard Kernel.candidates ex 0 1 [0, 1] pivotOuter { maxNodes := 1 } == [0, 1]
 -- With `reorder` off, a block is eliminated innermost first.
 #guard Kernel.qe 0 [ex, ex] pivotOuter { reorder := false } ==
   .residual [ex, ex] pivotOuter (.degreeExceeded 1 3 2)

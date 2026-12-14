@@ -70,11 +70,10 @@ def insert (x : (Nat × Nat × Nat) × Nat) :
   | y :: ys => if lt y.1 x.1 then y :: insert x ys else x :: y :: ys
 
 /-- The coordinates `n, …, n + b` of a block, for eliminating coordinate
-`n + b` of `φ` by `q`, best first: a Gauss pivot, then the least degree, then
+`n + b` of the normalized matrix `φ` by `q`, best first: a Gauss pivot, then the least degree, then
 the innermost source binder, where `slots[i]` is the source binder of
 coordinate `n + i`. -/
 def order (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) : List Nat :=
-  let φ := Formula.normalizeAtoms φ
   let m := n + b
   let rank j : Nat × Nat × Nat :=
     (if pivot q j m φ then 0 else 1, Formula.lastDegree j φ, slots.getD (j - n) j)
