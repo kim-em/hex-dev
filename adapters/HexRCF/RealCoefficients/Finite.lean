@@ -178,12 +178,13 @@ private structure Cache where
   shared : Option Shared := none
 
 /-- Dyadic bounds for `√x` from bounds for `x`, rounded outward to a grid of
-width at most `2⁻⁶⁵`, finer when needed to keep a positive lower bound
-positive. An endpoint is exact only when its root lies on the grid. -/
-private def sqrtBounds (a : Bounds) : Bounds :=
-  -- A positive lower bound below `2⁻⁶⁴` needs a finer scale to stay positive.
+width at most `request / 4` (for a request `2⁻ᵏ`, the grid `2⁻⁽ᵏ⁺²⁾`), finer
+when needed to keep a positive lower bound positive. An endpoint is exact only
+when its root lies on the grid. -/
+private def sqrtBounds (request : Rat) (a : Bounds) : Bounds :=
+  -- A positive lower bound below the grid needs a finer scale to stay positive.
   let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
-  let scale : Nat := 2 ^ (64 + small / 2 + 1)
+  let scale : Nat := 2 ^ (request.den.log2 + 2 + small / 2)
   let lower : Rat := if a.lower ≤ 0 then 0 else
     (Nat.sqrt (a.lower * (scale * scale : Nat)).floor.toNat : Rat) / scale
   -- `√x = 0` for `x ≤ 0`; a radicand bound at most zero gives exactly zero.
@@ -244,7 +245,7 @@ private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (
 private partial def sqrt (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source radicand : Expr) : MetaM Enclosure := do
   let inner ← enclose cache entries request radicand
-  let bounds := sqrtBounds inner.bounds
+  let bounds := sqrtBounds request inner.bounds
   let literal ← boundsExpr bounds
   let lower ← mkAppM ``Bounds.lower #[literal]
   let upper ← mkAppM ``Bounds.upper #[literal]
@@ -299,6 +300,11 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       | .ok _ => pure ()
     if (← (Hex.RCF.Reify.recognizeCoefficient source).run).isOk then
       return ← observed cache entries request (← rational source)
+    -- `√q` for a rational `q`: monotonicity from the radicand's exact
+    -- enclosure (`Contains.sqrt`), without a selected-field presentation.
+    if e.isAppOfArity ``Real.sqrt 1 then
+      if (← (Hex.RCF.Reify.recognizeCoefficient e.appArg!).run).isOk then
+        return ← sqrt cache entries request source e.appArg!
     return ← algebraic cache entries request source
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].contains op && args.size == 6 then
     let left ← enclose cache entries request args[4]!
