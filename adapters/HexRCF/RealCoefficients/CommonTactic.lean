@@ -111,7 +111,6 @@ private meta def rootAlias (source : Expr) (radicand : Nat) : MetaM Expr := do
   unless remaining.isEmpty do
     throwError "rcf: square-root radicand has no checked natural value"
   let proof ← mkEqTrans equality (← instantiateMVars candidate)
-  Hex.Reflect.kernelCheck proof
   return ← mkEqSymm (← mkAppM ``congrArg #[mkConst ``Real.sqrt, proof])
 
 private inductive SourceKind where

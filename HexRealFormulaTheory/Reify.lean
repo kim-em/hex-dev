@@ -131,9 +131,6 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     qfProof? := u.qfProof?.map ShareCommon.shareCommon }
   if u.proof.hasFVar || u.source.hasFVar then
     abort (.unsupported source "equivalence depends on an undeclared parameter or local hypothesis")
-  -- Check the complete generated proof, including every coordinate transport.
-  Hex.Reflect.kernelCheck u.proof
-  for h in u.qfProof? do Hex.Reflect.kernelCheck h
   let binders ← state.binders.mapIdxM fun id x => do
     pure { id, name := (← x.fvarId!.getDecl).userName : Binder }
   return {
@@ -144,7 +141,9 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
 
 /-- Reify a real proposition over the explicitly ordered real parameters.
 Selected local hypotheses become visible antecedents; no other hypothesis is used.
-All atom differences are reflected together after scope-aware collection. -/
+All atom differences are reflected together after scope-aware collection. The
+returned equivalences are not kernel-checked here: a consumer checks the one it
+uses as part of the theorem it builds. -/
 def reify (source : Expr) (parameters : Array Expr := #[]) (assumptions : Array Expr := #[])
     (config : Config := {}) : MetaM (Except Diagnostic Result) := do
   let action : ReifyM Result := do

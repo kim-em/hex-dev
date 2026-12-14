@@ -188,7 +188,6 @@ meta def closeCoefficient? (source : Expr) : MetaM (Option ClosedCoefficient) :=
       value := value.replaceFVar symbol replacement.value
     if value.hasFVar || value.hasMVar || value.hasLooseBVars then return none
     proof ← instantiateMVars proof
-    checkWithKernel proof
     unless ← isDefEq (← inferType proof) (← mkEq source value) do
       throwError "rcf: internal closed-coefficient equality mismatch"
     return some { value, proof }
