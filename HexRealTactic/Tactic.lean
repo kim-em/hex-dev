@@ -335,11 +335,12 @@ def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Ex
     trace[rcf.dispatch] "{m.name}: proved in {ms} ms"
   return result
 
-/-- How the methods' checked false verdicts begin. -/
+/-- How the methods' checked false verdicts begin, the univariate method's included. -/
 def falseVerdicts : List String :=
-  ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
-    "rcf: the closed comparison is false", "virtual_subst: the closed computation is false", "nra: the goal is false",
-    "cad: the goal is false", "cad: the stated answer disagrees with the elimination"]
+  univariateFalse ++
+    ["rcf: the closed comparison is false", "virtual_subst: the closed computation is false",
+      "nra: the goal is false", "cad: the goal is false",
+      "cad: the stated answer disagrees with the elimination"]
 
 /-- Whether the local context has a propositional hypothesis, including a local definition or an
 implementation detail. -/

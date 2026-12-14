@@ -10,7 +10,8 @@ builds the decomposition the quantifier folds need. The two share the
 formula language, the Collins projection, the lifting primitive and the
 Hex-local glue to the Tau Ceti theorems.
 
-This document also specifies `hex-cad-theory`.
+The theory companion `hex-cad-theory` is specified in
+[hex-cad-theory](../../HexCADTheory/SPEC/hex-cad-theory.md).
 
 ## Placement and dependencies
 
@@ -18,8 +19,8 @@ This document also specifies `hex-cad-theory`.
 recursive views, `Coverings.project`, `rootsOver`, `ratBetween`, `holdsAt`
 and the three-valued `evalK` from there and adds no second projection or
 lifting implementation. A primitive both libraries need is added to
-`HexCoverings`. `HexCADTheory` (Mathlib, Tau Ceti) will hold the
-certificate soundness theorems; it does not exist yet.
+`HexCoverings`. `HexCADTheory` (Mathlib, Tau Ceti) holds the certificate
+soundness theorems and the `cad` tactic.
 
 ## Formula language
 
@@ -254,7 +255,9 @@ In dependency order:
 
 - **T1. Semantics bridge.** A `Prenex n` denotes a formula of Mathlib's
   `Language.ring.sum Language.order` with the free coordinates as
-  parameters, and `Prenex.realize` agrees with `Formula.Realize`. This states
+  parameters (`Prenex.formula`), and `Formula.Realize` of it is
+  equivalent to `Prenex.toProp` at every valuation (`Prenex.realize_formula`;
+  likewise for `QF`). This states
   the main theorem in the shape of Tau Ceti's `exists_isQF_realize_iff`.
 - **T2. Projection witnesses.** Product witnesses over the factor table give
   the hypothesis of `nonempty_delineation_of_signInvariant_collinsProjection`
