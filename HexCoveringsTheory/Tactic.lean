@@ -180,16 +180,23 @@ def op : Covering.Operator → Expr
   | .collins => mkConst ``Covering.Operator.collins
   | .mcCallum => mkConst ``Covering.Operator.mcCallum
 
+/-- Quote the optional evaluation point of a chain certificate. -/
+def kronPoint : Option Chain.Kron.Point → Expr
+  | none => noneExpr q(Chain.Kron.Point)
+  | some p =>
+    someExpr q(Chain.Kron.Point) (mkApp2 (mkConst ``Chain.Kron.Point.mk) (toExpr p.W) (toExpr p.vars))
+
 /-- Quote an optional subresultant-chain certificate with its inputs. -/
 def chainWitness : Option Chain.Witness → Expr
   | none => noneExpr q(Chain.Witness)
   | some w =>
     let c := w.cert
     someExpr q(Chain.Witness)
-      (mkApp3 (mkConst ``Chain.Witness.mk) (toExpr w.f) (toExpr w.g)
+      (mkApp4 (mkConst ``Chain.Witness.mk) (toExpr w.f) (toExpr w.g)
         (mkAppN (mkConst ``Chain.Cert.mk) #[toExpr c.h₂, toExpr c.g₃,
           listExpr q(Chain.Step) (c.steps.map fun s =>
-            mkApp2 (mkConst ``Chain.Step.mk) (toExpr s.h) (toExpr s.next))]))
+            mkApp2 (mkConst ``Chain.Step.mk) (toExpr s.h) (toExpr s.next))])
+        (kronPoint w.point))
 
 /-- Quote the chain certificates of a projection. -/
 def resCerts (rc : Hex.CAD.Cert.ResCerts) : Expr :=

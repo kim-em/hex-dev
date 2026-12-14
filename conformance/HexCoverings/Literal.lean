@@ -132,7 +132,10 @@ def chainWitness : Option Hex.Coverings.Chain.Witness → String
     let c := w.cert
     let kl (l : List KPoly) := list (l.map terms)
     let steps := c.steps.map fun s => s!"⟨{terms s.h}, {kl s.next}⟩"
-    s!"(some ⟨{kl w.f}, {kl w.g}, ⟨{terms c.h₂}, {kl c.g₃}, {list steps}⟩⟩)"
+    let pt := match w.point with
+      | none => "none"
+      | some p => s!"(some ⟨{p.W}, {list (p.vars.map fun (ab : Nat × Nat) => s!"({ab.1}, {ab.2})")}⟩)"
+    s!"(some ⟨{kl w.f}, {kl w.g}, ⟨{terms c.h₂}, {kl c.g₃}, {list steps}⟩, {pt}⟩)"
 
 def resCerts (rc : Hex.CAD.Cert.ResCerts) : String :=
   s!"⟨{list (rc.args.map chainWitness)}, " ++
