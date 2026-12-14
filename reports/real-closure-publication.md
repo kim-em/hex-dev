@@ -148,9 +148,9 @@ also needs an explicit decision.
 
 ## Candidate consumers
 
-[The consumer project](../experiments/RealClosureConsumer/README.md) builds
-ordinary-import examples from a separate Lake project requiring the local
-monorepo. Its four modules consume arbitrary query certificates, prepared
+[The consumer project](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureConsumer/README.md) built the
+[ordinary-import examples](../examples/RealClosureConsumer) from a separate Lake
+project requiring the local monorepo. Its four modules consume arbitrary query certificates, prepared
 counts, a runtime rational query and its conditional real interpretation,
 complete BKR/Thom root production, successive infinitesimal order,
 and native tower production/completeness/multiplicities/order. The query
@@ -164,7 +164,7 @@ their import cones. The rational runtime guard is a conformance case, not a
 kernel proof of producer totality.
 
 The existing path-based consumer validates **local monorepo composition**.
-The separate [local candidate experiment](../experiments/RealClosureConsumer/CANDIDATES.md)
+The separate [local candidate experiment](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureConsumer/CANDIDATES.md)
 uses ordinary imports against Git-pinned package trees, with no monorepo path
 requirement. It reuses the existing publication source mappings and pin
 rewriters. [#10476](https://github.com/kim-em/hex-dev/pull/10476) is merged;

@@ -1453,8 +1453,7 @@ lean_lib HexQuerySemantics where
 lean_exe hexrealclosure_root_order_tests where
   root := `HexRealClosure.RootOrderTests
 
--- Ordinary-import consumers of merged family APIs, also built as an isolated
--- local downstream project in experiments/RealClosureConsumer.
+-- Ordinary-import consumers of merged family APIs.
 -- ci: lib
 @[default_target]
 lean_lib RealClosureConsumer where
@@ -3503,17 +3502,6 @@ lean_lib HexCharPolyTheoryProofProbe where
     `HexCharPolyTheory.ProofProbe.BlockSupport,
     `HexCharPolyTheory.ProofProbe.ComputedSupport,
     `HexCharPolyTheory.ProofProbe.Examples].map Glob.one
-
--- Manual issue-10301 experiments; neither target belongs to the default build or CI.
--- ci: none
-lean_lib CadSampleCostsExperiment where
-  srcDir := "experiments"
-  globs := #[.submodules `CadSampleCosts]
-
--- ci: none
-lean_exe cad_sample_costs where
-  srcDir := "experiments"
-  root := `CadSampleCosts.Runtime
 
 -- Serial native ECPP campaign driver; no Mathlib dependency.
 -- ci: none

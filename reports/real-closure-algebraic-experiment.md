@@ -16,7 +16,7 @@ must be compared before selecting that policy.
 
 ## What was tested
 
-[Source and commands](../experiments/RealClosureAlgebraic/README.md).
+[Source and commands](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/README.md).
 The experiment uses positive sqrt(2) in `(1,3/2]`, with both `X²−2` and
 `(X²−2)(X²−3)` as defining polynomials. A representative is zero exactly when
 its remainder is zero, or its gcd with the defining polynomial has a root in
@@ -77,9 +77,9 @@ against an independent oracle.
 
 ## Measurement
 
-[Protocol](../experiments/RealClosureAlgebraic/PROTOCOL.md),
-[raw data](../experiments/RealClosureAlgebraic/results/timing),
-[summary](../experiments/RealClosureAlgebraic/results/summary.json).
+[Protocol](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/PROTOCOL.md),
+[raw data](https://github.com/kim-em/hex-dev/tree/50b0c538e/experiments/RealClosureAlgebraic/results/timing),
+[summary](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/results/summary.json).
 The run retained all 144 measured arm samples: 12 cases, six adjacent AB/BA
 blocks each, no rerun or activity-based filtering. lean-bench owns timing and
 auto-tunes inner repeats to a 50ms floor. Inputs are prepared before timing;

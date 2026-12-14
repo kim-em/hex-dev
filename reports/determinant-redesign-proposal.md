@@ -10,7 +10,7 @@ is described in [Mathlib proposals](determinant-mathlib-proposals.md).
 
 This is a proposal for implementation, not an amendment already in force.
 [Measurements and counterexamples](determinant-redesign-results.md) and
-[reproducible prototypes](../experiments/Determinant/README.md) support the
+[reproducible prototypes](https://github.com/kim-em/hex-dev/blob/876aefb3b/experiments/Determinant/README.md) support the
 choices below. The experiments do not establish universal superiority or
 production selection thresholds.
 

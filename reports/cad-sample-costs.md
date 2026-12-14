@@ -78,7 +78,7 @@ wait or unchanged rerun is used. These are finite-case observations, not a
 lean-bench asymptotic verdict or a Phase-4 claim.
 
 [All raw observations](bench-results/cad-sample-costs/runs.jsonl) and compressed
-logs are retained in the same directory. [Experiment instructions](../experiments/CadSampleCosts/README.md)
+logs are retained in the same directory. [Experiment instructions](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/CadSampleCosts/README.md)
 give the build, literal regeneration, pinned traced Z3 build, and collector
 commands. Nothing is added to CI or a released library.
 
@@ -152,7 +152,7 @@ messages in the raw logs are replayed output, not newly executed checks.
 The reported difference is **fresh-module wall time**, including
 proof construction/checking and ordinary process variation, not isolated kernel
 CPU time. Reusable symbolic transport schemas and non-vacuity proofs are checked
-in the warm dependency [Transport.lean](../experiments/CadSampleCosts/Transport.lean).
+in the warm dependency [Transport.lean](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/CadSampleCosts/Transport.lean).
 They are not untrusted per-sample data. All expected theorem names, including
 coordinate identities, sample-existence proofs, and focused checker theorems,
 are covered by the untimed validation module. Its 54 axiom reports contain only
@@ -160,7 +160,7 @@ are covered by the untimed validation module. Its 54 axiom reports contain only
 
 `H` is the carrier's integer coefficient height; `chain bits` is the bit length
 of the maximum absolute coefficient in its literal Sturm chain. The raw
-[carrier metadata](../experiments/CadSampleCosts/kernel-inputs.json) also retains
+[carrier metadata](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/CadSampleCosts/kernel-inputs.json) also retains
 chain length and nonconstant atom occurrence count (including duplicates).
 The parameter column describes the defining polynomial of the supplied univariate
 parameter `t`, as identified in the parameterizations below. A single nominal
@@ -253,7 +253,7 @@ The non-vacuous parameterizations are:
 The public canonical root pipeline is not a literal kernel certificate:
 `decide +kernel` on the sign of the positive result of
 `ZPoly.realAlgebraicRoots [-2,0,1]` gets stuck, although compiled evaluation
-returns `1`. The [reproducer](../experiments/CadSampleCosts/README.md) gives the exact diagnostic
+returns `1`. The [reproducer](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/CadSampleCosts/README.md) gives the exact diagnostic
 command. The canonical constructor is sealed, and the library explicitly
 notes the rational-polynomial gcd reduction boundary in
 [Basic.lean](../HexNumberField/Basic.lean). Timing that compiled sign as “kernel
@@ -273,7 +273,7 @@ the replay deltas.
 
 Z3 is pinned to `z3-4.15.3`, commit
 `a121e6c6e95c60f50d1561f03762805dabc969e1`, built with tracing enabled.
-The [patch](../experiments/CadSampleCosts/z3-trace.patch) adds trace statements
+The [patch](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/CadSampleCosts/z3-trace.patch) adds trace statements
 without changing solver decisions. The fixed SMT files run `simplify` followed
 by `nlsat`, seed 0, with reordering and variable shuffling disabled and
 `cell_sample=false` (original projection).
