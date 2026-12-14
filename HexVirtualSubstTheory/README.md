@@ -18,6 +18,9 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
 - `Gauss`: `Gauss.exists_iff`: for a pivot `b*x + c = 0` of `φ`, `∃ x, φ` holds
   exactly when the substitution `x := -c/b` holds (`holds_substFormula`; every
   witness is the root by `ev_of_mem_equations`).
+- `Restricted`: `elimSet_correct`: the roots of such an equation are an
+  elimination set by themselves, since every witness is one of them
+  (`root_point`).
 - `Order`: `holds_swap`: exchanging two coordinates of a formula is evaluation
   at the point with those entries exchanged.
 - `Soundness`: `Kernel.elim_sound`, `Kernel.qe_correct`, `Kernel.qe_residual`,

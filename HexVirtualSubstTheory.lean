@@ -13,6 +13,7 @@ public import HexVirtualSubstTheory.Local
 public import HexVirtualSubstTheory.Correct
 public import HexVirtualSubstTheory.Gauss
 public import HexVirtualSubstTheory.Order
+public import HexVirtualSubstTheory.Restricted
 public import HexVirtualSubstTheory.Soundness
 public import HexVirtualSubstTheory.Arity
 public import HexVirtualSubstTheory.Certificate

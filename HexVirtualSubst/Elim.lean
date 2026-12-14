@@ -74,6 +74,29 @@ def addedNodes : Formula → Nat
   | .ff => 0
   | d => Formula.nodeCount d
 
+/-- Whether `p` does not vanish identically in coordinate `n`: one of its
+coefficients there is a nonzero constant. -/
+def nonvanishing (n : Nat) (p : ListPoly) : Bool :=
+  let q := ListPoly.quadratic n p
+  [q.a, q.b, q.c].any fun c => match ListPoly.constVal? c with
+    | some v => v != 0
+    | none => false
+
+/-- The finite roots of `p` in coordinate `n` whose guards do not fold to
+`false`. -/
+def rootPoints (n : Nat) (p : ListPoly) : List TestPoint :=
+  (boundaries n p).filter fun t =>
+    (match t.point with | .root _ => true | _ => false) && !isFalse t.guard
+
+/-- The elimination set of coordinate `n` of `φ`. When an equation `p = 0` of
+a top-level conjunct does not vanish identically in that coordinate, every
+solution is a root of `p`, so its roots suffice (Weispfenning's restricted
+elimination set); otherwise the guarded set `testPoints`. -/
+def elimSet (n : Nat) (φ : Formula) : List TestPoint :=
+  match (Gauss.equations false φ).find? (nonvanishing n) with
+  | some p => rootPoints n p
+  | none => testPoints n φ
+
 /-- `substitute n t φ` with the terms of its atoms added to `terms`, or
 `none` as soon as that sum exceeds `cap`. The terms of an atom are counted
 before folding, which may later discard them. -/
@@ -126,7 +149,7 @@ def disjuncts (n : Nat) (φ : Formula) (budget : Budget) :
 /-- Validate and normalize; then substitute the root of the first Gauss pivot
 within the work budget `maxTerms` whose result fits the node and term budgets,
 at any degree, or else check degrees and the step budget and substitute the
-test points, declining once the disjuncts built exceed the budget. With
+points of `elimSet`, declining once the disjuncts built exceed the budget. With
 `neg`, the caller negates the result, and the pivot's result must fit after
 that negation. The size of the whole output is not yet checked. -/
 def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
@@ -143,7 +166,7 @@ def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
   match Formula.offending? n 2 φ with
   | some (_, d) => .declined (.degreeExceeded n d 2)
   | none =>
-    let pts := testPoints n φ
+    let pts := elimSet n φ
     if budget.maxSteps < pts.length then .declined .stepBudget
     else match disjuncts n φ budget pts 0 0 with
       | .success ds => .success (mkOrList ds)
@@ -198,12 +221,21 @@ def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name 
       | .success x => .success x
       | .declined _ => .declined (r.rename (name j))
 
-/-- An upper bound on the number of test points of coordinate `n` of `φ`. A
-distinct atom polynomial with constant coefficients counts its own points
-exactly. Any other counts four quadratic points if it is quadratic, and two
-linear points if it is linear unless its quadratic coefficient is a nonzero
-constant, whose guard is false; no discriminant is computed for it. -/
-def pointBound (n : Nat) (φ : Formula) : Nat :=
+/-- An upper bound on the size of the elimination set of coordinate `n` of
+`φ`, or of `¬ φ` when `neg` holds, computing no discriminant with
+nonconstant coefficients. A restricted set counts two quadratic roots if its
+equation is quadratic, and one linear root if it is linear unless its
+quadratic coefficient is a nonzero constant. Otherwise a distinct atom polynomial with constant coefficients counts its
+own points exactly. Any other counts four quadratic points if it is
+quadratic, and two linear points if it is linear unless its quadratic
+coefficient is a nonzero constant, whose guard is false. -/
+def pointBound (neg : Bool) (n : Nat) (φ : Formula) : Nat :=
+  match (Gauss.equations neg φ).find? (nonvanishing n) with
+  | some p =>
+    let q := ListPoly.quadratic n p
+    (if q.a.isEmpty then 0 else 2) +
+      (if q.b.isEmpty || (ListPoly.constVal? q.a).isSome && !q.a.isEmpty then 0 else 1)
+  | none =>
   1 + ((dedup (Formula.polys φ)).map fun p =>
     let q := ListPoly.quadratic n p
     if (ListPoly.constVal? q.a).isSome && (ListPoly.constVal? q.b).isSome &&
@@ -219,7 +251,7 @@ the size of `φ` fits the node and term budgets. A size decline still builds
 output up to the budget, so a predicted one is not attempted. -/
 def feasible (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (j : Nat) : Bool :=
   Order.pivot q j m φ || decide (2 < Formula.lastDegree j φ) ||
-    let k := pointBound m (Formula.swapTo j m φ)
+    let k := pointBound (q == .forallReal) m (Formula.swapTo j m φ)
     decide (k * Formula.nodeCount φ ≤ budget.maxNodes) &&
       decide (k * Formula.termCount φ ≤ budget.maxTerms)
 

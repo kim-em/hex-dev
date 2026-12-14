@@ -32,6 +32,10 @@ open Hex.VirtualSubst Hex.RealFormula
   until one's output fits the size checks. `Gauss.substFormula` substitutes
   `x := -c/b` exactly at any degree, scaling each atom by an even power of `b`.
   The eliminator tries a pivot before the degree check.
+- `Kernel.elimSet` restricts the elimination set to the finite roots of a
+  top-level equation (`Kernel.rootPoints`) when one of its coefficients in the
+  eliminated variable is a nonzero constant (`Kernel.nonvanishing`), and is
+  `testPoints` otherwise.
 - `Order.order` ranks the coordinates of a block of like quantifiers, a Gauss
   pivot first and then the least degree; `Formula.swap` exchanges two
   coordinates. `Kernel.qe` eliminates each block in that order.

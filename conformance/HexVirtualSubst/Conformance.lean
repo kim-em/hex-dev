@@ -70,10 +70,33 @@ private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
 -- `pointBound` counts the symbolic atom's points exactly. It bounds the repeated
 -- root of a nonconstant coefficient by four without its discriminant, and drops
 -- the linear points under a nonzero constant leading coefficient.
-#guard Kernel.pointBound 1 (.atom p .eq) == 7
-#guard Kernel.pointBound 1 (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .eq) == 5
-#guard Kernel.pointBound 1 (.atom [([2, 0], 1), ([0, 0], -2)] .eq) ==
-  (testPoints 1 (.atom [([2, 0], 1), ([0, 0], -2)] .eq)).length
+#guard Kernel.pointBound false 1 (.atom p .gt) == 7
+#guard Kernel.pointBound false 1 (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .gt) == 5
+#guard Kernel.pointBound false 1 (.atom [([2, 0], 1), ([0, 0], -2)] .gt) ==
+  (testPoints 1 (.atom [([2, 0], 1), ([0, 0], -2)] .gt)).length
+-- An equation whose coefficient `3` of `y` is a nonzero constant restricts the
+-- elimination set to its roots: two quadratic roots and the linear root, without
+-- `−∞` or the intervals to their right.
+#guard Kernel.nonvanishing 1 p
+#guard Kernel.elimSet 1 (.and (.atom p .eq) (.atom [([0, 1], 1)] .gt)) == Kernel.rootPoints 1 p
+#guard (Kernel.rootPoints 1 p).length == 3
+#guard Kernel.pointBound false 1 (.atom p .eq) == 3
+-- Under `∀` the matrix `p ≠ 0 ∨ y > 0` has the counterexample matrix `p = 0 ∧ y ≤ 0`,
+-- whose equation restricts the set.
+#guard Kernel.pointBound true 1 (.or (.atom p .ne) (.atom [([0, 1], 1)] .gt)) == 3
+-- `∀ x, x² - a ≠ 0 ∨ x ≥ 0` holds exactly when `a ≤ 0`, from the two roots alone.
+#guard Kernel.decide? [.forallReal] (.or (.atom [([2], 1), ([0], 4)] .ne) (.atom [([1], 1)] .ge))
+  { maxSteps := 2 } == some true
+#guard Kernel.decide? [.forallReal] (.or (.atom [([2], 1), ([0], -4)] .ne) (.atom [([1], 1)] .ge))
+  { maxSteps := 2 } == some false
+-- `∃ x, a x² + b x + 1 = 0` at `(a, b) = (0, 1), (1, 2)` and not at `(0, 0), (1, 1)`.
+#guard [(0, 1), (1, 2), (0, 0), (1, 1)].map (fun (a, b) =>
+    Kernel.decide? [.existsReal] (.atom [([2], a), ([1], b), ([0], 1)] .eq) { maxSteps := 3 }) ==
+  [some true, some true, some false, some false]
+-- `x*y - x = 0` vanishes identically in `y` at `x = 0`, so the full set is used.
+#guard !Kernel.nonvanishing 1 [([1, 1], 1), ([1, 0], -1)]
+#guard Kernel.elimSet 1 (.atom [([1, 1], 1), ([1, 0], -1)] .eq) ==
+  testPoints 1 (.atom [([1, 1], 1), ([1, 0], -1)] .eq)
 -- The disjuncts are built atom by atom, and stop at the first over the budget.
 #guard Kernel.disjuncts 1 (.atom p .eq) { maxTerms := 1 } (testPoints 1 (.atom p .eq)) 0 0 ==
   .declined .termBudget
@@ -315,7 +338,10 @@ private def cubeSquare : Formula :=
   .residual [all, ex] (.atom [([0, 3], 1), ([1, 0], -1)] .eq) (.degreeExceeded 1 3 2)
 -- An exponent list of the wrong length is malformed input.
 #guard Kernel.elim 1 (.atom [([1], 1)] .eq) == .declined .malformed
-#guard Kernel.elim 0 (.atom two .eq) { maxSteps := 2 } == .declined .stepBudget
+#guard Kernel.elim 0 (.atom two .gt) { maxSteps := 2 } == .declined .stepBudget
+-- The equation's two roots are its whole elimination set.
+#guard Kernel.elim 0 (.atom two .eq) { maxSteps := 1 } == .declined .stepBudget
+#guard (Kernel.elim 0 (.atom two .eq) { maxSteps := 2 }) matches .success _
 #guard Kernel.elim 0 (.atom two .eq) { maxNodes := 0 } == .declined .nodeBudget
 #guard Kernel.elim 3 quad.not { maxTerms := 1 } == .declined .termBudget
 -- The node budget of `∀` applies after the outer negation.
