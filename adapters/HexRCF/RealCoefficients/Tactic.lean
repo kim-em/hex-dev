@@ -257,9 +257,78 @@ meta def handlesCoefficient (coefficient : Expr) : MetaM Bool := do
     return ← shiftedCoefficient coefficient.appArg!
   return false
 
+/-- The result of preparing a target in `CommonTactic.handle`, which then
+declined it. `handle` is the next registered handler, and the dispatcher first
+restores the state the declining handler started from. The result is reused
+only in that same environment and local context, with the same options and
+`Meta` configuration, for the same target, and only if every constant it refers
+to is still present: the restore drops whatever the preparation added to the
+environment. Concurrent elaboration can replace or take an offer meant for
+another call; the handler then prepares the target itself. -/
+structure Offered where
+  private env : Environment
+  private lctx : LocalContext
+  private options : Options
+  private config : UInt64
+  private target : Expr
+  private result : Except Hex.RealFormula.Reify.Error Reify.Source
+
+private meta initialize offeredRef : IO.Ref (Option Offered) ← IO.mkRef none
+
+private meta unsafe def sameObjectUnsafe {α : Type} (a b : α) : Bool := ptrEq a b
+
+/-- Pointer equality. A stored object is kept alive by its reference, so its
+address cannot be reused by a different object. -/
+@[implemented_by sameObjectUnsafe]
+private meta opaque sameObject {α : Type} (a b : α) : Bool
+
+private meta def expressions (source : Reify.Source) : Array Expr :=
+  #[source.original, source.sentence, source.sentenceProof, source.formula,
+    source.valuation, source.proof] ++ source.coefficients ++ source.divisors
+
+/-- Prepare `target` as `handle` does, together with the result to offer
+`handle` if the caller declines. -/
+meta def prepareOffered (target : Expr) :
+    MetaM (Except Hex.RealFormula.Reify.Error Reify.Source × Option Offered) := do
+  offeredRef.set none
+  let env ← getEnv
+  let result ← Reify.prepare target
+  let reusable := match result with
+    | .ok source => !(expressions source).any Expr.hasMVar
+    | .error (.unsupported _ _) => true
+    | .error _ => false
+  unless reusable && !target.hasMVar do return (result, none)
+  let lctx ← getLCtx
+  let options ← getOptions
+  let config := (← getConfigWithKey).key
+  return (result, some { env, lctx, options, config, target, result })
+
+/-- Offer a preparation to `handle`, just before declining. -/
+meta def offer (offered? : Option Offered) : MetaM Unit :=
+  offeredRef.set offered?
+
+/-- The offered preparation of `target`, if it was made from the current
+environment and local context and its constants are all still present;
+otherwise prepare `target`. -/
+private meta def prepare (offered? : Option Offered) (target : Expr) :
+    MetaM (Except Hex.RealFormula.Reify.Error Reify.Source) := do
+  if let some offered := offered? then
+    if sameObject offered.env (← getEnv) && sameObject offered.lctx (← getLCtx) &&
+        offered.options == (← getOptions) && offered.config == (← getConfigWithKey).key &&
+        offered.target == target then
+      let env ← getEnv
+      let present := match offered.result with
+        | .ok source => (expressions source).all fun e =>
+            e.getUsedConstants.all env.contains
+        | .error _ => true
+      if present then return offered.result
+  Reify.prepare target
+
 @[rcf_handler] meta def handle : Handler := fun target => do
+  -- Take any offer first, so that it never outlives this call.
+  let offered? ← offeredRef.swap none
   if ← Registration.deferExact target then return .declined
-  let source ← match ← Reify.prepare target with
+  let source ← match ← prepare offered? target with
     | .ok source => pure source
     | .error (.unsupported _ _) => return .declined
     | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)

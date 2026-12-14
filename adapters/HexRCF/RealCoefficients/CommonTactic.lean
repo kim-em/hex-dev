@@ -995,9 +995,7 @@ private meta def prepareWith {α : Type}
 private meta partial def prepareCached (baseCache : IO.Ref (ExprMap AlgebraicRoot.Identity))
     (target : Expr) : MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates) :=
   prepareWith (fun source leaves plans => do
-    let prepared ← (← coordinates source leaves plans).instantiate
-    prepared.checkDomains
-    return prepared) (prepareCached baseCache) baseCache target
+    (← coordinates source leaves plans).authenticate) (prepareCached baseCache) baseCache target
 
 /-- Authenticate ordered source coordinates and all original guards without
 quoting irreducibility of a new common presentation, including recursive
@@ -1014,16 +1012,20 @@ meta def prepare (target : Expr) :
     MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Environment) := do
   let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
   prepareWith (fun source leaves plans => do
-    let prepared ← (← prepareField source leaves plans).instantiate
-    prepared.checkDomains
-    return prepared) (prepareCached baseCache) baseCache target
+    (← prepareField source leaves plans).authenticate) (prepareCached baseCache) baseCache target
 
 @[rcf_handler] meta def handle : Handler := fun target => do
   unless ← candidate target do return .declined
   if ← Registration.deferExact target then return .declined
-  let source ← match ← Reify.prepare target with
+  -- `Tactic.handle` runs next after a decline here; offering it the prepared
+  -- source spares it preparing the same target again.
+  let (prepared, offered?) ← Tactic.prepareOffered target
+  let decline : MetaM HandlerResult := do
+    Tactic.offer offered?
+    return .declined
+  let source ← match prepared with
     | .ok source => pure source
-    | .error (.unsupported _ _) => return .declined
+    | .error (.unsupported _ _) => return ← decline
     | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)
   if source.coefficients.isEmpty && (← rationalGuards source.divisors) then
     -- Checked constructor lowering retains all original guards.
@@ -1031,12 +1033,12 @@ meta def prepare (target : Expr) :
     return .proved (← proveRational source)
   if source.coefficients.size == 1 then
     if (← Tactic.handlesCoefficient source.coefficients[0]!) &&
-        (← rationalGuards source.divisors) then return .declined
+        (← rationalGuards source.divisors) then return ← decline
   let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
   let (leaves, plans) ← match ← sourcePlans source (prepareCached baseCache) baseCache with
-    | .error (.recognition (.unsupported _ _)) => return .declined
+    | .error (.recognition (.unsupported _ _)) => return ← decline
     | .error error => return .failed (error.toMessageData)
-    | .ok none => return .declined
+    | .ok none => return ← decline
     | .ok (some result) => pure result
   if leaves.isEmpty then return .proved (← proveRational source)
   return .proved (← prove source leaves plans)
