@@ -301,6 +301,15 @@ them; the tactic searches with the default, `.full`. `Cert.Cover`
 and `Cert.checkRefutation` remain as a checked format with their own soundness
 theorem.
 
+In paired AB/BA trials of `Cert` against `Covering` certificates on the 103
+sweep instances proved, timed out or declined (`pairs-covering.jsonl`), both
+prove 73 instances, and the paired ratio of elaboration plus kernel replay time
+has median 1.015 and quartiles 0.94 and 1.09 over the 209 trials where both
+prove. Over its two trials where both prove, `etcs_braking_2.01` (180 s with
+`Cert`) takes 1.16 to 1.17 times as long with `Covering`, its kernel replay
+1.18 to 1.25 times; in its third trial the `Covering` run exceeds the 300 s
+budget where the `Cert` run proves it in 283 s.
+
 `Covering.checkRefutation_sound` (`HexCoveringsTheory/CoveringSound.lean`)
 follows the soundness argument of the covering characterization. Over a good
 path with base cell `S`:
