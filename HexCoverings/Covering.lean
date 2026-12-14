@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoverings.Refute
+public import HexCoverings.McCallum
 
 @[expose] public section
 
@@ -191,23 +192,49 @@ def requiredProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : L
       | _, _ => []
     | _ => []).eraseDups
 
+/-- McCallum's projection of a required family `[q]` or `[q, d]` of a covering of level
+`k + 1` (`Hex.CAD.Cert.mcProjection`), as kernel lists in `k` variables, or `none` when it is
+refused. A family with an index outside `fam` has no members. -/
+def mcProjectionOf (k : Nat) (fam : List KPoly) : List Nat → Option (List KPoly)
+  | [q] => match fam[q]? with
+    | some f => Hex.CAD.Cert.mcProjection k [f]
+    | none => some []
+  | [q, d] => match fam[q]?, fam[d]? with
+    | some f, some g => Hex.CAD.Cert.mcProjection k [f, g]
+    | _, _ => some []
+  | _ => some []
+
+/-- McCallum's projections of the required families `fams` of a covering of level `k + 1`:
+their distinct members, as kernel lists in `k` variables, or `none` when the projection of some
+required family is refused (`mcProjectionOf`). -/
+def mcRequired (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : Option (List KPoly) :=
+  (fams.mapM (mcProjectionOf k fam)).map fun qss => qss.flatten.eraseDups
+
 /-- The checked products cover the projection of the required families `fams` of a
-covering of level `k + 1` over `path`. For Collins' projection this is checked
-above level 0 only: over the single point of `ℝ⁰` every polynomial is
-sign-invariant. The McCallum check is not implemented yet and rejects. -/
+covering of level `k + 1` over `path`. The products are checked above level 0 only: over the
+single point of `ℝ⁰` every polynomial is sign-invariant and has constant order. McCallum's
+projection must accept every required family, at every level (`mcRequired`). -/
 def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (req : List Prod) : Bool :=
   match op with
   | .collins => k == 0 || (let qs := requiredProjection k fam fams
       qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
-  | .mcCallum => false
+  | .mcCallum => match mcRequired k fam fams with
+    | some qs => k == 0 ||
+      (qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
+    | none => false
 
 /-- The operator's condition on a child with subfamily `members` of `fam` and counts
-`cs` at level `k` (arguments in that order). Collins' projection imposes none; the
-McCallum condition is not implemented yet and rejects. -/
+`cs` at level `k` (arguments in that order). Collins' projection imposes none. McCallum's
+requires every member to have a nonzero specialization at the child's point: its counts are
+known there and not those of the zero polynomial. -/
 def childOK : Operator → List KPoly → List Nat → Counts → Nat → Bool
   | .collins, _, _, _, _ => true
-  | .mcCallum, _, _, _, _ => false
+  | .mcCallum, fam, members, cs, k => members.all fun m => match fam[m]? with
+    | some f => match lookup cs k f with
+      | some c => !c.zero
+      | none => false
+    | none => false
 
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam`, chain

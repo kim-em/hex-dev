@@ -685,10 +685,11 @@ theorem chainSector_conn
     rw [chainBound_eq (hlo' l hl), chainBound_eq (hhi' j hj)]
     exact chain_lt hgood hfams hpts hlo (hord l hl j hj) (hhi' j hj) x
 
-/-- **Sectors.** By its counts at the chain points bounding a child sector, or at the child's
-point when both ends are infinite, a member of the child has no root inside the sector, so it
-is sign-invariant there. -/
-theorem child_sign_sector
+omit harity in
+/-- **No root inside a sector.** By its counts at the chain points bounding a child sector, or
+at the child's point when both ends are infinite, a member of the child that is nonzero over
+every point of the base has no root inside the sector. -/
+theorem child_sector_not_isRoot
     (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
       Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
     {c : Node} (hc : c ∈ children) {lo hi : Option ℕ} {members : List ℕ}
@@ -696,21 +697,14 @@ theorem child_sign_sector
     (hlo' : ∀ l ∈ lo, l < pts.length) (hhi' : ∀ j ∈ hi, j < pts.length)
     (hord : ∀ l ∈ lo, ∀ j ∈ hi, l < j) {cs : Cert.Counts} {y : List ℝ} (hy : PtOK path k cs y)
     (hsec : checkSector cs (k + 1) fam pts members (.sector lo hi) = true)
-    {m : ℕ} (hm : m ∈ members) (hml : m < fam.length) :
-    SignInvariant (fun z : pathSet path k × ℝ ↦ (onBase fam (pathSet path k) m z.1).eval z.2)
-      {z : pathSet path k × ℝ |
-        (∀ r ∈ lo.map (chainBound fam (pathSet path k) pts), r z.1 < z.2) ∧
-          ∀ r ∈ hi.map (chainBound fam (pathSet path k) pts), z.2 < r z.1} := by
+    {m : ℕ} (hm : m ∈ members) (hml : m < fam.length)
+    (hz : ∀ x, onBase fam (pathSet path k) m x ≠ 0) :
+    ∀ z : pathSet path k × ℝ,
+      ((∀ r ∈ lo.map (chainBound fam (pathSet path k) pts), r z.1 < z.2) ∧
+        ∀ r ∈ hi.map (chainBound fam (pathSet path k) pts), z.2 < r z.1) →
+      ¬(onBase fam (pathSet path k) m z.1).IsRoot z.2 := by
   have hf : fam[m]? = some fam[m] := List.getElem?_eq_getElem hml
   have hP := hfams.single (mem_required_member hc (by rw [hhead]; exact hm)) hf
-  refine signInvariant_of_forall (chainSector_conn hgood hfams hpts hlo hlo' hhi' hord)
-    (continuous_onBase harity m) ?_
-  by_cases hz : ∃ x, onBase fam (pathSet path k) m x = 0
-  · obtain ⟨x₀, hx₀⟩ := hz
-    refine .inl fun z _ ↦ ?_
-    rw [hP.eq_zero hx₀ z.1]
-    simp
-  simp only [not_exists] at hz
   have hlt : ∀ r ∈ lo.map (chainBound fam (pathSet path k) pts),
       ∀ r' ∈ hi.map (chainBound fam (pathSet path k) pts), ∀ x, r x < r' x := by
     simp only [Option.forall_mem_map]
@@ -720,7 +714,7 @@ theorem child_sign_sector
   suffices hcount : ∀ x, cardLo (lo.map (chainBound fam (pathSet path k) pts))
       (onBase fam (pathSet path k) m) x =
       cardHi (hi.map (chainBound fam (pathSet path k) pts)) (onBase fam (pathSet path k) m) x by
-    exact .inr fun z hz' ↦ not_isRoot_of_cardLo_eq (hcount z.1) (hz z.1) hz'.1 hz'.2
+    exact fun z hz' ↦ not_isRoot_of_cardLo_eq (hcount z.1) (hz z.1) hz'.1 hz'.2
   have hs := List.all_eq_true.1 hsec m hm
   simp only [hf] at hs
   have hTc := hP.card_roots
@@ -812,6 +806,36 @@ theorem child_sign_sector
         · simp [hzh] at h'
         · have := hT ⟨bx k yh, hyh.mem hgood.length⟩
           omega
+
+
+/-- **Sectors.** By its counts at the chain points bounding a child sector, or at the child's
+point when both ends are infinite, a member of the child has no root inside the sector, so it
+is sign-invariant there. -/
+theorem child_sign_sector
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {c : Node} (hc : c ∈ children) {lo hi : Option ℕ} {members : List ℕ}
+    {point : Cert.Point} (hhead : c.head = (.sector lo hi, members, point))
+    (hlo' : ∀ l ∈ lo, l < pts.length) (hhi' : ∀ j ∈ hi, j < pts.length)
+    (hord : ∀ l ∈ lo, ∀ j ∈ hi, l < j) {cs : Cert.Counts} {y : List ℝ} (hy : PtOK path k cs y)
+    (hsec : checkSector cs (k + 1) fam pts members (.sector lo hi) = true)
+    {m : ℕ} (hm : m ∈ members) (hml : m < fam.length) :
+    SignInvariant (fun z : pathSet path k × ℝ ↦ (onBase fam (pathSet path k) m z.1).eval z.2)
+      {z : pathSet path k × ℝ |
+        (∀ r ∈ lo.map (chainBound fam (pathSet path k) pts), r z.1 < z.2) ∧
+          ∀ r ∈ hi.map (chainBound fam (pathSet path k) pts), z.2 < r z.1} := by
+  have hf : fam[m]? = some fam[m] := List.getElem?_eq_getElem hml
+  have hP := hfams.single (mem_required_member hc (by rw [hhead]; exact hm)) hf
+  refine signInvariant_of_forall (chainSector_conn hgood hfams hpts hlo hlo' hhi' hord)
+    (continuous_onBase harity m) ?_
+  by_cases hz : ∃ x, onBase fam (pathSet path k) m x = 0
+  · obtain ⟨x₀, hx₀⟩ := hz
+    refine .inl fun z _ ↦ ?_
+    rw [hP.eq_zero hx₀ z.1]
+    simp
+  simp only [not_exists] at hz
+  exact .inr (child_sector_not_isRoot hgood hfams hpts hlo hc hhead hlo' hhi' hord hy hsec hm
+    hml hz)
 
 /-- **A child.** A checked child of a covering over a good path extends it to a good path. -/
 theorem child_good {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain)
@@ -960,8 +984,9 @@ structure Lifting (op : Operator) (Inv : Cert.Path → ℕ → Prop) : Prop wher
   child {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {pts : List (Covering.Bound × Cert.Counts)} {children : List Node}
     {chain : List Covering.Bound} {c : Node} {cell : Covering.Cell} {members : List ℕ}
-    {point : Cert.Point} {rc : Cert.Cell} {cs : Cert.Counts} {y : List ℝ} :
+    {point : Cert.Point} {rc : Cert.Cell} {cs : Cert.Counts} {y : List ℝ} {req : List Cert.Prod} :
     Inv path k → (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
+    projOK op path k fam (required k fam pts children) req = true →
     FamsOK k fam (pathSet path k) (required k fam pts children) →
     (∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
       Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true) →
@@ -984,9 +1009,11 @@ satisfying `Inv`. -/
 def NodeOK (op : Operator) (Inv : Cert.Path → ℕ → Prop) (n : ℕ) (φ : Kernel.Body)
     (fuel : ℕ) : Prop :=
   ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (chain : List Covering.Bound)
-    (pts : List (Covering.Bound × Cert.Counts)) (children : List Node) (node : Node),
+    (pts : List (Covering.Bound × Cert.Counts)) (children : List Node) (node : Node)
+    (req : List Cert.Prod),
     Inv path k → k + 1 ≤ n →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
+    projOK op path k fam (required k fam pts children) req = true →
     FamsOK k fam (pathSet path k) (required k fam pts children) →
     (∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
       Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true) →
@@ -1009,7 +1036,7 @@ theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : Li
 
 theorem node_sound (hL : Lifting op Inv) (hφ : φ.Valid n) {fuel : ℕ}
     (ih : CoverOK op Inv n φ fuel) : NodeOK op Inv n φ (fuel + 1) := by
-  intro path k fam chain pts children node hinv hkn hfam hfams hpts hch hlo hnode h
+  intro path k fam chain pts children node req hinv hkn hfam hproj hfams hpts hch hlo hnode h
     rc hrc ρ hρ
   have hgood := hL.pathGood hinv
   have hhead : node.head = (node.head.1, node.head.2.1, node.head.2.2) := rfl
@@ -1024,7 +1051,7 @@ theorem node_sound (hL : Lifting op Inv) (hφ : φ.Valid n) {fuel : ℕ}
     set y := samplePoint node.head.2.2.sample.coords θ
     have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
     have hy : PtOK path k cs y := ⟨hs, hylen, hs.memPath hmp⟩
-    have hinv' := hL.child hinv hfam hfams hpts hch hlo hnode hhead hrc hml hy hsec hop
+    have hinv' := hL.child hinv hfam hproj hfams hpts hch hlo hnode hhead hrc hml hy hsec hop
     have hgood' := hL.pathGood hinv'
     cases node with
     | conflict cell members point atoms =>
@@ -1074,7 +1101,7 @@ theorem cover_sound (hL : Lifting op Inv) {fuel : ℕ} (ih : NodeOK op Inv n φ 
       split at this
       · exact ⟨_, ‹_›, this⟩
       · contradiction) hres ⟨_, hx⟩ ((List.ofFn ρ).getD k 0)
-  refine ih path k fam chain pts children child hinv hkn hfam hfams hpts hch hlo hmem
+  refine ih path k fam chain pts children child req hinv hkn hfam hproj hfams hpts hch hlo hmem
     (List.all_eq_true.1 hchildren child hmem) rc hrc ρ ?_
   rw [inPath_append, hgood.length]
   refine ⟨hρ, ?_⟩
@@ -1083,7 +1110,7 @@ theorem cover_sound (hL : Lifting op Inv) {fuel : ℕ} (ih : NodeOK op Inv n φ 
 
 theorem checkCover_sound (hL : Lifting op Inv) (hφ : φ.Valid n) :
     ∀ fuel, NodeOK op Inv n φ fuel ∧ CoverOK op Inv n φ fuel
-  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [checkNode] at h,
+  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [checkNode] at h,
       fun _ _ _ _ _ h ↦ by simp [checkCover] at h⟩
   | fuel + 1 =>
     have ih := checkCover_sound hL hφ fuel
@@ -1100,7 +1127,7 @@ theorem lifting_collins : Lifting .collins PathGood where
       · exact .inl (by simpa using h0)
       · exact .inr hp
     exact famsOK_of_req hgood harity hreq
-  child hgood harity hfams hpts hch hlo hc hhead hres hml hy hsec _ :=
+  child hgood harity _ hfams hpts hch hlo hc hhead hres hml hy hsec _ :=
     child_good hgood harity hfams hpts hch hlo hc hhead hres hml hy hsec
 
 /-- **Refutation soundness for an operator.** A covering-characterization refutation accepted
