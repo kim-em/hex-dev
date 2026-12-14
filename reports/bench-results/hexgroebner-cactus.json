@@ -203,15 +203,17 @@
     },
     {
       "campaign": "msolve",
-      "harness": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
+      "harness": "90ddcc6a4b00697993823e2a6c9a484df2c0e6ff",
+      "note": "Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11219, #11210, #11227 and #11229.",
       "commit": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "pr": 11229,
       "pr_commit": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "subject": "perf(groebner): 32 Montgomery lanes for grouped elimination below 2^16 (#11229)",
       "date": "2026-12-13",
       "order": 5488,
-      "capsule": "raw/f4-cactus-4c5777c05-bcca5924eb60.tar.xz",
-      "capsule_sha256": "9578822cff76eff3a75bfb96b7c18653238e77f51ab353b6db0c5cb1ccea7382"
+      "previous_order": 5487,
+      "capsule": "raw/f4-cactus-4c5777c05-41751fb10eb1.tar.xz",
+      "capsule_sha256": "3ae6324a9c66d03181ad863e40d68225e7dcc27cdc9fc2193da6f01c8f9496db"
     },
     {
       "campaign": "msolve",

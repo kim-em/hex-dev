@@ -11,8 +11,8 @@ Each frame measures Hex at a `main` commit against default msolve (signature-bas
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 14–16): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
-- Method 1 (frames 17–20): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
+- Method 2 (frames 14–17): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 1 (frames 18–20): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
 - Method 2 (frames 21–23): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
@@ -57,7 +57,7 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 14 | 11 | `429d0f2cf` | #11219 | 2026-12-12 | `2c3063eb8fce` | 2 | 79 | 1.946 | 0.533 | 1.819 | 3.09 | 1.32 | 8.75 | 2.07 | 1.46 | 1.70 | 1.34 | 2.86 | 1.09 | 1.02 |
 | 15 | 12 | `b416439ac` | #11210 | 2026-12-13 | `5d2d8a8f25b7` | 2 | 81 | 1.724 | 0.988 | — | 2.56 | 2.01 | 6.49 | 1.67 | 1.27 | 1.53 | 1.14 | 2.29 | 1.10 | 0.75 |
 | 16 | 13 | `90059c819` | #11227 | 2026-12-13 | `29ac23680a46` | 2 | 79 | 1.778 | 1.010 | 1.741 | 2.89 | 1.32 | 4.31 | 2.16 | 1.44 | 1.63 | 1.29 | 2.66 | 1.06 | 1.03 |
-| 17 | 14 | `4c5777c05` | #11229 | 2026-12-13 | `bcca5924eb60` | 1 | 81 | 1.776 | — | — | 2.68 | 1.28 | 4.57 | 2.20 | 1.41 | 1.65 | 1.24 | 2.60 | 1.15 | 1.06 |
+| 17 | 14 | `4c5777c05` | #11229 | 2026-12-13 | `41751fb10eb1` | 2 | 81 | 1.659 | 0.992 | 1.763 | 2.79 | 1.32 | 2.93 | 1.80 | 1.30 | 1.62 | 1.16 | 2.69 | 1.15 | 1.06 |
 | 18 | 15 | `314ef1b4d` | #11250 | 2026-12-13 | `61ef3b31f508` | 1 | 81 | 1.681 | — | — | 2.56 | 1.07 | 4.79 | 1.86 | 1.27 | 1.61 | 1.20 | 2.49 | 1.14 | 1.05 |
 | 19 | 16 | `7989f38a6` | #11260 | 2026-12-13 | `407e6760b7d3` | 1 | 81 | 1.428 | — | — | 1.89 | 1.04 | 2.31 | 1.89 | 1.22 | 1.46 | 1.19 | 2.04 | 1.01 | 0.95 |
 | 20 | 17 | `6a4cb997b` | #11267 | 2026-12-14 | `ebd1f96f35b1` | 1 | 81 | 1.418 | — | — | 1.69 | 1.17 | 2.17 | 1.92 | 1.23 | 1.39 | 1.05 | 2.05 | 1.07 | 1.03 |
@@ -86,7 +86,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-314ef1b4d-61ef3b31f508.tar.xz`](raw/f4-cactus-314ef1b4d-61ef3b31f508.tar.xz) | `674883bb7f91d7816d26309bc477d0c6c4b180ebcc052c632f6fe966ad568a8d` |
 | [`f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz`](raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz) | `dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e` |
 | [`f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz`](raw/f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz) | `614c67fc4c0529dd402dbaaa007a1b793e77aa4346d1f0cd30edcf564cd243f6` |
-| [`f4-cactus-4c5777c05-bcca5924eb60.tar.xz`](raw/f4-cactus-4c5777c05-bcca5924eb60.tar.xz) | `9578822cff76eff3a75bfb96b7c18653238e77f51ab353b6db0c5cb1ccea7382` |
+| [`f4-cactus-4c5777c05-41751fb10eb1.tar.xz`](raw/f4-cactus-4c5777c05-41751fb10eb1.tar.xz) | `3ae6324a9c66d03181ad863e40d68225e7dcc27cdc9fc2193da6f01c8f9496db` |
 | [`f4-cactus-4f5934611-ba179cecac6d.tar.xz`](raw/f4-cactus-4f5934611-ba179cecac6d.tar.xz) | `5f2136935a0a91ac01309ffc0d7f2d5bfb5ebf8e7e87aa9fd6d8822328960c8a` |
 | [`f4-cactus-57c7ae515-f17e0c085ebf.tar.xz`](raw/f4-cactus-57c7ae515-f17e0c085ebf.tar.xz) | `74ae175d5581d7d4b5d71d0122ac457275ef9cf5cf2f3249a67139ad2dc0fe1b` |
 | [`f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz`](raw/f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz) | `2cd3f052f55ae1eda2cc48ff52a7054b728afa50019cb2c4e3cb5539693c02db` |
@@ -114,6 +114,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 - `7f8ec871d`: Current main. #11116 is the last PR that changed the measured source family (it edits lakefile.lean); the F4 performance PRs since the previous frame are #11076, #11075 and #11087.
 - `9b4aae380`: Excluded from the animation: Within noise: its compute executable is byte-identical to frame 11's, and the balanced ratio differs by 2.2% at the same solved count.
 - `6c13000ad`: Excluded from the animation: Startup regression, fixed. The v4.35.0 toolchain bump (#11137) left the drivers' minimal-initializer pin at v4.35.0-rc3, so every executable linked all of libLean and paid about 30 ms more startup per process. #11219 moved the pin and made CI fail on a stale pin (check_groebner_initialization.py --require-pinned); frame 14 is back at the frame-12 level.
+- `4c5777c05`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11219, #11210, #11227 and #11229.
 - `4f5934611`: Re-taken by frame method 2, replacing the method-1 capsule f4-cactus-4f5934611-c1a2d0075719 (balanced 1.242), whose first msolve process in every family campaign stalled about 200 ms against about 12 ms; see raw/f4-cactus-remeasure-6a4cb997b-4f5934611.tar.xz.
 - `msolve-f4`: Reuses the plain-F4 campaign of hexgroebner-comparators.md; same msolve build as the default-msolve frames.
 - `groebnerjl`: Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged.
