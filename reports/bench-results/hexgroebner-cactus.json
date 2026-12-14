@@ -345,5 +345,35 @@
       "harness": "a444efb96cb36c85563668454de577011101f4d3",
       "note": "Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged."
     }
+  },
+  "translated": {
+    "capsule": "raw/f4-translated-0f6b21ff3221-34001f923f72.tar.xz",
+    "capsule_sha256": "18c1bcd9aeafb8c361dcb479bcd029a1c0a6673fbefb4446c37f298c106240dd",
+    "anchors": {
+      "msolve": {
+        "capsule": "raw/hexgroebner-route-campaign-11844f00a-4ac7cd55ab85.tar.xz",
+        "arm": "B",
+        "capsule_sha256": "240fc89b9f27b848f528dc48b7feea759bdec651bde7c426e938bce1cae05b35"
+      },
+      "msolve-f4": {
+        "capsule": "raw/hexgroebner-route-campaign-11844f00a-4ac7cd55ab85.tar.xz",
+        "arm": "M",
+        "capsule_sha256": "240fc89b9f27b848f528dc48b7feea759bdec651bde7c426e938bce1cae05b35"
+      },
+      "giac": {
+        "comparator": "giac"
+      },
+      "groebnerjl": {
+        "comparator": "groebnerjl"
+      }
+    },
+    "model": {
+      "k": 1.005,
+      "d": 0.0135,
+      "d_own": {
+        "groebnerjl": 0.1
+      }
+    },
+    "note": "Measured on a collaborator's host with groebner-bench-kit and translated to this host; not measured here."
   }
 }

@@ -102,15 +102,27 @@ def run(commit: str, work: Path, jobs: int, cases: list[str] | None = None, free
     return sweep
 
 
-def observations(sweep: Path) -> dict:
-    """{case: {family, wall: {arm: [...]}, cpu: {arm: [...]}, reps}} from every unit campaign."""
-    campaign = json.loads((sweep / "campaign.json").read_text())
+def observations(sweep) -> dict:
+    """{case: {family, wall: {arm: [...]}, cpu: {arm: [...]}, reps}} from every unit campaign.
+
+    `sweep` is the extracted top directory or a committed `cactus.Capsule`."""
+    if hasattr(sweep, "files"):  # a Capsule (possibly of the script-run copy of the module)
+        campaign = sweep.json("campaign.json")
+
+        def metadata(case):
+            return [sweep.json(k.split("/", 1)[1]) for k in sweep.files
+                    if k.endswith(f"/{case}/msolve/metadata.json") and k.count("/") == 4]
+    else:
+        campaign = json.loads((sweep / "campaign.json").read_text())
+
+        def metadata(case):
+            return [json.loads(p.read_text()) for p in sweep.glob(f"*/{case}/msolve/metadata.json")]
     out, loads = {}, []
     for case in campaign["cases"]:
-        paths = list(sweep.glob(f"*/{case}/msolve/metadata.json"))
-        if len(paths) != 1:
-            raise ValueError(f"{case}: expected one campaign, found {len(paths)}")
-        meta = json.loads(paths[0].read_text())
+        metas = metadata(case)
+        if len(metas) != 1:
+            raise ValueError(f"{case}: expected one campaign, found {len(metas)}")
+        meta = metas[0]
         orders = COVERAGE_ORDERS if case in campaign["coverage"] else ORDERS
         if (meta.get("campaign_status") != "completed" or not meta.get("source_unchanged")
                 or meta.get("arms") != "ABRM" or meta.get("orders") != orders or not meta.get("warmed")

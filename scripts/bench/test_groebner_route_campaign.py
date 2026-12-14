@@ -1,9 +1,11 @@
 import json
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 
 from scripts.bench import groebner_route_campaign as route
+from scripts.bench import groebner_cactus as cactus
 from scripts.bench.groebner_cactus import FAMILIES
 from scripts.bench.groebner_cli_measure import check_orders
 
@@ -68,6 +70,15 @@ class RouteCampaignTests(unittest.TestCase):
         self.assertEqual(len(summary["spread"]), len(route.ORDERS))
         text = route.markdown(summary)
         self.assertIn("against default msolve yes, against plain msolve yes", text)
+
+    def test_capsule_observations(self):
+        """A committed (packed) campaign reads the same as its extracted directory."""
+        with tempfile.TemporaryDirectory() as tmp:
+            sweep = campaign(Path(tmp))
+            packed = Path(tmp) / "campaign.tar.xz"
+            with tarfile.open(packed, "w:xz") as tar:
+                tar.add(sweep, arcname="top")
+            self.assertEqual(route.observations(cactus.Capsule(packed)), route.observations(sweep))
 
     def test_rejects_disagreeing_bases(self):
         with tempfile.TemporaryDirectory() as tmp:
