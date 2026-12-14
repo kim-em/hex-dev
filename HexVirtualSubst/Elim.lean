@@ -224,22 +224,22 @@ def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name 
       | .success x => .success x
       | .declined _ => .declined (r.rename (name j))
 
-/-- An upper bound on the size of the elimination set of coordinate `n` of
-`φ`, or of `¬ φ` when `neg` holds, computing no discriminant with
-nonconstant coefficients. A restricted set counts two quadratic roots if its
+/-- An upper bound on the size of the elimination set of coordinate `n` of a
+matrix with restricting equations `eqs` (`Gauss.equations`) and distinct atom
+polynomials `ps`, computing no discriminant with nonconstant coefficients. A restricted set counts two quadratic roots if its
 equation is quadratic, and one linear root if it is linear unless its
 quadratic coefficient is a nonzero constant. Otherwise a distinct atom polynomial with constant coefficients counts its
 own points exactly. Any other counts four quadratic points if it is
 quadratic, and two linear points if it is linear unless its quadratic
 coefficient is a nonzero constant, whose guard is false. -/
-def pointBound (neg : Bool) (n : Nat) (φ : Formula) : Nat :=
-  match (Gauss.equations neg φ).find? (nonvanishing n) with
+def pointBoundOf (n : Nat) (eqs ps : List ListPoly) : Nat :=
+  match eqs.find? (nonvanishing n) with
   | some p =>
     let q := ListPoly.quadratic n p
     (if q.a.isEmpty then 0 else 2) +
       (if q.b.isEmpty || (ListPoly.constVal? q.a).isSome && !q.a.isEmpty then 0 else 1)
   | none =>
-  1 + ((dedup (Formula.polys φ)).map fun p =>
+  1 + (ps.map fun p =>
     let q := ListPoly.quadratic n p
     if (ListPoly.constVal? q.a).isSome && (ListPoly.constVal? q.b).isSome &&
         (ListPoly.constVal? q.c).isSome then
@@ -247,14 +247,26 @@ def pointBound (neg : Bool) (n : Nat) (φ : Formula) : Nat :=
     else (if q.a.isEmpty then 0 else 4) +
       (if q.b.isEmpty || (ListPoly.constVal? q.a).isSome && !q.a.isEmpty then 0 else 2)).sum
 
+/-- `pointBoundOf` for the matrix `φ`, or `¬ φ` when `neg` holds. -/
+def pointBound (neg : Bool) (n : Nat) (φ : Formula) : Nat :=
+  pointBoundOf n (Gauss.equations neg φ) (dedup (Formula.polys φ))
+
 /-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
 coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
 capped; or its degree exceeds two, a cheap decline; or `pointBound` times
 the size of `φ` fits the node and term budgets. A size decline still builds
-output up to the budget, so a predicted one is not attempted. -/
-def feasible (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (j : Nat) : Bool :=
-  Order.pivot q j m φ || decide (2 < Formula.lastDegree j φ) ||
-    let k := pointBound (q == .forallReal) m (Formula.swapTo j m φ)
+output up to the budget, so a predicted one is not attempted. `ps` lists the
+distinct atom polynomials of `φ`. The degree at `j` is read from them, and the
+point bound from their images and those of the restricting equations under the
+exchange of `j` and `m`. When every exponent vector of `φ` is longer than `j`
+and `m`, as on a valid matrix, the exchange is injective, so these are the
+distinct atom polynomials and the equations of the exchanged matrix. -/
+def feasible (q : Quantifier) (m : Nat) (φ : Formula) (ps : List ListPoly) (budget : Budget)
+    (j : Nat) : Bool :=
+  Order.pivot q j m φ ||
+    decide (2 < ps.foldr (fun p d => max (ListPoly.lastDegree j p) d) 0) ||
+    let swap (p : ListPoly) := if j = m then p else ListPoly.swap j m p
+    let k := pointBoundOf m ((Gauss.equations (q == .forallReal) φ).map swap) (ps.map swap)
     decide (k * Formula.nodeCount φ ≤ budget.maxNodes) &&
       decide (k * Formula.termCount φ ≤ budget.maxTerms)
 
@@ -265,7 +277,8 @@ def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (b
     List Nat :=
   if budget.reorder then
     let ψ := Formula.normalizeAtoms φ
-    (Order.order q n b slots ψ).filter (feasible q (n + b) ψ budget)
+    let ps := dedup (Formula.polys ψ)
+    (Order.order q n b slots ψ).filter (feasible q (n + b) ψ ps budget)
   else [n + b]
 
 /-- Eliminate a block of `b` quantifiers `q` over the free arity `n`, the
