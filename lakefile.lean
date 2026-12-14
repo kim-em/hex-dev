@@ -860,7 +860,8 @@ lean_lib HexMvHenselTheory where
 -- ci: lib
 @[default_target]
 lean_lib HexMvFactorTheory where
-  roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests]
+  roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests,
+    `HexMvFactorTheory.FactorTacticTests]
 
 -- ci: none
 @[default_target]
@@ -1672,6 +1673,13 @@ lean_lib HexModularBenchSupport where
 lean_lib HexMvPolyTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexMvPolyTheory.ProofProbe.Examples].map Glob.one
+
+-- ci: lib
+lean_lib HexMvFactorTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexMvFactorTheory.ProofProbe.Factor3,
+    `HexMvFactorTheory.ProofProbe.Irreducible3,
+    `HexMvFactorTheory.ProofProbe.Expr4].map Glob.one
 
 -- ci: none
 lean_lib HexIntervalExperiment where

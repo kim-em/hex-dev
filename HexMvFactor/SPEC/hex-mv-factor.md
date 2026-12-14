@@ -1855,8 +1855,8 @@ that:
   result shapes and introduction names remain compatible.
 
 The generic expression arm consumes the batch session, sealed atom table,
-`MvPoly` value, and interpretation proof supplied by `hex-reflect` and
-`hex-reflect-theory`. It does not add `HexMvFactorTheory/Reify.lean` or any
+`MvPoly` value, and interpretation proof supplied by `hex-reflect`.
+It does not add `HexMvFactorTheory/Reify.lean` or any
 other local expression parser. Its regression tests specify the supported
 `Sym.Arith` view and atom-order contract through that shared dependency.
 
@@ -1975,7 +1975,7 @@ HexMvFactorTheory.lean
     done_through: 1
     status: active
   HexMvFactorTheory:
-    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory]
+    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflect]
     mathlib: true
     done_through: 1
     status: active
@@ -1996,9 +1996,9 @@ through `DensePoly`.
 The computational dependency chain through `HexModular`, `HexPolyZGcd`,
 `HexMvGcd`, and `HexMvHensel` is active and registered in `libraries.yml`.
 The theory companion is registered as active. Its correspondence,
-obligation discharge, uniqueness and decision files are in place; the
-tactic surface (`FactoredExpr.lean`, `FactorTactic.lean`) adds
-`HexReflectTheory` to the dependency list when it lands.
+obligation discharge, uniqueness, decision and tactic files are in place;
+the tactic surface (`FactoredExpr.lean`, `FactorTactic.lean`) depends on
+`HexReflect` for the expression arm's reification session.
 
 `HexIntFactor` is deliberately absent; "The two claims" gives the
 reason and "Open questions" records the flag that would add it.
