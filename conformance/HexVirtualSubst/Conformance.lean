@@ -521,6 +521,10 @@ private def amGmNeg : Formula := .atom [([2, 0], -1), ([1, 1], 2), ([0, 2], -1)]
 -- `≠` splits into its two strict cases: `x ≠ 0 ∧ x = 0`.
 #guard Kernel.checkRefute 0 (.and (.atom [([1], 1)] .ne) (.atom [([1], 1)] .eq))
   (.branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1)))
+-- `≥` splits into its strict and equality cases: `x ≥ 0 ∧ x + 1 ≤ 0`.
+#guard Kernel.checkRefute 0 (.and (.atom [([1], 1)] .ge) (.atom [([1], 1), ([0], 1)] .le))
+  (.branch 0 (.leaf (.psatz [⟨[0], [], 1⟩, ⟨[1], [], 1⟩] []))
+    (.leaf (.psatz [⟨[1], [], 1⟩] [(0, [([0], 1)])])))
 -- The producer finds these certificates, and none for a satisfiable conjunction.
 #guard (Psatz.produce 2 (expand [nnf true posProduct])).map (Kernel.checkRefute 1 posProduct)
   == some true

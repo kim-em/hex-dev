@@ -91,7 +91,8 @@ inductive Leaf where
 /-- A refutation of a conjunct list. -/
 inductive Refutation where
   | leaf (rule : Leaf)
-  /-- Conjunct `i` is a disjunction, or `p ≠ 0` read as `p < 0 ∨ p > 0`; refute each case. -/
+  /-- Conjunct `i` is a disjunction, `p ≠ 0` read as `p < 0 ∨ p > 0`, `p ≥ 0` read as
+  `p > 0 ∨ p = 0`, or `p ≤ 0` read as `p < 0 ∨ p = 0`; refute each case. -/
   | branch (i : Nat) (left right : Refutation)
   /-- Eliminate the last coordinate from the conjunction and refute the output. -/
   | elim (rest : Refutation)
@@ -218,6 +219,12 @@ def refute (budget : Budget) : (n : Nat) → List Formula → Refutation → Boo
     | some (.atom p .ne) =>
       refute budget n (cs.set i (.atom p .lt)) left &&
         refute budget n (cs.set i (.atom p .gt)) right
+    | some (.atom p .ge) =>
+      refute budget n (cs.set i (.atom p .gt)) left &&
+        refute budget n (cs.set i (.atom p .eq)) right
+    | some (.atom p .le) =>
+      refute budget n (cs.set i (.atom p .lt)) left &&
+        refute budget n (cs.set i (.atom p .eq)) right
     | _ => false
   | 0, _, .elim _ => false
   | n + 1, cs, .elim rest =>

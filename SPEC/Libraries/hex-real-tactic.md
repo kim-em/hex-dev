@@ -223,10 +223,10 @@ load average 108 to 266. Its median times:
   decline. On the goals only later methods prove, a failed `psatz` adds 100
   to 113 ms (`n2`, `n6`). Its value is the polynomial goals no other method
   proves in reasonable time: of ten goals on which `rcf` timed out at 60 s
-  (competition inequalities and Mathlib `nlinarith` goals), it proves nine in
-  0.5 to 3 s, where `virtual_subst` first spent up to 4 minutes in kernel
-  replay or failed. The tenth needs a case split on whether a box is
-  degenerate, which the leaf does not make.
+  (competition inequalities and Mathlib `nlinarith` goals), it proves all ten
+  in 0.5 to 3 s, where `virtual_subst` first spent up to 4 minutes in kernel
+  replay or failed. One of them, a product bounded on a box, needs the
+  degeneracy case splits of the second search.
 - **On the larger benchmarks.** On the 53 instances of
   `reports/data/hex-real-tactic-sweep-instances.txt`
   (`scripts/bench/real_tactic_sweep.py`, its `psatz` arm, and `rcf` without
@@ -235,8 +235,12 @@ load average 108 to 266. Its median times:
   2. On the 486 goals of the `rcf` usefulness corpus, `rcf` with `psatz`
   proves 10 goals it did not prove within 60 s, of which `psatz` alone proves
   all ten. The one goal it proved before and not after took 46 s before and
-  times out at 60 s in both arms when rerun. A failed `psatz` there takes 218 ms at the median and 1.2 s at
-  the 95th percentile.
+  times out at 60 s in both arms when rerun. A failed `psatz` there takes
+  218 ms at the median and 1.2 s at the 95th percentile. With the degeneracy
+  splits, `rcf` proves one more goal (the box) and loses none; `psatz` alone
+  also proves one goal `rcf` already proved. On the 311 goals `psatz` still
+  fails on, its failure takes 200 ms at the median (216 ms without the
+  splits), 1.0 s at the 95th percentile (1.2 s), and at most 3.9 s (3.0 s).
 
 Every method runs on the original goal: a failed attempt restores the saved
 state, so when `virtual_subst` eliminates some quantifiers and then declines,
