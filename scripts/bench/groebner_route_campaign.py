@@ -139,6 +139,9 @@ def observations(sweep) -> dict:
             if s["case"] != case or slot in slots:
                 raise ValueError(f"{case}: unexpected sample {slot}")
             slots.add(slot)
+            if cactus.capped(s):
+                entry.setdefault("capped", {arm: [None] * reps for arm in ARMS})[s["arm"]][s["block"]] = (
+                    s["wall_nanos"] / 1e9)
             if s["status"] == "ok":
                 entry["wall"][s["arm"]][s["block"]] = s["wall_nanos"] / 1e9
                 entry["cpu"][s["arm"]][s["block"]] = (s["user_nanos"] + s["system_nanos"]) / 1e9
@@ -172,9 +175,21 @@ def coverage(cases: dict) -> dict:
                               for e in cases.values()) for family in cactus.FAMILIES} for arm in ARMS}
 
 
+def relaxed(cases: dict) -> dict:
+    """Output-limited runs counted as completed at their elapsed time (a lower bound),
+    as the cactus does; `observations` keeps the strict view."""
+    out = {}
+    for case, e in cases.items():
+        if "capped" in e:
+            e = dict(e, wall={arm: [t if t is not None else c for t, c in zip(e["wall"][arm], e["capped"][arm])]
+                              for arm in ARMS})
+        out[case] = e
+    return out
+
+
 def summarize(sweep: Path) -> dict:
     data = observations(sweep)
-    cases = data["cases"]
+    cases = relaxed(data["cases"])
     ratios = {label: dict(wall=ratio(cases, n, d), cpu=ratio(cases, n, d, "cpu")) for n, d, label in RATIOS}
     full = {c: e for c, e in cases.items() if e["reps"] == len(ORDERS)}
     spread = [ratio(full, "R", "A", reps={k})["balanced"] for k in range(len(ORDERS))]
@@ -188,8 +203,11 @@ def summarize(sweep: Path) -> dict:
                   and not all(t is not None for t in e["wall"]["R"]))
     gained = sorted(c for c, e in cases.items() if all(t is not None for t in e["wall"]["R"])
                     and not all(t is not None for t in e["wall"]["A"]))
+    stopped = sorted((arm, case, sum(t is not None for t in e["capped"][arm]), e["reps"])
+                     for case, e in data["cases"].items() if "capped" in e
+                     for arm in ARMS if any(t is not None for t in e["capped"][arm]))
     return dict(campaign=data["campaign"], ratios=ratios, spread=spread, solved=solved, beats=beats,
-                lost=lost, gained=gained, loads=data["loads"])
+                lost=lost, gained=gained, loads=data["loads"], stopped=stopped)
 
 
 def fmt(value, digits=3):
@@ -229,6 +247,10 @@ def markdown(summary: dict) -> str:
                  f"{'yes' if beats['plain'] else 'no'}."),
               f"Host 1-minute load at campaign starts and ends: {min(loads):.0f}–{max(loads):.0f} "
               f"(median {statistics.median(loads):.0f})." if loads else ""]
+    if summary.get("stopped"):
+        lines.append("Stopped by the 256 MiB output-file limit after computing the basis, counted as completed "
+                     "at their elapsed time (a lower bound; solved still needs every repetition): "
+                     + "; ".join(f"{NAMES[arm]} {case} {n}/{reps}" for arm, case, n, reps in summary["stopped"]) + ".")
     return "\n".join(lines) + "\n"
 
 

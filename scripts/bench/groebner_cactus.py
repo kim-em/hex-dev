@@ -127,6 +127,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -247,6 +248,45 @@ class Capsule:
         return f"{self.top}/{relative}" in self.files
 
 
+def capped(sample: dict) -> bool:
+    """A process stopped by the per-file output limit while writing a computed basis.
+
+    The harness labels it `output_limit`; captures older than that label record
+    `failed` with GNU time's 128 + SIGXFSZ exit status."""
+    return sample["status"] == "output_limit" or (
+        sample["status"] == "failed" and sample.get("returncode") in (128 + signal.SIGXFSZ, -signal.SIGXFSZ))
+
+
+def note_capped(entry: dict, sample: dict, reps: int):
+    if capped(sample):
+        entry.setdefault("capped", {}).setdefault(sample["arm"], [None] * reps)[sample["block"]] = (
+            sample["wall_nanos"] / 1e9)
+
+
+def relax(cases: dict) -> dict:
+    """The cases with every output-limited run counted as completed at its elapsed
+    time (a lower bound). Solved still means completed in every repetition, and
+    ratios still pair repetitions in which both arms completed. The strict view
+    is what each campaign's own analysis.json and basis checks cover."""
+    out = {}
+    for case, e in cases.items():
+        stopped = e.get("capped") or {}
+        if not stopped:
+            out[case] = e
+            continue
+        e = dict(e)
+        for arm, times in stopped.items():
+            e[arm] = [t if t is not None else c for t, c in zip(e[arm], times)]
+        out[case] = e
+    return out
+
+
+def capped_runs(cases: dict) -> list[tuple]:
+    """(arm, case, repetitions stopped, repetitions, seconds of each stopped one) of every output-limited run."""
+    return sorted((arm, case, sum(t is not None for t in times), len(times), tuple(t for t in times if t is not None))
+                  for case, e in cases.items() for arm, times in (e.get("capped") or {}).items())
+
+
 def check_meta(meta: dict, where: str, label: str, solver: str):
     """A completed, unchanged single-thread fixed-corpus campaign of the frozen executables."""
     expected = IDENTITY[solver]
@@ -301,6 +341,7 @@ def campaign(capsule: Capsule, name: str, solver: str) -> dict:
                 raise ValueError(f"{where}: duplicate sample {sample['case']} {slot}")
             entry["slots"].add(slot)
             entry[sample["arm"]][sample["block"]] = sample["wall_nanos"] / 1e9 if sample["status"] == "ok" else None
+            note_capped(entry, sample, 2)
             if sample["arm"] == "B":
                 entry["equal"][sample["block"]] = bool(sample.get("complete_basis_equal"))
         if {c for c, e in cases.items() if e["family"] == family} != set(planned):
@@ -373,6 +414,7 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
                     or sample["arm"] not in arms or not 0 <= sample["block"] < reps or slot in slots):
                 raise ValueError(f"{where}: unexpected sample {sample['case']} {slot} in {unit}")
             slots.add(slot)
+            note_capped(entry, sample, reps)
             if sample["status"] == "ok":
                 entry[sample["arm"]][sample["block"]] = sample["wall_nanos"] / 1e9
                 entry["cpu"][sample["arm"]][sample["block"]] = (sample["user_nanos"] + sample["system_nanos"]) / 1e9
@@ -476,9 +518,11 @@ def load(records_path: Path = RECORDS) -> dict:
 
     def series(entry, solver):
         data = campaign(open_capsule(entry), entry["campaign"], solver)
-        result = ratios(data["cases"])
-        check_analysis(data, result, entry["capsule"])
-        return data, result
+        check_analysis(data, ratios(data["cases"]), entry["capsule"])
+        data["capped"] = capped_runs(data["cases"])
+        data["strict"] = data["cases"]
+        data["cases"] = relax(data["cases"])
+        return data, ratios(data["cases"])
 
     frames = []
     for entry in records["frames"]:
@@ -491,6 +535,7 @@ def load(records_path: Path = RECORDS) -> dict:
                            step=pair_ratios(cases, "A", "P") if data["method"] == 2 else None,
                            cpu=pair_ratios(cases, "A", "B", cpu=True) if data["method"] == 2 else None,
                            unsolved=sorted(c for c, e in cases.items() if not solved(e, "A")),
+                           capped=data["capped"],
                            seconds={c: [statistics.median(e[arm]) if solved(e, arm) else None for arm in "AB"]
                                     for c, e in cases.items()}))
     if not frames:
@@ -533,7 +578,8 @@ def load(records_path: Path = RECORDS) -> dict:
         entry = records["comparators"][key]
         data, result = series(entry, key)
         statics[key] = dict(entry, times=solved_times(data["cases"], "B"), result=result,
-                            fingerprint=data["fingerprint"], build=data["build"], cases=data["cases"])
+                            fingerprint=data["fingerprint"], build=data["build"], cases=data["strict"],
+                            capped=data["capped"])
     translated = None
     if records.get("translated"):
         from scripts.bench import groebner_translated
@@ -841,6 +887,10 @@ def build_svg(data, frames) -> str:
              "Hex/msolve: family-balanced geometric mean of matched Hex/default-msolve whole-process "
              "ratios on jointly solved pairs (>1: Hex slower).",
              method_note(frames)]
+    if any(f["capped"] for f in frames) or any(v["capped"] for v in data["statics"].values()) or (
+            translated and any(v["extrapolated"] for v in translated["systems"].values())):
+        notes.append("Runs stopped by the 256 MiB output-file limit after computing the basis count as completed "
+                     "at their elapsed time (a lower bound).")
     if translated:
         m = translated["model"]
         capped = sum(len(v["extrapolated"]) for v in translated["systems"].values())
@@ -848,8 +898,7 @@ def build_svg(data, frames) -> str:
         notes.append(f"Dashed: Magma {translated['systems']['magma']['version']}, "
                      f"{translated['systems']['maple-fgb']['version'].split(',')[0]} FGb; "
                      f"t_here = (t_there − {m['d'] * 1000:g} ms) / {m['k']:g}"
-                     + (f"; {capped} inputs stopped by the output-file limit use their elapsed time (a lower bound)."
-                        if capped else "."))
+                     + (f"; {capped} of their inputs were stopped by the output-file limit." if capped else "."))
     for j, note in enumerate(notes):
         out.append(f'<text x="{ML}" y="{bottom+58+14*j}" font-size="10.5" fill="#666666">{escape(note)}</text>')
     for j, line in enumerate(lines):
@@ -899,7 +948,9 @@ def build_table(data) -> str:
              "per process, every completed process retained. Ratios are Hex/msolve whole-process "
              "wall time on jointly solved pairs measured in the frame's own campaign: the geometric "
              "mean within each family across fields, then over the ten families with equal weight. "
-             "Above 1 means Hex is slower. Solved counts are inputs solved in every repetition; a "
+             "Above 1 means Hex is slower. Solved counts are inputs solved in every repetition. A run "
+             "stopped by the 256 MiB output-file limit while writing a basis it had computed counts as "
+             "completed at its elapsed time, a lower bound (see [Output-file limit](#output-file-limit)); a "
              "jointly solved ratio does not offset a coverage loss, so a family where msolve solves "
              "an input that Hex does not loses whatever its ratio.", "",
              "## Measurement methods", "",
@@ -953,6 +1004,29 @@ def build_table(data) -> str:
                      f"`{f['fingerprint']}` | {f['method']} | {len(f['hex'])} | {fmt(f['result']['balanced'], 3)} | "
                      f"{step} | {chained} | " + "".join(f"{fmt(f['translated'][k]['balanced'], 3)} | " for k in tcols)
                      + " | ".join(cells) + " |")
+    lines += ["", "## Output-file limit", "",
+              "Every process may write at most 256 MiB per output file. A run that reaches the limit while "
+              "writing its basis (`output_limit`, or `failed` with GNU time's 128 + SIGXFSZ exit status in "
+              "older captures) had already computed the basis. It counts as completed at its elapsed time, "
+              "a lower bound on the time to write the whole basis; its basis is not checked, because it was "
+              "never written in full. The solved rule is unchanged: completed in every repetition. A mix of "
+              "stopped and timed-out repetitions is therefore not solved, though each stopped repetition "
+              "still pairs with a completed repetition of the other arm. Each campaign's own analysis.json "
+              "and basis checks are verified on the strict view, in which these runs are unsolved."
+              + ("" if any(c[0] in ("A", "P") for f in frames for c in f["capped"])
+                 else " No Hex run has reached the limit."), "",
+              "| Curve | Arm | Input | Repetitions stopped | Seconds (lower bound) | Solved |",
+              "|---|---|---|---:|---|---|"]
+    arm_name = {"A": "Hex", "B": "msolve", "P": "previous Hex"}
+    for i, f in enumerate(frames):
+        for arm, case, stopped, reps, secs in f["capped"]:
+            lines.append(f"| frame {i + 1} `{f['commit'][:9]}` | {arm_name[arm]} | {case} | {stopped}/{reps} | "
+                         f"{', '.join(f'{t:.1f}' for t in secs)} | {'yes' if stopped == reps else 'no'} |")
+    for key in STATIC:
+        for arm, case, stopped, reps, secs in data["statics"][key]["capped"]:
+            lines.append(f"| {SOLVERS[key][0]} | {SOLVERS[key][0] if arm == 'B' else arm_name[arm]} | {case} | "
+                         f"{stopped}/{reps} | {', '.join(f'{t:.1f}' for t in secs)} | "
+                         f"{'yes' if stopped == reps else 'no'} |")
     lines += ["", "## Curves", "",
               "| Solver | Campaign | Solved | Executable id | Capsule | Paired Hex fingerprint |",
               "|---|---|---:|---|---|---|",

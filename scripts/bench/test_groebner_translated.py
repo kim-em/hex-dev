@@ -8,7 +8,8 @@ from unittest import mock
 
 from scripts.bench import groebner_cactus as cactus
 from scripts.bench import groebner_translated as translated
-from scripts.bench.test_groebner_cactus import SUITE_SHA256, CactusTests
+from scripts.bench import test_groebner_cactus as base
+from scripts.bench.test_groebner_cactus import SUITE_SHA256
 
 K, D, D_JL = 1.1, 0.012, 0.2
 ANCHORS = {"msolve": dict(comparator="msolve-f4"), "msolve-f4": dict(comparator="msolve-f4"),
@@ -61,7 +62,7 @@ class TranslatedTests(unittest.TestCase):
             self.addCleanup(patch.stop)
 
     def setup_records(self, root: Path) -> Path:
-        records = CactusTests.fixture(self, root)
+        records = base.CactusTests.fixture(self, root)
         translated.build(write_run(root), register=True, records_path=records)
         return records
 
@@ -138,7 +139,7 @@ class TranslatedTests(unittest.TestCase):
 
     def test_without_translation_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
-            records = CactusTests.fixture(self, Path(directory))
+            records = base.CactusTests.fixture(self, Path(directory))
             data = cactus.load(records)
             self.assertIsNone(data["translated"])
             self.assertNotIn("translated", cactus.build_svg(data, data["frames"]))
