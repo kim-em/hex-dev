@@ -136,7 +136,23 @@ static int model_divides(uint64_t arity,const uint8_t *a,const uint8_t *b) {
     return 1;
 }
 
+/* The member-by-member scan the masked scans must charge exactly: one unit
+   per member visited, up to the first divisor, plus arity per mask hit. */
+static uint64_t model_work(const struct sig_set *s,uint64_t arity,const uint8_t *q,unsigned w) {
+    uint64_t mask=sig_divmask(arity,q,w),work=0;
+    for(size_t i=0;i<s->n;++i) {
+        ++work;
+        uint64_t m=sig_ld64(s->m+8*i);
+        if((m&mask)==m) {
+            work+=arity;
+            if(sig_divides(arity,s->e+4*arity*i,q,w)) break;
+        }
+    }
+    return work;
+}
+
 static void set_case(uint64_t arity,unsigned count,unsigned bound) {
+    int avx=sig_has_avx512();
     struct sig_set s;memset(&s,0,sizeof s);
     uint8_t *model=malloc((size_t)count*4*arity),*wide=malloc(8*arity);size_t n=0;
     uint8_t *q=malloc(8*arity),*packed=malloc(4*arity);
@@ -153,6 +169,14 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
         }
         uint64_t w=0,w4=0;
         require(sig_set_find(&s,arity,q,&w)==found,"find differs from model");
+        require(w==model_work(&s,arity,q,8),"find work differs from model");
+        {
+            /* The scalar and vector scans agree with the model, work included. */
+            uint64_t ws=0,wv=0,mq=sig_divmask(arity,q,8);
+            size_t fs=sig_scan(s.m,s.e,0,s.n,arity,q,8,mq,&ws,0);
+            size_t fv=sig_scan(s.m,s.e,0,s.n,arity,q,8,mq,&wv,avx);
+            require((fs!=0)==found && fs==fv && ws==w && wv==w,"scalar and vector scans differ");
+        }
         if(!over) {
             /* The u32 query of the screen agrees with the u64 one, work included. */
             uint64_t w8=0;

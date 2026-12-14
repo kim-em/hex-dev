@@ -1469,9 +1469,12 @@ read in place; an installed row's output reuses its input columns, and its
 input values when it is monic.
 Each call does at most `2^29` units of work plus one band. Syzygy tests,
 pair installation and reducer lookup are native scans over 64-bit divisibility
-masks, with full divisibility checked on a mask hit
-(`HexGroebner/NativeSignature.lean`, `ffi/signature.h`); each has a portable
-reference with the same results and work, and contexts beyond the native
+masks, eight masks at a time (AVX-512 where available), with full divisibility
+checked on a mask hit (`HexGroebner/NativeSignature.lean`, `ffi/signature.h`);
+each has a portable reference with the same results and work. A reducer lookup
+builds the lead vectors and masks only as far as its scans reach, so a single
+query, such as a selected signature's 1-singular test, does not convert the
+leads after the divisor it finds. Contexts beyond the native
 bounds (more than 4096 variables, more than `2^20` columns) run the portable
 cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
 `2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
