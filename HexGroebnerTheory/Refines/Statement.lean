@@ -10,6 +10,7 @@ public import HexGroebner.F4
 public import HexGroebnerTheory.Reference
 public import HexGroebnerTheory.Refines.Basic
 public import HexGroebnerTheory.Refines.Driver
+public import HexGroebnerTheory.Refines.Driver.Labelled
 public import HexGroebnerTheory.Refines.Settle.Assembly
 public import HexGroebnerTheory.Refines.Settle.Phase.Input
 public import HexGroebnerTheory.Refines.Settle.Phase.Round
@@ -73,6 +74,22 @@ def CandidateSpec (context : Context) (generators : Array RawPolynomial)
     ∀ i j : Fin c.polynomials.size, i < j →
       m.toSyn (m.degree (denoteRaw context c.polynomials[j])) <
         m.toSyn (m.degree (denoteRaw context c.polynomials[i]))
+
+/-- Part (1) of `computeWith_refines` on every route: every successful
+executable candidate, under any allowances, scheduling, flags and route,
+denotes the reference F4 output in strictly decreasing leading-monomial order.
+`computeWith_refines` proves it under `limits.route = .f4`; the signature
+routes reduce to `Driver.Contract` (`PLAN-refines-signature.md` §1.1, §2.5). -/
+def Output (context : Context) (generators : Array RawPolynomial) (randomState : UInt64) : Prop :=
+  letI : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
+  let m := toMonomialOrder (context.order.cmp context.variables)
+  let F := generators.toList.map (denoteRaw context)
+  ∀ (limits : Limits) (c : Candidate) (statistics : Statistics),
+    computeWith context limits generators randomState = .candidate c statistics →
+      {g | g ∈ c.polynomials.toList.map (denoteRaw context)} = {g | g ∈ f4 m F} ∧
+      ∀ i j : Fin c.polynomials.size, i < j →
+        m.toSyn (m.degree (denoteRaw context c.polynomials[j])) <
+          m.toSyn (m.degree (denoteRaw context c.polynomials[i]))
 
 /-- **Part (1) from the candidate property.** A reduced Gröbner basis of the
 input ideal is the reference F4 output (`f4_eq`). -/
