@@ -71,10 +71,16 @@ meta def half : MetaM Expr := do
   mkAppM ``HDiv.hDiv #[← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none],
     ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 2, none]]
 
+/-- The scientific literal `0.5` as a real, outside the reflected syntax. -/
+meta def pointFive : MetaM Expr := do
+  mkAppOptM ``OfScientific.ofScientific
+    #[mkConst ``Real, none, mkRawNatLit 5, mkConst ``Bool.true, mkRawNatLit 1]
+
 elab "dag_square% " d:num : term => shared ``HMul.hMul d.getNat
 elab "dag_double% " d:num : term => shared ``HAdd.hAdd d.getNat
 elab "dag_root% " d:num : term => do shared ``HAdd.hAdd d.getNat (tail := some (← sqrtTwo))
 elab "dag_let% " d:num : term => letChain d.getNat
+elab "dag_point% " d:num : term => do shared ``HAdd.hAdd d.getNat (tail := some (← pointFive))
 elab "dag_half% " d:num : term => do shared ``HAdd.hAdd d.getNat (some (← half))
 elab "dag_closed% " d:num : term => closedSquares d.getNat
 elab "dag_and% " d:num : term => conjunctions d.getNat
@@ -87,7 +93,8 @@ set_option maxHeartbeats 400000
 example : dag_square% 50 := by rcf
 
 -- The `let` chain is not rational `rcf` syntax.
-#guard_msgs (drop error) in
+/-- error: rcf: unsupported proposition in the quantifier body -/
+#guard_msgs (substring := true) in
 example : dag_let% 50 := by rcf
 
 -- Doubling keeps the polynomial small, so the walks alone decide the cost.
@@ -98,6 +105,12 @@ example : dag_double% 50 := by rcf
 /-- error: rcf: reflected coefficients exceed 16384 bits -/
 #guard_msgs in
 example : dag_half% 50 := by rcf
+
+-- `0.5` sends the doubling DAG to the parser, whose `rcf_ring` identity proof
+-- would walk it as a tree.
+/-- error: rcf: a comparison outside the reflected syntax expands to more than 100000 syntax nodes -/
+#guard_msgs in
+example : dag_point% 50 := by rcf
 
 -- `√2` sends the parser's closed coefficient `c` to `norm_num`, which would
 -- walk it as a tree.

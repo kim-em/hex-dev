@@ -207,8 +207,9 @@ meta def UnsupportedCoefficient.message (reason : UnsupportedCoefficient) : Mess
 
 private meta abbrev RecognitionM := ExceptT UnsupportedCoefficient MetaM
 
-/-- Tree-size cap for coefficients handed to `norm_num`. -/
-private meta def maxScalarNodes : Nat := 100000
+/-- Tree-size cap for terms handed to `norm_num` or `rcf_ring`, which walk
+them as trees. -/
+private meta def maxTreeNodes : Nat := 100000
 
 /-- Tree sizes by pointer, saturating at `limit + 1`. -/
 private meta partial def nodeSize (limit : Nat) (e : Expr) :
@@ -236,8 +237,8 @@ do. Lean's ordinary exception handler propagates heartbeat/depth exhaustion
 and interrupts. Scalar probing leaves no metavariable assignments behind. -/
 private meta def scalarRat (e : Expr) : RecognitionM Rat := do
   -- `norm_num` walks the coefficient as a tree.
-  if exceedsNodes e maxScalarNodes then
-    throwError "rcf: a closed coefficient expands to more than {maxScalarNodes} syntax nodes"
+  if exceedsNodes e maxTreeNodes then
+    throwError "rcf: a closed coefficient expands to more than {maxTreeNodes} syntax nodes"
   let value? ← (do
     let saved ← saveState
     try
@@ -300,10 +301,17 @@ private meta def checkCaps (p : DensePoly Rat) : Except String (DensePoly Rat) :
     throw s!"rcf: polynomial coefficients exceed {maxCoefficientBits} bits"
   return p
 
+/-- Bits of `p` over a common denominator: of the denominator plus of the
+largest cleared numerator. Every partial sum of a product's coefficient has a
+denominator dividing the product of the operands' common denominators. -/
+private meta def clearedBits (p : DensePoly Rat) : Nat :=
+  let den := p.toArray.foldl (fun d q => Nat.lcm d q.den) 1
+  den.log2 + 1 + p.toArray.foldl (fun bits q => max bits (q.num.natAbs * (den / q.den)).log2) 0
+
 /-- Polynomial multiplication within the caps, checked on the operands first. -/
 private meta def mulCapped (a b : DensePoly Rat) : Except String (DensePoly Rat) := do
   if a.size + b.size > maxDegree + 2 then throw degreeMessage
-  if coefficientBits a + coefficientBits b > maxCoefficientBits then
+  if clearedBits a + clearedBits b > maxCoefficientBits then
     throw s!"rcf: polynomial coefficients exceed {maxCoefficientBits} bits"
   checkCaps (a * b)
 
@@ -405,7 +413,7 @@ end
 /-- Parse both sides of a comparison as their difference, sharing their parses. -/
 private meta def parsePoly (x : Expr) (fuel : Nat) (lhs rhs : Expr) :
     RecognitionM (DensePoly Rat) :=
-  (do return (← parseCore x fuel lhs) - (← parseCore x fuel rhs) : ParseM _).run' {}
+  (do capped (checkCaps ((← parseCore x fuel lhs) - (← parseCore x fuel rhs))) : ParseM _).run' {}
 
 /-- Clear one positive common denominator from a rational polynomial. -/
 private meta def clearPoly (p : DensePoly Rat) : Nat × ZPoly :=
@@ -690,7 +698,7 @@ private meta partial def reflectStep (x : Option Expr) (input : Expr) :
   | (``HMul.hMul, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) * 0) : Expr).getAppArgs[3]! do return none
       binary .mul ``RealExpr.mul
-        (fun a b => ⟨if a.length = 0 || b.length = 0 then 0 else a.length + b.length - 1,
+        (fun a b => ⟨if a.length = 0 then 0 else a.length + max b.length 1 - 1,
           a.num + b.num + clog2 (min a.length b.length), a.den + b.den⟩)
         (fun p q => some (p * q)) a b
   | (``HDiv.hDiv, #[_, _, _, inst, a, b]) =>
@@ -786,7 +794,13 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
     pure (some (pl - pr, mkApp2 (mkConst ``RealExpr.sub) el er))
   let rational ← match reflected? with
     | some (p, _) => pure p
-    | none => parsePoly x 16 lhs rhs
+    | none =>
+        let p ← parsePoly x 16 lhs rhs
+        -- `rcf_ring` proves this identity by walking the comparison as a tree.
+        if exceedsNodes source maxTreeNodes then
+          throwError "rcf: a comparison outside the reflected syntax expands to more than \
+            {maxTreeNodes} syntax nodes"
+        pure p
   let (scale, polynomial) := clearPoly rational
   let atom : Atom := { p := polynomial, cmp }
   let polynomialE ← zpolyExpr polynomial
