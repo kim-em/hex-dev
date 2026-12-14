@@ -359,6 +359,67 @@
       "previous_order": 5610,
       "capsule": "raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz",
       "capsule_sha256": "0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "985e914d75859e48bd6a24458936e2f8d585f271",
+      "commit": "ab013e26bb7cf454a5c0234412e565c603743d4c",
+      "pr": 11360,
+      "pr_commit": "ab013e26bb7cf454a5c0234412e565c603743d4c",
+      "subject": "perf(groebner): masked divisor scans eight at a time; reducer lead vectors on demand (#11360)",
+      "date": "2026-12-15",
+      "order": 5617,
+      "previous_order": 5616,
+      "capsule": "raw/f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz",
+      "capsule_sha256": "cde3b9749d813b00643801022ecddbcc877b9e9ef24c2641b8c731d450bbb4f5"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "ba12c33a5297a82327e24f5eaec592d7ac90870f",
+      "commit": "9650ad3c7b7f17bc6c486a53620db6838a68765b",
+      "pr": 11361,
+      "pr_commit": "9650ad3c7b7f17bc6c486a53620db6838a68765b",
+      "subject": "perf(groebner): native interchange writer and byte output for the F4 drivers (#11361)",
+      "date": "2026-12-15",
+      "order": 5618,
+      "capsule": "raw/f4-cactus-9650ad3c7-de6a47b56adc.tar.xz",
+      "capsule_sha256": "0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "aa70f445fba9312dafa616a667ba85f492ee0be8",
+      "commit": "985e914d75859e48bd6a24458936e2f8d585f271",
+      "pr": 11363,
+      "pr_commit": "985e914d75859e48bd6a24458936e2f8d585f271",
+      "subject": "perf(groebner): one signature step call per round, not one per 2^29 units of work (#11363)",
+      "date": "2026-12-15",
+      "order": 5619,
+      "capsule": "raw/f4-cactus-985e914d7-5e51cb56987b.tar.xz",
+      "capsule_sha256": "31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "df0ed0a9fd85e89600a0f976bce328cbc1e7812b",
+      "commit": "dfdf5a832024f31b1e150110df328cd7ea01c399",
+      "pr": 11364,
+      "pr_commit": "dfdf5a832024f31b1e150110df328cd7ea01c399",
+      "subject": "perf(groebner): trust reducer-cache hits without re-reading product exponents (#11364)",
+      "date": "2026-12-15",
+      "order": 5620,
+      "capsule": "raw/f4-cactus-dfdf5a832-f955ede7dae9.tar.xz",
+      "capsule_sha256": "184c1b38cb54003c2d386cbf3f898b83e70d6636eb02afb2c5f3f5600d47ae3c"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "21e92a1e03d4fb082c13a67a5e359eb5286eada1",
+      "commit": "ab56f59714ae18ef6f46052fa925c509c8e6106e",
+      "pr": 11367,
+      "pr_commit": "ab56f59714ae18ef6f46052fa925c509c8e6106e",
+      "subject": "perf(groebner): keep reducer products across F4 rounds in a byte-bounded two-generation cache (#11367)",
+      "date": "2026-12-15",
+      "order": 5621,
+      "capsule": "raw/f4-cactus-ab56f5971-02c4ce386b7b.tar.xz",
+      "capsule_sha256": "621844aed7dc4fa9bd6f9e100167650fc572a17a118cba8b35de6f3bb3270921"
     }
   ],
   "comparators": {
