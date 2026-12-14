@@ -253,19 +253,51 @@ theorem valid_normalizeAtoms {φ : Formula} (hφ : φ.Valid m) :
   | not p ih => exact ih hφ
   | and p q ihp ihq | or p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
 
-theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget}
-    (h : Kernel.elimCore n φ budget = .success ψ) : ψ.Valid n := by
-  unfold Kernel.elimCore at h
-  split at h
-  · cases h
-  · rename_i hv
-    dsimp only at h
-    split at h
-    · cases h
-    · split at h
-      · cases h
-      · cases h
-        exact valid_eliminate (valid_normalizeAtoms (not_not.mp hv))
+theorem canon_mono {e : List Nat} (he : e.length = n) (a : Int) : Canon n (Gauss.mono e a) := by
+  unfold Gauss.mono
+  split
+  · exact canon_nil n
+  · rename_i h
+    exact ⟨by simp [he], by simp, by simpa using h⟩
+
+theorem canon_npow {c : ListPoly} (hc : Canon n c) : ∀ fuel k, Canon n (Gauss.npow n c fuel k)
+  | 0, _ => canon_const n 1
+  | fuel + 1, k => by
+    simp only [Gauss.npow]
+    split
+    · exact canon_const n 1
+    · have h := canon_npow hc fuel (k / 2)
+      split
+      · exact canon_mul h h
+      · exact canon_mul (canon_mul h h) hc
+
+theorem canon_substWith {p c : ListPoly} (hp : Lengths (n + 1) p) (hc : Canon n c) (b : Int)
+    (e : Nat) : Canon n (Gauss.substWith n b c e p) := by
+  simp only [Gauss.substWith]
+  apply mergeRows_canonical
+  intro r hr
+  obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hr
+  have hlen : t.1.length = n + 1 := hp t ht
+  exact canon_mul (canon_mono (by simp [hlen]) _) (canon_npow (canon_neg hc) _ _)
+
+theorem valid_substFormula {φ : Formula} (hφ : φ.Valid (n + 1)) {c : ListPoly} (hc : Canon n c)
+    (b : Int) : (Gauss.substFormula n b c φ).Valid n := by
+  induction φ with
+  | atom p cmp => exact valid_mkAtom (canon_substWith hφ hc b _) cmp
+  | tt | ff => trivial
+  | not p ih => exact valid_mkNot (ih hφ)
+  | and p q ihp ihq => exact valid_mkAnd (ihp hφ.1) (ihq hφ.2)
+  | or p q ihp ihq => exact valid_mkOr (ihp hφ.1) (ihq hφ.2)
+
+theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget} {neg : Bool}
+    (h : Kernel.elimCore n φ budget neg = .success ψ) : ψ.Valid n := by
+  obtain ⟨hv, ⟨fits, hp⟩ | ⟨-, rfl⟩⟩ := Kernel.elimCore_eq h
+  · have hv' := valid_normalizeAtoms hv
+    obtain ⟨p, hpe, b, c, hl, rfl⟩ := Gauss.eliminate?_spec hp
+    obtain ⟨-, -, -, rfl⟩ := Gauss.linear?_spec hl
+    exact valid_substFormula hv'
+      (canon_coeff (lengths_of_mem_polys hv' (Gauss.mem_polys_of_mem_equations _ _ hpe)) 0) b
+  · exact valid_eliminate (valid_normalizeAtoms hv)
 
 /-- Eliminator output has the eliminated arity. -/
 theorem Kernel.elim_valid {φ ψ : Formula} {budget : Budget}
@@ -298,15 +330,18 @@ theorem decode_isSome {φ : Formula} (hφ : φ.Valid n) : ∃ χ, φ.decode n = 
     obtain ⟨χ', h'⟩ := ihq hφ.2
     exact ⟨.or χ χ', by simp [Kernel.Body.decode, h, h']⟩
 
-theorem Kernel.elimCore_ne_malformed {φ : Formula} (hφ : φ.Valid (n + 1)) (budget : Budget) :
-    Kernel.elimCore n φ budget ≠ .declined .malformed := by
+theorem Kernel.elimCore_ne_malformed {φ : Formula} (hφ : φ.Valid (n + 1)) (budget : Budget)
+    {neg : Bool} :
+    Kernel.elimCore n φ budget neg ≠ .declined .malformed := by
   unfold Kernel.elimCore
   split
   · rename_i h; exact absurd hφ h
   · dsimp only
     split
     · simp
-    · split <;> simp
+    · split
+      · simp
+      · split <;> simp
 
 /-- The public eliminator never reports `malformed`: its input is encoded at
 the right arity, and the output always decodes. -/

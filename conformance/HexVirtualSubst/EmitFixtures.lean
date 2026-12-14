@@ -79,6 +79,18 @@ private def named : List Json := [
   elimRecord "interval" ex 2
     (.and (.atom [([1, 0, 0], 1), ([0, 0, 1], -1)] .lt) (.atom [([0, 0, 1], 1), ([0, 1, 0], -1)] .lt)),
   elimRecord "cubic-declined" ex 1 (.atom [([0, 3], 1), ([1, 0], -1)] .eq),
+  -- Gauss pivots, exact at every degree.
+  elimRecord "gauss-cubic" ex 1
+    (.and (.atom [([0, 1], 1), ([1, 0], -1)] .eq) (.atom [([0, 3], 1), ([0, 0], -2)] .gt)),
+  elimRecord "gauss-degree-seven" ex 0
+    (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt)),
+  elimRecord "gauss-scaled" ex 1
+    (.and (.atom [([0, 1], -2), ([1, 0], 1)] .eq) (.atom [([1, 2], 1), ([0, 0], -5)] .lt)),
+  elimRecord "gauss-multi-term" ex 2
+    (.and (.atom [([0, 0, 1], -2), ([1, 0, 0], 1), ([0, 1, 0], 1)] .eq)
+      (.atom [([0, 0, 3], 1), ([0, 0, 0], -1)] .gt)),
+  elimRecord "gauss-forall" all 1
+    (.not (.and (.atom [([0, 1], 1), ([0, 0], -3)] .eq) (.atom [([1, 1], 1), ([0, 0], -1)] .lt))),
   decideRecord "am-gm" [all, all] (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .ge),
   decideRecord "am-gm-strict" [all, all] (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .gt),
   decideRecord "half-bound-sentence" [all, ex]
@@ -87,7 +99,8 @@ private def named : List Json := [
   decideRecord "unbounded" [all, ex] (.atom [([0, 1], 1), ([1, 0], -1)] .gt),
   decideRecord "no-maximum" [ex, all] (.atom [([1, 0], 1), ([0, 1], -1)] .gt),
   decideRecord "unit-root" [all, ex] (.atom [([0, 2], 1), ([1, 1], 1), ([0, 0], -1)] .eq),
-  decideRecord "sqrt-two" [ex] (.and (.atom [([2], 1), ([0], -2)] .eq) (.atom [([1], 1)] .gt))]
+  decideRecord "sqrt-two" [ex] (.and (.atom [([2], 1), ([0], -2)] .eq) (.atom [([1], 1)] .gt)),
+  decideRecord "gauss-cube" [all, ex] (.atom [([0, 1], 1), ([3, 0], -1)] .eq)]
 
 /-! # Seeded random cases -/
 
