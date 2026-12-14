@@ -268,6 +268,69 @@ theorem chain_lt
 
 end Order
 
+section Resolve
+
+variable {pts : List (Covering.Bound × Cert.Counts)} {chain : List Covering.Bound}
+
+/-- The boundary of chain point `i`, as a defining polynomial and root index. -/
+def boundAt (pts : List (Covering.Bound × Cert.Counts)) (i : ℕ) : Option (ℕ × ℕ) :=
+  pts[i]?.map fun p ↦ (p.1.member, p.1.index)
+
+theorem resolve_section (hch : pts.map Prod.fst = chain) {i : ℕ} {rc : Cert.Cell}
+    (h : Covering.Cell.resolve chain (.section i) = some rc) :
+    ∃ hi : i < pts.length, rc = .root pts[i].1.member pts[i].1.index := by
+  subst hch
+  simp only [Covering.Cell.resolve, List.getElem?_map, Option.map_map, Option.map_eq_some_iff,
+    Function.comp_apply] at h
+  obtain ⟨p, hp, rfl⟩ := h
+  obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hp
+  exact ⟨hi, rfl⟩
+
+theorem resolve_sector (hch : pts.map Prod.fst = chain) {lo hi : Option ℕ} {rc : Cert.Cell}
+    (h : Covering.Cell.resolve chain (.sector lo hi) = some rc) :
+    (∀ l ∈ lo, l < pts.length) ∧ (∀ j ∈ hi, j < pts.length) ∧ (∀ l ∈ lo, ∀ j ∈ hi, l < j) ∧
+      ∃ LO HI, lo.mapM (boundAt pts) = some LO ∧ hi.mapM (boundAt pts) = some HI ∧
+        rc = .sector LO HI := by
+  subst hch
+  have e : (fun i ↦ (pts.map Prod.fst)[i]?.map fun b ↦ (b.member, b.index)) = boundAt pts := by
+    funext i
+    simp [boundAt, List.getElem?_map, Option.map_map, Function.comp_def]
+  have hb {l : ℕ} {x : ℕ × ℕ} (hx : boundAt pts l = some x) : l < pts.length := by
+    simp only [boundAt, Option.map_eq_some_iff] at hx
+    obtain ⟨p, hp, -⟩ := hx
+    exact (List.getElem?_eq_some_iff.1 hp).1
+  rcases lo with _ | l <;> rcases hi with _ | j <;>
+    simp only [Covering.Cell.resolve, e, Option.mapM_none, Option.mapM_some] at h
+  · simp at h
+    exact ⟨by simp, by simp, by simp, none, none, rfl, rfl, h.symm⟩
+  · cases hj : boundAt pts j with
+    | none => simp [hj] at h
+    | some y =>
+      simp only [hj] at h
+      simp at h
+      exact ⟨by simp, by simpa using hb hj, by simp, none, some y, rfl, by simp [hj], h.symm⟩
+  · cases hl : boundAt pts l with
+    | none => simp [hl] at h
+    | some x =>
+      simp only [hl] at h
+      simp at h
+      exact ⟨by simpa using hb hl, by simp, by simp, some x, none, by simp [hl], rfl, h.symm⟩
+  · by_cases hjl : j ≤ l
+    · simp [hjl] at h
+    · simp only [hjl, ite_false] at h
+      cases hl : boundAt pts l with
+      | none => simp [hl] at h
+      | some x =>
+      cases hj : boundAt pts j with
+      | none => simp [hl, hj] at h
+      | some y =>
+        simp only [hl, hj] at h
+        simp at h
+        exact ⟨by simpa using hb hl, by simpa using hb hj, by simp; omega, some x, some y,
+          by simp [hl], by simp [hj], h.symm⟩
+
+end Resolve
+
 end Covering
 
 end HexCoveringsTheory
