@@ -107,6 +107,37 @@ theorem exists_bound [Nonempty S] (hS : IsPreconnected S)
     (by rw [e]; exact hs)
   exact ⟨D.root i, D.continuous_root i, h0, fun x t ↦ by rw [← hdesc x t, e]⟩
 
+/-- **Pair transport.** Over a preconnected base where the pair `{q, d}` has a sign-invariant
+Collins projection, a boundary `(d, a)` that is an indexed root at one point is a function `r` of
+the base, and the numbers of distinct roots of `q` below `r` and at or below `r` are constant. -/
+theorem exists_bound_pair [Nonempty S] (hS : IsPreconnected S)
+    (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {q d a : ℕ}
+    (hproj : ∀ p ∈ (subMembers k fam (fun i ↦ i = q ∨ i = d)).collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x p) S)
+    {x₀ : S} {s : ℝ} (hs : IsIndexedRoot (onBase fam S d x₀) a s) :
+    ∃ r : S → ℝ, (∀ x t, IsIndexedRoot (onBase fam S d x) a t ↔ r x = t) ∧
+      (∀ x y : S, ((onBase fam S q x).roots.toFinset.filter (· < r x)).card =
+        ((onBase fam S q y).roots.toFinset.filter (· < r y)).card) ∧
+      ∀ x y : S, ((onBase fam S q x).roots.toFinset.filter (· ≤ r x)).card =
+        ((onBase fam S q y).roots.toFinset.filter (· ≤ r y)).card := by
+  classical
+  obtain ⟨D⟩ := nonempty_delineation_of hS harity (fun i ↦ i = q ∨ i = d) hproj
+  have ed (x : S) : (if d = q ∨ d = d then famFibre fam d (List.ofFn x.1) else 0) =
+      onBase fam S d x := by simp [onBase]
+  have eq (x : S) : (if q = q ∨ q = d then famFibre fam q (List.ofFn x.1) else 0) =
+      onBase fam S q x := by simp [onBase]
+  obtain ⟨i, -, hdesc⟩ := Delineation.exists_root_eq_of_isIndexedRoot D (k := d)
+    (by rw [ed]; exact hs)
+  refine ⟨D.root i, fun x t ↦ by rw [← hdesc x t, ed], fun x y ↦ ?_, fun x y ↦ ?_⟩
+  · have hx := D.card_filter_lt_root q i x
+    have hy := D.card_filter_lt_root q i y
+    rw [eq] at hx hy
+    rw [hx, hy]
+  · have hx := D.card_filter_le_root q i x
+    have hy := D.card_filter_le_root q i y
+    rw [eq] at hx hy
+    rw [hx, hy]
+
 /-- The region strictly between two continuous, strictly ordered functions over a preconnected
 space is preconnected. -/
 theorem isPreconnected_between {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
