@@ -283,7 +283,7 @@ they exceed a given `cap` before the last row (`Native.Signature.Step.stop`),
 elimination stops there and returns no pivots, as msolve stops a signature
 round whose `nsubs` exceeds its bound.
 Native and portable steps return the same rows and counters; each call does at
-most `2^29` units of work plus one band of rows. Frames beyond
+most `2^40` units of work plus one band of rows. Frames beyond
 `Native.Signature.admitted` run `stepCore`. -/
 def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     (modes : ByteArray) (keep : Nat → Nat → Bool) (cap : Option Nat := none) :
@@ -305,7 +305,7 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
   let mut failure : Option MatrixError := none
   for _ in [:rows.size + 1] do
     if start ≥ rows.size || stopped then break
-    let budget := min (2^29) (ml.work - stats.work)
+    let budget := min (2^40) (ml.work - stats.work)
     let step := if limits.nativeRows && Native.Signature.admitted columns rows.size pivotColumns.size then
         Native.Signature.step context.field.modulus columns rows values modes start
           pivotColumns pivotValues slots budget (cap.elim (2^62) (· - subs))
