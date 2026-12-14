@@ -305,6 +305,14 @@ Budgets cover visited cells, explanations, degrees, coefficient bits,
 refinement, export size, proof size and replay work. Exhaustion returns
 `unknown`, never `unsat`, and leaves the goal open with the reason.
 
+The search runs in a caller's monad and calls the caller's `tick` before
+each sample; the pure `search` and `solve` use `Id` and do nothing. The `nra`
+tactic's tick is `Core.checkSystem "nra"`, so a long search stops at the
+heartbeat limit or on cancellation instead of after it returns. In paired
+AB/BA trials the tick costs nothing measurable: the paired ratios are 0.89 to
+0.99 on a 75–250 s search and 0.92 to 1.04 on the tactic tests
+(`pairs-tick.jsonl`).
+
 The search evaluates an atom's sign at a sample with a single irrational
 coordinate `γ` in `ℚ(γ)`, by the sign of the reduced value in `γ`'s real
 embedding, rather than by canonical arithmetic on its terms; a sum of

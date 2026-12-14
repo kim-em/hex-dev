@@ -17,7 +17,7 @@ Covered operations:
 - Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
 - Resultant certificates: `Chain.produce`, `Chain.check`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
-- Search: `search`, `holdsAt`, the covering tree and its cell data.
+- Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
 - Refutations: `Cert.refutation`, `Cert.checkRefutation`, with mutations.
 Covered properties:
@@ -155,6 +155,20 @@ private def b : RealFormula.Poly 1 := MvPoly.X 0
 -- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
 #guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
   | .unsat cover => cover.length ≥ 1 && Tree.size cover ≥ 3
+  | _ => false
+
+-- The search runs its tick on every level and sample: a counting tick sees the
+-- covering of the forced `(x - y)² < 0` one call at a time, and a throwing tick
+-- stops the search at its first call.
+private def ticks : Nat :=
+  ((searchWithStatsM (m := StateM Nat) (modify (· + 1))
+    (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2)).run 0).2
+
+#guard ticks ≥ 3
+
+#guard match searchWithStatsM (m := Except String) (throw "stop")
+    (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
+  | .error "stop" => true
   | _ => false
 
 /-! # Model certificates -/

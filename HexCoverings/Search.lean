@@ -420,15 +420,19 @@ structure Stats where
   maxDeterminant : Nat := 0
   deriving Inhabited, Repr
 
-/-- Covering search over the prefix `s`. -/
-def cover (φ : Prepared n) (atoms : List (Conjunct n)) (budget : Budget) :
-    Nat → Array RAN → StateM Stats (SearchOutcome n)
+/-- Covering search over the prefix `s`. It runs `tick` on entering each
+level and before each sample, so a caller can stop a long search, for example
+on a heartbeat limit or a cancellation. -/
+def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
+    (budget : Budget) : Nat → Array RAN → StateT Stats m (SearchOutcome n)
   | 0, _ => return .unknown "depth fuel exhausted"
   | fuel + 1, s => do
+    (tick : m Unit)
     if (← get).cells ≥ budget.cells then return .unknown "cell budget exhausted"
     let mut cells : List (Tree n) := atomConflicts s atoms
     modify fun st => { st with cells := st.cells + cells.length }
     for _ in [0:budget.samplesPerLevel] do
+      (tick : m Unit)
       let st ← get
       if st.cells ≥ budget.cells then return .unknown "cell budget exhausted"
       match uncovered (cells.map (·.info.cell)) with
@@ -441,7 +445,7 @@ def cover (φ : Prepared n) (atoms : List (Conjunct n)) (budget : Budget) :
         | .ff j => cells := cells ++ [.conflict (explain s j x)]
         | .unknown =>
           if t.size ≥ n then return .unknown "undetermined formula at a full sample"
-          match ← cover φ atoms budget fuel t with
+          match ← cover tick φ atoms budget fuel t with
           | .sat m => return .sat m
           | .unknown r => return .unknown r
           | .unsat children =>
@@ -477,17 +481,23 @@ def cover (φ : Prepared n) (atoms : List (Conjunct n)) (budget : Budget) :
             cells := cells ++ [.split (explain s r x) children]
     return .unknown "sample budget exhausted"
 
-/-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, returning the
-search statistics alongside the outcome. -/
-def searchWithStats (φ : QF n) (budget : Budget := {}) : SearchOutcome n × Stats :=
+/-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, running `tick`
+before each sample and returning the search statistics alongside the outcome. -/
+def searchWithStatsM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) :
+    m (SearchOutcome n × Stats) :=
   let ψ := φ.nnf
   let prep := prepare ψ
   if n = 0 then
     match evalK #[] prep with
-    | .tt _ => (.sat #[], {})
-    | _ => (.unsat [], {})
+    | .tt _ => pure (.sat #[], {})
+    | _ => pure (.unsat [], {})
   else
-    (cover prep prep.conjuncts budget (n + 1) #[]).run {}
+    (cover tick prep prep.conjuncts budget (n + 1) #[]).run {}
+
+/-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, returning the
+search statistics alongside the outcome. -/
+def searchWithStats (φ : QF n) (budget : Budget := {}) : SearchOutcome n × Stats :=
+  Id.run (searchWithStatsM (pure ()) φ budget)
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search. -/
 def search (φ : QF n) (budget : Budget := {}) : SearchOutcome n :=
