@@ -53,7 +53,7 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 **Performance target.** The SPEC requires every dense-EEZ and
 repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
 cap to finish in at most 25 times FLINT's time. **The target is not met.**
-One dense-EEZ rung is above 25×: 4, 2, 3 (33×). Every repeated-factor
+One dense-EEZ rung is above 25×: 4, 2, 3 (32×). Every repeated-factor
 rung is within it.
 
 An earlier version of this section, from #11283 at `180977736`, reported the
@@ -74,41 +74,38 @@ number of factors (op `factor_cached`). What remains outside
 Hex median by the FLINT median less that overhead. The raw column divides by
 the FLINT median as measured.
 
-Measured at `98c716b0b` on the shared host (`dev-desktop`), an AMD EPYC
-9R14, pinned by `taskset` to CPU 59, chosen by `scripts/bench/idle_core.py`.
-The load average was 142–159 during the run. Each rung is one `compare` of
+Measured at `ae32ab75a` on the shared host (`dev-desktop`), an AMD EPYC
+9R14, pinned by `taskset` to CPU 43, chosen by `scripts/bench/idle_core.py`.
+The load average was 114–134 during the run. Each rung is one `compare` of
 the Hex and FLINT arms, with five repeats per arm and a 60 s cap per call.
 Every arm matched its expected hash, and the two arms agreed on every rung.
-Records are in `reports/bench-results/hex-mv-hensel-carry-98c716b0b/flint/`,
+Records are in `reports/bench-results/hex-mv-factor-image-ae32ab75a/flint/`,
 and `run.sh` there is the exact schedule. The last column is the ratio at
-`37116b868` (`reports/bench-results/hex-mv-factor-dedup-37116b868/flint/`).
+`98c716b0b` (`reports/bench-results/hex-mv-hensel-carry-98c716b0b/flint/`).
 
-| rung | Hex | FLINT | ratio | raw ratio | ratio at `37116b868` |
+| rung | Hex | FLINT | ratio | raw ratio | ratio at `98c716b0b` |
 |---|---:|---:|---:|---:|---:|
-| dense 2, 2, 2 | 904 µs | 136 µs | 8.0× | 6.7× | 8.1× |
-| dense 2, 2, 4 | 2.96 ms | 217 µs | 15.2× | 13.6× | 15.2× |
-| dense 2, 2, 6 | 5.89 ms | 356 µs | 17.6× | 16.5× | 18.3× |
-| dense 2, 3, 4 | 7.26 ms | 392 µs | 19.6× | 18.5× | 19.4× |
-| dense 3, 2, 2 | 2.6 ms | 326 µs | 8.6× | 8.0× | 9.0× |
-| dense 3, 2, 3 | 9.03 ms | 750 µs | 12.4× | 12.0× | 12.6× |
-| dense 3, 2, 4 | 19 ms | 854 µs | 23× | 22× | 26× |
-| dense 4, 2, 2 | 13.4 ms | 648 µs | 21× | 21× | 24× |
-| dense 4, 2, 3 | 73.2 ms | 2.23 ms | **33×** | 33× | 37× |
-| `2e2m21` | 1.19 ms | 82.2 µs | 19.9× | 14.5× | 18.3× |
-| `2e4m21` | 3.87 ms | 193 µs | 23×¹ | 20.1× | 21× |
-| `3e2m21` | 5.8 ms | 991 µs | 6.0× | 5.8× | 6.3× |
-| `3e2m3` | 4.47 ms | 343 µs | 13.9× | 13.0× | 13.8× |
-| `3e1m123` | 3.6 ms | 422 µs | 9.0× | 8.5× | 8.7× |
-| `3e3m21` | 19.3 ms | 890 µs | 22× | 22× | 22× |
-| `4e1m21` | 2.87 ms | 425 µs | 7.1× | 6.8× | 7.1× |
-| `4e1m123` | 18.5 ms | 1.64 ms | 11.4× | 11.3× | 12.6× |
-| `4e2m21` | 39.4 ms | 2.74 ms | 14.5× | 14.4× | 14.7× |
-
-¹ From one unchanged rerun of the `compare`, described under "Carried
-error and remainder in the lift".
+| dense 2, 2, 2 | 937 µs | 148 µs | 7.5× | 6.3× | 8.0× |
+| dense 2, 2, 4 | 2.9 ms | 232 µs | 13.9× | 12.5× | 15.2× |
+| dense 2, 2, 6 | 5.88 ms | 388 µs | 16.1× | 15.1× | 17.6× |
+| dense 2, 3, 4 | 7.26 ms | 410 µs | 18.8× | 17.7× | 19.6× |
+| dense 3, 2, 2 | 2.59 ms | 344 µs | 8.1× | 7.5× | 8.6× |
+| dense 3, 2, 3 | 8.25 ms | 766 µs | 11.1× | 10.8× | 12.4× |
+| dense 3, 2, 4 | 18.1 ms | 869 µs | 21× | 21× | 23× |
+| dense 4, 2, 2 | 12.6 ms | 651 µs | 20× | 19.4× | 21× |
+| dense 4, 2, 3 | 69.5 ms | 2.21 ms | **32×** | 31× | 33× |
+| `2e2m21` | 1.16 ms | 87.2 µs | 18.1× | 13.3× | 19.9× |
+| `2e4m21` | 3.87 ms | 198 µs | 22× | 19.6× | 23× |
+| `3e2m21` | 5.75 ms | 960 µs | 6.1× | 6.0× | 6.0× |
+| `3e2m3` | 4.56 ms | 340 µs | 14.4× | 13.4× | 13.9× |
+| `3e1m123` | 3.54 ms | 429 µs | 8.7× | 8.2× | 9.0× |
+| `3e3m21` | 19.6 ms | 887 µs | 23× | 22× | 22× |
+| `4e1m21` | 2.83 ms | 423 µs | 7.1× | 6.7× | 7.1× |
+| `4e1m123` | 18.2 ms | 1.51 ms | 12.3× | 12.1× | 11.4× |
+| `4e2m21` | 39.9 ms | 2.68 ms | 15.0× | 14.9× | 14.5× |
 
 The ratio still grows with arity and degree on dense EEZ. At per-factor
-degree 2 it is 8.0×, 8.6× and 21× at two, three and four variables.
+degree 2 it is 7.5×, 8.1× and 20× at two, three and four variables.
 
 **Squarefree certificate from one image.** `intSqfDecomp` begins every Yun
 step with `gcd(f, ∂f)` for the primitive part `f` of the current component.
@@ -237,6 +234,44 @@ their B arms lie within the spread of their A arms. The FLINT `compare` of
 `2e4m21` was rerun once for the same reason
 (`flint/rerun-compare-Repeated2e4m21.*`): three of its FLINT repeats took
 200 ms each, and the rerun's took 193 µs.
+
+**Scouting cost.** Point scouting probes four points on 4, 2, 3. Per probe,
+the phase-timing harness put the image evaluation at 1.28 ms and the
+factorization of the univariate image at 0.13 ms, out of 2.3 ms. Factoring
+only the chosen probe's image, and counting the other probes' factors by
+distinct-degree factorization modulo a prime, would therefore save at most
+about 0.5 ms of the 4, 2, 3 factorization. The probes keep their full
+factorizations, because every accepted probe is a candidate for the lift.
+
+The evaluation is the cost. `imageAt` builds the recursive view, one
+polynomial in the remaining variables per power of the main variable, and
+then evaluates each coefficient. Its compiled form `imageAtFast`
+(`HexMvHensel/Shift.lean`, through `@[csimp] imageAt_eq_fast`) adds each
+term's value at the point straight into an integer coefficient array, in
+the same term order. The harness puts one image at 0.73–0.90 ms after the
+change, and point scouting on 4, 2, 3 at 6.4–6.6 ms, down from 9.1 ms.
+
+Adjacent A B B A arms on every fixed target, with A at `98c716b0b` and B at
+`ae32ab75a`, are in `reports/bench-results/hex-mv-factor-image-ae32ab75a/abba/`
+(CPU 24, load average 116–140). Every arm matched its expected hash.
+Selected medians:
+
+| target | A | B | B | A |
+|---|---:|---:|---:|---:|
+| dense 3, 2, 2 | 2.85 ms | 2.60 ms | 2.59 ms | 2.98 ms |
+| dense 3, 2, 4 | 20.1 ms | 18.9 ms | 18.3 ms | 19.9 ms |
+| dense 4, 2, 2 | 13.9 ms | 12.9 ms | 12.9 ms | 14.0 ms |
+| dense 4, 2, 3 | 77.6 ms | 77.1 ms | 74.3 ms | 77.3 ms |
+
+Dense 4, 2, 3 is inconclusive in this run, and the other targets stay within
+the spread of their A arms.
+
+The first FLINT `compare` round for this change (`flint-round1/`) measured
+a framing overhead of 41 µs, twice its usual value, and dense 2, 2, 4 at
+twice its A B B A time, so it was inconclusive. The table above is its one
+unchanged rerun (`flint/`). One unchanged rerun of dense 4, 2, 3
+(`abba-rerun/`) was contaminated as well, with three of its four arms near
+150 ms.
 
 The FLINT columns in the older tables below, and their Hex/FLINT ratios,
 come from the arm that timed the conversions. They are kept as measured.

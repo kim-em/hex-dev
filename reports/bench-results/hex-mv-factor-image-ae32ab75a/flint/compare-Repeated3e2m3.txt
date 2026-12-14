@@ -1,0 +1,30 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=8fbcf1e-dirty, 2026-12-14T23:50:08Z, host=dev-desktop
+Hex.MvFactorBench.runRepeated3e2m3    [fixed] repeats=5
+  repeat 0  4.611 ms  (×2^6, total 295.101 ms)
+  repeat 1  4.640 ms  (×2^6, total 296.963 ms)
+  repeat 2  4.549 ms  (×2^6, total 291.167 ms)
+  repeat 3  4.433 ms  (×2^6, total 283.707 ms)
+  repeat 4  4.556 ms  (×2^6, total 291.574 ms)
+  median: 4.556 ms    min: 4.433 ms    max: 4.640 ms
+  hash: all repeats agree
+  observed hash: 0x45997eb1a664c54c
+  expected hash: matches
+  peak RSS: 74_696 kB..75_596 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runFlintRepeated3e2m3    [fixed] repeats=5
+  repeat 0  338.705 µs  (×2^10, total 346.835 ms)
+  repeat 1  341.834 µs  (×2^10, total 350.038 ms)
+  repeat 2  338.079 µs  (×2^10, total 346.194 ms)
+  repeat 3  339.820 µs  (×2^10, total 347.976 ms)
+  repeat 4  347.115 µs  (×2^10, total 355.447 ms)
+  median: 339.820 µs    min: 338.079 µs    max: 347.115 µs
+  hash: all repeats agree
+  observed hash: 0x45997eb1a664c54c
+  expected hash: matches
+  peak RSS: 76_924 kB..77_340 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runRepeated3e2m3, the first CLI argument):
+  Hex.MvFactorBench.runRepeated3e2m3: 1.000× (4.556 ms)
+  Hex.MvFactorBench.runFlintRepeated3e2m3: 0.075× (339.820 µs)
+agreement: all functions agree on output
+exported to /tmp/a358/cmp5-rerun/compare-Repeated3e2m3.json
