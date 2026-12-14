@@ -284,6 +284,19 @@
     },
     {
       "campaign": "msolve",
+      "harness": "21cf0a566c6e97f9d1e87c9fb46309c8d3d644b8",
+      "commit": "effde6016c9ffea95c90081fba1ad3f7468d9e4b",
+      "pr": 11261,
+      "pr_commit": "effde6016c9ffea95c90081fba1ad3f7468d9e4b",
+      "subject": "perf(groebner): group packed F2 targets by the known pivots (#11261)",
+      "date": "2026-12-14",
+      "order": 5527,
+      "previous_order": 5526,
+      "capsule": "raw/f4-cactus-effde6016-be1d592ac29f.tar.xz",
+      "capsule_sha256": "77b39db05d05aa89ef624327659254ad2b58081e9d2ba528de4d1f288be7b68e"
+    },
+    {
+      "campaign": "msolve",
       "harness": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
       "commit": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
       "pr": 11267,
