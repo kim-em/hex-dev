@@ -1365,6 +1365,19 @@ were within 2%. The carried elements turn pairs plain F4 must still form into
 zero reductions rather than removing them, because plain F4's pair coverage
 does not use signatures.
 
+A labelled phase that still has pending signatures after
+`Signature.F4.roundCap` committed rounds stops before charging another round.
+`.auto` hands over with reason `rounds`, numbered as the next round
+`roundCap + 1`, which is neither run nor charged, and
+`.signature`, which cannot hand over, fails with `ComputeError.route`, as on an
+unsupported context. The cap is a constant, independent of the input and of
+every allowance, so resumption cannot pass it. It is the fallback that bounds
+the labelled phase for a termination proof of `.auto`. Whether a run reaches it
+depends on the batch size: on the 126 corpus inputs, run for at most 300 s,
+labelled phases took at most 42 rounds at the default batch size (207 on a
+`.signature` run stopped at 300 s) and 18520 at batch size 1 (19907 stopped),
+against a cap of `10⁶`. The `roundCap` docstring lists the runs.
+
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
 

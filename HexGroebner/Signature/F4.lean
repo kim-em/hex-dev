@@ -15,9 +15,11 @@ public section
 over, and on `.auto`, which applies the handover policy `F4.handover` and then
 restarts plain F4 from the indexed generators. The labelled phase ends in plain F4's final
 minimisation and interreduction (`F4.step` in phase `.interreduce`). The result
-is an unchecked candidate like plain F4's. No termination or completeness claim
-is made: certification establishes whether a completed candidate is the reduced
-basis, and acceptance never reads signatures. -/
+is an unchecked candidate like plain F4's. A labelled phase runs at most
+`F4.roundCap` committed rounds; at the cap `.auto` hands over and `.signature`
+fails with `ComputeError.route`. No completeness claim is made for the
+labelled phase: certification establishes whether a completed candidate is the
+reduced basis, and acceptance never reads signatures. -/
 
 namespace Hex.Groebner
 namespace Signature
@@ -278,6 +280,34 @@ round made no multiply-adds. -/
 def workBound (previous : Nat) : Option Nat :=
   if previous == 0 then none else some (max (24 * previous) (2 ^ 27))
 
+/-- The fixed cap on committed labelled rounds (`Checkpoint.ordinal`), the
+fallback that bounds the labelled phase: no theorem bounds the number of
+labelled rounds of this rewrite rule. At the cap `.auto` hands over
+(`Handover.rounds`), so its labelled phase commits at most `roundCap` rounds,
+and a termination proof for `.auto` reduces to the executable plain F4 restart.
+`.signature` cannot hand over and fails with `ComputeError.route`, as on a
+context it does not support: the cap is a property of the route, not an
+allowance, so resuming with larger allowances cannot pass it.
+
+The threshold is a constant, independent of the input and of every allowance.
+Whether a run reaches it still depends on the batch size fixed at the start,
+since a batch cap splits degree classes into more rounds. Measured labelled
+rounds on the 126 corpus inputs (primary, held out and lex, all three primes),
+each run for at most 300 s:
+- batch size 1024 (the default): at most 40 under `.auto` (kat14) and 42 under
+  `.signature` (reimer6) on completed runs; runs still in the labelled phase
+  at 300 s had reached at most 17 (`.auto`) and 207 (`.signature`, eco14).
+  Without the 300 s limit `.signature` completes KLYZ22 in 247 rounds, and
+  KLYZ12 had reached 247 at 3600 s;
+- batch size 1: at most 18520 on completed runs of either route
+  (dense-quadratic12, held out), and 19907 on a run stopped at 300 s
+  (`.signature`, KLYZ22).
+A cap of `10⁶` is 25000 times the default-batch maximum and 50 times the
+batch-1 maximum, so it fires on none of these runs, and the conformance runs at
+batch size 1 stay below it. A cap near `10⁴` would already fire at batch
+size 1. -/
+def roundCap : Nat := 1000000
+
 /-- Whether a round's matrix is dense, as msolve's test before its sparse
 elimination: at least 1000 signature rows and at least 10% of all row-column
 positions nonzero. -/
@@ -313,10 +343,16 @@ for completion. Under the handover policy a dense matrix hands over before
 elimination; a degree class whose multiply-adds exceed `workBound` of the
 previous class's (`Gate.previous`) stops and hands over; and the gate
 `handover` is tested when a degree class is complete. A handover discards the
-round's elements. -/
+round's elements. A labelled phase with pending signatures after `roundCap`
+committed rounds stops before charging a round or any work beyond `step`'s
+unit: `.auto` hands over (`Handover.rounds`, numbered as the next round,
+`roundCap + 1`) and `.signature` fails with `ComputeError.route`. -/
 def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
   if checkpoint.state.pending.isEmpty then return { checkpoint with phase := .interreduce }
+  if checkpoint.ordinal ≥ roundCap then
+    if checkpoint.policy then return ← handOver checkpoint .rounds
+    throw .route
   let s ← get
   if s.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   set { s with statistics.rounds := s.statistics.rounds + 1 }
