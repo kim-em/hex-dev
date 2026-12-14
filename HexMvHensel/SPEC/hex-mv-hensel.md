@@ -727,14 +727,17 @@ checked at run time, and the lemma proves the stopped loop equal to the full
 one, so every statement in this SPEC is about the full loop. FLINT's
 `fmpz_mpoly_hlift` stops on the same zero-error test.
 
-**Updating the product.** The box error needs the product of the current
+**Carrying the error.** The box error needs the product of the current
 factors at every step, although a correction changes each factor by one
 slice. For two factors the compiled stage (`liftStageInc`, through
-`@[csimp] liftStageFast_eq_inc`) carries the product and updates it by
-`(f + a)(g + b) = fg + a·g + (f + a)·b`, which multiplies slices by factors
-instead of factors by factors. Longer tuples recompute the product.
-FLINT's `fmpz_mpoly_hlift` computes only the error's next coefficient,
-which would also drop the full error the stopping test reads.
+`@[csimp] liftStageFast_eq_inc`) carries the reduced box error itself and
+subtracts the product's change `(f + a)(g + b) - fg = a·g + (f + a)·b`,
+which multiplies slices by factors and never forms the product. Reducing
+and truncating the carried error again gives the same polynomial as
+reducing and truncating `T - ∏ f_j` (`reduceMod_truncate_sub`). Longer
+tuples recompute the error from the product. FLINT's `fmpz_mpoly_hlift`
+computes only the error's next coefficient, which would also drop the full
+error the stopping test reads.
 
 ### The univariate solve
 
@@ -841,7 +844,11 @@ the coefficient of `y_m^s` in `c - Σ_j Δ_j b_j` for the partial solution
 `s = d_m`. The compiled recursion stops sooner, once `c - Σ_j Δ_j b_j` is
 zero and the zero equation one level down returns zeros
 (`diophantineAuxFast`, through `@[csimp] diophantinePrefix_eq_fast`), as
-FLINT's `fmpz_mpoly_pfrac` does.
+FLINT's `fmpz_mpoly_pfrac` does. It also carries `c - Σ_j Δ_j b_j` from
+step to step, subtracting `Σ_j r_j b_j` for each step's raised corrections
+`r_j` instead of re-forming the sum, and the final equation check reads the
+top level's carried remainder rather than multiplying the solution by the
+bases again.
 
 At stage `t`, the zero slice of every base and every recursive right-hand
 side contains only the prefix `y_1, …, y_(t-1)`, so the stage passes
