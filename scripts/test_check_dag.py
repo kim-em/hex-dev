@@ -270,13 +270,12 @@ class SealedImportAllTest(unittest.TestCase):
                 "exact trusted-internals allowlist" for path in denied
             ])
 
-    def test_sturm_replay_exception_is_exact(self) -> None:
+    def test_sturm_basic_is_sealed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = [
-                Path("experiments/KernelReplay/NativeAssemblyStaged.lean"),
-                Path("experiments/KernelReplay/Other.lean"),
-                Path("conformance/KernelReplay/NativeAssemblyStaged.lean"),
+                Path("conformance/KernelReplay/Assemble.lean"),
+                Path("HexSturmTheory/Other.lean"),
             ]
             for path in paths:
                 full_path = root / path
@@ -284,7 +283,7 @@ class SealedImportAllTest(unittest.TestCase):
                 full_path.write_text("import all HexSturm.Basic\n", encoding="utf-8")
             self.assertEqual(check_sealed_import_all(root, paths), [
                 f"{path}:1 uses `import all HexSturm.Basic` outside its exact "
-                "trusted-internals allowlist" for path in paths[1:]
+                "trusted-internals allowlist" for path in paths
             ])
 
     def test_ownerless_roots_are_checked(self) -> None:

@@ -3285,7 +3285,7 @@ stronger candidate-equality contract and recomputes that candidate; the native
 
 Canonical zero instead follows `Element.inv_zero` directly, with no candidate.
 
-`KernelReplay.Inverse` checks native-produced packing and inverse-equation
+[`KernelReplay.Inverse`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/Inverse.lean) checks native-produced packing and inverse-equation
 packets with the ordinary kernel, then checks the retained record's native
 inverse equality. Cached replay repeats only the readers. Kernel-checked
 rejections cover zero-input query mismatch, malformed graph decoding, a valid
@@ -3321,7 +3321,7 @@ packing record and its inverse equation. Nonzero operands stop ordinary-kernel
 assembly at `Element.missingInverse` until their exact stored operand is found.
 Canonical zero returns zero directly. `Element.replayQuotient` combines that
 inverse with the original-key packing of its product, using equal predecessor
-operations and preserving native division literally. `KernelReplay.InverseDemand`
+operations and preserving native division literally. [`KernelReplay.InverseDemand`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/InverseDemand.lean)
 checks the exact operand and candidate, zero inversion, inverse-before-product
 collection, cached replay and rejection of another same-value stored operand.
 The packing-only `Element.replayInv` and `Element.replayDiv` remain available;
@@ -3332,7 +3332,7 @@ its actual stored polynomial. Its reader checks the exact descriptor domain,
 query and tag; its lookup retains the stored element, including representations
 that would change on repacking. `Element.replaySign` requires these records even
 for zero, stopping at `Element.missingSign` when a value is absent.
-`KernelReplay.ValueSigns` checks literal graph packets, typed requests, cached
+[`KernelReplay.ValueSigns`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/ValueSigns.lean) checks literal graph packets, typed requests, cached
 replay and same-value stored-polynomial mutations with the ordinary kernel.
 
 `PackingReplay` checks complete graph and descriptor packets through original
@@ -3368,22 +3368,22 @@ include the support of every later level before choosing that reader. These
 bootstrap and transport theorems leave recursive generation from the accepted
 conjunction as a separate requirement.
 
-`KernelReplay.PackingProbe` checks literal native-produced packets with the
+[`KernelReplay.PackingProbe`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/PackingProbe.lean) checks literal native-produced packets with the
 ordinary kernel, cached replay without production, mixed scalar/packing
 inventories, wrong inventory kinds, same-value raw-equation mutations and all
 eight operation boundaries. Division retains packing records for its exact
 inverse and product keys and replays those inventories without requesting
 another packing record.
 
-`KernelReplay.FiniteTower` reconstructs the selected descriptor for α = √2,
-and `KernelReplay.FiniteTowerProbe` reconstructs β = √α from native-produced
+[`KernelReplay.FiniteTower`](../conformance/KernelReplay/FiniteTower.lean) reconstructs the selected descriptor for α = √2,
+and [`KernelReplay.FiniteTowerProbe`](../conformance/KernelReplay/FiniteTowerProbe.lean) reconstructs β = √α from native-produced
 literal packets. The root and scalar
 proof objects from production are discarded. The higher reader collects lower
 packing and stored input-sign records, and Lean's ordinary kernel checks its
 acceptance with the resulting inventories and retains its acceptance theorem,
 the typed `nestedRoot` descriptor and its `nestedRoot_raw` subject theorem.
 The scalar facts, packing and input-sign inventories, subject and graph are
-retained as executable typed definitions. `KernelReplay.FiniteTowerUse` adjoins
+retained as executable typed definitions. [`KernelReplay.FiniteTowerUse`](../conformance/KernelReplay/FiniteTowerUse.lean) adjoins
 the retained root through public imports with the predecessor's recursive
 cleanliness predicate, checks its raw subject with the ordinary kernel, and
 executes the descriptor and inventory bodies. Its native arithmetic check
@@ -3400,7 +3400,7 @@ separately track packing and input signs. This regression verifies packet
 reconstruction and collection;
 it does not discharge the general recursive ordinary-real exporter.
 
-The companion proof consumer `KernelReplay.FiniteTowerReal` interprets these
+The companion proof consumer [`KernelReplay.FiniteTowerReal`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/FiniteTowerReal.lean) interprets these
 same retained descriptors in the ordinary reals. It proves that the stored
 first generator denotes α, that α² = 2 and β² = α, and that both selected
 values lie in (1, 2). Consequently β⁴ = 2, α = √2 and β = √α. Both retained
