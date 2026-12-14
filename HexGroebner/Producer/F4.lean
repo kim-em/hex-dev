@@ -80,8 +80,7 @@ def round (context : Context) (limits : Limits) (nodeLimit : Nat)
   if pairs.isEmpty then return { checkpoint with queue }
   let same := checkpoint.priority == pairs[0]!.priority
   let more := queue.heap.first?.any (·.priority == pairs[0]!.priority)
-  let cache := checkpoint.cache.enter same more
-  let rows ← lift (PairRows.prepare context limits values pairs cache)
+  let rows ← lift (PairRows.prepare context limits values pairs checkpoint.cache)
   lift (Computation.spend limits rows.targets.size)
   let mut targets := #[]
   for row in rows.targets do

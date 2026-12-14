@@ -157,7 +157,7 @@ set_option maxRecDepth 20000 in
 theorem cache_clean (context : Context) (limits : Limits) (cache : ReducerCache) (base : Hex.Groebner.Polynomial) (multiplier : Nat) :
     NoMatrix (cache.multiply context limits base multiplier) := by
   apply of_triple
-  unfold ReducerCache.multiply Computation.spend Computation.allocate
+  unfold ReducerCache.multiply ReducerCache.store Computation.spend Computation.allocate
   clean_tac
 
 @[spec] theorem cache_spec (context : Context) (limits : Limits) (cache : ReducerCache) (base : Hex.Groebner.Polynomial) (multiplier : Nat)

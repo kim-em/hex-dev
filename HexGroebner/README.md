@@ -109,10 +109,13 @@ Shared and aliased buffers retain their original contents. Field/order metadata 
 reuse, and the complete base payload identifies the basis polynomial. A cache
 hit checks the complete base polynomial, comparing at most 4096 bytes per native
 call; basis changes cannot silently reuse a different row. Sugar and certificate
-derivations are rebuilt from the current basis. The private cache holds at
-most 65536 entries across priorities that each fit in one batch. A priority that
-spans several batches starts from an empty cache of at most 131072 entries, and
-the first priority after it from an empty cache of the usual size. The cache
+derivations are rebuilt from the current basis. F4 keeps one private cache for
+the whole pair phase and its final interreduction, so products formed in one
+round are found again in later ones. The cache has two generations bounded by
+product payload: new products enter the young generation, which becomes the old
+generation once it would pass 128 MiB, dropping the previous old one; a hit in
+the old generation moves the entry back to the young one. Each generation holds
+at most 128 MiB of product payload or a single larger product. The cache
 charges eight logical key bytes per insertion
 and all comparison work to the parent allowance, and shares already charged
 polynomial buffers.
@@ -122,8 +125,7 @@ product without re-reading its exponents. A nonempty cache is therefore a truste
 precondition of the raw calls that accept one (`SymbolicMatrix.prepareWith`,
 `PairRows.prepare`, `Signature.Symbolic.prepare`): it must come from the same
 workspace, like the polynomials and initial reducers passed with it. The F4
-drivers meet this by construction. Full caches permit
-replacement of an existing key, charging each insertion cumulatively.
+drivers meet this by construction.
 The [cache measurements](../reports/bench-results/hexgroebner-arena-cache.md)
 retain full-system results, small-case regressions and fixed-benchmark variability.
 Final minimal-leading-monomial selection and tail reduction produce canonical

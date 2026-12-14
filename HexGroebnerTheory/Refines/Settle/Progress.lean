@@ -125,7 +125,7 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
     exact .inr ⟨by simp only [state, ht₄], hlt⟩
   rename_i hpe
   refine Refines.Round.holds_bind_ok fun rows s₅ hrows => ?_
-  have hR := PairRows.prepare_spec (ht₄ ▸ h.table) (ht₄ ▸ h.cache.enter _ _) (ht₄ ▸ hB.canonical) hrows
+  have hR := PairRows.prepare_spec (ht₄ ▸ h.table) (ht₄ ▸ h.cache) (ht₄ ▸ hB.canonical) hrows
   refine holds_spend_bind _ _ _ _ (fun s₆ hf₆ => ?_) (fun _ _ => trivial)
   refine Refines.Round.holds_bind_ok fun M s₇ hpw => ?_
   have hx₅ : Extends s.table s₅.table := ht₄ ▸ hR.extend

@@ -14,9 +14,10 @@ import all HexGroebner.Runtime
 import all HexGroebner.Monomial
 
 /-! Stability of the reducer cache `ReducerCache.multiply`. A hit compares base
-payloads only, which do not depend on the allowances; an insertion is
-reserved with its 8-byte key charge, so the returned cache does not depend on
-the allowances. The postcondition is that of `Cache.multiply_spec`. -/
+payloads only, which do not depend on the allowances; an insertion, new or
+moved from the old generation, is reserved with its 8-byte key charge
+(`store`), so the returned cache does not depend on the allowances. The
+postcondition is that of `Cache.multiply_spec`. -/
 
 @[expose] public section
 
@@ -36,33 +37,31 @@ private theorem product (f : Flags) (context : Context) (base : Hex.Groebner.Pol
   Stable.of_values fun v => (Stable.multiply f context base u v).weaken
     (fun _ ⟨h, hv⟩ => ⟨hv, h⟩) fun _ _ _ => trivial
 
+private theorem store {P : Workspace → Prop} (f : Flags) (cache : ReducerCache) (key : UInt64)
+    (entry : ReducerProduct) :
+    Stable f P (fun L => cache.store L key entry) (fun _ _ => True) := by
+  unfold ReducerCache.store
+  refine Stable.guard (fun _ => { packedBytes := 8 })
+    (y := fun L => Computation.allocate L 8 >>= fun _ => pure (cache.keep key entry)) ?_
+    fun s L _ _ hc => ?_
+  · exact Stable.bind (Q := fun _ _ => True) (Stable.allocate 8 fun _ _ => trivial)
+      fun _ => Stable.pure _ fun _ _ => trivial
+  · have hb := hc.packedBytes
+    simp only [packedUsage] at hb
+    have hd : s.statistics.allocatedBytes + s.table.bytes + 8 ≤ L.packedBytes := by omega
+    have e : ∀ g : Workspace → Computation ReducerCache,
+        ((MonadState.get : Computation Workspace) >>= g).run s = (g s).run s := fun _ => rfl
+    rw [e]
+    simp only [hd, ↓reduceIte]
+
 private theorem miss (f : Flags) (context : Context) (cache : ReducerCache)
     (base : Hex.Groebner.Polynomial) (u : Nat) (key : UInt64) :
     Stable f (Pre context base u)
       (fun L => Hex.Groebner.Polynomial.multiply context L base u >>= fun product =>
-        (MonadState.get : Computation Workspace) >>= fun state =>
-          if ((decide (cache.rows.size < cache.capacity) || cache.rows.contains key) &&
-              decide (state.statistics.allocatedBytes + state.table.bytes + 8 ≤ L.packedBytes)) = true then
-            Computation.allocate L 8 >>= fun _ =>
-              pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩, wide := cache.wide })
-          else pure (product, cache))
-      (fun _ _ => True) := by
-  refine Stable.bind (Q := fun _ _ => True) (product f context base u) fun product => ?_
-  refine Stable.guard (fun _ => { packedBytes := 8 })
-    (y := fun L => if (decide (cache.rows.size < cache.capacity) || cache.rows.contains key) = true then
-        Computation.allocate L 8 >>= fun _ =>
-          pure (product, { context := some context, rows := cache.rows.insert key ⟨base, product⟩, wide := cache.wide })
-      else pure (product, cache)) ?_ fun s L _ _ hc => ?_
-  · exact Stable.ite (fun _ => Stable.bind (Q := fun _ _ => True) (Stable.allocate 8 fun _ _ => trivial)
-      fun _ => Stable.pure _ fun _ _ => trivial) fun _ => Stable.pure _ fun _ _ => trivial
-  · have hb := hc.packedBytes
-    simp only [packedUsage] at hb
-    have hd : decide (s.statistics.allocatedBytes + s.table.bytes + 8 ≤ L.packedBytes) = true := by
-      simp only [decide_eq_true_eq]; omega
-    have e : ∀ g : Workspace → Computation (Hex.Groebner.Polynomial × ReducerCache),
-        ((MonadState.get : Computation Workspace) >>= g).run s = (g s).run s := fun _ => rfl
-    rw [e]
-    simp only [hd, Bool.and_true]
+        cache.store L key ⟨base, product⟩ >>= fun c => pure (product, c))
+      (fun _ _ => True) :=
+  Stable.bind (Q := fun _ _ => True) (product f context base u) fun product =>
+    Stable.bind (Q := fun _ _ => True) (store f cache key _) fun _ => Stable.pure _ fun _ _ => trivial
 
 private theorem cached (f : Flags) (context : Context) (cache : ReducerCache)
     (base : Hex.Groebner.Polynomial) (u : Nat) :
@@ -80,10 +79,17 @@ private theorem cached (f : Flags) (context : Context) (cache : ReducerCache)
   dsimp only
   generalize (cache.bind context).rows[(base.monomial 0).toUInt64 <<< 32 ||| u.toUInt64]? = o
   cases o with
-  | none => exact miss f context _ base u _
   | some entry =>
     refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h) fun _ => ?_
     exact Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => miss f context _ base u _
+  | none =>
+  generalize (cache.bind context).old[(base.monomial 0).toUInt64 <<< 32 ||| u.toUInt64]? = o
+  cases o with
+  | none => exact miss f context _ base u _
+  | some entry =>
+    refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h) fun _ => ?_
+    exact Stable.ite (fun _ => Stable.bind (Q := fun _ _ => True) (store f _ _ entry)
+      fun _ => Stable.pure _ fun _ _ => trivial) fun _ => miss f context _ base u _
 
 /-- **The reducer cache is stable**, with the product contract of
 `Cache.multiply_spec` stated in the final arena. -/
