@@ -91,10 +91,13 @@ class ScheduleTests(unittest.TestCase):
         check_orders(['AB', 'BA'], 'AB')
         check_orders(['ABP', 'BPA', 'PAB', 'PBA', 'APB', 'BAP'], 'ABP')
         check_orders(['ABP', 'BPA', 'PAB'], 'ABP')  # a Latin square also balances positions
+        check_orders(['ARMB', 'RBAM', 'BMRA', 'MABR'], 'ABRM')  # Williams square
+        check_orders(['ARMB', 'BMRA'], 'ABRM')  # an order and its reverse: equal mean positions
 
     def test_unbalanced_or_foreign_orders(self):
         for orders, arms in [(['AB'], 'AB'), (['AB', 'AB'], 'AB'), (['ABP', 'BAP'], 'ABP'),
-                             (['AB', 'BA'], 'ABP'), (['ABP', 'BPA', 'PAB'], 'AB'), ([], 'AB')]:
+                             (['AB', 'BA'], 'ABP'), (['ABP', 'BPA', 'PAB'], 'AB'), ([], 'AB'),
+                             (['ARMB', 'RBAM'], 'ABRM')]:
             with self.assertRaises(ValueError):
                 check_orders(orders, arms)
 
