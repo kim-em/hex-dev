@@ -403,6 +403,30 @@ projection keeps Laplace, whose lawfulness is definitional, and the search
 refuses projections whose determinants exceed `Budget.detSize`; the family of
 `x₀`, which is not projected, is not bounded.
 
+Resultants also have a certificate that the kernel checks without a
+determinant (`HexCoverings.Chain`, soundness `Chain.check_sound`). The
+certificate lists Brown's subresultant sequence. The kernel recomputes each
+division-free pseudo-remainder and checks it against the listed next
+polynomial times Brown's divisor, and checks each listed scale against its
+power identity. Exact-quotient uniqueness then identifies the list with
+Brown's run, so the checker returns `Poly.psc v w v.natDegree w.natDegree 0`.
+The arithmetic is on packed monomials. The Kronecker substitution
+`xᵢ ↦ X^(2^(32·(k-1-i)))` turns each term into one `(Nat, Int)` pair, where
+comparison is one `Nat.blt` and multiplication is one `Nat.add`. Exponent
+entries below `2^16` and degree drops below `2^15` keep both sides of every
+identity inside the box where the substitution is injective. Outside these
+bounds, or when `deg g = 0`, `check` rejects, and a caller keeps the Laplace
+determinant.
+
+Kernel replay by `addDecl`, one trial each, on resultants of the kissing-number
+instance's level-7 family (8 base variables):
+
+| pair | Laplace | chain certificate |
+|---|---|---|
+| 8 × 8, 655-term resultant | 1609 s | 111 s |
+| 4 × 4, 3200-term resultant | 450 s | 142 s |
+| 8 × 8, 1085-term resultant | not run (Bareiss over 40 min) | 423 s |
+
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness
 `scripts/bench/rcf_kernel_replay.py`, paired against the previous checker):
