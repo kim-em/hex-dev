@@ -70,6 +70,11 @@ example : badReplay.check sentence = false := by decide
 /-- A genuine repeated-factor carrier: `Q = x²`, `P = x`, `R = x`, and
 `Q' = x * 2`. -/
 private def repeatedSentence : Sentence :=
+  .forallReal (.atom ⟨DensePoly.ofCoeffs #[(0 : Int), 0, 1], .ge⟩)
+
+/-- Repeated occurrences of one atom polynomial enter the product once:
+`Q = x`, `P = x`, `R = 1`, `Q' = 1`. -/
+private def duplicateSentence : Sentence :=
   .forallReal (.and (.atom ⟨x, .ge⟩) (.atom ⟨x, .le⟩))
 
 private def linearReplay : SturmReplay where
@@ -87,6 +92,9 @@ private def repeatedCert : CarrierCert where
 
 example : linearReplay.check x = true := by decide
 example : repeatedCert.check repeatedSentence = true := by decide
+example : repeatedCert.check duplicateSentence = false := by decide
+example : ({ repeatedCert with repeated := one, derivPart := one } : CarrierCert).check
+    duplicateSentence = true := by decide
 
 /-- The factor identity alone cannot justify dropping a root: for
 `Q = (x-1)(x+1)`, the derivative identity rejects `P = x-1`. -/

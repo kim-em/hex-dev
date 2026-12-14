@@ -22,7 +22,6 @@ private def minusTwo : ZPoly := DensePoly.ofCoeffs #[(-2 : Int)]
 private def one : ZPoly := DensePoly.ofCoeffs #[(1 : Int)]
 private def x : ZPoly := DensePoly.ofCoeffs #[(0 : Int), 1]
 private def twiceX : ZPoly := DensePoly.ofCoeffs #[(0 : Int), 2]
-private def fourX : ZPoly := DensePoly.ofCoeffs #[(0 : Int), 4]
 private def xMinusOne : ZPoly := DensePoly.ofCoeffs #[(-1 : Int), 1]
 private def xPlusOne : ZPoly := DensePoly.ofCoeffs #[(1 : Int), 1]
 private def quad : ZPoly := DensePoly.ofCoeffs #[(-1 : Int), 0, 1]
@@ -190,7 +189,7 @@ example : (⟨[equalQuad, { sharedMinus with scale := 0 }]⟩ : SignMatrixCert).
 private def repeatedSentence : Sentence :=
   .forallReal (.and (.atom ⟨quad, .le⟩) (.atom ⟨quad, .ge⟩))
 private def repeatedCarrier : CarrierCert :=
-  { sharedCarrier with repeated := quad, derivPart := fourX }
+  { sharedCarrier with repeated := one, derivPart := twiceX }
 private def repeatedMatrix : SignMatrixCert := ⟨[equalQuad]⟩
 
 example : dedupPolys repeatedSentence.polys = [quad] := by decide

@@ -42,6 +42,9 @@ private def sharedRepeated : Sentence := .forallReal
   (.and (.atom ⟨square, .ge⟩) (.atom ⟨x, .eq⟩))
 private def mixed : Sentence := .existsReal
   (.and (.atom ⟨one, .gt⟩) (.atom ⟨x, .eq⟩))
+/-- One atom polynomial twice, its root at an endpoint of the domain. -/
+private def duplicateAt (a b : Dyadic) : Sentence :=
+  .existsIoc a b (.and (.atom ⟨xMinusOne, .le⟩) (.atom ⟨xMinusOne, .ge⟩))
 
 /- Equal and reversed bounded domains bypass every arithmetic builder. -/
 #guard (match build? emptyForall with
@@ -112,6 +115,22 @@ square-free carrier and one common package per distinct polynomial. -/
             data.signs.commonRoots.length == 2 && !result.verdict
       | _ => false
     | none => false)
+
+/- A repeated atom polynomial enters the carrier product once, so its
+carrier has no repeated part; both comparisons and the endpoint ownership of
+its root are kept. -/
+#guard (match build? (duplicateAt 0 1) with
+    | some result => match result.certificate with
+      | .cells data =>
+          DensePoly.beqCoeffs data.carrier.carrier xMinusOne &&
+            DensePoly.beqCoeffs data.carrier.repeated one &&
+            data.iocCmps.isSome && result.verdict &&
+            result.certificate.check (duplicateAt 0 1)
+      | _ => false
+    | none => false)
+#guard Hex.RCF.decide (duplicateAt 0 1) == some true
+#guard Hex.RCF.decide (duplicateAt 1 2) == some false
+#guard Hex.RCF.decide (duplicateAt (-1) 0) == some false
 
 /- Constant atoms coexist with one nonconstant common-root package. -/
 #guard (match build? mixed with
