@@ -453,7 +453,8 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
     case has a counterexample. `rss_kb` is the process's peak resident set."""
     exe = tree / '.lake/build/bin/hexcoverings_sweep'
     rss = Path(f'{prop}.{cpu}.rss')
-    limit = ['prlimit', f'--as={MEM_GB << 30}', '--'] if MEM_GB else []
+    # Soft limit only, so a cap above an inherited hard limit is not refused.
+    limit = ['prlimit', f'--as={MEM_GB << 30}:', '--'] if MEM_GB else []
     cmd = ['/usr/bin/time', '-f', '%M', '-o', str(rss), *limit,
            'lake', 'env', 'taskset', '-c', str(cpu), str(exe), str(prop)]
     t0 = time.monotonic()
@@ -474,15 +475,16 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
         pass
     rss.unlink(missing_ok=True)
     other = [r for r in res if r['outcome'] != 'proved']
+    oom = MEM_GB and any(m in stderr.lower() for m in
+                         ('cannot allocate memory', 'out of memory', 'bad_alloc'))
     if any(r['outcome'] == 'counterexample' for r in res):
         agg['outcome'] = 'counterexample'
+    elif len(res) < cases and oom:
+        agg.update(outcome='memory', reason=stderr[-2000:])
     elif other:
         agg.update(outcome='declined', reason=other[0]['reason'])
     elif timed_out:
         agg['outcome'] = 'timeout'
-    elif len(res) < cases and MEM_GB and any(
-            m in stderr for m in ('Cannot allocate memory', 'out of memory')):
-        agg.update(outcome='memory', reason=stderr[-2000:])
     elif len(res) < cases:
         agg.update(outcome='crash', reason=(stderr or stdout)[-2000:])
     else:
@@ -654,6 +656,13 @@ def summarize(args):
     print('disagreements with z3:', bad)
 
 
+def gib(text: str) -> int:
+    n = int(text)
+    if not 0 <= n <= 1 << 20:
+        raise argparse.ArgumentTypeError('expected 0 (no limit) to 1048576 GiB')
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -663,7 +672,7 @@ def main():
     r.add_argument('--out', required=True)
     r.add_argument('--timeout', type=int, default=60)
     r.add_argument('--jobs', type=int, default=8)
-    r.add_argument('--mem-gb', type=int, default=MEM_GB,
+    r.add_argument('--mem-gb', type=gib, default=MEM_GB,
                    help='address-space limit per nra process in GiB, 0 for none')
     r.add_argument('--names', help='file of instance names to run (default: all)')
     r.add_argument('--tree', default=str(ROOT), help='built tree whose nra is run')
@@ -679,7 +688,7 @@ def main():
     q.add_argument('--trials', type=int, default=3)
     q.add_argument('--timeout', type=int, default=600)
     q.add_argument('--jobs', type=int, default=8)
-    q.add_argument('--mem-gb', type=int, default=MEM_GB,
+    q.add_argument('--mem-gb', type=gib, default=MEM_GB,
                    help='address-space limit per nra process in GiB, 0 for none')
     a = ap.parse_args()
     globals()['MEM_GB'] = getattr(a, 'mem_gb', MEM_GB)
