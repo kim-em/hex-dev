@@ -14,7 +14,8 @@ public import HexCoveringsTheory.McCallum
 Soundness of covering-characterization certificates checked with McCallum's projection.
 
 `Covering.checkRefutationWith .mcCallum` is sound (`Covering.checkRefutationMc_sound`), with the
-path invariant `McGood` (`lifting_mcCallum`).
+path invariant `McGood` (`lifting_mcCallum`). `Covering.checkRefutationWith_sound_not` concludes a
+universal statement from a refutation of its negation under either operator, as `nra` uses it.
 
 * `McFam`: McCallum's projection accepts a required family, and its members have constant order
   on the base, by the checked product identities (`mcFam_of_mem`).
@@ -507,6 +508,18 @@ theorem checkRefutationMc_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationC
     (h : checkRefutationWith .mcCallum n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ :=
   checkRefutationWith_sound lifting_mcCallum h
 
+/-- **Refutation soundness for shared formulas, for either operator.** A
+covering-characterization refutation of `¬ φ` accepted by `Covering.checkRefutationWith op`
+proves `φ` everywhere. -/
+theorem checkRefutationWith_sound_not {op : Operator} {n : ℕ} {φ : QF n} {cert : RefutationCert}
+    (h : checkRefutationWith op n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
+    φ.toProp ρ := by
+  by_contra hρ
+  have hρ' := (QF.kernel_correct (.not φ) ρ).2 hρ
+  cases op
+  · exact checkRefutationWith_sound lifting_collins h ⟨ρ, hρ'⟩
+  · exact checkRefutationMc_sound h ⟨ρ, hρ'⟩
+
 /-! Trust-surface check. -/
 
 /--
@@ -514,6 +527,12 @@ info: 'HexCoveringsTheory.Covering.checkRefutationMc_sound' depends on axioms: [
 -/
 #guard_msgs in
 #print axioms checkRefutationMc_sound
+
+/--
+info: 'HexCoveringsTheory.Covering.checkRefutationWith_sound_not' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms checkRefutationWith_sound_not
 
 end Covering
 

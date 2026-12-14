@@ -18,11 +18,14 @@ covering tree of `search`.
 The family of a covering is the union of its children's boundaries, its chain
 the sorted endpoints of the children's cells, and the defining polynomial of a
 chain point is chosen by `definingPolys`, as in the search's
-`coveringPairs`. The required projection is computed by the checker's own
-`required` and `requiredProjection` on the exported chain and children, and
-factored over the path. Its members are factors of the projection the search
-generalized with, under either `Budget.characterization`, so the factors are
-in the subfamilies of the ancestor cells.
+`coveringPairs`. The required projection of the operator is computed by the
+checker's own `required` and `requiredProjection` (or `mcRequired`) on the
+exported chain and children, and factored over the path. Its members are
+factors of the projection the search generalized with, under either
+`Budget.characterization`, so the factors are in the subfamilies of the
+ancestor cells. McCallum's projection may refuse a required family, or a
+member may be nullified over a child's point; `refutationAuto` then falls
+back to Collins' projection for the whole certificate.
 -/
 
 namespace Hex.Coverings.Covering
@@ -30,14 +33,16 @@ namespace Hex.Coverings.Covering
 open Hex Hex.RealFormula
 open Cert (Point Prod Known LevelInfo pointOf prodOf toK qfAtoms)
 
-/-- Export a covering over the prefix `s`. -/
-def exportCover (atoms : List (Poly n)) (budget : Budget) :
+/-- Export a covering over the prefix `s`, with the projection of `op`. -/
+def exportCover (atoms : List (Poly n)) (budget : Budget) (op : Operator := .collins) :
     Nat → Array RAN → List (LevelInfo n) → List (Tree n) → Option Cover
   | 0, _, _, _ => none
   | fuel + 1, s, path, children => do
     let k := s.size
     let fam := children.foldl (fun acc t => union acc t.info.boundary) []
-    guard (k == 0 || budget.detSizeOk k fam)
+    -- Collins' projection is unchecked over `ℝ⁰`, but McCallum's expands its Laplace
+    -- resultants at every level, so the determinant budget bounds it there too.
+    guard (k == 0 && op == .collins || budget.detSizeOk k fam)
     let famK := fam.map (toK (k + 1))
     let roots := (fam.map fun p =>
       ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray).toArray
@@ -72,19 +77,40 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) :
           else pure none
         pure (Node.conflict cell members point known)
       | .split _ cs =>
-        let sub ← exportCover atoms budget fuel (s.push info.sample) path' cs
+        let sub ← exportCover atoms budget op fuel (s.push info.sample) path' cs
         pure (Node.split cell members point sub)
-    let req ← if k == 0 then pure [] else do
+    -- Over `ℝ⁰` the products are unchecked, but McCallum's projection must still accept
+    -- every required family (`projOK`).
+    let req ← if k == 0 && op == .collins then pure [] else do
       let pts ← chain.mapM fun b => b.point.counts.map (b, ·)
-      (requiredProjection k famK (required k famK pts nodes)).mapM (prodOf path k)
+      let fams := required k famK pts nodes
+      let qs ← match op with
+        | .collins => pure (requiredProjection k famK fams)
+        | .mcCallum => mcRequired k famK fams
+      if k == 0 then pure [] else qs.mapM (prodOf path k)
     let assign ← (List.range (2 * es.size + 1)).mapM fun i =>
       children.findIdx? fun t => Cert.chainIn es i t.info.cell
     return .mk famK req chain nodes assign
 
-/-- Export a refutation certificate from a covering of `x₀`. -/
-def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {}) :
-    Option RefutationCert :=
+/-- Export a refutation certificate from a covering of `x₀`, with the projection of `op`. -/
+def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {})
+    (op : Operator := .collins) : Option RefutationCert :=
   if n = 0 then some (.mk [] [] [] [] [0])
-  else exportCover (qfAtoms φ) budget (n + 1) #[] [] cover
+  else exportCover (qfAtoms φ) budget op (n + 1) #[] [] cover
+
+/-- Export a refutation certificate from a covering of `x₀` and check it with
+`checkRefutationWith`: with McCallum's projection if it is accepted, and otherwise with
+Collins'. Returns the operator with the certificate, or why Collins' export failed. -/
+def refutationAuto (φ : QF n) (cover : List (Tree n)) (budget : Budget := {}) :
+    Except String (Operator × RefutationCert) :=
+  let checked (op : Operator) := (refutation φ cover budget op).filter
+    (checkRefutationWith op n φ.kernelBody)
+  match checked .mcCallum with
+  | some cert => .ok (.mcCallum, cert)
+  | none => match refutation φ cover budget with
+    | some cert =>
+      if checkRefutation n φ.kernelBody cert then .ok (.collins, cert)
+      else .error "exported refutation rejected"
+    | none => .error "refutation export failed"
 
 end Hex.Coverings.Covering

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCoveringsTheory.CoveringSound
+public import HexCoveringsTheory.CoveringMcCallum
 public import HexCoveringsTheory.Model
 public meta import HexCoverings.Solve
 public meta import HexRealFormulaTheory.Reify
@@ -18,8 +18,10 @@ block of existential real binders, by cylindrical coverings.
 
 * A universal goal `∀ x₁ … xₙ, G` (hypotheses among the binders are allowed) is proved by
   refuting `¬ G`: the search runs as compiled code, its refutation certificate is quoted as a
-  literal, the kernel evaluates `Covering.checkRefutation`, and
-  `Covering.checkRefutation_sound_not` concludes.
+  literal, the kernel evaluates `Covering.checkRefutationWith op`, and
+  `Covering.checkRefutationWith_sound_not` concludes. The operator `op` is McCallum's
+  projection when the exported certificate checks with it, and Collins' otherwise
+  (`Covering.refutationAuto`).
 * An existential goal `∃ x₁ … xₙ, G` is proved by a model certificate through `checkModel_sound`.
 
 For a universal goal the real variables of the local context are parameters and its
@@ -173,6 +175,11 @@ def ccell : Covering.Cell → Expr
 def bound (b : Covering.Bound) : Expr :=
   mkApp3 (mkConst ``Covering.Bound.mk) (toExpr b.member) (toExpr b.index) (Q.point b.point)
 
+/-- The projection operator. -/
+def op : Covering.Operator → Expr
+  | .collins => mkConst ``Covering.Operator.collins
+  | .mcCallum => mkConst ``Covering.Operator.mcCallum
+
 mutual
 partial def node : Covering.Node → Expr
   | .conflict c m p a =>
@@ -247,13 +254,14 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
     let (qf, h, φ) ← reifyQF target params hyps
     let n := params.size
     match ← solveM (Core.checkSystem "nra" : MetaM Unit) (QF.not φ) budget with
-    | .unsat cert =>
-      let certE := (← Quote.make).cover cert
+    | .unsat op cert =>
+      let Q ← Quote.make
       let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
-      let check := mkApp3 (mkConst ``Covering.checkRefutation) (toExpr n) body certE
+      let check := mkApp4 (mkConst ``Covering.checkRefutationWith) (Quote.op op) (toExpr n) body
+        (Q.cover cert)
       let checked ← kernelCheck check
       let ρ ← Reify.valuation params
-      let all ← mkAppM ``HexCoveringsTheory.Covering.checkRefutation_sound_not #[checked]
+      let all ← mkAppM ``HexCoveringsTheory.Covering.checkRefutationWith_sound_not #[checked]
       let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp h ρ, mkApp all ρ]) hyps
       unless ← isDefEq (← inferType proof) target do
         throwError "nra: internal error: the proof does not match the goal"
@@ -297,7 +305,7 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget 
         let src ← mkAppM ``Iff.mp #[mkApp h ρ, hρ]
         mkLambdaFVars #[ρ, hρ] (← introWitnesses n ρ src target 0)
     goal.assign (← mkAppM ``Exists.elim #[ex, proof])
-  | .unsat _ =>
+  | .unsat _ _ =>
     let dropped ← Reify.dropAll m!"an existential goal is decided without hypotheses"
     if let some msg ← Reify.undecided? "nra" m!"the formula has no real solution" dropped then
       throwError msg

@@ -349,6 +349,34 @@ path with base cell `S`:
 So each child extends the path to a good path, and induction over the
 covering tree gives `¬ ∃ ρ, φ.toProp ρ`.
 
+A `Covering` certificate is checked against one projection operator
+throughout, fixed for the whole certificate: `Covering.checkRefutationWith op`
+with `op : Covering.Operator` either `.collins` (`Covering.checkRefutation` is
+`checkRefutationWith .collins`) or `.mcCallum`. Under McCallum's operator the
+projection of each required family `{q}` or `{q, d}` is `mcProjection` of
+`[q]` or `[q, d]`, which must accept it at every level, including the covering
+of `x₀` whose products are unchecked (`Covering.mcRequired`); the products
+`req` match its members as they match `requiredProjection` under Collins'. In
+addition every member of each child must have a nonzero specialization at the
+child's point (`Covering.childOK`), so no member is nullified over the child's
+base cell. `Covering.refutation φ cover budget op` exports either kind, and
+`Covering.refutationAuto` exports with McCallum's operator, falling back to
+Collins' for the whole certificate when McCallum's projection refuses a
+required family, a product does not factor over the path, or the compiled
+`checkRefutationWith .mcCallum` rejects the export. It returns the operator
+with the checked certificate; `solve` and `nra` use it, and `nra` replays
+`checkRefutationWith op` in the kernel.
+
+`Covering.checkRefutationMc_sound` (`HexCoveringsTheory/CoveringMcCallum.lean`)
+proves `checkRefutationWith .mcCallum n φ cert = true → ¬ ∃ ρ, φ.toProp ρ`,
+with the path invariant `McGood` (`lifting_mcCallum`): the checked members have
+constant order on the base cell, McCallum's lifting theorem delineates the
+members not nullified there, and the non-nullification checked per child
+carries the invariant to each child. Both operators instantiate the generic
+`Covering.checkRefutationWith_sound`, and
+`Covering.checkRefutationWith_sound_not` concludes `φ` everywhere from a
+refutation of `¬ φ` under either operator.
+
 ## Search, termination and fall-through
 
 Compiled search assigns coordinates, selects conflicts, builds cells,

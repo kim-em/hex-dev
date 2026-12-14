@@ -37,9 +37,9 @@ the next coordinate by stack cells. A cell either falsifies the formula
 because every polynomial of a three-valued justification has invariant sign
 (a conflict), or it carries a recursive covering of the next coordinate. The
 recursive covering generalizes to the cell through the **Collins** projection
-of its children's boundary polynomials, so explanations rest only on the
-Collins delineability theorem the SPEC cites, not on McCallum's
-well-orientedness. Top-level conjunct atoms contribute their false cells
+of its children's boundary polynomials. An exported certificate uses
+McCallum's projection when its checks (a McCallum basis at every level, no
+member nullified at a child's point) pass, and Collins' otherwise. Top-level conjunct atoms contribute their false cells
 directly, and redundant cells are pruned before each projection.
 
 - `Poly.coeffsIn`, `reductaIn`, `derivIn`, `normalize` and `factors` give the
@@ -71,7 +71,9 @@ are separate, and are specified in the SPEC.
 
 `solve φ` searches, exports and self-checks a certificate: a `ModelCert`
 that `checkModel n φ.kernelBody` accepts, a `Covering.RefutationCert` that
-`Covering.checkRefutation n φ.kernelBody` accepts, or `unknown`.
+`Covering.checkRefutationWith op n φ.kernelBody` accepts for the projection
+operator `op` it reports (McCallum's when it checks, otherwise Collins'), or
+`unknown`.
 
 - `LiteralSample` is a nonzero squarefree `m ∈ ℤ[t]`, dyadic endpoints
   `lo < hi` with `TaQ(m, 1; lo, hi) = 1` (an `IntTarskiCertificate`), and
@@ -97,7 +99,9 @@ identity.
 
 `Covering.refutation φ cover` exports the search's covering tree and
 `Covering.checkRefutation n φ cert` checks it (`HexCoverings/Covering.lean`).
-This is the format `solve` and `nra` use. It certifies the covering
+This is the format `solve` and `nra` use. Each certificate is checked against
+one projection operator (`Covering.checkRefutationWith op`); `refutationAuto`
+exports with McCallum's projection and falls back to Collins'. It certifies the covering
 characterization of Ábrahám, Davenport, England and Kremer: each chain point
 has one defining polynomial, child cells are sections and sectors over chain
 indices, and `req` holds a product identity for every member of the
@@ -130,7 +134,8 @@ whole family; its points, facts and product identities are shared.
   most `k + 1`, each factored over the path, and `φ` must be false in
   Kleene evaluation with the other atoms unknown.
 
-Both checkers are proved sound (`HexCoveringsTheory.Covering.checkRefutation_sound`
+Both checkers are proved sound (`HexCoveringsTheory.Covering.checkRefutation_sound`,
+its McCallum variant `HexCoveringsTheory.Covering.checkRefutationMc_sound`,
 and `HexCoveringsTheory.checkRefutation_sound`):
 `checkRefutation n φ.kernelBody cert = true → ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
 The compiled checker accepts every `unsat` fixture, and the kernel replays
