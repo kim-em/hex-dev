@@ -907,6 +907,167 @@ theorem exists_assigned {chain : List Covering.Bound} (hch : pts.map Prod.fst = 
 
 end Child
 
+section Induction
+
+variable {n : ℕ} {φ : Kernel.Body}
+
+/-- The chain points of a covering are ordered. -/
+abbrev Ordered (k : ℕ) (fam : List KPoly) (pts : List (Covering.Bound × Cert.Counts)) : Prop :=
+  (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+    Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true
+
+/-- Soundness of coverings checked with fuel `fuel`. -/
+def CoverOK (n : ℕ) (φ : Kernel.Body) (fuel : ℕ) : Prop :=
+  ∀ path k cover, PathGood path k → k + 1 ≤ n → checkCover n φ fuel path k cover = true →
+    ∀ ρ : Fin n → ℝ, InPath path (List.ofFn ρ) → ¬ φ.toProp ρ
+
+/-- Soundness of children checked with fuel `fuel`. -/
+def NodeOK (n : ℕ) (φ : Kernel.Body) (fuel : ℕ) : Prop :=
+  ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (chain : List Covering.Bound)
+    (pts : List (Covering.Bound × Cert.Counts)) (children : List Node) (req : List Cert.Prod)
+    (node : Node), PathGood path k → k + 1 ≤ n →
+    (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
+    ReqOK path k fam (required k fam pts children) req →
+    (∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
+      Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true) →
+    pts.map Prod.fst = chain → Ordered k fam pts → node ∈ children →
+    Nonempty (pathSet path k) →
+    checkNode n φ fuel path k fam chain pts node = true →
+    ∀ rc, node.head.1.resolve chain = some rc →
+    ∀ ρ : Fin n → ℝ, InPath (path ++ [⟨rc, fam, node.head.2.1⟩]) (List.ofFn ρ) → ¬ φ.toProp ρ
+
+theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+    {chain : List Covering.Bound} {pts : List (Covering.Bound × Cert.Counts)} {node : Node}
+    (h : checkNode n φ fuel path k fam chain pts node = true) :
+    ∃ rc, node.head.1.resolve chain = some rc := by
+  cases fuel with
+  | zero => simp [checkNode] at h
+  | succ fuel =>
+    simp only [checkNode] at h
+    split at h
+    · exact ⟨_, ‹_›⟩
+    · contradiction
+
+theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
+    NodeOK n φ (fuel + 1) := by
+  intro path k fam chain pts children req node hgood hkn hfam hreq hpts hch hlo hnode hne h
+    rc hrc ρ hρ
+  have hhead : node.head = (node.head.1, node.head.2.1, node.head.2.2) := rfl
+  simp only [checkNode] at h
+  split at h
+  · rename_i rc' cs hres hpc
+    rw [hrc, Option.some.injEq] at hres
+    subst hres
+    simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨⟨⟨⟨hlen, hml⟩, hmp⟩, hcm⟩, hsec⟩, hrest⟩ := h
+    obtain ⟨I, θ, hI, hθ, hcs, hs⟩ := Point.counts_sound hpc
+    set y := samplePoint node.head.2.2.sample.coords θ
+    have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
+    have hy : PtOK path k cs y := ⟨hs, hylen, hs.memPath hmp⟩
+    have hgood' := child_good hgood hfam hreq hpts hch hlo hnode hhead hrc hml hy hsec
+    cases node with
+    | conflict cell members point atoms =>
+      simp only [Node.head] at hrest hρ hgood' hy hylen hlen hI hθ hcs
+      have hyp : InPath (path ++ [⟨rc, fam, members⟩]) y := by
+        rw [inPath_append, hgood.length]
+        exact ⟨hy.2.2, by simpa using hs.mem hcm⟩
+      have hpt := take_ofFn_getD hkn hylen
+      have hρ₀ : InPath (path ++ [⟨rc, fam, members⟩])
+          (List.ofFn fun i : Fin n ↦ y.getD i 0) := by
+        rw [← InPath.take (m := k + 1) (by simp [hgood.length]), hpt]
+        exact hyp
+      exact checkConflict_sound hφ hI hθ hcs hlen hkn
+        (fun l hl f hf u hu ↦ (hgood'.arity l hl f hf u hu).trans hkn)
+        (T := {ρ | InPath (path ++ [(⟨rc, fam, members⟩ : Cert.Level)]) (List.ofFn ρ)}) hpt
+        (fun x hx ρ hρ ↦ hgood'.sgn_eq hkn hx hρ hρ₀) hrest ρ hρ
+    | split cell members point cover =>
+      simp only [Node.head, Bool.and_eq_true, decide_eq_true_eq] at hrest hρ hgood'
+      exact ih _ _ cover hgood' (by omega) hrest.2 ρ hρ
+  · contradiction
+
+theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 1) := by
+  intro path k cover hgood hkn h ρ hρ
+  obtain ⟨fam, req, chain, children, assign⟩ := cover
+  simp only [checkCover, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨-, hfamb⟩, hm⟩ := h
+  have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
+    simpa [List.all_eq_true] using hfamb
+  split at hm
+  · contradiction
+  rename_i pts hmapM
+  simp only [Bool.and_eq_true, beq_iff_eq] at hm
+  obtain ⟨⟨⟨⟨⟨hptsc, hlo⟩, hprojc⟩, hchildren⟩, hassignlen⟩, hassign⟩ := hm
+  have hreq : ReqOK path k fam (required k fam pts children) req := by
+    rcases Bool.or_eq_true_iff.1 hprojc with h0 | hp
+    · exact .inl (by simpa using h0)
+    · exact .inr hp
+  have hpts := boundOK_of_check hmapM hptsc
+  have hch := map_fst_of_mapM hmapM
+  have hk : k < (List.ofFn ρ).length := by simp; omega
+  have hx := bx_mem hgood.length hk.le hρ
+  have : Nonempty (pathSet path k) := ⟨⟨_, hx⟩⟩
+  have hres : ∀ child ∈ children, ∃ rc, child.head.1.resolve chain = some rc :=
+    fun child hc ↦ resolve_of_checkNode (List.all_eq_true.1 hchildren child hc)
+  obtain ⟨child, hmem, rc, hrc, hin⟩ := exists_assigned hgood hfam hreq hpts hch hlo hassignlen
+    (fun c i hci ↦ by
+      have := List.all_eq_true.1 hassign _ hci
+      simp only at this
+      split at this
+      · exact ⟨_, ‹_›, this⟩
+      · contradiction) hres ⟨_, hx⟩ ((List.ofFn ρ).getD k 0)
+  refine ih path k fam chain pts children req child hgood hkn hfam hreq hpts hch hlo hmem
+    this (List.all_eq_true.1 hchildren child hmem) rc hrc ρ ?_
+  rw [inPath_append, hgood.length]
+  refine ⟨hρ, ?_⟩
+  rw [mem_set_onBase, ofFn_bx hk.le] at hin
+  exact hin
+
+theorem checkCover_sound (hφ : φ.Valid n) : ∀ fuel, NodeOK n φ fuel ∧ CoverOK n φ fuel
+  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [checkNode] at h,
+      fun _ _ _ _ _ h ↦ by simp [checkCover] at h⟩
+  | fuel + 1 =>
+    have ih := checkCover_sound hφ fuel
+    ⟨node_sound hφ ih.2, cover_sound ih.1⟩
+
+end Induction
+
+/-- **Refutation soundness.** A covering-characterization refutation accepted by
+`Covering.checkRefutation n φ` shows that the kernel formula `φ` has no real solution. -/
+theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCert}
+    (h : checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
+  rintro ⟨ρ, hρ⟩
+  simp only [checkRefutation, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨hφ, h⟩ := h
+  split at h
+  · rename_i hn
+    obtain rfl : n = 0 := by simpa using hn
+    have hos : List.Forall₂ (SignOK ρ) ((Kernel.atomPolys φ).map fun f ↦
+        some (Int.sign (f.foldl (fun acc t ↦ acc + t.2) 0))) (Kernel.atomPolys φ) := by
+      rw [List.forall₂_map_left_iff]
+      refine List.forall₂_same.2 fun f _ s hs ↦ ?_
+      simp only [Option.some.injEq] at hs
+      have e : List.ofFn ρ = [] := List.ofFn_zero
+      have := evalPoly_nil f 0
+      rw [Int.cast_zero, zero_add] at this
+      rw [← hs, e, sgn, ← this, sign_intCast, Int.sign_eq_sign]
+    have hk := (kleene_spec ρ φ _ [] hos).2 false (by simpa using h)
+    simpa using hk.1 hρ
+  · rename_i hn
+    have hn : n ≠ 0 := by simpa using hn
+    have hgood : PathGood [] 0 := ⟨rfl, by simp, by
+      have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
+      rw [this]
+      exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
+    exact (checkCover_sound hφ _).2 [] 0 cert hgood (by omega) h ρ (fun j hj ↦ by simp at hj) hρ
+
+/-- **Refutation soundness for shared formulas.** A covering-characterization refutation of
+`¬ φ` proves `φ` everywhere. -/
+theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : RefutationCert}
+    (h : checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
+    φ.toProp ρ := by
+  by_contra hρ
+  exact checkRefutation_sound h ⟨ρ, (QF.kernel_correct (.not φ) ρ).2 hρ⟩
+
 end Covering
 
 end HexCoveringsTheory
