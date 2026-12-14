@@ -64,6 +64,11 @@ import HexManual.Chapters.HexMinPoly
 import HexManual.Chapters.HexPermGroup
 import HexManual.Chapters.HexGraphIso
 import HexManual.Chapters.NautyAlgorithm
+import HexManual.Chapters.HexVirtualSubst
+import HexManual.Chapters.HexCoverings
+import HexManual.Chapters.HexCAD
+import HexManual.Chapters.HexRealTactic
+import HexManual.Chapters.RealTacticLanguage
 -- Tutorials (application-first capstone pages, see SPEC/tutorials.md).
 import HexManual.Tutorials.AESField
 import HexManual.Tutorials.AESModulus
@@ -244,3 +249,13 @@ here to keep the reference chapters above focused on the released libraries.
 {include 2 HexManual.Chapters.HexMinPoly}
 
 {include 2 HexManual.Chapters.HexGroebner}
+
+{include 2 HexManual.Chapters.HexVirtualSubst}
+
+{include 2 HexManual.Chapters.HexCoverings}
+
+{include 2 HexManual.Chapters.HexCAD}
+
+{include 2 HexManual.Chapters.HexRealTactic}
+
+{include 2 HexManual.Chapters.RealTacticLanguage}
