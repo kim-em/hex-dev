@@ -59,10 +59,15 @@ def Tree.prefix (neg : Bool) : Tree → Array (Nat × Quantifier)
       p.prefix (!neg) ++ q.prefix neg ++ q.prefix (!neg) ++ p.prefix neg
   | .binary _ _ p q => p.prefix neg ++ q.prefix neg
 
+/-- Run `k` on a fresh real local constant named `name`. A decline whose source mentions the
+local constant names it by `name` instead, since it is reported outside the binder. -/
 private def withReal (name : Name) (k : Expr → ReifyM α) : ReifyM α := do
   let state ← get
-  let outcome ← liftM <| withLocalDeclD name (mkConst ``Real) fun x =>
-    ((k x).run state).run
+  let outcome ← liftM <| withLocalDeclD name (mkConst ``Real) fun x => do
+    match ← ((k x).run state).run with
+    | .error (.unsupported source reason) =>
+        pure (Except.error (Error.unsupported (source.replaceFVar x (mkConst name)) reason))
+    | outcome => pure outcome
   match outcome with
   | .error e => abort e
   | .ok (a, state) => set state; return a

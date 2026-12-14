@@ -157,7 +157,7 @@ def shape (target : Expr) : MetaM Shape := do
   let ((), s) ← (scanBlock target).run {}
   let mut params := 0
   for d in ← getLCtx do
-    if d.isImplementationDetail || d.isLet then continue
+    if d.isImplementationDetail || d.isLet || (← isProp d.type) then continue
     if (← isReal d.type) && target.containsFVar d.fvarId then params := params + 1
   return { s with params, atom := target.find? isOpaque }
 
@@ -195,20 +195,27 @@ default. -/
 def dispatchDetSize : Nat := 6
 
 /-- The hypotheses of the local context that reify quantifier-free over its real variables:
-those `nra` and `cad` use. -/
-def contextHyps : TacticM (Array Expr) := withMainContext do
-  Hex.CAD.Tactic.contextHyps (← Hex.Coverings.Tactic.localReals)
+those `nra` and `cad` use, and the dropped rest. -/
+def contextHyps : TacticM (Array Expr × Array Hex.RealFormula.Reify.Dropped) :=
+  withMainContext do Hex.RealFormula.Reify.contextHyps (← Hex.Coverings.Tactic.localReals)
 
-/-- Prove the main goal by `virtual_subst` from the hypotheses `hyps`. -/
-def runVirtualSubst (stx : Syntax) (hyps : Array Expr) : TacticM Unit := do
+/-- Prove the main goal by `virtual_subst` from the hypotheses `hyps`, the others being
+`dropped?` (by default, every hypothesis not in `hyps`). -/
+def runVirtualSubst (stx : Syntax) (hyps : Array Expr)
+    (dropped? : Option (Array Hex.RealFormula.Reify.Dropped) := none) : TacticM Unit := do
   let goal ← getMainGoal
   goal.withContext do
     let target ← instantiateMVars (← goal.getType)
-    let (proof, _) ← Hex.VirtualSubst.Tactic.prove {} stx target hyps
+    let (proof, _) ← Hex.VirtualSubst.Tactic.prove {} stx target hyps dropped?
     unless ← isDefEq (← inferType proof) target do
       throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
     goal.assign proof
   replaceMainGoal []
+
+/-- How the univariate method's checked false verdicts begin. -/
+def univariateFalse : List String :=
+  ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
+    "rcf: real-coefficient statement is false", "rcf: the prepared finite sentence is false"]
 
 /-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
 and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
@@ -219,16 +226,25 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   | .rcf =>
       let goal ← getMainGoal
       goal.withContext do
-        goal.assign (← Hex.RCF.proveGoal (← instantiateMVars (← goal.getType)))
+        let target ← instantiateMVars (← goal.getType)
+        let proof ← tryCatch (Hex.RCF.proveGoal target) fun e => do
+          let msg ← (← addMessageContext e.toMessageData).toString
+          unless univariateFalse.any (msg.startsWith ·) do throw e
+          let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
+          let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
+            m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
+            | throw e
+          throwError undecided
+        goal.assign proof
       replaceMainGoal []
   | .virtualSubst =>
       match hints with
       | some hs => runVirtualSubst stx hs
       | none =>
-          let hyps ← contextHyps
-          if hyps.isEmpty then return ← runVirtualSubst stx #[]
+          let (hyps, dropped) ← contextHyps
+          if hyps.isEmpty then return ← runVirtualSubst stx #[] dropped
           let saved ← saveState
-          tryCatchRuntimeEx (runVirtualSubst stx hyps) fun e => do
+          tryCatchRuntimeEx (runVirtualSubst stx hyps dropped) fun e => do
             if e.isInterrupt then throw e
             saved.restore (restoreInfo := true)
             tryCatchRuntimeEx (withCurrHeartbeats (runVirtualSubst stx #[])) fun e' => do
@@ -267,10 +283,11 @@ def falseVerdicts : List String :=
     "virtual_subst: the closed computation is false", "nra: the goal is false",
     "cad: the goal is false", "cad: the stated answer disagrees with the elimination"]
 
-/-- Whether the local context has a propositional hypothesis, including a local definition. -/
+/-- Whether the local context has a propositional hypothesis, including a local definition or an
+implementation detail. -/
 def hasPropHyp : TacticM Bool := withMainContext do
   for d in ← getLCtx do
-    if d.isImplementationDetail then continue
+    if d.isAuxDecl then continue
     if ← isProp d.type then return true
   return false
 

@@ -552,7 +552,11 @@ an automatic proof of its negation. Unlike RCF's one-sided decision contract,
 the exact QE and reification equivalences here do mathematically support
 transporting a verified false result to a negation proof. That fact is
 available through the equivalence API; it does not change the tactic policy.
-Failure to refute a weakening is unknown, not false. Tactic failure leaves
+Failure to refute a weakening is unknown, not false. Likewise a closed
+computation of `false` from the selected hypotheses, when the local context has
+others, reports the goal undecided and names the unselected hypotheses (the
+`rcf` front-end names the ones that do not reify, with the reifier's reason).
+Tactic failure leaves
 the original goal intact.
 
 ## Design sanity checks

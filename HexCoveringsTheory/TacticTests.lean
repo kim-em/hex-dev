@@ -55,6 +55,33 @@ example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by nra
 
+-- An antecedent with a literal exponent above the budget is refused by name; the statement
+-- itself trips a core linter.
+/--
+error: real-formula: budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
+-/
+#guard_msgs in
+set_option linter.constructorNameAsVariable false in
+example : ∀ a : ℝ, a ^ 2025 < 1 → a > 2 → a < 0 := by nra
+
+-- A false verdict reached without a dropped hypothesis leaves the goal undecided.
+/--
+error: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h : |x| < 1
+  unsupported polynomial expression: `abs` is not a polynomial operation
+    |x|
+-/
+#guard_msgs in
+example (x : ℝ) (h : |x| < 1) : x * x > 0 := by nra
+
+/--
+error: nra: could not decide the goal: without the hypotheses it did not use, the formula has no real solution. The goal may hold under them. Not used:
+h : 1 < 0
+  an existential goal is decided without hypotheses
+-/
+#guard_msgs in
+example (h : (1 : ℝ) < 0) : ∃ x : ℝ, x * x < 0 := by nra
+
 -- The cell budget is an option: too small a budget declines, a larger one proves.
 /-- error: nra: failed: cell budget exhausted -/
 #guard_msgs in

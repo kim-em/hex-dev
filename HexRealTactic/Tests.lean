@@ -154,4 +154,193 @@ example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
 #guard_msgs in
 #print axioms sqrt_exists
 
+/-! ## Hypotheses that do not reify
+
+A method that drops a hypothesis it cannot read reports the goal undecided, naming the
+hypothesis and the reason, and never reports a true goal false. The first goals are from the
+miniF2F, Mathlib and Zulip goals on which the methods reported true goals false. -/
+
+-- miniF2F `mathd_algebra_80`: division by a variable.
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h₁ : (x - 9) / (x + 1) = 2
+  division by a non-constant expression is unsupported
+    (x - 9) / (x + 1)
+nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h₁ : (x - 9) / (x + 1) = 2
+  division by a non-constant expression is unsupported
+    (x - 9) / (x + 1)
+cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h₁ : (x - 9) / (x + 1) = 2
+  division by a non-constant expression is unsupported
+    (x - 9) / (x + 1)
+-/
+#guard_msgs in
+example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := by rcf
+
+-- miniF2F `mathd_algebra_263`: a square root.
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h₁ : √(19 + 3 * y) = 7
+  unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
+    √(19 + 3 * y)
+nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h₁ : √(19 + 3 * y) = 7
+  unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
+    √(19 + 3 * y)
+cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h₁ : √(19 + 3 * y) = 7
+  unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
+    √(19 + 3 * y)
+-/
+#guard_msgs in
+example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) : y = 10 := by rcf
+
+-- miniF2F `amc12_2000_p5`: an absolute value.
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h₁ : |x - 2| = p
+  unsupported polynomial expression: `abs` is not a polynomial operation
+    |x - 2|
+nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h₁ : |x - 2| = p
+  unsupported polynomial expression: `abs` is not a polynomial operation
+    |x - 2|
+cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h₁ : |x - 2| = p
+  unsupported polynomial expression: `abs` is not a polynomial operation
+    |x - 2|
+-/
+#guard_msgs in
+example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := by rcf
+
+-- miniF2F `mathd_algebra_59`: a power with a real exponent.
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h₀ : 4 ^ b + 2 ^ 3 = 12
+  power exponent must have type Nat: a power with a real exponent is unsupported
+    4 ^ b
+nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h₀ : 4 ^ b + 2 ^ 3 = 12
+  power exponent must have type Nat: a power with a real exponent is unsupported
+    4 ^ b
+cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h₀ : 4 ^ b + 2 ^ 3 = 12
+  power exponent must have type Nat: a power with a real exponent is unsupported
+    4 ^ b
+-/
+#guard_msgs in
+example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf
+
+-- Zulip: division by a variable among polynomial hypotheses.
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h₁ : p / q < 2
+  division by a non-constant expression is unsupported
+    p / q
+nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h₁ : p / q < 2
+  division by a non-constant expression is unsupported
+    p / q
+cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h₁ : p / q < 2
+  division by a non-constant expression is unsupported
+    p / q
+-/
+#guard_msgs in
+example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by rcf
+
+-- Mathlib `BinaryEntropy`: an inverse.
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h₁ : 0 < p ∧ p < 1 - t⁻¹
+  inverse of a non-constant expression is unsupported
+    t⁻¹
+nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h₁ : 0 < p ∧ p < 1 - t⁻¹
+  inverse of a non-constant expression is unsupported
+    t⁻¹
+cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h₁ : 0 < p ∧ p < 1 - t⁻¹
+  inverse of a non-constant expression is unsupported
+    t⁻¹
+-/
+#guard_msgs in
+example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0 := by rcf
+
+-- Zulip: a literal exponent above the budget. The statement itself trips a core linter.
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h : a ^ 2025 < 1
+  budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
+nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+h : a ^ 2025 < 1
+  budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
+cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h : a ^ 2025 < 1
+  budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
+-/
+#guard_msgs in
+set_option linter.constructorNameAsVariable false in
+example (a : ℝ) (h : a ^ 2025 < 1) (g : a > 2) : (0 : ℝ) = 1 := by rcf
+
+-- The univariate method reads only the goal, so a hypothesis leaves its false verdict
+-- undecided.
+/--
+error: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the open cell at dyadic sample -3. The goal may hold under them. Not used:
+h : 1 < 0
+  the univariate method reads only the goal
+-/
+#guard_msgs in
+example (h : (1 : ℝ) < 0) : ∀ y : ℝ, y ^ 2 < 0 := by rcf (method := .rcf)
+
+/-! ## Unsupported constructs in the goal -/
+
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: real-formula: division by a non-constant expression is unsupported
+  p / q
+nra: failed: real-formula: division by a non-constant expression is unsupported
+  p / q
+cad: failed: real-formula: division by a non-constant expression is unsupported
+  p / q
+-/
+#guard_msgs in
+example (p q : ℝ) : p / q < 2 := by rcf
+
+-- A division by a bound variable names the variable.
+/--
+error: real-formula: division by a non-constant expression is unsupported
+  p / q
+-/
+#guard_msgs in
+example : ∀ p q : ℝ, p / q < 2 := by rcf (method := .cad)
+
+/--
+error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+virtual_subst: failed: virtual_subst: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
+nra: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
+  ↑n
+cad: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
+  ↑n
+-/
+#guard_msgs in
+example (n : ℕ) : (n : ℝ) ^ 2 ≥ 0 := by rcf
+
 end Hex.RealTactic.Tests
