@@ -91,6 +91,16 @@ Other syntax (scientific literals, unfolded definitions, closed
 coefficients outside this grammar) falls back to `norm_num` scalar evaluation
 and the `rcf_ring` identity tactic.
 
+The reifier caches its walks by expression pointer, so a term that shares
+subterms, as repeated squaring does, costs its DAG size rather than its tree
+size. It refuses, with an `rcf:` error, a polynomial of degree above 1024, a
+reflected value whose unreduced kernel numerators or denominators exceed 16384
+bits, a parsed coefficient above 4096 bits, a closed coefficient whose tree has
+more than 100000 nodes (the `norm_num` fallback walks it as a tree), and a
+formula whose expanded tree has more than 20000 atoms and connectives. These
+caps apply to intermediate values, so `x ^ 1025 = x ^ 1025` is refused even
+though it cancels.
+
 ## Algorithm
 
 1. **Reify** the goal to a `Sentence`, or refuse it. For `Ioc a b` with

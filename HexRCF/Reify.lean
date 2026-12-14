@@ -16,6 +16,7 @@ public meta import Mathlib.Tactic.Ring
 public meta import Mathlib.Lean.Elab.Tactic.Meta
 public meta import Qq
 public meta import Lean
+public meta import Lean.Meta.Sym.ExprPtr
 
 public section
 set_option backward.proofsInPublic true
@@ -206,11 +207,37 @@ meta def UnsupportedCoefficient.message (reason : UnsupportedCoefficient) : Mess
 
 private meta abbrev RecognitionM := ExceptT UnsupportedCoefficient MetaM
 
+/-- Tree-size cap for coefficients handed to `norm_num`. -/
+private meta def maxScalarNodes : Nat := 100000
+
+/-- Tree sizes by pointer, saturating at `limit + 1`. -/
+private meta partial def nodeSize (limit : Nat) (e : Expr) :
+    StateM (Std.HashMap Sym.ExprPtr Nat) Nat := do
+  if let some n := (← get)[({ expr := e } : Sym.ExprPtr)]? then return n
+  let children : Array Expr := match e with
+    | .app f a => #[f, a]
+    | .lam _ t b _ | .forallE _ t b _ => #[t, b]
+    | .letE _ t v b _ => #[t, v, b]
+    | .mdata _ b | .proj _ _ b => #[b]
+    | _ => #[]
+  let mut n := 1
+  for child in children do n := min (limit + 1) (n + (← nodeSize limit child))
+  modify (·.insert { expr := e } n)
+  return n
+
+/-- Whether `e`, expanded as a tree, has more than `limit` nodes. Shared
+subterms are sized once. -/
+private meta def exceedsNodes (e : Expr) (limit : Nat) : Bool :=
+  ((nodeSize limit e).run' {}).run > limit
+
 /-- Exact rational recognition. Only failure of the scalar recognizer becomes
 an unsupported-coefficient result; kernel transport and solver failures never
 do. Lean's ordinary exception handler propagates heartbeat/depth exhaustion
 and interrupts. Scalar probing leaves no metavariable assignments behind. -/
 private meta def scalarRat (e : Expr) : RecognitionM Rat := do
+  -- `norm_num` walks the coefficient as a tree.
+  if exceedsNodes e maxScalarNodes then
+    throwError "rcf: a closed coefficient expands to more than {maxScalarNodes} syntax nodes"
   let value? ← (do
     let saved ← saveState
     try
@@ -253,43 +280,111 @@ private meta def endpointRat (e : Expr) : MetaM Rat := do
   | .ok value => return value
   | .error reason => throwError reason.message
 
-/-- Natural exponentiation for runtime rational polynomials. -/
-private meta def powRatPoly (base : DensePoly Rat) (power : Nat) : DensePoly Rat :=
-  Id.run do
+/-- Caps on the rational frontend's polynomial arithmetic. A product or power
+past one of them is declined before it is computed, so source exponents and
+repeated squaring cannot request unbounded work. -/
+private meta def maxDegree : Nat := 1024
+private meta def maxCoefficientBits : Nat := 4096
+
+/-- The degree-cap diagnostic. -/
+private meta def degreeMessage : String := s!"rcf: polynomial degree exceeds the limit {maxDegree}"
+
+/-- The largest numerator-plus-denominator bit size of a coefficient. -/
+private meta def coefficientBits (p : DensePoly Rat) : Nat :=
+  p.toArray.foldl (fun bits q => max bits (q.num.natAbs.log2 + q.den.log2 + 2)) 0
+
+/-- A parsed polynomial within the degree and coefficient caps. -/
+private meta def checkCaps (p : DensePoly Rat) : Except String (DensePoly Rat) := do
+  if p.size > maxDegree + 1 then throw degreeMessage
+  if coefficientBits p > maxCoefficientBits then
+    throw s!"rcf: polynomial coefficients exceed {maxCoefficientBits} bits"
+  return p
+
+/-- Polynomial multiplication within the caps, checked on the operands first. -/
+private meta def mulCapped (a b : DensePoly Rat) : Except String (DensePoly Rat) := do
+  if a.size + b.size > maxDegree + 2 then throw degreeMessage
+  if coefficientBits a + coefficientBits b > maxCoefficientBits then
+    throw s!"rcf: polynomial coefficients exceed {maxCoefficientBits} bits"
+  checkCaps (a * b)
+
+/-- `base ^ power` when `base` is `0`, `1` or `-1`, at any exponent. -/
+private meta def unitPow? (base : DensePoly Rat) (power : Nat) : Option (DensePoly Rat) :=
+  if base.size > 1 then none
+  else
+    let c := base.coeff 0
+    if c == 0 then some (if power = 0 then DensePoly.C 1 else 0)
+    else if c == 1 then some (DensePoly.C 1)
+    else if c == -1 then some (DensePoly.C (if power % 2 = 0 then 1 else -1))
+    else none
+
+/-- Natural exponentiation by repeated multiplication. -/
+private meta def powPoly (base : DensePoly Rat) (power : Nat) : DensePoly Rat :=
+  (unitPow? base power).getD <| Id.run do
     let mut result := DensePoly.C (1 : Rat)
     for _ in [0:power] do result := result * base
     return result
 
+/-- Natural exponentiation within the caps. Each factor raises the degree or a
+coefficient, so the loop stops at a cap unless the base is `0`, `1` or `-1`. -/
+private meta def powCapped (base : DensePoly Rat) (power : Nat) :
+    Except String (DensePoly Rat) := do
+  if let some p := unitPow? base power then return p
+  let mut result := DensePoly.C (1 : Rat)
+  for _ in [0:power] do result ← mulCapped result base
+  return result
+
+/-- Report a capped arithmetic failure as a terminal `rcf` error. -/
+private meta def capped {α : Type} (result : Except String α) : RecognitionM α :=
+  match result with
+  | .ok value => pure value
+  | .error message => throwError message
+
+/-- Whether `e` mentions the variable `x`, with a pointer-cached scan. -/
+private meta def mentions (x e : Expr) : Bool := (e.find? (· == x)).isSome
+
+/-- Parsed polynomials by source pointer and unfolding fuel, so a shared
+subterm is parsed, and its closed scalars normalized, once. -/
+private meta abbrev ParseM :=
+  StateRefT (Std.HashMap (Sym.ExprPtr × Nat) (DensePoly Rat)) RecognitionM
+
+mutual
 /-- Parse one real polynomial expression relative to its sole permitted free
 variable. Closed subexpressions are normalized exactly by `norm_num`. -/
-private meta partial def parsePoly (x : Expr) (fuel : Nat)
-    (input : Expr) : RecognitionM (DensePoly Rat) := do
-  let input := input.consumeMData
+private meta partial def parseCore (x : Expr) (fuel : Nat) (source : Expr) :
+    ParseM (DensePoly Rat) := do
+  if let some known := (← get)[(({ expr := source } : Sym.ExprPtr), fuel)]? then return known
+  let result ← capped (checkCaps (← parseStep x fuel source.consumeMData))
+  modify (·.insert ({ expr := source }, fuel) result)
+  return result
+
+/-- One parsing step; operands are parsed through `parseCore`. -/
+private meta partial def parseStep (x : Expr) (fuel : Nat) (input : Expr) :
+    ParseM (DensePoly Rat) := do
   if input == x then
     return DensePoly.ofCoeffs #[(0 : Rat), 1]
-  if !input.containsFVar x.fvarId! then
+  if !mentions x input then
     return DensePoly.C (← scalarRat input)
   match input.getAppFnArgs with
   | (``HAdd.hAdd, #[_, _, _, _, left, right]) =>
-      return (← parsePoly x fuel left) + (← parsePoly x fuel right)
+      return (← parseCore x fuel left) + (← parseCore x fuel right)
   | (``HSub.hSub, #[_, _, _, _, left, right]) =>
-      return (← parsePoly x fuel left) - (← parsePoly x fuel right)
+      return (← parseCore x fuel left) - (← parseCore x fuel right)
   | (``HMul.hMul, #[_, _, _, _, left, right]) =>
-      return (← parsePoly x fuel left) * (← parsePoly x fuel right)
-  | (``Neg.neg, #[_, _, value]) => return -(← parsePoly x fuel value)
+      capped (mulCapped (← parseCore x fuel left) (← parseCore x fuel right))
+  | (``Neg.neg, #[_, _, value]) => return -(← parseCore x fuel value)
   | (``HPow.hPow, #[_, _, _, _, base, power]) =>
       let some n ← getNatValue? power
         | throwError "rcf: polynomial exponent is not a natural literal{indentExpr power}"
-      return powRatPoly (← parsePoly x fuel base) n
+      capped (powCapped (← parseCore x fuel base) n)
   | (``HDiv.hDiv, #[_, _, _, _, numerator, denominator]) =>
-      if denominator.containsFVar x.fvarId! then
+      if mentions x denominator then
         throwError "rcf: division by an expression containing the variable is not polynomial. \
           Clear denominators by hand"
       let q ← scalarRat denominator
       if q = 0 then throwError "rcf: division by zero in a polynomial coefficient"
-      return DensePoly.scale q⁻¹ (← parsePoly x fuel numerator)
+      return DensePoly.scale q⁻¹ (← parseCore x fuel numerator)
   | (``Inv.inv, #[_, _, value]) =>
-      if value.containsFVar x.fvarId! then
+      if mentions x value then
         throwError "rcf: inversion of an expression containing the variable is not polynomial. \
           Clear denominators by hand"
       return DensePoly.C (← scalarRat input)
@@ -300,11 +395,17 @@ private meta partial def parsePoly (x : Expr) (fuel : Nat)
       if fuel = 0 then
         throwError "rcf: unsupported polynomial syntax{indentExpr input}"
       match ← unfoldDefinition? input with
-      | some unfolded => parsePoly x (fuel - 1) unfolded
+      | some unfolded => parseCore x (fuel - 1) unfolded
       | none =>
           if input.isFVar then
             throwError "rcf: more than one variable or a symbolic coefficient is unsupported"
           throwError "rcf: unsupported polynomial syntax{indentExpr input}"
+end
+
+/-- Parse both sides of a comparison as their difference, sharing their parses. -/
+private meta def parsePoly (x : Expr) (fuel : Nat) (lhs rhs : Expr) :
+    RecognitionM (DensePoly Rat) :=
+  (do return (← parseCore x fuel lhs) - (← parseCore x fuel rhs) : ParseM _).run' {}
 
 /-- Clear one positive common denominator from a rational polynomial. -/
 private meta def clearPoly (p : DensePoly Rat) : Nat × ZPoly :=
@@ -493,79 +594,148 @@ meta def certificateExpr : Certificate → MetaM Expr
             cmps]
       mkAppM ``Certificate.cells #[cells]
 
+/-- `⌈log₂ n⌉`, and `0` for `n ≤ 1`. -/
+private meta def clog2 (n : Nat) : Nat := if n ≤ 1 then 0 else (n - 1).log2 + 1
+
+/-- Bounds on the unreduced value `RealExpr.toRaw` computes, which the kernel
+evaluates: the coefficient-list length, `⌈log₂⌉` of the largest numerator
+coefficient magnitude, and `⌈log₂⌉` of the denominator. -/
+private meta structure RawSize where
+  length : Nat
+  num : Nat
+  den : Nat
+
+/-- Bit cap for the unreduced numerators and denominators of kernel replay. -/
+private meta def maxRawBits : Nat := 16384
+
+/-- The size of a raw sum or difference `(e·l ± d·m) / (d·e)`. -/
+private meta def RawSize.sum (a b : RawSize) : RawSize :=
+  ⟨max a.length b.length, max (a.num + b.den) (b.num + a.den) + 1, a.den + b.den⟩
+
+/-- Decline a reflected value whose kernel replay is past the caps. -/
+private meta def RawSize.check (size : RawSize) : MetaM RawSize := do
+  if size.length > maxDegree + 1 then throwError degreeMessage
+  if size.num > maxRawBits || size.den > maxRawBits then
+    throwError "rcf: reflected coefficients exceed {maxRawBits} bits"
+  return size
+
+/-- A reflected expression, its literal, and, unless a divisor is not a nonzero
+constant, its exact rational polynomial (mirroring `RealExpr.toRaw`) with the
+size of its unreduced kernel value. -/
+private meta abbrev Reflected := RealExpr × Expr × Option (DensePoly Rat × RawSize)
+
+/-- Reflections by source pointer, so a shared subterm is reflected once and
+yields the same `RealExpr` and literal pointers. -/
+private meta abbrev ReflectM := StateRefT (Std.HashMap Sym.ExprPtr (Option Reflected)) MetaM
+
+mutual
 /-- Reflect real polynomial syntax built from the canonical real instances.
 `x` is the bound variable, or `none` for closed endpoints. Anything else,
 including nonstandard instances, returns `none`, and the caller falls back to
-the `simp`/`norm_num` reifier. -/
-private meta partial def reflect? (x : Option Expr) (input : Expr) :
-    MetaM (Option (RealExpr × Expr)) := do
-  let input := input.consumeMData
+the `simp`/`norm_num` reifier. A value past the caps is a terminal error: the
+fallback would rebuild the same polynomial. -/
+private meta partial def reflectCore (x : Option Expr) (source : Expr) :
+    ReflectM (Option Reflected) := do
+  if let some known := (← get)[({ expr := source } : Sym.ExprPtr)]? then return known
+  let result ← reflectStep x source.consumeMData
+  modify (·.insert { expr := source } result)
+  return result
+
+/-- One reflection step; operands are reflected through `reflectCore`. Sizes
+are checked before the polynomial is computed. -/
+private meta partial def reflectStep (x : Option Expr) (input : Expr) :
+    ReflectM (Option Reflected) := do
   if let some x := x then
-    if input == x then return some (.var, mkConst ``RealExpr.var)
+    if input == x then
+      return some (.var, mkConst ``RealExpr.var,
+        some (DensePoly.ofCoeffs #[(0 : Rat), 1], ⟨2, 0, 0⟩))
   let real := mkConst ``Real
   -- Divisors containing the variable are left to `parsePoly`, which rejects
   -- them even when they cancel to a constant.
-  let closed (e : Expr) : Bool := x.all fun x => !e.containsFVar x.fvarId!
-  let binary (ctor : RealExpr → RealExpr → RealExpr) (name : Name) (a b : Expr) := do
-    let some (ra, ea) ← reflect? x a | return none
-    let some (rb, eb) ← reflect? x b | return none
-    return some (ctor ra rb, mkApp2 (mkConst name) ea eb)
+  let closed (e : Expr) : Bool := x.all fun x => !mentions x e
+  let constant (p : DensePoly Rat) : Option Rat :=
+    if p.size = 1 then some (p.coeff 0) else none
+  let binary (ctor : RealExpr → RealExpr → RealExpr) (name : Name)
+      (size : RawSize → RawSize → RawSize)
+      (poly : DensePoly Rat → DensePoly Rat → Option (DensePoly Rat)) (a b : Expr) := do
+    let some (ra, ea, va) ← reflectCore x a | return none
+    let some (rb, eb, vb) ← reflectCore x b | return none
+    let value ← match va, vb with
+      | some (pa, sa), some (pb, sb) =>
+          let sized ← (size sa sb).check
+          pure <| (poly pa pb).map (·, sized)
+      | _, _ => pure none
+    return some (ctor ra rb, mkApp2 (mkConst name) ea eb, value)
   match input.getAppFnArgs with
   | (``OfNat.ofNat, #[ty, .lit (.natVal n), _]) =>
       unless ty == real do return none
       if n = 0 then
-        return if input == q((0 : ℝ)) then some (.zero, mkConst ``RealExpr.zero) else none
+        return if input == q((0 : ℝ)) then
+            some (.zero, mkConst ``RealExpr.zero, some (0, ⟨0, 0, 0⟩))
+          else none
       if n = 1 then
-        return if input == q((1 : ℝ)) then some (.one, mkConst ``RealExpr.one) else none
+        return if input == q((1 : ℝ)) then
+            some (.one, mkConst ``RealExpr.one, some (DensePoly.C 1, ⟨1, 0, 0⟩))
+          else none
       unless input == (← mkNumeral real n) do return none
-      return some (.nat n, mkApp (mkConst ``RealExpr.nat) (mkRawNatLit n))
+      let size ← RawSize.check ⟨1, clog2 n, 0⟩
+      return some (.nat n, mkApp (mkConst ``RealExpr.nat) (mkRawNatLit n),
+        some (DensePoly.C (n : Rat), size))
   | (``HAdd.hAdd, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) + 0) : Expr).getAppArgs[3]! do return none
-      binary .add ``RealExpr.add a b
+      binary .add ``RealExpr.add RawSize.sum (fun p q => some (p + q)) a b
   | (``HSub.hSub, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) - 0) : Expr).getAppArgs[3]! do return none
-      binary .sub ``RealExpr.sub a b
+      binary .sub ``RealExpr.sub RawSize.sum (fun p q => some (p - q)) a b
   | (``HMul.hMul, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) * 0) : Expr).getAppArgs[3]! do return none
-      binary .mul ``RealExpr.mul a b
+      binary .mul ``RealExpr.mul
+        (fun a b => ⟨if a.length = 0 || b.length = 0 then 0 else a.length + b.length - 1,
+          a.num + b.num + clog2 (min a.length b.length), a.den + b.den⟩)
+        (fun p q => some (p * q)) a b
   | (``HDiv.hDiv, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) / 0) : Expr).getAppArgs[3]! && closed b do return none
-      binary .div ``RealExpr.div a b
+      binary .div ``RealExpr.div (fun a b => ⟨a.length, a.num + b.den, a.den + b.num⟩)
+        (fun p q => do return DensePoly.scale (← constant q)⁻¹ p) a b
   | (``Neg.neg, #[_, inst, a]) =>
       unless inst == (q(-(0 : ℝ)) : Expr).getAppArgs[1]! do return none
-      let some (ra, ea) ← reflect? x a | return none
-      return some (.neg ra, mkApp (mkConst ``RealExpr.neg) ea)
+      let some (ra, ea, va) ← reflectCore x a | return none
+      return some (.neg ra, mkApp (mkConst ``RealExpr.neg) ea, va.map fun (p, s) => (-p, s))
   | (``Inv.inv, #[_, inst, a]) =>
       unless inst == (q((0 : ℝ)⁻¹) : Expr).getAppArgs[1]! && closed a do return none
-      let some (ra, ea) ← reflect? x a | return none
-      return some (.inv ra, mkApp (mkConst ``RealExpr.inv) ea)
+      let some (ra, ea, va) ← reflectCore x a | return none
+      let value ← match va with
+        | some (p, s) =>
+            let sized ← RawSize.check ⟨1, s.den, s.num⟩
+            pure <| (constant p).map fun c => (DensePoly.C c⁻¹, sized)
+        | none => pure none
+      return some (.inv ra, mkApp (mkConst ``RealExpr.inv) ea, value)
   | (``HPow.hPow, #[_, _, _, inst, a, k]) =>
       unless inst == (q((0 : ℝ) ^ (0 : ℕ)) : Expr).getAppArgs[3]! do return none
       let some n ← getNatValue? k | return none
-      let some (ra, ea) ← reflect? x a | return none
-      return some (.pow ra n, mkApp2 (mkConst ``RealExpr.pow) ea (mkRawNatLit n))
+      let some (ra, ea, va) ← reflectCore x a | return none
+      let value ← match va with
+        | some (p, s) =>
+            let size : RawSize :=
+              if n = 0 then ⟨1, 0, 0⟩
+              else if s.length ≤ 1 then ⟨s.length, n * s.num, n * s.den⟩
+              else ⟨n * (s.length - 1) + 1, n * (s.num + clog2 s.length), n * s.den⟩
+            let sized ← size.check
+            pure (some (powPoly p n, sized))
+        | none => pure none
+      return some (.pow ra n, mkApp2 (mkConst ``RealExpr.pow) ea (mkRawNatLit n), value)
   | _ => return none
+end
 
-/-- Exact rational value of a reflected expression, or `none` when a divisor is
-not a nonzero constant. Mirrors `RealExpr.toRaw`. -/
-private meta def reflectedPoly : RealExpr → Option (DensePoly Rat)
-  | .var => some (DensePoly.ofCoeffs #[(0 : Rat), 1])
-  | .zero => some 0
-  | .one => some (DensePoly.C 1)
-  | .nat n => some (DensePoly.C (n : Rat))
-  | .add a b => return (← reflectedPoly a) + (← reflectedPoly b)
-  | .sub a b => return (← reflectedPoly a) - (← reflectedPoly b)
-  | .mul a b => return (← reflectedPoly a) * (← reflectedPoly b)
-  | .neg a => return -(← reflectedPoly a)
-  | .pow a n => return powRatPoly (← reflectedPoly a) n
-  | .inv a => do
-      let p ← reflectedPoly a
-      if p.size = 1 then some (DensePoly.C (p.coeff 0)⁻¹) else none
-  | .div a b => do
-      let p ← reflectedPoly b
-      if p.size = 1 then
-        return DensePoly.scale (p.coeff 0)⁻¹ (← reflectedPoly a)
-      else none
+/-- Reflect both sides of a comparison, sharing their reflections. -/
+private meta def reflect? (x : Option Expr) (inputs : Array Expr) :
+    MetaM (Option (Array Reflected)) :=
+  (do
+    let mut out := #[]
+    for input in inputs do
+      let some r ← reflectCore x input | return none
+      out := out.push r
+    return some out : ReflectM _).run' {}
 
 /-- `Eq.refl true`, the kernel-checked proof of an accepted reflection. -/
 private meta def reflTrue : Expr :=
@@ -573,8 +743,7 @@ private meta def reflTrue : Expr :=
 
 /-- Reflect one closed endpoint and prove its dyadic literal equal to it. -/
 private meta def reflectEndpoint? (source : Expr) : MetaM (Option (Dyadic × Expr × Expr)) := do
-  let some (r, e) ← reflect? none source | return none
-  let some p := reflectedPoly r | return none
+  let some #[(_, e, some (p, _))] ← reflect? none #[source] | return none
   if p.size > 1 then return none
   let q := p.coeff 0
   let shift := q.den.log2
@@ -611,13 +780,13 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
   -- and the agreement check below.
   let reflected? ← do
     let true := canonicalCmp source | pure none
-    let some (rl, el) ← reflect? (some x) lhs | pure none
-    let some (rr, er) ← reflect? (some x) rhs | pure none
-    let r := RealExpr.sub rl rr
-    pure <| (reflectedPoly r).map fun p => (p, mkApp2 (mkConst ``RealExpr.sub) el er)
+    let some #[(_, el, pl), (_, er, pr)] ← reflect? (some x) #[lhs, rhs] | pure none
+    let some ((pl, sl), (pr, sr)) := (do return (← pl, ← pr) : Option _) | pure none
+    discard <| (sl.sum sr).check
+    pure (some (pl - pr, mkApp2 (mkConst ``RealExpr.sub) el er))
   let rational ← match reflected? with
     | some (p, _) => pure p
-    | none => pure ((← parsePoly x 16 lhs) - (← parsePoly x 16 rhs))
+    | none => parsePoly x 16 lhs rhs
   let (scale, polynomial) := clearPoly rational
   let atom : Atom := { p := polynomial, cmp }
   let polynomialE ← zpolyExpr polynomial
@@ -653,38 +822,58 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
     throwError "rcf: internal comparison equivalence mismatch"
   return { formula := .atom atom, expr := formulaE, proof := proof }
 
-/-- Reify a Boolean formula under one real bound variable. -/
-private meta partial def reifyFormula (x source : Expr) : RecognitionM FormulaResult := do
+/-- Expanded formula size cap: the runtime formula is a tree, so a shared
+proposition counts once per occurrence. -/
+private meta def maxFormulaNodes : Nat := 20000
+
+/-- Reified formulas by source pointer, with their expanded sizes, so a shared
+proposition and its atoms are reified once. -/
+private meta abbrev FormulaM :=
+  StateRefT (Std.HashMap Sym.ExprPtr (FormulaResult × Nat)) RecognitionM
+
+mutual
+/-- Reify through the pointer cache, declining past `maxFormulaNodes`. -/
+private meta partial def formulaCore (x source : Expr) : FormulaM (FormulaResult × Nat) := do
+  if let some known := (← get)[({ expr := source } : Sym.ExprPtr)]? then return known
+  let result ← formulaStep x source
+  if result.2 > maxFormulaNodes then
+    throwError "rcf: the formula has more than {maxFormulaNodes} connectives and atoms"
+  modify (·.insert { expr := source } result)
+  return result
+
+/-- Reify a Boolean formula under one real bound variable, with its expanded
+size. Subformulas are reified through `formulaCore`. -/
+private meta partial def formulaStep (x source : Expr) : FormulaM (FormulaResult × Nat) := do
   if let some (cmp, lhs, rhs) := comparison? source then
-    return ← reifyAtom x source cmp lhs rhs
+    return (← reifyAtom x source cmp lhs rhs, 1)
   let source := source.consumeMData
   match source.getAppFnArgs with
   | (``True, #[]) =>
       let proof := mkApp (mkConst ``Iff.rfl) source
-      return { formula := .tt, expr := mkConst ``Formula.tt, proof := proof }
+      return ({ formula := .tt, expr := mkConst ``Formula.tt, proof := proof }, 1)
   | (``False, #[]) =>
       let proof := mkApp (mkConst ``Iff.rfl) source
-      return { formula := .ff, expr := mkConst ``Formula.ff, proof := proof }
+      return ({ formula := .ff, expr := mkConst ``Formula.ff, proof := proof }, 1)
   | (``Not, #[body]) =>
-      let result ← reifyFormula x body
+      let (result, size) ← formulaCore x body
       let expr ← mkAppM ``Formula.not #[result.expr]
       let proof ← mkAppM ``not_congr #[result.proof]
       let formula := Formula.not result.formula
-      return { formula := formula, expr := expr, proof := proof }
+      return ({ formula := formula, expr := expr, proof := proof }, size + 1)
   | (``And, #[left, right]) =>
-      let leftResult ← reifyFormula x left
-      let rightResult ← reifyFormula x right
+      let (leftResult, leftSize) ← formulaCore x left
+      let (rightResult, rightSize) ← formulaCore x right
       let expr ← mkAppM ``Formula.and #[leftResult.expr, rightResult.expr]
       let proof ← mkAppM ``and_congr #[leftResult.proof, rightResult.proof]
       let formula := Formula.and leftResult.formula rightResult.formula
-      return { formula := formula, expr := expr, proof := proof }
+      return ({ formula := formula, expr := expr, proof := proof }, leftSize + rightSize + 1)
   | (``Or, #[left, right]) =>
-      let leftResult ← reifyFormula x left
-      let rightResult ← reifyFormula x right
+      let (leftResult, leftSize) ← formulaCore x left
+      let (rightResult, rightSize) ← formulaCore x right
       let expr ← mkAppM ``Formula.or #[leftResult.expr, rightResult.expr]
       let proof ← mkAppM ``or_congr #[leftResult.proof, rightResult.proof]
       let formula := Formula.or leftResult.formula rightResult.formula
-      return { formula := formula, expr := expr, proof := proof }
+      return ({ formula := formula, expr := expr, proof := proof }, leftSize + rightSize + 1)
   | (``Exists, _) => throwError "rcf: nested quantifiers are unsupported"
   | _ =>
       match source with
@@ -693,13 +882,18 @@ private meta partial def reifyFormula (x source : Expr) : RecognitionM FormulaRe
             throwError "rcf: more than one variable or a nested quantifier is unsupported"
           if body.hasLooseBVar 0 then
             throwError "rcf: more than one variable or a nested quantifier is unsupported"
-          let leftResult ← reifyFormula x domain
-          let rightResult ← reifyFormula x body
+          let (leftResult, leftSize) ← formulaCore x domain
+          let (rightResult, rightSize) ← formulaCore x body
           let expr ← mkAppM ``Formula.imp #[leftResult.expr, rightResult.expr]
           let proof ← mkAppM ``imp_congr #[leftResult.proof, rightResult.proof]
           let formula := Formula.imp leftResult.formula rightResult.formula
-          return { formula := formula, expr := expr, proof := proof }
+          return ({ formula := formula, expr := expr, proof := proof }, leftSize + rightSize + 1)
       | _ => throwError "rcf: unsupported proposition in the quantifier body{indentExpr source}"
+end
+
+/-- Reify a Boolean formula under one real bound variable. -/
+private meta def reifyFormula (x source : Expr) : RecognitionM FormulaResult :=
+  return (← (formulaCore x source).run' {}).1
 
 /-- Runtime and literal forms of a reflected sentence, together with its
 checked equivalence to the source goal. -/
