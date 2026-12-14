@@ -208,6 +208,230 @@ private theorem linear_upper_sign {a b lower upper x : K}
   simpa only [_root_.sign_mul, _root_.sign_pos (sub_pos.mpr (lt_trans bounds.1 bounds.2)),
     _root_.sign_pos (sub_pos.mpr bounds.2), mul_one] using signs
 
+include h1 ha hs hm hnat hsign in
+theorem Context.head_squarefree (context : Context E Ctx coeffSign parent) :
+    Squarefree (interpret f hz context.root.raw.head) := by
+  obtain ⟨_, _, hc, _⟩ := SignDet.RawDescriptor.check_eq context.root.accepted
+  exact (context.root.evidence.check_domain f hz h1 ha hs hm hnat coeffSign hsign
+    parent context.root.raw.head context.root.raw.lower context.root.raw.upper
+      context.root.raw.queries hc).2.1
+
+omit [DecidableEq K] in
+/-- A squarefree polynomial changes sign across a root that is its only root
+in an interval: the values at the ends have opposite signs. -/
+private theorem sign_change_of_unique_root (h : Polynomial K) (sq : Squarefree h)
+    {lo x hi : K} (hlo : lo < x) (hhi : x < hi) (hx : h.eval x = 0)
+    (unique : ∀ y, lo ≤ y → y ≤ hi → h.eval y = 0 → y = x) :
+    h.eval lo * h.eval hi < 0 := by
+  have hroot : h.IsRoot x := hx
+  set g := h /ₘ (Polynomial.X - Polynomial.C x)
+  have factor : (Polynomial.X - Polynomial.C x) * g = h :=
+    Polynomial.mul_divByMonic_eq_iff_isRoot.mpr hroot
+  have gx : g.eval x ≠ 0 := by
+    intro gzero
+    have hg : (Polynomial.X - Polynomial.C x) ∣ g := Polynomial.dvd_iff_isRoot.mpr gzero
+    obtain ⟨r, hr⟩ := hg
+    have hdiv : (Polynomial.X - Polynomial.C x) * (Polynomial.X - Polynomial.C x) ∣ h :=
+      ⟨r, by rw [← factor, hr, mul_assoc]⟩
+    exact Polynomial.not_isUnit_X_sub_C x (sq _ hdiv)
+  have noRoot : ∀ y ∈ Set.Icc lo hi, g.eval y ≠ 0 := by
+    intro y hy gy
+    have hy0 : h.eval y = 0 := by
+      rw [← factor, Polynomial.eval_mul, gy, mul_zero]
+    have := unique y hy.1 hy.2 hy0
+    subst this
+    exact gx gy
+  have gpos := Polynomial.eval_mul_pos_of_no_roots g (le_of_lt (lt_trans hlo hhi)) noRoot
+  have hlo' : h.eval lo = (lo - x) * g.eval lo := by
+    rw [← factor, Polynomial.eval_mul]; simp
+  have hhi' : h.eval hi = (hi - x) * g.eval hi := by
+    rw [← factor, Polynomial.eval_mul]; simp
+  rw [hlo', hhi']
+  have hneg : (lo - x) * (hi - x) < 0 :=
+    mul_neg_of_neg_of_pos (sub_neg.mpr hlo) (sub_pos.mpr hhi)
+  nlinarith [mul_neg_of_neg_of_pos hneg gpos]
+
+omit [DecidableEq K] [IsRealClosed K] in
+private theorem linear_side_sign {A B c t s : K} (hc : A + B * c = 0) (ht : t < c) (hs : s < c) :
+    SignType.sign (A + B * t) = SignType.sign (A + B * s) := by
+  have et : A + B * t = B * (t - c) := by linear_combination hc
+  have es : A + B * s = B * (s - c) := by linear_combination hc
+  rw [et, es, _root_.sign_mul, _root_.sign_mul, _root_.sign_neg (sub_neg.mpr ht),
+    _root_.sign_neg (sub_neg.mpr hs)]
+
+omit [DecidableEq K] [IsRealClosed K] in
+private theorem linear_side_sign' {A B c t s : K} (hc : A + B * c = 0) (ht : c < t) (hs : c < s) :
+    SignType.sign (A + B * t) = SignType.sign (A + B * s) := by
+  have et : A + B * t = B * (t - c) := by linear_combination hc
+  have es : A + B * s = B * (s - c) := by linear_combination hc
+  rw [et, es, _root_.sign_mul, _root_.sign_mul, _root_.sign_pos (sub_pos.mpr ht),
+    _root_.sign_pos (sub_pos.mpr hs)]
+
+include hn hi in
+/-- A cached root count of one leaves only the selected root in the interval. -/
+theorem Context.rootsIn_singleton (context : Context E Ctx coeffSign parent)
+    (handle : SignDet.QueryHandle context.root) (cached : context.handle = some handle)
+    (count : context.rootCount = some 1) :
+    Tarski.rootsIn (interpret f hz context.root.raw.head) (context.root.raw.lower.map f)
+        (context.root.raw.upper.map f) =
+      {context.rootValue f hz h1 ha hs hm hnat hsign} := by
+  have binding : context.rootCount = some (Sturm.countPrepared handle.domain) := by
+    rw [context.count_checked, cached]
+    rfl
+  have count_eq : Sturm.countPrepared handle.domain = 1 :=
+    Option.some.inj (binding.symm.trans count)
+  obtain ⟨operation, head, lower, upper⟩ := handle.bindings
+  have counted := HexSturmTheory.countPrepared_sound f hz h1 ha hs hm hnat
+    coeffSign hsign hn hi handle.domain operation
+  rw [head, lower, upper, count_eq] at counted
+  have cardinal : (Tarski.rootsIn (interpret f hz context.root.raw.head)
+      (context.root.raw.lower.map f) (context.root.raw.upper.map f)).card = 1 := by
+    exact_mod_cast counted.symm
+  obtain ⟨x, singleton⟩ := Finset.card_eq_one.mp cardinal
+  have chosen := (context.root.root_spec f hz h1 ha hs hm hnat hsign).1
+  rw [singleton, Finset.mem_singleton] at chosen
+  rw [singleton]
+  exact congrArg _ chosen.symm
+
+include hn hi in
+/-- The one-evaluation side test for a crossing linear query in a count-one
+interval: the query vanishes at `c` inside the interval, and the squarefree
+defining polynomial's sign at `c` against its sign at the upper endpoint
+places the selected root on one side of `c`. -/
+theorem Context.rootSide_spec (context : Context E Ctx coeffSign parent)
+    (p : DensePoly E) (size : p.size = 2) (lo up : E)
+    (hlo : context.root.raw.lower = .finite lo) (hup : context.root.raw.upper = .finite up)
+    (strict : coeffSign (p.eval lo) = 1 ∨ coeffSign (p.eval lo) = -1)
+    (opposite : coeffSign (p.eval up) = 0 - coeffSign (p.eval lo))
+    (count : context.rootCount = some 1) (sign : Int)
+    (accepted : context.rootSide p up (coeffSign (p.eval lo)) (coeffSign (p.eval up)) =
+      some sign) :
+    sign = (SignType.sign (context.evalPoly f hz h1 ha hs hm hnat hsign p) : Int) := by
+  -- The selected root and its interval.
+  set x := context.rootValue f hz h1 ha hs hm hnat hsign with hxdef
+  have chosen := (context.root.root_spec f hz h1 ha hs hm hnat hsign).1
+  have bounds := ((Tarski.mem_rootsIn _ _ _ _).mp chosen).2
+  simp only [hlo, hup, Endpoint.map, Tarski.inInterval_finite] at bounds
+  change f lo < x ∧ x < f up at bounds
+  set H := interpret f hz context.root.raw.head
+  have hH : H ≠ 0 := context.root.head_ne_zero f hz
+  have hx : H.eval x = 0 := context.evalPoly_head f hz h1 ha hs hm hnat hsign
+  -- Exactly one root of the defining polynomial in the interval.
+  obtain ⟨handle, cached⟩ := context.handle_success f hz h1 ha hs hm hnat hsign hn hi
+  have singleton := context.rootsIn_singleton f hz h1 ha hs hm hnat hsign hn hi handle cached count
+  have unique : ∀ y, f lo < y → y < f up → H.eval y = 0 → y = x := by
+    intro y h₁ h₂ h₃
+    have mem : y ∈ Tarski.rootsIn H (context.root.raw.lower.map f)
+        (context.root.raw.upper.map f) := by
+      rw [Tarski.mem_rootsIn_iff _ hH]
+      simp only [hlo, hup, Endpoint.map, Tarski.inInterval_finite]
+      exact ⟨h₃, h₁, h₂⟩
+    rw [singleton, Finset.mem_singleton] at mem
+    exact mem
+  -- The query as a linear function and its root `c`.
+  set A := f (p.coeff 0)
+  set B := f (p.coeff 1)
+  have atPoint : ∀ point : E, coeffSign (p.eval point) =
+      (SignType.sign (A + B * f point) : Int) := by
+    intro point
+    rw [hsign, ← eval_interpret f hz ha hm, linear_eval f hz p (by omega)]
+  have left := atPoint lo
+  have right := atPoint up
+  have hPU : (0 < A + B * f lo ∧ A + B * f up < 0) ∨ (A + B * f lo < 0 ∧ 0 < A + B * f up) := by
+    rw [right, left] at opposite
+    rcases strict with h | h <;> rw [left] at h
+    · rw [h] at opposite
+      exact Or.inl ⟨(sign_pos_iff _).mp h, (sign_neg_iff _).mp opposite⟩
+    · rw [h] at opposite
+      exact Or.inr ⟨(sign_neg_iff _).mp h, (sign_pos_iff _).mp opposite⟩
+  have hprodLU : (A + B * f lo) * (A + B * f up) < 0 := by
+    rcases hPU with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+    · exact mul_neg_of_pos_of_neg h₁ h₂
+    · exact mul_neg_of_neg_of_pos h₁ h₂
+  have hB : B ≠ 0 := by
+    intro hzero
+    rw [hzero, zero_mul, add_zero] at hprodLU
+    nlinarith [mul_self_nonneg A]
+  set c := f ((0 - p.coeff 0) * (p.coeff 1)⁻¹)
+  have hc : c = -A / B := by
+    simp only [c, hm, hs, hi, (hz 0).mpr rfl, A, B]
+    change (0 - A) * B⁻¹ = _
+    ring
+  have hroot : A + B * c = 0 := by
+    rw [hc]; field_simp; ring
+  have inside : f lo < c ∧ c < f up := by
+    have el : A + B * f lo = B * (f lo - c) := by linear_combination hroot
+    have eu : A + B * f up = B * (f up - c) := by linear_combination hroot
+    rw [el, eu] at hprodLU
+    have hBB : 0 < B * B := mul_self_pos.mpr hB
+    have hside : (f lo - c) * (f up - c) < 0 := by
+      by_contra hge
+      push Not at hge
+      nlinarith
+    have hlu := lt_trans bounds.1 bounds.2
+    constructor
+    · by_contra hge
+      push Not at hge
+      nlinarith
+    · by_contra hge
+      push Not at hge
+      nlinarith
+  -- Evaluate the decision.
+  have atRoot : coeffSign (context.root.raw.head.eval ((0 - p.coeff 0) * (p.coeff 1)⁻¹)) =
+      (SignType.sign (H.eval c) : Int) := by
+    rw [hsign, ← eval_interpret f hz ha hm]
+  have atUpper : coeffSign (context.root.raw.head.eval up) =
+      (SignType.sign (H.eval (f up)) : Int) := by
+    rw [hsign, ← eval_interpret f hz ha hm]
+  rw [Context.evalPoly, linear_eval f hz p (by omega), ← hxdef]
+  unfold Context.rootSide at accepted
+  simp only [atRoot, atUpper] at accepted
+  split at accepted
+  · rename_i zero
+    have hcz : H.eval c = 0 := (sign_zero_iff _).mp zero
+    have hcx := unique c inside.1 inside.2 hcz
+    rw [← Option.some.inj accepted, ← hcx, hroot]
+    simp
+  · rename_i nonzero
+    have hcz : H.eval c ≠ 0 := fun h => nonzero (by simp [h])
+    split at accepted
+    · cases accepted
+    · rename_i upperNonzero
+      have huz : H.eval (f up) ≠ 0 := fun h => upperNonzero (by simp [h])
+      split at accepted
+      · rename_i same
+        -- The selected root lies below `c`.
+        have below : x < c := by
+          by_contra hge
+          push Not at hge
+          have hne : x ≠ c := fun h => hcz (h ▸ hx)
+          have hgt : c < x := lt_of_le_of_ne hge (Ne.symm hne)
+          have crossing := sign_change_of_unique_root H
+            (context.head_squarefree f hz h1 ha hs hm hnat hsign) hgt bounds.2 hx
+            (fun y h₁ h₂ h₃ => unique y (lt_of_lt_of_le inside.1 h₁)
+              (lt_of_le_of_ne h₂ (fun h => huz (h ▸ h₃))) h₃)
+          rcases lt_or_gt_of_ne hcz with h | h <;> rcases lt_or_gt_of_ne huz with k | k
+          · nlinarith [mul_pos_of_neg_of_neg h k]
+          · rw [(sign_neg_iff _).mpr h, (sign_pos_iff _).mpr k] at same; cases same
+          · rw [(sign_pos_iff _).mpr h, (sign_neg_iff _).mpr k] at same; cases same
+          · nlinarith [mul_pos h k]
+        rw [← Option.some.inj accepted, left,
+          linear_side_sign hroot below inside.1]
+      · rename_i differ
+        -- The defining polynomial changes sign on `(c, upper)`, so the root is there.
+        have hprod : H.eval c * H.eval (f up) < 0 := by
+          rcases lt_or_gt_of_ne hcz with h | h <;> rcases lt_or_gt_of_ne huz with k | k
+          · rw [(sign_neg_iff _).mpr h, (sign_neg_iff _).mpr k] at differ; exact absurd rfl differ
+          · exact mul_neg_of_neg_of_pos h k
+          · exact mul_neg_of_pos_of_neg h k
+          · rw [(sign_pos_iff _).mpr h, (sign_pos_iff _).mpr k] at differ; exact absurd rfl differ
+        obtain ⟨y, hy, hy0⟩ := Polynomial.exists_root_Ioo_of_mul_neg H inside.2 hprod
+        have hyx := unique y (lt_trans inside.1 hy.1) hy.2 hy0
+        have above : c < x := hyx ▸ hy.1
+        rw [← Option.some.inj accepted, right,
+          linear_side_sign' hroot above inside.2]
+
+include hn hi in
 /-- The executable endpoint shortcut has the same selected-root sign over any
 lawful ordered real closed coefficient interpretation. -/
 theorem Context.intervalSign?_spec (context : Context E Ctx coeffSign parent)
@@ -240,22 +464,32 @@ theorem Context.intervalSign?_spec (context : Context E Ctx coeffSign parent)
         have right := (sign_zero_iff _).mp ((atEndpoint b).symm.trans zero)
         rw [← equal, atEndpoint a, linear_upper_sign bounds right]
       · split at accepted
-        · rename_i checked
-          have equal : coeffSign (p.eval a) = sign := Option.some.inj accepted
-          rcases checked.1 with positive | negative
-          · have left := (sign_pos_iff _).mp ((atEndpoint a).symm.trans positive)
-            have right := (sign_pos_iff _).mp ((atEndpoint b).symm.trans (checked.2.trans positive))
-            rw [sign_eq_one_iff.mpr (linear_pos ⟨bounds.1.le, bounds.2.le⟩ left right)]
-            exact equal.symm.trans positive
-          · have left := (sign_neg_iff _).mp ((atEndpoint a).symm.trans negative)
-            have right := (sign_neg_iff _).mp ((atEndpoint b).symm.trans (checked.2.trans negative))
-            have result : f (p.coeff 0) + f (p.coeff 1) * context.rootValue f hz h1 ha hs hm hnat hsign < 0 := by
-              have positive := linear_pos (a := -f (p.coeff 0)) (b := -f (p.coeff 1))
-                ⟨bounds.1.le, bounds.2.le⟩ (by linarith) (by linarith)
-              linarith
-            rw [sign_eq_neg_one_iff.mpr result]
-            exact equal.symm.trans negative
         · cases accepted
+        · rename_i strict
+          have strict := not_not.mp strict
+          split at accepted
+          · rename_i same
+            have checked := And.intro strict same
+            have equal : coeffSign (p.eval a) = sign := Option.some.inj accepted
+            rcases checked.1 with positive | negative
+            · have left := (sign_pos_iff _).mp ((atEndpoint a).symm.trans positive)
+              have right := (sign_pos_iff _).mp ((atEndpoint b).symm.trans (checked.2.trans positive))
+              rw [sign_eq_one_iff.mpr (linear_pos ⟨bounds.1.le, bounds.2.le⟩ left right)]
+              exact equal.symm.trans positive
+            · have left := (sign_neg_iff _).mp ((atEndpoint a).symm.trans negative)
+              have right := (sign_neg_iff _).mp ((atEndpoint b).symm.trans (checked.2.trans negative))
+              have result : f (p.coeff 0) + f (p.coeff 1) * context.rootValue f hz h1 ha hs hm hnat hsign < 0 := by
+                have positive := linear_pos (a := -f (p.coeff 0)) (b := -f (p.coeff 1))
+                  ⟨bounds.1.le, bounds.2.le⟩ (by linarith) (by linarith)
+                linarith
+              rw [sign_eq_neg_one_iff.mpr result]
+              exact equal.symm.trans negative
+          · split at accepted
+            · rename_i crossing
+              have side := context.rootSide_spec f hz h1 ha hs hm hnat hsign hn hi p size a b
+                lower upper strict crossing.1 crossing.2 sign accepted
+              rwa [Context.evalPoly, linear_eval f hz p (by omega)] at side
+            · cases accepted
   · cases accepted
 
 include hn hi in
@@ -273,25 +507,12 @@ theorem Context.singleSign?_spec (context : Context E Ctx coeffSign parent)
     split at accepted
     · rename_i single
       have equal := Option.some.inj accepted
-      have binding : context.rootCount = some (Sturm.countPrepared handle.domain) := by
-        rw [context.count_checked, cached]
-        rfl
-      have count_eq : Sturm.countPrepared handle.domain = 1 :=
-        Option.some.inj (binding.symm.trans single)
+      have singleton := context.rootsIn_singleton f hz h1 ha hs hm hnat hsign hn hi handle
+        cached single
       obtain ⟨operation, head, lower, upper⟩ := handle.bindings
-      have count := HexSturmTheory.countPrepared_sound f hz h1 ha hs hm hnat
-        coeffSign hsign hn hi handle.domain operation
-      rw [head, lower, upper, count_eq] at count
-      have cardinal : (Tarski.rootsIn (interpret f hz context.root.raw.head)
-          (context.root.raw.lower.map f) (context.root.raw.upper.map f)).card = 1 := by
-        exact_mod_cast count.symm
-      obtain ⟨x, singleton⟩ := Finset.card_eq_one.mp cardinal
-      have chosen := (context.root.root_spec f hz h1 ha hs hm hnat hsign).1
-      rw [singleton, Finset.mem_singleton] at chosen
       have query := HexSturmTheory.queryPrepared_sound f hz h1 ha hs hm hnat
         coeffSign hsign hn hi handle.domain operation p
-      rw [head, lower, upper, Tarski.rootSum_singleton _ _ _ _ x singleton] at query
-      rw [← chosen] at query
+      rw [head, lower, upper, Tarski.rootSum_singleton _ _ _ _ _ singleton] at query
       exact equal.symm.trans query
     · cases accepted
 
@@ -317,7 +538,7 @@ theorem Context.signPoly_spec (context : Context E Ctx coeffSign parent) (p : De
         rw [context.singleSign?_spec f hz h1 ha hs hm hnat hsign hn hi _ sign direct,
           context.queryPoly_sign f hz h1 ha hs hm hnat hsign hn]
     | some sign =>
-      rw [context.intervalSign?_spec f hz h1 ha hs hm hnat hsign _ sign accepted,
+      rw [context.intervalSign?_spec f hz h1 ha hs hm hnat hsign hn hi _ sign accepted,
         context.queryPoly_sign f hz h1 ha hs hm hnat hsign hn]
 
 theorem Context.evalPoly_reduce (context : Context E Ctx coeffSign parent) (p : DensePoly E) :
@@ -358,13 +579,68 @@ theorem Context.evalPoly_zero (context : Context E Ctx coeffSign parent) :
     context.evalPoly f hz h1 ha hs hm hnat hsign 0 = 0 := by
   simp [evalPoly]
 
-include h1 ha hs hm hnat hsign in
-theorem Context.head_squarefree (context : Context E Ctx coeffSign parent) :
-    Squarefree (interpret f hz context.root.raw.head) := by
-  obtain ⟨_, _, hc, _⟩ := SignDet.RawDescriptor.check_eq context.root.accepted
-  exact (context.root.evidence.check_domain f hz h1 ha hs hm hnat coeffSign hsign
-    parent context.root.raw.head context.root.raw.lower context.root.raw.upper
-      context.root.raw.queries hc).2.1
+
+namespace Scaled
+
+/-! Interpretation of the once-inverted long division used by inversion. Each
+result is the shared `DensePoly` result for coefficient division
+`a / b := a * (1 / b)`, whose interpretation is ordinary division. -/
+
+omit [Zero E] [DecidableEq E] [Add E] [Sub E] [Neg E] [Inv E] [NatCast E] [DecidableEq K]
+  [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include h1 hm in
+private theorem reciprocal_hom (hd : ∀ a b : E, f (a / b) = f a / f b) :
+    ∀ a b : E, f (a * (1 / b)) = f a / f b := by
+  intro a b
+  rw [hm, hd, h1, ← div_eq_mul_one_div]
+
+omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include h1 hs hm in
+theorem map_divMod (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
+    let r := divMod p q
+    (DensePoly.Interpret.map f hz r.1, DensePoly.Interpret.map f hz r.2) =
+      DensePoly.divMod (DensePoly.Interpret.map f hz p) (DensePoly.Interpret.map f hz q) := by
+  have hr := reciprocal_hom f h1 hm hd
+  rw [divMod_eq]
+  let := reciprocal E
+  exact DensePoly.Interpret.map_divMod f hz hs hm hr p q
+
+omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include h1 hs hm in
+theorem map_gcd (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
+    DensePoly.Interpret.map f hz (gcd p q) =
+      DensePoly.gcd (DensePoly.Interpret.map f hz p) (DensePoly.Interpret.map f hz q) := by
+  have hr := reciprocal_hom f h1 hm hd
+  rw [gcd_eq]
+  let := reciprocal E
+  exact DensePoly.Interpret.map_gcd f hz hs hm hr p q
+
+omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include h1 hs hm in
+/-- `Scaled.gcd` is associated to Mathlib's gcd of the interpretations. -/
+theorem interpret_gcd (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
+    Associated (interpret f hz (gcd p q))
+      (EuclideanDomain.gcd (interpret f hz p) (interpret f hz q)) := by
+  have hr := reciprocal_hom f h1 hm hd
+  rw [gcd_eq]
+  let := reciprocal E
+  exact HexPolyTheory.Interpret.interpret_gcd f hz hs hm hr p q
+
+omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include h1 ha hs hm in
+/-- The left coefficient of `Scaled.xgcdLeft` satisfies an interpreted Bézout
+identity with some right coefficient. -/
+theorem interpret_bezout (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
+    ∃ t : Polynomial K, interpret f hz (xgcdLeft p q).left * interpret f hz p +
+      t * interpret f hz q = interpret f hz (xgcdLeft p q).gcd := by
+  have hr := reciprocal_hom f h1 hm hd
+  rw [xgcdLeft_eq]
+  let := reciprocal E
+  refine ⟨interpret f hz (DensePoly.xgcd p q).right, ?_⟩
+  rw [DensePoly.xgcdLeft_left_eq_xgcd, DensePoly.xgcdLeft_gcd_eq_xgcd]
+  exact HexPolyTheory.Interpret.interpret_bezout f hz hs hm hr ha h1 p q
+
+end Scaled
 
 namespace Element
 
@@ -505,7 +781,7 @@ theorem compare_spec (a b : Element context) :
 variable (hd : ∀ a b, f (a / b) = f a / f b)
 
 omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include hs hm hi hd in
+include h1 hs hm hi hd in
 /-- The computed complementary factor transfers through a zero-reflecting
 coefficient interpretation, without injectivity or field laws on storage. -/
 theorem cofactor_map (a : Element context) :
@@ -515,12 +791,12 @@ theorem cofactor_map (a : Element context) :
           (DensePoly.Interpret.map f hz context.root.raw.head)
           (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
   simp only [inverseFactor, inverseFactors]
-  have h := congrArg Prod.fst (DensePoly.Interpret.map_divMod f hz hs hm hd
+  have h := congrArg Prod.fst (Scaled.map_divMod f hz h1 hs hm hd
     context.root.raw.head (DensePoly.monicize
-      (DensePoly.gcd context.root.raw.head a.polynomial)))
+      (Scaled.gcd context.root.raw.head a.polynomial)))
   dsimp only at h
   rw [h, DensePoly.Interpret.map_monicize f hz hm hi,
-    DensePoly.Interpret.map_gcd f hz hs hm hd]
+    Scaled.map_gcd f hz h1 hs hm hd]
 
 set_option maxHeartbeats 800000 in
 include hi hd in
@@ -587,7 +863,7 @@ theorem cofactor_spec (a : Element context)
       exact dvd_add (dvd_mul_of_dvd_right hz_p _) (dvd_mul_of_dvd_right hz_q _)
     exact hrel hz_h hz_g
   have hh : interpret f hz a.inverseFactor.2 = toPolynomial h := by
-    rw [interpret_map, a.cofactor_map f hz hs hm hi hd]
+    rw [interpret_map, a.cofactor_map f hz h1 hs hm hi hd]
   rw [Context.evalPoly, hh, interpret_map]
   exact ⟨hhzero, hsq.of_mul_left, hcoprime⟩
 
@@ -598,19 +874,18 @@ actual nonzero constant polynomial over the stored predecessor coefficients. -/
 theorem cofactor_constant (a : Element context)
     (hne : a.denote f hz h1 ha hs hm hnat hsign ≠ 0) :
     ∃ c : E, c ≠ 0 ∧
-      (DensePoly.xgcdLeft a.polynomial a.inverseFactor.2).gcd = DensePoly.C c := by
+      (Scaled.xgcdLeft a.polynomial a.inverseFactor.2).gcd = DensePoly.C c := by
   let q := a.polynomial
   let h := a.inverseFactor.2
-  let eg := DensePoly.xgcdLeft q h
+  let eg := Scaled.xgcdLeft q h
   have hcoprime := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).2.2
   have hunit : IsUnit (EuclideanDomain.gcd (interpret f hz q) (interpret f hz h)) :=
     EuclideanDomain.gcd_isUnit_iff.mpr hcoprime.symm.isCoprime
-  have hge : eg.gcd = DensePoly.gcd q h :=
-    (DensePoly.xgcdLeft_gcd_eq_xgcd q h).trans (DensePoly.xgcd_gcd_eq_gcd q h)
+  have hge : eg.gcd = Scaled.gcd q h := Scaled.xgcdLeft_gcd q h
   have hassoc : Associated (interpret f hz eg.gcd)
       (EuclideanDomain.gcd (interpret f hz q) (interpret f hz h)) := by
     rw [hge]
-    exact interpret_gcd f hz hs hm hd q h
+    exact Scaled.interpret_gcd f hz h1 hs hm hd q h
   have hunit' : IsUnit (interpret f hz eg.gcd) := hassoc.isUnit_iff.mpr hunit
   have heg : eg.gcd ≠ 0 := by
     intro hzero
@@ -637,18 +912,16 @@ theorem candidate_spec (a : Element context)
       (a.denote f hz h1 ha hs hm hnat hsign)⁻¹ := by
   obtain ⟨c, hc, hgcd⟩ := a.cofactor_constant f hz h1 ha hs hm hnat hsign hi hd hne
   let h := a.inverseFactor.2
-  let eg := DensePoly.xgcdLeft a.polynomial h
+  let eg := Scaled.xgcdLeft a.polynomial h
   let x := context.rootValue f hz h1 ha hs hm hnat hsign
   have hroot := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).1
-  have he := congrArg (fun p : Polynomial K => p.eval x)
-    (interpret_bezout f hz hs hm hd ha h1 a.polynomial h)
+  obtain ⟨t, hbez⟩ := Scaled.interpret_bezout f hz h1 ha hs hm hd a.polynomial h
+  have he := congrArg (fun p : Polynomial K => p.eval x) hbez
   simp only [Polynomial.eval_add, Polynomial.eval_mul] at he
-  rw [← DensePoly.xgcdLeft_left_eq_xgcd a.polynomial h,
-    ← DensePoly.xgcdLeft_gcd_eq_xgcd a.polynomial h] at he
   have hp : (interpret f hz eg.left).eval x * a.denote f hz h1 ha hs hm hnat hsign = f c := by
     change (interpret f hz eg.left).eval x * a.denote f hz h1 ha hs hm hnat hsign +
-      (interpret f hz (DensePoly.xgcd a.polynomial h).right).eval x *
-        context.evalPoly f hz h1 ha hs hm hnat hsign h = (interpret f hz eg.gcd).eval x at he
+      t.eval x * context.evalPoly f hz h1 ha hs hm hnat hsign h =
+        (interpret f hz eg.gcd).eval x at he
     rw [hroot, mul_zero, add_zero, hgcd, interpret_C, Polynomial.eval_C] at he
     exact he
   have hc' : f c ≠ 0 := fun hzero => hc ((hz c).mp hzero)

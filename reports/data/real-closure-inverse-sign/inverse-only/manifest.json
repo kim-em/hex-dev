@@ -1,0 +1,2647 @@
+{
+  "schema": 1,
+  "kind": "paired",
+  "rounds": 6,
+  "cases": [
+    "algebraic1",
+    "algebraic2",
+    "algebraic3",
+    "algebraic4",
+    "depth1",
+    "depth2",
+    "depth3"
+  ],
+  "stages": [
+    "complete"
+  ],
+  "cpu": 43,
+  "min_total_seconds": "0.2",
+  "binaries": {
+    "before": {
+      "path": "$DEST/tables-before",
+      "sha256": "da594d02065b821c544da8261a08b3a0c01fad5fefca651a1a655ca2200a334b",
+      "source": "d468c0282"
+    },
+    "after": {
+      "path": "$DEST/tables-inverse-only",
+      "sha256": "736866fa51e84dd574e628a70606c7497353bf3108e3431191a6371256ed9dd6",
+      "source": "f4e620ba5"
+    }
+  },
+  "schedule": "trial-major; before/after order reversed on odd rounds",
+  "source": "73f2a68aebe0d9c912d9c7ad41c4cad776440894",
+  "dirty": false,
+  "platform": "Linux-6.12.120-145.219.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "started_utc": "2026-12-13T22:53:24.110055+00:00",
+  "commands": [
+    {
+      "name": "00-algebraic1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:24.110539+00:00",
+      "load_before": [
+        63.92,
+        69.88,
+        91.5
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:25.785931+00:00",
+      "load_after": [
+        63.92,
+        69.88,
+        91.5
+      ],
+      "trial": 0,
+      "case": "algebraic1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:25.786978+00:00",
+      "load_before": [
+        63.92,
+        69.88,
+        91.5
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:27.466814+00:00",
+      "load_after": [
+        63.92,
+        69.88,
+        91.5
+      ],
+      "trial": 0,
+      "case": "algebraic1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-algebraic2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:27.467724+00:00",
+      "load_before": [
+        63.92,
+        69.88,
+        91.5
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:29.174899+00:00",
+      "load_after": [
+        63.44,
+        69.68,
+        91.32
+      ],
+      "trial": 0,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:29.175838+00:00",
+      "load_before": [
+        63.44,
+        69.68,
+        91.32
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:30.905246+00:00",
+      "load_after": [
+        63.44,
+        69.68,
+        91.32
+      ],
+      "trial": 0,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-algebraic3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:30.906262+00:00",
+      "load_before": [
+        63.44,
+        69.68,
+        91.32
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:33.145774+00:00",
+      "load_after": [
+        63.44,
+        69.68,
+        91.32
+      ],
+      "trial": 0,
+      "case": "algebraic3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:33.146713+00:00",
+      "load_before": [
+        63.44,
+        69.68,
+        91.32
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:35.434894+00:00",
+      "load_after": [
+        63.09,
+        69.5,
+        91.14
+      ],
+      "trial": 0,
+      "case": "algebraic3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-algebraic4-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:35.435840+00:00",
+      "load_before": [
+        63.09,
+        69.5,
+        91.14
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:38.615730+00:00",
+      "load_after": [
+        63.09,
+        69.5,
+        91.14
+      ],
+      "trial": 0,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-algebraic4-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:38.616671+00:00",
+      "load_before": [
+        63.09,
+        69.5,
+        91.14
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:41.756743+00:00",
+      "load_after": [
+        62.76,
+        69.33,
+        90.97
+      ],
+      "trial": 0,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:41.757855+00:00",
+      "load_before": [
+        62.76,
+        69.33,
+        90.97
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:43.333450+00:00",
+      "load_after": [
+        62.76,
+        69.33,
+        90.97
+      ],
+      "trial": 0,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:43.334473+00:00",
+      "load_before": [
+        62.76,
+        69.33,
+        90.97
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:44.903479+00:00",
+      "load_after": [
+        62.46,
+        69.16,
+        90.8
+      ],
+      "trial": 0,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:44.904659+00:00",
+      "load_before": [
+        62.46,
+        69.16,
+        90.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:46.543475+00:00",
+      "load_after": [
+        62.46,
+        69.16,
+        90.8
+      ],
+      "trial": 0,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:46.544560+00:00",
+      "load_before": [
+        62.46,
+        69.16,
+        90.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:48.124471+00:00",
+      "load_after": [
+        62.46,
+        69.16,
+        90.8
+      ],
+      "trial": 0,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "00-depth3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:48.125666+00:00",
+      "load_before": [
+        62.46,
+        69.16,
+        90.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:50.193602+00:00",
+      "load_after": [
+        62.26,
+        69.0,
+        90.63
+      ],
+      "trial": 0,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "00-depth3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/00-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:50.194838+00:00",
+      "load_before": [
+        62.26,
+        69.0,
+        90.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:52.597175+00:00",
+      "load_after": [
+        62.26,
+        69.0,
+        90.63
+      ],
+      "trial": 0,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:52.598318+00:00",
+      "load_before": [
+        62.26,
+        69.0,
+        90.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:54.274214+00:00",
+      "load_after": [
+        62.32,
+        68.9,
+        90.49
+      ],
+      "trial": 1,
+      "case": "algebraic1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:54.275457+00:00",
+      "load_before": [
+        62.32,
+        68.9,
+        90.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:55.956432+00:00",
+      "load_after": [
+        62.32,
+        68.9,
+        90.49
+      ],
+      "trial": 1,
+      "case": "algebraic1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:55.957725+00:00",
+      "load_before": [
+        62.32,
+        68.9,
+        90.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:57.654768+00:00",
+      "load_after": [
+        62.32,
+        68.9,
+        90.49
+      ],
+      "trial": 1,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:53:57.656015+00:00",
+      "load_before": [
+        62.32,
+        68.9,
+        90.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:53:59.334739+00:00",
+      "load_after": [
+        61.97,
+        68.72,
+        90.31
+      ],
+      "trial": 1,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:53:59.336063+00:00",
+      "load_before": [
+        61.97,
+        68.72,
+        90.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:01.665894+00:00",
+      "load_after": [
+        61.97,
+        68.72,
+        90.31
+      ],
+      "trial": 1,
+      "case": "algebraic3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:01.667242+00:00",
+      "load_before": [
+        61.97,
+        68.72,
+        90.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:03.958705+00:00",
+      "load_after": [
+        61.97,
+        68.72,
+        90.31
+      ],
+      "trial": 1,
+      "case": "algebraic3.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-algebraic4-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:03.960064+00:00",
+      "load_before": [
+        61.97,
+        68.72,
+        90.31
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:07.135699+00:00",
+      "load_after": [
+        63.34,
+        68.89,
+        90.25
+      ],
+      "trial": 1,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-algebraic4-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:07.137087+00:00",
+      "load_before": [
+        63.34,
+        68.89,
+        90.25
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:10.268160+00:00",
+      "load_after": [
+        62.99,
+        68.73,
+        90.08
+      ],
+      "trial": 1,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:10.269603+00:00",
+      "load_before": [
+        62.99,
+        68.73,
+        90.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:11.793543+00:00",
+      "load_after": [
+        62.99,
+        68.73,
+        90.08
+      ],
+      "trial": 1,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:11.795050+00:00",
+      "load_before": [
+        62.99,
+        68.73,
+        90.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:13.413986+00:00",
+      "load_after": [
+        62.99,
+        68.73,
+        90.08
+      ],
+      "trial": 1,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:13.415454+00:00",
+      "load_before": [
+        62.99,
+        68.73,
+        90.08
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:14.994610+00:00",
+      "load_after": [
+        62.83,
+        68.6,
+        89.93
+      ],
+      "trial": 1,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:14.996038+00:00",
+      "load_before": [
+        62.83,
+        68.6,
+        89.93
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:16.623379+00:00",
+      "load_after": [
+        62.83,
+        68.6,
+        89.93
+      ],
+      "trial": 1,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "01-depth3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:16.624835+00:00",
+      "load_before": [
+        62.83,
+        68.6,
+        89.93
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:19.085858+00:00",
+      "load_after": [
+        62.83,
+        68.6,
+        89.93
+      ],
+      "trial": 1,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "01-depth3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/01-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:19.087455+00:00",
+      "load_before": [
+        62.83,
+        68.6,
+        89.93
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:21.225174+00:00",
+      "load_after": [
+        62.44,
+        68.42,
+        89.75
+      ],
+      "trial": 1,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:21.226775+00:00",
+      "load_before": [
+        62.44,
+        68.42,
+        89.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:22.903982+00:00",
+      "load_after": [
+        62.44,
+        68.42,
+        89.75
+      ],
+      "trial": 2,
+      "case": "algebraic1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:22.905521+00:00",
+      "load_before": [
+        62.44,
+        68.42,
+        89.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:24.586730+00:00",
+      "load_after": [
+        62.01,
+        68.23,
+        89.58
+      ],
+      "trial": 2,
+      "case": "algebraic1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:24.588294+00:00",
+      "load_before": [
+        62.01,
+        68.23,
+        89.58
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:26.274688+00:00",
+      "load_after": [
+        62.01,
+        68.23,
+        89.58
+      ],
+      "trial": 2,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:26.276385+00:00",
+      "load_before": [
+        62.01,
+        68.23,
+        89.58
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:27.964767+00:00",
+      "load_after": [
+        62.01,
+        68.23,
+        89.58
+      ],
+      "trial": 2,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:27.966364+00:00",
+      "load_before": [
+        62.01,
+        68.23,
+        89.58
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:30.231198+00:00",
+      "load_after": [
+        62.17,
+        68.16,
+        89.44
+      ],
+      "trial": 2,
+      "case": "algebraic3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:30.232827+00:00",
+      "load_before": [
+        62.17,
+        68.16,
+        89.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:32.569115+00:00",
+      "load_after": [
+        62.17,
+        68.16,
+        89.44
+      ],
+      "trial": 2,
+      "case": "algebraic3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-algebraic4-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:32.570791+00:00",
+      "load_before": [
+        62.17,
+        68.16,
+        89.44
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:35.733673+00:00",
+      "load_after": [
+        62.07,
+        68.04,
+        89.29
+      ],
+      "trial": 2,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-algebraic4-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:35.735740+00:00",
+      "load_before": [
+        62.07,
+        68.04,
+        89.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:38.856417+00:00",
+      "load_after": [
+        62.07,
+        68.04,
+        89.29
+      ],
+      "trial": 2,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:38.858099+00:00",
+      "load_before": [
+        62.07,
+        68.04,
+        89.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:40.383298+00:00",
+      "load_after": [
+        62.63,
+        68.06,
+        89.18
+      ],
+      "trial": 2,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:40.385070+00:00",
+      "load_before": [
+        62.63,
+        68.06,
+        89.18
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:41.954680+00:00",
+      "load_after": [
+        62.63,
+        68.06,
+        89.18
+      ],
+      "trial": 2,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:41.956443+00:00",
+      "load_before": [
+        62.63,
+        68.06,
+        89.18
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:43.644814+00:00",
+      "load_after": [
+        62.63,
+        68.06,
+        89.18
+      ],
+      "trial": 2,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:43.646630+00:00",
+      "load_before": [
+        62.63,
+        68.06,
+        89.18
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:45.233756+00:00",
+      "load_after": [
+        62.5,
+        67.94,
+        89.03
+      ],
+      "trial": 2,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "02-depth3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:45.235623+00:00",
+      "load_before": [
+        62.5,
+        67.94,
+        89.03
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:47.303540+00:00",
+      "load_after": [
+        62.5,
+        67.94,
+        89.03
+      ],
+      "trial": 2,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "02-depth3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/02-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:47.305374+00:00",
+      "load_before": [
+        62.5,
+        67.94,
+        89.03
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:49.757282+00:00",
+      "load_after": [
+        61.98,
+        67.74,
+        88.85
+      ],
+      "trial": 2,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:49.759292+00:00",
+      "load_before": [
+        61.98,
+        67.74,
+        88.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:51.434356+00:00",
+      "load_after": [
+        61.98,
+        67.74,
+        88.85
+      ],
+      "trial": 3,
+      "case": "algebraic1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:51.436320+00:00",
+      "load_before": [
+        61.98,
+        67.74,
+        88.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:53.106251+00:00",
+      "load_after": [
+        61.98,
+        67.74,
+        88.85
+      ],
+      "trial": 3,
+      "case": "algebraic1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:53.108231+00:00",
+      "load_before": [
+        61.98,
+        67.74,
+        88.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:54.803456+00:00",
+      "load_after": [
+        62.62,
+        67.78,
+        88.75
+      ],
+      "trial": 3,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:54.805395+00:00",
+      "load_before": [
+        62.62,
+        67.78,
+        88.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:56.594380+00:00",
+      "load_after": [
+        62.62,
+        67.78,
+        88.75
+      ],
+      "trial": 3,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:54:56.596351+00:00",
+      "load_before": [
+        62.62,
+        67.78,
+        88.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:54:58.935589+00:00",
+      "load_after": [
+        62.62,
+        67.78,
+        88.75
+      ],
+      "trial": 3,
+      "case": "algebraic3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:54:58.937556+00:00",
+      "load_before": [
+        62.62,
+        67.78,
+        88.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:01.226491+00:00",
+      "load_after": [
+        62.57,
+        67.69,
+        88.6
+      ],
+      "trial": 3,
+      "case": "algebraic3.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-algebraic4-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:01.228553+00:00",
+      "load_before": [
+        62.57,
+        67.69,
+        88.6
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:04.386822+00:00",
+      "load_after": [
+        62.52,
+        67.59,
+        88.46
+      ],
+      "trial": 3,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-algebraic4-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:04.388830+00:00",
+      "load_before": [
+        62.52,
+        67.59,
+        88.46
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:07.576061+00:00",
+      "load_after": [
+        62.52,
+        67.59,
+        88.46
+      ],
+      "trial": 3,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:07.578304+00:00",
+      "load_before": [
+        62.52,
+        67.59,
+        88.46
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:09.094513+00:00",
+      "load_after": [
+        62.52,
+        67.59,
+        88.46
+      ],
+      "trial": 3,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:09.096608+00:00",
+      "load_before": [
+        62.52,
+        67.59,
+        88.46
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:10.614021+00:00",
+      "load_after": [
+        62.08,
+        67.41,
+        88.29
+      ],
+      "trial": 3,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:10.616120+00:00",
+      "load_before": [
+        62.08,
+        67.41,
+        88.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:12.204582+00:00",
+      "load_after": [
+        62.08,
+        67.41,
+        88.29
+      ],
+      "trial": 3,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:12.207108+00:00",
+      "load_before": [
+        62.08,
+        67.41,
+        88.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:13.846261+00:00",
+      "load_after": [
+        62.08,
+        67.41,
+        88.29
+      ],
+      "trial": 3,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "03-depth3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:13.848548+00:00",
+      "load_before": [
+        62.08,
+        67.41,
+        88.29
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:16.375711+00:00",
+      "load_after": [
+        64.56,
+        67.84,
+        88.32
+      ],
+      "trial": 3,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "03-depth3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/03-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:16.378138+00:00",
+      "load_before": [
+        64.56,
+        67.84,
+        88.32
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:18.624935+00:00",
+      "load_after": [
+        64.56,
+        67.84,
+        88.32
+      ],
+      "trial": 3,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:18.627602+00:00",
+      "load_before": [
+        64.56,
+        67.84,
+        88.32
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:20.375034+00:00",
+      "load_after": [
+        68.04,
+        68.51,
+        88.42
+      ],
+      "trial": 4,
+      "case": "algebraic1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:20.377242+00:00",
+      "load_before": [
+        68.04,
+        68.51,
+        88.42
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:22.125210+00:00",
+      "load_after": [
+        68.04,
+        68.51,
+        88.42
+      ],
+      "trial": 4,
+      "case": "algebraic1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:22.127620+00:00",
+      "load_before": [
+        68.04,
+        68.51,
+        88.42
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:23.933827+00:00",
+      "load_after": [
+        68.04,
+        68.51,
+        88.42
+      ],
+      "trial": 4,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:23.936142+00:00",
+      "load_before": [
+        68.04,
+        68.51,
+        88.42
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:25.644542+00:00",
+      "load_after": [
+        72.52,
+        69.43,
+        88.61
+      ],
+      "trial": 4,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:25.646863+00:00",
+      "load_before": [
+        72.52,
+        69.43,
+        88.61
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:27.995832+00:00",
+      "load_after": [
+        72.52,
+        69.43,
+        88.61
+      ],
+      "trial": 4,
+      "case": "algebraic3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:27.998194+00:00",
+      "load_before": [
+        72.52,
+        69.43,
+        88.61
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:30.295521+00:00",
+      "load_after": [
+        72.56,
+        69.49,
+        88.53
+      ],
+      "trial": 4,
+      "case": "algebraic3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-algebraic4-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:30.297910+00:00",
+      "load_before": [
+        72.56,
+        69.49,
+        88.53
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:33.476280+00:00",
+      "load_after": [
+        72.56,
+        69.49,
+        88.53
+      ],
+      "trial": 4,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-algebraic4-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:33.478823+00:00",
+      "load_before": [
+        72.56,
+        69.49,
+        88.53
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:36.666737+00:00",
+      "load_after": [
+        78.28,
+        70.72,
+        88.83
+      ],
+      "trial": 4,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:36.669270+00:00",
+      "load_before": [
+        78.28,
+        70.72,
+        88.83
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:38.254179+00:00",
+      "load_after": [
+        78.28,
+        70.72,
+        88.83
+      ],
+      "trial": 4,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:38.256541+00:00",
+      "load_before": [
+        78.28,
+        70.72,
+        88.83
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:39.813822+00:00",
+      "load_after": [
+        77.7,
+        70.73,
+        88.73
+      ],
+      "trial": 4,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:39.816313+00:00",
+      "load_before": [
+        77.7,
+        70.73,
+        88.73
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:41.413662+00:00",
+      "load_after": [
+        77.7,
+        70.73,
+        88.73
+      ],
+      "trial": 4,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:41.416238+00:00",
+      "load_before": [
+        77.7,
+        70.73,
+        88.73
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:43.004748+00:00",
+      "load_after": [
+        77.7,
+        70.73,
+        88.73
+      ],
+      "trial": 4,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "04-depth3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:43.007356+00:00",
+      "load_before": [
+        77.7,
+        70.73,
+        88.73
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:45.183629+00:00",
+      "load_after": [
+        77.48,
+        70.8,
+        88.66
+      ],
+      "trial": 4,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 0
+    },
+    {
+      "name": "04-depth3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/04-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:45.186162+00:00",
+      "load_before": [
+        77.48,
+        70.8,
+        88.66
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:47.785751+00:00",
+      "load_after": [
+        77.48,
+        70.8,
+        88.66
+      ],
+      "trial": 4,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:47.788348+00:00",
+      "load_before": [
+        77.48,
+        70.8,
+        88.66
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:49.514122+00:00",
+      "load_after": [
+        77.44,
+        70.9,
+        88.59
+      ],
+      "trial": 5,
+      "case": "algebraic1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:49.516734+00:00",
+      "load_before": [
+        77.44,
+        70.9,
+        88.59
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:51.184891+00:00",
+      "load_after": [
+        77.44,
+        70.9,
+        88.59
+      ],
+      "trial": 5,
+      "case": "algebraic1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:51.187592+00:00",
+      "load_before": [
+        77.44,
+        70.9,
+        88.59
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:52.934428+00:00",
+      "load_after": [
+        77.44,
+        70.9,
+        88.59
+      ],
+      "trial": 5,
+      "case": "algebraic2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:52.937582+00:00",
+      "load_before": [
+        77.44,
+        70.9,
+        88.59
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:54.674901+00:00",
+      "load_after": [
+        76.76,
+        70.87,
+        88.49
+      ],
+      "trial": 5,
+      "case": "algebraic2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:54.677735+00:00",
+      "load_before": [
+        76.76,
+        70.87,
+        88.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:56.974417+00:00",
+      "load_after": [
+        76.76,
+        70.87,
+        88.49
+      ],
+      "trial": 5,
+      "case": "algebraic3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:55:56.977213+00:00",
+      "load_before": [
+        76.76,
+        70.87,
+        88.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:55:59.267094+00:00",
+      "load_after": [
+        76.76,
+        70.87,
+        88.49
+      ],
+      "trial": 5,
+      "case": "algebraic3.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-algebraic4-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic4-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:55:59.269934+00:00",
+      "load_before": [
+        76.76,
+        70.87,
+        88.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:02.445568+00:00",
+      "load_after": [
+        79.35,
+        71.51,
+        88.6
+      ],
+      "trial": 5,
+      "case": "algebraic4.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-algebraic4-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.algebraic4.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-algebraic4-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:56:02.448477+00:00",
+      "load_before": [
+        79.35,
+        71.51,
+        88.6
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:05.587287+00:00",
+      "load_after": [
+        77.88,
+        71.33,
+        88.45
+      ],
+      "trial": 5,
+      "case": "algebraic4.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth1-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-depth1-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:56:05.590131+00:00",
+      "load_before": [
+        77.88,
+        71.33,
+        88.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:07.214976+00:00",
+      "load_after": [
+        77.88,
+        71.33,
+        88.45
+      ],
+      "trial": 5,
+      "case": "depth1.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth1-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-depth1-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:56:07.218025+00:00",
+      "load_before": [
+        77.88,
+        71.33,
+        88.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:08.803478+00:00",
+      "load_after": [
+        77.88,
+        71.33,
+        88.45
+      ],
+      "trial": 5,
+      "case": "depth1.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth2-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-depth2-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:56:08.806481+00:00",
+      "load_before": [
+        77.88,
+        71.33,
+        88.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:10.403614+00:00",
+      "load_after": [
+        77.49,
+        71.36,
+        88.37
+      ],
+      "trial": 5,
+      "case": "depth2.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth2-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-depth2-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:56:10.406592+00:00",
+      "load_before": [
+        77.49,
+        71.36,
+        88.37
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:12.044870+00:00",
+      "load_after": [
+        77.49,
+        71.36,
+        88.37
+      ],
+      "trial": 5,
+      "case": "depth2.complete",
+      "arm": "before",
+      "position": 1
+    },
+    {
+      "name": "05-depth3-complete-after",
+      "argv": [
+        "$DEST/tables-inverse-only",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-depth3-complete-after.json"
+      ],
+      "started_utc": "2026-12-13T22:56:12.047771+00:00",
+      "load_before": [
+        77.49,
+        71.36,
+        88.37
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:14.555809+00:00",
+      "load_after": [
+        75.68,
+        71.09,
+        88.19
+      ],
+      "trial": 5,
+      "case": "depth3.complete",
+      "arm": "after",
+      "position": 0
+    },
+    {
+      "name": "05-depth3-complete-before",
+      "argv": [
+        "$DEST/tables-before",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/attr-inverse-only/05-depth3-complete-before.json"
+      ],
+      "started_utc": "2026-12-13T22:56:14.560025+00:00",
+      "load_before": [
+        75.68,
+        71.09,
+        88.19
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-13T22:56:16.625017+00:00",
+      "load_after": [
+        75.68,
+        71.09,
+        88.19
+      ],
+      "trial": 5,
+      "case": "depth3.complete",
+      "arm": "before",
+      "position": 1
+    }
+  ],
+  "status": "completed",
+  "failed": [],
+  "ended_utc": "2026-12-13T22:56:16.627921+00:00"
+}

@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.nondyadic8.complete    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=f4e620b, 2026-12-13T18:15:16Z, host=cloud-desktop
+  repeat 0  66.938 ms  (×2^2, total 267.751 ms)
+  median: 66.938 ms    min: 66.938 ms    max: 66.938 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 124_644 kB (across 1 ok repeat(s))
+exported to $DEST/final-paired/00-nondyadic8-complete-before.json

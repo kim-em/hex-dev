@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.distinct10.complete    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T18:58:49Z, host=cloud-desktop
+  repeat 0  241.960 ms
+  median: 241.960 ms    min: 241.960 ms    max: 241.960 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 365_884 kB (across 1 ok repeat(s))
+exported to $DEST/final-paired/01-distinct10-complete-before.json
