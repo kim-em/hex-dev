@@ -692,9 +692,14 @@ Those cases return both points and descriptors, and `Root.compare`
 not measure that sort's share of the change. The remaining medians lie
 between 0.951 and 1.052. In five rows every pair is above 1: `realcount4`
 `child` (1.033), `nondyadic8` `complete` (1.021), `algebraic1` `child` and
-`complete` (1.039, 1.032), and `depth3` `child` (1.052). Removing work does
-not explain a slowdown, and the cause is unresolved; these rows were neither
-profiled nor rerun.
+`complete` (1.039, 1.032), and `depth3` `child` (1.052). Their cause is
+unresolved; these rows were neither profiled nor rerun. As a later
+diagnostic only, a counter on `Descriptor.buildSignsFrom` in a build after
+the coefficient-height bound (`selected-builds/`, all 19 cases, records
+identical to the ordinary run) observes no selected-sign build in `complete`
+on `nondyadic8`, `algebraic1` or `depth3`, and 4 on `realcount4`. That build
+is not either measured executable, and its `complete` call does not separate
+the `child` stage, so it does not attribute the slowdowns.
 The data are in
 [data/real-closure-replay-once/](data/real-closure-replay-once/).
 
@@ -733,6 +738,9 @@ above it.
   other HexRealClosure, HexRCF, HexSignDet and HexRealAlgebraic emitter
   reproduces its committed fixture. Inputs that now take the height bound are
   named as height cases; whole-line coverage uses inputs with `|aₙ| < 1`.
+  The isolation fixture's `height inverse infinitesimal` row, `X - 1/ε`,
+  takes the height route, and its oracle requires the bound `2 + 1/ε` with
+  every dyadic candidate rejected.
 - **Results.** Only `distinct10` and `distinct12` change fingerprints; the
   other 16 cases print identical records and fingerprints. On both, the
   number of roots, their multiplicities and their Thom sign words in output
@@ -797,10 +805,54 @@ are below 1 (median 0.980); that case keeps identical fingerprints, so its
 descriptors did not change. Only the `distinct` family takes the height
 candidate here, and its roots `1..n` all lie on one side of 0. A tower case
 whose coefficients force the height bound and whose roots stay clustered
-after capped bisection is covered by a Lean test
-(`conformance/HexRealClosure/IsolationTests.lean`, `towerHeight`:
-`(X - 1000√2)(X - 1000√2 - 1)` over `ℚ(√2)`), but not timed. The data are in
+after capped bisection is the `height1000` case below. The data are in
 [data/real-closure-height-bound/](data/real-closure-height-bound/).
+
+**Height route with BKR.** `height1000` is `(X - 1000√2)(X - 1000√2 - 1)`
+over `ℚ(√2)`, the input of the `towerHeight` Lean test
+(`conformance/HexRealClosure/IsolationTests.lean`). Both roots lie beyond
+every dyadic candidate, so the factor takes the height bound; capped
+bisection spends its 6 nodes and leaves both roots in one cell `(0, u)`,
+which BKR completes. The `whole` arm runs the same tower producer under the
+whole-line policy: the route this factor took before the height candidate,
+without its failed dyadic search. Six rounds, `complete` and `whole`
+adjacent, order reversed on odd rounds, one leased CPU; all 12 runs completed
+with matching expected hashes, and the host's 1-minute load average ranged
+from 182 to 200.
+
+| Arm | Median ms (range) |
+| --- | ---: |
+| `complete` (height bound, bisection, BKR on the cell) | 4.99 (4.83–5.15) |
+| `whole` (whole-line BKR) | 10.8 (10.2–11.5) |
+
+`complete`/`whole` is 0.465 (0.433–0.506), every pair below 1. The counted
+runs (`counts2-standard/`, `counts2-whole/`, one later build with a
+selected-sign build counter; records identical to the ordinary runs) give
+totals for the whole tower `roots` call, including child construction, not
+per stage:
+
+| Counter (whole call) | `complete` | `whole` |
+| --- | ---: | ---: |
+| Bound searches, bisection nodes | 1, 6 | 0, 0 |
+| BKR enumerations | 1 | 1 |
+| Selected-sign builds | 0 | 2 |
+| BKR nodes | 3 | 13 |
+| Tarski queries | 8 | 32 |
+| Matrix inverses | 2 | 8 |
+| Signed remainder chains | 12 | 42 |
+| Algebraic zero tests | 767 | 2590 |
+
+Both routes enumerate the factor's roots once. Only the whole-line route makes
+selected-sign builds, and its extra BKR work comes with them. This matches
+§Single selected-sign replay: a whole-line descriptor cannot read the sign
+of the generator `X` from its endpoints, while the finite cell `(0, u)`
+excludes 0. These totals do not separate the cost of the bound search and
+bisection. The earlier `counts-standard/` and `counts-whole/` captures, from
+the timed source and the next commit, are retained and agree on every shared
+counter. A height case is timed only after both policies return simple roots
+with the same Thom words in order (`checkPolicies`). That check was added
+after the timing capture; on the final source both arms pass it. These data are in
+[data/real-closure-height-bound/tower/](data/real-closure-height-bound/tower/).
 
 ### Operation counters
 
@@ -897,7 +949,7 @@ scientific timing comparison, operation-count study or whole-tower ablation.
 | Matched clean/eager storage | 48 single-level arms and 96 depth-one/two product/division arms | Repeated nested zero-test costs; distinguish storage policy, smaller defining heads after splitting and an irreducibility fast path; other required families and monic-clean production reduction |
 | Coefficient and evidence growth | Stored degrees, bytes and coefficient bits; selected/query graph bytes in those families; [Phase-4 tower tables](#phase-4-tower-tables): per-descriptor bytes, graph nodes/edges, coefficient counts/bytes, BKR system sizes, denominator bits and counts across the five tower-table families | Certificate operand sizes inside arithmetic (beyond stored coefficients and systems) |
 | Operation/query counters | Nested callback and selected polynomial/integer gcd diagnostics; [Phase-4 tower tables](#phase-4-tower-tables): 32 generated-C entry counters over 18 cases with identical ordinary/instrumented records, covering inversions and gcd splits, gcd/xgcd, bound searches, bisections, Sturm preparations, Tarski/count queries, BKR enumerations/nodes/solves, matrix inverses, Thom comparisons, element equality entries, child adjoins and algebraic sign polynomials | Individual bound attempts (inlined in `Bounds.find?`); rational coefficient signs are inlined and have no countable entry; reencoding and transports are not entered by these families |
-| Outer isolation scaling | Functional isolation/policy checks; [Phase-4 tower tables](#phase-4-tower-tables): one bound search per factor, bisected cells never above `2*(deg+1)` (the cap is reached at degrees 4–8), and whole-line fallback counts at degrees 10 and 12, which those counts predate: with the [coefficient-height bound](#coefficient-height-root-bound) both take a finite bound | Joint comparison and transport costs across live contexts; the timed cost of a height-bounded factor whose roots stay clustered after capped bisection (`towerHeight` checks that route but is not timed) |
+| Outer isolation scaling | Functional isolation/policy checks; [Phase-4 tower tables](#phase-4-tower-tables): one bound search per factor, bisected cells never above `2*(deg+1)` (the cap is reached at degrees 4–8), and whole-line fallback counts at degrees 10 and 12, which those counts predate: with the [coefficient-height bound](#coefficient-height-root-bound) both take a finite bound | Joint comparison and transport costs across live contexts |
 | Root/generator reuse | [Reuse report](real-closure-root-reuse.md): two-trial reuse/order diagnostics from recorded modified worktrees | General required tower families and final correspondence to accepted APIs; these observations do not measure certificate DAG sharing |
 | Certificate sharing and depth | Functional DAG reading/checking; [Phase-4 tower tables](#phase-4-tower-tables): nodes = tree occurrences within each certificate, so sharing is across descriptors (one distinct graph for all 10–16 `distinct` descriptors); forward-reference and root-cycle mutations rejected by the in-order memo validation (combined encode/mutate/replay times retained); depth 1–3 signature literals satisfy `Sℓ = Sℓ₋₁ + Sℓ,local + 3` | The replay-time recurrence (timed reconstruction of context literals across depths); isolated prefix-rejection cost on pre-encoded graphs; levels needing `bℓ > 1` child certificates, which these families do not exercise |
 | Separated compiled stage costs | [Six-round compiled fixed-stage capture](bench-results/real-closure-stage-costs/README.md) reports inclusive zero/Yun, factor assembly, rational complete roots and native complete roots on the same repeated-factor input; [Phase-4 tower tables](#phase-4-tower-tables): 780 runs of 13 directly measured stages over 10 cases (Yun, isolation, preparation, queries, BKR solving, tree and DAG replay, mutation rejection, serialization, child construction, coefficient signs) and fresh-process `rational_root%` elaboration/type-checking totals at degrees 2–16 | Isolated time of the macro's explicit kernel checks; kernel replay over algebraic tower contexts |

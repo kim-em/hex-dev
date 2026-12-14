@@ -1,0 +1,383 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexVirtualSubst
+
+/-!
+Oracle: none for core. Emitted fixtures (`EmitFixtures.lean`) are checked by
+pinned Z3 in `scripts/oracle/virtual_subst_z3.py`, mode `if_available`; Redlog
+(REDUCE) and the exported AFP `Virtual_Substitution` code are not wired.
+Mode: core is always enabled.
+
+Covered operations: coefficient extraction in the last coordinate, test-point
+generation, the finite-root, root-plus-ε and negative-infinity substitution
+tables, `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe`, `Kernel.decide?`,
+`Kernel.nested`, `Kernel.decideTree`, the certificate checkers `Kernel.checkElim`,
+`Kernel.checkPrefix` and `Kernel.decideCert` with the reference producer and
+rewrite traces, the refutation checkers `Kernel.checkRefute`,
+`Kernel.proveForall` and `Kernel.refuteSentence` with their producer, and
+the public `elim` and `qe` wrappers.
+
+Covered properties: closed decisions of the four SPEC acceptance examples;
+parameterized exact outputs agree with hand-derived closed forms at rational
+samples (both signs of a symbolic leading coefficient, all three discriminant
+signs, `a = b = c = 0`); every comparison at all three point kinds, both
+through `decide?` and through `substitute` directly; the
+syntactic test-point bound `6*m + 1`; residuals retain the unchanged input;
+produced certificates are accepted and the checker rejects an omitted
+disjunct, a weakened or reversed comparison, a wrong arity, a stale input, a
+wrong certificate length, and an exceeded replay budget; traces reject forged
+scaling and guard identities, absent guards, and guards from a sibling
+disjunct; refutations reject missing strictness, wrong squares, sign-compatible
+clashes, `≠` premises, and unfinished branches.
+
+Covered edge cases: identically zero polynomials, absent (vacuous) binders,
+linear and constant degenerations, coincident roots (`D = 0`), irrational roots,
+equality just right of a root, a root's own polynomial right of it,
+unnormalized atoms, nonconstant radicals, strict versus non-strict boundaries, quantifier
+alternation, degree refusal, malformed arity, and each budget dimension.
+-/
+
+namespace Hex.VirtualSubst.Conformance
+
+open Hex.RealFormula
+
+/-! # Coefficients and test points -/
+
+-- `y*x² + 3*x - y`, with `x` the last of two coordinates.
+private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
+
+/-- info: { a := [([1], 1)], b := [([0], 3)], c := [([1], -1)] } -/
+#guard_msgs in #eval ListPoly.quadratic 1 p
+#guard ListPoly.lastDegree 1 p == 2
+#guard ListPoly.lastDegree 1 [([3, 0], 5)] == 0
+#guard ListPoly.coeff 1 1 [] == []
+-- Repeated exponents are combined, and cancellation removes the term.
+#guard ListPoly.coeff 1 0 [([1, 0], 1), ([1, 0], -1)] == []
+
+-- One quadratic atom with symbolic leading coefficient: −∞, two quadratic roots and
+-- their ε-shifts, and a linear root and its ε-shift.
+#guard (testPoints 1 (.atom p .eq)).length == 7
+-- A constant leading coefficient and a zero discriminant give one repeated root.
+#guard (testPoints 1 (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .eq)).length == 3
+-- Repeated atoms contribute their boundaries once; `m` distinct atoms give at most `6m+1`.
+#guard (testPoints 1 (.and (.atom p .eq) (.not (.atom p .lt)))).length == 7
+#guard let φ : Formula := .and (.atom p .eq) (.atom [([0, 1], 1), ([1, 0], 1)] .lt)
+  (testPoints 1 φ).length ≤ 6 * 2 + 1
+
+/-! # Closed decisions -/
+
+private def ex := Quantifier.existsReal
+private def all := Quantifier.forallReal
+
+-- SPEC example 1: `∀ x y, x² + y² ≥ 2xy`, and the strict version is false.
+private def sq : ListPoly := [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)]
+#guard Kernel.decide? [all, all] (.atom sq .ge) == some true
+#guard Kernel.decide? [all, all] (.atom sq .gt) == some false
+-- SPEC example 3: `∀ ε, ε > 0 → ∃ δ, δ > 0 ∧ 2δ < ε`.
+private def eps : Formula :=
+  .or (.not (.atom [([1, 0], 1)] .gt)) (.and (.atom [([0, 1], 1)] .gt)
+    (.atom [([0, 1], 2), ([1, 0], -1)] .lt))
+#guard Kernel.decide? [all, ex] eps == some true
+-- SPEC example 4: `∃ x, x³ = 2` exceeds the quadratic core.
+#guard Kernel.decide? [ex] (.atom [([3], 1), ([0], -2)] .eq) == none
+
+-- Every comparison at a finite (here irrational) root: `x² - 2`.
+private def two : ListPoly := [([2], 1), ([0], -2)]
+#guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map (fun c => Kernel.decide? [ex] (.atom two c)) ==
+  [some true, some true, some true, some true, some true, some true]
+-- `x² + 1`: only `≠`, `>` and `≥` are satisfiable.
+private def pos : ListPoly := [([2], 1), ([0], 1)]
+#guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map (fun c => Kernel.decide? [ex] (.atom pos c)) ==
+  [some false, some true, some false, some false, some true, some true]
+-- Root plus ε: `x² = 0 ∧ x > 0` is false (equality needs every derivative to vanish),
+-- while `x² > 0 ∧ x > 0` is witnessed only right of the double root.
+#guard Kernel.decide? [ex] (.and (.atom [([2], 1)] .eq) (.atom [([1], 1)] .gt)) == some false
+#guard Kernel.decide? [ex] (.and (.atom [([2], 1)] .gt) (.atom [([1], 1)] .gt)) == some true
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1)] .gt) (.atom [([1], 1), ([0], -1)] .lt)) ==
+  some true
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1)] .gt) (.atom [([1], 1)] .le)) == some false
+-- Negative infinity: `x < -5 ∧ x² - 2 > 0`, and `x ≤ -5 ∧ x ≥ 0` is false.
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1), ([0], 5)] .lt) (.atom two .gt)) == some true
+#guard Kernel.decide? [ex] (.and (.atom [([1], 1), ([0], 5)] .le) (.atom [([1], 1)] .ge)) ==
+  some false
+-- Identically zero polynomials.
+#guard Kernel.decide? [ex] (.atom [] .eq) == some true
+#guard Kernel.decide? [ex] (.atom [] .lt) == some false
+-- Alternation: `∀ x ∃ y, y > x` holds; `∃ y ∀ x, y > x` does not.
+#guard Kernel.decide? [all, ex] (.atom [([0, 1], 1), ([1, 0], -1)] .gt) == some true
+#guard Kernel.decide? [ex, all] (.atom [([1, 0], 1), ([0, 1], -1)] .gt) == some false
+
+-- Atoms are normalized before the degree check: `x³ - x³ + x > 0`.
+#guard Kernel.decide? [ex] (.atom [([3], 1), ([3], -1), ([1], 1)] .gt) == some true
+-- A nonconstant radical: `∀ b ∃ x, x² + b*x - 1 = 0`, also checked by the kernel.
+private def unitRoot : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], -1)] .eq
+#guard Kernel.decide? [all, ex] unitRoot == some true
+example : Kernel.decide? [all, ex] unitRoot = some true := by decide +kernel
+
+/-! # Substitution at each point kind -/
+
+-- The six comparisons of `x` at the root `0`, at `0 + ε`, and at `−∞`.
+private def zero : Root := ⟨[], [], [([], 1)], [], [], []⟩
+private def atPoint (t : Point) : List Bool :=
+  [Cmp.eq, .ne, .lt, .le, .gt, .ge].map fun c => (substitute 0 t (.atom [([1], 1)] c)).evalRat []
+#guard atPoint (.root zero) == [true, false, false, true, false, true]
+#guard atPoint (.eps zero) == [false, true, false, false, true, true]
+#guard atPoint .negInf == [false, true, true, true, false, false]
+-- A root's own polynomial is nonzero just right of it, even before its guard is applied.
+#guard (substitute 0 (.eps { zero with src := [([1], 1)] }) (.atom [([1], 1)] .eq)) == .ff
+
+/-! # Parameterized exact outputs -/
+
+/-- The output of eliminating the last coordinate, evaluated at a rational sample. -/
+private def elimAt (n : Nat) (φ : Formula) (ρ : List Rat) : Option Bool :=
+  match Kernel.elim n φ with
+  | .success ψ => some (ψ.evalRat ρ)
+  | .declined _ => none
+
+-- SPEC example 2: `∃ x, a*x² + b*x + c = 0` with free `a, b, c`.
+private def quad : Formula := .atom [([1, 0, 0, 2], 1), ([0, 1, 0, 1], 1), ([0, 0, 1, 0], 1)] .eq
+private def quadRoot (a b c : Rat) : Bool :=
+  (a == 0 && (b != 0 || c == 0)) || (a != 0 && b * b - 4 * a * c ≥ 0)
+private def samples : List (List Rat) :=
+  [[1, 0, -1], [1, 2, 1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [-2, 3, -1], [0, 2, 5],
+    [0, 0, 0], [0, 0, 3], [1 / 2, -1, 1 / 2], [3, 1, 7]]
+#guard samples.all fun s => elimAt 3 quad s == some (quadRoot s[0]! s[1]! s[2]!)
+
+-- Example 3's inner existential alone eliminates to `ε > 0`.
+private def delta : Formula := .and (.atom [([0, 1], 1)] .gt) (.atom [([0, 1], 2), ([1, 0], -1)] .lt)
+#guard [(-1 : Rat), 0, 1 / 3, 5].all fun e => elimAt 1 delta [e] == some (decide (0 < e))
+
+-- Symbolic leading coefficient of either sign: `∃ x, a*x > 1` iff `a ≠ 0`.
+private def lin : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .gt
+#guard [(-2 : Rat), 0, 3].all fun a => elimAt 1 lin [a] == some (a != 0)
+
+-- `∃ x, y*x = 1` is exactly `y ≠ 0`, so `∀ y, y = 0 ∨ ∃ x, y*x = 1` decides.
+private def recip : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .eq
+#guard Kernel.elim 1 recip == .success (.atom [([1], 1)] .ne)
+#guard Kernel.decide? [all, ex] (.or (.atom [([1, 0], 1)] .eq) recip) == some true
+
+-- A vacuous binder: `∃ x, y > 0` is `y > 0`.
+#guard [(-1 : Rat), 0, 2].all fun y => elimAt 1 (.atom [([1, 0], 1)] .gt) [y] == some (decide (0 < y))
+
+-- `∀ x, x² + b*x + 1 > 0` iff `b² < 4`.
+#guard [(-3 : Rat), -2, 0, 1, 2, 5 / 2].all fun b =>
+  (match Kernel.elimForall 1 (.atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .gt) with
+    | .success ψ => ψ.evalRat [b]
+    | .declined _ => false) == decide (b * b < 4)
+
+/-! # Nested elimination -/
+
+-- `∀ ε, ε ≤ 0 ∨ ∃ δ, δ > 0 ∧ 2δ < ε`, eliminating the existential under the connective.
+#guard Kernel.decideTree (.quant all (.or (.body (.atom [([1], 1)] .le))
+  (.quant ex (.body (.and (.atom [([0, 1], 1)] .gt) (.atom [([0, 1], 2), ([1, 0], -1)] .lt)))))) ==
+  some true
+-- `∀ a, (∃ x, x² = a) ↔ a ≥ 0`, as a biconditional node (each side eliminated once)
+-- and as its expansion (the existential eliminated twice); the decisions agree.
+private def sqrtEx : Kernel.Tree := .quant ex (.body (.atom [([0, 2], 1), ([1, 0], -1)] .eq))
+private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
+#guard Kernel.decideTree (.quant all (.iff sqrtEx nonneg)) == some true
+#guard Kernel.decideTree (.quant all (.and (.or (.not sqrtEx) nonneg) (.or (.not nonneg) sqrtEx))) ==
+  some true
+#guard Kernel.decideTree (.quant all (.iff sqrtEx (.not nonneg))) == some false
+#guard (Kernel.Tree.iff sqrtEx nonneg).nodeCount == sqrtEx.nodeCount + nonneg.nodeCount + 1
+-- A leaf of the wrong arity, and a cubic leaf, are declined.
+#guard Kernel.decideTree (.quant ex (.body (.atom [([1, 0], 1)] .eq))) == none
+#guard Kernel.nested 0 (.quant ex (.body (.atom [([3], 1), ([0], -2)] .eq))) matches
+  .declined (.degreeExceeded 0 3 2)
+
+/-! # Refusals and budgets -/
+
+-- SPEC example 4: `∀ y ∃ x, x³ = y` reports the offending coordinate and degree.
+#guard Kernel.elim 1 (.atom [([0, 3], 1), ([1, 0], -1)] .eq) == .declined (.degreeExceeded 1 3 2)
+#guard Kernel.qe 0 [all, ex] (.atom [([0, 3], 1), ([1, 0], -1)] .eq) ==
+  .residual [all, ex] (.atom [([0, 3], 1), ([1, 0], -1)] .eq) (.degreeExceeded 1 3 2)
+-- An exponent list of the wrong length is malformed input.
+#guard Kernel.elim 1 (.atom [([1], 1)] .eq) == .declined .malformed
+#guard Kernel.elim 0 (.atom two .eq) { maxSteps := 2 } == .declined .stepBudget
+#guard Kernel.elim 0 (.atom two .eq) { maxNodes := 0 } == .declined .nodeBudget
+#guard Kernel.elim 3 quad.not { maxTerms := 1 } == .declined .termBudget
+-- The node budget of `∀` applies after the outer negation.
+private def posQuad : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .gt
+#guard match Kernel.elimCore 1 posQuad.not {} with
+  | .success ψ => Kernel.elimForall 1 posQuad { maxNodes := Formula.nodeCount ψ } ==
+      .declined .nodeBudget
+  | .declined _ => false
+-- The matrix arity is checked even under an empty prefix.
+#guard Kernel.qe 0 [] (.atom [([1], 1)] .gt) == .residual [] (.atom [([1], 1)] .gt) .malformed
+#guard Kernel.decide? [] (.atom [([1], 1)] .gt) == none
+
+/-! # Certificates -/
+
+private def out (ψ : Formula) (trace : List Step := []) : Proposal := { output := ψ, trace }
+
+-- The reference producer's output is accepted and smaller than the exact one.
+private def quadCert : List Proposal := (produce 3 [ex] quad).getD []
+#guard quadCert.length == 1
+#guard Kernel.checkPrefix 3 [ex] quad quadCert |>.isSome
+#guard match Kernel.elim 3 quad with
+  | .success ψ => quadCert.all (Formula.nodeCount ·.output < Formula.nodeCount ψ)
+  | .declined _ => false
+#guard (produce 0 [all, all] (.atom sq .ge)).bind (Kernel.decideCert [all, all] (.atom sq .ge))
+  == some true
+#guard (produce 0 [all, all] (.atom sq .gt)).bind (Kernel.decideCert [all, all] (.atom sq .gt))
+  == some false
+-- The exact output is itself a certificate.
+#guard match Kernel.elim 3 quad with
+  | .success ψ => Kernel.checkPrefix 3 [ex] quad [out ψ] == some ψ
+  | .declined _ => false
+-- `∃ x, y*x = 1` is `y ≠ 0`.
+private def unitRecip : Formula := .atom [([1, 1], 1), ([0, 0], -1)] .eq
+private def yNe : Formula := .atom [([1], 1)] .ne
+#guard Kernel.checkElim ex 1 unitRecip (out yNe)
+-- Rejected: an omitted disjunct, a weakened or reversed comparison, a constant.
+#guard match quadCert with
+  | [p] => (disjuncts p.output).length > 1 &&
+      !Kernel.checkElim ex 3 quad (out (mkOrList (disjuncts p.output).tail))
+  | _ => false
+#guard !Kernel.checkElim ex 1 unitRecip (out (.atom [([1], 1)] .gt))
+#guard !Kernel.checkElim ex 1 unitRecip (out (.atom [([1], 1)] .eq))
+#guard !Kernel.checkElim ex 1 unitRecip (out .tt)
+-- Rejected: an output of the wrong arity, even if sign-equivalent.
+#guard !Kernel.checkElim ex 1 unitRecip (out (.atom [([1, 0], 1)] .ne))
+-- Rejected: a certificate for a different input, or of the wrong length.
+#guard Kernel.checkPrefix 1 [ex] (.atom [([0, 2], 1), ([1, 0], 1)] .eq) [out yNe] == none
+#guard Kernel.checkPrefix 1 [ex] unitRecip [] == none
+#guard Kernel.checkPrefix 1 [ex] unitRecip [out yNe, out .tt] == none
+-- Rejected: a sign table above the replay budget, or a proposal above the
+-- node or term budget; the unchanged exact output needs no table.
+#guard !Kernel.checkElim ex 1 unitRecip (out (.and yNe .tt)) (maxRows := 2)
+#guard Kernel.checkElim ex 1 unitRecip (out (.and yNe .tt)) (maxRows := 3)
+#guard !Kernel.checkElim ex 1 unitRecip (out (.and yNe .tt)) { maxNodes := 2 }
+#guard !Kernel.checkElim ex 1 unitRecip (out (.atom [([1], 1), ([0], 0)] .ne)) { maxTerms := 1 }
+#guard match Kernel.elim 1 unitRecip with
+  | .success ψ => Kernel.checkElim ex 1 unitRecip (out ψ) (maxRows := 0)
+  | .declined _ => false
+-- The producer falls back to the exact output when the table is too large.
+#guard produce 1 [ex] unitRecip (maxRows := 0) ==
+  (match Kernel.elim 1 unitRecip with | .success ψ => some [out ψ] | .declined _ => none)
+-- Diagnosis of a rejection names the failing coordinate and reason.
+#guard Kernel.failure 1 [ex] unitRecip [out (.atom [([1], 1)] .gt)] ==
+  some (1, .certificateRejected)
+#guard Kernel.failure 1 [ex] unitRecip [out (.and yNe .tt)] (maxRows := 2) ==
+  some (1, .replayBudget)
+#guard Kernel.failure 1 [ex] unitRecip [out yNe] == none
+#guard Kernel.failure 1 [ex] unitRecip [] == some (1, .certificateRejected)
+-- Distinct polynomials receive independent signs: `y > 0 ∨ y ≤ 0` is accepted
+-- as `⊤`, but the true equivalence of `y > 0 ∨ -y > 0` with `y ≠ 0` is not seen.
+#guard Kernel.checkElim ex 1 (.or (.atom [([1, 0], 1)] .gt) (.atom [([1, 0], 1)] .le)) (out .tt)
+#guard !Kernel.checkElim ex 1 unitRecip
+  (out (.or (.atom [([1], 1)] .gt) (.atom [([1], -1)] .gt)))
+
+/-! # Rewrite traces -/
+
+-- `∃ x, 2*y*x = 2` gives `2*y ≠ 0`; the table cannot relate `2*y` to `y`, but
+-- scaling by `1/2` can, and scaling by `-1/2` reverses the comparison.
+private def twoRecip : Formula := .atom [([1, 1], 2), ([0, 0], -2)] .eq
+#guard !Kernel.checkElim ex 1 twoRecip (out yNe)
+#guard Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]])
+#guard Kernel.checkElim ex 1 twoRecip (out (.atom [([1], -1)] .ne) [.scale [] (-1) 2 [([1], -1)]])
+-- A forged scaling identity or a zero factor is rejected.
+#guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 3 [([1], 1)]])
+#guard !Kernel.checkElim ex 1 twoRecip (out .tt [.scale [] 0 0 []])
+-- Reversal is checked: `2*y > 0` scaled by `-1/2` is `-y < 0`, not `-y > 0`.
+#guard match Kernel.elim 1 (.and (.atom [([0, 1], 1), ([1, 0], -1)] .eq)
+    (.atom [([1, 0], 2)] .gt)) with
+  | .success χ => (Step.scale [] (-1) 2 [([1], -1)]).apply χ == some (.atom [([1], -1)] .lt)
+  | .declined _ => false
+-- Guard-local rewrite: with `a = 0` as a conjunct, `a + b > 0` becomes `b > 0`.
+private def guardIn : Formula := .and (.atom [([1, 0, 0], 1)] .eq)
+  (.atom [([1, 0, 0], 1), ([0, 1, 0], 1)] .gt)
+private def guardOut : Formula := .and (.atom [([1, 0], 1)] .eq) (.atom [([0, 1], 1)] .gt)
+#guard !Kernel.checkElim ex 2 guardIn (out guardOut)
+#guard Kernel.checkElim ex 2 guardIn
+  (out guardOut [.guarded [] [] [([([1, 0], 1)], [([0, 0], 1)])] [([0, 1], 1)]])
+-- Rejected: a guard that is not a conjunct, a wrong identity, a guard
+-- borrowed from a sibling disjunct.
+#guard !Kernel.checkElim ex 2 guardIn
+  (out guardOut [.guarded [] [] [([([0, 1], 1)], [([0, 0], 1)])] [([0, 1], 1)]])
+#guard !Kernel.checkElim ex 2 guardIn
+  (out guardOut [.guarded [] [] [([([1, 0], 1)], [([0, 0], 2)])] [([0, 1], 1)]])
+#guard (Step.guarded [] [1] [([([1], 1)], [([0], 1)])] []).apply
+  (.or (.atom [([1], 1)] .eq) (.atom [([1], 1)] .gt)) == none
+-- Traces are budgeted: witnesses and intermediate formulas must fit
+-- `maxTerms`, and the trace length `maxSteps`.
+#guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]]) { maxTerms := 0 }
+#guard !Kernel.checkElim ex 1 twoRecip
+  (out yNe [.scale [] 1 2 [([1], 1), ([0], 0), ([0], 0)], .fold []]) { maxTerms := 2 }
+#guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]]) { maxSteps := 0 }
+-- A proposal rejected on size is diagnosed as rejected, not as a replay limit.
+#guard Kernel.failure 1 [ex] unitRecip [out (.and yNe .tt)] { maxNodes := 2 } (maxRows := 2) ==
+  some (1, .certificateRejected)
+-- Folding normalizes and evaluates constant atoms; a bad path is rejected.
+#guard (Step.fold []).apply (.atom [([0], 1), ([0], -1)] .eq) == some .tt
+#guard (Step.fold [1]).apply (.not (.atom [([0], 1)] .eq)) == none
+
+/-! # Refutations -/
+
+-- `∀ x y, x² + y² ≥ 2*x*y`, refuting `x² - 2xy + y² < 0` with `(x - y)²`.
+private def xMinusY : ListPoly := [([1, 0], 1), ([0, 1], -1)]
+#guard Kernel.proveForall 2 (.atom sq .ge) (.leaf (.combine [(0, 1)] [] [xMinusY]))
+-- The same combination cannot refute `x² - 2xy + y² ≤ 0`: no strict premise.
+#guard !Kernel.proveForall 2 (.atom sq .gt) (.leaf (.combine [(0, 1)] [] [xMinusY]))
+-- `∄ x, x² < y ∧ y < 0`: `(y - x²) + (-y) + x² = 0` with strict premises.
+private def belowNeg : Formula := .and (.atom [([0, 2], 1), ([1, 0], -1)] .lt) (.atom [([1, 0], 1)] .lt)
+#guard Kernel.checkRefute 1 belowNeg (.leaf (.combine [(0, 1), (1, 1)] [] [[([0, 1], 1)]]))
+-- Rejected: a zero multiplier on the only strict premises, a wrong square.
+#guard !Kernel.checkRefute 1 belowNeg (.leaf (.combine [(0, 0), (1, 0)] [] [[([0, 1], 1)]]))
+#guard !Kernel.checkRefute 1 belowNeg (.leaf (.combine [(0, 1), (1, 1)] [] [[([1, 0], 1)]]))
+-- Equality premises take polynomial multipliers: `x = y ∧ x*y < 0` against `x² ≥ 0`.
+private def eqNeg : Formula := .and (.atom [([1, 0], 1), ([0, 1], -1)] .eq) (.atom [([1, 1], 1)] .lt)
+#guard Kernel.checkRefute 1 eqNeg
+  (.leaf (.combine [(1, 1)] [(0, [([0, 1], 1)])] [[([0, 1], 1)]]))
+-- Clashes on one polynomial; `≥` and `≤` share the sign `0`.
+#guard Kernel.checkRefute 0 (.and (.atom [([1], 1)] .gt) (.atom [([1], 1)] .lt)) (.leaf (.clash 0 1))
+#guard !Kernel.checkRefute 0 (.and (.atom [([1], 1)] .ge) (.atom [([1], 1)] .le)) (.leaf (.clash 0 1))
+-- A `≠` premise is not usable by the linear rule.
+#guard !Kernel.checkRefute 0 (.atom [([1], 1), ([0], 1)] .ne) (.leaf (.combine [(0, 1)] [] []))
+-- Every branch must close; an unfinished branch rejects.
+private def split : Formula := .or (.atom [([1], 1)] .lt) (.atom [([1], 1)] .gt)
+private def bothSigns : Formula := .and split (.atom [([1], 1)] .eq)
+#guard Kernel.checkRefute 0 bothSigns (.branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1)))
+#guard !Kernel.checkRefute 0 bothSigns (.branch 0 (.leaf (.clash 0 1)) (.leaf (.absurd 0)))
+#guard !Kernel.checkRefute 0 bothSigns (.leaf (.clash 0 1))
+-- Elimination steps: the producer eliminates every coordinate and closes the
+-- constant branches.
+#guard (produceRefute {} 2 (expand [nnf true belowNeg]) 100).map (Kernel.checkRefute 1 belowNeg)
+  == some true
+#guard (produceRefute {} 2 (expand [nnf false (.atom sq .ge)]) 100).map
+  (Kernel.proveForall 2 (.atom sq .ge)) == some true
+-- A satisfiable formula has no refutation, and `elim` at arity zero rejects.
+#guard (produceRefute {} 2 (expand [nnf false (.atom sq .gt)]) 100).isNone
+#guard !Kernel.proveForall 0 .ff (.elim (.leaf (.absurd 0)))
+-- A failing constant comparison closes a branch; a true one does not.
+#guard Kernel.proveForall 0 (.atom [] .eq) (.leaf (.constant 0))
+#guard !Kernel.proveForall 0 (.atom [([0], 1)] .eq) (.leaf (.constant 0))
+-- Malformed input is rejected before any rule applies.
+#guard !Kernel.checkRefute 0 (.and .ff (.atom [([1, 1], 1)] .gt)) (.leaf (.absurd 0))
+#guard Kernel.checkRefute 0 (.and .ff (.atom [([1], 1)] .gt)) (.leaf (.absurd 0))
+-- The producer's work is shared between split cases.
+private def splits (k : Nat) : Formula :=
+  (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or .ff .ff)
+#guard (produceRefute {} 0 (expand [nnf true (splits 3)]) 100).isSome
+#guard (produceRefute {} 0 (expand [nnf true (splits 12)]) 100).isNone
+-- `refuteSentence` needs a universal prefix.
+#guard !Kernel.refuteSentence [ex] (.atom [([2], 1)] .ge) (.elim (.leaf (.absurd 0)))
+
+/-! # Public wrappers -/
+
+private def xq : QF 1 := .atom ⟨MvPoly.X 0 * MvPoly.X 0 - MvPoly.C 2, .lt⟩
+#guard match elim xq with | .success ψ => ψ.evalRat Fin.elim0 | .declined _ => false
+#guard match qe (.quant .forallReal (.matrix xq)) {} with
+  | .success ψ => !ψ.evalRat Fin.elim0
+  | .residual .. => false
+private def cube : Prenex 0 :=
+  .quant .forallReal (.quant .existsReal (.matrix (.atom ⟨MvPoly.X 1 ^ 3 - MvPoly.X 0, .eq⟩)))
+#guard match qe cube {} with
+  | .residual p (.degreeExceeded 1 3 2) => p == cube
+  | _ => false
+
+end Hex.VirtualSubst.Conformance

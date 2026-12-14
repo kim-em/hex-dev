@@ -307,6 +307,8 @@ def chargePairs (n : Nat) (basis : Array Certificate.Polynomial)
   for pair in pairs do
     match pair with
     | .chain .. => spend limits (8 * (n + 1))
+    -- `pairWitnesses` writes no division entry.
+    | .divide .. => throw .internal
     | .reduce i j quotients =>
       let mut cost := productCost 1 (size i) + productCost 1 (size j) +
         2 * (size i + size j) + 4 * (n + 1)

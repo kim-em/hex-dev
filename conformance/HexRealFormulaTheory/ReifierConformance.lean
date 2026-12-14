@@ -34,6 +34,8 @@ run_meta do
   checkClosed q(∀ x : ℝ, x = x ∧ ∃ x : ℝ, x > 0) 2
   checkClosed q((∃ x : ℝ, x < 0) ∧ (∀ x : ℝ, x = x)) 2
   checkClosed q((∃ x : ℝ, x = 0) ↔ (∀ x : ℝ, x ≤ 1)) 2
+  checkClosed q(True ↔ (1 : ℝ) < 2) 0
+  checkClosed q((1 : ℝ) ≤ 2 ∧ ((0 : ℝ) = 0 ↔ ¬ (3 : ℝ) < 1)) 0
   checkClosed q(¬ ∃ x : ℝ, x > 0 ∧ x ≤ 0) 1
   checkClosed q((3 : ℝ) ≠ 4 ∧ (1 : ℝ) ≤ 2) 0
   checkClosed q((1.5 : ℝ) > 0 ∧ ((-3 / 2 : ℚ) : ℝ) < 0) 0

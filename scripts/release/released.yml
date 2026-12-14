@@ -137,7 +137,7 @@ repos:
     spec: hex-arith
     pins: []
     lakefile: lean
-    lake_declarations: [hexArithOTarget, hexarithWideO, hexarithGcdO, HexArithNative]
+    lake_declarations: [hexArithOTarget, hexarithWideO, HexArithNative]
     extra_paths:
       - { src: "HexArithNative.lean", dest: "HexArithNative.lean" }
 

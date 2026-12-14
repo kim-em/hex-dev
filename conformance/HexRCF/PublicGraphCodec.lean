@@ -55,10 +55,10 @@ theorem parent_encode (context : RealClosure.Tower.Signature) :
     (RealClosure.Tower.contextCodec context).encode context = .arr #[.number 0] :=
   RealClosure.Tower.contextCodec_encode_self context
 
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_decode' depends on axioms: [propext] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_decode' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms parent_decode
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_encode' depends on axioms: [propext] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_encode' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms parent_encode
 
@@ -86,16 +86,16 @@ theorem parent_simp (context : RealClosure.Tower.Signature) :
       ((RealClosure.Tower.contextCodec context).encode context) = .ok context := by
   simp
 
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_parsed' depends on axioms: [propext] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_parsed' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms parent_parsed
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_natural' depends on axioms: [propext] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_natural' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms parent_natural
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_roundtrip' depends on axioms: [propext] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_roundtrip' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms parent_roundtrip
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_simp' depends on axioms: [propext] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_simp' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms parent_simp
 
@@ -106,7 +106,7 @@ theorem parent_bind (context : RealClosure.Tower.Signature) :
       .ok context.roots := by
   simp
 
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_bind' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_bind' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms parent_bind
 
@@ -116,7 +116,7 @@ theorem parent_unique (context : RealClosure.Tower.Signature) (value : Codec.Jso
       value = .array (.cons (.number 0) .nil) :=
   RealClosure.Tower.contextCodec_self_iff context value
 
-/-- info: 'Hex.RCF.PublicGraphCodec.parent_unique' depends on axioms: [propext] -/
+/-- info: 'Hex.RCF.PublicGraphCodec.parent_unique' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms parent_unique
 

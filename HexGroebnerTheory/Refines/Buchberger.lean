@@ -249,7 +249,7 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
           (List.range pref.length).filterMap out ++ (out' pref.length).toList := by
       intro out' hout
       rw [List.range_succ, List.filterMap_append,
-        List.filterMap_congr (fun k hk => hout k (List.mem_range.1 hk))]
+        List.filterMap_congr rfl (fun k hk => hout k (List.mem_range.1 hk))]
       simp only [List.filterMap_cons, List.filterMap_nil]
       cases out' pref.length <;> rfl
     have hnew : ∀ (T : Workspace) (o : Option CriticalPair), ∃ (st' : Nat → Workspace)

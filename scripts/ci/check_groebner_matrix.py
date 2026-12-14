@@ -180,6 +180,7 @@ def run() -> None:
 #define lean_hex_groebner_signature_add_syzygy hex_test_unused_add_syzygy
 #define lean_hex_groebner_signature_install hex_test_unused_signature_install
 #define lean_hex_groebner_signature_reducers hex_test_unused_signature_reducers
+#define lean_hex_groebner_signature_screen hex_test_unused_signature_screen
 #include ROW_SOURCE
 #undef lean_hex_groebner_install_scan
 #undef lean_hex_groebner_compare_monomials
@@ -742,7 +743,7 @@ static uint64_t delayed_packet_widths[3]={0};
  } \
 } while(0)
 static uint64_t sparse_frames=0,sparse_updates=0,sparse_zero_checks=0,sparse_done_checks=0;
-static uint64_t sparse_quantum=UINT64_C(1)<<36,sparse_refused_work=0;
+static uint64_t sparse_quantum=UINT64_C(1)<<40,sparse_refused_work=0;
 static int sparse_offset_enabled=0;
 #define HEX_GROEBNER_SPARSE_QUANTUM sparse_quantum
 #define HEX_GROEBNER_SPARSE_FRAME() (++sparse_frames)
@@ -1579,7 +1580,7 @@ private def checkBinaryBuffers : IO Unit := do
   sparseQuantum sparseWork.toUInt64
   if (Hex.Groebner.SparseBinaryConformance.capChecks (sparseSeed+14) sparseWork).isNone then
     throw (IO.userError "sparse F2 exact native work boundary differs")
-  sparseQuantum (2^36)
+  sparseQuantum (2^40)
   let sparseAfter ← sparseCounts
   if sparseAfter.1 ≤ sparseBefore.1 || sparseAfter.2.1 ≤ sparseBefore.2.1 ||
       sparseAfter.2.2.1 ≤ sparseBefore.2.2.1 || sparseAfter.2.2.2.1 ≤ sparseBefore.2.2.2.1 then
@@ -1601,6 +1602,8 @@ private def checkBinaryBuffers : IO Unit := do
     throw (IO.userError "delayed dense preparation charge or cap differs")
   if !Hex.Groebner.DelayedConformance.scalarChecks delayedSeed then
     throw (IO.userError "delayed matrix differs from fully scalar Lean")
+  if !Hex.Groebner.DelayedConformance.repeatedChecks delayedSeed then
+    throw (IO.userError "repeated reducer heads differ from portable or scalar Lean")
   for wide in [false,true] do
     let some work := Hex.Groebner.DelayedConformance.wideChecks delayedSeed (2^40) wide |
       throw (IO.userError "delayed widened coefficient/reducer counts differ")

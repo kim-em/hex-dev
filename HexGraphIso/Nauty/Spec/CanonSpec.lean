@@ -563,6 +563,7 @@ theorem specMaketargetcell_map (σ : Renaming n) {ctx ctx' : Ctx n}
         (specMaketargetcell ctx lab ptn level tcLevel).2.2) := by
   rw [specMaketargetcell, specMaketargetcell]
   rw [specTargetcell_map σ hg hlab hsl hsp hend]
+  dsimp only
   have hce : cellEnd ptn level
       (specTargetcell ctx lab ptn level tcLevel + 1) < n := by
     have := cellEnd_lt (ptn := ptn) (level := level)
@@ -1040,6 +1041,7 @@ theorem specNode_perm {ctx : Ctx n} (tcLevel : Nat) :
   | fuel + 1, level, lab, lab', ptn, active, numcells, hcp, hls, hsl,
       hlab, hlab', hsp, hend, hstarts, hvals, hlf => by
     rw [specNode, specNode]
+    dsimp only
     have hR := refine_perm (ctx := ctx) (level := level) (numcells := numcells)
       hcp hls hsl hlab hsp hend hstarts
     rw [hR.ptn, hR.longcode, hR.numcells]

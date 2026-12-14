@@ -48,7 +48,7 @@ def check(binary: Path) -> list[dict]:
             assert value["basis"] == expected["basis"], record["case"]
             assert value["batchSize"] == expected["batchSize"], record["case"]
             serial = invoke({key: expected[key] for key in ["p", "variables", "order", "generators"]},
-                            [*selection, "--batch-size", "1"])
+                            [*selection, "--batch-size", "1", "--batch-probe", "0"])
             assert value["scheduling"] == serial["scheduling"] == scheduling, record["case"]
             assert serial["basis"] == expected["basis"], record["case"]
             for response in [value, serial]:

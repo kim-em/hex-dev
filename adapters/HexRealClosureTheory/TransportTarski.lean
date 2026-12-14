@@ -188,7 +188,7 @@ end Hex.RealClosure.Transport
 /-- info: 'Hex.RealClosure.Transport.endpoint_nonvanishing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.endpoint_nonvanishing
-/-- info: 'Hex.RealClosure.Transport.endpoint_lt' depends on axioms: [propext] -/
+/-- info: 'Hex.RealClosure.Transport.endpoint_lt' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.endpoint_lt
 /-- info: 'Hex.RealClosure.Transport.query_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/

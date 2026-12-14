@@ -16,8 +16,8 @@ with the handover policy (`Route.auto`), route dispatch and rejection, the
 handover gate, budgets, exhaustion and resumption.
 Covered properties: the complete reduced basis equals plain F4's on every F4
 fixture in degree reverse lexicographic order over three primes, with and without
-a batch cap, and on cyclic-5; signature runs produce new labelled elements and
-exercise the syzygy, coprime, singular-pair, 1-singular, rewrite,
+a batch cap, and on cyclic-5 and cyclic-6; signature runs produce new labelled
+elements and exercise the syzygy, coprime, singular-pair, 1-singular, rewrite,
 duplicate-row, signature-bound and zero-reduction paths; the indexed generators
 are in increasing leading-monomial order; a batch cap counts distinct
 signatures; every
@@ -25,8 +25,10 @@ exhausted checkpoint resumes to the same basis and counters, keeps its route,
 batch cap and pending signatures, rejects a different route, and enforces a
 smaller basis allowance on its labelled basis; `Route.auto` returns plain F4's
 basis on every fixture and on cyclic-5, where it hands over, runs plain F4 on
-unsupported contexts, takes each gate test at its thresholds, and resumes across
-the handover.
+unsupported contexts and, before the first round, on binomial generators and on
+generators with pairwise coprime leading monomials, takes each gate test at its
+thresholds, and resumes across the handover; at the labelled round cap
+`Route.auto` hands over and `Route.signature` fails with `ComputeError.route`.
 Covered edge cases: empty and zero inputs, unit ideals, duplicate and nonmonic
 generators, inhomogeneous and positive-dimensional systems, characteristic two
 and lexicographic order (rejected), the largest supported prime.
@@ -131,7 +133,7 @@ private def cyclic (n : Nat) : Array RawPolynomial :=
     if k + 1 == n then #[terms[0]!, ⟨Array.replicate n 0, 32002⟩] else terms
 
 /-- On cyclic-5 the signature basis equals plain F4's, with and without a batch
-cap, and the run exercises the 1-singular rule, duplicate rows and the
+cap, and the run exercises the 1-singular rule, rounds without a matrix and the
 signature bound on reducer rows. -/
 private def cyclicFive : Bool :=
   let context : Context := ⟨prime32003, 5, .grevlex⟩
@@ -139,11 +141,32 @@ private def cyclicFive : Bool :=
       basis (computeWith context { route := .signature } (cyclic 5)),
       basis (computeWith context { route := .signature, batchSize := 1 } (cyclic 5)) with
   | some (plain, _), some (a, s), some (b, _) =>
-    a == plain && b == plain && s.signature.singular > 0 && s.signature.duplicates > 0 &&
+    a == plain && b == plain && s.signature.singular > 0 && s.signature.emptyRounds > 0 &&
       s.signature.droppedReducers > 0
   | _, _, _ => false
 
 #guard cyclicFive
+
+/-- On cyclic-6 the signature basis equals plain F4's at batch caps 1024, 2 and
+1. Without a cap the run exercises the 1-singular rule and duplicate rows, and
+every round budget exhausts at a checkpoint that resumes to the same basis. -/
+private def cyclicSix : Bool := Id.run do
+  let context : Context := ⟨prime32003, 6, .grevlex⟩
+  let some (plain, _) := basis (computeWith context { route := .f4 } (cyclic 6)) | return false
+  for batchSize in [1024, 2, 1] do
+    let limits : Limits := { route := .signature, batchSize }
+    let some (a, s) := basis (computeWith context limits (cyclic 6)) | return false
+    if a != plain then return false
+    if batchSize == 1024 then
+      if s.signature.singular == 0 || s.signature.duplicates == 0 then return false
+      for rounds in [:s.rounds] do
+        let .exhausted .rounds state := computeWith context { limits with rounds } (cyclic 6) |
+          return false
+        let .candidate resumed _ := resumeWith limits state | return false
+        if resumed.polynomials != plain then return false
+  return true
+
+#guard cyclicSix
 
 private def katsura : Option F4Fixtures.Case := (F4Fixtures.cases prime32003).find? (·.name == "katsura-2")
 
@@ -203,6 +226,76 @@ private def automatic : Bool := Id.run do
     s.signature.handover == none
 
 #guard automatic
+
+/-- Binomials `xᵢ·x₃ − xᵢ₊₁` and `x₃² − 1`, which plain F4 needs rounds for. -/
+private def binomials : Array RawPolynomial :=
+  let e := fun (v : List Nat) => (⟨v.toArray, 1⟩ : RawTerm)
+  let neg := fun (v : List Nat) => (⟨v.toArray, 32002⟩ : RawTerm)
+  #[#[e [1, 0, 0, 1], neg [0, 1, 0, 0]], #[e [0, 1, 0, 1], neg [0, 0, 1, 0]],
+    #[e [0, 0, 1, 1], neg [0, 0, 0, 1]], #[e [0, 0, 0, 2], neg [0, 0, 0, 0]]]
+
+/-- Trinomials `xᵢ³ − xᵢ₊₁ − xᵢ₊₂` (indices mod 4), whose leading monomials are
+pairwise coprime. -/
+private def trinomials : Array RawPolynomial :=
+  (Array.range 4).map fun i =>
+    let unit := fun j => (Array.range 4).map fun v => if v == j % 4 then 1 else 0
+    #[⟨(Array.range 4).map fun v => if v == i then 3 else 0, 1⟩, ⟨unit (i + 1), 32002⟩,
+      ⟨unit (i + 2), 32002⟩]
+
+/-- Before the first round, `Route.auto` hands binomial generators and
+generators with pairwise coprime leading monomials to plain F4 without labelled
+state, and returns plain F4's basis; cyclic-5 and the signature route do not
+hand over before a round. Every work budget either completes or exhausts at an
+atomic checkpoint that resumes to the same basis and reason; exhaustion while
+plain F4 installs the pairs keeps the reduced input, and resumption does not
+eliminate it again. Empty and cancelling inputs do not hand over. -/
+private def direct : Bool := Id.run do
+  let context : Context := ⟨prime32003, 4, .grevlex⟩
+  for (input, reason) in [(binomials, Handover.binomial), (trinomials, .coprime)] do
+    let some (plain, p) := basis (computeWith context { route := .f4 } input) | return false
+    let some (auto, a) := basis (computeWith context { route := .auto } input) | return false
+    let some (signature, s) := basis (computeWith context { route := .signature } input) | return false
+    if auto != plain || signature != plain || a.signature.handover != some reason ||
+        a.signature.handoverRound != 0 || a.signature.elements != 0 ||
+        a.rounds != p.rounds || s.signature.handover != none then return false
+    if reason == .binomial && p.rounds == 0 then return false
+    for work in [:a.work + 1] do
+      match computeWith context { route := .auto, work } input with
+      | .candidate actual _ => if actual.polynomials != plain then return false
+      | .exhausted _ state =>
+        let some (actual, t) := basis (resumeWith { route := .auto } state) | return false
+        if actual != plain || t.signature.handover != some reason then return false
+      | _ => return false
+    -- Exhaustion while plain F4 installs the pairs keeps the handover and the
+    -- reduced input; resuming does not eliminate the input again.
+    let mut stopped := false
+    for pairs in [:a.pairs + 1] do
+      let .exhausted .pairs state := computeWith context { route := .auto, pairs } input | continue
+      if state.signature.phase != .handover || state.checkpoint.phase != .input then continue
+      if state.signature.echelon.isEmpty ||
+          state.workspace.statistics.signature.handover != some reason then return false
+      let calls := state.workspace.statistics.matrixCalls
+      -- With no pair left after installation, plain F4 goes on to interreduce.
+      match resumeWith { route := .auto, rounds := state.workspace.statistics.rounds } state with
+      | .exhausted .rounds started =>
+        if started.checkpoint.phase != .pairs || started.workspace.statistics.matrixCalls != calls then
+          return false
+      | .candidate actual _ => if reason == .binomial || actual.polynomials != plain then return false
+      | _ => return false
+      stopped := true
+    if reason == .binomial && !stopped then return false
+  -- Empty and cancelling inputs complete without a handover, as plain F4 does.
+  let zero : RawPolynomial := #[⟨#[1, 0, 0, 0], 1⟩, ⟨#[1, 0, 0, 0], 32002⟩]
+  for input in [#[], #[zero]] do
+    let some (plain, p) := basis (computeWith context { route := .f4 } input) | return false
+    let some (auto, a) := basis (computeWith context { route := .auto } input) | return false
+    if auto != plain || a.signature.handover != none || a.matrixCalls != p.matrixCalls then
+      return false
+  let five : Context := ⟨prime32003, 5, .grevlex⟩
+  let some (_, c) := basis (computeWith five { route := .auto } (cyclic 5)) | return false
+  return c.signature.handoverRound > 0
+
+#guard direct
 
 /-- On contexts the signature route rejects, `Route.auto` runs plain F4 at once,
 recording handover `.context` before the first round; every other counter equals
@@ -319,6 +412,56 @@ private def handoverResumes : Bool := Id.run do
   return before && after && restarted
 
 #guard handoverResumes
+
+/-- The labelled round cap, forced on the checkpoint after cyclic-5's first
+labelled round by setting its committed round count to `Signature.F4.roundCap`,
+or one below it; `ResumeState` cannot be rebuilt, so the step is run directly.
+At the cap, with signatures pending, the step charges only its unit of work,
+and no round or rows, also with both allowances exactly consumed. `Route.auto`
+hands over with reason `rounds` at round `roundCap + 1`, carrying the reduced
+input plain F4 restarts from, as every handover does (`handoverResumes`).
+`Route.signature` fails with `ComputeError.route` whatever the allowance. One
+below the cap a round runs and commits; with no signature pending the cap does
+not apply and the labelled phase ends. -/
+private def capped : Bool := Id.run do
+  let context : Context := ⟨prime32003, 5, .grevlex⟩
+  let cap := Signature.F4.roundCap
+  for route in [Route.auto, .signature] do
+    let .exhausted .rounds state := computeWith context { route, rounds := 1 } (cyclic 5) |
+      return false
+    let checkpoint := state.signature
+    if checkpoint.phase != .rounds || checkpoint.state.pending.isEmpty || checkpoint.ordinal != 1 ||
+        checkpoint.echelon.isEmpty || checkpoint.policy != (route == .auto) then return false
+    let before := state.workspace.statistics
+    let run := fun (limits : Limits) (ordinal : Nat) =>
+      (Signature.F4.step context { limits with batchSize := checkpoint.batchSize } state.generators
+        { checkpoint with ordinal }).run state.workspace
+    let terms := fun (echelon : Array BasisElement) =>
+      echelon.map fun g => (g.polynomial.support.toList, g.polynomial.coefficients.toList)
+    for limits in [({ route } : Limits), { route, rounds := before.rounds, work := before.work + 1 }] do
+      let (result, workspace) := run limits cap
+      let after := workspace.statistics
+      if after.rounds != before.rounds || after.work != before.work + 1 ||
+          after.signature.rows != before.signature.rows || after.matrixCalls != before.matrixCalls then
+        return false
+      match route, result with
+      | .auto, .ok next =>
+        if next.phase != .handover || after.signature.handover != some .rounds ||
+            after.signature.handoverRound != cap + 1 || terms next.echelon != terms checkpoint.echelon then
+          return false
+      | .signature, .error .route => pure ()
+      | _, _ => return false
+    let (result, workspace) := run { route } (cap - 1)
+    let .ok next := result | return false
+    if workspace.statistics.rounds != before.rounds + 1 || next.ordinal != cap ||
+        next.phase != .rounds then return false
+    let (result, _) := (Signature.F4.step context { route } state.generators
+      { checkpoint with ordinal := cap, state.pending := {} }).run state.workspace
+    let .ok next := result | return false
+    if next.phase != .interreduce then return false
+  return true
+
+#guard capped
 
 end Hex.Groebner.SignatureConformance
 

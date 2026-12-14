@@ -228,8 +228,8 @@ theorem chain_stable (context : Context) (queue : PairQueue) (index : ReducerInd
   · split <;> exact Stable.pure _ fun _ h => h
 
 private theorem select_frame (context : Context) (queue : PairQueue) (index : ReducerIndex)
-    (basis : Array BasisElement) :
-    Stable f (fun s => R s.table s.support) (fun L => queue.select context L index basis)
+    (basis : Array BasisElement) (previous : Option Nat) :
+    Stable f (fun s => R s.table s.support) (fun L => queue.select context L index basis previous)
       (fun _ s => R s.table s.support) := by
   unfold PairQueue.select
   dsimp only
@@ -246,7 +246,7 @@ private theorem select_frame (context : Context) (queue : PairQueue) (index : Re
         intro L _ hb _
         have hd : decide (sel.size ≥ max 1 L.batchSize) = false := by
           simp only at hb; simp only [decide_eq_false_iff_not]; omega
-        simp only [hd, Bool.or_false]
+        simp only [hd, Bool.false_and, Bool.or_false]
         exact rfl
       refine Stable.ite (fun _ => Stable.pure _ fun _ h => h.1) fun _ => ?_
       cases pri <;> dsimp only
@@ -281,19 +281,19 @@ the support scratch, and its run (`Ran`) from a workspace satisfying the
 caller's precondition `P` gives the merged contracts (`Ran.selection`,
 `Round.select_facts`, `Coverage.select_inv`). -/
 theorem select_stable {P : Workspace → Prop} (context : Context) (queue : PairQueue)
-    (index : ReducerIndex) (basis : Array BasisElement) :
-    Stable f (fun s => P s ∧ R s.table s.support) (fun L => queue.select context L index basis)
+    (index : ReducerIndex) (basis : Array BasisElement) (previous : Option Nat) :
+    Stable f (fun s => P s ∧ R s.table s.support) (fun L => queue.select context L index basis previous)
       (fun r s => R s.table s.support ∧ Ran f (fun s => P s ∧ R s.table s.support)
-        (fun L => queue.select context L index basis) r s) :=
-  ((select_frame R context queue index basis).weaken (fun _ h => h.2) fun _ _ h => h).ran
+        (fun L => queue.select context L index basis previous) r s) :=
+  ((select_frame R context queue index basis previous).weaken (fun _ h => h.2) fun _ _ h => h).ran
 
 end Queue
 
 /-- The merged contract `Queue.Selection` of a successful selection run. -/
 theorem Ran.selection {P : Workspace → Prop} {context : Context} {queue queue' : PairQueue}
     {index : ReducerIndex} {basis : Array BasisElement} {selected : Array CriticalPair}
-    {s' : Workspace} (wf : PairHeap.WF queue.heap)
-    (h : Ran f P (fun L => queue.select context L index basis) (selected, queue') s') :
+    {s' : Workspace} {previous : Option Nat} (wf : PairHeap.WF queue.heap)
+    (h : Ran f P (fun L => queue.select context L index basis previous) (selected, queue') s') :
     ∃ s L pruned, P s ∧ flags L = f ∧
       Queue.Selection context L index basis queue s selected pruned queue' s' := by
   obtain ⟨s, L, hs, hL, h⟩ := h

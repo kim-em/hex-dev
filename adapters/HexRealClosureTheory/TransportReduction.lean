@@ -179,7 +179,7 @@ theorem reduction_check (read : E → K) (zero : read 0 = 0) (one : read 1 = 1)
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_degree_le' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_degree_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_degree_le
 /-- info: 'Hex.RealClosure.Transport.ProductIdentity.zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -192,7 +192,7 @@ end Hex.RealClosure.Transport
 /-- info: 'Hex.RealClosure.Transport.reduction_from_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.reduction_from_check
-/-- info: 'Hex.RealClosure.Transport.factors_map' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.factors_map' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.factors_map
 /-- info: 'Hex.RealClosure.Transport.reduction_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/

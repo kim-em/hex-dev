@@ -424,6 +424,7 @@ private theorem multifactorLiftQuadraticList_eq_impl_value
       rename_i ihL ihR
       intro canonical _
       rw [multifactorLiftQuadraticList, multifactorLiftQuadraticListImpl]
+      dsimp only
       rw [ihL true (fun _ => (henselLiftFactors_canonical p k f _ _ _ _).1),
         ihR true (fun _ => (henselLiftFactors_canonical p k f _ _ _ _).2)]
 

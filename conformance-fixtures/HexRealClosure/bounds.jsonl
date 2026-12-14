@@ -12,4 +12,10 @@
 {"bound":{"den":["0","1"],"num":["1","2"]},"coefficients":[{"den":["0","1"],"num":["-1"]},{"den":["1"],"num":["1"]}],"depth":1,"kind":"infinitesimal","name":"inverse infinitesimal"}
 {"bound":null,"coefficients":[{"den":["1"],"num":["-1"]},{"den":["1"],"num":["0","1"]}],"depth":1,"kind":"infinitesimal","name":"infinitesimal leading coefficient"}
 {"bound":{"den":["1"],"num":["2"]},"coefficients":[{"den":["1"],"num":["0","0","2"]},{"den":["1"],"num":["0","-3"]},{"den":["1"],"num":["1"]}],"depth":1,"kind":"infinitesimal","name":"close roots"}
+{"bound":{"den":["1"],"num":["2"]},"coefficients":[{"den":["1"],"num":["-1","1"]},{"den":["1"],"num":["1"]}],"depth":1,"kind":"infinitesimal","name":"leading tie below"}
+{"bound":{"den":["1"],"num":["4"]},"coefficients":[{"den":["1"],"num":["-1","-1"]},{"den":["1"],"num":["1"]}],"depth":1,"kind":"infinitesimal","name":"leading tie above"}
 {"bound":{"den":[{"den":["1"],"num":[]},{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["1"]},{"den":["1"],"num":["2"]}]},"coefficients":[{"den":[{"den":["1"],"num":[]},{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["-1"]}]},{"den":[{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["1"]}]}],"depth":2,"kind":"infinitesimal","name":"inverse second infinitesimal"}
+{"bound":{"den":[{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["4"]}]},"coefficients":[{"den":[{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["-1"]},{"den":["1"],"num":["-1"]}]},{"den":[{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["1"]}]}],"depth":2,"kind":"infinitesimal","name":"second-level tie above"}
+{"bound":{"den":[{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["2"]}]},"coefficients":[{"den":[{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["0","-1"]},{"den":["0","1"],"num":["1"]}]},{"den":[{"den":["1"],"num":["1"]}],"num":[{"den":["1"],"num":["0","1"]}]}],"depth":2,"kind":"infinitesimal","name":"mixed-depth tie below"}
+{"bound":null,"coefficients":[],"depth":1,"kind":"infinitesimal","name":"zero polynomial"}
+{"bound":null,"coefficients":[],"depth":2,"kind":"infinitesimal","name":"nested zero polynomial"}

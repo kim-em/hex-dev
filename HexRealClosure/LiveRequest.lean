@@ -280,16 +280,9 @@ theorem Request.transport?_length {target : Context registry} (request : Request
     | mk owner frame =>
       cases maps with
       | cons inclusion remaining =>
-        cases first : frame.transport? inclusion with
-        | none => simp [Request.transport?, first] at produced
-        | some converted =>
-          cases later : Request.transport? rest remaining with
-          | none => simp [Request.transport?, first, later] at produced
-          | some tail =>
-            simp only [Request.transport?, first, later, bind, Option.bind, pure,
-              Option.some.injEq] at produced
-            cases produced
-            exact congrArg Nat.succ (ih remaining tail later)
+        obtain ⟨converted, tail, first, later, rfl⟩ :=
+          Request.transport?_cons frame rest inclusion remaining frames produced
+        exact congrArg Nat.succ (ih remaining tail later)
 
 /-- Each returned frame comes from the checked inclusion at the same original
 request position. This connects the collection result to frame semantics. -/
@@ -306,25 +299,18 @@ theorem Request.transport?_frame {target : Context registry} (request : Request 
     | mk owner frame =>
       cases maps with
       | cons inclusion remaining =>
-        cases first : frame.transport? inclusion with
-        | none => simp [Request.transport?, first] at produced
-        | some converted =>
-          cases later : Request.transport? rest remaining with
-          | none => simp [Request.transport?, first, later] at produced
-          | some tail =>
-            simp only [Request.transport?, first, later, bind, Option.bind, pure,
-              Option.some.injEq] at produced
-            cases produced
-            rcases index with ⟨index, valid⟩
-            cases index with
-            | zero =>
-              refine ⟨converted, rfl, ?_⟩
-              exact first
-            | succ n =>
-              obtain ⟨returned, atIndex, checked⟩ :=
-                ih remaining tail later ⟨n, Nat.lt_of_succ_lt_succ valid⟩
-              refine ⟨returned, atIndex, ?_⟩
-              exact checked
+        obtain ⟨converted, tail, first, later, rfl⟩ :=
+          Request.transport?_cons frame rest inclusion remaining frames produced
+        rcases index with ⟨index, valid⟩
+        cases index with
+        | zero =>
+          refine ⟨converted, rfl, ?_⟩
+          exact first
+        | succ n =>
+          obtain ⟨returned, atIndex, checked⟩ :=
+            ih remaining tail later ⟨n, Nat.lt_of_succ_lt_succ valid⟩
+          refine ⟨returned, atIndex, ?_⟩
+          exact checked
 
 /-- The complete frame list follows one new inclusion without traversing
 its historical inclusion closures again. -/
@@ -344,19 +330,11 @@ theorem Request.transport?_comp {source target : Context registry}
     | mk owner frame =>
       cases maps with
       | cons inclusion remaining =>
-        cases first : frame.transport? inclusion with
-        | none => simp [Request.transport?, first] at produced
-        | some converted =>
-          cases later : Request.transport? rest remaining with
-          | none => simp [Request.transport?, first, later] at produced
-          | some tail =>
-            simp only [Request.transport?, first, later, bind, Option.bind, pure,
-              Option.some.injEq] at produced
-            cases produced
-            simp only [List.mapM_cons, Request.transport?, Inclusions.extend,
-              Frame.transport?_comp frame inclusion converted first next zero,
-              ih remaining tail later]
-            rfl
+        obtain ⟨converted, tail, first, later, rfl⟩ :=
+          Request.transport?_cons frame rest inclusion remaining frames produced
+        rw [List.mapM_cons, Frame.transport?_comp frame inclusion converted first next zero,
+          ih remaining tail later]
+        rfl
 
 /-- One common context and the converted frames, with every original handle
 and its checked map retained by the shared collection. -/

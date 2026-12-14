@@ -585,8 +585,9 @@ Word scans and gathers decode the same byte layout on every host.
 
 Requested F₂ frames beyond 131072 columns or known reducers use sparse borrowed
 pivot descriptors and UInt64 parity accumulators. Their limits are `2^20`
-columns/reducers and 4096 targets, a `2^38` conservative shape bound and `2^34`
-charged work. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
+columns, reducers and targets, a `2^48` conservative shape bound and `2^40`
+charged work, so a degree class within those bounds and the parent allowances
+runs natively. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
 the parent allowance. Duplicate heads decline during installation; validation
 uses no larger stack bitmap. Within the packed dimension ceilings, a bounded
 header pass also selects sparse pivots when the packed private payload exceeds
@@ -594,7 +595,8 @@ the parent allowance, or even maximal possible table savings leave more than
 `2^34` word visits. Every four-row table consumes four dense known reducers,
 so their count divided by four bounds the possible savings. Other F₂ frames
 keep their packed implementation. Selection precedes allocation and elimination;
-each call tries one backend. Packed-only conformance retains the original
+a packed attempt that declines, for example above its 4096 targets, is retried
+once as a sparse frame. Packed-only conformance retains the original
 admission boundaries independently.
 Sparse-frame refusal releases the workspace and continues through the reference
 matrix path; the discarded charged prefix is bounded per frame.
@@ -859,12 +861,48 @@ depends on the weights. `verifyWith` decides all quotient rows of a pair check
 in one native call (`combinationsAttempt`, through `checkPairsBatched`, which
 `checkPairsBatched_eq` identifies with `checkPairs`): each addressed basis
 member is converted once per call rather than once per entry, and a row whose
-exponents fit `64 / n`-bit fields accumulates one-word packed exponent keys.
+exponents fit `64 / n`-bit fields accumulates into a dense table shared by the
+whole batch, keyed by one-word packed monomials, in which each shifted member
+`x^s · gₖ` addressed by a quotient term is translated to its columns once and
+reused by every later row (the rows of a pair check reuse few distinct shifted
+members).
 Every addressed member is converted before any product is formed; a batch
 refused for any row is decided again by the portable path.
 Replay reserves the native estimate for a row only when
 every validated exponent is below `2^30`, which keeps the S-polynomial target
 (whose coordinates are sums of two basis coordinates) inside the native range.
+A `Pair.divide i j s` entry leaves the quotient row to the checker: it divides
+`S(gᵢ, gⱼ)` by the basis (`divideLoop`: the largest remaining term is cancelled
+by the first member whose leading monomial divides it) for at most `s` steps,
+and the quotients of a division that reaches zero are checked as a
+`Pair.reduce` row, so `checkPair_sound` covers the entry with no new proof.
+Compiled replay decides every division of a pair check in one native call
+(`dividesAttempt`, `ffi/divide.c`) on its range: prime residues below
+`2^32`, between 1 and 32 variables, a graded order, canonical monic members, and
+every pair LCM of total degree below `2^(64/n - 1)`. In a graded order every
+monomial a division forms has total degree at most that of the LCM, so every
+monomial is one word of `64/n`-bit fields, divisibility is one word operation,
+and the largest remaining monomial comes from a heap of touched columns ordered
+by a two-word order key. The remainder is accumulated in one dense table shared
+by all divisions, in which each monomial and each reducer `x^s · gₖ` is
+translated once. A division that reaches zero gives quotients that pass the
+row check, so the native answer is `divideAnswer`; agreement of the answers, of
+the counts and of the stopping point with `dividesAttemptPortable` is the
+audited native obligation, exercised by `CombinationConformance`,
+`BasisConformance` and `certificate_native_selftest.c`. The call counts its
+steps, the terms of their reducers (one multiply-add each) and the reducer
+terms at a monomial new to the division (one heap insertion each), and stops
+before the first step whose counts would exceed the remaining step, work or
+byte allowance (`DivideCaps`). `verifyWith` runs the divisions before the pure
+check, charges what they did, and passes the answers to the pure check
+(`checkPairsFrom_eq`). Outside the range each division is reserved for its full
+fuel and decided by the portable body. `certifyWith` runs the divisions once,
+in its candidate-first precheck, which rejects a candidate whose S-polynomial
+does not reduce to zero; it hands the answers, with their specification
+(`Divisions`), to replay, which uses them only for the same basis and pair
+list. Such an entry carries no polynomial data
+and the checker's division replaces both the producer's division and the
+replay of its quotient products.
 A `Pair.chain i j k` entry applies Buchberger's chain
 criterion: `lm gₖ` divides the pair LCM and the pairs `(i, k)` and `(k, j)` are
 justified by earlier entries. Pairs with coprime leading monomials need no
@@ -881,7 +919,8 @@ proves the complete semantic postcondition through the existing polynomial and
 order correspondences. Literal examples replay in the ordinary kernel.
 
 The witness size is proportional to the explicitly reduced pairs and their
-nonzero quotients; coprime and chain-justified pairs cost no polynomial data.
+nonzero quotients; coprime, chain-justified and division pairs cost no
+polynomial data.
 The final coverage scan and the justification table are quadratic in the basis
 size. Shared quotient derivations across pairs are not used.
 
@@ -1005,7 +1044,10 @@ restoring its head gives the corresponding full derivation. Original-generator
 divisions construct the reverse containment. Final S-pairs are visited in
 increasing LCM order: coprime pairs are skipped, a pair with an already
 justified chain through some middle element gets a chain entry, and the rest
-get sparse quotient rows from division. A bounded reverse reachability pass
+get division entries when the divisions lie in the checker's native range, with
+the step allowance as their fuel (`pairWitnesses (divide := false)` keeps
+quotient rows, as kernel-proof producers may prefer), and otherwise sparse
+quotient rows from division. A bounded reverse reachability pass
 drops unused forward nodes and renumbers the retained shared derivation before
 replay. Matrix provenance reserves logical bytes per operation actually recorded,
 then polynomial-node construction charges its separately allocated data. Complete
@@ -1014,9 +1056,11 @@ independent `checkBasis` replay precedes success.
 `certifyWith` checks the supplied candidate first, before any F4 run: reduced
 monic sorted shape, division of every input by the candidate with zero remainder
 (the reverse containment), and a zero reduction or criterion for every candidate
-S-pair. Any failure rejects the candidate. It uses neither the external
-producer's seed nor its internal state. These witnesses are retained for the
-final certificate.
+S-pair. Division entries are run here too, natively (`pairWitnesses
+(confirm := true)`), so a candidate with an S-polynomial that does not reduce
+to zero is rejected before F4; replay divides again. Any failure rejects the
+candidate. It uses neither the external producer's seed nor its internal
+state. These witnesses are retained for the final certificate.
 
 The forward containment, expressing each candidate member in terms of the
 inputs, is the one obligation that cannot be read off the candidate. It is an
@@ -1189,7 +1233,10 @@ coverage with both strategies.
 
 `Limits.scheduling` defaults to `.degree`, selecting the actual critical-pair
 LCM total degree; `.sugar` selects the propagated sugar degree. Both use stable
-basis-index ties and process a whole priority class in bounded batches. A new
+basis-index ties and process a whole priority class in batches of at most
+`batchSize` pairs, except that a batch following one of the same priority takes
+the rest of the class while at most `batchProbe` thousandths (default 500) of
+the pairs it pops are pruned. A new
 inhomogeneous pair may have lower degree than an earlier batch. Sugar remains
 separate propagated metadata under both strategies.
 [Matched scheduling measurements](../reports/bench-results/hexgroebner-scheduling.md)
@@ -1316,8 +1363,7 @@ bound is tested before each row, a band being charged at its first row. A class
 whose selected rows are all consumed without a matrix leaves the previous
 class's count in place, as msolve's `sg_round` returns before counting a round
 without rows. The counts can still differ from msolve's where the matrices do:
-Hex keeps a 1-singular selected row in a matrix with other rows, where msolve
-drops it before preprocessing, and the two group rows into bands differently.
+the two group rows into bands differently.
 Two points differ from msolve:
 - the counters span a degree class, which is msolve's round when the batch size
   does not cap it;
@@ -1328,6 +1374,51 @@ Two points differ from msolve:
   signature rounds it saves cost more in Hex than in msolve.
   `scripts/ci/check_groebner_handover.py` checks that it does not fire on the
   held-out kat16 and kat17, where msolve hands over on `work`.
+
+Before the first round, `Signature.F4.direct` hands the reduced row echelon
+generators to plain F4 without building labelled state, with handover round 0:
+
+| reason | test |
+|---|---|
+| `binomial` | every generator has at most two terms |
+| `coprime` | the generators' leading monomials are pairwise coprime |
+
+In a binomial ideal every S-polynomial of two binomials, and every
+cancellation of a term of a binomial by a multiple of another, is again a
+binomial, so plain F4's rows stay narrow and its zero reductions are cheap;
+the `binomial` test is a performance heuristic on that ground, not a claim
+that signature criteria save nothing. Generators with pairwise coprime leading
+monomials already form a Gröbner basis, and plain F4's product criterion
+discards every pair. Neither test has a threshold. msolve 037477e3 has no
+binomial or coprime test before its first round. On the corpus at `-g 2 -t 1`,
+msolve hands over in its first two rounds on triangular8, triangular10 and
+positive-dimensional 9 to 11; it completes triangular6 and positive-dimensional
+6 to 8 in signature mode, and sparse-structured in signature mode without a
+round.
+
+Carrying labelled elements into plain F4 at a handover did not pay in a
+measured experiment. Plain F4 was started from the reduced input together with
+the labelled elements committed before the round that triggered the handover,
+either appended as they are or brought to reduced row echelon form with the
+input. On cyclic7 (handover at round 11), plain F4 still ran all of its rounds,
+with 91199 or 90313 pairs against 89712 and 2122 or 2136 zero reductions
+against 2064, in 1.00 or 1.03 times the time; on reimer6 and eco11 the times
+were within 2%. The carried elements turn pairs plain F4 must still form into
+zero reductions rather than removing them, because plain F4's pair coverage
+does not use signatures.
+
+A labelled phase that still has pending signatures after
+`Signature.F4.roundCap` committed rounds stops before charging another round.
+`.auto` hands over with reason `rounds`, numbered as the next round
+`roundCap + 1`, which is neither run nor charged, and
+`.signature`, which cannot hand over, fails with `ComputeError.route`, as on an
+unsupported context. The cap is a constant, independent of the input and of
+every allowance, so resumption cannot pass it. It is the fallback that bounds
+the labelled phase for a termination proof of `.auto`. Whether a run reaches it
+depends on the batch size: on the 126 corpus inputs, run for at most 300 s,
+labelled phases took at most 42 rounds at the default batch size (207 on a
+`.signature` run stopped at 300 s) and 18520 at batch size 1 (19907 stopped),
+against a cap of `10⁶`. The `roundCap` docstring lists the runs.
 
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
@@ -1347,11 +1438,18 @@ paired with every earlier element; equal-ratio pairs are not formed, and a pair
 signature divisible by a syzygy signature of its index is discarded. Rounds take
 the pending signatures of least Schreyer degree, as an increasing-signature
 prefix of at most `batchSize` distinct signatures, with every pending copy,
-when the batch size caps the degree class. A signature yields one row
+when the batch size caps the degree class. A pending signature stays a packed
+exponent vector until it is selected; a class taken whole is screened natively
+for the syzygy criterion and repeats first, so only the signatures that yield a
+row are interned. A signature yields one row
 `a·g` for the element of largest ratio whose signature divides it (rewrite
-criterion). Symbolic preprocessing adds for each monomial one reducer row, the
-multiple of the element of least ratio whose leading monomial divides it, unless
-its signature is not below the largest selected signature. Rows are sorted by
+criterion). As in msolve's `sg_round`, the 1-singular rule then consumes a
+signature without a row when no element of smaller ratio than its rewriter has
+a leading monomial dividing the row's leading monomial; a round whose selected
+signatures all go this way builds no matrix. Symbolic preprocessing adds for
+each monomial one reducer row, the multiple of the element of least ratio whose
+leading monomial divides it, unless its signature is not below the largest
+signature of a retained row. Rows are sorted by
 signature, and reduced in that order by `SymbolicMatrix.ordered`: a reducer
 row whose leading column is free is installed as a pivot, unreduced; a selected
 row is always reduced, in leading and tail terms, by the pivots of earlier rows,
@@ -1372,9 +1470,7 @@ reference with the same results and work, and contexts beyond the native
 bounds (more than 4096 variables, more than `2^20` columns) run the portable
 cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
 `2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
-new element; a selected row keeping a
-leading monomial that no element of smaller ratio than its rewriter divides is
-consumed by the 1-singular rule (see `Signature.F4.classify`). The labelled
+new element; every other row that does not reduce to zero does. The labelled
 basis then goes through plain F4's final minimisation and interreduction.
 
 The result is an unchecked candidate. Signatures are untrusted producer data:
@@ -1394,14 +1490,17 @@ the elimination and decoding changes after them, the
 [handover measurements](../reports/bench-results/hexgroebner-signature-handover.md)
 compare `auto` with plain and signature-only F4 over the corpus, and the
 [restart measurements](../reports/bench-results/hexgroebner-signature-restart.md)
-cover the restart, the `divisible` test, the batch limit and F₂ pivots.
+cover the restart, the `divisible` test, the batch limit and F₂ pivots. The
+[1-singular measurements](../reports/bench-results/hexgroebner-signature-singular.md)
+compare rows per round with msolve after the 1-singular rule moved before
+preprocessing.
 
 ## Standalone candidate computation
 
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`, when present.
+pinned compiler revision `97c12b4b3a30da846df0acb6ea9bedffa21428ea`, when present.
 Other compiler revisions or missing archives use ordinary initialization, which
 links all of libLean into the driver and costs tens of milliseconds of startup.
 CI checks the actual linked initializer as well as complete output agreement,
@@ -1443,7 +1542,9 @@ states; the library APIs retain that facility.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
 `--route f4` is the default; `--route signature` selects signature-based F4 without handover and `--route auto` with handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
 `--basis` and `--variables` adjust their corresponding bounds.
-`--batch-size 0` selects the effective minimum batch size one. Allowances are the same absolute cumulative
+`--batch-size 0` selects the effective minimum batch size one. `--batch-probe N`
+sets `Limits.batchProbe` (default 500); `--batch-probe 0` makes `--batch-size` a
+hard cap on every batch. Allowances are the same absolute cumulative
 `Limits` used by `computeWith`; for example `--work 1000000000` raises the work
 cap. Input parsing and filesystem work lie outside those computation counters.
 The deterministic driver returns random state zero without sampling.

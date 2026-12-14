@@ -1283,7 +1283,7 @@ theorem empty_rejected : (Replay.leaf emptyNode).check Sturm.orderSign 7
 /-- info: 'Hex.SignDet.Descriptor.rootsFrom_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Descriptor.rootsFrom_sorted
-/-- info: 'Hex.SignedRemainderChain.check_sign_congr' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignedRemainderChain.check_sign_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms SignedRemainderChain.check_sign_congr
 /-- info: 'Hex.TarskiCertificate.check_sign_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1490,7 +1490,7 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.RawDescriptor.check_iff
 
-/-- info: 'Hex.SignDet.RawDescriptor.completes_iff' depends on axioms: [propext] -/
+/-- info: 'Hex.SignDet.RawDescriptor.completes_iff' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms Hex.SignDet.RawDescriptor.completes_iff
 /-- info: 'Hex.SignDet.Descriptor.fullOrder_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1503,7 +1503,7 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.Completion.bindings
 
-/-- info: 'Hex.SignDet.CommonProduct.check_iff' depends on axioms: [propext] -/
+/-- info: 'Hex.SignDet.CommonProduct.check_iff' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms Hex.SignDet.CommonProduct.check_iff
 /-- info: 'Hex.SignDet.Descriptor.checkReencoding_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1540,11 +1540,11 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.QueryHandle.checkSigns_eq
 
-/-- info: 'Hex.SignDet.Dag.Expansion.step_isSome' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Dag.Expansion.step_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.SignDet.Dag.Expansion.step_isSome
 
-/-- info: 'Hex.SignDet.Codec.bindings_iff' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Codec.bindings_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.SignDet.Codec.bindings_iff
 

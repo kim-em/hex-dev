@@ -12,7 +12,7 @@ package Hex where
   leanOptions := #[⟨`doc.verso, true⟩, ⟨`doc.verso.suggestions, false⟩]
 
 require verso from git
-  "https://github.com/leanprover/verso.git" @ "v4.36.0"
+  "https://github.com/leanprover/verso.git" @ "v4.37.0-rc2"
 
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "aa3cfad1274c06cff25f2b58848498b3c3f68d0f"
+    "c7c4564a2d2b8569c6b0b754ab2de02515355909"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+    "a7bad5ae42e320dcf36ebf887120108d5239c727"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
@@ -83,10 +83,6 @@ private def hexArithOTarget (pkg : Package) (src : String) : FetchM (Job FilePat
 -- object it is given, while an archive contributes only referenced members.
 target hexarithWideO pkg : FilePath := hexArithOTarget pkg "wide_arith.c"
 
--- TODO(lean4#15160): remove extended_gcd.c after the pinned toolchain provides
--- Nat.extendedGcd: https://github.com/leanprover/lean4/pull/15160
-target hexarithGcdO pkg : FilePath := hexArithOTarget pkg "extended_gcd.c"
-
 /-- Override only Groebner native compilation; the default remains the host cc.
 The matrix state, elimination and scan objects define `NDEBUG`, as Lake's
 release build does for Lean-generated C. Every `lean.h` assertion they reach
@@ -130,7 +126,20 @@ target hexgroebnerMonomialO pkg : FilePath := do
 target hexgroebnerCombinationO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "combination.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination.o") source
+  let shared ← inputTextFile (directory / "combination_shared.h")
+  let inputs := source.zipWith (fun source _ => source) shared
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "combination.o") inputs
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+target hexgroebnerDivideO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "divide.c")
+  let shared ← inputTextFile (directory / "combination_shared.h")
+  let inputs := source.zipWith (fun source _ => source) shared
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "divide.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)
@@ -320,16 +329,21 @@ extern_lib hexnautyffi (pkg) := do
   let shimTarget ← nautyCanonOTarget pkg
   buildStaticLib (pkg.staticLibDir / name) (vendorTargets.push shimTarget)
 
+-- ci: none
 lean_lib Hex where
 
 -- Mathlib-free dependencies and producers called during elaboration.
+-- ci: lib
 lean_lib HexBasic
 
+-- ci: lib
 lean_lib HexTruncatedSeries where
 
+-- ci: lib
 @[default_target]
 lean_lib HexTruncatedSeriesTheory where
 
+-- ci: lib
 lean_lib HexArith where
   precompileModules := true
 
@@ -339,30 +353,31 @@ lean_lib HexArith where
 -- library's `moreLinkObjs`; Windows resolves every symbol at link time, so the
 -- objects must sit in a different library from the modules that import them.
 -- Declared after `HexArith`, because Lake gives a module to the last library
--- that claims it. These modules import nothing from `HexArith`, and
--- `extended_gcd.c` calls back into `HexArith.Nat.ExtendedGcd`, so both sides
--- of that callback live in one shared library. The single root named after the
+-- that claims it. These modules import nothing from `HexArith`. The single root named after the
 -- library makes Lake load it as a plugin; Lean loads every plain dynlib before
 -- any plugin, so a carrier that is not a plugin cannot depend on one.
+-- ci: none
 lean_lib HexArithNative where
   roots := #[`HexArithNative]
-  globs := #[.one `HexArithNative, .one `HexArith.UInt64.Wide,
-    .one `HexArith.Nat.ExtendedGcd]
+  globs := #[.one `HexArithNative, .one `HexArith.UInt64.Wide]
   precompileModules := true
-  moreLinkObjs := #[hexarithWideO, hexarithGcdO]
-  -- TODO(lean4#15160): remove -lgmp with the local extended_gcd.c adapter.
-  moreLinkArgs := #["-lgmp"]
+  moreLinkObjs := #[hexarithWideO]
 
+-- ci: lib
 lean_lib HexPoly where
 
+-- ci: lib
 lean_lib HexPolyFast where
 
+-- ci: lib
 @[default_target]
 lean_lib HexOrderedFn where
 
+-- ci: lib
 @[default_target]
 lean_lib HexOrderedFnTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexOrderedFnTests where
   globs := #[.one `HexOrderedFn.Tests, .one `HexOrderedFnTheory.Tests,
@@ -370,8 +385,10 @@ lean_lib HexOrderedFnTests where
     .one `HexOrderedFn.ExtensionTests, .one `HexOrderedFnTheory.LiouvilleTests,
     .one `HexOrderedFnTheory.LintTests]
 
+-- ci: lib
 lean_lib HexMvPoly where
 
+-- ci: lib
 lean_lib HexGroebner where
   roots := #[`HexGroebner, `HexGroebner.ScanProof, `HexGroebner.GatherProof,
     `HexGroebner.MatrixProof, `HexGroebner.MatrixStateProof, `HexGroebner.MatrixStateFuel,
@@ -383,12 +400,14 @@ lean_lib HexGroebner where
     `HexGroebner.EliminationInputProof, `HexGroebner.EliminationInvariant,
     `HexGroebner.EliminationProof, `HexGroebner.EliminationDispatchProof]
 
+-- ci: none
 lean_lib HexGroebnerNative where
   roots := #[`HexGroebnerNative]
   globs := #[.one `HexGroebnerNative, .one `HexGroebner.Native]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerRowsO]
 
+-- ci: none
 lean_lib HexGroebnerMonomialNative where
   roots := #[`HexGroebnerMonomialNative]
   globs := #[.one `HexGroebnerMonomialNative, .one `HexGroebner.Monomial,
@@ -396,6 +415,7 @@ lean_lib HexGroebnerMonomialNative where
   precompileModules := true
   moreLinkObjs := #[hexgroebnerMonomialO]
 
+-- ci: none
 lean_lib HexGroebnerEliminationNative where
   roots := #[`HexGroebnerEliminationNative]
   globs := #[.one `HexGroebnerEliminationNative, .one `HexGroebner.Matrix,
@@ -404,8 +424,25 @@ lean_lib HexGroebnerEliminationNative where
   precompileModules := true
   moreLinkObjs := #[hexgroebnerEliminationO]
 
+-- Bounded native decoding of packed polynomials into interchange terms.
+target hexgroebnerRawO pkg : FilePath := do
+  let source ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "raw_decode.c"
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "raw_decode.o") source
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
+-- ci: none
+lean_lib HexGroebnerRawNative where
+  roots := #[`HexGroebnerRawNative]
+  globs := #[.one `HexGroebnerRawNative, .one `HexGroebner.NativeRaw]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerRawO]
+
 -- Sparse quotient-identity accumulator and packed derivation replay for
 -- independent basis replay.
+-- ci: none
 lean_lib HexGroebnerCombinationNative where
   roots := #[`HexGroebnerCombinationNative]
   globs := #[.one `HexGroebnerCombinationNative, .one `HexGroebner.CertificateCombination,
@@ -415,6 +452,7 @@ lean_lib HexGroebnerCombinationNative where
 
 -- Packed and digit-code replay of shared derivations; the C calls only the
 -- Lean runtime.
+-- ci: none
 lean_lib HexGroebnerContainmentNative where
   roots := #[`HexGroebnerContainmentNative]
   globs := #[.one `HexGroebnerContainmentNative, .one `HexGroebner.CertificateNode,
@@ -423,7 +461,17 @@ lean_lib HexGroebnerContainmentNative where
   precompileModules := true
   moreLinkObjs := #[hexgroebnerContainmentDigitsO, hexgroebnerReplayO]
 
+-- S-polynomial division by the basis for basis replay; the C calls only the
+-- Lean runtime.
+-- ci: none
+lean_lib HexGroebnerDivideNative where
+  roots := #[`HexGroebnerDivideNative]
+  globs := #[.one `HexGroebnerDivideNative, .one `HexGroebner.CertificatePairBatch]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerDivideO]
+
 -- Batched S-pair replay over digit codes; the C calls only the Lean runtime.
+-- ci: none
 lean_lib HexGroebnerPairsNative where
   roots := #[`HexGroebnerPairsNative]
   globs := #[.one `HexGroebnerPairsNative, .one `HexGroebner.CertificateOrder,
@@ -434,6 +482,7 @@ lean_lib HexGroebnerPairsNative where
 
 -- Macaulay-matrix elimination over extension-field codes; the C calls only
 -- the Lean runtime.
+-- ci: none
 lean_lib HexGroebnerExtensionNative where
   roots := #[`HexGroebnerExtensionNative]
   globs := #[.one `HexGroebnerExtensionNative, .one `HexGroebner.ExtensionMatrix,
@@ -443,6 +492,7 @@ lean_lib HexGroebnerExtensionNative where
 
 -- Extension-field code arithmetic; the C calls back into the exported
 -- portable definitions outside its fast range.
+-- ci: none
 lean_lib HexGroebnerFieldNative where
   roots := #[`HexGroebnerFieldNative]
   globs := #[.one `HexGroebnerFieldNative, .one `HexGroebner.FieldCodes]
@@ -450,6 +500,7 @@ lean_lib HexGroebnerFieldNative where
   moreLinkObjs := #[hexgroebnerFieldCodesO]
 
 -- The continuation owns its exported phase callback and native frame.
+-- ci: none
 lean_lib HexGroebnerStateNative where
   roots := #[`HexGroebnerStateNative]
   globs := #[.one `HexGroebnerStateNative, .one `HexGroebner.MatrixState,
@@ -458,6 +509,7 @@ lean_lib HexGroebnerStateNative where
   moreLinkObjs := #[hexgroebnerStateO]
 
 -- Matrix bindings import the row bindings, so they need a separate carrier.
+-- ci: none
 lean_lib HexGroebnerMatrixNative where
   roots := #[`HexGroebnerMatrixNative]
   globs := #[.one `HexGroebnerMatrixNative, .one `HexGroebner.NativeScan,
@@ -466,61 +518,92 @@ lean_lib HexGroebnerMatrixNative where
   moreLinkObjs := #[hexgroebnerScanO]
 
 -- Trie bindings import the row carrier, whose shared library supplies their C symbols.
+-- ci: none
 lean_lib HexGroebnerTrieNative where
   roots := #[`HexGroebnerTrieNative]
   globs := #[.one `HexGroebnerTrieNative, .one `HexGroebner.NativeTrie]
   precompileModules := true
 
 -- Installation-plan bindings also take their C symbols from the row carrier.
+-- ci: none
 lean_lib HexGroebnerInstallNative where
   roots := #[`HexGroebnerInstallNative]
   globs := #[.one `HexGroebnerInstallNative, .one `HexGroebner.NativeInstall]
   precompileModules := true
 
 -- Signature-F4 frames also take their C symbols from the row carrier.
+-- ci: none
 lean_lib HexGroebnerSignatureNative where
   roots := #[`HexGroebnerSignatureNative]
   globs := #[.one `HexGroebnerSignatureNative, .one `HexGroebner.NativeSignature]
   precompileModules := true
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealFormula where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealFormulaTheory where
 
+-- ci: lib
+@[default_target]
+lean_lib HexVirtualSubst where
+  precompileModules := true
+
+-- ci: lib
+@[default_target]
+lean_lib HexVirtualSubstTheory where
+
+-- ci: lib
 @[default_target]
 lean_lib HexCoveringsTheory where
 
+-- ci: none
 lean_lib HexMvGcd where
 
+-- ci: lib
 @[default_target]
 lean_lib HexGenericRank where
 
+-- ci: lib
 @[default_target]
 lean_lib HexGenericRankTheory where
 
+-- ci: lib
 lean_lib HexReflect where
 
+-- ci: lib
 @[default_target]
 lean_lib HexReflectTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexKronecker where
 
+-- ci: lib
 @[default_target]
 lean_lib HexKroneckerTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexKroneckerTests where
   globs := #[.one `HexKroneckerTheory.Tests]
 
+-- ci: lib
+@[default_target]
+lean_lib HexVirtualSubstTests where
+  globs := #[.one `HexVirtualSubstTheory.Tests]
+
+-- ci: none
 lean_lib HexSparsePoly where
 
+-- ci: lib
 lean_lib HexModArith where
   precompileModules := true
 
 -- Carries `zmod64_mul.c` for the modules that bind it; see `HexArithNative`.
+-- ci: none
 lean_lib HexModArithNative where
   roots := #[`HexModArithNative]
   globs := #[.one `HexModArithNative, .one `HexModArith.WordMod,
@@ -528,73 +611,100 @@ lean_lib HexModArithNative where
   precompileModules := true
   moreLinkObjs := #[hexmodarithO]
 
+-- ci: none
 lean_lib HexModular where
 
+-- ci: lib
 @[default_target]
 lean_lib HexModularMatrix where
 
+-- ci: lib
 @[default_target]
 lean_lib HexModularMatrixTheory where
 
+-- ci: lib
 lean_lib HexGF2 where
   precompileModules := true
 
+-- ci: lib
 lean_lib HexPolyZ where
 
+-- ci: none
 lean_lib HexPolyZGcd where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRationalFn where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRationalFnTheory where
 
+-- ci: lib
 lean_lib HexRoots where
 
+-- ci: lib
 lean_lib HexResultant where
 
+-- ci: lib
 lean_lib HexNumberField where
 
+-- ci: lib
 lean_lib HexRealAlgebraic where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealAlgebraicTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealAlgebraicTheoryTests where
   globs := #[.one `HexRealAlgebraicTheory.Tests]
 
+-- ci: lib
 lean_lib HexNumberFieldTower where
 
+-- ci: lib
 lean_lib HexPolyFp where
   precompileModules := true
 
+-- ci: lib
 lean_lib HexGFqRing where
 
+-- ci: lib
 lean_lib HexGFqField where
 
+-- ci: lib
 lean_lib HexBerlekamp where
 
+-- ci: lib
 lean_lib HexHensel where
   -- `WordPoly.mul` has a native convolution extern used by downstream
   -- interpreter-time guards, so its module dynlib must export the stub.
   precompileModules := true
 
+-- ci: none
 lean_lib HexMvHensel where
 
+-- ci: none
 lean_lib HexMvFactor where
 
+-- ci: lib
 lean_lib HexConway where
 
+-- ci: lib
 lean_lib HexGFq where
 
+-- ci: lib
 lean_lib HexPrimality
 
 -- The automatic primality? fallback runs this search inside its time cap only
 -- as native code; see HexECPP/SPEC/hex-ecpp.md.
+-- ci: lib
 lean_lib HexECPP where
   precompileModules := true
 
+-- ci: lib
 lean_lib HexIntFactor where
   globs := #[`HexIntFactor, `HexIntFactor.Pari, `HexIntFactor.Export,
     `HexIntFactor.Replay, `HexIntFactor.Mixed.Replay, `HexIntFactor.Mixed.Import,
@@ -604,10 +714,12 @@ lean_lib HexIntFactor where
   precompileModules := true
 
 -- Large frozen ECPP endpoints have measured finite replay allocations.
+-- ci: lib
 lean_lib HexIntFactorMixedFrozen where
   roots := #[`HexIntFactor.Mixed.Frozen.CaseA, `HexIntFactor.Mixed.Frozen.CaseB,
     `HexIntFactor.Mixed.Frozen.Partial]
 
+-- ci: lib
 lean_lib HexIntFactorTests where
   globs := #[`HexIntFactor.ImportTests, `HexIntFactor.PariTests,
     `HexIntFactor.ExportTests, `HexIntFactor.Mixed.ImportTests,
@@ -621,42 +733,53 @@ lean_lib HexIntFactorTests where
     `HexIntFactor.Frozen.Case6, `HexIntFactor.Frozen.Partial12
     ].map Glob.one
 
+-- ci: lib
 lean_lib HexBerlekampZassenhaus where
 
+-- ci: lib
 lean_lib HexRealRoots where
 
+-- ci: lib
 @[default_target]
 lean_lib HexSturm where
 
+-- ci: lib
 @[default_target]
 lean_lib HexCoverings where
   -- `nra` and `cad` run the search and the export as compiled code at elaboration time.
   precompileModules := true
 
+-- ci: lib
 @[default_target]
 lean_lib HexCAD where
   precompileModules := true
 
+-- ci: lib
 @[default_target]
 lean_lib HexCADTheory where
 
 -- Kahan's ellipse problem by `cad`: a manual build outside CI, since the kernel check of its
 -- certificate takes several minutes.
+-- ci: none
 lean_lib HexCADTheoryKahan where
   srcDir := "conformance"
   globs := #[.one `HexCADTheory.Kahan]
 
+-- ci: lib
 @[default_target]
 lean_lib HexSignDet where
 
+-- ci: lib
 @[default_target]
 lean_lib HexSignDetTheory where
   leanOptions := #[⟨`autoImplicit, false⟩]
 
+-- ci: lib
 lean_lib HexRealClosure where
   -- The runnable selected-root tests use `#eval` across the library boundary.
   precompileModules := true
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealClosureTests where
   globs := #[.one `HexRealClosure.Tests, .one `HexRealClosure.BaseJsonTests, .one `HexRealClosure.BaseHistoryTests, .one `HexRealClosure.PackingTests, .one `HexRealClosure.InversePackingTests, .one `HexRealClosure.ValueSignsTests, .one `HexRealClosure.RootOrderTests,
@@ -674,17 +797,21 @@ lean_lib HexRealClosureTests where
     .one `HexRealClosure.SharedBaseTests, .one `HexRealClosure.BaseReconciliationTests]
 
 -- Native CI capacity probes for the actual certificate/context codecs.
+-- ci: exe
 lean_exe hexrealclosure_codec_bytes where
   srcDir := "conformance"
   root := `HexRealClosure.CodecBytesDriver
 
 -- The deep fixture is type-checked above; only its execution is outside routine CI.
+-- ci: none
 lean_exe hexrealclosure_transport_tests where
   root := `HexRealClosure.TowerTransportTests
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealClosureTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealClosureTheoryTests where
   globs := #[.one `HexRealClosureTheory.BaseTests,
@@ -693,9 +820,11 @@ lean_lib HexRealClosureTheoryTests where
     .one `HexRealClosureTheory.ReprProviderData,
     .one `HexRealClosureTheory.ReprProviderTests]
 
+-- ci: lib
 @[default_target]
 lean_lib HexSturmTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexSturmTheoryTests where
   globs := #[.one `HexSturmTheory.Tests,
@@ -704,77 +833,102 @@ lean_lib HexSturmTheoryTests where
     .one `HexSturmTheory.Tests.Replay.Baseline,
     .one `HexSturmTheory.LintTests]
 
+-- ci: none
 lean_lib HexInterval where
 
+-- ci: none
 @[default_target]
 lean_lib HexPolyTheory where
 
+-- ci: none
 @[default_target]
 lean_lib HexGroebnerTheory where
   roots := #[`HexGroebnerTheory, `HexGroebnerTheory.Examples, `HexGroebnerTheory.MemberExample, `HexGroebnerTheory.DivisionExample, `HexGroebnerTheory.GeneratedExample, `HexGroebnerTheory.ExtensionExample, `HexGroebnerTheory.PolynomialExample, `HexGroebnerTheory.EliminationExample, `HexGroebnerTheory.Audit]
 
+-- ci: lib
 @[default_target]
 lean_lib HexMvPolyTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexMvGcdTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexMvHenselTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexMvFactorTheory where
-  roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests]
+  roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests,
+    `HexMvFactorTheory.FactorTacticTests]
 
+-- ci: none
 @[default_target]
 lean_lib HexSparsePolyTheory where
 
+-- ci: none
 @[default_target]
 lean_lib HexModArithTheory where
 
+-- ci: none
 @[default_target]
 lean_lib HexPolyZTheory where
 
+-- ci: none
 @[default_target]
 lean_lib HexPolyZGcdTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRootsTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexResultantTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexNumberFieldTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexNumberFieldTowerTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexPolyFpTheory where
 
+-- ci: none
 lean_lib HexBerlekampTheory where
 
+-- ci: none
 @[default_target]
 lean_lib HexHenselTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexGF2Theory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexGFqTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexBerlekampZassenhausTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexPrimalityTheory where
 
+-- ci: lib
 lean_lib HexECPPTheory where
   roots := #[`HexECPPTheory, `HexECPPTheory.Native, `HexECPPTheory.Pari, `HexECPPTheory.Auto]
 
 -- Lake selects the last matching library. Keep the Mathlib-free IO sidecar
 -- after the bridge so only this module needs a shared native library.
+-- ci: none
 lean_lib HexECPPTheoryPariIO where
   roots := #[`HexECPPTheory.Pari.IO]
   globs := #[.one `HexECPPTheory.Pari.IO]
@@ -782,6 +936,7 @@ lean_lib HexECPPTheoryPariIO where
   moreLinkObjs := #[hexecpppariio]
 
 -- Only the optional producer's interruptible pipe module needs native IO.
+-- ci: none
 lean_lib HexIntFactorPariIO where
   roots := #[`HexIntFactor.Pari.IO]
   globs := #[.one `HexIntFactor.Pari.IO]
@@ -790,24 +945,30 @@ lean_lib HexIntFactorPariIO where
 
 -- The release aggregate also builds these modules. Its manifest equality
 -- check requires that registration; all owners use the same Lean settings.
+-- ci: none
 lean_lib HexECPPTheoryTests where
   globs := #[.one `HexECPPTheory.Tests, .one `HexECPPTheory.LintTests]
 
+-- ci: lib
 @[default_target]
 lean_lib HexIntFactorTheory where
   roots := #[`HexIntFactorTheory, `HexIntFactorTheory.Mixed]
 
+-- ci: lib
 lean_lib HexMatrix
 
 -- Native compilation accelerates the producer. Consumers whose artifact cache
 -- does not distribute native libraries can set `hexPermGroupNative=false`.
+-- ci: lib
 @[default_target]
 lean_lib HexPermGroup where
   precompileModules := get_config? hexPermGroupNative != some "false"
 
+-- ci: lib
 @[default_target]
 lean_lib HexPermGroupTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexPermGroupTests where
   globs := #[.one `HexPermGroup.Tests, .one `HexPermGroup.CertificateTests,
@@ -815,72 +976,98 @@ lean_lib HexPermGroupTests where
     .one `HexPermGroupTheory.Tests, .one `HexPermGroupTheory.CertificateTests,
     .one `HexPermGroupTheory.TacticTests]
 
+-- ci: none
 lean_lib HexGraph where
 
+-- ci: none
 lean_lib HexGraphIso
 
+-- ci: none
 @[default_target]
 lean_lib HexGraphIsoTheory where
 
+-- ci: lib
 lean_lib HexCharPoly where
   precompileModules := true
 
+-- ci: lib
 lean_lib HexMinPoly where
 
+-- ci: lib
 lean_lib HexPolySmith where
 
+-- ci: lib
 @[default_target]
 lean_lib HexPolySmithTheory where
 
+-- ci: lib
 lean_lib HexRowReduce
 
+-- ci: lib
 lean_lib HexPosDef
 
+-- ci: lib
 @[default_target]
 lean_lib HexPosDefTheory
 
+-- ci: lib
 @[default_target]
 lean_lib HexPosDefTheoryTests where
   globs := #[`HexPosDefTheory.Tests].map Glob.one
 
+-- ci: lib
 @[default_target]
 lean_lib HexPosDefTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexPosDefTheory.ProofProbe.E8, `HexPosDefTheory.ProofProbe.Gram8,
     `HexPosDefTheory.ProofProbe.Gram16, `HexPosDefTheory.ProofProbe.Gram32].map Glob.one
 
+-- ci: lib
 lean_lib HexDeterminant
 
+-- ci: lib
 lean_lib HexBareiss
 
+-- ci: lib
 lean_lib HexDeterminantalIdeal where
 
+-- ci: lib
 lean_lib HexDet where
 
+-- ci: lib
 lean_lib HexRank where
   precompileModules := true
 
+-- ci: lib
 lean_lib HexHermite where
   precompileModules := true
 
+-- ci: lib
 lean_lib HexSmith where
   precompileModules := true
 
+-- ci: lib
 lean_lib HexHermiteTheory where
 
+-- ci: lib
 lean_lib HexSmithTheory where
 
+-- ci: lib
 lean_lib HexGramSchmidt where
 
+-- ci: lib
 lean_lib HexLatticeEnum where
 
+-- ci: lib
 @[default_target]
 lean_lib HexLatticeEnumTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexLatticeEnumTests where
   globs := #[`HexLatticeEnumTheory.Tests, `HexLatticeEnumTheory.LintTests]
 
+-- ci: lib
 lean_lib HexLLL where
   precompileModules := true
   extraDepTargets := #[`hexlllffi]
@@ -892,34 +1079,44 @@ lean_lib HexLLL where
     else
       #["-ldl"]
 
+-- ci: lib
 @[default_target]
 lean_lib HexMatrixTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexCharPolyTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexMinPolyTheory where
 
+-- ci: none
 @[default_target]
 lean_lib HexRowReduceTheory where
 
+-- ci: none
 @[default_target]
 lean_lib HexDeterminantTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexDeterminantalIdealTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexDeterminantalIdealTests where
   globs := #[`HexDeterminantalIdealTheory.Tests]
 
+-- ci: lib
 @[default_target]
 lean_lib HexPolyDet where
 
+-- ci: lib
 @[default_target]
 lean_lib HexPolyDetTheory where
 
+-- ci: lib
 lean_lib HexPolyDetTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexPolyDetTheory.ProofProbe.Numeric2Hex,
@@ -930,9 +1127,11 @@ lean_lib HexPolyDetTheoryProofProbe where
     `HexPolyDetTheory.ProofProbe.OriginalQuadratic4,
     `HexPolyDetTheory.ProofProbe.RankOne10].map Glob.one
 
+-- ci: none
 @[default_target]
 lean_lib HexBareissTheory where
 
+-- ci: lib
 lean_lib HexBareissTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexBareissTheory.ProofProbe.Baseline,
@@ -957,25 +1156,31 @@ lean_lib HexBareissTheoryProofProbe where
     `HexBareissTheory.ProofProbe.Rational8Hex,
     `HexBareissTheory.ProofProbe.Rational8Mathlib]
 
+-- ci: lib
 @[default_target]
 lean_lib HexDetTheory where
 
+-- ci: lib
 lean_lib HexRankTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRankTests where
   globs := #[`HexRankTheory.Tests, `HexRankTheory.NumberFieldTests]
 
+-- ci: lib
 @[default_target]
 lean_lib HexGenericRankTests where
   globs := #[`HexGenericRankTheory.Tests]
 
+-- ci: lib
 lean_lib HexDeterminantalIdealTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexDeterminantalIdealTheory.ProofProbe.Full2R1,
     `HexDeterminantalIdealTheory.ProofProbe.Full2R2,
     `HexDeterminantalIdealTheory.ProofProbe.Low2R1].map Glob.one
 
+-- ci: lib
 lean_lib HexGenericRankTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexGenericRankTheory.ProofProbe.VariableGeneric,
@@ -983,6 +1188,7 @@ lean_lib HexGenericRankTheoryProofProbe where
     `HexGenericRankTheory.ProofProbe.VariableSideGoal,
     `HexGenericRankTheory.ProofProbe.FiniteGeneric].map Glob.one
 
+-- ci: lib
 lean_lib HexRankTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexRankTheory.ProofProbe.Dense8Hex,
@@ -992,24 +1198,30 @@ lean_lib HexRankTheoryProofProbe where
     `HexRankTheory.ProofProbe.Algebraic8Hex,
     `HexRankTheory.ProofProbe.NumberFieldSupport].map Glob.one
 
+-- ci: lib
 @[default_target]
 lean_lib HexGramSchmidtTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexLLLTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRealRootsTheory where
 
+-- ci: lib
 @[default_target]
 lean_lib HexRCF where
 
 -- Optional development adapter: its shared frontend is not yet published.
+-- ci: lib
 @[default_target]
 lean_lib HexRCFRealFormula where
   srcDir := "adapters"
   globs := #[`HexRCF.RealFormula]
 
+-- ci: lib
 @[default_target]
 lean_lib HexRCFRealCoefficients where
   srcDir := "adapters"
@@ -1102,6 +1314,7 @@ lean_lib HexRCFRealCoefficients where
     `HexRCF.RealCoefficients.Relations, `HexRCF.RealCoefficients.Finite].map Glob.one
 
 -- Semantic results connecting accepted queries to roots and selected values.
+-- ci: lib
 @[default_target]
 lean_lib HexQuerySemantics where
   srcDir := "adapters"
@@ -1230,16 +1443,19 @@ lean_lib HexQuerySemantics where
     `HexRealClosureTheory.TowerEnlargeOrder, `HexRealClosureTheory.TowerEnlargeOrderTests,
     `HexRealClosureTheory.UnionTests].map Glob.one
 
+-- ci: none
 lean_exe hexrealclosure_root_order_tests where
   root := `HexRealClosure.RootOrderTests
 
 -- Ordinary-import consumers of merged family APIs, also built as an isolated
 -- local downstream project in experiments/RealClosureConsumer.
+-- ci: lib
 @[default_target]
 lean_lib RealClosureConsumer where
   srcDir := "examples"
   globs := #[.submodules `RealClosureConsumer]
 
+-- ci: exe
 lean_exe hexlll_external_reduction where
   root := `HexLLL.ExternalReduction
 
@@ -1247,22 +1463,27 @@ lean_exe hexlll_external_reduction where
 -- a precompiled lean_lib (mirroring the released bench sub-project), so the bench
 -- exes can root into them. Single-file bench drivers instead carry
 -- `srcDir := "bench"` on their own `lean_exe`.
+-- ci: none
 lean_lib HexLLLBenchSupport where
   srcDir := "bench"
   globs := #[`HexLLLBench, `HexLLLBench.Inputs, `HexLLLBench.Targets]
 
+-- ci: none
 lean_lib HexRankBenchSupport where
   srcDir := "bench"
   globs := #[`HexRank.Bench.Quotient]
 
+-- ci: none
 lean_lib HexGF2BenchSupport where
   srcDir := "bench"
   globs := #[`HexGF2.Bench]
 
+-- ci: none
 lean_lib HexBerlekampKernelProbe where
   srcDir := "bench"
   globs := #[`HexBench.BerlekampKernel]
 
+-- ci: lib
 lean_lib HexPrimalityKernelProbe where
   srcDir := "bench"
   globs := #[`HexPrimalityBench.Inputs, `HexBench.PrimalityKernel,
@@ -1271,6 +1492,7 @@ lean_lib HexPrimalityKernelProbe where
     -- Computational diagnostics emit no proof and observe clocks/counters.
     #[.submodules `HexPrimality.EcmDiagnostics]
 
+-- ci: lib
 lean_lib HexPrimalityElabProbe where
   srcDir := "bench"
   globs := #[`HexPrimalityBench.Inputs, `HexPrimality.ProofProbe.Support,
@@ -1292,6 +1514,7 @@ lean_lib HexPrimalityElabProbe where
     `HexPrimalityTheory.ProofProbe.Negative512Odd,
     `HexPrimalityTheory.ProofProbe.NegativeExhausted512]
 
+-- ci: lib
 lean_lib HexPrimalityTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexPrimalityTheory.ProofProbe.Support,
@@ -1325,6 +1548,7 @@ lean_lib HexPrimalityTheoryProofProbe where
     `HexPrimalityTheory.ProofProbe.NegativeExhausted512].map Glob.one ++
     #[.submodules `HexPrimalityTheory.ProofProbe.FactorCorpus]
 
+-- ci: lib
 lean_lib HexECPPTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexECPPTheory.ProofProbe.NativeGeneration,
@@ -1352,10 +1576,12 @@ lean_lib HexECPPTheoryProofProbe where
     `HexECPPTheory.ProofProbe.Replay256,
     `HexECPPTheory.ProofProbe.Replay512].map Glob.one
 
+-- ci: none
 lean_lib HexPrimalityConstructionProbe where
   srcDir := "bench"
   globs := #[.submodules `HexPrimality.ProofProbe.Curve25519]
 
+-- ci: none
 lean_lib HexPrimalityElabProbeScientific where
   srcDir := "bench"
   globs := #[`HexPrimalityBench.Inputs, `HexPrimality.ProofProbe.Support,
@@ -1392,13 +1618,16 @@ lean_lib HexPrimalityElabProbeScientific where
     `HexPrimality.ProofProbe.Bit512.Tactic].map Glob.one ++ #[.submodules `HexPrimality.ProofProbe.PMinusOne]
 
 -- Explicit companion probes for large mixed frozen data.
+-- ci: lib
 lean_lib HexIntFactorTheoryProofProbe where
   srcDir := "bench"
   globs := #[Glob.one `HexIntFactorTheory.ProofProbe.Mixed]
 
+-- ci: lib
 lean_lib HexIntFactorTheoryTests where
   globs := #[Glob.one `HexIntFactorTheory.MixedTests]
 
+-- ci: lib
 lean_lib HexIntFactorKernelProbe where
   srcDir := "bench"
   globs := #[`HexBench.IntFactorKernel, `HexIntFactor.FieldBench,
@@ -1407,37 +1636,52 @@ lean_lib HexIntFactorKernelProbe where
     `HexIntFactor.ProofProbe.Replay10,
     `HexIntFactor.ProofProbe.PrimalityExhausted].map Glob.one
 
+-- ci: lib
 lean_lib HexMvGcdKernelProbe where
   srcDir := "bench"
   globs := #[`HexMvGcd.Kernel]
 
+-- ci: none
 lean_lib HexMvGcdBenchSupport where
   srcDir := "bench"
   globs := #[`HexMvGcd.Families, `HexMvGcd.Matrix,
     `HexMvGcd.ComparatorCases, `HexMvGcd.Comparators,
     `HexMvGcd.Profile, `HexMvGcdFlint, `HexMvGcdSingular]
 
+-- ci: none
 lean_lib HexMvFactorBenchSupport where
   srcDir := "bench"
   globs := #[`HexMvHensel.Families, `HexMvFactor.Families,
     `HexMvFactor.Flint]
 
+-- ci: lib
 lean_lib HexMvFactorKernelProbe where
   srcDir := "bench"
   globs := #[`HexMvHensel.Kernel, `HexMvFactor.Kernel]
 
+-- ci: lib
 lean_lib HexMvPolyBenchSupport where
   srcDir := "bench"
   globs := #[`HexMvPolyCorpus, `HexMvPoly.Sorted, `HexMvPoly.SortedTests]
 
+-- ci: none
 lean_lib HexModularBenchSupport where
   srcDir := "bench"
   globs := #[`HexModularBench.Comparator]
 
+-- ci: lib
 lean_lib HexMvPolyTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexMvPolyTheory.ProofProbe.Examples].map Glob.one
 
+-- ci: lib
+lean_lib HexMvFactorTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexMvFactorTheory.ProofProbe.Factor3,
+    `HexMvFactorTheory.ProofProbe.Irreducible3,
+    `HexMvFactorTheory.ProofProbe.Expr4].map Glob.one
+
+-- ci: none
 lean_lib HexIntervalExperiment where
   globs := #[`HexInterval.Experiment.Representation,
     `HexInterval.Experiment.Rational, `HexInterval.Experiment.Center,
@@ -1525,6 +1769,7 @@ lean_lib HexIntervalExperiment where
     `HexInterval.Experiment.MixedFunctions,
     `HexInterval.Experiment.MixedInstantiation].map Glob.one
 
+-- ci: none
 lean_lib HexIntervalTheoryExperiment where
   globs := #[`HexIntervalTheory.Experiment.Arithmetic,
     `HexIntervalTheory.Experiment.Center,
@@ -1572,6 +1817,7 @@ lean_lib HexIntervalTheoryExperiment where
     `HexIntervalTheory.Experiment.MixedFunctions,
     `HexIntervalTheory.Experiment.MixedInstantiation].map Glob.one
 
+-- ci: none
 @[default_target]
 lean_lib HexIntervalTheory where
   globs := #[`HexIntervalTheory, `HexIntervalTheory.Interval,
@@ -1585,6 +1831,7 @@ lean_lib HexIntervalTheory where
     `HexIntervalTheory.Frontend,
     `HexIntervalTheory.Tactic].map Glob.one
 
+-- ci: none
 lean_lib HexIntervalReplayProbe where
   srcDir := "bench"
   globs := #[`HexInterval.ReplayBaseline, `HexInterval.ReplayBundled,
@@ -1600,17 +1847,20 @@ lean_lib HexIntervalReplayProbe where
     `HexInterval.WhnfScaleBaseline, `HexInterval.ReplayScaleChecked,
     `HexInterval.ReplayScaleBaseline]
 
+-- ci: none
 lean_lib HexIntervalTheoryReplayProbe where
   srcDir := "bench"
   globs := #[`HexIntervalTheory.CenterDirect,
     `HexIntervalTheory.CenterReflected].map Glob.one
 
+-- ci: lib
 lean_lib HexRealRootsTheoryReplayProbe where
   srcDir := "bench"
   globs := #[`HexRealRootsTheory.ProofProbe.Natural6,
     `HexRealRootsTheory.ProofProbe.Refined2,
     `HexRealRootsTheory.ProofProbe.RealClosed].map Glob.one
 
+-- ci: lib
 lean_lib HexBerlekampZassenhausTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexBerlekampZassenhausTheory.ProofProbe.Factor4,
@@ -1618,36 +1868,66 @@ lean_lib HexBerlekampZassenhausTheoryProofProbe where
     `HexBerlekampZassenhausTheory.ProofProbe.Repeated8,
     `HexBerlekampZassenhausTheory.ProofProbe.Kernel4].map Glob.one
 
+-- ci: lib
 lean_lib HexBerlekampTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexBerlekampTheory.ProofProbe.Factor4,
     `HexBerlekampTheory.ProofProbe.Irreducible4,
     `HexBerlekampTheory.ProofProbe.Repeated8].map Glob.one
 
+-- ci: lib
 lean_lib HexSignDetTheoryProofProbe where
   srcDir := "bench"
   globs := #[.submodules `HexSignDetTheory.ProofProbe]
 
 -- Correctness diagnostics remain CI-built outside the benchmark root.
+-- ci: lib
 lean_lib HexSignDetTheoryDiagnostics where
   srcDir := "conformance"
   globs := #[.submodules `HexSignDetTheory.Diagnostics]
 
 -- Depth-three kernel reductions retain their separate manual target.
+-- ci: none
 lean_lib HexSignDetTheoryDepthThree where
   srcDir := "conformance"
   globs := #[.submodules `HexSignDetTheory.DepthThree]
 
+-- ci: lib
+lean_lib HexVirtualSubstTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexVirtualSubstTheory.ProofProbe.Examples].map Glob.one
+
+-- ci: none
+lean_lib HexVirtualSubstRouteProbes where
+  srcDir := "bench"
+  globs := #[`HexVirtualSubstTheory.ProofProbe.Routes.AmGmReflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.AmGmCertificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.AmGmRefute,
+    `HexVirtualSubstTheory.ProofProbe.Routes.DiscriminantReflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.DiscriminantCertificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.DiscriminantRefute,
+    `HexVirtualSubstTheory.ProofProbe.Routes.HalfBoundReflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.HalfBoundCertificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower3Reflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower3Certificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Reflect,
+    `HexVirtualSubstTheory.ProofProbe.Routes.Lower4Certificate,
+    `HexVirtualSubstTheory.ProofProbe.Routes.QuadRootExpanded,
+    `HexVirtualSubstTheory.ProofProbe.Routes.QuadRootIff].map Glob.one
+
+-- ci: lib
 lean_lib HexRealFormulaProofProbe where
   srcDir := "bench"
   globs := #[`HexRealFormulaTheory.ProofProbe.Support,
     `HexRealFormulaTheory.ProofProbe.Parameterized,
     `HexRealFormulaTheory.ProofProbe.Alternation].map Glob.one
 
+-- ci: none
 lean_lib HexRCFBenchSupport where
   srcDir := "bench"
   globs := #[`HexRCF.BenchHash].map Glob.one
 
+-- ci: lib
 lean_lib HexRCFProofProbe where
   srcDir := "bench"
   globs := #[`HexRCF.ProofProbe.Examples,
@@ -1656,6 +1936,7 @@ lean_lib HexRCFProofProbe where
     `HexRCF.ProofProbe.Registered.Tactic].map Glob.one
 
 -- Paired proof-construction diagnostics are manual builds, outside CI.
+-- ci: none
 lean_lib HexRCFProofProbeMeasurements where
   srcDir := "bench"
   globs := #[`HexRCF.ProofProbe.Supplied.Reconstruct,
@@ -1668,10 +1949,12 @@ lean_lib HexRCFProofProbeMeasurements where
 -- retained without adding its multi-minute producer cost to every CI build.
 -- Explicit original-input stress case: a further algebraic root with an
 -- independent algebraic upper bound. Routine conformance stays separate.
+-- ci: none
 lean_lib HexRCFAlgebraicCellsStress where
   srcDir := "conformance"
   globs := #[.one `HexRCF.AlgebraicCellsStress]
 
+-- ci: none
 lean_lib HexRCFCellRequestedStress where
   srcDir := "conformance"
   globs := #[.one `HexRCF.CellRequestedStress]
@@ -1692,10 +1975,11 @@ def isParkedGlob : Glob → Bool
   | .one n | .submodules n | .andSubmodules n =>
     parkedConformancePrefixes.any (n.getRoot.toString.startsWith ·)
 
+-- ci: conformance
 lean_lib HexConformance where
   srcDir := "conformance"
   globs := Array.filter (fun g => !isParkedGlob g) <| #[
-`HexPosDef.Conformance, `HexArith.Conformance, `HexArith.CrossCheck, `HexBerlekamp.Conformance, `HexBerlekampZassenhaus.Conformance, `HexBerlekampZassenhaus.CrossCheck, `HexBerlekampZassenhausTheory.Conformance, `HexConway.Conformance, `HexGF2.Conformance, `HexGF2.CrossCheck, `HexGF2.FastCheck, `HexGFq.Conformance, `HexGFq.CrossCheck, `HexGFqField.Conformance, `HexGFqRing.Conformance, `HexGramSchmidt.Conformance, `HexGraphIso.Conformance, `HexHensel.Conformance, `HexHensel.CrossCheck, `HexInterval.Conformance, `HexIntervalTheory.IntervalConformance, `HexInterval.CenterConformance, `HexInterval.ScaleConformance, `HexInterval.PropagatorConformance, `HexInterval.ScopeConformance, `HexInterval.StructuralMatcherConformance, `HexInterval.MatcherSchedulerConformance, `HexInterval.NestedBranchConformance, `HexInterval.StructureViewConformance, `HexInterval.PolicyConformance, `HexInterval.PolicyFrontierConformance, `HexInterval.PolicyDriverConformance, `HexInterval.PackageRegistryConformance, `HexInterval.DyadicIntervalConformance, `HexInterval.DyadicRulesConformance, `HexInterval.PayloadArenaConformance, `HexInterval.PayloadSessionConformance, `HexInterval.PolicySessionConformance, `HexInterval.PolicyFunctionConformance, `HexInterval.SemanticReplayConformance, `HexInterval.ChronologicalReplayConformance, `HexInterval.GenericInstanceReconstructionConformance, `HexInterval.ProofEmitterConformance, `HexInterval.TraceReplayConformance, `HexInterval.SinTenIntervalConformance, `HexIntervalTheory.DyadicIntervalConformance, `HexIntervalTheory.CenteredConformance, `HexIntervalTheory.SineSignConformance, `HexIntervalTheory.SineProofConformance, `HexIntervalTheory.SineTacticConformance, `HexIntervalTheory.ProofRegistryConformance, `HexIntervalTheory.ExpSignConformance, `HexIntervalTheory.ReluConformance, `HexIntervalTheory.RefuteConformance, `HexIntervalTheory.PntLogTableConformance, `HexIntervalTheory.PntNestedLogConformance, `HexIntervalTheory.PntExpTailConformance, `HexIntervalTheory.PntTable12Conformance, `HexIntervalTheory.PntTable12OrdinaryConformance, `HexIntervalAlgebraic.PolynomialDispatchConformance, `HexIntervalTheory.PntTable12LogConformance, `HexIntervalTheory.PntFks2ShardConformance, `HexIntervalTheory.LogTablePrecisionConformance, `HexIntervalTheory.IntegralCanaryConformance, `HexIntervalTheory.PntBKLNWExpConformance, `HexIntervalTheory.PntBKLNWPowConformance, `HexIntervalTheory.PntPrimeLogSmallConformance, `HexIntervalTheory.PntDusartExpConformance, `HexIntervalTheory.SinTenConformance, `HexIntervalTheory.SinTenIntervalConformance, `HexIntervalTheory.CosBillionConformance, `HexHermite.Conformance, `HexLLL.Conformance, `HexMatrix.Conformance, `HexRealFormula.Conformance, `HexRealFormulaTheory.Conformance, `HexRealFormulaTheory.Arithmetic, `HexMvPolyFixtures, `HexMvPoly.Conformance, `HexGroebner.Conformance, `HexGroebner.CertificateConformance, `HexGroebner.ExtensionFixtures, `HexGroebner.ExtensionConformance, `HexGroebner.CombinationConformance, `HexGroebner.ReplayNativeConformance, `HexGroebner.DivisionConformance, `HexGroebner.DivisionAPIConformance, `HexGroebner.MembershipConformance, `HexGroebner.BasisReplayConformance, `HexGroebner.TraceConformance, `HexGroebner.CertificateProducerConformance, `HexGroebner.ProducerConformance, `HexGroebner.BasisConformance, `HexGroebner.NormalFormConformance, `HexGroebner.DivisionFixtures, `HexGroebner.MonomialConformance, `HexGroebner.SearchConformance, `HexGroebner.HitConformance, `HexGroebner.EliminationConformance, `HexGroebner.DelayedConformance, `HexGroebner.ParallelConformance, `HexGroebner.SparseBinaryConformance, `HexGroebner.ColumnMapConformance, `HexGroebner.PackedWordConformance, `HexGroebner.ByteConformance, `HexGroebner.MonomialCompareConformance, `HexGroebner.SortConformance, `HexGroebner.ProductConformance, `HexGroebner.ProductBatchConformance, `HexGroebner.PolynomialBatchConformance, `HexGroebner.ReducerCacheConformance, `HexGroebner.ReducerConformance, `HexGroebner.NativeConformance, `HexGroebner.DenseMatrixConformance, `HexGroebner.DenseConformance, `HexGroebner.TrieConformance, `HexGroebner.ScanConformance, `HexGroebner.GatherConformance, `HexGroebner.MatrixPrimitiveConformance, `HexGroebner.MatrixLayout, `HexGroebner.MatrixStateReplay, `HexGroebner.EliminationReplay, `HexGroebner.MatrixStateConformance, `HexGroebner.MatrixNativeConformance, `HexGroebner.NativeChecks, `HexGroebner.SupportConformance, `HexGroebner.PairRowsConformance, `HexGroebner.SchedulingResumeConformance, `HexGroebner.SignatureConformance, `HexGroebner.SignatureNativeConformance, `HexGroebner.SchedulingConformance, `HexGroebner.SamplingConformance, `HexGroebner.SampledConformance, `HexGroebner.LasVegasConformance, `HexGroebner.ReuseConformance, `HexGroebner.F4Conformance, `HexGroebner.InstallConformance, `HexGroebner.F4Fixtures, `HexGroebner.Fixtures, `HexMvPolyTheory.Conformance, `HexSparsePolyFixtures, `HexSparsePoly.Conformance, `HexRowReduce.Conformance, `HexDeterminant.Conformance, `HexDeterminantalIdealFixtures, `HexDeterminantalIdeal.Conformance, `HexDeterminant.Carriers, `HexBareiss.Fixtures, `HexBareiss.Conformance, `HexModularMatrix.Fixtures, `HexModularMatrix.Conformance, `HexDet.Conformance, `HexDet.Carriers, `HexCharPoly.Fixtures, `HexCharPoly.Carriers, `HexCharPoly.Conformance, `HexModArith.Conformance, `HexModArith.FastCheck, `HexModular.Conformance, `HexPolyZGcd.Conformance, `HexMvGcd.Conformance, `HexNumberField.Conformance, `HexNumberFieldTower.Conformance, `HexPoly.Conformance, `HexPrimality.CertificateProducer, `HexPrimality.ConstructionConformance, `HexPrimality.ConstructionRetry, `HexPrimality.ConstructionRegistration, `HexPrimality.Curve25519Replay, `HexPrimality.Curve448Replay, `HexPrimality.SqufofConformance, `HexPrimality.Conformance, `HexECPP.NativeConformance, `HexECPP.Conformance, `HexECPP.Fixture17, `HexECPP.PolicyProbe, `HexECPP.Fixture65, `HexECPP.Fixture256, `HexECPP.Fixture512, `HexECPP.PariFixtures, `HexECPP.ImportConformance, `HexECPPTheory.NativeConformance, `HexECPPTheory.NativeFixtures, `HexECPPTheory.Conformance, `HexECPPTheory.CompactFixtures, `HexECPPTheory.CompactReject, `HexECPPTheory.PariProcess, `HexECPPTheory.Reject, `HexECPPTheory.HasseAudit, `HexECPPTheory.SoundnessAudit, `HexPrimalityTheory.Conformance, `HexPrimalityTheoryConformance.OptIn, `HexPolyFp.Conformance, `HexPolyZ.Conformance, `HexRCF.Conformance, `HexRealRoots.Conformance, `HexRealRootsTheory.Conformance, `HexResultant.Conformance, `HexRoots.Conformance].map Glob.one ++
+`HexPosDef.Conformance, `HexVirtualSubst.Conformance, `HexArith.Conformance, `HexArith.CrossCheck, `HexBerlekamp.Conformance, `HexBerlekampZassenhaus.Conformance, `HexBerlekampZassenhaus.CrossCheck, `HexBerlekampZassenhausTheory.Conformance, `HexConway.Conformance, `HexGF2.Conformance, `HexGF2.CrossCheck, `HexGF2.FastCheck, `HexGFq.Conformance, `HexGFq.CrossCheck, `HexGFqField.Conformance, `HexGFqRing.Conformance, `HexGramSchmidt.Conformance, `HexGraphIso.Conformance, `HexHensel.Conformance, `HexHensel.CrossCheck, `HexInterval.Conformance, `HexIntervalTheory.IntervalConformance, `HexInterval.CenterConformance, `HexInterval.ScaleConformance, `HexInterval.PropagatorConformance, `HexInterval.ScopeConformance, `HexInterval.StructuralMatcherConformance, `HexInterval.MatcherSchedulerConformance, `HexInterval.NestedBranchConformance, `HexInterval.StructureViewConformance, `HexInterval.PolicyConformance, `HexInterval.PolicyFrontierConformance, `HexInterval.PolicyDriverConformance, `HexInterval.PackageRegistryConformance, `HexInterval.DyadicIntervalConformance, `HexInterval.DyadicRulesConformance, `HexInterval.PayloadArenaConformance, `HexInterval.PayloadSessionConformance, `HexInterval.PolicySessionConformance, `HexInterval.PolicyFunctionConformance, `HexInterval.SemanticReplayConformance, `HexInterval.ChronologicalReplayConformance, `HexInterval.GenericInstanceReconstructionConformance, `HexInterval.ProofEmitterConformance, `HexInterval.TraceReplayConformance, `HexInterval.SinTenIntervalConformance, `HexIntervalTheory.DyadicIntervalConformance, `HexIntervalTheory.CenteredConformance, `HexIntervalTheory.SineSignConformance, `HexIntervalTheory.SineProofConformance, `HexIntervalTheory.SineTacticConformance, `HexIntervalTheory.ProofRegistryConformance, `HexIntervalTheory.ExpSignConformance, `HexIntervalTheory.ReluConformance, `HexIntervalTheory.RefuteConformance, `HexIntervalTheory.PntLogTableConformance, `HexIntervalTheory.PntNestedLogConformance, `HexIntervalTheory.PntExpTailConformance, `HexIntervalTheory.PntTable12Conformance, `HexIntervalTheory.PntTable12OrdinaryConformance, `HexIntervalAlgebraic.PolynomialDispatchConformance, `HexIntervalTheory.PntTable12LogConformance, `HexIntervalTheory.PntFks2ShardConformance, `HexIntervalTheory.LogTablePrecisionConformance, `HexIntervalTheory.IntegralCanaryConformance, `HexIntervalTheory.PntBKLNWExpConformance, `HexIntervalTheory.PntBKLNWPowConformance, `HexIntervalTheory.PntPrimeLogSmallConformance, `HexIntervalTheory.PntDusartExpConformance, `HexIntervalTheory.SinTenConformance, `HexIntervalTheory.SinTenIntervalConformance, `HexIntervalTheory.CosBillionConformance, `HexHermite.Conformance, `HexLLL.Conformance, `HexMatrix.Conformance, `HexRealFormula.Conformance, `HexRealFormulaTheory.Conformance, `HexRealFormulaTheory.Arithmetic, `HexMvPolyFixtures, `HexMvPoly.Conformance, `HexGroebner.Conformance, `HexGroebner.CertificateConformance, `HexGroebner.ExtensionFixtures, `HexGroebner.ExtensionConformance, `HexGroebner.CombinationConformance, `HexGroebner.ReplayNativeConformance, `HexGroebner.DivisionConformance, `HexGroebner.DivisionAPIConformance, `HexGroebner.MembershipConformance, `HexGroebner.BasisReplayConformance, `HexGroebner.TraceConformance, `HexGroebner.CertificateProducerConformance, `HexGroebner.ProducerConformance, `HexGroebner.BasisConformance, `HexGroebner.NormalFormConformance, `HexGroebner.DivisionFixtures, `HexGroebner.MonomialConformance, `HexGroebner.SearchConformance, `HexGroebner.HitConformance, `HexGroebner.EliminationConformance, `HexGroebner.DelayedConformance, `HexGroebner.ParallelConformance, `HexGroebner.SparseBinaryConformance, `HexGroebner.ColumnMapConformance, `HexGroebner.PackedWordConformance, `HexGroebner.ByteConformance, `HexGroebner.MonomialCompareConformance, `HexGroebner.SortConformance, `HexGroebner.ProductConformance, `HexGroebner.ProductBatchConformance, `HexGroebner.PolynomialBatchConformance, `HexGroebner.ReducerCacheConformance, `HexGroebner.ReducerConformance, `HexGroebner.NativeConformance, `HexGroebner.DenseMatrixConformance, `HexGroebner.DenseConformance, `HexGroebner.TrieConformance, `HexGroebner.ScanConformance, `HexGroebner.GatherConformance, `HexGroebner.MatrixPrimitiveConformance, `HexGroebner.MatrixLayout, `HexGroebner.MatrixStateReplay, `HexGroebner.EliminationReplay, `HexGroebner.MatrixStateConformance, `HexGroebner.MatrixNativeConformance, `HexGroebner.NativeChecks, `HexGroebner.SupportConformance, `HexGroebner.PairRowsConformance, `HexGroebner.SchedulingResumeConformance, `HexGroebner.SignatureConformance, `HexGroebner.SignatureNativeConformance, `HexGroebner.SchedulingConformance, `HexGroebner.SamplingConformance, `HexGroebner.SampledConformance, `HexGroebner.LasVegasConformance, `HexGroebner.ReuseConformance, `HexGroebner.F4Conformance, `HexGroebner.InstallConformance, `HexGroebner.F4Fixtures, `HexGroebner.Fixtures, `HexMvPolyTheory.Conformance, `HexSparsePolyFixtures, `HexSparsePoly.Conformance, `HexRowReduce.Conformance, `HexDeterminant.Conformance, `HexDeterminantalIdealFixtures, `HexDeterminantalIdeal.Conformance, `HexDeterminant.Carriers, `HexBareiss.Fixtures, `HexBareiss.Conformance, `HexModularMatrix.Fixtures, `HexModularMatrix.Conformance, `HexDet.Conformance, `HexDet.Carriers, `HexCharPoly.Fixtures, `HexCharPoly.Carriers, `HexCharPoly.Conformance, `HexModArith.Conformance, `HexModArith.FastCheck, `HexModular.Conformance, `HexPolyZGcd.Conformance, `HexMvGcd.Conformance, `HexNumberField.Conformance, `HexNumberFieldTower.Conformance, `HexPoly.Conformance, `HexPrimality.CertificateProducer, `HexPrimality.ConstructionConformance, `HexPrimality.ConstructionRetry, `HexPrimality.ConstructionRegistration, `HexPrimality.Curve25519Replay, `HexPrimality.Curve448Replay, `HexPrimality.SqufofConformance, `HexPrimality.Conformance, `HexECPP.NativeConformance, `HexECPP.Conformance, `HexECPP.Fixture17, `HexECPP.PolicyProbe, `HexECPP.Fixture65, `HexECPP.Fixture256, `HexECPP.Fixture512, `HexECPP.PariFixtures, `HexECPP.ImportConformance, `HexECPPTheory.NativeConformance, `HexECPPTheory.NativeFixtures, `HexECPPTheory.Conformance, `HexECPPTheory.CompactFixtures, `HexECPPTheory.CompactReject, `HexECPPTheory.PariProcess, `HexECPPTheory.Reject, `HexECPPTheory.HasseAudit, `HexECPPTheory.SoundnessAudit, `HexPrimalityTheory.Conformance, `HexPrimalityTheoryConformance.OptIn, `HexPolyFp.Conformance, `HexPolyZ.Conformance, `HexRCF.Conformance, `HexRealRoots.Conformance, `HexRealRootsTheory.Conformance, `HexResultant.Conformance, `HexRoots.Conformance].map Glob.one ++
     #[`HexPrimality.SuggestionRegistration, `HexECPPTheory.AutoConformance,
       `HexECPPTheory.AutoReplay].map Glob.one ++
     #[`HexRCF.DependentQuoteData, `HexRCF.DependentQuote, `HexRCF.DependentQuoteProofs,
@@ -1873,6 +2157,7 @@ lean_lib HexConformance where
 -- The expensive complete-family Mathlib proofs are owned only by this
 -- non-default library. They are excluded from both merge-gating
 -- `HexIntervalTheoryExperiment` and `HexConformance`.
+-- ci: none
 lean_lib HexIntervalPntFks2Local where
   globs := #[`HexIntervalTheory.Experiment.PntFks2XpowProof00,
     `HexIntervalTheory.Experiment.PntFks2XpowProof01,
@@ -1896,11 +2181,13 @@ lean_lib HexIntervalPntFks2Local where
     `HexIntervalTheory.Experiment.PntFks2FamilyProof13,
     `HexIntervalTheory.Experiment.PntFks2Family].map Glob.one
 
+-- ci: none
 lean_lib HexIntervalPntFks2ConformanceLocal where
   srcDir := "conformance"
   globs := #[`HexIntervalTheory.PntFks2XpowConformance].map Glob.one
 
 -- The local executable owns the complete runtime and guarded-axiom driver.
+-- ci: none
 lean_exe hex_interval_pnt_fks2_local where
   srcDir := "conformance"
   root := `HexIntervalTheory.PntFks2FamilyConformance
@@ -1908,6 +2195,7 @@ lean_exe hex_interval_pnt_fks2_local where
 -- Public umbrellas intentionally contain only the supported API. Executable
 -- examples and regression tests are compiled through this separate target so
 -- removing them from an umbrella cannot silently remove them from CI.
+-- ci: lib
 lean_lib HexReleaseTests where
   globs := #[`HexArith.ExtendedGcdTests, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
     `HexPolyTheory.InterpretTests, `HexPolyTheory.PseudoTests,
@@ -1970,16 +2258,17 @@ lean_lib HexReleaseTests where
     -- elaborated in chunks, on which the name-to-glob coercion fails
     |>.map Glob.one
 
--- TODO(lean4#15160): after removing the backport, keep the Hex signed API
--- regression coverage and remove copied upstream primitive cases.
+-- ci: none
 lean_exe hexarith_extgcd_tests where
   root := `HexArith.ExtendedGcdTests
 
 -- Build-only regression roots for the structural matrix frontends.
+-- ci: lib
 @[default_target]
 lean_lib HexStructuralTacticTests where
   globs := #[`HexPolyDetTheory.Tests, `HexMinPolyTheory.Tests, `HexSmithTheory.Tests, `HexHermiteTheory.Tests, `HexRowReduceTheory.Tests]
 
+-- ci: lib
 lean_lib HexStructuralTacticProofProbe where
   srcDir := "bench"
   globs := #[.submodules `HexMinPolyTheory.ProofProbe,
@@ -1989,6 +2278,7 @@ lean_lib HexStructuralTacticProofProbe where
 -- Verification-only modules for the incubating multivariate factorization
 -- stack. Keep this separate from the released-test target, whose module list
 -- must exactly mirror the repositories already present in the release manifest.
+-- ci: conformance
 lean_lib HexMvFactorizationTests where
   globs := #[`HexPolyZGcd.Kernel,
     `HexMvGcd.KernelTests,
@@ -2014,6 +2304,7 @@ lean_lib HexMvFactorizationTests where
 
 -- Complete development imports for the two factorization packages. Their
 -- ordinary umbrellas deliberately expose only the supported release API.
+-- ci: lib
 lean_lib HexFactorizationModules where
   globs := #[`HexECPPTheory.Native, `HexECPPTheory.Pari,
     `HexECPPTheory.Auto,
@@ -2023,18 +2314,21 @@ lean_lib HexFactorizationModules where
 -- Monorepo-only lint regression for the sparse-poly pair; the kernel
 -- probes live in HexReleaseTests alongside the release manifest's
 -- test_modules entry.
+-- ci: none
 @[default_target]
 lean_lib HexSparsePolyTests where
   globs := #[`HexSparsePolyTheory.LintTests]
 
 -- Declaration linting runs in monorepo CI. The lint source is copied to the
 -- mirror with its bridge library; mirror CI builds the published API.
+-- ci: none
 @[default_target]
 lean_lib HexTruncatedSeriesTests where
   globs := #[`HexTruncatedSeriesTheory.LintTests]
 
 -- Monorepo-only lint regression for the integer Smith pair. It moves into the
 -- release-manifest-backed test target when the pair is published.
+-- ci: lib
 @[default_target]
 lean_lib HexSmithTests where
   globs := #[`HexSmith.QuickstartTests,
@@ -2046,6 +2340,7 @@ lean_lib HexSmithTests where
 -- verification-only elaborator regressions stay separate from the
 -- release-manifest-backed target above; they rejoin HexReleaseTests (and
 -- the manifest's test_modules) at publication.
+-- ci: none
 @[default_target]
 lean_lib HexCharPolyTests where
   globs := #[`HexCharPoly.CharPolyElabTests,
@@ -2055,206 +2350,259 @@ lean_lib HexCharPolyTests where
 -- never adopted the module system fails here instead of after the publish-out
 -- sync. `check_released_manifest.py` keeps the import list equal to the
 -- `leanprover/hex` pins in `scripts/release/released.yml`.
+-- ci: lib
 @[default_target]
 lean_lib HexAggregateCheck where
 
 -- Canonical end-to-end examples are release artifacts rather than public API.
 -- Keep their target separate for the same reason as the regression tests.
+-- ci: lib
 lean_lib HexReleaseExamples where
   globs := #[`Examples.Release1, `Examples.Release3, `Examples.Release4, `Examples.Release5,
     `Examples.FiniteFields, `Examples.DeterminantKernelProof, `Examples.RowReduce]
 
+-- ci: conformance
 lean_exe hexrowreduce_emit_fixtures where
   srcDir := "conformance"
   root := `HexRowReduce.EmitFixtures
 
+-- ci: conformance
 lean_exe hexdeterminant_emit_fixtures where
   srcDir := "conformance"
   root := `HexDeterminant.EmitFixtures
 
+-- ci: none
 lean_exe hexdeterminant_emit_carrier_fixtures where
   srcDir := "conformance"
   root := `HexDeterminant.EmitCarrierFixtures
 
+-- ci: none
 lean_exe hexpolydet_emit_fixtures where
   srcDir := "conformance"
   root := `HexPolyDet.EmitFixtures
 
+-- ci: none
 lean_exe hexbareiss_emit_carrier_fixtures where
   srcDir := "conformance"
   root := `HexBareiss.EmitCarrierFixtures
 
+-- ci: conformance
 lean_exe hexmodularmatrix_emit_fixtures where
   srcDir := "conformance"
   root := `HexModularMatrix.EmitFixtures
 
+-- ci: conformance
 lean_exe hexbareiss_emit_fixtures where
   srcDir := "conformance"
   root := `HexBareiss.EmitFixtures
 
+-- ci: conformance
 lean_exe hexdet_emit_fixtures where
   srcDir := "conformance"
   root := `HexDet.EmitFixtures
 
+-- ci: conformance
 lean_exe hexdet_emit_carrier_fixtures where
   srcDir := "conformance"
   root := `HexDet.EmitCarrierFixtures
 
+-- ci: conformance
 lean_exe hexgenericrank_emit_fixtures where
   srcDir := "conformance"
   root := `HexGenericRank.EmitFixtures
 
+-- ci: conformance
 lean_exe hexrank_emit_fixtures where
   srcDir := "conformance"
   root := `HexRank.EmitFixtures
 
+-- ci: conformance
 lean_exe hexhermite_emit_fixtures where
   srcDir := "conformance"
   root := `HexHermite.EmitFixtures
 
+-- ci: conformance
 lean_exe hexsmith_emit_fixtures where
   srcDir := "conformance"
   root := `HexSmith.EmitFixtures
 
+-- ci: conformance
 lean_exe hexcharpoly_emit_carrier_fixtures where
   srcDir := "conformance"
   root := `HexCharPoly.EmitCarrierFixtures
 
+-- ci: conformance
 lean_exe hexcharpoly_emit_fixtures where
   srcDir := "conformance"
   root := `HexCharPoly.EmitFixtures
 
+-- ci: conformance
 lean_exe hexminpoly_emit_fixtures where
   srcDir := "conformance"
   root := `HexMinPoly.EmitFixtures
 
+-- ci: conformance
 lean_exe hexgramschmidt_emit_fixtures where
   srcDir := "conformance"
   root := `HexGramSchmidt.EmitFixtures
 
+-- ci: conformance
 lean_exe hexlll_emit_fixtures where
   srcDir := "conformance"
   root := `HexLLL.EmitFixtures
 
+-- ci: conformance
 lean_exe hexlatticeenum_emit_fixtures where
   srcDir := "conformance"
   root := `HexLatticeEnum.EmitFixtures
 
+-- ci: none
 lean_exe hexsturm_emit_fixtures where
   srcDir := "conformance"
   root := `HexSturm.EmitFixtures
 
+-- ci: conformance
 lean_exe hexrealroots_emit_fixtures where
   srcDir := "conformance"
   root := `HexRealRoots.EmitFixtures
 
+-- ci: conformance
 lean_exe hexsigndet_emit_fixtures where
   srcDir := "conformance"
   root := `HexSignDet.EmitFixtures
 
+-- ci: none
 lean_exe hexsigndet_emit_field_signs where
   srcDir := "conformance"
   root := `HexSignDet.EmitFieldSigns
 
+-- ci: none
 lean_exe hexsigndet_emit_common_fields where
   srcDir := "conformance"
   root := `HexSignDet.EmitCommonFields
 
+-- ci: none
 lean_exe hexsigndet_json_bytes where
   srcDir := "conformance"
   root := `HexSignDet.JsonBytesDriver
 
+-- ci: none
 lean_exe hexsigndet_emit_nested_fields where
   srcDir := "conformance"
   root := `HexSignDet.EmitNestedFields
 
+-- ci: none
 lean_exe hexsigndet_emit_infinitesimal where
   srcDir := "conformance"
   root := `HexSignDet.EmitInfinitesimal
 
 -- Compiled sign-determination checks over genuine number fields. Mathlib-free.
+-- ci: conformance
 lean_exe hexsigndet_field_checks where
   srcDir := "conformance"
   root := `HexSignDet.FieldChecks
 
+-- ci: conformance
 lean_exe hexrealformula_emit_fixtures where
   srcDir := "conformance"
   root := `HexRealFormula.EmitFixtures
 
+-- ci: conformance
 lean_exe hexcoverings_emit_fixtures where
   srcDir := "conformance"
   root := `HexCoverings.EmitFixtures
 
+-- ci: conformance
+lean_exe hexvirtualsubst_emit_fixtures where
+  srcDir := "conformance"
+  root := `HexVirtualSubst.EmitFixtures
+
+-- ci: conformance
 lean_exe hexcad_emit_fixtures where
   srcDir := "conformance"
   root := `HexCAD.EmitFixtures
 
 -- Manual kernel-cost comparison of the projection determinants.
+-- ci: none
 lean_exe hexcoverings_det_bench where
   srcDir := "conformance"
   root := `HexCoverings.DetBench
   supportInterpreter := true
 
 -- Manual kernel-time breakdown of one `nra` refutation.
+-- ci: none
 lean_exe hexcoverings_replay_profile where
   srcDir := "conformance"
   root := `HexCoverings.ReplayProfile
   supportInterpreter := true
 
 -- Manual coverage sweep of `nra` over SMT-LIB and corpus instances.
+-- ci: none
 lean_exe hexcoverings_sweep where
   srcDir := "conformance"
   root := `HexCoverings.Sweep
   supportInterpreter := true
 
 -- Manual kernel-cost comparison of candidate replay encodings.
+-- ci: none
 lean_exe hexcoverings_encoding_bench where
   srcDir := "conformance"
   root := `HexCoverings.EncodingBench
   supportInterpreter := true
 
 -- Manual end-to-end kernel time of `nra` replay.
+-- ci: none
 lean_exe hexcoverings_replay_time where
   srcDir := "conformance"
   root := `HexCoverings.ReplayTime
   supportInterpreter := true
 
+-- ci: conformance
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"
   root := `HexRCF.EmitFixtures
 
+-- ci: conformance
 lean_exe hexroots_emit_fixtures where
   srcDir := "conformance"
   root := `HexRoots.EmitFixtures
 
+-- ci: conformance
 lean_exe hexrealalgebraic_emit_fixtures where
   srcDir := "conformance"
   root := `HexRealAlgebraic.EmitFixtures
 
+-- ci: conformance
 lean_exe hexrealalgebraic_conformance where
   srcDir := "conformance"
   root := `HexRealAlgebraic.RunChecks
 
+-- ci: conformance
 lean_exe hexnumberfield_emit_fixtures where
   srcDir := "conformance"
   root := `HexNumberField.EmitFixtures
 
+-- ci: conformance
 lean_exe hexnumberfieldtower_emit_fixtures where
   srcDir := "conformance"
   root := `HexNumberFieldTower.EmitFixtures
 
+-- ci: conformance
 lean_exe hexresultant_emit_fixtures where
   srcDir := "conformance"
   root := `HexResultant.EmitFixtures
 
+-- ci: exe bench=HexSparsePoly
 lean_exe hexsparsepoly_bench where
   srcDir := "bench"
   root := `HexSparsePoly.Bench
 
+-- ci: conformance
 lean_exe hexsparsepoly_emit_fixtures where
   srcDir := "conformance"
   root := `HexSparsePoly.EmitFixtures
 
+-- ci: none
 lean_lib HexGroebnerBenchSupport where
   srcDir := "bench"
   globs := #[`HexGroebner.Bench.SparseBinary, `HexGroebner.Bench.Bulk, `HexGroebner.Bench.Projection, `HexGroebner.Bench.Support, `HexGroebner.Bench.Trie, `HexGroebner.Bench.Dense, `HexGroebner.Bench.Sampling, `HexGroebner.Bench.Cauchy, `HexGroebner.Bench.Mersenne, `HexGroebner.Bench.Columns, `HexGroebner.Bench.Continuation, `HexGroebner.Bench.Products, `HexGroebner.Bench.Primitives]
@@ -2264,10 +2612,10 @@ lean_lib HexGroebnerBenchSupport where
 -- reach only initialized modules. Other compiler revisions use ordinary init
 -- until their internal archive contract has been checked explicitly;
 -- CI's `scripts/ci/check_groebner_initialization.py --require-pinned` fails
--- until this pin (v4.36.0) is reviewed and moved with the toolchain.
+-- until this pin (v4.37.0-rc2) is reviewed and moved with the toolchain.
 target hexgroebnerInitialize pkg : FilePath := do
   let archive := (← getLeanLibDir) / nameToStaticLib "initialize_minimal"
-  if Lean.githash == "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9" && (← archive.pathExists) then
+  if Lean.githash == "97c12b4b3a30da846df0acb6ea9bedffa21428ea" && (← archive.pathExists) then
     inputBinFile archive
   else
     let source ← inputTextFile (pkg.dir / "HexGroebner" / "ffi" / "initialization_fallback.c")
@@ -2280,16 +2628,19 @@ target hexgroebnerDriverMemory pkg : FilePath := do
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "driver_memory.o") source
     #[] #["-O2", "-fPIC"]
 
+-- ci: none
 lean_lib HexGroebnerDriverSupport where
   srcDir := "bench"
   globs := #[.one `HexGroebner.Driver.Input, .one `HexGroebner.Driver.Run,
     .one `HexGroebner.Driver.Sampled, .one `HexGroebner.Driver.Certify]
 
+-- ci: exe
 lean_exe hexgroebner_compute where
   srcDir := "bench"
   root := `HexGroebner.Driver
   moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
 
+-- ci: none
 lean_exe hexgroebner_sample where
   srcDir := "bench"
   root := `HexGroebner.Sample
@@ -2297,203 +2648,251 @@ lean_exe hexgroebner_sample where
 
 /-- Separate candidate, certificate-generation, native-verification timings and
 certificate sizes; optionally emits the literal certificate for kernel checking. -/
+-- ci: exe
 lean_exe hexgroebner_certify where
   srcDir := "bench"
   root := `HexGroebner.Certify
   moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
 
 -- Independent full-initialization entry point for conformance and comparisons.
+-- ci: exe
 lean_exe hexgroebner_compute_full where
   srcDir := "bench"
   root := `HexGroebner.Driver.Full
   moreLinkObjs := #[hexgroebnerDriverMemory]
 
+-- ci: none
 lean_exe hexgroebner_sample_full where
   srcDir := "bench"
   root := `HexGroebner.Driver.SampledFull
   moreLinkObjs := #[hexgroebnerDriverMemory]
 
 -- Checked deterministic versus Las Vegas timing arms.
+-- ci: exe
 lean_exe hexgroebner_lasvegas where
   srcDir := "bench"
   root := `HexGroebner.LasVegasDriver
   moreLinkObjs := #[hexgroebnerDriverMemory]
 
 -- Fresh versus learned-trace F4 timing arms.
+-- ci: exe
 lean_exe hexgroebner_reuse where
   srcDir := "bench"
   root := `HexGroebner.ReuseDriver
   moreLinkObjs := #[hexgroebnerDriverMemory]
 
+-- ci: none
 lean_exe hexgroebner_sampling_checks where
   srcDir := "conformance"
   root := `HexGroebner.SampledChecks
 
+-- ci: exe bench=HexGroebner
 lean_exe hexgroebner_bench where
   srcDir := "bench"
   root := `HexGroebner.Bench
 
+-- ci: none
 lean_exe hexgroebner_emit_f4 where
   srcDir := "conformance"
   root := `HexGroebner.EmitF4
 
 -- Checked generic extension-field route timings and certificate sizes.
+-- ci: none
 lean_exe hexgroebner_extension where
   srcDir := "bench"
   root := `HexGroebner.ExtensionDriver
   moreLinkObjs := #[hexgroebnerInitialize, hexgroebnerDriverMemory]
 
+-- ci: none
 lean_exe hexgroebner_emit_extension where
   srcDir := "conformance"
   root := `HexGroebner.EmitExtension
 
+-- ci: none
 lean_exe hexgroebner_emit_fixtures where
   srcDir := "conformance"
   root := `HexGroebner.EmitFixtures
 
+-- ci: conformance
 lean_exe hexmvpoly_emit_fixtures where
   srcDir := "conformance"
   root := `HexMvPoly.EmitFixtures
 
+-- ci: conformance
 lean_exe hexdeterminantalideal_emit_fixtures where
   srcDir := "conformance"
   root := `HexDeterminantalIdeal.EmitFixtures
 
+-- ci: conformance
 lean_exe hextruncatedseries_emit_fixtures where
   srcDir := "conformance"
   root := `HexTruncatedSeries.EmitFixtures
 
+-- ci: conformance
 lean_exe hexmodular_emit_fixtures where
   srcDir := "conformance"
   root := `HexModular.EmitFixtures
 
+-- ci: none
 lean_exe hexgraphiso_emit_fixtures where
   srcDir := "conformance"
   root := `HexGraphIso.EmitFixtures
 
+-- ci: none
 lean_exe hexgraphiso_sparse_probe where
   srcDir := "conformance"
   root := `HexGraphIso.SparseProbe
 
+-- ci: none
 lean_exe hexgraphiso_emit_sparse where
   srcDir := "conformance"
   root := `HexGraphIso.EmitSparse
 
+-- ci: none
 lean_exe hexgraphiso_sparse_bench where
   srcDir := "bench"
   root := `HexGraphIso.SparseBench
 
+-- ci: none
 lean_exe hexpermgroup_emit_fixtures where
   srcDir := "conformance"
   root := `HexPermGroup.EmitFixtures
 
+-- ci: conformance
 lean_exe hexgraphiso_emit_campaign where
   srcDir := "conformance"
   root := `HexGraphIso.EmitCampaign
 
+-- ci: conformance
 lean_exe hexpolyzgcd_emit_fixtures where
   srcDir := "conformance"
   root := `HexPolyZGcd.EmitFixtures
 
+-- ci: conformance
 lean_exe hexpolysmith_emit_fixtures where
   srcDir := "conformance"
   root := `HexPolySmith.EmitFixtures
 
+-- ci: conformance
 lean_exe hexrationalfn_emit_fixtures where
   srcDir := "conformance"
   root := `HexRationalFn.EmitFixtures
 
+-- ci: exe bench=HexModular
 lean_exe hexmodular_bench where
   srcDir := "bench"
   root := `HexModular.Bench
   extraDepTargets := #[`HexModularBenchSupport]
 
+-- ci: none
 lean_exe hexmvgcd_emit_fixtures where
   srcDir := "conformance"
   root := `HexMvGcd.EmitFixtures
 
+-- ci: none
 lean_exe hexmvhensel_emit_fixtures where
   srcDir := "conformance"
   root := `HexMvHensel.EmitFixtures
 
+-- ci: none
 lean_exe hexmvfactor_emit_fixtures where
   srcDir := "conformance"
   root := `HexMvFactor.EmitFixtures
 
+-- ci: exe bench=HexRoots
 lean_exe hexroots_bench where
   srcDir := "bench"
   root := `HexRoots.Bench
 
+-- ci: exe bench=HexResultant
 lean_exe hexresultant_bench where
   srcDir := "bench"
   root := `HexResultant.Bench
 
+-- ci: exe bench=HexNumberField
 lean_exe hexnumberfield_bench where
   srcDir := "bench"
   root := `HexNumberField.Bench
 
+-- ci: exe bench=HexRealClosure
 lean_exe hexrealclosure_bench where
   srcDir := "bench"
   root := `HexRealClosure.Bench
 
+-- ci: exe
 lean_exe hexrealclosure_phase4 where
   srcDir := "bench"
   root := `HexRealClosure.Phase4
 
+-- ci: exe
 lean_exe hexrealclosure_nested_normalization where
   srcDir := "bench"
   root := `HexRealClosure.NestedNormalization
 
+-- ci: none
 lean_exe hexrealclosure_replay_size where
   srcDir := "conformance"
   root := `HexRealClosure.ReplaySize
 
+-- ci: none
 lean_exe hexrealclosure_trivial_tests where
   root := `HexRealClosure.TrivialTowerTests
 
+-- ci: none
 lean_exe hexrealclosure_trivial_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.TrivialConformance
 
+-- ci: none
 lean_exe hexrealclosure_number_field_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.NumberFieldConformance
 
+-- ci: none
 lean_exe hexrealclosure_number_field_samples where
   srcDir := "conformance"
   root := `HexRealClosure.NumberFieldSamples
+-- ci: none
 lean_exe hexrealclosure_bytes_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.BytesConformance
 
+-- ci: none
 lean_exe hexrealclosure_bounds_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.BoundsConformance
 
+-- ci: none
 lean_lib HexRealClosureConformanceSupport where
   srcDir := "conformance"
   globs := #[.one `HexRealClosure.NestedReplay]
 
+-- ci: none
 lean_exe hexrealclosure_sample_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.SampleConformance
 
+-- ci: none
 lean_exe hexrealclosure_isolation_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.IsolationConformance
 
+-- ci: none
 lean_exe hexrealclosure_deflation_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.DeflationConformance
 
+-- ci: exe bench=HexNumberFieldTower
 lean_exe hexnumberfieldtower_bench where
   srcDir := "bench"
   root := `HexNumberFieldTower.Bench
 
+-- ci: exe
 lean_exe hexroots_demo where
   srcDir := "examples"
   root := `HexRootsDemo
 
+-- ci: exe bench=HexMatrix
 lean_exe hexmatrix_bench where
   srcDir := "bench"
   root := `HexMatrix.Bench
@@ -2502,6 +2901,7 @@ lean_exe hexmatrix_bench where
 -- SPEC/hex-graph-iso-theory § Tests): build-only structural checks of the
 -- four release probe cases on each tactic route. The scheduled-only CFI
 -- pair has its own target so the merge build stays inside its budget.
+-- ci: lib
 lean_lib HexGraphIsoProofProbe where
   srcDir := "bench"
   globs := #[`HexGraphIso.ProofProbe.Support,
@@ -2510,6 +2910,7 @@ lean_lib HexGraphIsoProofProbe where
     `HexGraphIso.ProofProbe.Coloured10Pos,
     `HexGraphIso.ProofProbe.Coloured10Neg].map Glob.one
 
+-- ci: lib
 lean_lib HexGraphIsoSparseProofProbe where
   srcDir := "bench"
   globs := #[`HexGraphIso.SparseProofProbe.Support,
@@ -2518,108 +2919,133 @@ lean_lib HexGraphIsoSparseProofProbe where
     `HexGraphIso.SparseProofProbe.Coloured10Pos,
     `HexGraphIso.SparseProofProbe.Coloured10Neg]
 
+-- ci: lib
 lean_lib HexPermGroupTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexPermGroupTheory.ProofProbe.Kernel]
 
+-- ci: lib
 lean_lib HexGraphIsoTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexGraphIsoTheory.ProofProbe.Support,
     `HexGraphIsoTheory.ProofProbe.MathlibPositive12,
     `HexGraphIsoTheory.ProofProbe.MathlibNegative12].map Glob.one
 
+-- ci: exe bench=HexGraphIso
 lean_exe hexgraphiso_bench where
   srcDir := "bench"
   root := `HexGraphIso.Bench
 
+-- ci: exe bench=HexPermGroup
 lean_exe hexpermgroup_bench where
   srcDir := "bench"
   root := `HexPermGroup.Bench
 
 -- Local/scheduled per-instance sweep for the cactus plots
 -- (scripts/plots/hexgraphiso-cactus.py); not part of merge CI.
+-- ci: none
 lean_exe hexgraphiso_cactus where
   srcDir := "bench"
   root := `HexGraphIso.Cactus
 
 -- Stage-decomposition profiler for the canonicalization pipeline
 -- (local tool; see bench/HexGraphIso/Profile.lean for methodology).
+-- ci: none
 lean_exe hexgraphiso_profile where
   srcDir := "bench"
   root := `HexGraphIso.Profile
 
+-- ci: exe bench=HexRowReduce
 lean_exe hexrowreduce_bench where
   srcDir := "bench"
   root := `HexRowReduce.Bench
 
+-- ci: exe bench=HexDeterminant
 lean_exe hexdeterminant_bench where
   srcDir := "bench"
   root := `HexDeterminant.Bench
 
+-- ci: exe bench=HexDeterminantalIdeal
 lean_exe hexdeterminantalideal_bench where
   srcDir := "bench"
   root := `HexDeterminantalIdeal.Bench
 
+-- ci: exe bench=HexModularMatrix
 lean_exe hexmodularmatrix_bench where
   srcDir := "bench"
   root := `HexModularMatrix.Bench
 
+-- ci: exe bench=HexPolyDet
 lean_exe hexpolydet_bench where
   srcDir := "bench"
   root := `HexPolyDet.Bench
 
+-- ci: exe
 lean_exe hexbareiss_bench where
   srcDir := "bench"
   root := `HexBareiss.Bench
 
+-- ci: exe bench=HexPosDef
 lean_exe hexposdef_bench where
   srcDir := "bench"
   root := `HexPosDef.Bench
 
+-- ci: none
 lean_exe hexposdef_emit_fixtures where
   srcDir := "conformance"
   root := `HexPosDef.EmitFixtures
 
+-- ci: exe bench=HexDet
 lean_exe hexdet_bench where
   srcDir := "bench"
   root := `HexDet.Bench
 
+-- ci: exe bench=HexGenericRank
 lean_exe hexgenericrank_bench where
   srcDir := "bench"
   root := `HexGenericRank.Bench
 
+-- ci: exe bench=HexRank
 lean_exe hexrank_bench where
   srcDir := "bench"
   root := `HexRank.Bench
 
+-- ci: exe bench=HexHermite
 lean_exe hexhermite_bench where
   srcDir := "bench"
   root := `HexHermite.Bench
 
+-- ci: exe bench=HexSmith
 lean_exe hexsmith_bench where
   srcDir := "bench"
   root := `HexSmith.Bench
 
+-- ci: exe bench=HexCharPoly
 lean_exe hexcharpoly_bench where
   srcDir := "bench"
   root := `HexCharPoly.Bench
 
+-- ci: exe bench=HexMinPoly
 lean_exe hexminpoly_bench where
   srcDir := "bench"
   root := `HexMinPoly.Bench
 
+-- ci: exe bench=HexGramSchmidt
 lean_exe hexgramschmidt_bench where
   srcDir := "bench"
   root := `HexGramSchmidt.Bench
 
+-- ci: exe bench=HexSignDet
 lean_exe hexsigndet_bench where
   srcDir := "bench"
   root := `HexSignDet.Bench
 
+-- ci: exe
 lean_exe hexsigndet_arithmetic_trace where
   srcDir := "bench"
   root := `HexSignDet.ArithmeticTrace
 
+-- ci: none
 lean_lib HexSignDetBenchSupport where
   srcDir := "bench"
   globs := #[.one `HexSignDet.Input, .one `HexSignDet.Phases, .one `HexSignDet.Small,
@@ -2627,237 +3053,300 @@ lean_lib HexSignDetBenchSupport where
     .one `HexSignDet.MaximalMatrix, .one `HexSignDet.Height, .one `HexSignDet.NestedSigns,
     .one `HexSignDet.NestedTables, .one `HexSignDet.SharedRoots, .one `HexSignDet.InteractingTrace]
 
+-- ci: exe bench=HexRealAlgebraic
 lean_exe hexrealalgebraic_bench where
   srcDir := "bench"
   root := `HexRealAlgebraic.Bench
 
+-- ci: none
 lean_lib HexSturmBenchSupport where
   srcDir := "bench"
   globs := #[.one `HexSturm.Frontend]
 
+-- ci: none
 lean_exe hexsturm_compare_exports where
   srcDir := "bench"
   root := `HexSturm.CompareExports
 
+-- ci: exe bench=HexSturm
 lean_exe hexsturm_bench where
   srcDir := "bench"
   root := `HexSturm.Bench
 
+-- ci: exe bench=HexRealRoots
 lean_exe hexrealroots_bench where
   srcDir := "bench"
   root := `HexRealRoots.Bench
 
+-- ci: exe bench=HexRealFormula
 lean_exe hexrealformula_bench where
   srcDir := "bench"
   root := `HexRealFormula.Bench
 
+-- ci: exe bench=HexVirtualSubst
+lean_exe hexvirtualsubst_bench where
+  srcDir := "bench"
+  root := `HexVirtualSubst.Bench
+
+-- ci: exe bench=HexRCF
 lean_exe hexrcf_bench where
   srcDir := "bench"
   root := `HexRCF.Bench
 
+-- ci: exe
 lean_exe hexlll_bench where
   srcDir := "bench"
   supportInterpreter := true
   root := `HexLLLBench.Main
 
+-- ci: exe bench=HexLLL
 lean_exe hexlll_gram_bench where
   srcDir := "bench"
   root := `HexLLLBench.GramBench
 
+-- ci: exe
 lean_exe hex_arith_floor where
   srcDir := "bench"
   root := `HexBench.ArithFloor
 
+-- ci: exe
 lean_exe hex_interval_representation_spike where
   srcDir := "bench"
   root := `HexBench.IntervalRepresentationSpike
 
+-- ci: exe
 lean_exe hex_interval_center_spike where
   srcDir := "bench"
   root := `HexBench.IntervalCenterSpike
 
+-- ci: exe
 lean_exe hex_interval_scale_spike where
   srcDir := "bench"
   root := `HexBench.IntervalScaleSpike
 
+-- ci: exe
 lean_exe hex_interval_scheduler_spike where
   srcDir := "bench"
   root := `HexInterval.IntervalSchedulerSpike
 
+-- ci: exe
 lean_exe hex_interval_policy_frontier_spike where
   srcDir := "bench"
   root := `HexInterval.IntervalPolicyFrontierSpike
 
+-- ci: exe
 lean_exe hexinterval_decision_bench where
   srcDir := "bench"
   root := `HexInterval.DecisionBench
 
+-- ci: exe
 lean_exe hexbz_factor_service where
   srcDir := "bench"
   root := `HexBench.FactorService
 
+-- ci: none
 lean_exe hexbz_root_split_probe where
   srcDir := "bench"
   root := `HexBench.RootSplitProbe
 
+-- ci: exe bench=HexArith
 lean_exe hexarith_bench where
   srcDir := "bench"
   root := `HexArith.Bench
 
+-- ci: exe bench=HexPoly
 lean_exe hexpoly_bench where
   srcDir := "bench"
   root := `HexPoly.Bench
 
+-- ci: exe bench=HexPolySmith
 lean_exe hexpolysmith_bench where
   srcDir := "bench"
   root := `HexPolySmith.Bench
 
+-- ci: exe bench=HexMvPoly
 lean_exe hexmvpoly_bench where
   srcDir := "bench"
   root := `HexMvPoly.Bench
 
+-- ci: exe bench=HexReflect
 lean_exe hexreflect_bench where
   srcDir := "bench"
   root := `HexReflect.Bench
 
+-- ci: exe bench=HexMvGcd
 lean_exe hexmvgcd_bench where
   srcDir := "bench"
   root := `HexMvGcd.Bench
 
+-- ci: exe bench=HexMvHensel
 lean_exe hexmvhensel_bench where
   srcDir := "bench"
   root := `HexMvHensel.Bench
 
+-- ci: exe bench=HexMvFactor
 lean_exe hexmvfactor_bench where
   srcDir := "bench"
   root := `HexMvFactor.Bench
 
+-- ci: exe bench=HexTruncatedSeries
 lean_exe hextruncatedseries_bench where
   srcDir := "bench"
   root := `HexTruncatedSeries.Bench
 
+-- ci: exe bench=HexPolyFast
 lean_exe hexpolyfast_bench where
   srcDir := "bench"
   root := `HexPolyFast.Bench
 
+-- ci: exe bench=HexRationalFn
 lean_exe hexrationalfn_bench where
   srcDir := "bench"
   root := `HexRationalFn.Bench
 
+-- ci: conformance
 lean_exe hexorderedfn_liouville_test where
   root := `HexOrderedFnTheory.LiouvilleRun
 
+-- ci: conformance
 lean_exe hexorderedfn_emit_real_fixtures where
   srcDir := "conformance"
   root := `HexOrderedFn.EmitRealFixtures
 
+-- ci: conformance
 lean_exe hexorderedfn_emit_fixtures where
   srcDir := "conformance"
   root := `HexOrderedFn.EmitFixtures
 
+-- ci: exe bench=HexOrderedFn
 lean_exe hexorderedfn_bench where
   srcDir := "bench"
   root := `HexOrderedFn.Bench
 
+-- ci: none
 lean_lib HexRationalFnBenchSupport where
   srcDir := "bench"
   roots := #[`HexRationalFn.Scaling, `HexRationalFn.Families,
     `HexRationalFn.Workloads, `HexRationalFn.Fixtures, `HexRationalFn.Nested]
 
+-- ci: lib
 lean_lib HexRationalFnKernelProbe where
   srcDir := "bench"
   globs := #[`HexRationalFn.ProofProbe.Support,
     `HexRationalFn.ProofProbe.Replay4,
     `HexRationalFn.ProofProbe.Reject64].map Glob.one
 
+-- ci: none
 lean_exe hexpolyfast_emit_fixtures where
   srcDir := "conformance"
   root := `HexPolyFast.EmitFixtures
 
+-- ci: conformance
 lean_exe hexpoly_emit_fixtures where
   srcDir := "conformance"
   root := `HexPoly.EmitFixtures
 
+-- ci: none
 lean_exe hexkronecker_emit_fixtures where
   srcDir := "conformance"
   root := `HexKronecker.EmitFixtures
 
+-- ci: bench=HexKronecker
 lean_exe hexkronecker_bench where
   srcDir := "bench"
   root := `HexKronecker.Bench
 
+-- ci: conformance
 lean_exe hexpolyfp_emit_fixtures where
   srcDir := "conformance"
   root := `HexPolyFp.EmitFixtures
 
+-- ci: conformance
 lean_exe hexberlekamp_emit_fixtures where
   srcDir := "conformance"
   root := `HexBerlekamp.EmitFixtures
 
+-- ci: conformance
 lean_exe hexbz_emit_fixtures where
   srcDir := "conformance"
   root := `HexBerlekampZassenhaus.EmitFixtures
 
+-- ci: exe bench=HexBerlekampZassenhaus
 lean_exe hexbz_bench where
   srcDir := "bench"
   root := `HexBerlekampZassenhaus.Bench
 
+-- ci: conformance
 lean_exe hexgfq_emit_fixtures where
   srcDir := "conformance"
   root := `HexGFq.EmitFixtures
 
+-- ci: conformance
 lean_exe hexgf2_emit_fixtures where
   srcDir := "conformance"
   root := `HexGF2.EmitFixtures
 
+-- ci: conformance
 lean_exe hexhensel_emit_fixtures where
   srcDir := "conformance"
   root := `HexHensel.EmitFixtures
 
+-- ci: conformance
 lean_exe hexprimality_emit_fixtures where
   srcDir := "conformance"
   root := `HexPrimality.EmitFixtures
 
+-- ci: conformance
 lean_exe hexecpp_emit_fixtures where
   srcDir := "conformance"
   root := `HexECPP.EmitFixtures
 
+-- ci: conformance
 lean_exe hexintfactor_emit_fixtures where
   srcDir := "conformance"
   root := `HexIntFactor.EmitFixtures
 
+-- ci: conformance
 lean_exe hexconway_emit_fixtures where
   srcDir := "conformance"
   root := `HexConway.EmitFixtures
 
+-- ci: conformance
 lean_exe hexgfqring_emit_fixtures where
   srcDir := "conformance"
   root := `HexGFqRing.EmitFixtures
 
+-- ci: conformance
 lean_exe hexgfqfield_emit_fixtures where
   srcDir := "conformance"
   root := `HexGFqField.EmitFixtures
 
+-- ci: exe bench=HexPolyZ
 lean_exe hexpolyz_bench where
   srcDir := "bench"
   root := `HexPolyZ.Bench
 
+-- ci: bench=HexPolyZGcd
 lean_exe hexpolyzgcd_bench where
   srcDir := "bench"
   root := `HexPolyZGcd.Bench
 
+-- ci: none
 lean_exe hexpolyz_kronecker_crossover where
   srcDir := "bench"
   root := `HexPolyZ.KroneckerCrossover
 
+-- ci: conformance
 lean_exe hexpolyz_emit_fixtures where
   srcDir := "conformance"
   root := `HexPolyZ.EmitFixtures
 
+-- ci: exe bench=HexModArith
 lean_exe hexmodarith_bench where
   srcDir := "bench"
   root := `HexModArith.Bench
 
+-- ci: exe bench=HexGF2
 lean_exe hexgf2_bench where
   srcDir := "bench"
   root := `HexGF2Bench
@@ -2866,103 +3355,128 @@ lean_exe hexgf2_bench where
 -- SPEC/benchmarking.md §Mathlib-free benches. The Mathlib-side libraries
 -- are proof-only; there is no computational kernel to benchmark.
 
+-- ci: exe bench=HexPolyFp
 lean_exe hexpolyfp_bench where
   srcDir := "bench"
   root := `HexPolyFp.Bench
 
+-- ci: exe bench=HexGFqRing
 lean_exe hexgfqring_bench where
   srcDir := "bench"
   root := `HexGFqRing.Bench
 
+-- ci: exe bench=HexGFqField
 lean_exe hexgfqfield_bench where
   srcDir := "bench"
   root := `HexGFqField.Bench
 
+-- ci: exe bench=HexGFq
 lean_exe hexgfq_bench where
   srcDir := "bench"
   root := `HexGFq.Bench
 
+-- ci: exe bench=HexHensel
 lean_exe hexhensel_bench where
   srcDir := "bench"
   root := `HexHensel.Bench
 
+-- ci: exe bench=HexPrimality
 lean_exe hexprimality_bench where
   srcDir := "bench"
   root := `HexPrimality.Bench
 
+-- ci: exe
 lean_exe hexprimality_squfof_measure where
   srcDir := "bench"
   root := `HexPrimality.SqufofMeasure
+-- ci: exe bench=HexECPP
 lean_exe hexecpp_bench where
   srcDir := "bench"
   root := `HexECPP.Bench
 
+-- ci: exe
 lean_exe hexprimality_policy_probe where
   srcDir := "bench"
   root := `HexPrimality.PolicyProbe
 
+-- ci: exe
 lean_exe hexprimality_field_probe where
   srcDir := "bench"
   root := `HexPrimality.FieldProbe
 
+-- ci: exe
 lean_exe hexprimality_factor_experiment where
   srcDir := "bench"
   root := `HexPrimality.FactorExperiment
 
+-- ci: exe
 lean_exe hexprimality_fuel_probe where
   srcDir := "bench"
   root := `HexPrimality.FuelProbe
 
 -- Expensive exact construction guards run only for the owning library in CI.
+-- ci: none
 lean_lib HexIntFactorFieldConformance where
   srcDir := "conformance"
   globs := #[`HexIntFactor.FieldConstruction, `HexIntFactor.FieldMathlib].map Glob.one
 
+-- ci: exe
 lean_exe hexintfactor_field_bench where
   srcDir := "bench"
   root := `HexIntFactor.FieldSearchBench
 
+-- ci: exe bench=HexIntFactor
 lean_exe hexintfactor_bench where
   srcDir := "bench"
   root := `HexIntFactor.Bench
 
+-- ci: exe bench=HexBerlekamp
 lean_exe hexberlekamp_bench where
   srcDir := "bench"
   root := `HexBerlekamp.Bench
 
 -- Local (non-CI, non-LeanBench) comparison driver for the Strassen base-kernel
 -- measurement; emits JSON for `scripts/plots/strassen-base-kernel-comparison.py`.
+-- ci: exe
 lean_exe hexstrassen_compare where
   srcDir := "bench"
   root := `HexStrassen.Compare
 
+-- ci: exe
 lean_exe hexconway_replay where
   srcDir := "bench"
   root := `HexConway.Replay
 
+-- ci: exe bench=HexConway
 lean_exe hexconway_bench where
   srcDir := "bench"
   root := `HexConway.Bench
 
+-- ci: none
 @[default_target]
 lean_lib HexManual where
 
+-- ci: exe bench=HexLatticeEnum
 lean_exe hexlatticeenum_bench where
   srcDir := "bench"
   root := `HexLatticeEnum.Bench
 
+-- ci: exe
 lean_exe tower_factor_diff where
   srcDir := "bench"
   root := `HexNumberFieldTower.FactorDiff
 
+-- ci: conformance
 lean_exe hexgraphiso_emit_trace where
   srcDir := "conformance"
   root := `HexGraphIso.EmitTrace
 
+-- ci: conformance
 lean_exe hexnumberfield_quadratic where
   srcDir := "bench"
   root := `HexNumberField.Quadratic
 
+-- ci: lib
 lean_lib HexCharPolyTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexCharPolyTheory.ProofProbe.Support,
@@ -2971,36 +3485,43 @@ lean_lib HexCharPolyTheoryProofProbe where
     `HexCharPolyTheory.ProofProbe.Examples].map Glob.one
 
 -- Manual issue-10301 experiments; neither target belongs to the default build or CI.
+-- ci: none
 lean_lib CadSampleCostsExperiment where
   srcDir := "experiments"
   globs := #[.submodules `CadSampleCosts]
 
+-- ci: none
 lean_exe cad_sample_costs where
   srcDir := "experiments"
   root := `CadSampleCosts.Runtime
 
 -- Serial native ECPP campaign driver; no Mathlib dependency.
+-- ci: none
 lean_exe hexecpp_native where
   srcDir := "bench"
   root := `HexECPP.Native
 
 -- Full current construction comparator, including the registered ECM retry.
+-- ci: none
 lean_exe hexecpp_compare where
   srcDir := "bench"
   root := `HexECPP.Compare
 
 -- Larger CFI correctness fixtures are optional manual builds.
+-- ci: none
 lean_lib HexGraphIsoCfiDiagnostics where
   srcDir := "conformance"
   globs := #[`HexGraphIso.Diagnostics.DenseCfi,
     `HexGraphIso.Diagnostics.SparseCfi].map Glob.one
 
 -- Focused larger symbolic determinant correctness fixtures.
+-- ci: none
 lean_lib HexPolyDetTheoryDiagnostics where
   srcDir := "conformance"
   globs := #[.submodules `HexPolyDetTheory.Diagnostics]
 
 -- Generated paired measurement arms, outside the representative CI target.
+-- ci: none
 lean_lib HexCharPolyTheoryMeasurements where
   srcDir := "bench"
   globs := #[
@@ -3036,10 +3557,12 @@ lean_lib HexCharPolyTheoryMeasurements where
     `HexCharPolyTheory.ProofProbe.Dense16Reference].map Glob.one
 
 -- Fixed CM data and bounded roots for the independent analytic oracle.
+-- ci: conformance
 lean_exe hexecpp_emit_class_polynomials where
   srcDir := "conformance"
   root := `HexECPP.EmitClassPolynomials
 
+-- ci: none
 lean_lib KernelReplayExperiment where
   srcDir := "experiments"
   globs := #[.one `KernelReplay.Assemble, .one `KernelReplay.Json, .one `KernelReplay.Generated,
@@ -3882,76 +4405,94 @@ lean_lib KernelReplayExperiment where
     .one `KernelReplay.ProofProbe,
     .one `KernelReplay.InProcessProbe, .one `KernelReplay.LowerProbe, .one `KernelReplay.LowerProof]
 
+-- ci: none
 lean_exe hexsigndet_kernel_replay_probe where
   supportInterpreter := true
   srcDir := "experiments"
   root := `KernelReplay.Main
 
+-- ci: none
 lean_exe hexsigndet_inprocess_replay_probe where
   srcDir := "experiments"
   root := `KernelReplay.InProcessMain
 
+-- ci: none
 lean_exe hexrealclosure_policy_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.RootPolicyConformance
 
+-- ci: exe
 lean_exe hexrealclosure_normalization_bench where
   srcDir := "bench"
   root := `HexRealClosure.Normalization
 
+-- ci: none
 lean_exe hexrealclosure_basic_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.BasicConformance
 
+-- ci: none
 lean_exe hexrealclosure_rioboo_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.RiobooConformance
 
+-- ci: none
 lean_exe hexrealclosure_strz_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.StrzConformance
 
+-- ci: none
 lean_exe hexrealclosure_root_format_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.RootFormatConformance
 
+-- ci: none
 lean_exe hexrealclosure_repr_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.ReprConformance
 
+-- ci: exe
 lean_exe hexsigndet_nested_trace where
   srcDir := "bench"
   root := `HexSignDet.NestedTrace
 
+-- ci: exe
 lean_exe hexsigndet_interacting_trace where
   srcDir := "bench"
   root := `HexSignDet.InteractingTraceMain
 
+-- ci: exe
 lean_exe hexsigndet_interacting_bench where
   srcDir := "bench"
   root := `HexSignDet.InteractingBench
 
 /-- Mathlib-free supplied inverse certificate producer for conformance regeneration. -/
+-- ci: none
 lean_exe hexrcf_inverse_fixture where
   srcDir := "conformance"
   root := `HexRCF.InverseFixture
 
+-- ci: exe
 lean_exe hexrealclosure_samples_bench where
   srcDir := "bench"
   root := `HexRealClosure.SampleMeasurements
 
+-- ci: exe
 lean_exe hexrealclosure_trivial_bench where
   srcDir := "bench"
   root := `HexRealClosure.TrivialMeasurements
 
+-- ci: exe
 lean_exe hexrealclosure_tables where
   srcDir := "bench"
   root := `HexRealClosure.Tables
 
+-- ci: none
 lean_exe hexgroebner_emit_division where
   srcDir := "conformance"
   root := `HexGroebner.EmitDivision
 
+-- ci: exe bench=HexCAD
 lean_exe hexcad_bench where
   srcDir := "bench"
   root := `HexCAD.Bench

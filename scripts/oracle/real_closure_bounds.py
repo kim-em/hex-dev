@@ -45,14 +45,6 @@ def leading(value, depth: int):
     return ((ni - di,) + tuple(a - b for a, b in zip(nv, dv)), nc / dc)
 
 
-def is_constant(value, depth: int) -> bool:
-    if depth == 0:
-        return True
-    return (len(value["num"]) <= 1 and len(value["den"]) == 1
-            and all(is_constant(coefficient, depth - 1)
-                    for coefficient in value["num"] + value["den"]))
-
-
 def constant(n: int, depth: int):
     """The integer `n` as an element of the depth-`depth` fraction field."""
     if depth == 0:
@@ -107,44 +99,40 @@ def absolute(a, depth: int):
     return neg(a, depth) if sign(a, depth) < 0 else a
 
 
-def height_bound(coefficients, depth: int):
-    """The height candidate if it passes the strict test, else `None`."""
-    bound = constant(2, depth)
-    for coefficient in coefficients[:-1]:
-        bound = add(bound, absolute(coefficient, depth), depth)
-    margin = add(bound, constant(-1, depth), depth)
-    lead = absolute(coefficients[-1], depth)
-    accepted = sign(margin, depth) > 0 and all(
-        sign(add(mul(margin, lead, depth), neg(absolute(c, depth), depth), depth), depth) > 0
-        for c in coefficients[:-1])
-    return bound if accepted else None
+def inverse(a, depth: int):
+    require(sign(a, depth) != 0, "division by zero")
+    if depth == 0:
+        return 1 / Fraction(a)
+    return {"num": a["den"], "den": a["num"]}
 
 
-def infinitesimal_bound(coefficients, depth: int) -> Fraction | None:
+def infinitesimal_bound(coefficients, depth: int):
+    """The first accepted candidate, decided exactly in the fraction field.
+
+    As for rationals, `B` must exceed `1 + max |a_i / a_n|`; ties between
+    leading terms are resolved by the higher-order terms."""
     require(depth in (1, 2), "unsupported infinitesimal depth")
-    signatures = [leading(coefficient, depth) for coefficient in coefficients]
-    require(bool(signatures) and signatures[-1] is not None, "zero leading coefficient")
-    lead_value, lead_coefficient = signatures[-1]
+    if not coefficients:
+        return None
+    require(sign(coefficients[-1], depth) != 0, "zero leading coefficient")
+    lead = inverse(absolute(coefficients[-1], depth), depth)
+    thresholds = [add(constant(1, depth), mul(absolute(c, depth), lead, depth), depth)
+                  for c in coefficients[:-1]] or [constant(1, depth)]
+
+    def accepted(bound) -> bool:
+        return all(sign(add(bound, neg(t, depth), depth), depth) > 0 for t in thresholds)
+
     for exponent in range(1, 2 * len(coefficients) + 1):
-        bound = Fraction(2**exponent)
-        accepted = True
-        for index, signature in enumerate(signatures[:-1]):
-            if signature is None:
-                continue
-            valuation, coefficient = signature
-            relative = tuple(a - b for a, b in zip(valuation, lead_value))
-            if relative < (0,) * depth:
-                accepted = False
-            elif relative == (0,) * depth:
-                ratio = abs(coefficient / lead_coefficient)
-                if ratio == bound - 1:
-                    require(is_constant(coefficients[index], depth)
-                            and is_constant(coefficients[-1], depth),
-                            "leading-coefficient equality needs higher terms")
-                accepted &= ratio < bound - 1
-        if accepted:
+        if accepted(bound := constant(2**exponent, depth)):
             return bound
-    return None
+    height = constant(2, depth)
+    for coefficient in coefficients[:-1]:
+        height = add(height, absolute(coefficient, depth), depth)
+    return height if accepted(height) else None
+
+
+def render(value) -> str:
+    return json.dumps(value, default=str)
 
 
 def verify(fixtures: list[dict]) -> None:
@@ -154,24 +142,16 @@ def verify(fixtures: list[dict]) -> None:
         if fixture["kind"] == "rational":
             expected = expected_bound(fixture["coefficients"])
             actual = Fraction(fixture["bound"]) if fixture["bound"] is not None else None
-        else:
-            require(fixture["kind"] == "infinitesimal", "unknown fixture kind")
-            depth = fixture["depth"]
-            expected = infinitesimal_bound(fixture["coefficients"], depth)
-            if expected is None:
-                height = height_bound(fixture["coefficients"], depth)
-                if height is not None:
-                    actual = fixture["bound"]
-                    require(actual is not None and
-                            sign(add(actual, neg(height, depth), depth), depth) == 0,
-                            f"{fixture['name']}: got {actual}, expected the height candidate")
-                    continue
-            actual = None
-            if fixture["bound"] is not None:
-                require(is_constant(fixture["bound"], depth), "bound is not a rational constant")
-                signature = leading(fixture["bound"], depth)
-                actual = signature[1] if signature is not None else Fraction(0)
-        require(actual == expected, f"{fixture['name']}: got {actual}, expected {expected}")
+            require(actual == expected, f"{fixture['name']}: got {actual}, expected {expected}")
+            continue
+        require(fixture["kind"] == "infinitesimal", "unknown fixture kind")
+        depth = fixture["depth"]
+        expected = infinitesimal_bound(fixture["coefficients"], depth)
+        actual = fixture["bound"]
+        same = (actual is None and expected is None) or (
+            actual is not None and expected is not None and
+            sign(add(actual, neg(expected, depth), depth), depth) == 0)
+        require(same, f"{fixture['name']}: got {render(actual)}, expected {render(expected)}")
 
 
 def main() -> None:

@@ -7,6 +7,9 @@ Authors: Kim Morrison
 module
 
 public import HexMvFactorTheory.Correspondence
+public import HexMvFactorTheory.FactoredExpr
+public import HexMvFactorTheory.FactorTactic
+public meta import HexMvFactorTheory.FactorTactic
 public import HexMvFactorTheory.Irreducible
 public import HexMvFactorTheory.Unique
 
@@ -17,6 +20,7 @@ public section
 factorization with Mathlib's: it discharges the univariate obligations of
 produced certificates, transports the decomposition and irreducibility
 checkers to `MvPolynomial (Fin n) ℤ`, proves uniqueness against
-`UniqueFactorizationMonoid`, and decides `Irreducible` on
-`MvPolynomial (Fin n) ℤ`.
+`UniqueFactorizationMonoid`, decides `Irreducible` on
+`MvPolynomial (Fin n) ℤ`, and registers the multivariate extension of the
+`factor_poly` and `irreducibility` tactics.
 -/

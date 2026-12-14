@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Monomial
+public import HexGroebner.NativeRaw
 public import HexGroebner.Elimination
 
 public section
@@ -25,15 +26,6 @@ structure Context where
   /-- The monomial order used for leading terms, division and the output. -/
   order : TermOrder := .grevlex
   deriving DecidableEq
-
-/-- One raw interchange term, with arbitrary-precision input exponents. -/
-structure RawTerm where
-  exponents : Array Nat
-  coefficient : UInt64
-  deriving Repr, BEq, Inhabited, Hashable
-
-/-- A raw polynomial is normalized by combining repeated monomials. -/
-abbrev RawPolynomial := Array RawTerm
 
 /-- Internal packed polynomials require canonical coefficients and identifiers
 from their associated workspace; raw construction does not enforce this invariant.
@@ -70,7 +62,8 @@ inductive ComputeError where
   | exhausted (resource : F4Resource)
   | matrix (error : MatrixError)
   /-- The requested candidate route does not support this field or order, or
-  differs from the route of the state being resumed. -/
+  differs from the route of the state being resumed, or `Route.signature`
+  reached `Signature.F4.roundCap` labelled rounds. -/
   | route
   deriving BEq, Repr
 
@@ -85,7 +78,8 @@ inductive Scheduling where
 primes `2 < p < 2^31`.
 - `f4`: plain F4.
 - `signature`: signature-based F4 that never hands over, for testing; other
-  contexts reject it with `ComputeError.route`.
+  contexts reject it with `ComputeError.route`, as does reaching
+  `Signature.F4.roundCap` labelled rounds.
 - `auto`: signature-based F4 with the handover policy of
   `Signature.F4.handover`, which restarts plain F4 from the indexed generators;
   other contexts run plain F4 at once. -/
@@ -115,6 +109,15 @@ inductive Handover where
   | divisible
   /-- The pairs of a degree class's new elements outweigh its multiply-adds. -/
   | pairs
+  /-- Before the first round: every indexed generator is a binomial, so the
+  rows plain F4 reduces stay binomials (`Signature.F4.direct`). -/
+  | binomial
+  /-- Before the first round: the indexed generators' leading monomials are
+  pairwise coprime, so they already form a Gröbner basis. -/
+  | coprime
+  /-- The labelled phase reached `Signature.F4.roundCap` committed rounds, a
+  fixed cap independent of the allowances. -/
+  | rounds
   deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- Absolute cumulative allowances, also used when resuming a computation.
@@ -146,7 +149,8 @@ structure Limits where
   basis : Nat := 100000
   /-- Number of variables. -/
   variables : Nat := 10000
-  /-- Largest critical-pair batch per round. A value of zero acts as one. -/
+  /-- Critical-pair batch cap per round; a value of zero acts as one. With a
+  nonzero `batchProbe`, a later batch of a priority class can exceed it. -/
   batchSize : Nat := 1024
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree
@@ -174,6 +178,14 @@ structure Limits where
   gebauerMoller : Bool := true
   /-- Share symbolic preprocessing across independent final tail reductions. -/
   batchInterreduce : Bool := true
+  /-- Shrink threshold, in thousandths, for continuing a priority class past
+  `batchSize`. A batch whose priority is that of the last committed batch, so
+  it is selected after that batch's basis elements were installed, does not
+  stop at `batchSize` while at most this fraction of the pairs popped by the
+  selection were pruned; it stops at the end of the class or as soon as more
+  were. Other batches, a class's first among them, stop at `batchSize`. Zero
+  always caps, as do the signature route's own batches. -/
+  batchProbe : Nat := 500
   deriving Inhabited
 
 /-- Signature-route counters; all zero on the plain route. Pair attempts are
@@ -189,17 +201,19 @@ structure SignatureStatistics where
   signatures : Nat := 0
   /-- Pending signatures selected, including repeated and discarded ones. -/
   selected : Nat := 0
-  /-- Selected signatures equal to an earlier selected signature: the rewrite
-  criterion yields one row per signature. -/
+  /-- Selected pending copies repeating an earlier selected copy that the
+  syzygy criterion keeps: the rewrite criterion yields one row per signature. -/
   rewritten : Nat := 0
-  /-- Selected signatures discarded by the syzygy criterion. -/
+  /-- Selected pending copies discarded by the syzygy criterion. -/
   syzygySignatures : Nat := 0
-  /-- Signatures consumed by the 1-singular rule, after reduction or in an
-  inert round. -/
+  /-- Selected signatures consumed by the 1-singular rule before preprocessing
+  (`Signature.prepare`). Like the other counters, it counts attempted rounds,
+  including one that later exhausts and is retried after resumption. -/
   singular : Nat := 0
-  /-- Rounds whose selected signatures are all consumed by the 1-singular rule
-  without a matrix (`Signature.prepare`). -/
-  inertRounds : Nat := 0
+  /-- Rounds without a matrix: the syzygy criterion discarded or the 1-singular
+  rule consumed every selected signature, as when msolve's `sg_round` has no
+  rows. -/
+  emptyRounds : Nat := 0
   /-- Rows of labelled-phase matrices, and the selected signature rows among them. -/
   rows : Nat := 0
   signatureRows : Nat := 0
@@ -214,8 +228,10 @@ structure SignatureStatistics where
   syzygies : Nat := 0
   /-- Labelled basis elements, including the indexed generators. -/
   elements : Nat := 0
-  /-- The handover to plain F4, if any, and the committed labelled round it ended
-  (zero for a handover before the first round); retried rounds are not counted. -/
+  /-- The handover to plain F4, if any, and the labelled round it ended: the
+  committed rounds plus one, zero for a handover before the first round, and
+  `Signature.F4.roundCap + 1` at the round cap, a round that is neither run nor
+  charged; retried rounds are not counted. -/
   handover : Option Handover := none
   handoverRound : Nat := 0
   deriving Repr, BEq, Inhabited

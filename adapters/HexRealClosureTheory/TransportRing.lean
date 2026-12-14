@@ -277,7 +277,7 @@ end Hex.RealClosure.Transport.Ring
 /-- info: 'Hex.RealClosure.Transport.Ring.polynomial_sub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Ring.polynomial_sub
-/-- info: 'Hex.RealClosure.Transport.Ring.polynomial_scale' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.Ring.polynomial_scale' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Ring.polynomial_scale
 /-- info: 'Hex.RealClosure.Transport.Ring.polynomial_derivative' depends on axioms: [propext, Classical.choice, Quot.sound] -/

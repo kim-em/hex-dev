@@ -187,8 +187,10 @@ meta def elabFactorPolyArgument (stx : Syntax) (t : Syntax)
   let pE ← Term.elabTerm t none
   Term.synthesizeSyntheticMVarsNoPostponing
   let pE ← instantiateMVars pE
-  checkClosed "factor_poly" pE
   let ty ← inferType pE
+  if pE.hasFVar || pE.hasExprMVar then
+    return ← applyOpenExtensions "factor_poly" pE
+      (fun prov => prov.openFactorPoly? stx pE ty expectedType?)
   match ← classify ty with
   | .fp p pE' boundsE RE zeroE decE =>
       elabFactorPolyFp "factor_poly" p pE' boundsE RE zeroE decE pE
@@ -201,7 +203,7 @@ meta def elabFactorPolyArgument (stx : Syntax) (t : Syntax)
 `f` (a `Hex.FpPoly.Factored f` for `f : FpPoly p`; extensions add further
 input types), usable as
 `obtain ⟨scalar, factors, factors_mul, factors_irred⟩ := factor_poly f`. -/
-syntax (name := factorPolyTerm) "factor_poly" term:max : term
+syntax (name := factorPolyTerm) "factor_poly" term : term
 
 /-- Term elaborator for `factor_poly f`: runs the search in compiled code and
 returns the checked certificate term. -/
@@ -212,6 +214,37 @@ returns the checked certificate term. -/
         let e ← elabFactorPolyArgument stx t expectedType?
         Term.ensureHasType expectedType? e
     | _ => Elab.throwUnsupportedSyntax
+
+/-- Extension result structures whose fields the tactic form introduces one
+by one, under their field names: data fields as `let` bindings, proof
+fields as hypotheses. -/
+meta def structResultNames : List Name :=
+  [`HexMvFactorTheory.MvFactored, `HexMvFactorTheory.Factored,
+   `HexMvFactorTheory.FactoredExpr]
+
+/-- Introduce every field of a structure-valued result, in declaration
+order. Later field types are stated over the earlier introduced locals. -/
+meta def introStructFields (e ty : Expr) : Tactic.TacticM Unit := do
+  let some structName := ty.getAppFn.constName? |
+    throwError "factor_poly: internal error: unexpected result type{indentExpr ty}"
+  let fields := getStructureFieldsFlattened (← getEnv) structName (includeSubobjectFields := false)
+  Tactic.liftMetaTactic fun g => do
+    let mut g := g
+    let mut replaced : Array (Expr × Expr) := #[]
+    for field in fields do
+      let proj ← g.withContext <| mkProjection e field
+      let fieldTy ← g.withContext <| inferType proj
+      let fieldTy := fieldTy.replace fun x =>
+        replaced.findSome? fun (p, v) => if x == p then some v else none
+      let isProp ← g.withContext <| Meta.isProp fieldTy
+      if isProp then
+        let (_, g') ← (← g.assert field fieldTy proj).intro1P
+        g := g'
+      else
+        let (fv, g') ← (← g.define field fieldTy proj).intro1P
+        g := g'
+        replaced := replaced.push (proj, mkFVar fv)
+    return [g]
 
 /-- Introduce the four fields of a recognized factorization result as
 `scalar`/`factors` `let` bindings plus `factors_mul`/`factors_irred`
@@ -236,6 +269,9 @@ meta def introFactored (e : Expr) : Tactic.TacticM Unit := do
     else
       none
   let some (scalarName, factorsName, mulName, irredName) := shape? |
+    if structResultNames.any ty.getAppFn.isConstOf then
+      introStructFields e ty
+    else
     -- Unrecognized extension result: fall back to a plain `have`.
     Tactic.liftMetaTactic fun g => do
       let (_, g) ← (← g.assert `factored ty e).intro1P
@@ -266,7 +302,7 @@ meta def introFactored (e : Expr) : Tactic.TacticM Unit := do
 /-- The tactic form of `factor_poly`: introduces `scalar` and `factors` as
 `let` bindings holding the literal factorization data, plus `factors_mul` and
 `factors_irred` hypotheses stated over them. -/
-syntax (name := factorPolyTac) "factor_poly" term:max : tactic
+syntax (name := factorPolyTac) "factor_poly" term : tactic
 
 /-- Tactic elaborator for `factor_poly f`: elaborates the certificate and
 introduces its four fields into the local context. -/

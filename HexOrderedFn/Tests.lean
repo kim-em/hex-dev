@@ -97,7 +97,7 @@ def first : Int := firstSome trial 0 (acc_of_success trial 5 1 later 0 (by decid
 example (h : Acc (Next trial) 2) : firstSome trial 2 h = -1 :=
   firstSome_some _ _ h (by decide +kernel)
 
-/-- info: 'Hex.OrderedFn.firstSome_spec' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.OrderedFn.firstSome_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms firstSome_spec
 
@@ -105,7 +105,7 @@ example (h : Acc (Next trial) 2) : firstSome trial 2 h = -1 :=
 #guard_msgs in
 #print axioms Oracle.Bounds.div_eq_impl
 
-/-- info: 'Hex.OrderedFn.Infinitesimal.sign_eq_impl' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.OrderedFn.Infinitesimal.sign_eq_impl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Infinitesimal.sign_eq_impl
 

@@ -394,8 +394,12 @@ def selectSparse (field : PrimeField) (limits : MatrixLimits) (columns : Nat)
   binaryEnabled field limits &&
     (sparseBinary field limits columns reducers.size || preferSparse limits columns reducers targets)
 
-/-- Known reducers have distinct leading columns. The conservative work bound
-uses `65 * rows` for row visits and inversion products, `2 * entries` for
+/-- Packed and sparse F2 frames require known reducers with distinct leading
+columns. Elsewhere a reducer whose leading column repeats an earlier reducer's
+is reduced by the preceding pivots, as signature-ordered elimination requires.
+Its pivot can then occupy a later reducer's head, so every nonempty reducer
+from the first repeated head onward counts with the targets in the work bound.
+The conservative work bound uses `65 * rows` for row visits and inversion products, `2 * entries` for
 validation, sparse scaling and scattering, and `columns * (width + 4)` for
 workspace initialization. For each target, `entries` covers known-pivot updates,
 `(targets + 3) * columns` covers target-pivot updates, dense scanning, gathering
@@ -424,7 +428,7 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
   let wide := binary || delayed || sparse
   if columns > (if sparse || delayed then 2^20 else if wide then 131072 else 4096) ||
       reducers.size > (if sparse || delayed then 2^20 else if wide then 131072 else 1024) ||
-      targets.size > (if delayed then 2^20 else if wide then 4096 else 64) ||
+      targets.size > (if sparse || delayed then 2^20 else if wide then 4096 else 64) ||
       columns > limits.columns || rows > limits.rows ||
       (!sugars.isEmpty && sugars.size != rows) then return false
   if !(sugars.all (· < USize.size / 2)) then return false
@@ -439,16 +443,24 @@ private def fitsWith (sparse : Bool) (field : PrimeField) (limits : MatrixLimits
       if row.columns.size % 4 != 0 ||
           row.coefficients.size != row.size * field.width.bytes then return false
       entries := entries + row.size
-  let bound := rows * 65 + 2 * entries + columns * (field.width.bytes + 4) +
-    targets.size * (entries + (targets.size + 3) * columns + 64) + columns
-  if bound > (if delayed then 2^48 else if sparse then 2^42 else frameQuantum field limits) then return false
-  if binary && binaryCost columns reducers targets entries > 2^34 then return false
   let mut seen := Array.replicate columns false
+  let mut repeated := false
+  let mut reducible := 0
   for row in reducers do
     if row.size != 0 then
       let column := (Packed.read .u32 row.columns 0).toNat
-      if column ≥ columns || seen[column]! then return false
+      if column ≥ columns then return false
+      if seen[column]! then
+        -- F2 frames and frames wider than the native head bitmap keep distinct heads.
+        if binary || sparse || columns > 131072 then return false
+        repeated := true
+      if repeated then reducible := reducible + 1
       seen := seen.set! column true
+  let reduced := targets.size + reducible
+  let bound := rows * 65 + 2 * entries + columns * (field.width.bytes + 4) +
+    reduced * (entries + (reduced + 3) * columns + 64) + columns
+  if bound > (if sparse || delayed then 2^48 else frameQuantum field limits) then return false
+  if binary && binaryCost columns reducers targets entries > 2^34 then return false
   return true
 
 /-- Native admission for the selected packed, sparse F2 or delayed prime frame,
@@ -471,7 +483,7 @@ private def attemptWith (sparse : Bool) (field : PrimeField) (limits : MatrixLim
     Option Result :=
   if !(fitsWith sparse field limits columns reducers targets sugars) then none else
     let result := reference field limits columns reducers targets sugars independent
-    if result.result.isOk && result.stats.work ≤ (if sparse then 2^36 else frameQuantum field limits) &&
+    if result.result.isOk && result.stats.work ≤ (if sparse then 2^40 else frameQuantum field limits) &&
         (!binaryEnabled field limits || result.stats.packedBytes+
           (if sparse then delayedBytes field columns reducers.size targets.size
             else binaryBytes columns reducers.size targets.size) ≤ limits.packedBytes) &&
@@ -516,14 +528,16 @@ ordinary frames with at most 4096 columns, 1024 known reducers, 64 targets and
 and 4096 targets, with a `2^38` logical-work bound and a separate `2^34` bound
 on packing/scalar/word visits. Requested F2 frames above either packed dimension,
 with a definite packed payload/word-bound refusal, or declined by the packed frame, use sparse borrowed pivot descriptors and UInt64 parity accumulators: at most
-`2^20` columns/reducers and 4096 targets, a `2^42` shape bound and `2^36` charged
+`2^20` columns/reducers and targets, a `2^48` shape bound and `2^40` charged
 work. Their additional payload is `7*columns + 40*min(rows,columns)`. Duplicate
 heads decline at installation without allocating a larger bitmap. Delayed frames over every prime `3 ≤ p < 2^31`
 use the same column and reducer ceilings, at most `2^20` targets, a `2^48`
 conservative bound and a `2^40` charged work cap. Requested M31 dense-pivot preparation retains the reference charges
 only within its existing 65536-column limit. Their private pivot/accumulator bytes must fit
 the packed-byte allowance in addition to the complete reference payload. Known leading
-columns are distinct. Large limits saturate above all
+columns are distinct in F2 frames and in frames above 131072 columns; elsewhere a repeated leading column is reduced
+as a target is, and every nonempty reducer from the first repetition onward counts
+as one in the shape bound. Large limits saturate above all
 possible accepted totals; non-machine-size sugars use checked Lean arithmetic.
 
 `limits.threads` above one lets delayed prime-field and sparse F2 frames with at
@@ -551,7 +565,7 @@ inputs, and a reference-equivalent continuation runs after the native frame. A d
 attempt's physical work is unreported; the continuation retains the reference counters. Ordinary-frame
 speculation is bounded by the remaining logical allowance and `2^20`; opt-in
 F2 packing and word visits have their separate shape bound. Sparse F2 frames
-can discard at most the smaller of remaining parent work and `2^36` charged
+can discard at most the smaller of remaining parent work and `2^40` charged
 units before falling back; their private payload is released on every decline.
 Delayed frames
 have a `2^40` logical-work cap. Scan and gather leave the private accumulator

@@ -1,0 +1,12 @@
+{"trial": 0, "order": "AB", "tree": "A", "args": ["dense=4"], "cpu": "1", "load": [88.44, 94.83, 90.07], "laplace_ns": 21514886363, "bareiss_ns": 30405659076, "rows": 2, "rc": 0}
+{"trial": 0, "order": "AB", "tree": "B", "args": ["dense=4"], "cpu": "1", "load": [83.83, 92.76, 89.65], "laplace_ns": 17443052174, "bareiss_ns": 15625863252, "rows": 2, "rc": 0}
+{"trial": 1, "order": "BA", "tree": "B", "args": ["dense=4"], "cpu": "71", "load": [85.14, 91.95, 89.49], "laplace_ns": 17301931677, "bareiss_ns": 20659303220, "rows": 2, "rc": 0}
+{"trial": 1, "order": "BA", "tree": "A", "args": ["dense=4"], "cpu": "71", "load": [84.08, 90.87, 89.23], "laplace_ns": 22014615366, "bareiss_ns": 28868474232, "rows": 2, "rc": 0}
+{"trial": 2, "order": "AB", "tree": "A", "args": ["dense=4"], "cpu": "62", "load": [89.19, 91.02, 89.37], "laplace_ns": 23209608368, "bareiss_ns": 27839321103, "rows": 2, "rc": 0}
+{"trial": 2, "order": "AB", "tree": "B", "args": ["dense=4"], "cpu": "62", "load": [103.62, 95.39, 91.0], "laplace_ns": 16809832385, "bareiss_ns": 12554261478, "rows": 2, "rc": 0}
+{"trial": 0, "order": "AB", "tree": "A", "args": [], "cpu": "1", "load": [95.77, 94.42, 90.84], "laplace_ns": 19480066843, "bareiss_ns": 20862692169, "rows": 104, "rc": 0}
+{"trial": 0, "order": "AB", "tree": "B", "args": [], "cpu": "1", "load": [87.49, 92.3, 90.3], "laplace_ns": 14291635936, "bareiss_ns": 14788308627, "rows": 104, "rc": 0}
+{"trial": 1, "order": "BA", "tree": "B", "args": [], "cpu": "139", "load": [85.86, 90.89, 89.89], "laplace_ns": 13461751023, "bareiss_ns": 14280758100, "rows": 104, "rc": 0}
+{"trial": 1, "order": "BA", "tree": "A", "args": [], "cpu": "139", "load": [100.19, 93.72, 90.87], "laplace_ns": 23880534764, "bareiss_ns": 24397334645, "rows": 104, "rc": 0}
+{"trial": 2, "order": "AB", "tree": "A", "args": [], "cpu": "7", "load": [95.66, 93.66, 91.04], "laplace_ns": 21189113417, "bareiss_ns": 23648264177, "rows": 104, "rc": 0}
+{"trial": 2, "order": "AB", "tree": "B", "args": [], "cpu": "7", "load": [107.99, 96.87, 92.26], "laplace_ns": 15648704166, "bareiss_ns": 15973299387, "rows": 104, "rc": 0}

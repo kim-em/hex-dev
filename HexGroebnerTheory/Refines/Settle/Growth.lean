@@ -103,9 +103,10 @@ open PairHeap in
 /-- **Queue shrink.** A successful `PairQueue.select` on a nonempty well-formed
 heap returns a heap with strictly fewer pairs, even when it selects none. -/
 theorem select_size {limits : Limits} {queue queue' : PairQueue} {index : ReducerIndex}
-    {selected : Array CriticalPair} {s s' : Workspace} (wf : WF queue.heap)
+    {selected : Array CriticalPair} {s s' : Workspace} {previous : Option Nat} (wf : WF queue.heap)
     (hne : queue.heap.isEmpty = false)
-    (h : (PairQueue.select context limits queue index basis).run.run s = (.ok (selected, queue'), s')) :
+    (h : (PairQueue.select context limits queue index basis previous).run.run s =
+      (.ok (selected, queue'), s')) :
     queue'.heap.size < queue.heap.size := by
   obtain ⟨_, hsel⟩ := Queue.select_ok wf h
   rw [wf.size_eq, hsel.wf.size_eq]

@@ -14,7 +14,7 @@ open Lean
 
 namespace Hex.Groebner.Driver
 
-private def usage := "hexgroebner_compute [--route f4|signature|auto] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--basis N] [--threads N] [--variables N] [--basis-nanos] input.json"
+private def usage := "hexgroebner_compute [--route f4|signature|auto] [--scheduling degree|sugar] [--dense-pivots true|false] [--binary-pivots true|false] [--delayed-reduction true|false] [--work N] [--packed-bytes N] [--monomials N] [--pairs N] [--rounds N] [--matrix-entries N] [--matrix-rows N] [--batch-size N] [--batch-probe N] [--basis N] [--threads N] [--variables N] [--basis-nanos] input.json"
 
 /-- The input filename, the limits and whether `--basis-nanos` was given. -/
 private def parse : List String → Limits → Bool → Except String (String × Limits × Bool)
@@ -64,6 +64,7 @@ private def parse : List String → Limits → Bool → Except String (String ×
       | "--matrix-entries" => pure {limits with matrixEntries := amount}
       | "--matrix-rows" => pure {limits with matrixRows := amount}
       | "--batch-size" => pure {limits with batchSize := max 1 amount}
+      | "--batch-probe" => pure {limits with batchProbe := amount}
       | "--basis" => pure {limits with basis := amount}
       | "--variables" => pure {limits with variables := amount}
       | "--threads" => pure {limits with threads := amount}

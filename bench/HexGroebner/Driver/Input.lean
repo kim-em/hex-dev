@@ -50,14 +50,15 @@ def signature (s : SignatureStatistics) : Json := Json.mkObj [
   ("selected",toJson s.selected),("rewritten",toJson s.rewritten),
   ("syzygySignatures",toJson s.syzygySignatures),("singular",toJson s.singular),
   ("rows",toJson s.rows),("signatureRows",toJson s.signatureRows),
-  ("zeroReductions",toJson s.zeroReductions),("droppedReducers",toJson s.droppedReducers),("duplicates",toJson s.duplicates),("inertRounds",toJson s.inertRounds),
+  ("zeroReductions",toJson s.zeroReductions),("droppedReducers",toJson s.droppedReducers),("duplicates",toJson s.duplicates),("emptyRounds",toJson s.emptyRounds),
   ("syzygies",toJson s.syzygies),("elements",toJson s.elements),
   ("handover",match s.handover with
     | none => Json.null
     | some h => toJson (match h with
       | .context => "context" | .dense => "dense" | .work => "work" | .early => "early"
       | .gap => "gap" | .outgrown => "outgrown" | .divisible => "divisible"
-      | .pairs => "pairs")),
+      | .pairs => "pairs" | .binomial => "binomial" | .coprime => "coprime"
+      | .rounds => "rounds")),
   ("handoverRound",toJson s.handoverRound)]
 
 def statistics (s : Statistics) : Json := Json.mkObj [

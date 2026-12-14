@@ -210,7 +210,9 @@ data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
 5. sign evidence for each family at the sample, shared across obligations.
 
 Each family must contain the full Collins projection of the family above it,
-checked member by member through glue P. A subset check is unsound. Factoring
+checked member by member through glue P. A subset check is unsound. The
+family of `x₀` lies over the single point of `ℝ⁰`, where every polynomial is
+sign-invariant, so its projection is neither stored nor checked. Factoring
 or removing content is allowed as storage only with checked product identities
 that give the sign of every original member. Root isolation of a specialized
 polynomial over `ℚ(θ)` replays Sturm sequences over the sample, using the
@@ -385,7 +387,8 @@ and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 `d`, Bareiss is 1.9 times Laplace at `d = 2` and 2.7 times at `d = 3`, about
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
 projection keeps Laplace, whose lawfulness is definitional, and the search
-refuses projections whose determinants exceed `Budget.detSize`.
+refuses projections whose determinants exceed `Budget.detSize`; the family of
+`x₀`, which is not projected, is not bounded.
 
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness
@@ -496,6 +499,36 @@ instances (median; 970 s to 862 s in total) with unchanged kernel time and
 outcomes. Of the 27, 3 are proved, 2 refuted by a counterexample and 15 run out
 of the budget in search; 7 still decline, 3 hycomp goals at the source-node
 budget and 4 zankl goals whose ring batch charges its proofs as unshared trees.
+
+After the reifier change and shared ring-batch charges, 33 of the 39 instances
+still undecided ran out of the budget in search, and almost all of that time
+was in multivariate factorization, of atoms and of projection members. The
+factorizer's cost grows with the number of variables of its ring, absent ones
+included: the 3-term atom `x₁₀x₁₆ − x₁₀x₁₂ − x₂x₃` of a 19-variable zankl goal
+took 20–28 s to factor, and takes 2 ms over its 5 coordinates.
+`Poly.factors` therefore factors in the coordinates a polynomial uses; the
+checker verifies only the products of the factors, so the change does not
+touch replay. In paired AB/BA trials (three per instance, 300 s) the 70
+proved instances keep their outcomes, elaboration and kernel time (medians
+1.00 and 0.99 times). Of the 37 undecided instances that translate, 1 is
+proved, 5 are refuted by a counterexample and 8 decline within the time budget
+instead of timing out. The remaining factorization cost is in the factorizer
+itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
+a dense quartic in 5 (`factor-timings.csv`).
+
+`zankl/matrix-1-all-50` was refuted by the search and declined in export: the
+search bounds the determinant size of the families it projects, and the
+family of `x₀` is never projected, but export applied the bound to it too.
+That projection is now neither stored nor checked. In paired AB/BA trials
+(three per instance, 300 s) the instance is proved in 93–95 s, and the 70
+proved instances keep their outcomes with 0.91 times the kernel time and 0.94
+times the elaboration time (medians; 277 s to 240 s of kernel time in total).
+Of the two goals over the driver's former 20,000-character limit, one runs
+out of time in search and the other, like three hycomp goals that decline in
+the reifier, exceeds the reifier's source-node budget, which counts the
+proposition as a tree: their 50,000 to 112,000 tree nodes are 890 to 1,424
+distinct ones. With ten times the budget the search refutes all four, after 13 to 30 s
+of reification (`reifier-source.csv`).
 
 ## Conformance and manual
 

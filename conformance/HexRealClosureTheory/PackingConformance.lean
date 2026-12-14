@@ -283,7 +283,9 @@ private theorem foreign_query : foreign.queryPoly Sturm.Fixtures.p = 0 := by
   decide +kernel
 
 theorem foreign_zero : foreign.signPoly Sturm.Fixtures.p = 0 := by
-  rw [Context.signPoly, foreign_query, foreign.signQuery_const 0 (by decide +kernel)]
+  rw [Context.signPoly, foreign_query]
+  dsimp only
+  rw [foreign.signQuery_const 0 (by decide +kernel)]
   decide +kernel
 
 @[expose] def zeroFacts : List (SignFact foreign) :=

@@ -165,7 +165,7 @@ theorem division (p q : DensePoly E) :
     intro a
     rw [hd, map_leading]
 
-/-- info: 'Transfer.division' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Transfer.division' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms division
 
@@ -190,7 +190,7 @@ theorem gcd_map (p q : DensePoly E) :
   simp only [gcd, map_size]
   exact gcd_loop f hz hs hm hd p q _
 
-/-- info: 'Transfer.gcd_map' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Transfer.gcd_map' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms gcd_map
 

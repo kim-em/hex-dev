@@ -181,3 +181,5 @@ def main : IO Unit := do
   emitAssemblyRat "assembly nonzero cut point" (cutFactor * cutFactor)
   emitCollection
   Hex.RealClosure.NestedReplay.emit
+  -- Every dyadic candidate rejects `X - 1/ε`; the height candidate `2 + 1/ε` passes.
+  emit "height inverse infinitesimal" 1 sign fraction (DensePoly.ofCoeffs #[-epsilon⁻¹, 1])

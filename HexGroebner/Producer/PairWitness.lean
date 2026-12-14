@@ -382,13 +382,19 @@ private def reduceShared (context : Context) (budget : Budget) (basis : Array Ce
 /-- S-pair justifications for a proposed reduced basis. Pairs are visited in
 increasing LCM order. Coprime pairs need no entry; a pair is justified by the
 chain criterion when some middle element's leading monomial divides its LCM
-and both of its pairs are already justified; otherwise division of its
-S-polynomial gives a sparse quotient row, computed for all such pairs at once
-by `reduceShared`. The basis must be canonical (as `Arithmetic.validate`
-establishes on the candidate path); a non-monic leading term or a division that
-does not reach zero is rejected. Entries remain untrusted. -/
-def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certificate.Polynomial) :
-    Certificate.Work (List Certificate.Pair) := do
+and both of its pairs are already justified. Every other pair is left to the
+checker's own division (`Pair.divide`, with the step allowance as its fuel)
+when `divide` holds and the divisions lie in the checker's native range
+(`divideSupported`); otherwise division of its S-polynomial gives a sparse
+quotient row, computed for all such pairs at once by `reduceShared`. The basis
+must be canonical (as `Arithmetic.validate` establishes on the candidate path);
+a non-monic leading term is rejected, and so is a division that does not reach
+zero, except that a division entry is not run here unless `confirm` holds;
+the answers of the divisions run here are returned for replay to reuse.
+Entries remain untrusted. -/
+def pairWitnessesWith (context : Context) (budget : Budget) (basis : Array Certificate.Polynomial)
+    (divide : Bool := true) (confirm : Bool := false) :
+    Certificate.Work (List Certificate.Pair × Option Certificate.Divisions) := do
   let s := basis.size
   let width := (context.variables+1)*(budget.exponentBits/64+3)
   checkAddress (64+s*16)
@@ -445,6 +451,29 @@ def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certifica
       chosen := chosen.push none
       targets := targets.push (i,j,l)
     table := (table.set! (i*s+j) true).set! (j*s+i) true
+  let entries := targets.toList.map fun (i, j, _) => (i, j, budget.steps)
+  -- The range check reads every member and target once.
+  if divide then spend budget ((basis.foldl (fun t f => t + f.length) 0 + targets.size + 1) * width)
+  if divide && Certificate.divideSupported context.field.modulus.toNat context.variables context.order
+      basis entries then
+    let mut pairs : Array Certificate.Pair := Array.emptyWithCapacity count
+    let mut next := 0
+    for entry in chosen do
+      match entry with
+      | some pair => pairs := pairs.push pair
+      | none =>
+        let (i,j,_) := targets[next]!
+        pairs := pairs.push (.divide i j budget.steps)
+        next := next+1
+    let result := pairs.toList
+    if !confirm then return (result, none)
+    -- The divisions run here, so that a candidate whose S-polynomial does not
+    -- reduce to zero is rejected; their answers are handed to replay.
+    match ← BasisVerification.divideNative context budget basis (Certificate.divisions result) with
+    | some d =>
+      if d.1.any (· == false) then throw .rejected
+      return (result, some ⟨_, _, _, basis, result, d.1, d.2⟩)
+    | none => pure ()
   -- Coordinates wider than a machine word share hash codes, so the shared
   -- matrix's monomial table is used only within the default width.
   let shared ← if budget.exponentBits ≤ 64 then reduceShared context budget basis exps targets
@@ -461,6 +490,11 @@ def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certifica
       let (i,j,_) := targets[next]!
       pairs := pairs.push (.reduce i j rows[next]!)
       next := next+1
-  return pairs.toList
+  return (pairs.toList, none)
+
+/-- `pairWitnessesWith` without the division answers. -/
+def pairWitnesses (context : Context) (budget : Budget) (basis : Array Certificate.Polynomial)
+    (divide : Bool := true) (confirm : Bool := false) : Certificate.Work (List Certificate.Pair) :=
+  (·.1) <$> pairWitnessesWith context budget basis divide confirm
 
 end Hex.Groebner.Producer
