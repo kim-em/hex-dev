@@ -33,10 +33,8 @@ run_meta do
       | throwError "original root reader is not exposed"
     let base : RootQuote.DecoderM := fun expression =>
       liftM (RationalQuote.decoder (mkConst ``RootQuoteTests.registry) expression)
-    let headerNodes ← IO.mkRef 0
     let .ok result ← RootQuote.runWith do
         let header ← RootHeader.quoteWith original base
-        headerNodes.set header.root.usage.proofNodes
         for (name,value) in [(`Hex.RCF.RootHeaderPacket.root,header.root.value),
             (`Hex.RCF.RootHeaderPacket.raw,header.raw)] do
           let declaration := Declaration.defnDecl {
@@ -49,20 +47,13 @@ run_meta do
           (← mkAppM ``Descriptor.raw #[mkConst `Hex.RCF.RootHeaderPacket.root])
           (mkConst `Hex.RCF.RootHeaderPacket.raw)
         let candidate := mkExpectedPropHint header.binding statement
-        Hex.RealFormula.Reify.accountProof candidate
         let proof ← Hex.RCF.checkProof `headerBinding statement candidate
         withExporting (isExporting := true) do
           addDecl (.thmDecl {
             name := `Hex.RCF.RootHeaderPacket.raw_binding,levelParams := [],type := statement,value := proof})
         return header.root
       | throwError "original root/header quotation declined"
-    -- `HexRCF.RootHeaderBudget` replays the header request at this exact budget.
-    withExporting (isExporting := true) do
-      addDecl (.defnDecl {
-        name := `Hex.RCF.RootHeaderPacket.headerNodes,levelParams := [],type := mkConst ``Nat,
-        value := mkRawNatLit (← headerNodes.get),hints := .abbrev,safety := .safe})
-        (forceExpose := true)
-    logInfo m!"original root/header assembled; nodes={result.usage.proofNodes}"
+    logInfo m!"original root/header assembled"
 
 @[expose] def context := Algebraic.Context.adjoin Hex.RCF.RootHeaderPacket.root RootQuoteTests.base.isClean
 @[expose] def polynomial : Codec.Json :=
@@ -117,10 +108,7 @@ meta def decoder : RootQuote.DecoderM := fun expression => do
       return some (← liftM (result.getProof' expression))
   liftM (RationalQuote.decoder (mkConst ``RootQuoteTests.registry) expression)
 
-meta def quoteConfig : Hex.RealFormula.Reify.Config :=
-  let basic : Hex.RealFormula.Reify.Config := {}
-  {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with proofNodes := 3000000}}}
+meta def quoteConfig : Hex.RealFormula.Reify.Config := {}
 
 run_meta do
   withExporting (isExporting := false) do
@@ -151,7 +139,7 @@ run_meta do
     let quoted ← match outcome with
       | .ok result => pure result
       | .error error => throwError "public sign packet quotation: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"original optional reader quoted; nodes={quoted.usage.proofNodes}"
+    logInfo m!"original optional reader quoted"
     let factType ← inferType quoted.value
     withExporting (isExporting := true) do
       let declaration := Declaration.defnDecl {
@@ -164,7 +152,7 @@ run_meta do
     withExporting (isExporting := true) do
       addDecl (.thmDecl {
         name := `Hex.RCF.RootHeaderPacket.read_checked,levelParams := [],type := statement,value := proof})
-    logInfo m!"ordinary module sign packet proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"ordinary module sign packet"
     logInfo "public scalar graph retains frozen numerical node and nested-moment signatures"
 
 theorem accepted :

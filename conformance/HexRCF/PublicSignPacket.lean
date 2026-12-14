@@ -107,10 +107,7 @@ meta def decoder : RootQuote.DecoderM := fun expression => do
         return some (mkApp (mkConst ``Tower.Signature.codec_lawful) signature)
   liftM (RationalQuote.decoder (mkConst ``RootQuoteTests.registry) expression)
 
-meta def quoteConfig : Hex.RealFormula.Reify.Config :=
-  let basic : Hex.RealFormula.Reify.Config := {}
-  {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with proofNodes := 2000000}}}
+meta def quoteConfig : Hex.RealFormula.Reify.Config := {}
 
 run_meta do
   withExporting (isExporting := false) do
@@ -140,7 +137,7 @@ run_meta do
     let quoted ← match outcome with
       | .ok result => pure result
       | .error error => throwError "public sign packet quotation: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"original optional reader quoted; nodes={quoted.usage.proofNodes}"
+    logInfo m!"original optional reader quoted"
     let factType ← inferType quoted.value
     withExporting (isExporting := true) do
       let declaration := Declaration.defnDecl {
@@ -153,7 +150,7 @@ run_meta do
     withExporting (isExporting := true) do
       addDecl (.thmDecl {
         name := `Hex.RCF.PublicSignPacket.read_checked,levelParams := [],type := statement,value := proof})
-    logInfo m!"ordinary module sign packet proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"ordinary module sign packet"
 
 theorem accepted :
     (ScalarPacket.read model RootQuoteTests.base.codec context polynomial 1 evidence).isSome = true := by

@@ -55,25 +55,29 @@ run_meta do
     let before ← getMCtx
     let finish (source : Reify.Source) (goal : Expr) (proof : Expr := accepted) := do
       sentinel.mvarId!.assign (mkNatLit 98)
-      CellQuote.finishPacketWith source goal checker proof model identity
+      let result ← CellQuote.finishPacketWith source goal checker proof model identity
+      -- A late charge after finishing exercises budget exhaustion and rollback.
+      Hex.RealFormula.Reify.charge .terms 1
+      return result
     let basic : Hex.RealFormula.Reify.Config := {}
     let .ok baseline ← RootQuote.runWith (finish source target) basic source.usage
       | throwError "continued finishing baseline refused"
     restored before sentinel
-    unless baseline.usage.proofNodes > source.usage.proofNodes do
-      throwError "finishing did not continue proof accounting"
+    unless baseline.usage.terms == source.usage.terms+1 &&
+        baseline.usage.reflectedNodes == source.usage.reflectedNodes do
+      throwError "finishing did not continue the source accounting"
     let exact := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := baseline.usage.proofNodes}}}
+      {basic.ring.budget with terms := baseline.usage.terms}}}
     let .ok repeated ← RootQuote.runWith (finish source target) exact source.usage
       | throwError "finishing rejected its exact continued budget"
     unless repeated.usage == baseline.usage do throwError "continued finishing usage changed"
     restored before sentinel
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let small := {exact with ring := {exact.ring with budget :=
-      {exact.ring.budget with proofNodes := baseline.usage.proofNodes-1}}}
+      {exact.ring.budget with terms := baseline.usage.terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith (finish source target) small source.usage
-      | throwError "finishing accepted below its cumulative proof budget"
-    unless exhausted.dimension == .proofNodes do throwError "wrong finishing resource exhausted"
+      | throwError "finishing accepted below its cumulative budget"
+    unless exhausted.dimension == .terms do throwError "wrong finishing resource exhausted"
     restored before sentinel (some names)
     for (label,prepared,goal,proof) in [
         ("target",source,q(∀ _x : ℝ, (0 : ℝ) = 1),accepted),
@@ -88,7 +92,7 @@ run_meta do
         catch _ => pure true
       unless refused do throwError "finishing accepted wrong {label}"
       restored before sentinel (some names)
-    logInfo m!"continued cell finishing exact/below budgets, bindings and rollback checked: proofNodes={baseline.usage.proofNodes}"
+    logInfo m!"continued cell finishing exact/below budgets, bindings and rollback checked"
     for (badTarget,equivalent) in #[
         (q(∀ _x : ℝ, (0 : ℝ) / 0 = 0),mkConst ``zero_source),
         (q(∀ x : ℝ, (0 : ℝ) * (x / (Real.sqrt 2 - Real.sqrt 2)) = 0),mkConst ``cancelled_source)] do
@@ -120,7 +124,9 @@ run_meta do
       declarations.set (← (← getEnv).getLocalConstantInfos).size
       let strict ← mkAppM ``RootQuote.read_eq #[program,mkConst ``Bool.true,quoted.proof]
       let accepted ← mkEqTrans (← mkEqSymm same) strict
-      CellQuote.finishPacketWith source target checker accepted model identity
+      let result ← CellQuote.finishPacketWith source target checker accepted model identity
+      Hex.RealFormula.Reify.charge .terms 1
+      return result
     let before ← getMCtx
     let .ok complete ← RootQuote.runWith joint basic source.usage
       | throwError "joint cell quotation/source finishing refused"
@@ -128,10 +134,10 @@ run_meta do
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     declarations.set 0
     let late := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := complete.usage.proofNodes-1}}}
+      {basic.ring.budget with terms := complete.usage.terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith joint late source.usage
       | throwError "joint source attempt accepted below its complete budget"
-    unless exhausted.dimension == .proofNodes && (← declarations.get) > names.size do
+    unless exhausted.dimension == .terms && (← declarations.get) > names.size do
       throwError "joint exhaustion did not follow successful quotation with new declarations"
     restored before sentinel (some names)
     logInfo m!"joint late finishing exhaustion restored quotation declarations: limit={exhausted.limit}; consumed={exhausted.consumed}; requested={exhausted.requested}"
@@ -142,5 +148,5 @@ run_meta do
     let axioms ← collectAxioms `Hex.RCF.CellFinishCases.source
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "joint cell finishing has inadmissible dependencies"
-    logInfo m!"joint replay and original-source finishing proofNodes={complete.usage.proofNodes}; axioms={axioms}"
+    logInfo m!"joint replay and original-source finishing; axioms={axioms}"
 end Hex.RCF.CellFinishCases

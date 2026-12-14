@@ -42,8 +42,6 @@ private def freeze (reader : Expr) (decode : RootQuote.DecoderM) :
     Hex.RealFormula.Reify.ReifyM (Expr × Expr) := do
   let quoted ← RootQuote.quoteWith reader decode
   let kind ← inferType quoted.value
-  Hex.RealFormula.Reify.accountProof kind
-  Hex.RealFormula.Reify.accountProof quoted.value
   let name ← mkAuxDeclName `RowStageData
   let value ← mkAuxDefinition name kind quoted.value (compile := false)
   let strict ← mkAppM ``RootQuote.read_eq #[reader,quoted.value,quoted.proof]
@@ -51,8 +49,6 @@ private def freeze (reader : Expr) (decode : RootQuote.DecoderM) :
   let accepted ← mkAppOptM ``Except.ok
     #[some resultType.getAppArgs[0]!,some resultType.getAppArgs[1]!,some value]
   let target ← mkEq reader accepted
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof strict
   return (value,← Hex.RCF.checkProof `RowStage.reader target (mkExpectedPropHint strict target))
 
 
@@ -69,29 +65,22 @@ private def restore (cache : Cache) (reader : Expr) (decode : RootQuote.DecoderM
     Hex.RealFormula.Reify.ReifyM (Expr × Expr) := do
   let mut key := #[reader.getAppFn]
   for argument in reader.getAppArgs do
-    Hex.RealFormula.Reify.charge .proofNodes 1
+    Hex.RealFormula.Reify.checkpoint "row memo key"
     let argument ← withTransparency .all (whnf argument)
-    Hex.RealFormula.Reify.accountProof argument
     key := key.push argument
   for entry in (← cache.get).entries do
-    Hex.RealFormula.Reify.charge .proofNodes 1
+    Hex.RealFormula.Reify.checkpoint "row memo restore"
     if entry.key == key then
       let target ← mkEq reader (← mkAppM ``Option.some #[entry.value])
-      Hex.RealFormula.Reify.accountProof target
-      Hex.RealFormula.Reify.accountProof entry.proof
       let checked ← Hex.RCF.checkProof `RowMemo.reused target
         (mkExpectedPropHint entry.proof target)
       cache.modify fun s => {s with hits := s.hits+1}
       return (entry.value,checked)
   let quoted ← RootQuote.quoteOptionWith reader decode
   let kind ← inferType quoted.value
-  Hex.RealFormula.Reify.accountProof kind
-  Hex.RealFormula.Reify.accountProof quoted.value
   let name ← mkAuxDeclName `RowMemoData
   let value ← mkAuxDefinition name kind quoted.value (compile := false)
   let target ← mkEq reader (← mkAppM ``Option.some #[value])
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof quoted.proof
   let checked ← Hex.RCF.checkProof `RowMemo.original target
     (mkExpectedPropHint quoted.proof target)
   cache.modify fun s => {s with
@@ -103,11 +92,10 @@ private def restore (cache : Cache) (reader : Expr) (decode : RootQuote.DecoderM
 cached operations would ask conversion to unfold canonical arithmetic. -/
 private def atRoot (name : Name) (root : Expr) (arguments : Array Expr) :
     Hex.RealFormula.Reify.ReifyM Expr := do
-  Hex.RealFormula.Reify.charge .proofNodes 1
+  Hex.RealFormula.Reify.checkpoint "row descriptor index"
   let kind ← whnf (← inferType root)
   unless kind.getAppFn.isConstOf ``Descriptor do
     throwError "rcf: row reader lost its descriptor index"
-  Hex.RealFormula.Reify.accountProof kind
   mkAppOptM name ((kind.getAppArgs ++ arguments).map some)
 
 private def quoteRow (cache : Cache) (reader : Expr) (decode : RootQuote.DecoderM) :
@@ -132,8 +120,6 @@ private def quoteRow (cache : Cache) (reader : Expr) (decode : RootQuote.Decoder
       ⟨`Hex.RCF.RealCoefficients.RowQuote,0⟩ "literal row query binding rejected") #[])
   let decided ← mkAppM ``queryDecision_true #[decision,guarded.proof]
   let same ← mkAppM ``of_decide_eq_true #[decided]
-  Hex.RealFormula.Reify.accountProof equality
-  Hex.RealFormula.Reify.accountProof same
   let same ← Hex.RCF.checkProof `RowStage.queries equality same
   let values ← mkAppM ``Algebraic.SignEvidence.values #[data]
   let graph ← mkAppM ``Algebraic.SignEvidence.graph #[data]
@@ -151,9 +137,7 @@ private def quoteRow (cache : Cache) (reader : Expr) (decode : RootQuote.Decoder
   let candidate ← atRoot ``read_eq inputs[4]!
     #[inputs[0]!,inputs[1]!,inputs[4]!,inputs[5]!,inputs[6]!,data,quoted.value,
       decoded,same,checked]
-  Hex.RealFormula.Reify.accountProof candidate
   let target ← inferType candidate
-  Hex.RealFormula.Reify.accountProof target
   Hex.RCF.checkProof `RowStage.original target candidate
 
 /-- Share checked graph validation within one quotation attempt. Every key

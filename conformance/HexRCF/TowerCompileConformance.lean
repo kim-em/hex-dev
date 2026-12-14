@@ -43,7 +43,7 @@ run_meta do
     let axioms ← collectAxioms name
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "tower arithmetic quotation has a forbidden axiom"
-    logInfo m!"tower source {source}: proofNodes={result.usage.proofNodes}"
+    logInfo m!"tower source {source}"
 
 run_meta do
   let .ok _ ← RootQuote.runWith (do
@@ -73,9 +73,10 @@ run_meta do
   before.restore
   let config : Hex.RealFormula.Reify.Config := {}
   let config := {config with ring := {config.ring with budget :=
-    {config.ring.budget with proofNodes := 1}}}
-  let .error (.budget _) ← RootQuote.runWith (action q(Real.sqrt 2 + 1)) config
+    {config.ring.budget with exponent := 2}}}
+  let .error (.budget exhausted) ← RootQuote.runWith (action q((Real.sqrt 2 + 1)^3)) config
     | throwError "tower source quotation did not preserve budget refusal"
+  unless exhausted.dimension == .exponent do throwError "tower source exhausted another dimension"
   logInfo "wrong source identity rejected and aggregate budget refusal retained"
 
 run_meta do
@@ -207,7 +208,7 @@ run_meta do
     let .ok result ← RootQuote.runWith (do
         let before ← get
         let decline := fun (_ : Expr) => do
-          Hex.RealFormula.Reify.charge .proofNodes cost
+          Hex.RealFormula.Reify.charge .terms cost
           modify fun state => {state with
             inputs := #[q((17 : ℝ))]
             binders := #[q((19 : ℝ))]
@@ -220,9 +221,9 @@ run_meta do
           throwError "declining leaf changed frontend state"
         pure ⟨term.expression,term.proof,after.budget.consumed⟩)
       | throwError "frontend rollback control refused"
-    usage := usage.push result.usage.proofNodes
+    usage := usage.push result.usage.terms
   unless usage[1]! == usage[0]! + 9 do
-    throwError "declining leaf did not retain exactly its nine-node charge: {usage}"
+    throwError "declining leaf did not retain exactly its nine-term charge: {usage}"
   logInfo "declining leaf restores frontend state; charged/uncharged difference is exactly nine"
 
 namespace Hex.RCF.TowerCompileConformance

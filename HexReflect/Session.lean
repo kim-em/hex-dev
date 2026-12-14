@@ -112,37 +112,6 @@ def withOutcome (x : m α) : m (ProviderOutcome α) := do
 
 /-! # Atoms -/
 
-/-- Extend the set of distinct proof nodes, stopping at the total cap.
-A set reaching the cap may be truncated and must not be reused. -/
-def proofNodes (expressions : Array Expr) (cap : Nat) (seen : ExprSet := {}) : ExprSet :=
-  ((expressions.forM visit).run seen).2
-where
-  visit (e : Expr) : StateM ExprSet Unit := do
-    if (← get).size ≥ cap || (← get).contains e then return
-    modify (·.insert e)
-    match e with
-    | .app f a => visit f; visit a
-    | .lam _ t b _ | .forallE _ t b _ => visit t; visit b
-    | .letE _ t v b _ => visit t; visit v; visit b
-    | .mdata _ b | .proj _ _ b => visit b
-    | _ => pure ()
-
-/-- The distinct nodes of `expressions` that are not in `seen`, stopping at the
-cap. `seen` is only read, so a caller can keep it unchanged when charging the
-new nodes fails. -/
-def newProofNodes (expressions : Array Expr) (cap : Nat) (seen : ExprSet) : ExprSet :=
-  ((expressions.forM visit).run {}).2
-where
-  visit (e : Expr) : StateM ExprSet Unit := do
-    if (← get).size ≥ cap || seen.contains e || (← get).contains e then return
-    modify (·.insert e)
-    match e with
-    | .app f a => visit f; visit a
-    | .lam _ t b _ | .forallE _ t b _ => visit t; visit b
-    | .letE _ t v b _ => visit t; visit v; visit b
-    | .mdata _ b | .proj _ _ b => visit b
-    | _ => pure ()
-
 /-- Count one node visited by Lean's ring or semiring reifier. Those reifiers
 walk the source as an unshared tree and return tree-shaped syntax, so a
 DAG-shaped source (repeated squaring) can make the walk exponentially longer
@@ -582,12 +551,6 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
     m (ProviderOutcome EqualityResult) := withOutcome do
   let ring ← ringOf c.reflected
   let n := c.sealed.n
-  -- Reserve the quotation cost before constructing anything: each term quotes
-  -- to a bounded number of nodes, each atom to one leaf and one branch, and
-  -- the reflected syntax to one node per reflected node.
-  let estimate := 16 * c.terms.length + 4 * c.sealed.atoms.size +
-    2 * RingExpr.size c.reflected.expr + 64
-  checkBudget .proofNodes estimate
   for atom in c.sealed.atoms do
     let ty ← (inferType atom : MetaM Expr)
     unless ← (isDefEq ty ring.type : MetaM Bool) do
@@ -630,12 +593,6 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
   let target := mkApp3 (mkConst ``Eq [.succ ring.u]) ring.type lhs source
   let proof ← (mkExpectedTypeHint proofDenoted target : MetaM Expr)
   let value := c.quotedValue
-  let limit := (← getThe State).budget.remaining.proofNodes
-  -- Count the new nodes apart from the charged set, which is extended only once
-  -- they are paid for, so a declined charge leaves it as it was.
-  let fresh := newProofNodes #[proof, value] (limit + 1) (← getThe State).proofSeen
-  charge .proofNodes fresh.size
-  modifyThe State fun s => { s with proofSeen := fresh.fold (·.insert ·) s.proofSeen }
   if cfg.checkProofs then
     match ← (observing? (Meta.check proof) : MetaM (Option Unit)) with
     | some () => pure ()
@@ -670,10 +627,46 @@ def failures : m (Array Failure) :=
 
 end Ops
 
+/-- Kernel-check `e` in the current local context through `addDecl`, which
+passes `maxHeartbeats` and the cancellation token to the kernel.
+`Lean.Meta.checkWithKernel` passes neither, so a costly reduction in it can run
+past both limits. The temporary declaration is discarded. A failed check is
+reported in the same shape as `checkWithKernel`; interrupts propagate. -/
+def kernelCheck (e : Expr) : MetaM Unit := do
+  let original ← instantiateMVars e
+  let e ← mkLambdaFVars (← getLCtx).getFVars original (usedOnly := true)
+  let ty ← instantiateMVars (← inferType e)
+  let levelParams := (collectLevelParams (collectLevelParams {} ty) e).params.toList
+  let name ← mkFreshUserName `_hexReflectKernelCheck
+  let constant : ConstantVal := ⟨name, levelParams, ty⟩
+  let decl := if ← isProp ty then
+      Declaration.thmDecl ⟨constant, e, [name]⟩
+    else
+      Declaration.defnDecl ⟨constant, e, .opaque, .safe, [name]⟩
+  try
+    withoutModifyingEnv <|
+      withOptions (fun o => debug.skipKernelTC.set (Elab.async.set o false) false) <|
+        addDecl decl
+  catch ex =>
+    if ex.isInterrupt || ex.isRuntime then throw ex
+    throwError "kernel type checker failed at{indentExpr original}\nwith error message\n\
+      {ex.toMessageData}"
+
 /-- Count distinct nodes across emitted proofs, stopping at the supplied cap.
-Shared certificate and instance subexpressions are counted once. -/
+Shared certificate and instance subexpressions are counted once. This is a
+measurement for traces and audits, not a budget. -/
 def proofNodeCount (expressions : Array Expr) (cap : Nat) : Nat :=
-  (proofNodes expressions cap).size
+  ((expressions.forM visit).run {}).2.size
+where
+  visit (e : Expr) : StateM ExprSet Unit := do
+    if (← get).size ≥ cap || (← get).contains e then return
+    modify (·.insert e)
+    match e with
+    | .app f a => visit f; visit a
+    | .lam _ t b _ | .forallE _ t b _ => visit t; visit b
+    | .letE _ t v b _ => visit t; visit v; visit b
+    | .mdata _ b | .proj _ _ b => visit b
+    | _ => pure ()
 
 /-- Cheap normalizers a frontend configures for discharging conditions. Each
 returns a proof of the proposition or `none`. -/

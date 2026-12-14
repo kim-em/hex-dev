@@ -45,13 +45,7 @@ private meta def quote (literal : Name) (anchor : SourceIdentity.Anchor)
 
 private meta def retain (name : Name) (literal : Name) (anchor : SourceIdentity.Anchor)
     (equationValue enclosureValue : Expr) : MetaM Unit := do
-  let basic : Hex.RealFormula.Reify.Config := {}
-  -- These all-real derivative descriptors are larger than the old interval
-  -- fixture. Use the existing full-source test envelope explicitly; the
-  -- library default and the original full-source test remain unchanged.
-  let config := {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with proofNodes := 24000000}}}
-  let result ← RootQuote.runWith (quote literal anchor equationValue enclosureValue) config
+  let result ← RootQuote.runWith (quote literal anchor equationValue enclosureValue)
   let result ← match result with
     | .ok result => pure result
     | .error error => throwError "enumerated source quotation refused: {Hex.RealFormula.Reify.Error.toMessageData error}"
@@ -61,7 +55,7 @@ private meta def retain (name : Name) (literal : Name) (anchor : SourceIdentity.
   let axioms ← collectAxioms name
   unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
     throwError "enumerated source quotation has inadmissible dependencies"
-  logInfo m!"enumerated source {name}: proofNodes={result.usage.proofNodes}; axioms={axioms}"
+  logInfo m!"enumerated source {name}; axioms={axioms}"
 
 run_meta do
   withoutExporting do

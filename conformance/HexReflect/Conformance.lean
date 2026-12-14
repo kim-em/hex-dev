@@ -70,8 +70,7 @@ private def tight : BudgetState :=
     reflectedNodes := 10
     exponent := 4
     terms := 5
-    coefficientBits := 8
-    proofNodes := 100 }
+    coefficientBits := 8 }
 
 #guard (tight.charge .atoms 1).toOption.map (·.consumed.atoms) == some 1
 #guard ((tight.charge .atoms 1).toOption.bind (·.charge .atoms 1 |>.toOption)).map
@@ -437,8 +436,6 @@ info: budget exhausted in dimension atoms: limit 1, consumed 1, requested 1
 info: budget exhausted in dimension reflected nodes: limit 4, consumed 0, requested 5
 ---
 info: budget exhausted in dimension coefficient bits: limit 16, consumed 0, requested 17
----
-info: budget exhausted in dimension proof nodes: limit 32, consumed 0, requested 110
 -/
 #guard_msgs in
 run_meta do
@@ -472,26 +469,6 @@ run_meta do
     match ← reflectRingBatch #[← pow (← add x three) (natLit 12)] .lex cfg with
     | .declined d _ => logInfo d.toMessageData
     | o => throwError (o.toMessageData fun _ => m!"?")
-    let cfg : Hex.Reflect.Config := { budget := { Budget.default with proofNodes := 32 } }
-    match ← reflectRingBatch #[← add x y] .lex cfg with
-    | .declined d _ => logInfo d.toMessageData
-    | o => throwError (o.toMessageData fun _ => m!"?")
-
--- Proof nodes are distinct nodes across a batch: a repeated entry shares every
--- node of the first one's proof and is charged nothing more.
-run_meta do
-  withLocalDeclD `x intExpr fun x => do
-  withLocalDeclD `y intExpr fun y => do
-    let e ← add (← mul x y) x
-    let .success one _ ← reflectRingBatch #[e] .lex | throwError "the batch failed"
-    let .success two _ ← reflectRingBatch #[e, e] .lex | throwError "the batch failed"
-    expect (0 < one.usage.proofNodes) "a batch charged no proof nodes"
-    expect (two.usage.proofNodes == one.usage.proofNodes) "a repeated entry was charged again"
-    let f ← mul (← add x y) y
-    let .success both _ ← reflectRingBatch #[e, f] .lex | throwError "the batch failed"
-    let nodes := both.entries.flatMap fun entry => #[entry.result.proof, entry.result.value]
-    expect (both.usage.proofNodes == proofNodeCount nodes 1000000)
-      "a batch was not charged the distinct nodes of its proofs and values"
 
 -- A batch mixing two carriers declines before sealing, and reports the
 -- reification usage.
@@ -708,5 +685,24 @@ run_meta do
       let .success r u ← reifyCommSemiring (← add n n) | throwError "small input declined"
       expect (RingExpr.size r.expr == 3) "small input reified"
       expect (u.reflectedNodes == 3) "small input charged its size"
+
+-- `kernelCheck` goes through `addDecl`, so the kernel sees `maxHeartbeats` and
+-- the cancellation token. It accepts a well-typed proof with local variables,
+-- leaves the environment unchanged, and reports an ill-typed term in the same
+-- shape as `checkWithKernel`.
+run_meta do
+  withLocalDeclD `n (mkConst ``Nat) fun n => do
+    let before := (← getEnv).constants.map₂.toList.length
+    Hex.Reflect.kernelCheck (← mkEqRefl n)
+    expect ((← getEnv).constants.map₂.toList.length == before) "kernelCheck kept its declaration"
+  let bad := mkApp (mkConst ``Nat.succ) (mkConst ``Bool.true)
+  let message ← try
+      Hex.Reflect.kernelCheck bad
+      pure none
+    catch ex => pure (some (← ex.toMessageData.toString))
+  let some message := message | throwError "kernelCheck accepted an ill-typed term"
+  expect (message.startsWith "kernel type checker failed at" &&
+      (message.splitOn "(kernel) application type mismatch").length > 1)
+    s!"kernelCheck reported an unexpected failure: {message}"
 
 end Hex.ReflectConformance

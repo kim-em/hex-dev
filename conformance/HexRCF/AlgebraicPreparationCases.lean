@@ -55,17 +55,17 @@ run_meta do
     let axioms ← collectAxioms name
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "native source identity has a forbidden axiom"
-  -- The reifier's own proof accounting fits exactly; the additional
-  -- coefficient interpretation must consume the same aggregate budget.
+  -- Source reification fits its own `reflectedNodes` usage exactly; coefficient
+  -- interpretation continues that aggregate budget, so it then exhausts.
   let config : Hex.RealFormula.Reify.Config := {}
   let config := {config with ring := {config.ring with budget :=
-    {config.ring.budget with proofNodes := prepared.source.usage.proofNodes}}}
+    {config.ring.budget with reflectedNodes := prepared.source.usage.reflectedNodes}}}
   let .ok _ ← Reify.prepare target config
     | throwError "source-only reification no longer fits the aggregate budget control"
   unchanged do
     let .error (.budget exhausted) ← AlgebraicPreparation.prepare target (config := config)
       | throwError "native preparation reset the aggregate source budget"
-    unless exhausted.dimension == .proofNodes do throwError "wrong native preparation exhaustion"
+    unless exhausted.dimension == .reflectedNodes do throwError "wrong native preparation exhaustion"
   -- A lying callback is checked as a proposition and cannot become evidence.
   unchanged do
     let name := `Hex.RCF.AlgebraicPreparationConformance.rollbackMarker
@@ -282,7 +282,7 @@ run_meta do
       throwError "source acceptance did not use the exact checked algebraic expressions"
     let name := `Hex.RCF.AlgebraicPreparationConformance ++ label
     addDecl (.thmDecl {name,levelParams := [],type,value := proof})
-    -- The generic budget, rollback, terminal-failure and forged-record
+    -- The generic usage, rollback, terminal-failure and forged-record
     -- controls repeat the acceptance check. They run on every label except
     -- the two further guarded sources, whose acceptance check costs most;
     -- `divisorAcceptance` keeps them for a guarded source.
@@ -297,32 +297,13 @@ run_meta do
         divisors := divisorProposals
         formula := .not prepared.formula
         quantifier := .existsReal
-        usage := usage }
+        usage := {usage with atoms := usage.atoms + 3} }
       let .ok (unchangedProof, furtherUsage) ← edited.acceptanceIff target registry
         | throwError "runtime-only edits changed source equivalence"
       unless (← inferType unchangedProof) == type do
         throwError "runtime proposals or runtime syntax entered source acceptance evidence"
-      unless furtherUsage.proofNodes > usage.proofNodes && usage.proofNodes > prepared.usage.proofNodes do
-        throwError "source acceptance did not return its continued aggregate proof usage"
-      let budget := {prepared.config.ring.budget with proofNodes := usage.proofNodes - 1}
-      let ring := {prepared.config.ring with budget}
-      let config := {prepared.config with ring}
-      let limited := {prepared with config}
-      let beforeNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
-      unchanged do
-        let .error (.budget exhausted) ← limited.acceptanceIff target registry
-          | throwError "source acceptance reset its aggregate proof budget"
-        unless exhausted.dimension == .proofNodes do throwError "wrong source acceptance exhaustion"
-      unless (← (← getEnv).getLocalConstantInfos).map (·.name) == beforeNames do
-        throwError "exhausted source acceptance leaked auxiliary declarations"
-      let budget := {budget with proofNodes := usage.proofNodes}
-      let ring := {ring with budget}
-      let config := {config with ring}
-      let exactLimit := {prepared with config}
-      let .ok (_, exactUsage) ← exactLimit.acceptanceIff target registry
-        | throwError "source acceptance failed at its exact aggregate proof limit"
-      unless exactUsage.proofNodes == usage.proofNodes do
-        throwError "source acceptance changed its exact charged proof count"
+      unless furtherUsage == edited.usage do
+        throwError "source acceptance did not return its continued aggregate usage"
       let beforeNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
       unchanged do
         let failed ← tryCatchRuntimeEx
@@ -409,7 +390,7 @@ run_meta do
       addDecl (.thmDecl {
         name := `Hex.RCF.AlgebraicPreparationConformance.aliasAcceptance
         levelParams := [], type, value })
-  logInfo "exact original algebraic producer acceptance, false source, original zero guards, empty domains, aggregate proof budgets, inner recursion limits and forged guard inventories checked"
+  logInfo "exact original algebraic producer acceptance, false source, original zero guards, empty domains, continued usage, inner recursion limits and forged guard inventories checked"
   addDecl (.thmDecl {
     name := `Hex.RCF.AlgebraicPreparationConformance.runFinished
     levelParams := [], type := mkConst ``True, value := mkConst ``True.intro })

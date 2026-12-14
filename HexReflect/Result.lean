@@ -269,7 +269,6 @@ def BudgetDimension.describe : BudgetDimension → String
   | .exponent => "literal exponent"
   | .terms => "polynomial terms"
   | .coefficientBits => "coefficient bits"
-  | .proofNodes => "proof nodes"
 
 /-- Diagnostic text for a budget report. -/
 def BudgetExhausted.toMessageData (b : BudgetExhausted) : MessageData :=

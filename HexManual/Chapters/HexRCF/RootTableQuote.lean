@@ -71,9 +71,7 @@ example :
 The fresh importing conformance module checks all 103 reachable example theorem
 bodies and 14 definitions under the kernel producer guard, including private
 auxiliaries and the final witness. The complete axiom closure contains only
-`propext`, `Classical.choice` and `Quot.sound`. The stored polynomial request
-accounts for 1,827 proof nodes and the table request for 121,995; these are
-request accounting, not physical proof sharing or a speedup measurement.
+`propext`, `Classical.choice` and `Quot.sound`.
 
 Source-bound build observations are recorded separately in the linked report.
 They include reused dependencies and establish no scaling or matched

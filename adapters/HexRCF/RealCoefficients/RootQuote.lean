@@ -83,8 +83,7 @@ private def numericHeads : Array Name := #[
 
 private partial def irreducible? (protectedNames : Array Name) (expression : Expr)
     : ReifyM (Option Name) := Core.withIncRecDepth do
-  charge .proofNodes 1
-  Core.checkSystem "literal reader reducibility boundary"
+  checkpoint "literal reader reducibility boundary"
   let reduced ← withTransparency .default (whnf expression)
   if let some name := reduced.getAppFn.constName? then
     if protectedNames.contains name then return none
@@ -142,8 +141,7 @@ private def replayWhnf (caches : ReplayCaches) (expression : Expr) : ReifyM Expr
     let mut unlocked : List Name := []
     load unlocked
     while true do
-      charge .proofNodes 1
-      Core.checkSystem "literal reader reducibility budget"
+      checkpoint "literal reader reducibility budget"
       let reduced ← withOptions (fun options => smartUnfolding.set options false) do
         withTransparency .default (whnf expression)
       let some name ← irreducible? protectedNames reduced | do
@@ -175,7 +173,7 @@ private def replayProof? (expression : Expr) : ReifyM (Option Expr) := do
   return none
 
 private def codecProof? (decode : DecoderM) (expression : Expr) : ReifyM (Option Expr) := do
-  charge .proofNodes 1
+  checkpoint "root codec proof"
   if expression.hasLooseBVars || expression.hasMVar then return none
   if let .proj ``ValueCodec 1 codec := expression.getAppFn then
     if codec.isAppOfArity ``Tower.contextCodec 1 && expression.getAppNumArgs == 1 then
@@ -204,7 +202,6 @@ private def codecProof? (decode : DecoderM) (expression : Expr) : ReifyM (Option
         let proof := mkApp (mkConst ``Tower.Signature.codec_lawful) signature
         let kind ← inferType proof
         let statement ← mkEq expression kind.getAppArgs[2]!
-        accountProof proof
         return some (← Hex.RCF.checkProof `RootQuote.signature statement
           (mkExpectedPropHint proof statement))
   let saved ← (saveState : MetaM SavedState)
@@ -219,7 +216,6 @@ private def codecProof? (decode : DecoderM) (expression : Expr) : ReifyM (Option
   unless type.isAppOfArity ``Eq 3 do throwError "rcf: literal codec proposal is not an equation"
   let statement ← mkEq expression type.getAppArgs[2]!
   let proof := mkExpectedPropHint proof statement
-  accountProof proof
   return some (← Hex.RCF.checkProof `RootQuote.codec statement proof)
 
 private def reflexiveProof? (expression : Expr) : ReifyM (Option Expr) := do
@@ -239,8 +235,7 @@ private partial def withDependents (retain : Expr → ReifyM Expr)
     (replace : Expr → Expr) (parameters arguments : Array Expr)
     (consume : (Expr → Expr) → Array Expr → Array Expr → ReifyM (Expr × Expr × Array Expr)) :
     ReifyM (Expr × Expr × Array Expr) := do
-  charge .proofNodes 1
-  Core.checkSystem "dependent context telescope"
+  checkpoint "dependent context telescope"
   if index == constants.size then return ← consume replace parameters arguments
   let (original,type) := constants[index]!
   let body? ← if (← whnf type).isForall then unfoldDefinition? original else pure none
@@ -250,7 +245,6 @@ private partial def withDependents (retain : Expr → ReifyM Expr)
       (replace expression).replace fun part => if part == original then some parameter else none
     withDependents retain constants (index+1) replaceNext (parameters.push parameter) arguments consume
   if let some body := body? then
-    accountProof body
     withLetDecl original.constName! (replace type) (replace body) fun parameter =>
       continueWith parameter arguments
   else
@@ -265,8 +259,7 @@ private partial def collectTypes (boundary : Expr)
     (visited : IO.Ref (Array (Expr × Bool)))
     (ordered : IO.Ref (Array (Expr × Expr))) (active : Array Expr) (expression : Expr) :
     ReifyM Bool := Core.withIncRecDepth do
-  charge .proofNodes 1
-  Core.checkSystem "replay helper type dependencies"
+  checkpoint "replay helper type dependencies"
   if expression == boundary then return true
   if let some cached := (← visited.get).find? (fun item => item.1 == expression) then
     return cached.2
@@ -274,7 +267,7 @@ private partial def collectTypes (boundary : Expr)
   let kind ← retain (← inferType expression)
   let constants ← IO.mkRef (#[] : Array Expr)
   kind.forEach fun part => do
-    charge .proofNodes 1
+    checkpoint "replay helper type dependencies"
     if part.isConst && part != expression then
       constants.modify fun found => if found.contains part then found else found.push part
   let mut dependent := (kind.find? fun part => part == boundary).isSome
@@ -286,7 +279,7 @@ private partial def collectTypes (boundary : Expr)
       let body ← retain body
       let helpers ← IO.mkRef (#[] : Array Expr)
       body.forEach fun part => do
-        charge .proofNodes 1
+        checkpoint "replay helper type dependencies"
         if part.isConst && part != expression && part != boundary then
           helpers.modify fun found => if found.contains part then found else found.push part
       for helper in ← helpers.get do
@@ -305,29 +298,25 @@ private structure DataCache where
 private def retainData (boundary : Expr) (retained : IO.Ref DataCache)
     (expression : Expr) : ReifyM Expr := do
   Meta.transform expression (pre := fun part => do
-    charge .proofNodes 1
+    checkpoint "constructor data retention"
     if part.hasLooseBVars || part.hasFVar || part.hasMVar then return .continue
     let some name := part.getAppFn.constName? | return .continue
     let .ctorInfo info ← getConstInfo name | return .continue
     unless part.getAppNumArgs == info.numParams + info.numFields do return .continue
     -- The protected boundary is fixed throughout this local cache's lifetime.
-    charge .proofNodes 1
     let dependent ← match (← retained.get).constructors[part.getAppFn]? with
       | some dependent => pure dependent
       | none => do
         let constructorType ← inferType part.getAppFn
-        accountProof constructorType
         let dependent := (constructorType.find? (· == boundary)).isSome
         retained.modify fun cache => {cache with
           constructors := cache.constructors.insert part.getAppFn dependent}
         pure dependent
     unless dependent do return .continue
     let kind ← inferType part
-    accountProof kind
     if (kind.find? (· == boundary)).isSome then return .continue
     if let some previous := (← retained.get).values.find? (·.1 == part) then
       return .done previous.2
-    accountProof part
     let name ← mkAuxDeclName `ReplayData
     let value ← mkAuxDefinition name kind part (compile := false)
     retained.modify fun cache => {cache with values := cache.values.push (part,value)}
@@ -358,7 +347,7 @@ private def contextStep? (current subject rhs motive : Expr) (chosen : Option Ex
   let gathered ← IO.mkRef (#[] : Array Expr)
   for expression in #[current,subject,motive] do
     expression.forEach fun part => do
-      charge .proofNodes 1
+      checkpoint "dependent context step"
       if part.isConst then
         gathered.modify fun found => if found.contains part then found else found.push part
   let visited ← IO.mkRef (#[] : Array (Expr × Bool))
@@ -378,8 +367,6 @@ private def contextStep? (current subject rhs motive : Expr) (chosen : Option Ex
           let binders := #[placeholder] ++ parameters ++ #[next,checked]
           return (← mkForallFVars binders target (generalizeNondepLet := false),
             ← mkLambdaFVars binders proof (generalizeNondepLet := false),arguments)
-  accountProof kind
-  accountProof value
   let generic ← Hex.RCF.checkProof `RootQuote.contextStep kind value
   return some (mkAppN generic (#[boundary] ++ arguments ++ #[rhs]))
 
@@ -390,7 +377,7 @@ private def checkedStep (current whole subject law : Expr) : ReifyM (Expr × Exp
   let motive ← withLocalDeclD `boundary type fun boundary => do
     -- A Boolean rewrite must retain data type arguments and their proof binders.
     let body ← Meta.transform whole (pre := fun expression => do
-      charge .proofNodes 1
+      checkpoint "Boolean rewrite motive"
       if expression == subject then return .done boundary
       -- Meta.transform visits flattened applications, so check their prefixes too.
       let arguments := expression.getAppArgs
@@ -437,7 +424,6 @@ private def checkedStep (current whole subject law : Expr) : ReifyM (Expr × Exp
         pure (mkApp prepared law)
       else
         pure (mkExpectedPropHint (← mkAppM ``congrArg #[motive,law]) statement)
-  accountProof candidate
   let proof ← Hex.RCF.checkProof `RootQuote.step statement candidate
   return (next,proof)
 
@@ -457,7 +443,7 @@ private def trailingDepends (app : Expr) (index : Nat) : ReifyM Bool := do
 /-- Move a function of a proof by transporting only its proof input. Its
 result type must reduce to a type independent of the major and equality. -/
 private def proofFunction? (argument domain pivot same : Expr) : ReifyM (Option Expr) := do
-  charge .proofNodes 1
+  checkpoint "proof function transport"
   let .forallE _ proofType body _ ← whnf domain | return none
   unless ← isProp proofType do return none
   if proofType.containsFVar same.fvarId! || body.hasLooseBVars then return none
@@ -475,8 +461,7 @@ functions of proofs without casting their returned data. -/
 private partial def withProofArgs (original : Array Expr) (index : Nat)
     (built pivot same : Expr) (proofs : Array Expr)
     (consume : Array Expr → Expr → ReifyM (Expr × Expr)) : ReifyM (Expr × Expr) := do
-  charge .proofNodes 1
-  Core.checkSystem "dependent proof telescope"
+  checkpoint "dependent proof telescope"
   if index == original.size then return ← consume proofs built
   let .forallE _ domain _ _ ← whnf (← inferType built)
     | throwError "rcf: dependent recursor lost its trailing telescope"
@@ -524,15 +509,13 @@ private def transportMajor (app : Expr) (index : Nat) (next step : Expr) : Reify
             let parameters := #[old] ++ oldArgs ++ #[pivot,same] ++ proofs
             return (← mkForallFVars parameters statement,
               ← mkLambdaFVars parameters (mkAppN proof proofs))
-  accountProof kind
-  accountProof value
   let generic ← Hex.RCF.checkProof `RootQuote.majorTransport kind value
   let families ← withLocalDeclD `next majorType fun pivot => do
     withLocalDeclD `same (← mkEq major pivot) fun same => do
       let mut built := mkApp beforeMajor pivot
       let mut families : Array Expr := #[]
       for argument in original do
-        charge .proofNodes 1
+        checkpoint "dependent recursor transport"
         let .forallE _ domain _ _ ← whnf (← inferType built)
           | throwError "rcf: dependent recursor lost its trailing telescope"
         let moved ← if ← isProp domain then do
@@ -555,8 +538,6 @@ private def transportMajor (app : Expr) (index : Nat) (next step : Expr) : Reify
       | throwError "rcf: dependent recursor lost its trailing telescope"
     let moved := (mkApp2 family next step).headBeta
     if ← isProp domain then
-      accountProof domain
-      accountProof moved
       let sealed ← Hex.RCF.checkProof `RootQuote.movedProof domain moved
       proofs := proofs.push sealed
       rebuilt := mkApp rebuilt sealed
@@ -564,15 +545,12 @@ private def transportMajor (app : Expr) (index : Nat) (next step : Expr) : Reify
       rebuilt := mkApp rebuilt moved
   let candidate := mkAppN generic (#[major] ++ original ++ #[next,step] ++ proofs)
   let statement ← mkEq app rebuilt
-  accountProof rebuilt
-  accountProof candidate
   Hex.RCF.checkProof `RootQuote.dependentMajor statement (mkExpectedPropHint candidate statement)
 
 private partial def demanded (caches : ReplayCaches) (decode : DecoderM)
     (dependent : Expr → ReifyM Expr) (expression : Expr) :
     ReifyM (Option (Expr × Expr × Expr)) := Core.withIncRecDepth do
-  charge .proofNodes 1
-  Core.checkSystem "demanded literal-reader boundary"
+  checkpoint "demanded literal-reader boundary"
   if let some proof ← replayProof? expression then return some (expression,expression,proof)
   if let some proof ← codecProof? decode expression then return some (expression,expression,proof)
   if let some proof ← reflexiveProof? expression then return some (expression,expression,proof)
@@ -627,7 +605,7 @@ private def checkedBool (caches : ReplayCaches) (decode : DecoderM)
   let mut current := original
   let mut transport ← mkEqRefl original
   while true do
-    charge .proofNodes 1
+    checkpoint "Boolean literal transport"
     unless current.isConstOf ``Bool.true || current.isConstOf ``Bool.false do
       if let some law ← codecProof? decode current then
         let next := (← inferType law).getAppArgs[2]!
@@ -641,7 +619,6 @@ private def checkedBool (caches : ReplayCaches) (decode : DecoderM)
       let value := reduced.isConstOf ``Bool.true
       let statement ← mkEq original (mkConst (if value then ``Bool.true else ``Bool.false))
       let candidate := mkExpectedPropHint transport statement
-      accountProof candidate
       let proof ← Hex.RCF.checkProof `RootQuote.major statement candidate
       return (value,proof)
     let some (whole,subject,law) ← demanded caches decode dependent reduced
@@ -677,13 +654,11 @@ private partial def discharge (caches : ReplayCaches) (decode : DecoderM) (node 
   let literal := mkConst (if value then ``Bool.true else ``Bool.false)
   let decisionStatement ← mkEq decisionBool literal
   let candidate := mkExpectedPropHint majorProof decisionStatement
-  accountProof candidate
   let decisionProof ← Hex.RCF.checkProof `RootQuote.decision decisionStatement candidate
   let branchProof := mkApp3
     (mkConst (if value then ``of_decide_eq_true else ``of_decide_eq_false))
     condition decision decisionProof
   let branchTarget ← if value then pure condition else mkAppM ``Not #[condition]
-  accountProof branchProof
   let branchProof ← Hex.RCF.checkProof `RootQuote.branch branchTarget branchProof
   let alpha ← inferType node
   let level ← getLevel alpha
@@ -693,13 +668,11 @@ private partial def discharge (caches : ReplayCaches) (decode : DecoderM) (node 
     #[condition,decision,branchProof,alpha,args[2]!,args[1]!]
   let statement ← mkEq node (mkApp branch branchProof)
   let candidate := mkExpectedPropHint proof statement
-  accountProof candidate
   let proof ← Hex.RCF.checkProof `RootQuote.discharge statement candidate
   return proof
 
 private partial def quoteCore (reader : Expr) (decode : DecoderM) : ReifyM Result := do
   let reader ← instantiateMVars reader
-  accountProof reader
   let reader ← Hex.RCF.checkExpr `RootQuote.reader reader
   Meta.check reader
   let type ← whnf (← inferType reader)
@@ -715,8 +688,7 @@ private partial def quoteCore (reader : Expr) (decode : DecoderM) : ReifyM Resul
   let mut current := original
   let mut transport ← mkEqRefl original
   while true do
-    charge .proofNodes 1
-    Core.checkSystem "literal root quotation"
+    checkpoint "literal root quotation"
     let reduced ← replayWhnf caches current
     if reduced.getAppFn.isConstOf ``Option.some then
       let value := reduced.getAppArgs.back!
@@ -725,7 +697,6 @@ private partial def quoteCore (reader : Expr) (decode : DecoderM) : ReifyM Resul
       let complete ← mkEqTrans transport conversion
       let statement ← mkEq original reduced
       let candidate := mkExpectedPropHint complete statement
-      accountProof candidate
       let proof ← Hex.RCF.checkProof `RootQuote.accepted statement candidate
       return ⟨value,proof,(← get).budget.consumed⟩
     if reduced.getAppFn.isConstOf ``Option.none then
@@ -738,8 +709,8 @@ private partial def quoteCore (reader : Expr) (decode : DecoderM) : ReifyM Resul
     transport ← mkEqTrans transport proof
   throwError "rcf: literal quotation loop terminated unexpectedly"
 
-/-- Quote inside an existing reflection request. Scalar callbacks, replay and
-the final checked proof share its budget. Structured callback failures propagate
+/-- Quote inside an existing reflection request. Scalar callbacks and replay
+share its budget; every quotation step polls heartbeats and cancellation. Structured callback failures propagate
 without trying another rule. The caller supplies the enclosing transaction;
 `quote` provides that boundary for an ordinary `MetaM` callback.
 A canonical `Algebraic.Element.codec` decode stays protected: supply its exact
@@ -758,7 +729,6 @@ rejected reader remains a terminal rejection. The caller supplies the
 `runWith` transaction; no source identity or model is synthesized here. -/
 def quoteOptionWith (reader : Expr) (decode : DecoderM := fun _ => pure none) : ReifyM Result := do
   let reader ← instantiateMVars reader
-  accountProof reader
   let reader ← Hex.RCF.checkExpr `RootQuote.optionReader reader
   Meta.check reader
   let type ← whnf (← inferType reader)
@@ -769,13 +739,12 @@ def quoteOptionWith (reader : Expr) (decode : DecoderM := fun _ => pure none) : 
   let statement ← mkEq reader (← mkAppM ``Option.some #[result.value])
   let candidate := mkAppN (mkConst ``option_eq)
     #[type.appArg!,reader,result.value,result.proof]
-  accountProof candidate
   let proof ← Hex.RCF.checkProof `RootQuote.option statement candidate
   return {result with proof,usage := (← get).budget.consumed}
 
 /-- Run checked quotation actions in one reflection request. Their callbacks
-and proof construction share its budget; the returned usage includes charges
-after the final quoted proof. Success restores caller
+share its budget; the returned usage includes charges after the final quoted
+proof. Success restores caller
 metavariables and retains checked auxiliaries and accepted decoder callbacks'
 environment effects; rejection or failure restores
 the complete saved state. Source identities and real semantics compose with

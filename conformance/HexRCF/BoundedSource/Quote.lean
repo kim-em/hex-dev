@@ -48,26 +48,31 @@ private meta def retain (name : Name) (literal : Name) (anchor : SourceIdentity.
   let axioms ← collectAxioms name
   unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
     throwError "bounded source quotation has inadmissible dependencies"
-  logInfo m!"bounded source {name}: proofNodes={result.usage.proofNodes}; axioms={axioms}"
+  logInfo m!"bounded source {name}; axioms={axioms}"
   if name == `Hex.RCF.BoundedSourceQuote.positive then
     let sentinel ← mkFreshExprMVar (mkConst ``Nat)
     let before ← getMCtx
     let config : Hex.RealFormula.Reify.Config := {}
-    let exact := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := result.usage.proofNodes}}}
     let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
       sentinel.mvarId!.assign (mkNatLit 96)
-      quote literal anchor equationValue enclosureValue
+      let result ← quote literal anchor equationValue enclosureValue
+      -- A late charge after the quotation exercises budget exhaustion and rollback.
+      Hex.RealFormula.Reify.charge .terms 1
+      return result
+    let .ok baseline ← RootQuote.runWith action config
+      | throwError "assembled source baseline refused"
+    let exact := {config with ring := {config.ring with budget :=
+      {config.ring.budget with terms := baseline.usage.terms}}}
     let .ok repeated ← RootQuote.runWith action exact
       | throwError "assembled source rejected its exact charged budget"
-    unless repeated.usage == result.usage && !(← sentinel.mvarId!.isAssigned) do
+    unless repeated.usage == baseline.usage && !(← sentinel.mvarId!.isAssigned) do
       throwError "assembled source exact-budget usage or success restoration changed"
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let small := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := result.usage.proofNodes-1}}}
+      {config.ring.budget with terms := baseline.usage.terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith action small
       | throwError "bounded source accepted below its charged budget"
-    unless exhausted.dimension == .proofNodes do throwError "wrong bounded source budget dimension"
+    unless exhausted.dimension == .terms do throwError "wrong bounded source budget dimension"
     let after ← getMCtx
     unless !(← sentinel.mvarId!.isAssigned) && before.mvarCounter == after.mvarCounter &&
         before.lmvarCounter == after.lmvarCounter && before.eAssignment.toList == after.eAssignment.toList &&
@@ -75,7 +80,7 @@ private meta def retain (name : Name) (literal : Name) (anchor : SourceIdentity.
         before.decls.toList.map Prod.fst == after.decls.toList.map Prod.fst &&
         (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
       throwError "bounded source exhaustion retained metavariables or declarations"
-    logInfo m!"bounded source below-budget refusal and state restoration: limit={result.usage.proofNodes-1}"
+    logInfo m!"bounded source below-budget refusal and state restoration checked"
     let wrongValue ← mkEqRefl (mkConst ``Bool.false)
     let bad : Array (String × (SourceIdentity.Packet → SourceIdentity.Packet) × Expr) := #[
       ("descriptor binding", fun p => {p with

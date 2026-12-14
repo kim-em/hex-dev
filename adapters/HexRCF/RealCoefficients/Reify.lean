@@ -543,7 +543,7 @@ private def closeSourceCore (source : Expr) : FrontendM (Expr × Expr) := do
 
 private def closeSource (source : Expr) : FrontendM (Expr × Expr) := do
   let result ← closeSourceCore source
-  checkWithKernel result.2
+  Hex.Reflect.kernelCheck result.2
   return result
 
 private def prepareCore (registered : Array Expr) (original : Expr) (config : Hex.RealFormula.Reify.Config)
@@ -558,7 +558,6 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
   let divisors ← preflight registered source
   let (rationalized, conversions) ← liftM ((lowerCore registered source).run #[])
   let lowering ← liftM (lowerProof source rationalized conversions)
-  if rationalized != source then Hex.RealFormula.Reify.accountProof lowering
   if rationalized != source then
     -- A known zero guard is terminal before the shared reifier can turn its
     -- rational denominator into a syntax decline. Other guards remain for the
@@ -568,16 +567,15 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
     for i in [:lowered.size] do
       unless admitted[i]! do continue
       let divisor : Q(ℝ) := lowered[i]!
-      let (value, proof) ← liftM (do
+      let (value, _) ← liftM (do
         let saved ← saveState
         try
           let ⟨value, _, _, proof⟩ ← Mathlib.Meta.NormNum.deriveRat divisor
             (_inst := q(inferInstance))
           let proof ← instantiateMVars proof
-          checkWithKernel proof
+          Hex.Reflect.kernelCheck proof
           return (value, proof)
         finally saved.restore : MetaM (Rat × Expr))
-      Hex.RealFormula.Reify.accountProof proof
       if value == 0 then throwError "rcf: original closed divisor is zero"
   let normalized ← normalize registered rationalized
   -- Metadata is kernel-transparent. Erase it once before inventory and
@@ -644,8 +642,6 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
       if parameters.any (fun p => proof.containsFVar p.fvarId! ||
           sentenceProof.containsFVar p.fvarId!) then
         throwThe Hex.RealFormula.Reify.Error (.internal "temporary coefficient escaped into proof")
-      Hex.RealFormula.Reify.accountProof sentenceProof
-      Hex.RealFormula.Reify.accountProof proof
       return {
         original, sentence, sentenceProof, coefficients, divisors, formula
         valuation := ← instantiateMVars valuation
@@ -655,8 +651,8 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
   | .ok (result, state) =>
       -- Check after the temporary parameter scope has closed. Caller aliases
       -- remain legitimate hypotheses; generated coefficient locals do not.
-      checkWithKernel result.proof
-      checkWithKernel result.sentenceProof
+      Hex.Reflect.kernelCheck result.proof
+      Hex.Reflect.kernelCheck result.sentenceProof
       set state
       return result
 
@@ -668,7 +664,6 @@ def guardSources (original : Expr) : Hex.RealFormula.Reify.ReifyM (Array Expr) :
   Core.checkSystem "rcf original divisor inventory"
   checkDomains original
   let (source, proof) ← closeSourceCore original
-  Hex.RealFormula.Reify.accountProof proof
   let _ ← liftM (withoutModifyingEnv <| Hex.RCF.checkProof `Hex.RCF.RealCoefficients.Reify.guards
     (← mkEq original source) proof)
   Core.checkInterrupted
@@ -714,8 +709,8 @@ subterms that reach a shared registered subject through ring operations are
 split down to it (see `collect`).
 
 Additive budgets bound cumulative charged work: the shared reifier's reflected
-nodes are charged as it visits them, and the shared proof and the final
-composed proof are charged separately. Source scans cache by pointer, so their
+nodes are charged as it visits them. Proof construction is bounded by heartbeats
+and cancellation, not by a budget. Source scans cache by pointer, so their
 cost follows the size of the source as a DAG.
 Exponent and coefficient-bit limits retain the shared maximum-limit semantics.
 

@@ -274,7 +274,7 @@ run_meta do
     | _ => throwError "open DAG source was not declined on its reflected nodes"
 
 run_meta do
-  for dimension in [Hex.Reflect.BudgetDimension.reflectedNodes, .proofNodes, .exponent] do
+  for dimension in [Hex.Reflect.BudgetDimension.reflectedNodes, .terms, .exponent] do
     let result ← Reify.prepare q(∀ x : ℝ, x ^ 2 + Real.pi ^ 3 > 0)
       { ring := { budget := Hex.Reflect.Budget.default.set dimension 0 } }
     match result with
@@ -469,7 +469,7 @@ run_meta do
     | throwError "unproved nonnegative base did not decline"
   for (source, dimension, limit) in #[
       (q((2 : ℝ) ^ (1 / 3 : ℝ)), Hex.Reflect.BudgetDimension.exponent, 2),
-      (q(Real.sqrt 2), .exponent, 1), (q(Real.sqrt 2), .proofNodes, 0),
+      (q(Real.sqrt 2), .exponent, 1),
       (q(Real.sqrt 2), .coefficientBits, 0)] do
     let .error (.budget b) ← ((Coefficients.interpret source nonnegative).run
       { config := {}, budget := .ofBudget (Hex.Reflect.Budget.default.set dimension limit) }).run

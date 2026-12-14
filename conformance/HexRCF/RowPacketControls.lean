@@ -31,9 +31,7 @@ run_meta do
     let sentinel ← mkFreshExprMVar (mkConst ``Nat)
     let before ← getMCtx
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
-    let basic : Hex.RealFormula.Reify.Config := {}
-    let config := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := 2000000}}}
+    let config : Hex.RealFormula.Reify.Config := {}
     let .error (.providerFailure (.invalidProviderEvidence ⟨key,version⟩ reason) _) ←
         RootQuote.runWith (do
           sentinel.mvarId!.assign (mkNatLit 95)

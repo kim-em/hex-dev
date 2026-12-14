@@ -284,7 +284,7 @@ another `IsCharP` instance.
 
 Only literal natural exponents recognized by `reifyRing?` are polynomial
 powers. A symbolic exponent makes the whole power application an atom. The
-reflection-node, exponent, output-term, and proof-reconstruction budgets are
+reflection-node, exponent, output-term, and coefficient-bit budgets are
 checked before an accepted literal power can cause excessive expansion.
 
 ### Division and other operations
@@ -435,7 +435,7 @@ types of information:
 
 ```lean
 structure Budget where
-  atoms reflectedNodes exponent terms coefficientBits proofNodes : Nat
+  atoms reflectedNodes exponent terms coefficientBits : Nat
 
 structure Condition where
   proposition : Lean.Expr
@@ -459,9 +459,10 @@ An unconditional result is a separate record rather than a conditional result
 whose conditions happen to be empty. Property and certificate records reuse
 the same `Condition`, `BudgetUsage`, and provider provenance types.
 
-Proof nodes are distinct nodes of a session: the ring, context and instance
-subterms that the proofs and quoted values of a batch share are charged once,
-and a declined charge leaves the charged nodes as they were.
+There is no proof-node dimension. Proof construction and quotation run in
+`MetaM` loops that call `Core.checkSystem` once per step, and kernel checking
+is bounded by `maxHeartbeats` and the cancellation token; see
+[Budgets and declines](#budgets-and-declines).
 
 Providers are small capability records rather than one all-or-nothing
 hierarchy. The shared vocabulary initially distinguishes scalar evaluation,
@@ -531,13 +532,42 @@ Every successful or declined expensive request reports its consumed budget.
 
 ## Budgets and declines
 
-The common budget has independently bounded dimensions for:
+The common budget has independently bounded dimensions. Each one bounds pure
+work inside Lean core that neither heartbeats nor the cancellation token can
+interrupt once it starts:
 
-- atoms in the growing environment;
-- reflected nodes and literal exponent size;
-- converted monomials and polynomial terms;
-- coefficient size;
-- proof-reconstruction nodes and quoted expression size.
+- `atoms`, the atoms in the growing environment. Monomials are dense `Mono n`
+  vectors, so conversion and the pure quotation of the term list in
+  `Conversion.mkProof` cost O(terms · atoms).
+- `reflectedNodes`, the reflected syntax nodes. Every tree walk of a
+  `RingExpr`, including Lean's reifier walk and the walk performed by core's
+  `toPoly`, visits each node of the reflected syntax; the polynomial arithmetic
+  inside `toPoly` is bounded by `terms`, `exponent` and `coefficientBits`.
+- `exponent`, the largest literal exponent. Core's `Poly.pow` performs `k`
+  multiplications for an exponent `k`.
+- `terms`, the converted monomials and polynomial terms, which is the size of
+  the output of `toPoly`.
+- `coefficientBits`, the largest coefficient size in bits, which bounds bignum
+  growth inside `toPoly`.
+
+Everything else is interruptible and has no budget dimension. Every `MetaM`
+loop that builds proofs or quotes values calls `Core.checkSystem` once per
+step, so `maxHeartbeats` and cancellation stop it promptly; the one pure pass,
+quoting a conversion's term list, is bounded by `terms` and `atoms`. Kernel
+checking is also bounded: `addDecl` receives the cancellation token, and the
+kernel reports `(kernel) deterministic timeout` once it exceeds
+`maxHeartbeats`. `Lean.Meta.checkWithKernel` passes neither limit to the
+kernel, so consumers check generated proofs through `Hex.Reflect.kernelCheck`,
+which goes through `addDecl`.
+Measured with `decide +kernel` on a long `Nat` fold, pinned to one CPU, the
+kernel stops after 1.0 s, 3.3 s and 14.1 s at `maxHeartbeats` 1000, 4000 and
+16000, and after 39.5 s and 80.6 s at 50000 and 100000: kernel time is linear
+in the limit, at about 0.8 s per 1000 heartbeats.
+Heartbeats count allocations, not live memory, so a kernel reduction that
+retains large terms can reach memory pressure before the heartbeat limit (the
+same fold at the default 200000 held about 14 GB without timing out within
+900 s); a proof-node count would not bound that either, since it measures the
+proof term rather than the kernel's reduction state.
 
 There is no budget on the size of the source expression. Every walk of a
 source expression caches by pointer (or by structural hash where a step
@@ -563,9 +593,9 @@ the dimension, limit, consumed amount, and requested increment.
 Lean's `Sym.Arith.State.exp` and `getExpThreshold`, `setExpThreshold`, and
 `withExpThreshold` govern numeral evaluation during classification and
 reification. Hex configures that threshold explicitly, but does not mistake it
-for a polynomial-expansion limit. Its own exponent, output-term, coefficient,
-and proof budgets guard `toPoly`, `toPolyC`, `MvPoly.ofTerms`, and
-proof construction before each potentially expanding step.
+for a polynomial-expansion limit. Its own exponent, output-term and coefficient
+budgets guard `toPoly`, `toPolyC` and `MvPoly.ofTerms` before each potentially
+expanding step.
 
 Shared decline reasons distinguish at least unsupported view, unsupported
 carrier, unresolved metavariable, missing capability, ambiguous provider,

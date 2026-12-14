@@ -131,10 +131,9 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     qfProof? := u.qfProof?.map ShareCommon.shareCommon }
   if u.proof.hasFVar || u.source.hasFVar then
     abort (.unsupported source "equivalence depends on an undeclared parameter or local hypothesis")
-  accountShared u.proof
   -- Check the complete generated proof, including every coordinate transport.
-  checkWithKernel u.proof
-  for h in u.qfProof? do checkWithKernel h
+  Hex.Reflect.kernelCheck u.proof
+  for h in u.qfProof? do Hex.Reflect.kernelCheck h
   let binders ← state.binders.mapIdxM fun id x => do
     pure { id, name := (← x.fvarId!.getDecl).userName : Binder }
   return {

@@ -562,7 +562,7 @@ meta def replay {p : ZPoly} {s : DyadicSquare}
       values formula quantifier extraSignKeys (fun _ => pure ()) data
     let proof := ShareCommon.shareCommon' proof
     Hex.RCF.checkAxioms `Hex.RCF.RealCoefficients.FieldLiteral.replay proof
-    checkWithKernel proof
+    Hex.Reflect.kernelCheck proof
     return proof)
     (fun result => unless result.isSome do saved.restore)
   return proof

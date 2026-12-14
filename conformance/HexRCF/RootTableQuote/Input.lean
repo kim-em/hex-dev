@@ -28,7 +28,7 @@ run_meta do
     let .ok result ← RootQuote.runWith
         (ScalarQuote.quotePolyWith reader (mkConst ``Records.facts) decode)
       | throwError "fixed polynomial quotation failed"
-    logInfo m!"fixed polynomial quotation proofNodes={result.usage.proofNodes}"
+    logInfo m!"fixed polynomial quotation"
     withExporting (isExporting := true) do
       let name := `Hex.RCF.RootTableQuoteTests.input
       let declaration := Declaration.defnDecl {

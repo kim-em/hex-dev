@@ -39,12 +39,9 @@ private meta def checked (model source : Expr) (term : Term) : ReifyM Term := do
   let expression ← instantiateMVars term.expression
   if expression.hasFVar || expression.hasMVar || expression.hasLooseBVars then
     abort (.unsupported source "stored coefficient is not closed")
-  accountProof expression
   let expression ← Hex.RCF.checkExpr `TowerCompile.value expression
   Meta.check expression
   let target ← mkEq (← mkAppM ``Hex.RealClosure.Tower.Model.value #[model,expression]) source
-  accountProof target
-  accountProof term.proof
   let proof ← Hex.RCF.checkProof `TowerCompile.identity target term.proof
   return ⟨expression,proof⟩
 
@@ -101,8 +98,7 @@ Leaves are authenticated by exact target checking. Use an enclosing
 Original source divisors must still be independently retained and discharged. -/
 private meta partial def compileCore (model : Expr) (leaf : Expr → ReifyM (Option Term))
     (cache : IO.Ref (ExprMap Term)) (source : Expr) : ReifyM Term := do
-  Core.checkSystem "tower coefficient compilation"
-  charge .proofNodes 1
+  checkpoint "tower coefficient compilation"
   let e := source.consumeMData
   if e.hasFVar || e.hasMVar || e.hasLooseBVars then
     abort (.unsupported source "coefficient must be closed")
@@ -191,11 +187,9 @@ private meta def admitModel (model : Expr) : ReifyM Expr := do
   let model ← instantiateMVars model
   if model.hasFVar || model.hasMVar || model.hasLooseBVars then
     throwError "rcf: coefficient compilation requires a closed tower model"
-  accountProof model
   let model ← Hex.RCF.checkExpr `TowerCompile.model model
   Meta.check model
   let kind ← whnf (← inferType model)
-  accountProof kind
   unless kind.isAppOfArity ``Hex.RealClosure.Tower.Model 5 do
     throwError "rcf: coefficient compilation requires a tower model"
   let expected ← mkAppM ``Hex.RealClosure.Tower.Model

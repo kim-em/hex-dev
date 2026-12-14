@@ -24,9 +24,6 @@ def trailingZero : Codec.Json := .array (.cons
   (.array (.cons Scalars.j0 (.cons Scalars.j1 (.cons Scalars.j0 .nil))))
   (.cons (.number (-1)) .nil))
 
-private meta def config (limit : Nat) : Hex.RealFormula.Reify.Config :=
-  {ring := {budget := {Hex.Reflect.Budget.default with proofNodes := limit}}}
-
 private meta def unchanged (action : MetaM Unit) : MetaM Unit := do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let count := (← getMCtx).decls.toList.length
@@ -64,18 +61,14 @@ run_meta do
     hidden.mvarId!.assign strictReader
     let .ok instantiated ← RootQuote.quote hidden decode
       | throwError "assigned reader quotation failed"
-    unless instantiated.usage.proofNodes == strict.usage.proofNodes do
-      throwError "assigned reader hid its size from the reflection budget"
+    unless (← instantiateMVars instantiated.value) == (← instantiateMVars strict.value) do
+      throwError "assigned reader quoted a different value"
     let sentinel ← mkFreshExprMVar (mkConst ``Nat)
     let callerCount := (← getMCtx).decls.toList.length
     let .ok result ← ScalarQuote.quote codec facts (mkConst ``literal) decode
       | throwError "extension scalar quotation rejected checked supplied signs"
     unless (← getMCtx).decls.toList.length == callerCount && !(← sentinel.mvarId!.isAssigned) do
       throwError "successful scalar quotation changed caller metavariables"
-    let beforeTransport := strict.usage.proofNodes + Hex.Reflect.proofNodeCount #[facts]
-      (Hex.Reflect.Budget.default.proofNodes+1)
-    unless result.usage.proofNodes > beforeTransport do
-      throwError "canonical scalar transport was not charged after strict quotation"
     let some expanded ← unfoldDefinition? (mkConst ``literal)
       | throwError "literal source definition unavailable"
     let .ok directLiteral ← ScalarQuote.quote codec facts expanded decode
@@ -84,8 +77,8 @@ run_meta do
     hiddenLiteral.mvarId!.assign expanded
     let .ok assignedLiteral ← ScalarQuote.quote codec facts hiddenLiteral decode
       | throwError "assigned scalar literal failed"
-    unless assignedLiteral.usage.proofNodes == directLiteral.usage.proofNodes do
-      throwError "assigned literal hid transport work from the reflection budget"
+    unless (← instantiateMVars assignedLiteral.value) == (← instantiateMVars directLiteral.value) do
+      throwError "assigned literal quoted a different value"
     let some expandedFacts ← unfoldDefinition? facts
       | throwError "sign facts definition unavailable"
     unless Hex.Reflect.proofNodeCount #[expandedFacts] 2 > 1 do
@@ -96,10 +89,10 @@ run_meta do
     hiddenFacts.mvarId!.assign expandedFacts
     let .ok assignedFacts ← ScalarQuote.quote codec hiddenFacts (mkConst ``literal) decode
       | throwError "assigned scalar facts failed"
-    unless assignedFacts.usage.proofNodes == directFacts.usage.proofNodes do
-      throwError "assigned facts hid preflight or transport work from the reflection budget"
+    unless (← instantiateMVars assignedFacts.value) == (← instantiateMVars directFacts.value) do
+      throwError "assigned facts quoted a different value"
     let _ ← Hex.RCF.checkProof `canonicalScalar (← inferType result.proof) result.proof
-    logInfo m!"canonical extension scalar quotation proofNodes={result.usage.proofNodes}"
+    logInfo m!"canonical extension scalar quotation"
     withExporting (isExporting := true) do
       let name := `Hex.RCF.ScalarQuoteTests.restored
       let declaration := Declaration.defnDecl {
@@ -113,26 +106,12 @@ run_meta do
       addDecl (.thmDecl {
         name := `Hex.RCF.ScalarQuoteTests.canonical_read,levelParams := [],
         type := statement,value := mkExpectedPropHint result.proof statement})
-    let .ok exact ← ScalarQuote.quote codec facts (mkConst ``literal) decode
-        (config result.usage.proofNodes)
-      | throwError "exact scalar proof budget failed"
-    unless exact.usage.proofNodes == result.usage.proofNodes do
-      throwError "exact scalar proof accounting changed"
-    let carried := {Hex.Reflect.Budget.zero with proofNodes := 11,terms := 7}
-    let .ok continued ← ScalarQuote.quote codec facts (mkConst ``literal) decode
-        (config (result.usage.proofNodes+11)) carried
+    let carried := {Hex.Reflect.Budget.zero with atoms := 11,terms := 7}
+    let .ok continued ← ScalarQuote.quote codec facts (mkConst ``literal) decode {} carried
       | throwError "scalar quotation did not continue an existing budget"
-    unless continued.usage.proofNodes == result.usage.proofNodes+11 &&
-        continued.usage.terms == 7 do
+    unless continued.usage.atoms == result.usage.atoms+11 &&
+        continued.usage.terms == result.usage.terms+7 do
       throwError "scalar quotation reset a carried resource dimension"
-    unchanged do
-      let .error (.budget exhausted) ← ScalarQuote.quote codec facts (mkConst ``literal) decode
-          (config (result.usage.proofNodes-1))
-        | throwError "one-below scalar proof budget was accepted"
-      unless exhausted.dimension == .proofNodes do throwError "wrong scalar budget dimension"
-      unless exhausted.consumed == beforeTransport &&
-          exhausted.requested == result.usage.proofNodes-beforeTransport do
-        throwError "one-below exhaustion did not occur at the final transport charge"
     let factType ← mkAppM ``Algebraic.SignFact #[mkConst ``Data.native]
     let noFacts ← mkAppOptM ``List.nil #[some factType]
     for malformed in #[mkConst ``ValueCodec.rat,mkConst ``Algebraic.Element.codec] do
@@ -166,7 +145,7 @@ run_meta do
       addDecl (.thmDecl {
         name := `Hex.RCF.ScalarQuoteTests.zero_read,levelParams := [],
         type := statement,value := mkExpectedPropHint zero.proof statement})
-    logInfo "scalar canonical transport: exact/below budgets, missing/wrong facts, state rollback and empty zero checked"
+    logInfo "scalar canonical transport: carried budget, missing/wrong facts, state rollback and empty zero checked"
 
 theorem restored_polynomial : restored.polynomial =
     DensePoly.ofCoeffs (#[⟨(0 : Rat)⟩,⟨(-2 : Rat)⟩] : Array Data.base.Value) := by

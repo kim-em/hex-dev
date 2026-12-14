@@ -29,14 +29,11 @@ private def closed (name : Name) (expression : Expr) : ReifyM Expr := do
   let expression ← instantiateMVars expression
   if expression.hasFVar || expression.hasMVar || expression.hasLooseBVars then
     throwError "rcf: root preparation requires closed retained inputs"
-  accountProof expression
   let expression ← Hex.RCF.checkExpr name expression
   Meta.check expression
   return expression
 
 private def checked (name : Name) (target candidate : Expr) : ReifyM Expr := do
-  accountProof target
-  accountProof candidate
   Hex.RCF.checkProof name target candidate
 
 /-- These are monomorphic quotation data, not compiled producer proposals. -/
@@ -45,7 +42,6 @@ private def retain (name : Name) (expression : Expr) : ReifyM (Expr × Expr) := 
   let kind ← inferType expression
   if expression.hasLevelParam || kind.hasLevelParam then
     throwError "rcf: retained root data must be monomorphic"
-  accountProof kind
   let declaration ← mkAuxDeclName name
   let retained ← mkAuxDefinition declaration kind expression (compile := false)
   let target ← mkEq expression retained
@@ -71,12 +67,11 @@ private def decoderWith (context binding rootBinding : Expr) (config : Simp.Conf
   laws ← laws.add (.stx `rawBinding Syntax.missing) #[] binding (post := false)
   let simpContext ← Simp.mkContext config #[laws]
   return fun expression => do
-    charge .proofNodes 1
+    checkpoint "root preparation rewrite"
     if expression.hasLooseBVars || expression.hasMVar then return none
     unless (← withTransparency .reducible <| whnf (← inferType expression)).isConstOf ``Bool do
       return none
     let (result,work) ← Meta.simpCore expression simpContext
-    charge .proofNodes work.numSteps
     if result.expr == expression then return none
     let target ← mkEq expression result.expr
     return some (← checked `RootPrepare.rewrite target (← result.getProof' expression))
@@ -88,8 +83,8 @@ subjects before use. The supplied cleanliness function remains unchanged.
 
 Compose `same` with the original reader through `ScalarPacket.quoteWith`.
 Run preparation and subsequent quotation in one `RootQuote.runWith` request:
-input checks, retained definitions, equations, simplifier visits and resulting
-proofs share its budget. The simplifier limit is separately caller-configurable;
+ring work shares its budget, and every simplifier pass polls heartbeats and
+cancellation. The simplifier limit is separately caller-configurable;
 its exceptions are terminal. Failure rolls back the caller's complete state.
 This is quotation preparation, not frozen history or coefficient support. -/
 def prepareWith (header : RootHeader.Result) (clean : Expr)

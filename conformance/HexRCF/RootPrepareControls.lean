@@ -29,38 +29,35 @@ private meta def restored (before : MetavarContext) (sentinel : Expr)
     unless (← (← getEnv).getLocalConstantInfos).map (·.name) == declarations do
       throwError "failed retained context quotation kept auxiliary declarations"
 
-/-- The request budget measured by the packet module's own quotation. -/
-private meta def quoteNodes : MetaM Nat := do
-  let some value := (← getConstInfo ``RootPreparePacket.quoteNodes).value?
-    | throwError "retained packet budget is not exposed"
-  let some nodes := value.rawNatLit? | throwError "retained packet budget is not a literal"
-  return nodes
-
 run_meta do
   withoutExporting do
     let sentinel ← mkFreshExprMVar (mkConst ``Nat)
     let before ← getMCtx
     let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
       sentinel.mvarId!.assign (mkNatLit 37)
-      RootPreparePacket.quoteWith 1
-    -- The packet module measured this request; replaying it at that exact
-    -- budget checks both acceptance and deterministic accounting.
-    let nodes ← quoteNodes
+      let result ← RootPreparePacket.quoteWith 1
+      -- A late charge after the quotation exercises budget exhaustion and rollback.
+      Hex.RealFormula.Reify.charge .terms 1
+      return result
+    let .ok baseline ← RootQuote.runWith action RootPreparePacket.config
+      | throwError "retained packet baseline refused"
+    restored before sentinel
+    let terms := baseline.usage.terms
     let exactConfig := {RootPreparePacket.config with ring :=
       {RootPreparePacket.config.ring with budget :=
-        {RootPreparePacket.config.ring.budget with proofNodes := nodes}}}
+        {RootPreparePacket.config.ring.budget with terms}}}
     let .ok repeated ← RootQuote.runWith action exactConfig
       | throwError "retained packet failed at its exact request budget"
-    unless repeated.usage.proofNodes == nodes do throwError "retained packet accounting changed"
+    unless repeated.usage == baseline.usage do throwError "retained packet accounting changed"
     restored before sentinel
     let declarations := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let small := {exactConfig with ring := {exactConfig.ring with budget :=
-      {exactConfig.ring.budget with proofNodes := nodes-1}}}
+      {exactConfig.ring.budget with terms := terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith action small
-      | throwError "retained packet accepted one node below its exact request budget"
-    unless exhausted.dimension == .proofNodes do throwError "retained packet exhausted another dimension"
+      | throwError "retained packet accepted one term below its exact request budget"
+    unless exhausted.dimension == .terms do throwError "retained packet exhausted another dimension"
     restored before sentinel (some declarations)
-    logInfo m!"retained packet exact/one-below request budget={nodes}; caller state restored"
+    logInfo m!"retained packet exact/one-below request budget; caller state restored"
 
 run_meta do
   withoutExporting do

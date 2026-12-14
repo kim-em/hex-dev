@@ -22,14 +22,11 @@ set_option maxRecDepth 32768 in
 run_meta do
   withOptions (fun options => debug.skipKernelTC.set (Elab.async.set options false) false) do
    withExporting (isExporting := false) do
-    -- This literal regression measures quotation separately from the public default limit.
-    let basic : Hex.RealFormula.Reify.Config := {}
-    let config := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := 2000000}}}
+    let config : Hex.RealFormula.Reify.Config := {}
     let quoted ← match ← RootQuote.quote (mkConst ``reader) (config := config) with
       | .ok result => pure result
       | .error error => throwError "source-selection root quotation: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"source-selection root quotation proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"source-selection root quotation"
     withExporting (isExporting := true) do
       let declaration := Declaration.defnDecl {
         name := `Hex.RCF.SourceSelectionCases.root,
@@ -63,7 +60,7 @@ run_meta do
     let quoted ← match ← RootQuote.quote (mkConst ``bindingReader) with
       | .ok result => pure result
       | .error error => throwError "source-header binding: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"source-header binding proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"source-header binding"
     let proof ← mkAppM ``RootQuote.read_eq #[mkConst ``bindingReader, quoted.value, quoted.proof]
     let okUnit := mkAppN (mkConst ``Except.ok [.zero,.zero])
       #[mkConst ``String,mkConst ``Unit,mkConst ``Unit.unit]

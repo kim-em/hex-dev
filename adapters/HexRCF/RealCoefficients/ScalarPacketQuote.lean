@@ -24,9 +24,6 @@ def quoteWith (reader prepared same : Expr)
   let reader ← instantiateMVars reader
   let prepared ← instantiateMVars prepared
   let same ← instantiateMVars same
-  accountProof reader
-  accountProof prepared
-  accountProof same
   let inspected := reader.consumeMData
   let head := inspected.getAppFn.consumeMData
   unless head.isConstOf ``read do
@@ -60,19 +57,15 @@ def quoteWith (reader prepared same : Expr)
   let motive ← withLocalDeclD `context (← inferType context) fun context => do
     let atContext := mkAppN inspected.getAppFn (args.set! index context)
     mkLambdaFVars #[context] (← mkAppM ``Option.isSome #[atContext])
-  accountProof motive
   let transport ← mkAppM ``congrArg #[motive,same]
   let type ← whnf (← inferType frozen)
   let isSome ← mkAppOptM ``Option.isSome #[some type.appArg!]
   let accepted ← mkEqTrans transport (← mkAppM ``congrArg #[isSome,quoted.proof])
   let statement ← mkEq (← mkAppM ``Option.isSome #[reader]) (mkConst ``Bool.true)
-  accountProof accepted
   let accepted ← Hex.RCF.checkProof `ScalarPacket.accepted statement accepted
   let value := mkAppN (mkConst ``restore head.constLevels!) (args.push accepted)
   let proof := mkAppN (mkConst ``read_restore head.constLevels!) (args.push accepted)
   let statement ← mkEq reader (← mkAppM ``Option.some #[value])
-  accountProof value
-  accountProof proof
   let proof ← Hex.RCF.checkProof `ScalarPacket.restored statement proof
   return {value,proof,usage := (← get).budget.consumed}
 

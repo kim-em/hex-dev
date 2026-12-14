@@ -416,7 +416,7 @@ behind checked private definitions, with exact header and context equations.
 The [anonymous-reader regression](../conformance/HexRCF/RootPreparePacket.lean)
 composes its decoder with `ScalarPacket.quoteWith` to recover the original
 reader's equation. Header reconstruction, retention and replay share one
-request; its proof budget includes simplifier visits and generated expressions.
+request; retention and simplification poll heartbeats and cancellation.
 `SectionQuote.finish` freshly reifies the original target and checks its matrix,
 valuation and ordered original-divisor identities before transporting a proof.
 The [fresh-source tests](../conformance/HexRCF/SectionProduceConformance.lean)
