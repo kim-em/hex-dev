@@ -177,6 +177,18 @@ theorem squareDistinct : ∀ x : ℝ,
 theorem squareEquation : ∀ x : ℝ,
     x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 = 0 →
       x = Real.sqrt 2 * Real.pi := by rcf
+-- A quartic difference is completed twice: `A (x² + a x)²` matches the two
+-- leading terms and its quadratic remainder is completed in turn.
+theorem quarticSquare : ∀ x : ℝ,
+    x ^ 4 - 2 * Real.sqrt 2 * Real.pi * x ^ 3 + 2 * Real.pi ^ 2 * x ^ 2 ≥ 0 := by rcf
+theorem quarticProduct : ∀ x : ℝ,
+    (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 + 1) ≥ 0 := by rcf
+theorem quarticRoot : ∃ x : ℝ,
+    (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 + 1) = 0 := by rcf
+-- The second square's zero residue does not trigger the verdict gate: this
+-- existential is true at `x = 0`.
+theorem quarticBelow : ∃ x : ℝ,
+    (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 - 1) < 0 := by rcf
 -- An original divisor blocks the rewrite, so the original diagnostic stands.
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
@@ -330,6 +342,10 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms squareBelow
 #print axioms squareDistinct
 #print axioms squareEquation
+#print axioms quarticSquare
+#print axioms quarticProduct
+#print axioms quarticRoot
+#print axioms quarticBelow
 #print axioms originalFirst
 #print axioms implication
 #print axioms nonnegative

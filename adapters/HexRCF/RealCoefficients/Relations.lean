@@ -259,7 +259,7 @@ non-algebraic part of each monomial, every closed algebraic coefficient with a
 rational exact value becomes that literal, and zero terms are dropped. Returns
 the collected form `Σ cᵢ · mᵢ`, the reduced form and their equality, or `none`
 unless some algebraic coefficient has a rational value. -/
-private def coefficients (memo : Memo) (p : Poly) (atoms : Atoms) :
+private def coefficients (memo : Memo) (p : Poly) (atoms : Atoms) (require : Bool := true) :
     MetaM (Option (Expr × Expr × Expr)) := do
   let mut groups : Std.HashMap Monomial Poly := {}
   for (m, q) in p.toList do
@@ -294,8 +294,9 @@ private def coefficients (memo : Memo) (p : Poly) (atoms : Atoms) :
     | none =>
         marked := marked.push (c, rest)
         final := final.push (c, rest)
-  if holes.isEmpty then return none
+  if holes.isEmpty && require then return none
   let collectedExpr ← sumExpr collected atoms.exprs
+  if holes.isEmpty then return some (collectedExpr, collectedExpr, ← mkEqRefl collectedExpr)
   let markedExpr ← sumExpr marked atoms.exprs
   let finalExpr ← sumExpr final atoms.exprs
   -- Each rational coefficient equals its literal.
@@ -326,7 +327,8 @@ coefficient `-2√2` of `π x` and the coefficient `2` of `π²` in
 `x² - 2√2 π x + 2π²`. Returns `d = A (x + β)² + R`, or `none` unless some
 coefficient of `R` was reduced. -/
 private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
-    (universal : Bool) (rule : Name) (whole : Bool) (d : Expr) :
+    (universal : Bool) (rule : Name) (whole : Bool) (d : Expr)
+    (require : Bool := true) (preferred : Option Expr := none) :
     MetaM (Option (Expr × Expr)) := do
   let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
   let some ix := atoms.exprs.findIdx? (· == x) | return none
@@ -345,7 +347,8 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   unless shift.small && shift.size * shift.size ≤ maxTerms do return none
   let residue := constant.add ((shift.mul shift).scale (-leading))
   unless residue.small do return none
-  let some (collected, final, reduction) ← coefficients memo residue atoms | return none
+  let some (collected, final, reduction) ← coefficients memo residue atoms require
+    | return none
   -- When the comparison is the whole body and the residue is zero, the reduced
   -- target is `A (x + β)² ⋈ 0` under one quantifier, whose truth is known: a
   -- false one would only repeat the failure, so it is not rewritten.
@@ -356,7 +359,11 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
       else !((positive && rule == ``lt_eq) || (!positive && rule == ``gt_eq))
     unless holds do return none
   let coefficient ← literal leading
-  let shiftExpr ← shift.toExpr atoms.exprs
+  let mut shiftExpr ← shift.toExpr atoms.exprs
+  -- Reuse an equal shift already emitted, so both squares share one coordinate.
+  if let some other := preferred then
+    try discard <| ringEq other shiftExpr; shiftExpr := other
+    catch error => if error.isInterrupt || error.isRuntime then throw error
   -- The shift is new syntax; its registered subjects must validate, so a
   -- duplicate or invalid provider never displaces the rest of the rewrite.
   try discard <| Registration.used entries #[shiftExpr]
@@ -377,6 +384,74 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   unless (← rationalValue? final) == some 0 do
     return some (← mkAppM ``HAdd.hAdd #[completed, final], equality)
   let dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, final]) completed
+  return some (completed, ← mkEqTrans equality dropped)
+
+/-- Complete the square twice in a difference `d` that is quartic in the
+variable `x` with a nonzero rational leading coefficient:
+`d = A x⁴ + B₃ x³ + B₂ x² + B₁ x + B₀` becomes `A (x² + a x)² + r` with
+`a = B₃ / (2A)` and `r` the quadratic remainder, collected over the atoms with
+its rational coefficients reduced; `r` is then completed as a quadratic
+(`square`) or kept when constant, and a linear remainder declines. Some
+coefficient must reduce in one of the two remainders. In
+`(x² - 2√2 π x + 2π²)(x² + 1)` this gives `(x² - √2 π x)² + (x - √2 π)²`. -/
+private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
+    (universal : Bool) (rule : Name) (whole : Bool) (d : Expr) :
+    MetaM (Option (Expr × Expr)) := do
+  let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
+  let some ix := atoms.exprs.findIdx? (· == x) | return none
+  let mut leading : Rat := 0
+  let mut cubic : Poly := {}
+  for (m, q) in p.toList do
+    let k := (m.find? (·.1 == ix)).map (·.2) |>.getD 0
+    let rest := m.filter (·.1 != ix)
+    if k == 4 && rest.isEmpty then leading := leading + q
+    else if k == 3 then cubic := cubic.addTerm rest q
+    else if k > 2 then return none
+  if leading == 0 then return none
+  let shift := cubic.scale (2 * leading)⁻¹
+  unless shift.small && (shift.size + 1) * (shift.size + 1) ≤ maxTerms do return none
+  -- `q = x² + a x` over the atoms.
+  let inner : Poly := Poly.add (({} : Poly).insert [(ix, 2)] 1) (shift.mul (Poly.atom ix))
+  let remainder := p.add ((inner.mul inner).scale (-leading))
+  unless remainder.small do return none
+  -- The remainder has degree at most two in `x` by construction.
+  unless remainder.toList.all fun (m, _) => ((m.find? (·.1 == ix)).map (·.2) |>.getD 0) ≤ 2 do
+    return none
+  let some (collected, reduced, reduction) ← coefficients memo remainder atoms false
+    | return none
+  let changed := collected != reduced
+  let shiftExpr ← shift.toExpr atoms.exprs
+  try discard <| Registration.used entries #[shiftExpr]
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    return none
+  -- Complete the reduced remainder, or keep it when it is constant in `x`.
+  let (rest, restEq) ← match ← square entries x memo universal rule false reduced
+      (require := !changed) (preferred := some shiftExpr) with
+    | some r => pure r
+    | none =>
+      unless changed && !reduced.containsFVar x.fvarId! do return none
+      pure (reduced, ← mkEqRefl reduced)
+  let squared ← mkAppM ``HPow.hPow #[← mkAppM ``HAdd.hAdd
+    #[← mkAppM ``HPow.hPow #[x, mkNatLit 2], ← mkAppM ``HMul.hMul #[shiftExpr, x]], mkNatLit 2]
+  let completed ← if leading == 1 then pure squared
+    else mkAppM ``HMul.hMul #[← literal leading, squared]
+  let zero := (← rationalValue? rest) == some 0
+  -- As for `square`: one square with a zero remainder has a known verdict.
+  if whole && zero then
+    let positive := leading > 0
+    let holds := if universal then
+        (positive && rule == ``ge_eq) || (!positive && rule == ``le_eq)
+      else !((positive && rule == ``lt_eq) || (!positive && rule == ``gt_eq))
+    unless holds do return none
+  -- `d = A (x² + a x)² + r` is a ring identity in the atoms.
+  let expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+  let add ← withLocalDeclD `t (mkConst ``Real) fun t => do
+    mkLambdaFVars #[t] (← mkAppM ``HAdd.hAdd #[completed, t])
+  let equality ← mkEqTrans expansion
+    (← mkEqTrans (← mkCongrArg add reduction) (← mkCongrArg add restEq))
+  unless zero do return some (← mkAppM ``HAdd.hAdd #[completed, rest], equality)
+  let dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, rest]) completed
   return some (completed, ← mkEqTrans equality dropped)
 
 /-- The comparison lemma and arguments for a real comparison, if any. -/
@@ -436,8 +511,10 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
   | .forallE n t b bi =>
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
-      let rewrite := fun rule whole d => if complete then square entries x memo true rule whole d
-        else normalize entries (some x) memo d
+      let rewrite := fun rule whole d => do
+        unless complete do return ← normalize entries (some x) memo d
+        if let some r ← square entries x memo true rule whole d then return some r
+        quartic entries x memo true rule whole d
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
@@ -450,8 +527,10 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     unless (← whnfR t).isConstOf ``Real do return none
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
-      let rewrite := fun rule whole d => if complete then square entries x memo false rule whole d
-        else normalize entries (some x) memo d
+      let rewrite := fun rule whole d => do
+        unless complete do return ← normalize entries (some x) memo d
+        if let some r ← square entries x memo false rule whole d then return some r
+        quartic entries x memo false rule whole d
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
