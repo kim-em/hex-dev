@@ -345,6 +345,20 @@
       "order": 5544,
       "capsule": "raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz",
       "capsule_sha256": "dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "211f42abb6710958defc230b5a9fa4223b451bbd",
+      "note": "Library default route changes from .f4 to .auto at this commit. eco14-31 timed out on every arm, msolve included, during a host stall, so it is not counted as solved.",
+      "commit": "211f42abb6710958defc230b5a9fa4223b451bbd",
+      "pr": 11349,
+      "pr_commit": "211f42abb6710958defc230b5a9fa4223b451bbd",
+      "subject": "feat(groebner): make .auto the default route (#11349)",
+      "date": "2026-12-15",
+      "order": 5611,
+      "previous_order": 5610,
+      "capsule": "raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz",
+      "capsule_sha256": "0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17"
     }
   ],
   "comparators": {
