@@ -5,7 +5,7 @@ coordinate with a Gauss pivot first, then the least degree, then the innermost
 source binder. It attempts only candidates whose predicted output fits the
 budget, and a step declines as soon as the output built so far exceeds the
 budget. The tactic retries in the reified order when the ranked order does not
-finish ([SPEC](../SPEC/Libraries/hex-virtual-subst.md#composition-and-tactic-surface)).
+finish ([SPEC](../HexVirtualSubst/SPEC/hex-virtual-subst.md#composition-and-tactic-surface)).
 This report measures what that decides end to end, against `main` and against
 the Gauss pivots of #11289.
 

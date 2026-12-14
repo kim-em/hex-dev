@@ -5,7 +5,7 @@ at a time: of degree at most two in every atom, or of any degree when an
 equation is linear in it with an integer coefficient (a Gauss pivot). The output is a formula in
 the remaining variables with no radicals, reciprocals, infinitesimals, or
 infinities. The shared language is the separate
-[hex-real-formula](hex-real-formula.md) library. This document also specifies
+[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) library. This document also specifies
 `hex-virtual-subst-theory` and its `virtual_subst` tactic.
 
 ## Scope, dependencies, and proof order
@@ -33,7 +33,7 @@ and checker, reusing those same substitution lemmas. No algebraic-number,
 root-isolation, CAD, or cubic implementation is needed for the quadratic
 core. RCF is a companion fast path, not a core dependency. The new formula
 frontend and its beyond-H0 reifier are prerequisites. The library is
-implemented in parallel with [hex-coverings](hex-coverings.md).
+implemented in parallel with [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md).
 
 ## Elimination sets
 
@@ -506,7 +506,7 @@ certificates), retaining the parameter map; it does not label a residual a
 quantifier-free answer. Degree above two after substitution is expected.
 Hand a single remaining quantified coordinate with no symbolic parameters to
 RCF, even above degree two; the translation and sentence-equivalence obligations
-are specified in [hex-real-formula](hex-real-formula.md#relation-to-hex-rcf).
+are specified in [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md#relation-to-hex-rcf).
 The implemented hand-off is one Boolean computation, `RCF.check qs φ budget
 maxDegree cert`: it runs the prenex eliminator on a sentence, requires a
 residual with exactly one quantifier (so no symbolic parameter remains; the
@@ -647,7 +647,7 @@ the producer. Use independent one-parameter ladders:
 | Boolean structure | Conjunctions, disjunctions, and alternating Boolean nesting; compare tree versus DAG counts and exact versus weakened-refutation traces. |
 
 Give each compiled operation an independently derived family complexity
-claim under [benchmarking](../benchmarking.md); use a one-sided bound where
+claim under [benchmarking](../../SPEC/benchmarking.md); use a one-sided bound where
 output growth prevents a sharp model. Compare reflection's compiled core
 and certificate production/checking on identical exact-output cases;
 refutation timings are a separate group. Redlog and exported Isabelle are
@@ -702,11 +702,11 @@ package for the CI image, so the wired `ci` oracle is pinned Z3
 negations. A Z3 `unknown` is recorded, never treated as agreement or
 disagreement. Redlog and the Isabelle export remain the `local` comparators.
 
-Under [testing](../testing.md), both external components are `if_available`
+Under [testing](../../SPEC/testing.md), both external components are `if_available`
 in `ci` and `required` for the pinned `local` acceptance campaign; `core`
 uses committed expected outcomes and kernel proofs. Record skips explicitly.
 Extend the existing oracle runner and single CI job when implementing these
-tests, following [CI](../CI.md); do not add a job or matrix per oracle.
+tests, following [CI](../../SPEC/CI.md); do not add a job or matrix per oracle.
 Bound CI fixtures; retain larger growth cases for local runs. Every mismatch
 must retain full input, output, certificate, and settings for replay.
 

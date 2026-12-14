@@ -2,7 +2,7 @@
 
 Mathlib-free quadratic virtual substitution over the shared
 [`HexRealFormula`](../HexRealFormula/README.md) language. The
-[SPEC](../SPEC/Libraries/hex-virtual-subst.md) defines the contract.
+[SPEC](SPEC/hex-virtual-subst.md) defines the contract.
 
 The eliminator runs on the list kernel form of formulas, so the same
 definitions are evaluated by compiled code and by `decide +kernel`. The

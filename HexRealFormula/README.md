@@ -2,7 +2,7 @@
 
 `HexRealFormula` is the Mathlib-free language shared by real-arithmetic
 algorithms. `HexRealFormulaTheory` supplies real semantics, normalization
-proofs and the common reifier. The [SPEC](../SPEC/Libraries/hex-real-formula.md)
+proofs and the common reifier. The [SPEC](SPEC/hex-real-formula.md)
 defines the public contract; [the tutorial](../HexRealFormulaTheory/README.md)
 connects that contract to source propositions and RCF.
 

@@ -74,7 +74,7 @@ Small transport guards execute during builds; the deep four-level fixture
 is type-checked, with its execution outside routine CI. Ordinary-kernel axiom
 guards accompany representative proofs; exact Z3 and
 python-flint oracles check fixtures. Computational tower performance is recorded
-separately from theorem applications. See [the specification](../SPEC/Libraries/hex-real-closure-theory.md).
+separately from theorem applications. See [the specification](SPEC/hex-real-closure-theory.md).
 
 # Contributing
 

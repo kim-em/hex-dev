@@ -55,14 +55,14 @@
 - **[hex-sign-det](hex-sign-det.md)** (planned): complete BKR sign tables, certified support reduction and Thom root descriptors
 - **hex-interval**: exact open, closed, empty, and unbounded dyadic intervals; a shared expression program; and a budgeted scheduler for propagation, refinement, and subdivision
 - **hex-interval-algebraic**: planned Mathlib-facing integration of interval facts with certified real and complex polynomial root isolation; `mathlib: true`
-- **[hex-real-formula](hex-real-formula.md)** (planned): shared multivariate real-arithmetic syntax, semantics, and reification; companion specified in the same file
-- **[hex-virtual-subst](hex-virtual-subst.md)** (planned): quadratic virtual substitution, exact QE and refutation certificates; theory companion and tactic specified in the same file
-- **[hex-coverings](hex-coverings.md)** (planned): real-arithmetic satisfiability by cylindrical cell explanations and checked LRAT or covering refutations; Mathlib/Tau Ceti companion specified in the same file
+- **[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md)** (planned): shared multivariate real-arithmetic syntax, semantics, and reification; companion specified in the same file
+- **[hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md)** (planned): quadratic virtual substitution, exact QE and refutation certificates; theory companion and tactic specified in the same file
+- **[hex-coverings](../../HexCoverings/SPEC/hex-coverings.md)** (planned): real-arithmetic satisfiability by cylindrical cell explanations and checked LRAT or covering refutations; Mathlib/Tau Ceti companion specified in the same file
 - **hex-rcf**: the `rcf` tactic for Boolean combinations of univariate polynomial comparisons under one `∀`/`∃` over `ℝ`, with integer/rational coefficients; `mathlib: true`, soundness in the same library. The optional [real-coefficient extension](../../HexRCF/SPEC/hex-rcf.md#real-coefficients) adds selected real algebraic coefficients and registered constants with caller-supplied certified enclosures
 - **hex-resultant**: polynomial resultant and discriminant via the subresultant pseudo-remainder sequence
 - **hex-number-field**: fixed fields `QAdjoin p x`, factorization-lazy `AlgebraicRoot`, canonical `AlgebraicNumber`, and roots of polynomials with algebraic coefficients
 - **[hex-real-algebraic](hex-real-algebraic.md)**: the real subtype of canonical algebraic numbers, exact ordered-field arithmetic, real roots, rounding, and dyadic approximation
-- **[hex-real-closure](hex-real-closure.md)** (planned): selected-root algebraic towers, dynamic splitting, complete real roots and shared samples
+- **[hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md)** (planned): selected-root algebraic towers, dynamic splitting, complete real roots and shared samples
 - **hex-number-field-tower**: successive number-field extensions, Trager factorization, adjoining roots, splitting fields, and primitive-element flattening
 - **hex-berlekamp**: Berlekamp factoring, distinct-degree and equal-degree factorization (Cantor-Zassenhaus), and the Rabin irreducibility test over any `F_q`; the `factor_poly` / `irreducibility` tactic drivers (native `FpPoly p` arms plus extensions for other input types)
 - **hex-hensel**: Hensel lifting from `mod p` to `mod p^k`
@@ -126,7 +126,7 @@ Mathlib, and supplies correspondence proofs or Mathlib-facing APIs):
 - **hex-resultant-theory**: executable resultant agreement with `Polynomial.resultant`, specialization, root-product, and discriminant theorems
 - **hex-number-field-theory**: fixed-field correspondence, exactification, lazy arithmetic, and algebraic-coefficient root completeness
 - **[hex-real-algebraic-theory](hex-real-algebraic.md#companion-and-proof-inventory)**: ordered-field structure, the embedding into the algebraic reals, operation correspondence, and `IsRealClosed`
-- **[hex-real-closure-theory](hex-real-closure-theory.md)** (planned): selected-root field semantics, splitting transport, complete roots, compatible algebraic union and finite-sign realization
+- **[hex-real-closure-theory](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md)** (planned): selected-root field semantics, splitting transport, complete roots, compatible algebraic union and finite-sign realization
 - **hex-number-field-tower-theory**: tower embeddings, Trager correctness, splitting fields, and primitive-element equivalence
 - **hex-poly-fp-theory**: `FpPoly p ≃+* Polynomial (ZMod p)`, and transport of coefficients, degree, leading coefficients, ring operations, coefficient-sum evaluation, composition, and divisibility
 - **hex-berlekamp-theory**: `Decidable (Irreducible f)` for `Polynomial (ZMod p)`; the `Polynomial (ZMod p)` extension for `factor_poly` / `irreducibility`
@@ -140,8 +140,8 @@ Mathlib, and supplies correspondence proofs or Mathlib-facing APIs):
 - **hex-summation-theory**: `Finset.sum` semantics over characteristic-zero fields, the `Nat.choose` / `Nat.factorial` / `ascPochhammer` ratio kit, the summand recognizer, and the `gosper`, `zeilberger`, and `hyper` tactics
 - **hex-graph-iso-theory**: correspondence with finite `SimpleGraph`, ordered-colour isomorphisms, and the `SimpleGraph` extension of `graph_iso`
 - **hex-perm-group-theory** (planned): correspondence for permutation groups, finite actions, subgroup search, block systems, normal structure, sampling and products
-- **[hex-real-formula-theory](hex-real-formula.md)** (planned): real semantics, formula normalization, and shared reification
-- **[hex-virtual-subst-theory](hex-virtual-subst.md)** (planned): elimination-set and substitution proofs, certificate soundness, and the `virtual_subst` tactic
+- **[hex-real-formula-theory](../../HexRealFormula/SPEC/hex-real-formula.md)** (planned): real semantics, formula normalization, and shared reification
+- **[hex-virtual-subst-theory](../../HexVirtualSubst/SPEC/hex-virtual-subst.md)** (planned): elimination-set and substitution proofs, certificate soundness, and the `virtual_subst` tactic
 
 ## Implementation dependencies
 
@@ -817,16 +817,16 @@ for developments whose source-local move has not happened yet.
 - [hex-interval.md](../../HexInterval/SPEC/hex-interval.md): exact interval data, shared programs, and budgeted propagation search
 - [hex-interval-theory.md](hex-interval-theory.md): real semantics, verified propagators, proof replay, and the `interval` tactic
 - **hex-interval-algebraic** (planned): Mathlib-facing interval providers backed by certified real and complex polynomial root isolation; its provider contract is specified in [hex-interval.md](../../HexInterval/SPEC/hex-interval.md#specialized-algebraic-solvers-before-generic-propagation)
-- [hex-real-formula](hex-real-formula.md) (planned): shared real-arithmetic syntax, semantics, and reifier; theory companion specified in the same file
-- [hex-virtual-subst](hex-virtual-subst.md) (planned): quadratic QE and certificates; theory companion and tactic specified in the same file
+- [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) (planned): shared real-arithmetic syntax, semantics, and reifier; theory companion specified in the same file
+- [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) (planned): quadratic QE and certificates; theory companion and tactic specified in the same file
 - [hex-rcf.md](../../HexRCF/SPEC/hex-rcf.md): the `rcf` tactic for univariate real-closed-field sentences; [real coefficients](../../HexRCF/SPEC/hex-rcf.md#real-coefficients), certificate replay and soundness
 - [hex-resultant](../../HexResultant/SPEC/hex-resultant.md): polynomial resultant and discriminant via the subresultant pseudo-remainder sequence
 - [hex-resultant-theory](../../HexResultantTheory/SPEC/hex-resultant-theory.md): executable resultant agreement, specialization, root-product, and discriminant theorems
 - [hex-number-field](../../HexNumberField/SPEC/hex-number-field.md): `QAdjoin`, factorization-lazy `AlgebraicRoot`, canonical `AlgebraicNumber`, conjugation, principal radicals, common-field coordinates, and algebraic-coefficient roots
 - [hex-number-field-theory](../../HexNumberFieldTheory/SPEC/hex-number-field-theory.md): fixed-field correspondence, exactification, complex partial order, principal radicals, and algebraic closedness
 - [hex-real-algebraic](hex-real-algebraic.md): exact ordered real algebraic numbers, real roots, rounding, and approximation (the theory companion is specified in the same file)
-- [hex-real-closure](hex-real-closure.md) (planned): selected-root algebraic towers, splitting and transport, characteristic-zero Yun decomposition, complete root isolation and shared samples
-- [hex-real-closure-theory](hex-real-closure-theory.md) (planned): selected-root correspondence, complete roots and multiplicities, compatible-union real-closedness, finite-sign realization and reconstruction
+- [hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md) (planned): selected-root algebraic towers, splitting and transport, characteristic-zero Yun decomposition, complete root isolation and shared samples
+- [hex-real-closure-theory](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md) (planned): selected-root correspondence, complete roots and multiplicities, compatible-union real-closedness, finite-sign realization and reconstruction
 - [hex-number-field-tower](../../HexNumberFieldTower/SPEC/hex-number-field-tower.md): successive extensions, Trager factorization, splitting fields, and flattening
 - [hex-number-field-tower-theory.md](../../HexNumberFieldTowerTheory/SPEC/hex-number-field-tower-theory.md): semantic towers, factorization correctness, splitting, and primitive-element equivalence
 - [hex-berlekamp](../../HexBerlekamp/SPEC/hex-berlekamp.md): Berlekamp factoring, Rabin irreducibility test, and the `factor_poly` / `irreducibility` tactic drivers

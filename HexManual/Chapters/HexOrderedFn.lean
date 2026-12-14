@@ -310,7 +310,7 @@ Coefficient transport preserves signs and order under an ordered field
 embedding. The Hahn model is not real closed: an integer-exponent series
 cannot provide a square root of its exponent-one monomial. Algebraic
 adjunctions belong to the
-[real-closure contract](https://github.com/kim-em/hex-dev/blob/main/SPEC/Libraries/hex-real-closure.md),
+[real-closure contract](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/SPEC/hex-real-closure.md),
 whose full tower implementation and acceptance are separate obligations.
 
 For a registered real extension, `Extension.evalHom` maps fractions into

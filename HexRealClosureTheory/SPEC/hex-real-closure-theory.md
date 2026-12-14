@@ -1,12 +1,12 @@
 # hex-real-closure-theory
 
 Selected-root semantics, ordered-field correspondence, complete roots and
-finite-sign realization for [hex-real-closure](hex-real-closure.md).
+finite-sign realization for [hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md).
 
 ## Status and placement
 
 This companion interprets the implemented tower arithmetic within the
-[real-closure family](../future-work.md#real-closures-of-ordered-fields).
+[real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
 Its semantic modules under `adapters/HexRealClosureTheory` are built in the
 development monorepo. The [implementation overview](../../HexRealClosure/README.md)
 distinguishes proved operations from remaining integration obligations.
@@ -34,7 +34,7 @@ interpretation. Further planned modules are `Model`, `Correspondence`, `Split`, 
 executable total algorithms and result checkers. This companion proves
 representation-specific correspondence and discharges their semantic law
 packages; it does not replace executable operations with classical choices.
-Follow [proof-debt policy](../design-principles.md#proof-debt-does-not-cross-the-layer-boundary).
+Follow [proof-debt policy](../../SPEC/design-principles.md#proof-debt-does-not-cross-the-layer-boundary).
 Source-local SPEC placement follows implementation.
 
 ## Semantic parameters and foundations
@@ -72,9 +72,9 @@ The audit baseline is Mathlib revision
 | Owner | Input and availability |
 | --- | --- |
 | Mathlib `FieldTheory/IsRealClosed/Basic.lean` | Existing class and `IsRealClosed.of_linearOrderedField`: nonnegative elements are squares and odd-degree polynomials have roots. This pin does not supply ordered real-closure existence or an `IsRealClosed ℝ` instance. |
-| Tau Ceti through [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#shared-foundation-and-proof-ownership) and [hex-sturm-theory](hex-sturm-theory.md) | Proved polynomial IVT/Rolle, signed-remainder/Cauchy-index identity, and the shared Hex root-sum/query-replay bridge. Include common gcds, zero query, positive scaling, root-free finite endpoints and infinities. |
-| Tau Ceti through [hex-sign-det-theory](hex-sign-det-theory.md) | Required Thom injectivity/order and finite actual-count moment/count-recovery foundations. The sign-det companion applies count recovery at each node of the support-preserving recursion and owns complete-table, descriptor, comparison and re-encoding correspondence. |
-| [hex-ordered-fn-theory](hex-ordered-fn-theory.md) | Proved real evaluation under relative transcendence, sign soundness/progress conditional on caller-supplied approximation laws, rational-function/Hahn embedding and lowest-coefficient sign correspondence. |
+| Tau Ceti through [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#shared-foundation-and-proof-ownership) and [hex-sturm-theory](../../SPEC/Libraries/hex-sturm-theory.md) | Proved polynomial IVT/Rolle, signed-remainder/Cauchy-index identity, and the shared Hex root-sum/query-replay bridge. Include common gcds, zero query, positive scaling, root-free finite endpoints and infinities. |
+| Tau Ceti through [hex-sign-det-theory](../../SPEC/Libraries/hex-sign-det-theory.md) | Required Thom injectivity/order and finite actual-count moment/count-recovery foundations. The sign-det companion applies count recovery at each node of the support-preserving recursion and owns complete-table, descriptor, comparison and re-encoding correspondence. |
+| [hex-ordered-fn-theory](../../SPEC/Libraries/hex-ordered-fn-theory.md) | Proved real evaluation under relative transcendence, sign soundness/progress conditional on caller-supplied approximation laws, rational-function/Hahn embedding and lowest-coefficient sign correspondence. |
 | hex-real-roots-theory | Implemented `Real.instIsRealClosed`, proved from existing real square roots and polynomial order/IVT lemmas. Use this shared instance for real transcendental bases. |
 | [hex-real-algebraic-theory](../../HexRealAlgebraicTheory/SPEC/hex-real-algebraic-theory.md) | Existing `RealAlgebraicNumber` ordered field and real-closed instance, comparison, root and Repr correspondence; use it for the rational base. |
 | Tau Ceti, consumed here | Implemented `TauCeti.RealClosure.exists_realClosure`, consumed by `Ambient.exists_ambient` and `Ambient.ofField`; supplies unconditional ordered algebraic infinitesimal ambient models. |
@@ -134,7 +134,7 @@ without assuming a field structure or injectivity on stored representatives.
 
 The computational owner uses canonical-zero representatives `Element ctx`,
 not an already lawful field. Follow the
-[execution contract](../real-closure-execution.md): prove interpretation of
+[execution contract](../../SPEC/real-closure-execution.md): prove interpretation of
 actual arithmetic and sign, zero reflection, and polynomial degree/operation
 correspondence. The map from representatives need not be injective. These
 proofs do not enter the executable constructors or readers.
@@ -1007,7 +1007,7 @@ preserve finitely many infinitesimal inequalities, never their universal
 scheme simultaneously. The exporter constructs the requisite finite evidence or chooses an
 ordinary-point backend with a direct membership/sign proof.
 
-The [coverings literal format](hex-coverings.md#literal-samples-and-checked-export)
+The [coverings literal format](../../HexCoverings/SPEC/hex-coverings.md#literal-samples-and-checked-export)
 can receive denotation-preserving exports of rational-base algebraic samples.
 An actual transcendental/infinitesimal coordinate needs a richer downstream
 format or a separately checked finite-sign replacement; the latter is not
@@ -1740,7 +1740,7 @@ bound in tower depth. Measure bytes, nodes, depth, integer bit lengths and
 array/matrix dimensions; these are complexity obligations, not an alternative
 fallible arithmetic interface.
 
-Follow [testing](../testing.md) and [benchmarking](../benchmarking.md).
+Follow [testing](../../SPEC/testing.md) and [benchmarking](../../SPEC/benchmarking.md).
 `HexRealClosure` owns executable constructors, readers, algorithms, closed
 tower conformance and Mathlib-free benchmarks. This companion proves their
 interpretation, semantic quotient

@@ -75,8 +75,8 @@ transcendence do not prove total sign search for arbitrary providers.
 
 ## Real-closure pair and integrated path
 
-Owning SPECs: [RealClosure](../SPEC/Libraries/hex-real-closure.md),
-[RealClosureTheory](../SPEC/Libraries/hex-real-closure-theory.md).
+Owning SPECs: [RealClosure](../HexRealClosure/SPEC/hex-real-closure.md),
+[RealClosureTheory](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md).
 
 | Requirement | Actual operation and proof | Tests / independent evidence | Acceptance status |
 | --- | --- | --- | --- |
@@ -466,7 +466,7 @@ The original `tower8` registers π and e before ε and the algebraic roots.
 Although π first occurs in the coefficients of `r3` and e in those of `r4`,
 the whole tower is constructed over `ℚ(π)(e)`. Its initial context already needs
 the caller approximation procedures and effective progress/relative-transcendence
-assumptions specified by the [constant contract](../SPEC/Libraries/hex-real-closure.md#exploration-and-downstream-integration).
+assumptions specified by the [constant contract](../HexRealClosure/SPEC/hex-real-closure.md#exploration-and-downstream-integration).
 Separate transcendence results would not justify transcendence of e over
 `ℚ(π)`. These are conditional caller inputs, not provider-production or
 transcendence-proof obligations of this family. When the required inputs are

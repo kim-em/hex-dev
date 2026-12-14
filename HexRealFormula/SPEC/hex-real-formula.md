@@ -20,8 +20,8 @@ CAD and covering tactics can import it without depending on virtual
 substitution; the shared formula libraries remain independent of RCF.
 
 This document specifies new interfaces; it does not register libraries or
-claim implementation phases. The conventions of [SPEC](../SPEC.md),
-[testing](../testing.md), and [benchmarking](../benchmarking.md) apply.
+claim implementation phases. The conventions of [SPEC](../../SPEC/SPEC.md),
+[testing](../../SPEC/testing.md), and [benchmarking](../../SPEC/benchmarking.md) apply.
 
 ## Syntax and binding
 
@@ -209,11 +209,11 @@ Cover zero arity, unused variables, repeated variables, shadowed binders,
 nonadjacent renaming, negative denominators, strict and non-strict bounds,
 and malformed lists or DAGs. Independently evaluate Boolean formulas at
 rational samples; test binder semantics using manually proved examples and
-the elimination oracles in [hex-virtual-subst](hex-virtual-subst.md).
+the elimination oracles in [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md).
 Sample agreement alone never certifies quantified equivalence.
 
 Provide at least typical, edge, and adversarial cases per operation under
-[testing](../testing.md). The `core` profile has no external oracle. RCF
+[testing](../../SPEC/testing.md). The `core` profile has no external oracle. RCF
 round trips are companion tests, including half-open endpoints. Reifier
 regressions must distinguish `x` from a shadowed `x` and reject `sin x` rather
 than silently treating it as a second variable.

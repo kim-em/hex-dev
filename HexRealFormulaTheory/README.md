@@ -77,7 +77,7 @@ def inequality : Hex.RealFormula.QF 2 :=
     - Hex.MvPoly.C 3, .le⟩
 ```
 
-The planned [virtual-substitution library](../SPEC/Libraries/hex-virtual-subst.md)
+The planned [virtual-substitution library](../HexVirtualSubst/SPEC/hex-virtual-subst.md)
 consumes this matrix, with `a` free and `x` last. Its elimination result must
 be a `QF 1` accompanied by an equivalence with
 `∃ x, inequality.toProp (append ρ x)`. For this particular example, `x = 0`

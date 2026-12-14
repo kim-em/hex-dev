@@ -6,8 +6,8 @@ isolation over ordered coefficient fields, including infinitesimal bases.
 ## Status, scope and placement
 
 This computational library implements the tower layer of the
-[real-closure family](../future-work.md#real-closures-of-ordered-fields).
-The [implementation overview](../../HexRealClosure/README.md) describes the
+[real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
+The [implementation overview](../README.md) describes the
 available arithmetic, isolation, context and transport APIs. Names and
 statements below specify the complete contract; they are not a claim that
 every public operation or totality proof is delivered. Complete ordered roots,
@@ -35,10 +35,10 @@ The division of responsibility is:
 | Input/owner | Contract used here |
 | --- | --- |
 | [hex-poly](../../HexPoly/SPEC/hex-poly.md) | Exact `DensePoly K` arithmetic, degree, derivative, division and gcd/xgcd over lawful fields. Generic characteristic-zero Yun decomposition is owned here. |
-| [hex-sturm](hex-sturm.md) | Ordered-field Tarski queries, root counts and Tarski replays, using the shared signed-remainder kernel in hex-real-roots. |
-| [hex-sign-det](hex-sign-det.md) | Complete BKR tables and single-polynomial descriptors: validation, root identity/order, sign at a root and re-encoding. |
-| [hex-ordered-fn](hex-ordered-fn.md) | Exact rational-function fields, caller-supplied certified real-constant approximations, infinitesimal orders and proof-founded total coefficient search. |
-| [hex-real-algebraic](hex-real-algebraic.md) | Independent rational-base fast path; exact comparison and sorted roots with multiplicities. |
+| [hex-sturm](../../SPEC/Libraries/hex-sturm.md) | Ordered-field Tarski queries, root counts and Tarski replays, using the shared signed-remainder kernel in hex-real-roots. |
+| [hex-sign-det](../../SPEC/Libraries/hex-sign-det.md) | Complete BKR tables and single-polynomial descriptors: validation, root identity/order, sign at a root and re-encoding. |
+| [hex-ordered-fn](../../SPEC/Libraries/hex-ordered-fn.md) | Exact rational-function fields, caller-supplied certified real-constant approximations, infinitesimal orders and proof-founded total coefficient search. |
+| [hex-real-algebraic](../../SPEC/Libraries/hex-real-algebraic.md) | Independent rational-base fast path; exact comparison and sorted roots with multiplicities. |
 | [hex-number-field](../../HexNumberField/SPEC/hex-number-field.md) | Exact `QAdjoin` coordinates and canonical algebraic-number conversion for packing at a rational selected-root handle. |
 | This library | Generic characteristic-zero Yun decomposition, staged contexts, executable ordered-field carriers, selected-root arithmetic, splitting/transport, root isolation, tower sampling and exploration. |
 
@@ -58,7 +58,7 @@ foundational obligation, not a runtime oracle. Polynomials are `DensePoly K`,
 interpreted coefficientwise through `ι`; their degree is `DensePoly.degree?`.
 
 The executable boundary is specified by the shared
-[execution contract](../real-closure-execution.md). `Element ctx` stores
+[execution contract](../../SPEC/real-closure-execution.md). `Element ctx` stores
 representatives with a canonical zero and structural decidable equality;
 ordinary arithmetic and sign are total. Existing `DensePoly` kernels operate
 over that storage without requiring a field instance on representatives.
@@ -209,7 +209,7 @@ depth. Automatic shared and live gathering retain the chosen target and
 dependency closure. Selection inspects key metadata; it infers no new analytic
 or relative-transcendence premises.
 
-The [theory companion](hex-real-closure-theory.md) proves target-only provider
+The [theory companion](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md) proves target-only provider
 reconstruction, canonical owner/cache models, ordinary finite-inventory reader
 agreement, reconciled enlargement naturality and the prescribed algebraic-union
 laws. Accepted finite-replay export and arbitrary interleaved ordinary-real point
@@ -239,7 +239,7 @@ its semantic soundness follows in the companion under the predecessor's
 interpretation hypotheses. Neither a public unchecked validity flag nor a
 `Root.Laws` argument is the constructor interface.
 
-Use the [shared storage policy](../real-closure-execution.md#storage-policy-and-context-refinement).
+Use the [shared storage policy](../../SPEC/real-closure-execution.md#storage-policy-and-context-refinement).
 Retain the remainder already computed during zero testing for a monic clean
 definition, with a sufficient literal-monicity/cleanliness guard. Otherwise
 retain the raw representative without forced monicization. The general
@@ -317,7 +317,7 @@ checked transport or recomputation creates the new evidence.
 
 The first implementation slice is rational selected-root arithmetic/sign,
 inversion and transport as specified in
-[the execution contract](../real-closure-execution.md#first-proved-algebraic-slice).
+[the execution contract](../../SPEC/real-closure-execution.md#first-proved-algebraic-slice).
 It uses the existing real-roots infrastructure and tests agreement with
 hex-real-algebraic. It neither duplicates that fast path nor makes it depend
 on this family. The later arbitrary-field slice consumes the shared generic
@@ -678,7 +678,7 @@ backend with its direct membership and sign proof. A symbolic sample alone
 can never discharge a real existential.
 
 For coverings, implement a checked exporter to the existing
-[literal integer-polynomial and isolated-parameter format](hex-coverings.md#literal-samples-and-checked-export),
+[literal integer-polynomial and isolated-parameter format](../../HexCoverings/SPEC/hex-coverings.md#literal-samples-and-checked-export),
 with coefficient-sign replay and correspondence. Direct denotation-preserving
 export to that format applies to rational-base algebraic samples. A sample
 with an actual transcendental or infinitesimal coordinate has no such export.
@@ -734,7 +734,7 @@ Required theorem shapes, with the semantic parameters and coefficient laws above
 
 ## Imported foundations and local correspondence
 
-Use the [family ownership table and pinned audit](../future-work.md#proof-ownership-and-public-surface)
+Use the [family ownership table and pinned audit](../../SPEC/future-work.md#proof-ownership-and-public-surface)
 at Mathlib revision `1cf325a0cf67aca2b04d76b5380ff6a9e410aefa`.
 No planned foundational contract is an available theorem merely because it
 has a name in a SPEC.
@@ -753,7 +753,7 @@ Computational proofs cover literal identities, finite control flow and
 degree invariants, checker composition and conditional laws. Companion proofs
 connect these to mathematical roots and discharge the semantic law packages.
 No unproved core theorem is imported across the boundary as a proof; follow
-[the proof-debt rule](../design-principles.md#proof-debt-does-not-cross-the-layer-boundary).
+[the proof-debt rule](../../SPEC/design-principles.md#proof-debt-does-not-cross-the-layer-boundary).
 No axiom or new trusted external arithmetic/oracle boundary is introduced.
 
 ## Exploration and downstream integration
@@ -869,10 +869,10 @@ Keep both kinds of required evidence; neither substitutes for the other.
 
 For real constants distinguish a caller's universal progress registration
 from finite per-input total-search witnesses, as in the
-[execution contract](../real-closure-execution.md#transcendental-search-is-a-separate-obligation).
+[execution contract](../../SPEC/real-closure-execution.md#transcendental-search-is-a-separate-obligation).
 A finite witness cannot instantiate an arbitrary transcendental tower.
 
-Follow [testing](../testing.md) and [benchmarking](../benchmarking.md).
+Follow [testing](../../SPEC/testing.md) and [benchmarking](../../SPEC/benchmarking.md).
 Pin Z3 and record commit/version, generator command, exact input and output,
 context/order and fixture provenance for its `MkInfinitesimal`,
 `MkRoots` and comparisons. Z3 `Pi`/`E` comparisons are optional cases enabled

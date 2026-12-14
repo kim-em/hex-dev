@@ -6,11 +6,11 @@ conflict search and cylindrical algebraic coverings). A universal goal is
 proved by refuting its negation; an existential goal by an exact algebraic
 model. Search is untrusted. The kernel checks literal algebraic evidence and a
 propositional refutation or a covering tree. Together with
-[hex-virtual-subst](hex-virtual-subst.md), developed in parallel, this is the
+[hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md), developed in parallel, this is the
 family's multivariate nonlinear real arithmetic (`nra`) procedure. The goal is
 the first executable, kernel-checked multivariate `nra` procedure in a proof
 assistant. Quantifier elimination with alternations is full
-[CAD](../future-work.md#cylindrical-algebraic-decomposition), which reuses
+[CAD](../../SPEC/future-work.md#cylindrical-algebraic-decomposition), which reuses
 this library's projection, lifting and certificate machinery.
 
 This document also specifies `hex-coverings-theory`.
@@ -19,9 +19,9 @@ This document also specifies `hex-coverings-theory`.
 
 `HexCoverings`, namespace `Hex.Coverings`, is Mathlib-free. It owns search,
 export, literal certificates and their Boolean checkers. It consumes
-[hex-real-formula](hex-real-formula.md), `HexMvPoly`, `HexMvGcd`,
+[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md), `HexMvPoly`, `HexMvGcd`,
 `HexMvFactor`, `HexResultant`, `HexRealRoots`, `HexRealAlgebraic`,
-`HexNumberField` and [HexSturm](hex-sturm.md). Projection uses
+`HexNumberField` and [HexSturm](../../SPEC/Libraries/hex-sturm.md). Projection uses
 `toUnivariate` and subresultants over multivariate coefficients. Lifting can
 use `RealAlgebraicPoly.roots`. Factorization and canonical algebraic
 arithmetic run in the producer, never during replay.
@@ -235,7 +235,7 @@ sign-invariant, so its projection is neither stored nor checked. Factoring
 or removing content is allowed as storage only with checked product identities
 that give the sign of every original member. Root isolation of a specialized
 polynomial over `ℚ(θ)` replays Sturm sequences over the sample, using the
-selected-root coefficient representation of [hex-sturm](hex-sturm.md), with
+selected-root coefficient representation of [hex-sturm](../../SPEC/Libraries/hex-sturm.md), with
 specialized degree, squarefree part and multiplicity witnesses and complete
 root counts. Interval arithmetic may certify a strict sign only after checked
 containment excludes zero. It never certifies zero.
@@ -467,7 +467,7 @@ conflict learning alone does not give termination.
 ## Kernel replay: candidate encodings to benchmark
 
 Replay encodings are chosen by benchmarking a generous set of candidates on
-fixed inputs (paired arms, per [benchmarking](../benchmarking.md)). No encoding
+fixed inputs (paired arms, per [benchmarking](../../SPEC/benchmarking.md)). No encoding
 is ruled in or out by prediction, and only measured numbers are reported.
 Sources of technique: Bhavik Mehta's kernel-checked certificate developments
 [`b-mehta/PrimeCert`](https://github.com/b-mehta/PrimeCert),
@@ -908,7 +908,7 @@ and a generated module of the conformance target replays a representative set
 of them in the kernel. Verdicts are compared with pinned
 Z3 `nlsat` or cvc5 (`if_available` in `ci`, at least one `required` in the
 `local` campaign), and univariate residues with python-flint, through
-`scripts/ci/run_oracles.sh` (see [testing](../testing.md), [CI](../CI.md)).
+`scripts/ci/run_oracles.sh` (see [testing](../../SPEC/testing.md), [CI](../../SPEC/CI.md)).
 `unknown` is not a disagreement. Negative mutations must reject: omitted PSC,
 wrong normalization sign, omitted reductum, specialized degree in place of the
 fixed bound, wrong conjugate, missing root, wrong multiplicity, finite root

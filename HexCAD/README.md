@@ -2,7 +2,7 @@
 
 Quantifier elimination over `ℝ` with quantifier alternation, and full
 decompositions for exploring semialgebraic sets, by cylindrical algebraic
-decomposition. Specified in [SPEC/Libraries/hex-cad.md](../SPEC/Libraries/hex-cad.md).
+decomposition. Specified in [HexCAD/SPEC/hex-cad.md](SPEC/hex-cad.md).
 The library is Mathlib-free and incubating in the
 [Hex monorepo](https://github.com/kim-em/hex-dev). It reuses the Collins
 projection, lifting and exact sample evaluation of
