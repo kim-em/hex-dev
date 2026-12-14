@@ -43,10 +43,15 @@ Under McCallum's operator (`Statement.operator`) each cover checks
 McCallum's projection of its family instead (`mcProjection`): the family must
 be a squarefree basis whose members each have a nonzero integer constant
 coefficient in the main variable, and every child is a cell of the whole
-family's stack. The `cad` tactic uses Collins' operator only.
+family's stack. Under Lazard's operator each cover checks Lazard's projection
+(`lzProjection`), with primitivity certified one base variable at a time
+(`primIn`), and replays the Lazard evaluation of every member nullified over
+the parent sample (`lazardFamily`): the cover's root counts are read for the
+evaluation. `checkQE` accepts Collins and McCallum certificates; `replay`
+also checks Lazard ones, whose soundness is not proved. The `cad` tactic uses
+Collins' operator only.
 
-`exportCert` produces a certificate from a `qe` run under Collins' or
-McCallum's operator.
+`exportCert` produces a certificate from a `qe` run under any operator.
 -/
 
 namespace Hex.CAD.Cert
@@ -107,6 +112,21 @@ def linked (parent : Option Hex.Coverings.LiteralSample) (s : Hex.Coverings.Lite
     | some P => l.check P s
     | none => false
 
+open Hex.Coverings in
+/-- Evidence that member `member` of a Lazard cover is nullified over the parent sample, and
+its Lazard evaluation there (`lazardOf`). -/
+structure Nullified where
+  member : Nat
+  /-- The exponent of the largest power of `x_j - s_j` removed at each base coordinate. -/
+  exps : List Nat
+  /-- Sign-zero witnesses at the parent sample for the coefficients of the lower-order divided
+  derivatives (`lazardSteps`). -/
+  zeros : List SignWitness
+  /-- The coefficient of `x_k ^ deg` in the Lazard evaluation is nonzero at the parent
+  sample. -/
+  deg : Nat
+  nonzero : SignWitness
+
 mutual
 /-- A child cell of a covering. `answer` is sign evidence for the atoms of
 `ψ`, used at nodes of the last free coordinate and empty elsewhere. -/
@@ -117,11 +137,13 @@ inductive Node where
       (answer : List Known)
 
 /-- A covering of one coordinate. Below the root, `chainLinks` and
-`childLinks` link the chain's and the children's points to the parent's. -/
+`childLinks` link the chain's and the children's points to the parent's. Under Lazard's
+operator, `nullified` replaces members nullified over the parent sample by their Lazard
+evaluations; it is empty otherwise. -/
 inductive Cover where
   | mk (family : List KPoly) (proj : List Prod) (chain : List Boundary)
       (chainLinks : List Link) (children : List Node) (childLinks : List Link)
-      (assign : List Nat)
+      (assign : List Nat) (nullified : List Nullified)
 end
 
 /-- The cell, subfamily and point of a child. -/
@@ -173,12 +195,11 @@ def degIn (k : Nat) (f : KPoly) : Nat := f.foldl (fun d t => max d (t.1.getD k 0
 def detBounded (k : Nat) (fam : List KPoly) : Bool :=
   fam.all fun f => 2 * degIn k f ≤ replayDetSize
 
-/-- The options of a run whose decomposition is exported: Collins' or McCallum's operator, with
-projection levels refused above the replay bound before their determinants are expanded, and
-McCallum levels refused unless `mcProjection` accepts them. -/
+/-- The options of a run whose decomposition is exported, with projection levels refused above
+the replay bound before their determinants are expanded, and McCallum levels refused unless
+`mcProjection` accepts them. -/
 def certOptions (opts : Options := {}) : Options :=
   { opts with
-    operator := (if opts.operator = .mcCallum then .mcCallum else .collins)
     maxDegree := some (replayDetSize / 2)
     certified := true }
 
@@ -222,6 +243,94 @@ def mcProjection (k : Nat) (family : List KPoly) : Option (List KPoly) :=
     if r.isEmpty then none else some r
   ((mcArgs vs).mapM nonzero).map fun rs => ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
 
+/-- Swap coordinates `i` and `j` of a kernel list. -/
+def swapK (i j : Nat) (f : KPoly) : KPoly :=
+  f.map fun (e, c) => ((e.set i (e.getD j 0)).set j (e.getD i 0), c)
+
+/-- Primitivity in coordinate `x_j` of a member whose nonzero coefficients in its main variable
+are `cs`, kernel lists in `k` variables: some coefficient is free of `x_j`, or two have a
+nonzero resultant in `x_j`. Either way no common divisor of the coefficients has positive degree
+in `x_j`. -/
+def primIn (k j : Nat) (cs : List KPoly) : Bool :=
+  cs.any (degIn j · == 0) ||
+  (cs.all fun q => 2 * degIn j q ≤ replayDetSize) &&
+  let vs := views (k - 1) (cs.map (swapK j (k - 1)))
+  vs.zipIdx.any fun (v, i) => (vs.drop (i + 1)).any fun w =>
+    !(MvPoly.Kernel.toList
+      (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare v.natDegree w.natDegree 0 v
+        w)).isEmpty
+
+/-- Lazard's projection of a family in `k + 1` variables, as kernel lists in `k` variables, or
+`none` unless the family is a basis that a Lazard certificate accepts. Every member must have
+positive degree in the main variable and be primitive, certified one base variable at a time
+(`primIn`); every resultant `Res(f, f′)` of a member of degree at least two, and `Res(f, g)` of
+every pair of members, must be nonzero. The members are the leading and trailing (lowest
+nonzero) coefficients of each member and these resultants. -/
+def lzProjection (k : Nat) (family : List KPoly) : Option (List KPoly) :=
+  let vs := views k family
+  let cs := vs.map fun v => ((List.range (v.natDegree + 1)).map fun j =>
+    MvPoly.Kernel.toList (v.coeff j)).filter (!·.isEmpty)
+  if !(vs.zip cs).all (fun (v, c) => 0 < v.natDegree && (List.range k).all (primIn k · c)) then
+    none else
+  let res (f g : DensePoly (Poly k)) : KPoly := MvPoly.Kernel.toList
+    (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare f.natDegree g.natDegree 0 f g)
+  -- Stop at the first vanishing resultant.
+  let nonzero (fg : DensePoly (Poly k) × DensePoly (Poly k)) : Option KPoly :=
+    let r := res fg.1 fg.2
+    if r.isEmpty then none else some r
+  ((mcArgs vs).mapM nonzero).map fun rs =>
+    ((cs.flatMap fun c => c.head?.toList ++ c.getLast?.toList) ++ rs).eraseDups
+
+/-- The divided derivative `(1 / u!) ∂^u g / ∂x_j^u`, with integer coefficients
+`binom(e, u)`. -/
+def divDerivK (j u : Nat) (g : KPoly) : KPoly :=
+  g.filterMap fun (e, c) =>
+    let ej := e.getD j 0
+    if ej < u then none else some (e.set j (ej - u), c * (Nat.choose ej u : Int))
+
+/-- The coefficients of `g` as a polynomial in the coordinates after `x_j`, each a kernel list
+in `x_0, …, x_j`. -/
+def coeffsAfter (j : Nat) (g : KPoly) : List KPoly :=
+  (g.map (·.1.drop (j + 1))).eraseDups.map fun τ =>
+    g.filterMap fun (e, c) => if e.drop (j + 1) == τ then some (e.take (j + 1), c) else none
+
+/-- The coefficient of `x_k ^ d` in `g`, a kernel list in `x_0, …, x_{k-1}`. -/
+def coeffAt (k d : Nat) (g : KPoly) : KPoly :=
+  g.filterMap fun (e, c) => if e.getD k 0 == d then some (e.take k, c) else none
+
+/-- The divided derivative of `f` of orders `exps` in `x_0, x_1, …`, and the coefficients that
+must vanish at the base sample for `exps` to be the exponents of its Lazard evaluation: those of
+the derivative of each order below `exps[j]` in `x_j`, after the derivatives in `x_0, …,
+x_{j-1}`. Differentiation in `x_j` commutes with substituting the earlier coordinates, so the
+Lazard evaluation is this derivative's specialization when it does not vanish identically. -/
+def lazardSteps (f : KPoly) (exps : List Nat) : KPoly × List KPoly :=
+  exps.zipIdx.foldl (fun (g, obls) (v, j) =>
+    (divDerivK j v g, obls ++ (List.range v).flatMap fun u => coeffsAfter j (divDerivK j u g)))
+    (f, [])
+
+open Hex.Coverings in
+/-- The Lazard evaluation of the member `f` of a cover in `k + 1` variables over the parent
+sample `P`, as a kernel list in `k + 1` variables whose specialization at `P` is the evaluation,
+or `none` unless every witness checks. -/
+def lazardOf (P : LiteralSample) (k : Nat) (f : KPoly) (nu : Nullified) : Option KPoly :=
+  let (g, obls) := lazardSteps f nu.exps
+  if nu.exps.length == k && obls.length == nu.zeros.length &&
+      (obls.zip nu.zeros).all (fun (q, w) => P.checkSign q w && w.sign == 0) &&
+      P.checkSign (coeffAt k nu.deg g) nu.nonzero && nu.nonzero.sign != 0 then some g
+  else none
+
+open Hex.Coverings in
+/-- The family whose root counts a cover's points certify: its family, with the members of
+`nus` replaced by their Lazard evaluations over the parent sample under Lazard's operator. -/
+def lazardFamily (op : Operator) (parent : Option LiteralSample) (k : Nat) (fam : List KPoly)
+    (nus : List Nullified) : Option (List KPoly) :=
+  if nus.isEmpty then some fam else
+  match op, parent with
+  | .lazard, some P => fam.zipIdx.mapM fun (f, i) => match nus.find? (·.member == i) with
+    | some nu => lazardOf P k f nu
+    | none => some f
+  | _, _ => none
+
 /-- The projection of a cover's family under `op`, each member a product of path factors. -/
 def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod) : Bool :=
   match op with
@@ -231,27 +340,30 @@ def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : Li
   | .mcCallum => match mcProjection k fam with
     | some qs => qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
     | none => false
-  | .lazard => false
+  | .lazard => match lzProjection k fam with
+    | some qs => qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
+    | none => false
 
 /-- Number of coordinates of the matrix. -/
 def Statement.arity (S : Statement) : Nat := S.n + S.qs.length
 
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam` and
-checked chain points `pts`, returning its value. -/
-def checkNode (S : Statement) : Nat → Path → Nat → List KPoly →
+checked chain points `pts`, returning its value. Root counts are read for `famL`, the family
+with Lazard evaluations in place of nullified members (`lazardFamily`). -/
+def checkNode (S : Statement) : Nat → Path → Nat → List KPoly → List KPoly →
     List (Boundary × Counts) → Option Hex.Coverings.LiteralSample → Option Link → Node →
     Option Bool
-  | 0, _, _, _, _, _, _, _ => none
-  | fuel + 1, path, k, fam, pts, parent, link, node => do
+  | 0, _, _, _, _, _, _, _, _ => none
+  | fuel + 1, path, k, fam, famL, pts, parent, link, node => do
     let (cell, members, point) := node.head
     let cs ← point.counts
     let path' := path ++ [{ cell, family := fam, members }]
     guard (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
       cell.bounds.all members.contains && linked parent point.sample link &&
-      cell.mem cs (k + 1) fam &&
-      checkSector cs (k + 1) fam pts members cell &&
-      (S.operator != .mcCallum || members == List.range fam.length))
+      cell.mem cs (k + 1) famL &&
+      checkSector cs (k + 1) famL pts members cell &&
+      (S.operator == .collins || members == List.range fam.length))
     let value ← match node with
       | .leaf _ _ _ atoms value _ => do
         guard (k + 1 ≥ S.n && evalAt S.arity S.φ path' (k + 1) point.sample atoms == some value)
@@ -271,23 +383,26 @@ in `path` (`HexCADTheory.ParentOK`), as `checkQE` and `checkNode` ensure. -/
 def checkCover (S : Statement) : Nat → Path → Nat → Option Hex.Coverings.LiteralSample →
     Cover → Option Bool
   | 0, _, _, _, _ => none
-  | fuel + 1, path, k, parent, .mk fam proj chain chainLinks children childLinks assign => do
+  | fuel + 1, path, k, parent,
+      .mk fam proj chain chainLinks children childLinks assign nullified => do
     let cl ← linksFor parent chain.length chainLinks
     let nl ← linksFor parent children.length childLinks
     guard (path.length == k && detBounded k fam &&
       fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
       projOK S.operator path k fam proj)
+    let famL ← lazardFamily S.operator parent k fam nullified
     let pts ← chain.mapM fun b => b.point.counts.map (b, ·)
     guard ((pts.zip cl).all (fun ((b, cs), l) => b.point.sample.coords.length == k + 1 &&
         linked parent b.point.sample l &&
-        !b.aliases.isEmpty && b.aliases.all fun (m, a) => isRootOf cs (k + 1) fam m a) &&
+        !b.aliases.isEmpty && b.aliases.all fun (m, a) => isRootOf cs (k + 1) famL m a) &&
       (pts.zip (pts.drop 1)).all fun ((b, _), (_, cs')) => match b.aliases.head? with
-        | some bd => aboveLo cs' (k + 1) fam (some bd)
+        | some bd => aboveLo cs' (k + 1) famL (some bd)
         | none => false)
-    let vs ← (children.zip nl).mapM fun (c, l) => checkNode S fuel path k fam pts parent l c
+    let vs ← (children.zip nl).mapM fun (c, l) =>
+      checkNode S fuel path k fam famL pts parent l c
     let covered := assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) => match children[c]? with
-        | some child => contains (k + 1) fam pts i child.head.1
+        | some child => contains (k + 1) famL pts i child.head.1
         | none => false
     if k < S.n then
       guard covered
@@ -305,15 +420,21 @@ end
 /-- A quantifier-elimination certificate: a covering of `x₀` over `ℝ⁰`. -/
 abbrev QECert := Cover
 
-/-- Check a certificate for `Q y. φ (x, y) ↔ ψ x`. A closed matrix is
+/-- Replay a certificate for `Q y. φ (x, y) ↔ ψ x` under any operator. A closed matrix is
 evaluated from its constant atoms and the certificate is ignored. -/
-def checkQE (S : Statement) (cert : QECert) : Bool :=
-  decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n) && S.operator != .lazard &&
+def replay (S : Statement) (cert : QECert) : Bool :=
+  decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n) &&
   if S.arity == 0 then
     closedValue S.φ == closedValue S.ψ && (closedValue S.φ).isSome
   else match checkCover S (2 * S.arity + 2) [] 0 none cert with
     | some v => S.n != 0 || closedValue S.ψ == some v
     | none => false
+
+/-- Check a certificate for `Q y. φ (x, y) ↔ ψ x`: a replayed Collins or McCallum certificate.
+Lazard certificates replay (`replay`) but are refused here, since their soundness is not
+proved. -/
+def checkQE (S : Statement) (cert : QECert) : Bool :=
+  S.operator != .lazard && replay S cert
 
 /-! # Export -/
 
@@ -354,6 +475,32 @@ def linkOf (s t : Array RAN) (P C : LiteralSample) : Option Link := do
   return { r, e, root, loSide, hiSide, coords }
 
 open Hex.Coverings in
+/-- A point at `vals` with root-count facts for the polynomials of `reqs`, each recorded under
+its kernel list. -/
+def pointWith {N : Nat} (vals : Array RAN) (reqs : List (Nat × Poly N × KPoly))
+    (budget : Coverings.Budget) : Option Point := do
+  let sample ← exportSample vals budget.exportDegree budget.exportFuel
+  let facts ← reqs.mapM fun (j, p, f) => do
+    return (j, f, ← factOf sample vals j p budget.exportFuel)
+  return { sample, facts }
+
+open Hex.Coverings in
+/-- The nullification evidence of member `i`, the kernel list `f` in `k + 1` variables, over
+the parent sample, from its Lazard exponents and evaluation `(exps, g)` (`lazardExps`), with
+the evaluation as a polynomial and as the kernel list the checker computes. -/
+def nullifiedOf {N : Nat} (parent : Option LiteralSample) (k : Nat) (f : KPoly) (i : Nat)
+    (eg : List Nat × Poly N) : Option (Poly N × Nullified × KPoly) := do
+  let P ← parent
+  let (g, obls) := lazardSteps f eg.1
+  let zeros ← obls.mapM fun q => do
+    let w ← signWitness P q
+    if w.sign == 0 then some w else none
+  let (deg, nonzero) ← (List.range (degIn k g + 1)).findSome? fun d => do
+    let w ← signWitness P (coeffAt k d g)
+    if w.sign != 0 then some (d, w) else none
+  return (eg.2, { member := i, exps := eg.1, zeros, deg, nonzero }, g)
+
+open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
 decomposition are `ts`. A partial-mode stack that stopped at a deciding cell
 exports only that cell, with the chain points that bound it and no
@@ -363,16 +510,29 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
   | 0, _, _, _, _ => none
   | fuel + 1, s, parent, path, ts => do
     let k := s.size
+    let op := P.projection.operator
     let fam := P.projection.level k
     -- Replay recomputes this projection with the Laplace determinant.
     guard (budget.detSizeOk k fam)
     let famK := fam.map (toK (k + 1))
     guard (detBounded k famK)
     let members := List.range fam.length
-    let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
+    -- Members nullified over `s` are replaced by their Lazard evaluations.
+    let nulls ← if op = .lazard && k > 0 then
+        (fam.zip famK).zipIdx.filterMapM fun ((p, f), i) =>
+          if (specialize s p).all (· == 0) then (nullifiedOf parent k f i (lazardExps s p)).map some
+          else pure none
+      else pure []
+    let famL : List (Poly N × KPoly) := (fam.zip famK).zipIdx.map fun ((p, f), i) =>
+      match nulls.find? (·.2.1.member == i) with
+      | some (gP, _, gK) => (gP, gK)
+      | none => (p, f)
+    let nulls := nulls.map (·.2.1)
+    let roots := famL.map fun (p, _) =>
+      ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
       (roots.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
-    let es := (stackOf s fam.toArray).roots
+    let es := (stackOf s fam.toArray op).roots
     let full := ts.size = 2 * es.size + 1
     let ts := if full then ts else ts.extract (ts.size - 1) ts.size
     -- Chain positions of the roots that the exported cells need.
@@ -381,19 +541,21 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
         if i % 2 = 1 then [i / 2] else (if i = 0 then [] else [i / 2 - 1]) ++
           (if i / 2 < es.size then [i / 2] else []))
     -- Points below the root are linked to the parent's, so only this level needs facts.
-    let reqs : List (Nat × Poly N) := fam.map (k + 1, ·)
+    let reqs : List (Nat × Poly N × KPoly) := famL.map fun (p, f) => (k + 1, p, f)
     let link (t : Array RAN) (C : LiteralSample) : Option (List Link) :=
       match parent with
       | none => some []
       | some Ps => (linkOf s t Ps C).map ([·])
     let chainPts ← used.mapM fun i => do
       let b := es[i]!
-      let point ← pointOf (s.push b) reqs budget
+      let point ← pointWith (s.push b) reqs budget
       return ({ aliases := aliasesAt b, point : Boundary }, ← link (s.push b) point.sample)
     let chain := chainPts.map (·.1)
     let chainLinks := chainPts.flatMap (·.2)
-    let qs ← if P.projection.operator = .mcCallum then mcProjection k famK
-      else some (projection k famK)
+    let qs ← match op with
+      | .mcCallum => mcProjection k famK
+      | .lazard => lzProjection k famK
+      | .collins => some (projection k famK)
     let proj ← qs.mapM (prodOf path k)
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
       if i < es.size then (aliasesAt es[i]!).head?.map some else some none
@@ -407,7 +569,7 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
           let hi ← alias? (i / 2)
           pure (Cell.sector lo hi)
       let t' := s.push t.sample
-      let point ← pointOf t' reqs budget
+      let point ← pointWith t' reqs budget
       let l ← link t' point.sample
       let path' := path ++ [{ cell, family := fam, members : LevelInfo N }]
       let known (l : Nat) (v : Nat) (a : KPoly) : Option (Option Known) :=
@@ -427,21 +589,22 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
         let sub ← exportCover P ψ budget fuel t' (some point.sample) path' t.children
         pure (Node.split cell members point sub answer, l)
     let assign := if full then List.range ts.size else []
-    return .mk famK proj chain chainLinks (nodesL.map (·.1)) (nodesL.flatMap (·.2)) assign
+    return .mk famK proj chain chainLinks (nodesL.map (·.1)) (nodesL.flatMap (·.2)) assign nulls
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`. -/
 def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
-  if P.projection.operator = .lazard then none
-  else if N = 0 then some (.mk [] [] [] [] [] [] [0])
+  if N = 0 then some (.mk [] [] [] [] [] [] [0] [])
   else exportCover P ψ budget (N + 1) #[] none [] root
 
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
-operator of `opts` when it is McCallum's and Collins' otherwise. A McCallum run whose certificate
-fails to export or to check is rerun with Collins' operator. -/
+operator of `opts` when it is McCallum's and Collins' otherwise (`checkQE` refuses Lazard
+certificates). A McCallum run whose certificate fails to export or to check is rerun with
+Collins' operator. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
+  let opts := if opts.operator = .lazard then { opts with operator := .collins } else opts
   let v := φ.toView
   -- The operator of the run, and its certificate if it exported and checked.
   let attempt (opts : Options) :

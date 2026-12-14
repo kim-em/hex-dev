@@ -19,6 +19,8 @@ Covered operations:
 - Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
 - Solution formulas: `solution`, `Term.admits`.
 - Entry points: `qe`, `truthValue`, in partial and full mode.
+- Certificates: `Cert.certify`, `Cert.checkQE`, and Lazard certificates through
+  `Cert.exportCert` and `Cert.replay`; `Cert.lzProjection`.
 Covered properties:
 - Cell counts of the full decompositions of the circle, a line and `x y`,
   derived by hand from their stacks.
@@ -32,6 +34,8 @@ Covered properties:
   Lazard's, which lifts over nullified factors by Lazard evaluation.
 - A solution formula is refused when a true and a false cell share a
   signature, and otherwise holds exactly at the true cells.
+- Lazard certificates replay with their nullification evidence, which is
+  needed and checked, and are refused by `checkQE`.
 Covered edge cases:
 - An empty family, a nullified polynomial (`x z - y` over `x = y = 0`), sentences
   with no free coordinate, `ℝ⁰`, a quantifier-free input, constant matrices,
@@ -236,8 +240,8 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 
 /-- Flip the value of the first leaf. -/
 private partial def flipCover : Cert.Cover → Cert.Cover
-  | .mk fam proj chain cl children nl assign =>
-    .mk fam proj chain cl (flipFirst children) nl assign
+  | .mk fam proj chain cl children nl assign nu =>
+    .mk fam proj chain cl (flipFirst children) nl assign nu
 where
   flipFirst : List Cert.Node → List Cert.Node
     | [] => []
@@ -281,14 +285,76 @@ private def mcChecks {n : Nat} (φ : Prenex n) : Bool :=
 #guard match Cert.certify sqrtExists.formula with
   | .ok (_, S, c) => !Cert.checkQE { S with operator := .mcCallum } c
   | .error _ => false
--- No Lazard certificates.
-#guard match Cert.certify disc.formula { operator := .mcCallum } with
-  | .ok (_, S, c) => !Cert.checkQE { S with operator := .lazard } c
-  | .error _ => false
+-- Primitivity one base variable at a time: `x₀ x₂ + x₁` has a coefficient free of each base
+-- variable, `(x₀ + x₁) x₂ + (x₀ - x₁)` two coefficients with nonzero resultants in each, and
+-- `x₀ x₂ + x₀` has content `x₀`. McCallum's checks need a constant coefficient.
+#guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([0, 1, 0], 1)]]).isSome
+private def coprimeCoeffs : Coverings.KPoly :=
+  [([1, 0, 1], 1), ([0, 1, 1], 1), ([1, 0, 0], 1), ([0, 1, 0], -1)]
+#guard (Cert.lzProjection 2 [coprimeCoeffs]).isSome
+#guard (Cert.mcProjection 2 [coprimeCoeffs]).isNone
+#guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
+
+/-- The certificate of a Lazard run, exported under the certificate options. -/
+private def lzCert {n : Nat} (φ : Prenex n) : Option (QF n × Cert.Statement × Cert.QECert) := do
+  let v := φ.toView
+  let run ← (qeRun n v.prefix.toArray v.matrix
+    (Cert.certOptions ({ operator := .lazard } : Options))).toOption
+  guard (run.result.operator == .lazard)
+  let S : Cert.Statement :=
+    { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := run.result.formula.kernelBody
+      operator := .lazard }
+  return (run.result.formula, S, ← Cert.exportCert run.problem run.result.formula run.tree)
+
+/-- The number of nullified members of the covers. -/
+private partial def nullCount : Cert.Cover → Nat
+  | .mk _ _ _ _ children _ _ nu => nu.length + children.foldl (fun a c => a + go c) 0
+where
+  go : Cert.Node → Nat
+    | .leaf .. => 0
+    | .split _ _ _ cov _ => nullCount cov
+
+/-- Apply `f` to the nullification evidence of every cover. -/
+private partial def mapNulls (f : List Cert.Nullified → List Cert.Nullified) :
+    Cert.Cover → Cert.Cover
+  | .mk fam proj chain cl children nl assign nu =>
+    .mk fam proj chain cl (children.map go) nl assign (f nu)
+where
+  go : Cert.Node → Cert.Node
+    | .split c m p cov ans => .split c m p (mapNulls f cov) ans
+    | n => n
+
+/-- A Lazard certificate exists for `φ`, has `nulls` nullified members, replays, and is refused
+by `checkQE`, for the negated answer, after flipping a leaf, without its nullification evidence,
+with raised exponents and without a vanishing witness. -/
+private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
+  match lzCert φ with
+  | some (ψ, S, c) =>
+    let bump := mapNulls (·.map fun nu => { nu with exps := nu.exps.map (· + 1) })
+    let drop := mapNulls (·.map fun nu => { nu with zeros := nu.zeros.drop 1 })
+    nullCount c == nulls && Cert.replay S c && !Cert.checkQE S c &&
+      !Cert.replay { S with ψ := (QF.not ψ).kernelBody } c &&
+      !Cert.replay S (flipCover c) &&
+      (nulls == 0 || !Cert.replay S (mapNulls (fun _ => []) c) && !Cert.replay S (bump c) &&
+        !Cert.replay S (drop c))
+  | none => false
+
+-- `x y - a` is nullified over `x = 0, a = 0`; its Lazard evaluation `y` cuts the stack.
+#guard lzChecks productValue.formula 1
+#guard lzChecks quadraticRoot.formula 2
+#guard lzChecks disc.formula 0
+#guard lzChecks kahanCentre.formula 0
+-- Lazard certificates whose projections differ from McCallum's are refused as McCallum ones.
+#guard match lzCert productValue.formula with
+  | some (_, S, c) => !Cert.replay { S with operator := .mcCallum } c
+  | none => false
+#guard match lzCert kahanCentre.formula with
+  | some (_, S, c) => !Cert.replay { S with operator := .mcCallum } c
+  | none => false
 
 /-- Drop the root cover's assignment of chain cells to children. -/
 private def dropAssign : Cert.Cover → Cert.Cover
-  | .mk fam proj chain cl children nl _ => .mk fam proj chain cl children nl []
+  | .mk fam proj chain cl children nl _ nu => .mk fam proj chain cl children nl [] nu
 
 /-- Whether the certificate still checks without the root assignment. -/
 private def checksWithoutCoverage {n : Nat} (φ : Prenex n) : Option Bool :=
@@ -298,8 +364,8 @@ private def checksWithoutCoverage {n : Nat} (φ : Prenex n) : Option Bool :=
 
 /-- Apply `f` to the cover of the first split child of the root. -/
 private def atFirstSplit (f : Cert.Cover → Cert.Cover) : Cert.Cover → Cert.Cover
-  | .mk fam proj chain cl children nl assign =>
-    .mk fam proj chain cl (go children) nl assign
+  | .mk fam proj chain cl children nl assign nu =>
+    .mk fam proj chain cl (go children) nl assign nu
 where
   go : List Cert.Node → List Cert.Node
     | [] => []
@@ -308,13 +374,13 @@ where
 
 /-- Shift the first child link by one, so that it names another point. -/
 private def shiftLink : Cert.Cover → Cert.Cover
-  | .mk f q ch cl cs (l :: ls) a =>
-    .mk f q ch cl cs ({ l with r := l.r + Coverings.LiteralSample.constZ l.e } :: ls) a
+  | .mk f q ch cl cs (l :: ls) a nu =>
+    .mk f q ch cl cs ({ l with r := l.r + Coverings.LiteralSample.constZ l.e } :: ls) a nu
   | c => c
 
 /-- Drop the first chain link. -/
 private def dropChainLink : Cert.Cover → Cert.Cover
-  | .mk f q ch (_ :: cl) cs ls a => .mk f q ch cl cs ls a
+  | .mk f q ch (_ :: cl) cs ls a nu => .mk f q ch cl cs ls a nu
   | c => c
 
 /-- Whether the certificate still checks after applying `f` below the root. -/
