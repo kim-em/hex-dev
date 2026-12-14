@@ -227,7 +227,12 @@ required context stays `build` (§ Branch protection).
     `lake-manifest.json` or `lean-toolchain` changes, or when the diff is
     unreadable, empty, or not against a merge commit. A library change that
     breaks the manual surfaces on `main`, in the nightly run, or in the
-    Pages deploy.
+    Pages deploy. The exception is the rcf chapters (`HexRealTactic`,
+    `RealTacticLanguage`, `HexVirtualSubst`, `HexCoverings`, `HexCAD`), which
+    pin the messages of the rcf tactics: a change under `HexRealTactic`,
+    `HexRealFormula*`, `HexVirtualSubst*`, `HexCoverings*`, `HexCAD*`,
+    `HexRCF` or `adapters/HexRCF` that does not build the manual builds those
+    five chapter modules.
   - Bench verify in the owner scope, without the ECM factor-policy replay
     (`scripts/ci/check_primality_factor_replay.py`, about 3 minutes). The
     replay runs when the change touches `HexPrimality*`, `bench/HexPrimality*`,
@@ -342,7 +347,8 @@ check stays the single `build` job and is reported green either way.
 Within the full-build path, `HexManual` runs only for changes to
 `HexManual.lean`, `HexManual/**`, `lakefile.lean`, `lake-manifest.json` and
 `lean-toolchain`; ordinary library `.lean` changes do not build it on a pull
-request (§ Tiers). A non-merge `HEAD`, an unreadable diff, or an empty diff
+request, except that changes to the rcf libraries build the rcf chapters
+(§ Tiers). A non-merge `HEAD`, an unreadable diff, or an empty diff
 fails closed and builds the manual. Every non-pull-request run also builds it
 unconditionally.
 
