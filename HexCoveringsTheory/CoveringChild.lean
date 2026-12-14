@@ -200,4 +200,36 @@ theorem isPreconnected_below {X : Type*} [TopologicalSpace X] [PreconnectedSpace
   simp only [mem_ofPred_eq, mem_sectorSet, Fin.forall_fin_one]
   simp [θ]
 
+/-- **No root inside a sector, by counts.** Let `nlo x ≤ nhi x ≤ T x` count the distinct roots
+of a member at or below the lower bound, below the upper bound, and in all, with `T` constant.
+If each count is constant when its pair is required, the counts at the two bounding chain
+points agree, and an omitted pair has no root on its side at its chain point, then `nlo = nhi`
+everywhere: the member has no root strictly inside the sector. -/
+theorem eq_of_counts {X : Type*} {nlo nhi T : X → ℕ} (hle : ∀ x, nlo x ≤ nhi x)
+    (hT : ∀ x, nhi x ≤ T x) (hTc : ∀ x y, T x = T y) {plo phi : Prop}
+    (hlo : plo → ∀ x y, nlo x = nlo y) (hhi : phi → ∀ x y, nhi x = nhi y) {xl xh : X}
+    (hcheck : nhi xh = nlo xl) (holo : ¬plo → nlo xl = 0) (hohi : ¬phi → nhi xh = T xh) :
+    ∀ x, nlo x = nhi x := by
+  intro x
+  by_cases hp : plo <;> by_cases hq : phi
+  · have := hlo hp x xl; have := hhi hq x xh; omega
+  · have := hlo hp x xl; have := hohi hq; have := hTc x xh; have := hle x; have := hT x; omega
+  · have := hhi hq x xh; have := holo hp; have := hle x; omega
+  · have := holo hp; have := hohi hq; have := hTc x xh; have := hle x; have := hT x; omega
+
+/-- Equal counts at or below `l` and below `h` leave no root strictly between them. -/
+theorem not_isRoot_of_card_eq {Q : ℝ[X]} {l h : ℝ}
+    (heq : (Q.roots.toFinset.filter (· ≤ l)).card = (Q.roots.toFinset.filter (· < h)).card)
+    (hQ : Q ≠ 0) {t : ℝ} (hlt : l < t) (hth : t < h) : ¬Q.IsRoot t := by
+  intro ht
+  have hsub : Q.roots.toFinset.filter (· ≤ l) ⊂ Q.roots.toFinset.filter (· < h) := by
+    refine Finset.ssubset_iff_of_subset (fun u hu ↦ ?_) |>.2 ⟨t, ?_, ?_⟩
+    · simp only [Finset.mem_filter] at hu ⊢
+      exact ⟨hu.1, hu.2.trans_lt (hlt.trans hth)⟩
+    · simp only [Finset.mem_filter, Multiset.mem_toFinset, mem_roots hQ]
+      exact ⟨ht, hth⟩
+    · simp only [Finset.mem_filter, not_and, not_le]
+      exact fun _ ↦ hlt
+  exact absurd heq (Finset.card_lt_card hsub).ne
+
 end HexCoveringsTheory
