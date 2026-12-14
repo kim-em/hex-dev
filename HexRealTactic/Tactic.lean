@@ -317,9 +317,8 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
   let hints := r.hints.map (· ++ r.hyps.map Expr.fvar)
   let lines ← r.goal.withContext do
     let s ← shape (← r.goal.getType)
-    let terms := r.entries.toList.map fun e => m!"{e.var} := {e.term}"
-    let head ← (← addMessageContext m!"purified: {MessageData.joinSep terms ", "}\
-      {if r.exact then m!"" else m!" (opaque terms generalized)"}").toString
+    let head := s!"purified: {", ".intercalate (r.entries.toList.map (·.shown))}\
+      {if r.exact then "" else " (opaque terms generalized)"}"
     trace[rcf.dispatch] head
     let mut lines := #[m!"{head}"]
     for m in [Method.virtualSubst, .nra, .cad] do
@@ -333,8 +332,8 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
       | some e =>
           let msg ← (← addMessageContext e.toMessageData).toString
           lines := lines.push <| if falseVerdicts.any (fun v => msg.startsWith v) then
-            m!"{m.name} after purification: could not decide: the purified goal has a \
-              counterexample, which need not be one of the original goal"
+            m!"{m.name} after purification: could not decide: the formula it read from the \
+              purified goal is false, which does not decide the goal"
           else m!"{m.name} after purification: failed: {msg}"
     return some lines
   if lines.isSome then saved.restore (restoreInfo := true)

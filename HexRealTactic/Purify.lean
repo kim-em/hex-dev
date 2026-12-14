@@ -126,27 +126,6 @@ def literalValue? (e : Expr) : MetaM (Option ℚ) := do
     return some value
   catch _ => return none
 
-/-- Whether the head of `e` is an operation of the polynomial grammar, whose arguments are then
-read as real terms. A literal or variable has no arguments to read. -/
-def polyHead (e : Expr) : MetaM Bool := do
-  let e := e.consumeMData
-  if e.isFVar || e.isBVar then return true
-  let args := e.getAppArgs
-  match e.getAppFn.constName? with
-  | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul => return args.size == 6
-  | some ``Neg.neg => return args.size == 3
-  | some ``HPow.hPow =>
-      return args.size == 6 && (args[1]!.isConstOf ``Nat) && (← getNatValue? args[5]!).isSome
-  | some ``HDiv.hDiv =>
-      if args.size != 6 then return false
-      match ← literalValue? args[5]! with
-      | some v => return v != 0
-      | none => return false
-  | some ``OfNat.ofNat | some ``Int.cast | some ``Nat.cast | some ``Rat.cast
-  | some ``RatCast.ratCast | some ``OfScientific.ofScientific =>
-      return !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
-  | _ => return false
-
 /-- The real arguments of a polynomial operation that are read as real terms. -/
 def polyArgs (e : Expr) : Array Expr :=
   let e := e.consumeMData
@@ -157,6 +136,35 @@ def polyArgs (e : Expr) : Array Expr :=
   | some ``HPow.hPow => #[args[4]!]
   | some ``HDiv.hDiv => #[args[4]!]
   | _ => #[]
+
+mutual
+/-- Whether the closed term `e` is in the polynomial grammar, as the reifier checks a divisor. -/
+partial def closedPoly (e : Expr) : MetaM Bool := do
+  if e.hasFVar || e.hasMVar || e.hasLooseBVars then return false
+  unless ← polyHead e do return false
+  (polyArgs e).allM closedPoly
+
+/-- Whether the head of `e` is an operation of the polynomial grammar, whose arguments are then
+read as real terms. A literal or variable has no arguments to read. -/
+partial def polyHead (e : Expr) : MetaM Bool := do
+  let e := e.consumeMData
+  if e.isFVar || e.isBVar then return true
+  let args := e.getAppArgs
+  match e.getAppFn.constName? with
+  | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul => return args.size == 6
+  | some ``Neg.neg => return args.size == 3
+  | some ``HPow.hPow =>
+      return args.size == 6 && (args[1]!.isConstOf ``Nat) && (← getNatValue? args[5]!).isSome
+  | some ``HDiv.hDiv =>
+      if args.size != 6 || !(← closedPoly args[5]!) then return false
+      match ← literalValue? args[5]! with
+      | some v => return v != 0
+      | none => return false
+  | some ``OfNat.ofNat | some ``Int.cast | some ``Nat.cast | some ``Rat.cast
+  | some ``RatCast.ratCast | some ``OfScientific.ofScientific =>
+      return !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
+  | _ => return false
+end
 
 /-- How a non-polynomial real term is purified. -/
 inductive Kind where
@@ -175,8 +183,12 @@ inductive Kind where
   | pi
   | opaque
 
-/-- Whether `ty` is syntactically `ℝ`. -/
-def isRealConst (ty : Expr) : Bool := ty.consumeMData.isConstOf ``Real
+/-- Whether `ty` is `ℝ`, up to reducible unfolding. -/
+def isRealTy (ty : Expr) : MetaM Bool := do
+  let ty := ty.consumeMData
+  if ty.isConstOf ``Real then return true
+  if ty.hasLooseBVars || ty.hasMVar then return false
+  return (← withReducible (whnf ty)).isConstOf ``Real
 
 /-- Classify a real term that is not a polynomial operation. -/
 def kind (e : Expr) : MetaM Kind := do
@@ -184,21 +196,21 @@ def kind (e : Expr) : MetaM Kind := do
   let args := e.getAppArgs
   match e.getAppFn.constName? with
   | some ``HDiv.hDiv =>
-      if args.size == 6 && isRealConst args[0]! && isRealConst args[1]! then
+      if args.size == 6 && (← isRealTy args[0]!) && (← isRealTy args[1]!) then
         return .div args[4]! args[5]!
-  | some ``Inv.inv => if args.size == 3 && isRealConst args[0]! then return .inv args[2]!
+  | some ``Inv.inv => if args.size == 3 && (← isRealTy args[0]!) then return .inv args[2]!
   | some ``Real.sqrt => if args.size == 1 then return .sqrt args[0]!
-  | some ``abs => if args.size == 4 && isRealConst args[0]! then return .abs args[3]!
-  | some ``Max.max => if args.size == 4 && isRealConst args[0]! then return .max args[2]! args[3]!
-  | some ``Min.min => if args.size == 4 && isRealConst args[0]! then return .min args[2]! args[3]!
+  | some ``abs => if args.size == 4 && (← isRealTy args[0]!) then return .abs args[3]!
+  | some ``Max.max => if args.size == 4 && (← isRealTy args[0]!) then return .max args[2]! args[3]!
+  | some ``Min.min => if args.size == 4 && (← isRealTy args[0]!) then return .min args[2]! args[3]!
   | some ``HPow.hPow =>
-      if args.size == 6 && isRealConst args[0]! then
-        if isRealConst args[1]! then
+      if args.size == 6 && (← isRealTy args[0]!) then
+        if (← isRealTy args[1]!) then
           if let some v ← literalValue? args[5]! then
             if v.den == 1 && 0 ≤ v then return .rpowNat args[4]! args[5]! v.num.toNat
           return .rpow args[4]! args[5]!
         if args[1]!.isConstOf ``Nat then return .pow args[4]! args[5]!
-  | some ``Nat.cast => if args.size == 3 && isRealConst args[0]! then return .natCast args[2]!
+  | some ``Nat.cast => if args.size == 3 && (← isRealTy args[0]!) then return .natCast args[2]!
   | some ``Real.exp => if args.size == 1 then return .exp args[0]!
   | some ``Real.pi => return .pi
   | _ => pure ()
@@ -243,7 +255,7 @@ partial def propFind (skip : Array Expr) (bound : Bool) (p : Expr) :
   | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
   | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
   | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) =>
-      if isRealConst ty then
+      if ← isRealTy ty then
         if let some t ← termFind skip bound a then return some t
         termFind skip bound b
       else return none
@@ -367,6 +379,8 @@ structure Entry where
   var : Expr
   term : Expr
   exact : Bool
+  /-- `ρᵢ := term`, rendered in the context of its step. -/
+  shown : String
 
 /-- The result of purifying a goal. -/
 structure Result where
@@ -381,31 +395,38 @@ structure Result where
 original (under the hypotheses that the methods keep). -/
 def Result.exact (r : Result) : Bool := r.entries.all (·.exact)
 
-/-- Introduce the leading `∀ x : ℝ` binders of the target and the antecedents between them. -/
-partial def introBlock (goal : MVarId) : MetaM MVarId := goal.withContext do
+/-- Introduce the leading `∀ x : ℝ` binders of the target and the antecedents between them.
+Returns the introduced antecedents too. -/
+partial def introBlock (goal : MVarId) (props : Array FVarId := #[]) :
+    MetaM (MVarId × Array FVarId) := goal.withContext do
   match (← instantiateMVars (← goal.getType)).consumeMData with
   | .forallE _ d b _ =>
-      if isRealConst d || (!b.hasLooseBVar 0 && (← isProp d)) then
-        let (_, g) ← goal.intro1P
-        introBlock g
-      else return goal
-  | _ => return goal
+      let prop := !b.hasLooseBVar 0 && (← isProp d)
+      if (← isRealTy d) || prop then
+        let (h, g) ← goal.intro1P
+        introBlock g (if prop then props.push h else props)
+      else return (goal, props)
+  | _ => return (goal, props)
 
 /-- Purify `goal`: replace each non-polynomial real term of its target and hypotheses, innermost
 first, by a fresh variable `ρᵢ` with its defining constraint. Each hint becomes a hypothesis
 first, so that its statement is purified with the rest. Returns `none` when nothing changed. -/
 def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Result) := do
-  let some _ ← find goal #[] (bound := true) | return none
   let saved ← saveState
-  let mut goal := goal
-  -- The fresh hint hypotheses, the constraint hypotheses, and whether each is a hint.
+  -- Local definitions are unfolded in the target, as the methods do.
+  let mut goal ← goal.withContext do
+    goal.replaceTargetDefEq (← zetaReduce (← instantiateMVars (← goal.getType)))
+  -- The hint copies, the introduced antecedents and the constraint hypotheses, with `false`
+  -- for the constraints.
   let mut tracked : Array (FVarId × Bool) := #[]
   for h in hints.getD #[] do
     let (v, g) ← (← goal.assert `hint (← instantiateMVars (← inferType h)) h).intro1P
     goal := g; tracked := tracked.push (v, true)
+  let some _ ← find goal #[] (bound := true) | saved.restore; return none
   let target ← goal.withContext do instantiateMVars (← goal.getType)
   if (← goal.withContext do propFind #[] true target).isSome then
-    goal ← introBlock goal
+    let (g, props) ← introBlock goal
+    goal := g; tracked := tracked ++ props.map (·, true)
   let mut entries : Array Entry := #[]
   let mut skip : Array Expr := #[]
   repeat
@@ -434,7 +455,9 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
         tracked := (tracked ++ new).map fun (h, hint) => match sub.apply (.fvar h) with
           | .fvar h' => (h', hint)
           | _ => (h, hint)
-        entries := entries.push { var := .fvar vars[0]!, term := s, exact := k.exact }
+        let shown ← g'.withContext do
+          return s!"{← ppExpr (.fvar vars[0]!)} := {← ppExpr s}"
+        entries := entries.push { var := .fvar vars[0]!, term := s, exact := k.exact, shown }
   if entries.isEmpty then
     saved.restore
     return none

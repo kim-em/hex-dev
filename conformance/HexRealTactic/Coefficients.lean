@@ -43,9 +43,9 @@ virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
 nra: not applicable: the goal is not polynomial: it contains Real.pi
 cad: not applicable: the goal is not polynomial: it contains Real.pi
 purified: ρ₁ := Real.pi (opaque terms generalized)
-virtual_subst after purification: could not decide: the purified goal has a counterexample, which need not be one of the original goal
-nra after purification: could not decide: the purified goal has a counterexample, which need not be one of the original goal
-cad after purification: could not decide: the purified goal has a counterexample, which need not be one of the original goal -/
+virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * Real.pi + y ^ 2 + 4 > 0 := by rcf
 

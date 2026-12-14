@@ -168,8 +168,15 @@ example (ε : ℝ) (N n : ℕ) (hN : 1 < ε * N) (this : ε * N ≤ ε * n) : 1 
 example (n : ℕ) : (n : ℝ) + 1 > 0 := by rcf
 -- A literal natural real exponent is a natural power.
 example (x : ℝ) : x ^ (2 : ℝ) ≥ 0 := by rcf
--- Hints are purified with the goal.
+-- Hints are purified with the goal, and the introduced antecedents join them.
 example (x : ℝ) (h : 1 / x > 2) : x > 0 := by rcf [h]
+example : ∀ x : ℝ, x = 4 → Real.sqrt x = 2 := by rcf (methods := [.virtualSubst]) []
+-- A divisor is polynomial only if its syntax is, as the reifier checks.
+example (x : ℝ) : x / |(-2 : ℝ)| = x / 2 := by rcf
+-- Local definitions are unfolded, and `ℝ` is read up to reducible unfolding.
+example (x : ℝ) : let y := Real.sqrt x; 0 ≤ y := by rcf
+abbrev R := ℝ
+example (x : R) : |x| ≥ 0 := by rcf
 
 -- A false verdict after purification does not decide the original goal. Here the goal is
 -- true, and only integrality, which purification drops, proves it.
@@ -182,9 +189,9 @@ nra: failed: real-formula: scalar casts must contain literal coefficients
 cad: failed: real-formula: scalar casts must contain literal coefficients
   ↑n
 purified: ρ₁ := ↑n (opaque terms generalized)
-virtual_subst after purification: could not decide: the purified goal has a counterexample, which need not be one of the original goal
-nra after purification: could not decide: the purified goal has a counterexample, which need not be one of the original goal
-cad after purification: could not decide: the purified goal has a counterexample, which need not be one of the original goal -/
+virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal -/
 #guard_msgs in
 example (n : ℕ) : (n : ℝ) ≠ 1 / 2 := by rcf
 

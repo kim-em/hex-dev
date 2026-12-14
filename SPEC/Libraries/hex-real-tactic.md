@@ -142,9 +142,13 @@ closed-goal rule below.
 Each real term outside the grammar of the shared reifier becomes a fresh real
 variable `ρᵢ`, with a hypothesis stating its defining constraint. Terms are
 replaced innermost first, with `MVarId.generalizeHyp`, in the target and in
-every propositional hypothesis. Hints are first added as hypotheses, so they
-are purified too, and `virtual_subst` then receives them together with the
-constraints.
+every propositional hypothesis, after unfolding local definitions in the
+target. A term is in the grammar when its head is a polynomial operation of
+the reifier and, for a division, the divisor is a closed term of the grammar
+with a nonzero rational value; `ℝ` is read up to reducible unfolding. Hints
+are first added as hypotheses, so they are purified too, and `virtual_subst`
+then receives them together with the constraints and the antecedents
+introduced below.
 
 | Term | Constraint on `t` |
 | --- | --- |
@@ -183,7 +187,7 @@ verdict there is reported as `could not decide`. The error gains the lines
 ```
 purified: ρ₁ := 1 / x, ρ₂ := √(x + 1)
 virtual_subst after purification: failed: <the method's error>
-nra after purification: could not decide: the purified goal has a counterexample, which need not be one of the original goal
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
 ```
 
 with `(opaque terms generalized)` after the first line when an opaque term
