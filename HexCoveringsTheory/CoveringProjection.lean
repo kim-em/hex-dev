@@ -43,7 +43,7 @@ theorem exists_mem_collinsProjectionWith_of_pscs (hdet : DensePoly.Subresultant.
       b ∈ DensePoly.collinsProjectionWith det F := by
     simp only [DensePoly.collinsProjectionWith, List.mem_append]
     exact .inr hb
-  rcases DensePoly.pscsWith_subset_pairPscsWith (det := det) (hT hr) (hT hs) with h | h
+  rcases DensePoly.pscsWith_subset_pairPscsWith (det := det) hdet (hT hr) (hT hs) with h | h
   · exact ⟨a, hpair (h a ha), .inl rfl⟩
   · obtain ⟨q, hq, hpm⟩ := DensePoly.exists_mem_pscsWith_swap hdet r s ha
     exact ⟨q, hpair (h q hq), hpm⟩
@@ -81,7 +81,7 @@ theorem mem_collinsProjectionWith_pair (hdet : DensePoly.Subresultant.LawfulDet 
     · refine .inr (.inl (hsingle ?_))
       simp only [DensePoly.collinsProjectionWith, List.mem_append, List.mem_flatMap]
       exact .inl (.inr ⟨r, List.mem_eraseDups.2 (hred hr), ha⟩)
-  · obtain ⟨r, hr, s, hs, ha⟩ := DensePoly.mem_pairPscsWith ha
+  · obtain ⟨r, hr, s, hs, ha⟩ := DensePoly.mem_pairPscsWith hdet ha
     rcases hmem hr with hr | hr <;> rcases hmem hs with hs | hs
     · exact .inl (exists_mem_collinsProjectionWith_of_pscs hdet (hred hr) (hred hs) ha)
     · exact .inr (.inr ⟨r, List.mem_eraseDups.2 hr, s, List.mem_eraseDups.2 hs, a, ha, .inl rfl⟩)
