@@ -92,7 +92,7 @@ budget and on resumption after exhaustion. -/
 private def comparisonBudget : Bool := Id.run do
   let wrong : Array Certificate.Polynomial := #[
     [([2,0],1),([0,1],6)], [([1,1],1),([0,0],6)], [([1,0],6),([0,2],2)]]
-  let .candidate _ statistics := computeWith context {} 1000000 generators | return false
+  let .candidate _ statistics := computeWith context { route := .f4 } 1000000 generators | return false
   let .rejected total _ := certifyWith context {} generators wrong | return false
   if total.work ≥ statistics.work then return false
   let .rejected exact _ := certifyWith context { certificate.work := total.work } generators wrong

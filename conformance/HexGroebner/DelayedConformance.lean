@@ -152,9 +152,9 @@ def producerChecks (nonce : Nat) : Bool := Id.run do
   let context : Context := ⟨field,2,.grevlex⟩
   let generators : Array RawPolynomial := #[
     #[⟨#[2+nonce%7,0],250⟩,⟨#[0,1],1⟩],#[⟨#[1,1],249⟩,⟨#[0,0],1⟩]]
-  let .candidate actual stats := computeWith context { delayedReduction := true } generators | return false
+  let .candidate actual stats := computeWith context { route := .f4, delayedReduction := true } generators | return false
   let .candidate expected reference := computeWith context
-    { delayedReduction := true,nativeRows := false,nativeMonomials := false } generators | return false
+    { route := .f4, delayedReduction := true,nativeRows := false,nativeMonomials := false } generators | return false
   return actual.polynomials == expected.polynomials && stats == reference
 
 

@@ -33,7 +33,7 @@ private def corpus : Bool := Id.run do
         for scheduling in [Scheduling.degree,.sugar] do
           for batchInterreduce in [false, true] do
             let context : Context := ⟨field,c.variables,order⟩
-            let .candidate expected _ := computeWith context { batchInterreduce, scheduling } c.generators | return false
+            let .candidate expected _ := computeWith context { route := .f4, batchInterreduce, scheduling } c.generators | return false
             let .candidate actual _ := Producer.computeWith context { batchInterreduce, scheduling } 1000000 c.generators | return false
             if actual.polynomials != expected.polynomials.map (canonical field.modulus.toNat) ||
                 !Certificate.checkContainment (.prime field.modulus.toNat) c.variables actual.generators
@@ -72,7 +72,7 @@ case pins counting a completed pivot application before recording its trace node
 private def matrixPrefix (native independent : Bool) : Bool := Id.run do
   let field : PrimeField := ⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
   let context : Context := ⟨field,2,.grevlex⟩
-  let limits : Limits := { nativeRows := native }
+  let limits : Limits := { route := .f4, nativeRows := native }
   let calculation : Producer.Work Unit := do
     let x ← Producer.lift (Polynomial.normalize context limits 0 #[⟨#[1,0],1⟩])
     let unit ← Producer.lift (Polynomial.normalize context limits 1 #[⟨#[0,0],1⟩])

@@ -16,7 +16,7 @@ open Computation
 open Native.Install
 
 private def field : PrimeField := ⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
-private def limits : Limits := { work := 1000000000,packedBytes := 1000000000 }
+private def limits : Limits := { route := .f4, work := 1000000000,packedBytes := 1000000000 }
 
 private def same (a b : Plan) : Bool :=
   a.flags.data == b.flags.data && a.groups.data == b.groups.data &&
@@ -140,14 +140,14 @@ def f4Checks : Bool := Id.run do
     for order in [TermOrder.lex,.grlex,.grevlex] ++ blockOrders do
       let context : Context := ⟨field,n,order⟩
       for generators in [system n,cyclic n] do
-        let full := computeWith context {} generators
-        if !agree full (computeWith context { nativeMonomials := false } generators) then return false
+        let full := computeWith context { route := .f4 } generators
+        if !agree full (computeWith context { route := .f4, nativeMonomials := false } generators) then return false
         let .candidate _ total := full | continue
         let step := max 1 (total.work / 120)
         for k in [:121] do
           for pairs in [1000000,total.pairs/2] do
-            if !agree (computeWith context { work := k*step,pairs } generators)
-                (computeWith context { work := k*step,pairs,nativeMonomials := false } generators) then
+            if !agree (computeWith context { route := .f4, work := k*step,pairs } generators)
+                (computeWith context { route := .f4, work := k*step,pairs,nativeMonomials := false } generators) then
               return false
   return true
 

@@ -17,11 +17,11 @@ private def generators : Array RawPolynomial := #[#[⟨#[2,0],1⟩,⟨#[0,1],6�
 def budgetChecks : Bool := Id.run do
   for work in [0,1,2,5,20,50,100,500,2000,10000,100000] do
     for bytes in [0,1,8,24,100,1000,10000,100000] do
-      let limits : Limits := {work,packedBytes:=bytes}
+      let limits : Limits := { route := .f4, work,packedBytes:=bytes }
       match computeWith context limits generators with
       | .candidate actual stats =>
         if stats.work > work || stats.allocatedBytes > bytes then return false
-        let .candidate expected _ := computeWith context {} generators | return false
+        let .candidate expected _ := computeWith context { route := .f4 } generators | return false
         if actual.polynomials != expected.polynomials then return false
       | .exhausted _ state =>
         let stats := state.workspace.statistics
@@ -31,7 +31,7 @@ def budgetChecks : Bool := Id.run do
 #guard budgetChecks
 
 private def cacheChecks (seed : Nat) : Bool := Id.run do
-  let limits : Limits := {work:=1000000,packedBytes:=1000000}
+  let limits : Limits := { route := .f4, work:=1000000,packedBytes:=1000000 }
   let action : Computation Bool := do
     let g ← Polynomial.normalize context limits 0 #[⟨#[1,0],1⟩,⟨#[0,0],1⟩]
     let h ← Polynomial.normalize context limits 0 #[⟨#[1,0],1⟩,⟨#[0,1],1⟩]
@@ -79,7 +79,7 @@ private def copy (bytes : ByteArray) : ByteArray := Id.run do
 
 private def longChecks (seed : Nat) : Bool := Id.run do
   let context : Context := ⟨field,1,.grevlex⟩
-  let limits : Limits := { work := 1000000, packedBytes := 1000000 }
+  let limits : Limits := { route := .f4, work := 1000000, packedBytes := 1000000 }
   let action : Computation Bool := do
     let p ← Polynomial.normalize context limits 0
       ((Array.range 4200).map fun i => RawTerm.mk #[2*i] 1)
@@ -172,7 +172,7 @@ private def longArenaChecks (seed : Nat) : Bool := Id.run do
     return (cache, product)
   let (.ok (cache, previous), _) := first.run { table := { arity := 1 } } | return false
   for native in [true,false] do
-    let limits : Limits := { nativeMonomials := native }
+    let limits : Limits := { route := .f4, nativeMonomials := native }
     let second : Computation Bool := do
       let p ← Polynomial.normalize context limits 0 raw
       let multiplier ← intern limits #[1]
@@ -195,7 +195,7 @@ priority spanning several batches, 131072. -/
 private def capacityChecks (seed : Nat) (wide : Bool) : Bool := Id.run do
   let capacity := if wide then 131072 else 65536
   let context : Context := ⟨field,1,.grevlex⟩
-  let limits : Limits := {monomials := 2097152, work := 10000000000}
+  let limits : Limits := { route := .f4, monomials := 2097152, work := 10000000000 }
   let action : Computation Bool := do
     let p ← Polynomial.normalize context limits 0 #[⟨#[1],1⟩,⟨#[0],(1+seed%3).toUInt64⟩]
     let mut cache := ReducerCache.empty.enter false wide
@@ -267,7 +267,7 @@ private def generationChecks (seed : Nat) : Bool := Id.run do
 /-- Symbolic preprocessing keeps a recorded reducer choice while it is a nonzero
 basis divisor and otherwise asks the index, and records every reducer it uses. -/
 private def choiceChecks : Bool := Id.run do
-  let limits : Limits := {work:=1000000,packedBytes:=1000000}
+  let limits : Limits := { route := .f4, work:=1000000,packedBytes:=1000000 }
   let action : Computation Bool := do
     let g ← Polynomial.normalize context limits 0 #[⟨#[1,0],1⟩]
     let h ← Polynomial.normalize context limits 0 #[⟨#[1,1],1⟩,⟨#[0,0],1⟩]
@@ -318,9 +318,9 @@ def f4Checks (seed : Nat) : Bool := Id.run do
     generators := generators.push polynomial
   generators := generators.push #[⟨Array.replicate 5 1,1⟩,
     ⟨Array.replicate 5 0,(65537 - (seed%65536 + 1)).toUInt64⟩]
-  let .candidate actual statistics := computeWith context {} generators | return false
+  let .candidate actual statistics := computeWith context { route := .f4 } generators | return false
   let .candidate expected reference := computeWith context
-    { nativeRows := false,nativeMonomials := false } generators | return false
+    { route := .f4, nativeRows := false,nativeMonomials := false } generators | return false
   return !actual.polynomials.isEmpty && statistics.matrixCalls > 1 &&
     sameCandidate actual expected && statistics == reference
 

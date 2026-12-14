@@ -10,7 +10,7 @@ namespace Hex.Groebner.TrieConformance
 open Computation
 
 private def field : PrimeField := ⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
-private def limits : Limits := { work := 1000000000,packedBytes := 1000000000 }
+private def limits : Limits := { route := .f4, work := 1000000000,packedBytes := 1000000000 }
 
 private def equal (a b : Except ComputeError (Option Nat)) : Bool :=
   match a,b with

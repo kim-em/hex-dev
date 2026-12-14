@@ -65,7 +65,7 @@ def checks (seed : Nat) : Bool := Id.run do
         for bytes in [initialTable.bytes,full.statistics.allocatedBytes+initialTable.bytes-1,
             full.statistics.allocatedBytes+initialTable.bytes,100000] do
           if bytes < initialTable.bytes then continue
-          let limits : Limits := { work, packedBytes := bytes }
+          let limits : Limits := { route := .f4, work, packedBytes := bytes }
           let (result,state) := (ColumnMap.build limits columns).run workspace
           if state.statistics.work > work || state.statistics.allocatedBytes + state.table.bytes > bytes then
             return false
@@ -124,7 +124,7 @@ def collisionChecks : Bool := Id.run do
   let colliders : Array Nat := #[143,582,861,1164,1462,1586,1941,1997,2090,2328,2752,3429,3664,4296,4373,4631,4739,5136,5546,5571,5590,5748,5918,6261,6314,6462,6479,6711,6725,6914,7391,7408,7521,7552,7949,8238,8592,8957,9161,9279,9306,9341,9478,9584,9987,10456,10702,10770,11035,11231,11269,11350,11477,11496,11836,11949,11979,12275,12389,13067,13201,13255,13291,13412,13726]
   let workspace : Workspace := { table := { arity := 0 } }
   for native in [false,true] do
-    let limits : Limits := { work := 10000,packedBytes := 10000,nativeRows := native }
+    let limits : Limits := { route := .f4, work := 10000,packedBytes := 10000,nativeRows := native }
     let first := colliders.extract 0 64
     let (.ok (.indexed slots probes),state) := (ColumnMap.build limits first).run workspace | return false
     if probes != 64 || state.statistics.work != 2272 || state.statistics.allocatedBytes != 1024 then

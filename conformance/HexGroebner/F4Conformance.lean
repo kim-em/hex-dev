@@ -58,7 +58,7 @@ def minimalPrefixes : Bool := Id.run do
       let statistics : Statistics := {
         work := initial, allocatedBytes := 19, pairs := 23, rounds := 29, matrixRows := 31 }
       let state := { workspace with statistics }
-      let limits : Limits := { work := budget, packedBytes := 0 }
+      let limits : Limits := { route := .f4, work := budget, packedBytes := 0 }
       let (actual, out) := (Computation.minimal context limits basis (·.polynomial)).run state
       let expectedWork := initial + min 33 (3*((budget-initial)/3))
       if out.statistics != { statistics with work := expectedWork } ||
@@ -103,7 +103,7 @@ private def counts (s : Statistics) : Bool :=
     s.matrixReductions == 1 && s.matrixZeroRows == 1
 
 private def matrixCounts (native : Bool) : Bool := Id.run do
-  let limits : Limits := { nativeRows := native }
+  let limits : Limits := { route := .f4, nativeRows := native }
   let (result, workspace) := (countMatrix limits).run { table := { arity := 2 }, statistics := {} }
   if !result.isOk || !counts workspace.statistics then return false
   -- Final pivot ordering charges two columns, followed by one support-translation unit.
@@ -120,7 +120,7 @@ private def matrixCounts (native : Bool) : Bool := Id.run do
 
 private def result (context : Context) (input : Array RawPolynomial) :
     Except String (Array RawPolynomial) :=
-  match computeWith context {} input with
+  match computeWith context { route := .f4 } input with
   | .candidate candidate _ => .ok candidate.polynomials
   | .internal error _ => .error (reprStr error)
   | .invalid error _ => .error (reprStr error)
@@ -147,48 +147,48 @@ private def result (context : Context) (input : Array RawPolynomial) :
   #[⟨#[1, 0], 1⟩, ⟨#[0, 2], 6⟩],
   #[⟨#[0, 3], 1⟩, ⟨#[0, 0], 6⟩]]
 
-#guard match computeWith context { rounds := 0 } input with
+#guard match computeWith context { route := .f4, rounds := 0 } input with
   | .exhausted .rounds state =>
-    match resumeWith {} state with
+    match resumeWith { route := .f4 } state with
     | .candidate candidate statistics =>
       .ok candidate.polynomials == result context input &&
         statistics.work ≥ state.workspace.statistics.work && statistics.rounds > 0
     | _ => false
   | _ => false
 
-#guard match computeWith context { work := 50 } input with
+#guard match computeWith context { route := .f4, work := 50 } input with
   | .exhausted .work state =>
-    match resumeWith {} state with
+    match resumeWith { route := .f4 } state with
     | .candidate candidate statistics =>
       .ok candidate.polynomials == result context input && statistics.work > state.workspace.statistics.work
     | _ => false
   | _ => false
 
-#guard match computeWith context { packedBytes := 0 } input with
+#guard match computeWith context { route := .f4, packedBytes := 0 } input with
   | .exhausted .packedBytes state =>
     state.workspace.statistics.work > 0 && state.workspace.statistics.work < 100000000 &&
-    match resumeWith {} state with
+    match resumeWith { route := .f4 } state with
     | .candidate candidate _ => .ok candidate.polynomials == result context input
     | _ => false
   | _ => false
 
-#guard match computeWith context { monomials := 1 } input with
+#guard match computeWith context { route := .f4, monomials := 1 } input with
   | .exhausted .monomials state =>
-    match resumeWith {} state with
+    match resumeWith { route := .f4 } state with
     | .candidate candidate _ => .ok candidate.polynomials == result context input
     | _ => false
   | _ => false
 
-#guard match computeWith context {} #[#[⟨#[1], 0⟩]] with
+#guard match computeWith context { route := .f4 } #[#[⟨#[1], 0⟩]] with
   | .invalid (.arity 0 0) _ => true
   | _ => false
-#guard match computeWith context {} #[#[⟨#[1, 0], 7⟩]] with
+#guard match computeWith context { route := .f4 } #[#[⟨#[1, 0], 7⟩]] with
   | .invalid (.coefficient 0 0) _ => true
   | _ => false
 
-#guard match computeWith context { work := 150 } input 37 with
+#guard match computeWith context { route := .f4, work := 150 } input 37 with
   | .exhausted .work state =>
-    match resumeWith { nativeRows := false } state with
+    match resumeWith { route := .f4, nativeRows := false } state with
     | .candidate candidate _ => .ok candidate.polynomials == result context input && candidate.randomState == 37
     | _ => false
   | _ => false
@@ -276,7 +276,7 @@ private def budgets (context : Context) (input : Array RawPolynomial) : Bool := 
 #guard budgets { context with order := .lex } input
 
 -- Empty generators still consume work proportional to the outer input size.
-#guard match computeWith context { work := 20 } (Array.replicate 100 #[]) with
+#guard match computeWith context { route := .f4, work := 20 } (Array.replicate 100 #[]) with
   | .exhausted .work _ => true
   | _ => false
 
@@ -317,7 +317,7 @@ private def queueAgreement : Bool := Id.run do
 private def reducerLookup : Bool := Id.run do
   for variables in [0, 1, 3, 7] do
     let context : Context := ⟨field, variables, .grevlex⟩
-    let limits : Limits := { work := 1000000000 }
+    let limits : Limits := { route := .f4, work := 1000000000 }
     let trial : Computation Bool := do
       let boundaries : Array Nat := #[0, 1, 2, 3, 255, 256, 65535, 65536, 4294967295]
       let mut basis : Array BasisElement := #[⟨{}, 0⟩]
@@ -375,7 +375,7 @@ private def reducerLookup : Bool := Id.run do
 -- monomial systems whose S-polynomials happen to vanish.
 private def pairCriteria (scheduling : Scheduling) : Bool := Id.run do
   let context : Context := ⟨field, 2, .grevlex⟩
-  let limits : Limits := { scheduling }
+  let limits : Limits := { route := .f4, scheduling }
   let setup (powers : Array (Array Nat)) : Computation (Array BasisElement) := do
     let mut basis := #[]
     for i in [:powers.size] do
@@ -445,7 +445,7 @@ private def retirementInput : Array RawPolynomial := #[
 when the omitted S-polynomial is nonzero and irreducible by these leading terms. -/
 private def retirementPairs : Bool := Id.run do
   let context := { context with order := TermOrder.lex }
-  let limits : Limits := {}
+  let limits : Limits := { route := .f4 }
   let trial : Computation Bool := do
     let raw := retirementInput
     let mut basis := #[]
@@ -492,8 +492,8 @@ private def retirementChain : Bool := Id.run do
           initial.queue.active != #[2,3] || initial.queue.frontier != 4 ||
           workspace.statistics.pairs != 3 || workspace.statistics.gmPairs != 0 then return false
     | _ => return false
-    match computeWith context { scheduling } generators,
-        computeWith context { scheduling,gebauerMoller := false } generators with
+    match computeWith context { route := .f4, scheduling } generators,
+        computeWith context { route := .f4, scheduling,gebauerMoller := false } generators with
     | .candidate actual statistics, .candidate reference referenceStats =>
       if actual.polynomials != reference.polynomials || statistics.pairs ≥ referenceStats.pairs then return false
     | _, _ => return false
@@ -525,7 +525,7 @@ private def retirementBasis (scheduling : Scheduling) : Bool := Id.run do
   let expected : Array RawPolynomial := #[
     #[⟨#[1,1,0],1⟩,⟨#[1,0,1],1⟩], #[⟨#[1,0,2],1⟩],
     #[⟨#[0,2,0],1⟩], #[⟨#[0,1,1],1⟩]]
-  match computeWith context { scheduling } generators with
+  match computeWith context { route := .f4, scheduling } generators with
   | .candidate candidate _ => candidate.polynomials == expected
   | _ => false
 
@@ -538,18 +538,18 @@ private def strategyResume : Bool := Id.run do
   let mut gapCheckpoint := false
   let mut retiredCheckpoint := false
   for (strategy, batchInterreduce) in [(false, false), (false, true), (true, false), (true, true)] do
-    let total := match computeWith context { gebauerMoller := strategy, batchInterreduce } input with
+    let total := match computeWith context { route := .f4, gebauerMoller := strategy, batchInterreduce } input with
       | .candidate _ statistics => statistics.work
       | _ => 0
     if total == 0 then return false
     for work in [:total] do
-      match computeWith context { work, gebauerMoller := strategy, batchInterreduce } input 37 with
+      match computeWith context { route := .f4, work, gebauerMoller := strategy, batchInterreduce } input 37 with
       | .candidate candidate _ => if .ok candidate.polynomials != expected then return false
       | .exhausted .work state =>
         let queue := state.checkpoint.queue
         retiredCheckpoint := retiredCheckpoint || (strategy && queue.active.size < queue.frontier)
         gapCheckpoint := gapCheckpoint || (!strategy && queue.frontier < state.checkpoint.basis.size)
-        match resumeWith { gebauerMoller := !strategy, batchInterreduce := !batchInterreduce } state with
+        match resumeWith { route := .f4, gebauerMoller := !strategy, batchInterreduce := !batchInterreduce } state with
         | .candidate candidate statistics =>
           if .ok candidate.polynomials != expected || candidate.randomState != 37 ||
               statistics.work < state.workspace.statistics.work then return false
@@ -565,13 +565,13 @@ private def doubleStrategyResume : Bool := Id.run do
     #[⟨#[2,0,0],1⟩,⟨#[0,1,0],6⟩], #[⟨#[1,1,0],1⟩,⟨#[0,0,1],6⟩],
     #[⟨#[1,0,1],1⟩,⟨#[0,0,0],6⟩]]
   -- One-pair checkpoints: the probe would merge later batches of a class.
-  let (expected,total) := match computeWith context { batchSize := 1,batchProbe := 0 } generators with
+  let (expected,total) := match computeWith context { route := .f4, batchSize := 1,batchProbe := 0 } generators with
     | .candidate candidate statistics => (candidate.polynomials,statistics.work)
     | _ => (#[],0)
   if total == 0 then return false
   let mut first : Option ResumeState := none
   for work in [:total] do
-    match computeWith context { work,batchSize := 1,batchProbe := 0 } generators 37 with
+    match computeWith context { route := .f4, work,batchSize := 1,batchProbe := 0 } generators 37 with
     | .exhausted .work state =>
       if state.checkpoint.queue.active.size < state.checkpoint.queue.frontier then
         first := some state
@@ -580,7 +580,7 @@ private def doubleStrategyResume : Bool := Id.run do
   let some start := first | return false
   let mut second : Option ResumeState := none
   for work in [start.workspace.statistics.work:start.workspace.statistics.work+4*total] do
-    match resumeWith { work,batchSize := 1,batchProbe := 0,gebauerMoller := false } start with
+    match resumeWith { route := .f4, work,batchSize := 1,batchProbe := 0,gebauerMoller := false } start with
     | .exhausted .work state =>
       let queue := state.checkpoint.queue
       if queue.active.size < queue.frontier && queue.frontier < state.checkpoint.basis.size then
@@ -589,11 +589,11 @@ private def doubleStrategyResume : Bool := Id.run do
     | _ => pure ()
   let some gap := second | return false
   for work in [gap.workspace.statistics.work:gap.workspace.statistics.work+4*total] do
-    match resumeWith { work,batchSize := 1,batchProbe := 0,gebauerMoller := true } gap with
+    match resumeWith { route := .f4, work,batchSize := 1,batchProbe := 0,gebauerMoller := true } gap with
     | .exhausted .work state =>
       -- A new GM installation must have filled the old gap and pushed an index.
       if state.checkpoint.queue.frontier > gap.checkpoint.basis.size then
-        match resumeWith { batchSize := 1,batchProbe := 0,gebauerMoller := true } state with
+        match resumeWith { route := .f4, batchSize := 1,batchProbe := 0,gebauerMoller := true } state with
         | .candidate candidate _ =>
           return candidate.polynomials == expected && candidate.randomState == 37
         | _ => return false
@@ -605,15 +605,15 @@ private def doubleStrategyResume : Bool := Id.run do
 private def monomialResume : Bool := Id.run do
   let expected := result context input
   for nativeMonomials in [false, true] do
-    let total := match computeWith context { nativeMonomials } input with
+    let total := match computeWith context { route := .f4, nativeMonomials } input with
       | .candidate _ statistics => statistics.work
       | _ => 0
     if total == 0 then return false
     for work in [:total] do
-      match computeWith context { work, nativeMonomials } input 37 with
+      match computeWith context { route := .f4, work, nativeMonomials } input 37 with
       | .candidate candidate _ => if .ok candidate.polynomials != expected then return false
       | .exhausted .work state =>
-        match resumeWith { nativeMonomials := !nativeMonomials } state with
+        match resumeWith { route := .f4, nativeMonomials := !nativeMonomials } state with
         | .candidate candidate statistics =>
           if .ok candidate.polynomials != expected || candidate.randomState != 37 ||
               statistics.work < state.workspace.statistics.work then return false
@@ -636,12 +636,12 @@ private def sameOutcome (a b : ComputeResult) : Bool :=
 
 private def monomialBudgets : Bool := Id.run do
   let expected := result context input
-  let .candidate _ statistics := computeWith context {} input | return false
+  let .candidate _ statistics := computeWith context { route := .f4 } input | return false
   let mut completedBytes := false
   let mut cachedCheckpoint := false
   for bytes in [:statistics.allocatedBytes + 4096] do
-    let native := computeWith context { packedBytes := bytes } input 37
-    let portable := computeWith context { packedBytes := bytes, nativeMonomials := false } input 37
+    let native := computeWith context { route := .f4, packedBytes := bytes } input 37
+    let portable := computeWith context { route := .f4, packedBytes := bytes, nativeMonomials := false } input 37
     if !sameOutcome native portable then return false
     match native with
     | .candidate candidate _ =>
@@ -653,15 +653,15 @@ private def monomialBudgets : Bool := Id.run do
     | _ => return false
     for (outcome, nativeMonomials) in [(native, false), (portable, true)] do
       let .exhausted .packedBytes state := outcome | return false
-      match resumeWith { nativeMonomials } state with
+      match resumeWith { route := .f4, nativeMonomials } state with
       | .candidate candidate statistics =>
         if .ok candidate.polynomials != expected || candidate.randomState != 37 ||
             statistics.work < state.workspace.statistics.work then return false
       | _ => return false
   let mut completedCount := false
   for count in [:64] do
-    let native := computeWith context { monomials := count } input 37
-    let portable := computeWith context { monomials := count, nativeMonomials := false } input 37
+    let native := computeWith context { route := .f4, monomials := count } input 37
+    let portable := computeWith context { route := .f4, monomials := count, nativeMonomials := false } input 37
     if !sameOutcome native portable then return false
     match native with
     | .candidate _ _ => completedCount := true; break
@@ -669,7 +669,7 @@ private def monomialBudgets : Bool := Id.run do
     | _ => return false
     for (outcome, nativeMonomials) in [(native, false), (portable, true)] do
       let .exhausted .monomials state := outcome | return false
-      match resumeWith { nativeMonomials } state with
+      match resumeWith { route := .f4, nativeMonomials } state with
       | .candidate candidate statistics =>
         if .ok candidate.polynomials != expected || candidate.randomState != 37 ||
             statistics.work < state.workspace.statistics.work then return false
@@ -680,9 +680,9 @@ private def monomialBudgets : Bool := Id.run do
 
 private def reimerBatch (scheduling : Scheduling) : Bool := Id.run do
   let (context, generators) := reimer
-  let .candidate actual statistics := computeWith context { work := 1000000000, scheduling } generators
+  let .candidate actual statistics := computeWith context { route := .f4, work := 1000000000, scheduling } generators
     | return false
-  let .candidate reference previous := computeWith context { work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
+  let .candidate reference previous := computeWith context { route := .f4, work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
     | return false
   return actual.polynomials == reference.polynomials && actual.polynomials.size == 38 &&
     actual.batchSize == 1024 && reference.batchSize == 64 &&
@@ -701,9 +701,9 @@ private def largeBatch (scheduling : Scheduling) : Bool := Id.run do
   for i in [1:14] do
     let exponents := (Array.replicate 14 0).set! 0 1 |>.set! i 1
     generators := generators.push #[⟨exponents,1⟩,⟨Array.replicate 14 0,1⟩]
-  let .candidate actual statistics := computeWith context { work := 1000000000, scheduling } generators
+  let .candidate actual statistics := computeWith context { route := .f4, work := 1000000000, scheduling } generators
     | return false
-  let .candidate reference previous := computeWith context { work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
+  let .candidate reference previous := computeWith context { route := .f4, work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
     | return false
   return actual.polynomials == reference.polynomials && actual.polynomials.size == 13 &&
     actual.batchSize == 1024 && statistics.largestBatch ≥ 78 && statistics.largestBatch ≤ 1024 &&
@@ -721,13 +721,13 @@ basis. Without the probe every batch is cut at 8. -/
 private def probeBatch (scheduling : Scheduling) : Bool := Id.run do
   let (context, generators) := reimer
   let .candidate capped previous :=
-      computeWith context { work := 1000000000, batchSize := 8, batchProbe := 0, scheduling } generators
+      computeWith context { route := .f4, work := 1000000000, batchSize := 8, batchProbe := 0, scheduling } generators
     | return false
   let .candidate probed statistics :=
-      computeWith context { work := 1000000000, batchSize := 8, batchProbe := 1000, scheduling } generators
+      computeWith context { route := .f4, work := 1000000000, batchSize := 8, batchProbe := 1000, scheduling } generators
     | return false
   let .candidate half _ :=
-      computeWith context { work := 1000000000, batchSize := 8, batchProbe := 500, scheduling } generators
+      computeWith context { route := .f4, work := 1000000000, batchSize := 8, batchProbe := 500, scheduling } generators
     | return false
   return probed.polynomials == capped.polynomials && half.polynomials == capped.polynomials &&
     probed.polynomials.size == 38 &&
@@ -741,7 +741,7 @@ system has pruned exactly half of its popped pairs on reaching the cap, so
 `batchProbe := 500` continues it and `499` does not; `1000` continues further. -/
 private def probeThreshold : Bool := Id.run do
   let (context, generators) := reimer
-  let run (f : Nat) := computeWith context { work := 1000000000, batchSize := 4, batchProbe := f } generators
+  let run (f : Nat) := computeWith context { route := .f4, work := 1000000000, batchSize := 4, batchProbe := f } generators
   let .candidate below s₁ := run 499 | return false
   let .candidate mid s₂ := run 500 | return false
   let .candidate always s₃ := run 1000 | return false

@@ -143,7 +143,7 @@ def producerChecks (nonce : Nat) : Bool := Id.run do
   for field in Fixtures.fields.filter (fun f => f.modulus == 65521 || f.modulus == 2147483647) do
     let context : Context := ⟨field,6,.grevlex⟩
     let generators := cyclic field 6
-    let limits : Limits := { delayedReduction := true,batchSize := 1+nonce%2*1023 }
+    let limits : Limits := { route := .f4, delayedReduction := true,batchSize := 1+nonce%2*1023 }
     let .candidate expected reference := computeWith context limits generators | return false
     for threads in [2,4,7,300] do
       let .candidate actual stats := computeWith context { limits with threads } generators

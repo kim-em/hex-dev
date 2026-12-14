@@ -246,7 +246,10 @@ def main():
                      "with --second-comparator-binary, to a comparator campaign")
     if args.second_comparator and args.threads > 1 and args.second_comparator not in comparators.PARALLEL:
         parser.error("parallel mode requires a second comparator with a parallel route")
-    if args.second_route and args.second_route == (args.hex_route or "f4"):
+    if args.second_route and not args.hex_route:
+        # The default route depends on the build under test, so arm A's route is explicit.
+        parser.error("--second-route requires --hex-route")
+    if args.second_route and args.second_route == args.hex_route:
         parser.error("--second-route must differ from arm A's route")
     if (args.hex_route or args.second_route) and args.sampled:
         parser.error("route controls require the deterministic driver")

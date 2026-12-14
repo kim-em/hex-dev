@@ -27,7 +27,7 @@ private def self : Bool := Id.run do
     for order in [TermOrder.lex,.grevlex] do
       for c in F4Fixtures.cases field do
         let context : Context := ⟨field,c.variables,order⟩
-        let .candidate fresh _ := computeWith context {} c.generators | return false
+        let .candidate fresh _ := computeWith context { route := .f4 } c.generators | return false
         let some (trace,learned) := learn context c.generators | return false
         if learned.polynomials != fresh.polynomials then return false
         let .candidate applied _ := Trace.applyWith trace context {} c.generators | return false
@@ -51,7 +51,7 @@ private def crossPrime : Bool := Id.run do
       let some field := Fixtures.fields[i]? | return false
       let some other := (F4Fixtures.cases field).find? (·.name == c.name) | return false
       let context : Context := ⟨field,c.variables,.grevlex⟩
-      let .candidate fresh _ := computeWith context {} other.generators | return false
+      let .candidate fresh _ := computeWith context { route := .f4 } other.generators | return false
       let generators := other.generators.map (canonical field.modulus.toNat)
       let .success expected _ := Checked.basisWith context {} generators | return false
       let .success basis route _ statistics := Trace.basisWith trace context {} generators | return false
@@ -125,7 +125,7 @@ private def perBatch : Bool := Id.run do
     #[⟨#[2,0,0],1⟩,⟨#[1,0,0],1⟩],#[⟨#[1,0,1],1⟩,⟨#[0,0,1],a⟩],
     #[⟨#[0,2,0],1⟩,⟨#[0,1,0],1⟩],#[⟨#[0,1,1],1⟩,⟨#[0,0,1],b⟩]]
   let some (trace,_) := learn context (system 1 2) | return false
-  let .candidate fresh _ := computeWith context {} (system 2 1) | return false
+  let .candidate fresh _ := computeWith context { route := .f4 } (system 2 1) | return false
   let .candidate applied _ := Trace.applyWith trace context {} (system 2 1) | return false
   return applied.polynomials == fresh.polynomials
 

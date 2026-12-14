@@ -16,7 +16,8 @@ open Lean
 /-! Separate timings for each certification stage of one input. Each stage is
 timed on its own, so the stages can be compared but are not a single pipeline:
 
-* `candidateNanos`: unchecked fast candidate production (`computeWith`).
+* `candidateNanos`: unchecked fast candidate production (`computeWith` on plain
+  F4, `route := .f4`, the route the traced stages run).
 * `tracedNanos`: traced F4, which also yields the forward containment.
 * `backwardNanos`, `pairNanos`: reverse containment and S-pair witnesses
   generated from the candidate polynomials alone.
@@ -203,7 +204,8 @@ def run (args : List String) : IO UInt32 := do
     rounds := 10^6
     matrixEntries := 10^12
     matrixRows := 10^10
-    basis := 10^7 }
+    basis := 10^7
+    route := .f4 }
   let budget : Certificate.Budget := {
     work := 10^15
     allocatedBytes := 2^50

@@ -12,13 +12,13 @@ are in [`Refines/Basic.lean`](Refines/Basic.lean).
 For a context, valid raw generators `F` and any random state, with
 `m := toMonomialOrder (context.order.cmp n)`:
 
-1. **Output.** If `computeWith context limits generators randomState` returns
+1. **Output.** On every route, if `computeWith context limits generators randomState` returns
    `.candidate c _`, then `{g | g ∈ c.polynomials.toList.map ⟦·⟧}` equals
    `{g | g ∈ f4 m F}`, and the leading monomials of `c.polynomials` strictly
    decrease.
 2. **Settling.** There is an `L₀` such that every `limits` dominating `L₀` on
    all `Nat` fields (`Dominates`) settles. That is, with any scheduling and
-   Boolean flags, on a supported route, the result is `.candidate` or a
+   Boolean flags, on the plain F4 route (`limits.route = .f4`), the result is `.candidate` or a
    `.representation` hard cap (`HardCap`: index, exponent, degree, address).
 
 Part 1 is reduced to `CandidateSpec`, already proved through `output_of_spec`.
@@ -297,10 +297,11 @@ This part has five components.
 
 ## Scope: routes covered
 
-Part (1) of `computeWith_refines` holds on every route: on the signature
-routes it follows from the labelled-phase contract (`Signature.contract`,
-`PLAN-refines-signature.md`). Part (2) is scoped to the plain F4 route, with
-the hypothesis `limits.route = .f4`. The other routes are handled as follows.
+Part (1) of `computeWith_refines` holds on every route, including the default
+`.auto`: on the signature routes it follows from the labelled-phase contract
+(`Signature.contract`, `PLAN-refines-signature.md`). Part (2) is scoped to the
+plain F4 route, with the hypothesis `limits.route = .f4`, so settling on the
+default `.auto` route is not yet proved. The other routes are handled as follows.
 
 - **`.signature` and `.auto` (signature F4, slice 2).** These are a separate
   obligation, `computeWith_refines` on a signature route, stated with the same

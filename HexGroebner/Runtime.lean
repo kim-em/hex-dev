@@ -82,7 +82,7 @@ primes `2 < p < 2^31`.
   `Signature.F4.roundCap` labelled rounds.
 - `auto`: signature-based F4 with the handover policy of
   `Signature.F4.handover`, which restarts plain F4 from the indexed generators;
-  other contexts run plain F4 at once. -/
+  other contexts run plain F4 at once. This is the default of `Limits.route`. -/
 inductive Route where
   | f4 | signature | auto
   deriving BEq, DecidableEq, Repr, Inhabited
@@ -154,8 +154,10 @@ structure Limits where
   batchSize : Nat := 1024
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree
-  /-- Fixed when a computation starts; resumption retains the original route. -/
-  route : Route := .f4
+  /-- Fixed when a computation starts; resumption retains the original route.
+  The default is `.auto`. Part (1) of `computeWith_refines` (`HexGroebnerTheory`)
+  covers every route; part (2), settling, covers only `.f4`. -/
+  route : Route := .auto
   /-- Use bounded native row translation and elimination; false selects Lean models. -/
   nativeRows : Bool := true
   /-- Prepare checked dense M31 pivots in deterministic untraced matrices,

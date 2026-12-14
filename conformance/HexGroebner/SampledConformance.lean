@@ -40,7 +40,7 @@ private def exhaustion : Bool := Id.run do
   let some field := Fixtures.fields[6]? | return false
   let some c := (F4Fixtures.cases field)[4]? | return false
   let context : Context := ⟨field,c.variables,.grevlex⟩
-  let limits : Limits := {}
+  let limits : Limits := { route := .f4 }
   let complete := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 0)
   let mut result := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 0) {} 1
   for _ in [:scheduleBound limits] do
@@ -80,7 +80,7 @@ private def coldBudgets (native : Bool) : Bool := Id.run do
   let some field := Fixtures.fields[6]? | return false
   let some c := (F4Fixtures.cases field)[4]? | return false
   let context : Context := ⟨field,c.variables,.grevlex⟩
-  let limits : Limits := { nativeRows := native }
+  let limits : Limits := { route := .f4, nativeRows := native }
   let expected := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 0)
   let cases : Array (F4Resource × Limits) := #[
     (.work,{ limits with work := 0 }),(.packedBytes,{ limits with packedBytes := 0 }),
@@ -103,7 +103,7 @@ private def warmBudgets (native : Bool) : Bool := Id.run do
   let some field := Fixtures.fields[6]? | return false
   let some c := (F4Fixtures.cases field)[4]? | return false
   let context : Context := ⟨field,c.variables,.grevlex⟩
-  let limits : Limits := { nativeRows := native }
+  let limits : Limits := { route := .f4, nativeRows := native }
   let expected := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 0)
   let mut result := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 0) {} 0
   let mut tested : Array Nat := #[]
@@ -156,7 +156,7 @@ private def forcedMiss : Bool := Id.run do
   let context : Context := ⟨field,c.variables,.grevlex⟩
   let .candidate candidate _ samples := Sampled.computeWith context {} c.generators
       (Hex.Rand.ofSeed 9) { blockRows := 1,zeroTests := 3 } | return false
-  let .candidate expected _ := Hex.Groebner.computeWith context {} c.generators | return false
+  let .candidate expected _ := Hex.Groebner.computeWith context { route := .f4 } c.generators | return false
   if candidate.polynomials == expected.polynomials || samples.randomWords == 0 then return false
   if candidate.initialRandom != Hex.Rand.ofSeed 9 || candidate.config != { blockRows := 1,zeroTests := 3 } then
     return false
@@ -174,7 +174,7 @@ private def corpus : IO Unit := do
       for order in #[TermOrder.lex,.grlex,.grevlex] do
         for scheduling in #[Scheduling.degree,.sugar] do
           let context : Context := ⟨field,c.variables,order⟩
-          let limits : Limits := { scheduling }
+          let limits : Limits := { route := .f4, scheduling }
           let direct := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 10987)
           let scalar := Sampled.computeWith context { limits with nativeRows := false,nativeMonomials := false }
             c.generators (Hex.Rand.ofSeed 10987)
@@ -224,7 +224,7 @@ def hybridChecks : Bool := Id.run do
   let some field := Fixtures.fields[6]? | return false
   for c in (F4Fixtures.cases field).extract 0 5 do
     let context : Context := ⟨field,c.variables,.grevlex⟩
-    let limits : Limits := {}
+    let limits : Limits := { route := .f4 }
     -- Sampled F4 is plain F4 with sampled elimination.
     let .candidate expected expectedStats :=
       Hex.Groebner.computeWith context { limits with route := .f4 } c.generators | return false
@@ -259,7 +259,7 @@ def hybridBudgets (native : Bool) : Bool := Id.run do
   let some field := Fixtures.fields[6]? | return false
   let some c := (F4Fixtures.cases field)[4]? | return false
   let context : Context := ⟨field,c.variables,.grevlex⟩
-  let limits : Limits := { nativeRows := native }
+  let limits : Limits := { route := .f4, nativeRows := native }
   let cutoff := 1000000
   let expected := Sampled.computeWith context limits c.generators (Hex.Rand.ofSeed 10987)
     (minimumTargets := cutoff)
@@ -293,7 +293,7 @@ def hybridBudgets (native : Bool) : Bool := Id.run do
 /-- Resume both kinds of batch after the other kind has already run. -/
 private def mixedResume (context : Context) (generators : Array RawPolynomial)
     (cutoff : Nat) (native : Bool) : Option Bool := Id.run do
-  let limits : Limits := { nativeRows := native }
+  let limits : Limits := { route := .f4, nativeRows := native }
   let expected := Sampled.computeWith context limits generators (Hex.Rand.ofSeed 10987)
     (minimumTargets := cutoff)
   let mut result := Sampled.computeWith context limits generators (Hex.Rand.ofSeed 10987) {} 1 cutoff

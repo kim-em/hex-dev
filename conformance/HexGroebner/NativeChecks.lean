@@ -137,12 +137,12 @@ private def budgetF4 (seed : Nat) : Bool := Id.run do
   let generators : Array RawPolynomial := #[
     #[⟨#[1,1,0],1⟩,⟨#[0,0,1],field.modulus-coefficient⟩],
     #[⟨#[1,0,1],1⟩,⟨#[0,1,0],6⟩]]
-  let .candidate _ total := computeWith context {} generators | return false
+  let .candidate _ total := computeWith context { route := .f4 } generators | return false
   if total.work > 5000 then return false
   for work in [:total.work] do
-    let actual := computeWith context { work } generators
+    let actual := computeWith context { route := .f4, work } generators
     let expected := computeWith context
-      { work, nativeRows := false, nativeMonomials := false } generators
+      { route := .f4, work, nativeRows := false, nativeMonomials := false } generators
     match actual,expected with
     | .candidate a sa,.candidate b sb =>
       if a.polynomials != b.polynomials || sa != sb then return false
@@ -161,7 +161,7 @@ def runPortableF4 (seed : Nat) : IO Unit := do
     #[⟨#[1,1,0],1⟩,⟨#[0,0,1],field.modulus-coefficient⟩],
     #[⟨#[1,0,1],1⟩,⟨#[0,1,0],6⟩]]
   let .candidate _ stats := computeWith context
-    { nativeRows := false,nativeMonomials := false } generators |
+    { route := .f4, nativeRows := false,nativeMonomials := false } generators |
     throw (IO.userError "compiled portable F4 failed")
   if stats.matrixCalls == 0 || stats.matrixRows == 0 || stats.matrixEntries == 0 then
     throw (IO.userError "portable F4 did not perform matrix elimination")
@@ -176,10 +176,10 @@ def runOversizedF4 : IO Unit := do
   let generators : Array RawPolynomial := (Array.range 65).map fun i =>
     #[⟨#[i/2+1],1⟩,⟨#[0],if i%2 == 0 then 2 else 4⟩]
   -- The ordinary route declines the bulk frame and runs the continuation.
-  let .candidate actual stats := computeWith context { delayedReduction := false } generators |
+  let .candidate actual stats := computeWith context { route := .f4, delayedReduction := false } generators |
     throw (IO.userError "oversized F4 did not complete")
   let .candidate expected reference := computeWith context
-      { nativeRows := false,nativeMonomials := false } generators |
+      { route := .f4, nativeRows := false,nativeMonomials := false } generators |
     throw (IO.userError "portable oversized F4 did not complete")
   if !ReducerCacheConformance.sameCandidate actual expected || stats != reference || stats.peakMatrixRows < 65 then
     throw (IO.userError "oversized F4 complete output/counter mismatch")
@@ -209,10 +209,10 @@ private def mersenneF4 (seed : Nat) : Bool := Id.run do
   generators := generators.push #[⟨Array.replicate 5 1,1⟩,
     ⟨Array.replicate 5 0,field.modulus-(seed%1023+1).toUInt64⟩]
   -- The ordinary route uses the specialized Mersenne scan vectors.
-  let .candidate actual stats := computeWith context { delayedReduction := false } generators | return false
-  let .candidate grouped groupedStats := computeWith context {} generators | return false
+  let .candidate actual stats := computeWith context { route := .f4, delayedReduction := false } generators | return false
+  let .candidate grouped groupedStats := computeWith context { route := .f4 } generators | return false
   let .candidate expected reference := computeWith context
-    { nativeRows := false, nativeMonomials := false } generators | return false
+    { route := .f4, nativeRows := false, nativeMonomials := false } generators | return false
   return actual.polynomials == expected.polynomials && stats == reference &&
     grouped.polynomials == expected.polynomials && groupedStats == reference
 

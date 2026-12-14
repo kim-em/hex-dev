@@ -415,7 +415,7 @@ private def edges : Bool := Id.run do
     (⟨prime7, 4097, .grevlex⟩, #[#[⟨#[1] ++ Array.replicate 4096 0, 1⟩]]),
     (⟨prime7, 1, .grevlex⟩, #[#[⟨#[1], 1⟩], #[⟨#[2], 1⟩], #[⟨#[4294967294], 1⟩]])]
   for (context, gens) in cases do
-    let .candidate plain _ := computeWith context {} gens | return false
+    let .candidate plain _ := computeWith context { route := .f4 } gens | return false
     for nativeRows in [true, false] do
       let .candidate x _ := computeWith context { route := .signature, nativeRows } gens | return false
       if x.polynomials != plain.polynomials then return false

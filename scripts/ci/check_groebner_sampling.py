@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory(prefix='sampled-cutoff-')as directory:
  assert responses[:3]==responses[3:]
  assert responses[0]['sampling']['calls']>0
  assert responses[0]['basis']==responses[1]['basis']==responses[2]['basis']
- deterministic=subprocess.run([str(root/'.lake/build/bin/hexgroebner_compute'),str(path)],capture_output=True,text=True,timeout=30)
+ deterministic=subprocess.run([str(root/'.lake/build/bin/hexgroebner_compute'),'--route','f4',str(path)],capture_output=True,text=True,timeout=30)
  assert deterministic.returncode==0
  reference=loads(deterministic.stdout)
  assert responses[1]['basis']==reference['basis']and responses[1]['statistics']==reference['statistics']
