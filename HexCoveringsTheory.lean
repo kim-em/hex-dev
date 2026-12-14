@@ -19,6 +19,7 @@ public import HexCoveringsTheory.ResCerts
 public import HexCoveringsTheory.Order
 public import HexCoveringsTheory.Split
 public import HexCoveringsTheory.Analytic
+public import HexCoveringsTheory.Lazard
 public import HexCoveringsTheory.McCallum
 public import HexCoveringsTheory.CoveringMcCallum
 public import HexCoveringsTheory.Tactic

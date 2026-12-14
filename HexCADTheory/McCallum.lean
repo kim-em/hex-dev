@@ -11,8 +11,7 @@ public import HexCADTheory.Cert
 /-!
 # Soundness of McCallum certificates
 
-McCallum's operator is sound (`levelSound_mcCallum`), so `checkQE_sound` holds for both
-operators `checkQE` accepts, Collins' and McCallum's. McCallum's lifting itself is in
+McCallum's operator is sound (`levelSound_mcCallum`). McCallum's lifting itself is in
 `HexCoveringsTheory.McCallum`.
 
 * `McSpec.exists_fibre_ne_zero`: below the root, the cover's fibre witnesses give every member a
@@ -85,12 +84,16 @@ theorem McSpec.exists_fibre_ne_zero (hs : McSpec k fam qs)
     simp [sgn, q, hc]
 
 /-- **McCallum's operator is sound**, with the invariant `McGood`. -/
-theorem levelSound_mcCallum : LevelSound .mcCallum McGood where
-  pathGood h := h.toPathGood
-  nil := ⟨levelSound_collins.nil, ⟨0, isAnalyticSubmanifold_pathSet_nil⟩, fun x hx ↦ by
+theorem levelSound_mcCallum : LevelSound .mcCallum fun path σ k ↦ σ = path ∧ McGood path k where
+  semGood h := h.1 ▸ h.2.toPathGood.semGood
+  nil := ⟨rfl, levelSound_collins.nil.2, ⟨0, isAnalyticSubmanifold_pathSet_nil⟩, fun x hx ↦ by
     obtain ⟨j, l, m, -, hl, -⟩ := hx
     simp at hl⟩
-  step {path k fam proj} hgood hfam hproj hfib members hmem hne := by
+  step {path σ k fam famL proj parent fs} hG hfam hproj hP hff members hmem hne := by
+    obtain ⟨hσ, hgood⟩ := hG
+    subst σ
+    have hL := fibreFamily_eq (by decide) hff
+    subst famL
     obtain rfl : members = List.range fam.length := by simpa using hmem
     simp only [Hex.CAD.Cert.projOK] at hproj
     split at hproj
@@ -99,13 +102,12 @@ theorem levelSound_mcCallum : LevelSound .mcCallum McGood where
       have hord : ∀ q ∈ qs, OrderConst (pathSet path k) (kpoly k q) := fun q hq ↦ by
         obtain ⟨pr, hpr⟩ := exists_prod_of_check hproj q hq
         exact orderConst_of_check hpr hgood.arity (hs.arity q hq) hgood.order
-      obtain ⟨parent, fs, famL, hP, hff⟩ := hfib
       obtain ⟨D, hD⟩ := hgood.exists_delineation hfam hs hord
         (hs.exists_fibre_ne_zero hfam hgood.length hP hff hne)
-      refine ⟨⟨D⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
-      obtain ⟨E, hE, heq⟩ := exists_stackCell_pathSet_append hgood.length hbounds D hvalid
+      refine ⟨⟨D.rootStack⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
+      obtain ⟨E, hE, heq⟩ := exists_stackCell_pathSet_append hgood.length hbounds D.rootStack hvalid
       obtain ⟨⟨e, he⟩, hEord⟩ := hD E hE
-      refine ⟨hgood.toPathGood.snoc hfam hbounds D hvalid,
+      refine ⟨rfl, hgood.toPathGood.snoc hfam hbounds D hvalid,
         ⟨e, heq ▸ isAnalyticSubmanifold_consToSnoc_image he⟩, fun x hx ↦ ?_⟩
       rcases IsFactor.append hx with hx | hx
       · obtain ⟨l, hl, hf⟩ := hx.mem
@@ -120,24 +122,5 @@ theorem levelSound_mcCallum : LevelSound .mcCallum McGood where
         rw [← orderAt_symm_rmember (hfam _ hx), ← orderAt_symm_rmember (hfam _ hx)]
         exact hEord _ hx z hz z' hz'
     · simp at hproj
-
-open Hex.CAD.Cert in
-/-- **Quantifier-elimination soundness.** A certificate accepted by `checkQE S`, under either of
-its operators, shows that the quantified matrix of `S` and its answer agree at every point of the
-free coordinates. -/
-theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true)
-    (x : Fin S.n → ℝ) : Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x := by
-  rcases hop : S.operator with _ | _ | _
-  · exact checkQE_sound_of (by rw [hop]; exact levelSound_collins) h x
-  · exact checkQE_sound_of (by rw [hop]; exact levelSound_mcCallum) h x
-  · simp [checkQE, hop] at h
-
-/-! Trust-surface check. -/
-
-/--
-info: 'HexCADTheory.checkQE_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms checkQE_sound
 
 end HexCADTheory

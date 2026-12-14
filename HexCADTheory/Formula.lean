@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCADTheory.McCallum
+public import HexCADTheory.Lazard
 public import TauCeti.ModelTheory.Algebra.OrderedRing.SignCondition
 public import TauCeti.ModelTheory.Order
 

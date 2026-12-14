@@ -8,9 +8,10 @@ import HexCAD.Corpus
 
 /-! Kernel replay of quantifier-elimination certificates for corpus cases, under a chosen
 projection operator. `#cad_replay c op` certifies the case `c` under `op`, requires that the
-run used `op`, quotes the certificate and has the kernel evaluate `Hex.CAD.Cert.checkQE`. The
-McCallum checker has no soundness theorem yet, so this tests the checker and the exporter, not
-the `cad` tactic. -/
+run used `op`, quotes the certificate and has the kernel evaluate `Hex.CAD.Cert.checkQE`, whose
+soundness under every operator is `HexCADTheory.checkQE_sound`. The `cad` tactic certifies under
+Collins' operator only, so this tests the checker and the exporter under McCallum's and Lazard's,
+not the tactic. -/
 
 namespace Hex.CAD.Replay
 
@@ -50,8 +51,8 @@ def replay (c : Name) (op : Operator) : MetaM (Operator × Nat × Nat) := do
   let (r, S, cert) ← match Cert.certify case.formula { operator := op } with
     | .ok x => pure x
     | .error e => throwError "{c}: {e}"
-  -- `certify` has already checked a McCallum certificate.
-  unless r.operator == .mcCallum || Cert.checkQE S cert do
+  -- `certify` has already checked a McCallum or Lazard certificate.
+  unless r.operator != .collins || Cert.checkQE S cert do
     throwError "{c}: the compiled checker rejects the certificate"
   let t1 ← IO.monoMsNow
   let φ := mkApp (mkConst ``Corpus.Case.formula) (mkConst c)
@@ -78,6 +79,7 @@ elab "#cad_replay " c:ident op:ident : command => liftTermElabM do
   let op ← match op.getId with
     | `collins => pure Operator.collins
     | `mcCallum => pure Operator.mcCallum
+    | `lazard => pure Operator.lazard
     | _ => throwError "unknown operator {op.getId}"
   let c := `Hex.CAD.Corpus ++ c.getId
   let (used, _, _) ← replay c op
@@ -91,3 +93,7 @@ end Hex.CAD.Replay
 #cad_replay inverseExists mcCallum
 #cad_replay discriminantWitness mcCallum
 #cad_replay disc collins
+-- Lazard certificates, with members nullified below the root (`x y - a` over `x = a = 0`).
+#cad_replay productValue lazard
+#cad_replay quadraticRoot lazard
+#cad_replay disc lazard

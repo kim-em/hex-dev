@@ -20,7 +20,7 @@ Covered operations:
 - Solution formulas: `solution`, `Term.admits`.
 - Entry points: `qe`, `truthValue`, in partial and full mode.
 - Certificates: `Cert.certify`, `Cert.checkQE`, and Lazard certificates through
-  `Cert.exportCert` and `Cert.replay`; `Cert.lzProjection`.
+  `Cert.exportCert`; `Cert.lzProjection`.
 Covered properties:
 - Cell counts of the full decompositions of the circle, a line and `x y`,
   derived by hand from their stacks.
@@ -34,8 +34,8 @@ Covered properties:
   Lazard's, which lifts over nullified factors by Lazard evaluation.
 - A solution formula is refused when a true and a false cell share a
   signature, and otherwise holds exactly at the true cells.
-- Lazard certificates replay with their nullification evidence, which is
-  needed and checked, and are refused by `checkQE`.
+- Lazard certificates check (`checkQE`) with their nullification evidence,
+  which is needed and checked, and `certify` keeps Lazard's operator.
 Covered edge cases:
 - An empty family, a nullified polynomial (`x z - y` over `x = y = 0`), sentences
   with no free coordinate, `ℝ⁰`, a quantifier-free input, constant matrices,
@@ -431,15 +431,16 @@ private def primitiveRoot : Prenex 1 :=
   | .ok (_, S, c) => !Cert.checkQE S (mapNulls (fun _ => []) c)
   | .error _ => false
 
-/-- A Lazard certificate exists for `φ`, has `nulls` nullified members, replays, and is refused
-by `checkQE`, for the negated answer, after flipping a leaf, without its fibre evidence, and,
-with nullified members, with raised exponents and without a vanishing witness. -/
+/-- A Lazard certificate exists for `φ`, has `nulls` nullified members, and is accepted by
+`checkQE`, and refused for the negated answer, after flipping a leaf, without its fibre
+evidence, and, with nullified members, with raised exponents and without a vanishing
+witness. -/
 private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
   match lzCert φ with
   | some (ψ, S, c) =>
     let bump := mapNulls (·.map fun e => { e with exps := e.exps.map (· + 1) })
     let drop := mapNulls (·.map fun e => { e with zeros := e.zeros.drop 1 })
-    nullCount c == nulls && Cert.replay S c && !Cert.checkQE S c &&
+    nullCount c == nulls && Cert.checkQE S c &&
       !Cert.replay { S with ψ := (QF.not ψ).kernelBody } c &&
       !Cert.replay S (flipCover c) && !Cert.replay S (mapNulls (fun _ => []) c) &&
       (nulls == 0 || !Cert.replay S (bump c) && !Cert.replay S (drop c))
@@ -450,6 +451,19 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 #guard lzChecks quadraticRoot.formula 2
 #guard lzChecks disc.formula 0
 #guard lzChecks kahanCentre.formula 0
+-- `certify` keeps Lazard's operator when its certificate checks, and falls back to Collins' when
+-- the Lazard run fails: in full mode the Lazard evaluation `y` of `x y - a` over `x = a = 0`
+-- adds two cells to Collins' 33.
+#guard match Cert.certify productValue.formula
+    { operator := .lazard, mode := .full, budget := { cells := 33 } } with
+  | .ok (_, S, c) => S.operator == .collins && Cert.checkQE S c
+  | .error _ => false
+#guard match Cert.certify productValue.formula { operator := .lazard } with
+  | .ok (_, S, c) => S.operator == .lazard && Cert.checkQE S c
+  | .error _ => false
+#guard match Cert.certify quadraticRoot.formula { operator := .lazard } with
+  | .ok (_, S, c) => S.operator == .lazard && Cert.checkQE S c
+  | .error _ => false
 -- Every member below the root needs fibre evidence: the evidence of a nullified member cannot
 -- be dropped or claimed as that of a member that is not nullified.
 #guard match lzCert productValue.formula with

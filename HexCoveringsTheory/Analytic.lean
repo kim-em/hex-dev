@@ -19,10 +19,10 @@ appends the last (`HexCoveringsTheory.snocCylinder`); the two differ by the line
 coordinates `consToSnoc`, which preserves analytic submanifolds.
 
 * `isAnalyticSubmanifold_pathSet_nil`: the empty path's set, the point `ℝ⁰`, is one.
-* `exists_stackCell_pathSet_append`: a child cell valid for a family delineated by `D` (over
-  ordinary fibres) extends a path to the rotated image of a stack cell of `D`, so every property
-  that the lifting theorem gives the stack cells (analytic, order- or sign-invariant) transfers.
-  A Lazard stack, cut at the roots of Lazard evaluations, needs its own form of this equality.
+* `exists_stackCell_pathSet_append`: a child cell valid for a family whose roots form a stack
+  (`RootStack`: a delineation, or the real-root parts of a Lazard delineation) extends a path to
+  the rotated image of a stack cell, so every property that the lifting theorem gives the stack
+  cells (analytic, order-, valuation- or sign-invariant) transfers.
 * `isAnalyticSubmanifold_consToSnoc_image`: rotating an analytic submanifold.
 -/
 
@@ -63,16 +63,17 @@ theorem isAnalyticSubmanifold_pathSet_nil : IsAnalyticSubmanifold 0 (pathSet [] 
 
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {members : List ℕ} {cell : Cert.Cell}
 
-/-- **Children are stack cells.** A child cell valid at one point for a subfamily delineated by
-`D` over a path's set extends the path to the rotated image of a stack cell of `D`. -/
+/-- **Children are stack cells.** A child cell valid at one point for a subfamily whose roots
+form the stack `R` over a path's set extends the path to the rotated image of a stack cell of
+`R`. -/
 theorem exists_stackCell_pathSet_append (hk : path.length = k)
     (hbounds : ∀ g ∈ cell.bounds, g ∈ members)
-    (D : Delineation (subBase fam members (pathSet path k))) {x₀ : pathSet path k}
+    (R : RootStack (subBase fam members (pathSet path k))) {x₀ : pathSet path k}
     (hvalid : cell.toCell.Valid (subBase fam members _) x₀) :
-    ∃ E ∈ stackCells (pathSet path k) D.root,
+    ∃ E ∈ stackCells (pathSet path k) R.root,
       pathSet (path ++ [⟨cell, fam, members⟩]) (k + 1) = consToSnoc k '' E := by
   rw [pathSet_append_eq_image hk hbounds, snocCylinder_image]
-  rcases Cell.isStackCell D hvalid with ⟨i, hE⟩ | ⟨j, hE⟩
+  rcases R.isStackCell hvalid with ⟨i, hE⟩ | ⟨j, hE⟩
   · exact ⟨_, mem_stackCells.2 (Or.inl ⟨i, rfl⟩), by rw [hE]⟩
   · exact ⟨_, mem_stackCells.2 (Or.inr ⟨j, rfl⟩), by rw [hE]⟩
 

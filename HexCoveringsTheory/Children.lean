@@ -53,7 +53,7 @@ theorem famFibre_take {S : Set (Fin k → ℝ)} {y : List ℝ} (hy : k ≤ y.len
 
 section Delineated
 
-variable (hk : path.length = k) (D : Delineation (onBase fam (pathSet path k)))
+variable (hk : path.length = k) (D : RootStack (onBase fam (pathSet path k)))
 include hk
 
 /-- A boundary point at the stack root `i`. -/
@@ -69,7 +69,7 @@ theorem IdxOK.alias {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : Id
   have hroot := hs.isRootOf (hal β hβ)
   simp only [Nat.add_sub_cancel] at hroot
   rw [famFibre_take (by omega) hx, ht] at hroot
-  obtain ⟨i', hi', hdesc, -⟩ := exists_index D hroot
+  obtain ⟨i', hi', hdesc, -⟩ := D.exists_index hroot
   rw [← (D.strictMono_root _).injective hi']
   exact hdesc x t
 
@@ -81,7 +81,7 @@ theorem exists_idxOK {p : Cert.Boundary × Cert.Counts} {y : List ℝ} (hp : PtO
   have hroot := hs.isRootOf (hal β hβ)
   simp only [Nat.add_sub_cancel] at hroot
   rw [famFibre_take (by omega) hx] at hroot
-  obtain ⟨i, hi, -⟩ := exists_index D hroot
+  obtain ⟨i, hi, -⟩ := D.exists_index hroot
   exact ⟨i, y, ⟨hs, hlen, hpath, hal⟩, hx, hi.symm⟩
 
 omit hk in
@@ -92,7 +92,7 @@ theorem IdxOK.isRootOf {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h :
   have hroot := hs.isRootOf hc
   simp only [Nat.add_sub_cancel] at hroot
   rw [famFibre_take (by omega) hx, ht] at hroot
-  obtain ⟨i', hi', hdesc, -⟩ := exists_index (β := (m, a)) D hroot
+  obtain ⟨i', hi', hdesc, -⟩ := D.exists_index (β := (m, a)) hroot
   rw [← (D.strictMono_root _).injective hi']
   exact (hdesc x _).2 rfl
 
@@ -114,7 +114,7 @@ theorem IdxOK.aboveLo {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : 
   have hb := hs.aboveLo hc
   simp only [Nat.add_sub_cancel] at hb
   rw [← ofFn_bx (k := k) (y := y) (by omega), ht, ← below_onBase (x := ⟨bx k y, hx⟩)] at hb
-  exact below_root D hb x
+  exact D.below_root hb x
 
 omit hk in
 theorem IdxOK.belowHi {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
@@ -124,7 +124,7 @@ theorem IdxOK.belowHi {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : 
   have hb := hs.belowHi hc
   simp only [Nat.add_sub_cancel] at hb
   rw [← ofFn_bx (k := k) (y := y) (by omega), ht, ← above_onBase (x := ⟨bx k y, hx⟩)] at hb
-  exact above_root D hb x
+  exact D.above_root hb x
 
 omit hk in
 theorem IdxOK.atLeastLo {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
@@ -134,7 +134,7 @@ theorem IdxOK.atLeastLo {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h 
   obtain ⟨s, hs', hsle⟩ := hs.atLeastLo hc
   simp only [Nat.add_sub_cancel] at hs' hsle
   rw [famFibre_take (by omega) hx] at hs'
-  obtain ⟨i', hi', -, hb, -⟩ := exists_index D hs'
+  obtain ⟨i', hi', -, hb, -⟩ := D.exists_index hs'
   rw [← hi', ht, D.root_le_root_iff] at hsle
   exact ⟨i', hsle, hb⟩
 
@@ -146,7 +146,7 @@ theorem IdxOK.atMostHi {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h :
   obtain ⟨s, hs', hsle⟩ := hs.atMostHi hc
   simp only [Nat.add_sub_cancel] at hs' hsle
   rw [famFibre_take (by omega) hx] at hs'
-  obtain ⟨i', hi', -, -, ha⟩ := exists_index D hs'
+  obtain ⟨i', hi', -, -, ha⟩ := D.exists_index hs'
   rw [← hi', ht, D.root_le_root_iff] at hsle
   exact ⟨i', hsle, ha⟩
 
@@ -164,7 +164,7 @@ theorem forall₂_getElem? {α β : Type*} {R : α → β → Prop} {l₁ : List
 
 section Contains
 
-variable (hk : path.length = k) (D : Delineation (onBase fam (pathSet path k)))
+variable (hk : path.length = k) (D : RootStack (onBase fam (pathSet path k)))
 
 /-- A chain cell assigned to a child lies in the child's cell. Chain cell `2 i + 1` is the
 boundary `ιs[i]`, chain cell `2 i` the sector between `ιs[i - 1]` and `ιs[i]`. -/
@@ -244,7 +244,7 @@ end Contains
 
 section Sector
 
-variable (D : Delineation (onBase fam (pathSet path k)))
+variable (D : RootStack (onBase fam (pathSet path k)))
 
 theorem below_iff_of_alias {β : ℕ × ℕ} {i : Fin D.count}
     (h : ∀ x t, IsIndexedRoot (onBase fam _ β.1 x) β.2 t ↔ D.root i x = t) :
