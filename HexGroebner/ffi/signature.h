@@ -311,34 +311,63 @@ static inline int sig_divides(uint64_t arity,const uint8_t *a,const uint8_t *b,u
     return 1;
 }
 
+/* Divisor scan shared by the syzygy sets and the reducer lookup: the first
+   member k in [from,to) of u32 vectors `vecs` with u64 divisor masks `masks`
+   whose mask is a submask of qm and whose vector divides the query q of
+   width-w words. Returns k+1, or 0 when there is none, and charges what a
+   member-by-member scan charges: one unit per member visited, up to and
+   including the one found, plus arity per mask hit among them. Masks are
+   tested eight at a time, with AVX-512 where available. */
+static inline unsigned sig_hits_scalar(const uint8_t *masks,size_t k,unsigned lanes,uint64_t qm) {
+    unsigned bits=0;
+    for(unsigned j=0;j<lanes;++j) {uint64_t m=sig_ld64(masks+8*(k+j));if((m&qm)==m) bits|=1u<<j;}
+    return bits;
+}
+#define SIG_SCAN_BODY(HITS)                                                     \
+    uint64_t hits=0;size_t k=from,found=0;                                      \
+    while(k<to && !found) {                                                     \
+        unsigned lanes=to-k<8?(unsigned)(to-k):8;                               \
+        unsigned bits=lanes==8?(HITS):sig_hits_scalar(masks,k,lanes,qm);        \
+        while(bits) {                                                           \
+            unsigned j=(unsigned)__builtin_ctz(bits);bits&=bits-1;++hits;        \
+            if(sig_divides(arity,vecs+4*arity*(k+j),q,w)) {found=k+j+1;break;}   \
+        }                                                                       \
+        k+=lanes;                                                               \
+    }                                                                           \
+    *work+=(found?found-from:to-from)+arity*hits;                               \
+    return found;
+static size_t sig_scan_scalar(const uint8_t *masks,const uint8_t *vecs,size_t from,size_t to,
+        uint64_t arity,const uint8_t *q,unsigned w,uint64_t qm,uint64_t *work) {
+    SIG_SCAN_BODY(sig_hits_scalar(masks,k,8,qm))
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+__attribute__((target("avx512f")))
+static size_t sig_scan_avx512(const uint8_t *masks,const uint8_t *vecs,size_t from,size_t to,
+        uint64_t arity,const uint8_t *q,unsigned w,uint64_t qm,uint64_t *work) {
+    /* (m & ~qm) == 0 exactly when m is a submask of qm. */
+    const __m512i nq=_mm512_set1_epi64((long long)~qm);
+    SIG_SCAN_BODY((unsigned)_mm512_testn_epi64_mask(_mm512_loadu_si512((const void *)(masks+8*k)),nq))
+}
+#else
+#define sig_scan_avx512 sig_scan_scalar
+#endif
+#undef SIG_SCAN_BODY
+static inline size_t sig_scan(const uint8_t *masks,const uint8_t *vecs,size_t from,size_t to,
+        uint64_t arity,const uint8_t *q,unsigned w,uint64_t qm,uint64_t *work,int avx) {
+    return avx?sig_scan_avx512(masks,vecs,from,to,arity,q,w,qm,work)
+              :sig_scan_scalar(masks,vecs,from,to,arity,q,w,qm,work);
+}
+
 /* A private copy-on-write syzygy set of u32 members; queries are u64 words. */
 struct sig_set {const uint8_t *e,*m;uint8_t *oe,*om;size_t n,cap;int dirty;};
 
 /* Whether a member divides the query q of width-w words (w = 4 or 8). */
 static int sig_set_find_w(const struct sig_set *s,uint64_t arity,const uint8_t *q,unsigned w,
         uint64_t *work) {
-    uint64_t mask=sig_divmask(arity,q,w);
-    for(size_t i=0;i<s->n;++i) {
-        ++*work;
-        uint64_t m=sig_ld64(s->m+8*i);
-        if((m&mask)==m) {
-            *work+=arity;
-            if(sig_divides(arity,s->e+4*arity*i,q,w)) return 1;
-        }
-    }
-    return 0;
+    return sig_scan(s->m,s->e,0,s->n,arity,q,w,sig_divmask(arity,q,w),work,sig_has_avx512())!=0;
 }
 static int sig_set_find(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t *work) {
-    uint64_t mask=sig_divmask(arity,q,8);
-    for(size_t i=0;i<s->n;++i) {
-        ++*work;
-        uint64_t m=sig_ld64(s->m+8*i);
-        if((m&mask)==m) {
-            *work+=arity;
-            if(sig_divides(arity,s->e+4*arity*i,q,8)) return 1;
-        }
-    }
-    return 0;
+    return sig_set_find_w(s,arity,q,8,work);
 }
 /* Returns 1 if inserted, 0 if a member divides q, -1 if q is to be inserted
    but has an exponent above 2^32-1. */
@@ -848,6 +877,22 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_install(b_lean_obj_arg arit
     return out;
 }
 
+/* Packed u32 exponent vector of arena monomial id, the arena storing arity
+   little-endian exponents of width w per monomial. */
+static inline void sig_arena_vector(uint8_t *out,const uint8_t *a,uint64_t id,uint64_t arity,unsigned w) {
+    const uint8_t *e=a+id*arity*w;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    if(w==4) {memcpy(out,e,4*arity);return;}
+    if(w==2) {for(uint64_t i=0;i<arity;++i) {uint16_t x;memcpy(&x,e+2*i,2);uint32_t y=x;memcpy(out+4*i,&y,4);}return;}
+    if(w==1) {for(uint64_t i=0;i<arity;++i) {uint32_t y=e[i];memcpy(out+4*i,&y,4);}return;}
+#endif
+    for(uint64_t i=0;i<arity;++i) sig_write(out+4*i,4,sig_read(e+i*w,w));
+}
+
+/* Implements Native.Signature.reducersPortable. The lead vectors and masks are
+   built on demand, as far as the scans reach: a call with few queries, such as
+   one lookup per selected signature, converts only the leads before the
+   divisors it finds. The scan and its work are reducersCore's. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers(uint8_t width,b_lean_obj_arg arity_arg,
         b_lean_obj_arg arena,b_lean_obj_arg leads,b_lean_obj_arg queries) {
     if(!lean_is_scalar(arity_arg)) return lean_box(0);
@@ -859,43 +904,41 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers(uint8_t width,b_le
     const uint8_t *a=lean_sarray_cptr(arena),*ld=lean_sarray_cptr(leads),*qs=lean_sarray_cptr(queries);
     /* Identifiers first, so an invalid one rejects before any scratch is sized. */
     for(size_t k=0;k<nl;++k) if(sig_ld32(ld+4*k)>=count) return lean_box(0);
+    for(size_t j=0;j<nq;++j) if(sig_ld32(qs+4*j)>=count) return lean_box(0);
     if(nl>=SIZE_MAX/(4*arity)-1) lean_internal_panic_out_of_memory();
     uint8_t *vec=malloc(nl*4*arity+4),*q=malloc(4*arity);
-    uint64_t *mask=malloc(nl*8+8);
+    uint8_t *mask=malloc(nl*8+8);
     if(!vec || !q || !mask) lean_internal_panic_out_of_memory();
-    int bad=0;
-    for(size_t k=0;k<nl && !bad;++k) {
-        uint64_t id=sig_ld32(ld+4*k);
-        if(id>=count) {bad=1;break;}
-        for(uint64_t i=0;i<arity;++i) sig_write(vec+4*(arity*k+i),4,sig_read(a+(id*arity+i)*w,(unsigned)w));
-        mask[k]=sig_divmask(arity,vec+4*arity*k,4);
-    }
-    lean_object *out=NULL;
-    if(!bad) {
-        out=lean_alloc_sarray(1,nq*4,nq*4);
-        uint8_t *o=lean_sarray_cptr(out);
-        uint64_t work=0;
-        for(size_t j=0;j<nq;++j) {
-            uint64_t id=sig_ld32(qs+4*j);
-            if(id>=count) {bad=1;break;}
-            for(uint64_t i=0;i<arity;++i) sig_write(q+4*i,4,sig_read(a+(id*arity+i)*w,(unsigned)w));
-            uint64_t m=sig_divmask(arity,q,4);
-            work+=arity+1;
-            uint32_t found=0;
-            for(size_t k=0;k<nl;++k) {
-                ++work;
-                if((mask[k]&m)==mask[k]) {
-                    work+=arity;
-                    if(sig_divides(arity,vec+4*arity*k,q,4)) {found=(uint32_t)(k+1);break;}
+    int avx=sig_has_avx512();
+    lean_object *out=lean_alloc_sarray(1,nq*4,nq*4);
+    uint8_t *o=lean_sarray_cptr(out);
+    uint64_t work=0;
+    size_t ready=0;  /* leads [0,ready) have their vector and mask */
+    for(size_t j=0;j<nq;++j) {
+        sig_arena_vector(q,a,sig_ld32(qs+4*j),arity,(unsigned)w);
+        uint64_t m=sig_divmask(arity,q,4);
+        work+=arity+1;
+        size_t found=0,k=0;
+        while(k<nl) {
+            if(k==ready) {
+                /* Convert the next block: 64 leads, or as many as are ready. */
+                size_t stop=ready+(ready>64?ready:64);
+                if(stop>nl) stop=nl;
+                for(;ready<stop;++ready) {
+                    uint8_t *v=vec+4*arity*ready;
+                    sig_arena_vector(v,a,sig_ld32(ld+4*ready),arity,(unsigned)w);
+                    uint64_t x=sig_divmask(arity,v,4);
+                    memcpy(mask+8*ready,&x,8);
                 }
             }
-            sig_write(o+4*j,4,found);
+            found=sig_scan(mask,vec,k,ready,arity,q,4,m,&work,avx);
+            if(found) break;
+            k=ready;
         }
-        if(bad) {lean_dec(out);out=NULL;}
-        else out=sig_some(sig_pair(out,lean_uint64_to_nat(work)));
+        sig_write(o+4*j,4,(uint32_t)found);
     }
     free(vec);free(q);free(mask);
-    return out?out:lean_box(0);
+    return sig_some(sig_pair(out,lean_uint64_to_nat(work)));
 }
 #endif
 #endif
