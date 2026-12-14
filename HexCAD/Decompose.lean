@@ -312,7 +312,10 @@ def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : 
   | none => match evalK t P.prepared.get with
     | .tt _ => some true | .ff _ => some false | .unknown => none
 
-abbrev LiftM := ExceptT String (StateM Stats)
+/-- The lifting monad over `m`: errors and counters. -/
+abbrev LiftT (m : Type → Type) := ExceptT String (StateT Stats m)
+
+abbrev LiftM := LiftT Id
 
 /-- The error raised when McCallum's or Lazard's operator does not apply: a
 projection level is not a squarefree basis or, under McCallum's, a
@@ -321,19 +324,20 @@ def operatorRefused : String :=
   "projection operator does not apply: not a squarefree basis, or a factor is nullified"
 
 
-def countCell (k : Nat) : LiftM Unit := do
+def countCell {m : Type → Type} [Monad m] (k : Nat) : LiftT m Unit := do
   let st ← get
   let cells := if st.cells.size ≤ k then st.cells ++ Array.replicate (k + 1 - st.cells.size) 0
     else st.cells
   set { st with cells := cells.modify k (· + 1) }
 
 /-- Lift over the prefix `s` of length `k`, whose factor signs at each level
-are `rows`. Returns the lifted stack and the fold of its truth values (`true`
-for free levels, where it is unused). -/
-def liftStack (P : Problem N) :
-    Nat → Array RAN → Array (Array Int) → LiftM (Array Tree × Bool)
+are `rows`, running `tick` before each cell. Returns the lifted stack and the
+fold of its truth values (`true` for free levels, where it is unused). -/
+def liftStack {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N) :
+    Nat → Array RAN → Array (Array Int) → LiftT m (Array Tree × Bool)
   | 0, _, _ => throw "lifting fuel exhausted"
   | fuel + 1, s, rows => do
+    tick
     let k := s.size
     let ps := (P.projection.level k).toArray
     let st := stackOf s ps P.projection.operator
@@ -344,6 +348,7 @@ def liftStack (P : Problem N) :
     let mut out : Array Tree := #[]
     let mut acc := match q with | .existsReal => false | .forallReal => true
     for i in [0:2 * st.roots.size + 1] do
+      tick
       countCell k
       if (← get).total > P.budget.cells then throw "cell budget exhausted"
       let x := cellSample st.roots i
@@ -359,7 +364,7 @@ def liftStack (P : Problem N) :
             modify fun st => { st with truncated := st.truncated + 1 }
             pure (Tree.node i x signs b #[])
           | none => do
-            let (cs, b) ← liftStack P fuel t rows'
+            let (cs, b) ← liftStack tick P fuel t rows'
             pure (Tree.node i x signs b cs)
       out := out.push node
       if bound then

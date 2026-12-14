@@ -427,24 +427,26 @@ def fibreOf (P : LiteralSample) (k : Nat) (f : KPoly) (exps : List Nat) :
 
 open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
-decomposition are `ts`. A partial-mode stack that stopped at a deciding cell
-exports only that cell, with the chain points that bound it and no
-assignment. -/
-def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budget) :
-    Nat → Array RAN → Option LiteralSample → List (LevelInfo N) → Array Tree → Option Cover
-  | 0, _, _, _, _ => none
+decomposition are `ts`, running `tick` before each sample point, projection
+member and cell. A partial-mode stack that stopped at a deciding cell exports
+only that cell, with the chain points that bound it and no assignment. -/
+def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : Problem N)
+    (ψ : QF n) (budget : Coverings.Budget) :
+    Nat → Array RAN → Option LiteralSample → List (LevelInfo N) → Array Tree → OptionT m Cover
+  | 0, _, _, _, _ => failure
   | fuel + 1, s, parent, path, ts => do
+    tick
     let k := s.size
     let op := P.projection.operator
     let fam := P.projection.level k
     -- Replay recomputes this projection with the Laplace determinant.
-    guard (budget.detSizeOk k fam)
+    if !budget.detSizeOk k fam then failure
     let famK := fam.map (toK (k + 1))
-    guard (detBounded k famK)
+    if !detBounded k famK then failure
     let members := List.range fam.length
     -- Below the root, McCallum and Lazard covers show that every member's fibre is nonzero;
     -- Lazard covers replace a nullified member by its Lazard evaluation.
-    let fibres : List (Fibre × Poly N × KPoly) ← match parent, op with
+    let fibres : List (Fibre × Poly N × KPoly) ← liftOption <| match parent, op with
       | some Ps, .mcCallum | some Ps, .lazard =>
         (fam.zip famK).mapM fun (p, f) => do
           if (specialize s p).all (· == 0) then
@@ -455,7 +457,7 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
           else
             let (e, g) ← fibreOf Ps k f []
             return (e, p, g)
-      | _, _ => pure []
+      | _, _ => some []
     let famL : List (Poly N × KPoly) :=
       if fibres.isEmpty then fam.zip famK else fibres.map (·.2)
     let fibres := fibres.map (·.1)
@@ -478,31 +480,36 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
       | none => some []
       | some Ps => (linkOf s t Ps C).map ([·])
     let chainPts ← used.mapM fun i => do
+      tick
       let b := es[i]!
-      let point ← pointWith (s.push b) reqs budget
-      return ({ aliases := aliasesAt b, point : Boundary }, ← link (s.push b) point.sample)
+      let point ← liftOption (pointWith (s.push b) reqs budget)
+      return ({ aliases := aliasesAt b, point : Boundary },
+        ← liftOption (link (s.push b) point.sample))
     let chain := chainPts.map (·.1)
     let chainLinks := chainPts.flatMap (·.2)
     let rc := if op == .collins then {} else resCerts k famK
-    let qs ← match op with
+    let qs ← liftOption <| match op with
       | .mcCallum => mcProjection k famK rc
       | .lazard => lzProjection k famK rc
       | .collins => some (projection k famK)
-    let proj ← qs.mapM (prodOf path k)
+    let proj ← qs.mapM fun q => do
+      tick
+      liftOption (prodOf path k q)
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
       if i < es.size then (aliasesAt es[i]!).head?.map some else some none
     let nodesL ← ts.toList.mapM fun t => do
+      tick
       let i := t.index
-      let cell ← if i % 2 = 1 then do
-          let (m, a) ← (aliasesAt es[i / 2]!).head?
-          pure (Cell.root m a)
+      let cell ← liftOption <| if i % 2 = 1 then do
+          let (member, a) ← (aliasesAt es[i / 2]!).head?
+          pure (Cell.root member a)
         else do
           let lo ← if i = 0 then pure none else alias? (i / 2 - 1)
           let hi ← alias? (i / 2)
           pure (Cell.sector lo hi)
       let t' := s.push t.sample
-      let point ← pointWith t' reqs budget
-      let l ← link t' point.sample
+      let point ← liftOption (pointWith t' reqs budget)
+      let l ← liftOption (link t' point.sample)
       let path' := path ++ [{ cell, family := fam, members : LevelInfo N }]
       let known (l : Nat) (v : Nat) (a : KPoly) : Option (Option Known) :=
         if levelLE l a then do
@@ -511,25 +518,41 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
             else prodOf path' v a
           pure (some { sign, factors : Known })
         else pure none
-      let answer ← if k + 1 = n then
+      tick
+      let answer ← liftOption <| if k + 1 = n then
           (Hex.Coverings.Kernel.atomPolys ψ.kernelBody).mapM fun a => do (← known n n a)
         else pure []
       if t.children.isEmpty && t'.size ≥ n then
-        let atoms ← (Hex.Coverings.Kernel.atomPolys P.matrix.kernelBody).mapM (known (k + 1) N)
+        tick
+        let atoms ← liftOption <|
+          (Hex.Coverings.Kernel.atomPolys P.matrix.kernelBody).mapM (known (k + 1) N)
         pure (Node.leaf cell members point atoms t.truth answer, l)
       else
-        let sub ← exportCover P ψ budget fuel t' (some point.sample) path' t.children
+        let sub ← exportCoverM tick P ψ budget fuel t' (some point.sample) path' t.children
         pure (Node.split cell members point sub answer, l)
     let assign := if full then List.range ts.size else []
     return .mk famK proj chain chainLinks (nodesL.map (·.1)) (nodesL.flatMap (·.2)) assign fibres
       rc
 
+open Hex.Coverings in
+/-- `exportCoverM` without interruption points. -/
+def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budget)
+    (fuel : Nat) (s : Array RAN) (parent : Option LiteralSample) (path : List (LevelInfo N))
+    (ts : Array Tree) : Option Cover :=
+  Id.run (exportCoverM (pure ()) P ψ budget fuel s parent path ts).run
+
+/-- Export a certificate for a `qe` problem lifted to `root`, with answer
+`ψ`, running `tick` before each sample point, projection member and cell. -/
+def exportCertM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : Problem N)
+    (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) : m (Option QECert) :=
+  if N = 0 then pure (some (.mk [] [] [] [] [] [] [0] [] {}))
+  else (exportCoverM tick P ψ budget (N + 1) #[] none [] root).run
+
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`. -/
 def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
-  if N = 0 then some (.mk [] [] [] [] [] [] [0] [] {})
-  else exportCover P ψ budget (N + 1) #[] none [] root
+  Id.run (exportCertM (pure ()) P ψ root budget)
 
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
 operator of `opts` when it is McCallum's and Collins' otherwise (`checkQE` refuses Lazard

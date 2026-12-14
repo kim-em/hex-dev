@@ -181,34 +181,51 @@ inductive Prepared (n : Nat) where
   | or (p q : Prepared n)
   deriving Inhabited
 
-/-- Precompute levels and factors of every atom. -/
-def prepare : QF n → Prepared n
-  | .atom a => .atom a.p a.cmp (Poly.level a.p) (Poly.factors a.p)
-  | .tt => .tt | .ff => .ff
-  | .not p => .not (prepare p)
-  | .and p q => .and (prepare p) (prepare q)
-  | .or p q => .or (prepare p) (prepare q)
+/-- Precompute levels and factors of every atom, running `tick` before each
+factorization. -/
+def prepareM {m : Type → Type} [Monad m] (tick : m Unit) : QF n → m (Prepared n)
+  | .atom a => do tick; pure (.atom a.p a.cmp (Poly.level a.p) (Poly.factors a.p))
+  | .tt => pure .tt | .ff => pure .ff
+  | .not p => do return .not (← prepareM tick p)
+  | .and p q => do return .and (← prepareM tick p) (← prepareM tick q)
+  | .or p q => do return .or (← prepareM tick p) (← prepareM tick q)
 
-/-- Three-valued evaluation at a sample of length `t.size`. Atoms of level
-above the sample length are unknown. -/
-def evalK (t : Array RAN) : Prepared n → KVal n
-  | .atom p c l fs =>
+/-- Precompute levels and factors of every atom. -/
+def prepare (φ : QF n) : Prepared n := Id.run (prepareM (pure ()) φ)
+
+/-- Three-valued evaluation at a sample of length `t.size`, running `tick`
+before each atom's sign. Atoms of level above the sample length are unknown. -/
+def evalKM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) :
+    Prepared n → m (KVal n)
+  | .atom p c l fs => do
     if l ≤ t.size then
-      if c.holds (Sample.sign t p) then .tt fs else .ff fs
-    else .unknown
-  | .tt => .tt [] | .ff => .ff []
-  | .not p => match evalK t p with
+      tick
+      return if c.holds (Sample.sign t p) then .tt fs else .ff fs
+    else return .unknown
+  | .tt => pure (.tt []) | .ff => pure (.ff [])
+  | .not p => do
+    return match ← evalKM tick t p with
     | .tt j => .ff j | .ff j => .tt j | .unknown => .unknown
-  | .and p q => match evalK t p, evalK t q with
+  | .and p q => do
+    let a ← evalKM tick t p
+    let b ← evalKM tick t q
+    return match a, b with
     | .ff a, .ff b => .ff (better a b)
     | .ff a, _ | _, .ff a => .ff a
     | .tt a, .tt b => .tt (union a b)
     | _, _ => .unknown
-  | .or p q => match evalK t p, evalK t q with
+  | .or p q => do
+    let a ← evalKM tick t p
+    let b ← evalKM tick t q
+    return match a, b with
     | .tt a, .tt b => .tt (better a b)
     | .tt a, _ | _, .tt a => .tt a
     | .ff a, .ff b => .ff (union a b)
     | _, _ => .unknown
+
+/-- Three-valued evaluation at a sample of length `t.size`. Atoms of level
+above the sample length are unknown. -/
+def evalK (t : Array RAN) (φ : Prepared n) : KVal n := Id.run (evalKM (pure ()) t φ)
 
 /-- Exact truth value of a formula at a full sample. -/
 def holdsAt (t : Array RAN) : QF n → Bool
@@ -233,17 +250,24 @@ def Prepared.conjuncts : Prepared n → List (Conjunct n)
 
 /-! # Cells and coverage -/
 
-/-- The cell of the stack of `ps` over `s` containing `x`. -/
-def cellAround (s : Array RAN) (ps : List (Poly n)) (x : RAN) : Cell := Id.run do
+/-- The cell of the stack of `ps` over `s` containing `x`, running `tick`
+before each root isolation. -/
+def cellAroundM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps : List (Poly n))
+    (x : RAN) : m Cell := do
   let mut lo : Option RAN := none
   let mut hi : Option RAN := none
   for p in ps do
+    tick
     for r in rootsOver s p do
       match compare r x with
       | .eq => return .section x
       | .lt => lo := some (match lo with | none => r | some l => if l < r then r else l)
       | .gt => hi := some (match hi with | none => r | some h => if r < h then r else h)
   return .sector lo hi
+
+/-- The cell of the stack of `ps` over `s` containing `x`. -/
+def cellAround (s : Array RAN) (ps : List (Poly n)) (x : RAN) : Cell :=
+  Id.run (cellAroundM (pure ()) s ps x)
 
 /-- Sorted distinct finite endpoints of a set of cells. -/
 def sortedEndpoints (cells : List Cell) : Array RAN :=
@@ -373,18 +397,28 @@ def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (cover : List (Tree n)) 
   (within ++ chained).eraseDups
 
 /-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
+`ps`, which all have level at most `k + 1`, running `tick` before each root
+isolation. -/
+def explainM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps : List (Poly n))
+    (x : RAN) : m (CellInfo n) := do
+  let (bnd, low) := splitLevel s.size ps
+  return { cell := ← cellAroundM tick s bnd x, sample := x, boundary := bnd, lower := low }
+
+/-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
 `ps`, which all have level at most `k + 1`. -/
 def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
-  let (bnd, low) := splitLevel s.size ps
-  { cell := cellAround s bnd x, sample := x, boundary := bnd, lower := low }
+  Id.run (explainM (pure ()) s ps x)
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
-`x_k` is false. Factors of lower level stay in the cell's lower set. The
+`x_k` is false, running `tick` before each atom's root isolation and each
+sector's sign. Factors of lower level stay in the cell's lower set. The
 factors of each conjunct divide its atom, as `prepare` supplies them, so the
 atom vanishes on every section. -/
-def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
-  atoms.flatMap fun a =>
-    if a.level != s.size + 1 then [] else
+def atomConflictsM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
+    (atoms : List (Conjunct n)) : m (List (Tree n)) :=
+  atoms.flatMapM fun a => do
+    if a.level != s.size + 1 then return [] else
+    tick
     let (bnd, low) := splitLevel s.size a.factors
     let es := (bnd.foldl (fun acc p => acc ++ (rootsOver s p).toList) []).mergeSort
       fun a b => decide (a ≤ b)
@@ -392,13 +426,21 @@ def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
     let sectors := (List.range (es.size + 1)).map fun i =>
       let lo := if i = 0 then none else es[i-1]?
       let hi := es[i]?
-      let x := ratBetween lo hi
-      (Cell.sector lo hi, x, Sample.sign (s.push x) a.p)
+      (Cell.sector lo hi, ratBetween lo hi)
+    let conflict (c : Cell) (x : RAN) : Tree n :=
+      .conflict { cell := c, sample := x, boundary := bnd, lower := low }
+    let sectorConflicts ← sectors.filterMapM fun (c, x) => do
+      tick
+      return if a.cmp.holds (Sample.sign (s.push x) a.p) then none else some (conflict c x)
     -- A section is a root of a factor of the atom, so the atom vanishes there.
-    let sections := es.toList.map fun r => (Cell.section r, r, (0 : Int))
-    (sectors ++ sections).filterMap fun (c, x, sign) =>
-      if a.cmp.holds sign then none
-      else some (.conflict { cell := c, sample := x, boundary := bnd, lower := low })
+    let sectionConflicts := es.toList.filterMap fun r =>
+      if a.cmp.holds 0 then none else some (conflict (Cell.section r) r)
+    return sectorConflicts ++ sectionConflicts
+
+/-- Cells of `x_k` on which a top-level conjunct atom with main variable
+`x_k` is false. Factors of lower level stay in the cell's lower set. -/
+def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
+  Id.run (atomConflictsM (pure ()) s atoms)
 
 /-- Mutable search counters. -/
 structure Stats where
@@ -419,15 +461,16 @@ structure Stats where
   deriving Inhabited, Repr
 
 /-- Covering search over the prefix `s`. It runs `tick` on entering each
-level and before each sample, so a caller can stop a long search, for example
-on a heartbeat limit or a cancellation. -/
+level, before each sample, and inside a sample before each root isolation,
+sign, factorization and projection determinant, so a caller can stop a long
+search, for example on a heartbeat limit or a cancellation. -/
 def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
     (budget : Budget) : Nat → Array RAN → StateT Stats m (SearchOutcome n)
   | 0, _ => return .unknown "depth fuel exhausted"
   | fuel + 1, s => do
     (tick : m Unit)
     if (← get).cells ≥ budget.cells then return .unknown "cell budget exhausted"
-    let mut cells : List (Tree n) := atomConflicts s atoms
+    let mut cells : List (Tree n) ← atomConflictsM (tick : m Unit) s atoms
     modify fun st => { st with cells := st.cells + cells.length }
     for _ in [0:budget.samplesPerLevel] do
       (tick : m Unit)
@@ -438,9 +481,9 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
       | some x =>
         set { st with cells := st.cells + 1 }
         let t := s.push x
-        match evalK t φ with
+        match ← evalKM (tick : m Unit) t φ with
         | .tt _ => return .sat (t ++ Array.replicate (n - t.size) 0)
-        | .ff j => cells := cells ++ [.conflict (explain s j x)]
+        | .ff j => cells := cells ++ [.conflict (← explainM (tick : m Unit) s j x)]
         | .unknown =>
           if t.size ≥ n then return .unknown "undetermined formula at a full sample"
           match ← cover tick φ atoms budget fuel t with
@@ -453,40 +496,44 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               return .unknown "projection determinant budget exhausted"
             let k := s.size + 1
             let low := children.foldl (fun acc t => union acc t.info.lower) []
-            let (raw, pairs, work) : List (Poly n) × Nat × (Nat × Nat) :=
+            let (raw, pairs, work) : List (Poly n) × Nat × (Nat × Nat) ←
               match budget.characterization with
-              | .full =>
-                (collinsRaw k bnd, bnd.length * (bnd.length - 1) / 2,
+              | .full => do
+                let raw ← collinsRawM (tick : m Unit) k bnd
+                pure (raw, bnd.length * (bnd.length - 1) / 2,
                   if budget.countWork then collinsWork k bnd else (0, 0))
-              | .covering =>
+              | .covering => do
+                (tick : m Unit)
                 let ps := coveringPairs t bnd children
-                let single := bnd.foldl (fun acc q => union acc (collinsRaw k [q])) []
-                let cross := ps.foldl (fun acc (ij : Nat × Nat) =>
-                  union acc (crossRaw k bnd[ij.1]! bnd[ij.2]!)) []
+                let single ← bnd.foldlM (fun acc q => do
+                  return union acc (← collinsRawM (tick : m Unit) k [q])) []
+                let cross ← ps.foldlM (fun acc (ij : Nat × Nat) => do
+                  return union acc (← crossRawM (tick : m Unit) k bnd[ij.1]! bnd[ij.2]!)) []
                 let work := if budget.countWork then
                   ((bnd.map (singleWork k)) ++ ps.map fun (ij : Nat × Nat) =>
                     crossWork k bnd[ij.1]! bnd[ij.2]!).foldl
                     (fun (acc w : Nat × Nat) => (acc.1 + w.1, max acc.2 w.2)) (0, 0)
                   else (0, 0)
-                (union single cross, ps.length, work)
+                pure (union single cross, ps.length, work)
             modify fun st => { st with
               members := st.members + bnd.length, pairs := st.pairs + pairs,
               determinants := st.determinants + work.1,
               maxDeterminant := max st.maxDeterminant work.2 }
-            let r := union low (factorSet raw)
+            let r := union low (← factorSetM (tick : m Unit) raw)
             if r.any (fun p => p.totalDegree > budget.degree) then
               return .unknown "projection degree budget exhausted"
-            cells := cells ++ [.split (explain s r x) children]
+            cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
     return .unknown "sample budget exhausted"
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, running `tick`
-before each sample and returning the search statistics alongside the outcome. -/
+through the search (see `cover`) and returning the search statistics alongside
+the outcome. -/
 def searchWithStatsM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) :
-    m (SearchOutcome n × Stats) :=
+    m (SearchOutcome n × Stats) := do
   let ψ := φ.nnf
-  let prep := prepare ψ
+  let prep ← prepareM tick ψ
   if n = 0 then
-    match evalK #[] prep with
+    match ← evalKM tick #[] prep with
     | .tt _ => pure (.sat #[], {})
     | _ => pure (.unsat [], {})
   else

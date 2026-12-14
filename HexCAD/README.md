@@ -42,6 +42,10 @@ def y : RealFormula.Poly 2 := MvPoly.X 1
   free-level projection factors (Brown's construction), retrying with the
   augmented projection when the plain one is not projection-definable.
 - `qe`, `truthValue` and `decompose` are the entry points.
+- `qeRunM`, `Projection.buildM` and `liftStack` take an explicit
+  `tick : m Unit`, run before every projection level, factorization,
+  determinant minor and lifted cell. The `cad` tactic passes
+  `Core.checkSystem`; the pure functions are the `Id` instances at `pure ()`.
 
 Everything here is untrusted producer code; certificates are specified in
 the SPEC.

@@ -173,6 +173,66 @@ def refuteSentence (qs : List Quantifier) (φ : Formula) (r : Refutation) (budge
 
 end Kernel
 
+/-- `Kernel.refute`, running `tick` before each elimination. -/
+def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
+    (n : Nat) → List Formula → Refutation → m Bool
+  | _, cs, .leaf rule => pure (rule.check cs)
+  | n, cs, .branch i left right =>
+    match cs[i]? with
+    | some (.or p q) => do
+      tick
+      if ← refuteM tick budget n (expand (cs.set i p)) left then
+        refuteM tick budget n (expand (cs.set i q)) right
+      else pure false
+    | _ => pure false
+  | 0, _, .elim _ => pure false
+  | n + 1, cs, .elim rest => do
+    tick
+    match ← elimQuantM tick .existsReal n (conj cs) budget with
+    | .success χ => refuteM tick budget n (expand [nnf true χ]) rest
+    | .declined _ => pure false
+
+theorem refuteM_id (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutation) :
+    Id.run (refuteM (pure ()) budget n cs r) = Kernel.refute budget n cs r := by
+  induction r generalizing n cs with
+  | leaf rule => rfl
+  | branch i left right ihl ihr =>
+    simp only [refuteM, Kernel.refute]
+    split
+    · simp only [Id.run_bind, pure_bind, ihl]
+      cases Kernel.refute budget n _ left
+      · rfl
+      · exact ihr _ _
+    · rfl
+  | elim rest ih =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      have h := elimQuantM_id .existsReal n (conj cs) budget
+      simp only [Kernel.elimQuant] at h
+      simp only [refuteM, Kernel.refute, pure_bind, Id.run_bind, h]
+      split <;> simp [ih]
+
+/-- `Kernel.refuteSentence`, running `tick` before each elimination. -/
+def refuteSentenceM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Quantifier)
+    (φ : Formula) (r : Refutation) (budget : Budget := {}) : m Bool :=
+  if qs.all (· == .forallReal) && decide (φ.Valid qs.length) then
+    refuteM tick budget qs.length (expand [nnf false φ]) r
+  else pure false
+
+theorem refuteSentenceM_id (qs : List Quantifier) (φ : Formula) (r : Refutation)
+    (budget : Budget) :
+    Id.run (refuteSentenceM (pure ()) qs φ r budget) = Kernel.refuteSentence qs φ r budget := by
+  unfold refuteSentenceM Kernel.refuteSentence Kernel.proveForall
+  split <;> rename_i h
+  · simp only [Bool.and_eq_true] at h
+    simp [h.1, h.2, refuteM_id]
+  · simp only [Bool.and_eq_true, not_and] at h
+    cases hq : qs.all (· == .forallReal)
+    · rfl
+    · simp [hq] at h ⊢
+      simp [h]
+
 /-! # The reference producer -/
 
 /-- The first conjunct that is `false` or a constant comparison that fails. -/
@@ -192,31 +252,46 @@ def firstOr (cs : List Formula) : Option Nat :=
 /-- Produce a refutation by eliminating every coordinate, innermost first, and
 then splitting disjunctions until each closed branch is contradictory, with the
 remaining work. Every node costs one unit of `work`, shared between the two
-cases of a split. Returns `none` when an elimination declines, a closed branch
-is satisfiable, or the work runs out. -/
-partial def produceRefuteAux (budget : Budget) (n : Nat) (cs : List Formula) (work : Nat) :
-    Option (Refutation × Nat) :=
-  if work = 0 then none else
+cases of a split. Runs `tick` before each elimination. Returns `none` when an
+elimination declines, a closed branch is satisfiable, or the work runs out. -/
+partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget)
+    (n : Nat) (cs : List Formula) (work : Nat) : m (Option (Refutation × Nat)) :=
+  if work = 0 then pure none else do
   let work := work - 1
   match closedLeaf cs with
-  | some r => some (.leaf r, work)
+  | some r => pure (some (.leaf r, work))
   | none =>
     match n with
-    | m + 1 =>
-      match Kernel.elim m (conj cs) budget with
+    | k + 1 =>
+      tick
+      match ← elimQuantM tick .existsReal k (conj cs) budget with
       | .success χ =>
-        (produceRefuteAux budget m (expand [nnf true χ]) work).map fun (r, w) => (.elim r, w)
-      | .declined _ => none
+        return (← produceRefuteAuxM tick budget k (expand [nnf true χ]) work).map
+          fun (r, w) => (.elim r, w)
+      | .declined _ => pure none
     | 0 =>
       match firstOr cs with
       | some i =>
         match cs[i]? with
-        | some (.or p q) => do
-          let (l, work) ← produceRefuteAux budget 0 (expand (cs.set i p)) work
-          let (r, work) ← produceRefuteAux budget 0 (expand (cs.set i q)) work
-          return (.branch i l r, work)
-        | _ => none
-      | none => none
+        | some (.or p q) =>
+          tick
+          let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
+            | pure none
+          let some (r, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i q)) work
+            | pure none
+          return some (.branch i l r, work)
+        | _ => pure none
+      | none => pure none
+
+/-- `produceRefuteAuxM` without interruption points. -/
+def produceRefuteAux (budget : Budget) (n : Nat) (cs : List Formula) (work : Nat) :
+    Option (Refutation × Nat) :=
+  Id.run (produceRefuteAuxM (pure ()) budget n cs work)
+
+/-- `produceRefuteAuxM` without the remaining work. -/
+def produceRefuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget := {}) (n : Nat)
+    (cs : List Formula) (work : Nat := 100000) : m (Option Refutation) := do
+  return (← produceRefuteAuxM tick budget n cs work).map (·.1)
 
 /-- `produceRefuteAux` without the remaining work. -/
 def produceRefute (budget : Budget := {}) (n : Nat) (cs : List Formula) (work : Nat := 100000) :

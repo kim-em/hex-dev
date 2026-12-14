@@ -257,17 +257,19 @@ def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool
       (match hi, U with
         | none, _ => true | some _, none => false | some h, some x => decide (x ≤ h))
 
-/-- Export a covering over the prefix `s`. -/
-def exportCover (atoms : List (Poly n)) (budget : Budget) :
-    Nat → Array RAN → List (LevelInfo n) → List (Tree n) → Option Cover
-  | 0, _, _, _ => none
+/-- Export a covering over the prefix `s`, running `tick` before each sample
+point, projection member, cell and atom. -/
+def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Poly n))
+    (budget : Budget) : Nat → Array RAN → List (LevelInfo n) → List (Tree n) → OptionT m Cover
+  | 0, _, _, _ => failure
   | fuel + 1, s, path, children => do
+    tick
     let k := s.size
     let fam := children.foldl (fun acc t => union acc t.info.boundary) []
     -- Replay recomputes this projection with the Laplace determinant, except
     -- over the single point of level 0, where every projection member is
     -- sign-invariant and none is stored.
-    guard (k == 0 || budget.detSizeOk k fam)
+    if !(k == 0 || budget.detSizeOk k fam) then failure
     let famK := fam.map (toK (k + 1))
     let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
@@ -277,44 +279,61 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) :
         ++ fam.map (k + 1, ·)
     let es := sortedEndpoints (children.map (·.info.cell))
     let chain ← es.toList.mapM fun b => do
-      return { aliases := aliasesAt b, point := ← pointOf (s.push b) reqs budget }
-    let proj ← if k == 0 then pure [] else (projection k famK).mapM (prodOf path k)
+      tick
+      return { aliases := aliasesAt b, point := ← liftOption (pointOf (s.push b) reqs budget) }
+    let proj ← if k == 0 then pure [] else (projection k famK).mapM fun q => do
+      tick
+      liftOption (prodOf path k q)
     let nodes ← children.mapM fun t => do
+      tick
       let info := t.info
-      let members ← info.boundary.mapM fun p => fam.findIdx? (· == p)
+      let members ← liftOption (info.boundary.mapM fun p => fam.findIdx? (· == p))
       let describe (b : RAN) : Option (Nat × Nat) := (aliasesAt b).find? (members.contains ·.1)
-      let cell ← match info.cell with
+      let cell ← liftOption <| match info.cell with
         | .section r => do let (i, a) ← describe r; pure (Cell.root i a)
         | .sector lo hi => do
           let lo' ← lo.mapM describe
           let hi' ← hi.mapM describe
           pure (Cell.sector lo' hi')
-      let point ← pointOf (s.push info.sample) reqs budget
+      let point ← liftOption (pointOf (s.push info.sample) reqs budget)
       let level : LevelInfo n := { cell, family := fam, members }
       let path' := path ++ [level]
       match t with
       | .conflict _ =>
         let just := info.boundary ++ info.lower
-        let known ← atoms.mapM fun a =>
-          if Poly.level a ≤ k + 1 && (Poly.factors a).all just.contains then do
-            let f := MvPoly.Kernel.toList a
-            let sign ← signWitness point.sample f
-            let factors ← if f.isEmpty then pure { c := 1, d := 1, factors := [] }
-              else prodOf path' n f
-            pure (some { sign, factors : Known })
-          else pure none
+        let known ← atoms.mapM fun a => do
+          tick
+          liftOption <|
+            if Poly.level a ≤ k + 1 && (Poly.factors a).all just.contains then do
+              let f := MvPoly.Kernel.toList a
+              let sign ← signWitness point.sample f
+              let factors ← if f.isEmpty then pure { c := 1, d := 1, factors := [] }
+                else prodOf path' n f
+              pure (some { sign, factors : Known })
+            else pure none
         pure (Node.conflict cell members point known)
       | .split _ cs =>
-        let sub ← exportCover atoms budget fuel (s.push info.sample) path' cs
+        let sub ← exportCoverM tick atoms budget fuel (s.push info.sample) path' cs
         pure (Node.split cell members point sub)
-    let assign ← (List.range (2 * es.size + 1)).mapM fun i =>
+    let assign ← liftOption <| (List.range (2 * es.size + 1)).mapM fun i =>
       children.findIdx? fun t => chainIn es i t.info.cell
     return .mk famK proj chain nodes assign
+
+/-- `exportCoverM` without interruption points. -/
+def exportCover (atoms : List (Poly n)) (budget : Budget) (fuel : Nat) (s : Array RAN)
+    (path : List (LevelInfo n)) (children : List (Tree n)) : Option Cover :=
+  Id.run (exportCoverM (pure ()) atoms budget fuel s path children).run
+
+/-- Export a refutation certificate from a covering of `x₀`, running `tick`
+before each sample point, projection member, cell and atom. -/
+def refutationM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
+    (budget : Budget := {}) : m (Option RefutationCert) :=
+  if n = 0 then pure (some (.mk [] [] [] [] [0]))
+  else (exportCoverM tick (qfAtoms φ) budget (n + 1) #[] [] cover).run
 
 /-- Export a refutation certificate from a covering of `x₀`. -/
 def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {}) :
     Option RefutationCert :=
-  if n = 0 then some (.mk [] [] [] [] [0])
-  else exportCover (qfAtoms φ) budget (n + 1) #[] [] cover
+  Id.run (refutationM (pure ()) φ cover budget)
 
 end Hex.Coverings.Cert
