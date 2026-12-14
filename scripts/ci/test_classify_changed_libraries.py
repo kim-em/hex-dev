@@ -162,6 +162,15 @@ class ClassifyChangedLibrariesTests(unittest.TestCase):
         self.assertIn("HexRoots", upstream)
         self.assertIn("HexBerlekampZassenhaus", upstream)
 
+    def test_oracle_filter_follows_conformance_driver_imports(self) -> None:
+        # The HexSignDet common-field emitter imports HexRealAlgebraic, which
+        # HexSignDet itself does not depend on.
+        oracle = self.classify("HexRoots/Basic.lean").oracle_filter.split()
+        self.assertIn("HexSignDet", oracle)
+        # Top-level helpers count too: HexSparsePolyFixtures imports HexModArith.
+        oracle = self.classify("HexModArith/Basic.lean").oracle_filter.split()
+        self.assertIn("HexSparsePoly", oracle)
+
     def test_full_suite_has_empty_oracle_filter(self) -> None:
         self.assertEqual(self.classify("lakefile.lean").oracle_filter, "")
 

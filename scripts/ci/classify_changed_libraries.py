@@ -96,11 +96,54 @@ def _script_owner(path: str, library_names: set[str]) -> str | None:
     return _closest_library(f"Hex{stem}", library_names)
 
 
-def downstream_closure(selected: set[str], libraries) -> set[str]:
-    """`selected` plus every library that transitively depends on one of them."""
+# Matches every `import` directive, several per line included. A match inside a
+# comment or string can only widen the oracle scope.
+IMPORT_RE = re.compile(r"(?<![\w.'])import\s+(?:all\s+)?(Hex\w*)")
+
+
+def conformance_imports(libraries, repo_root: Path = REPO_ROOT) -> dict[str, set[str]]:
+    """Libraries each library's conformance drivers import beyond its `deps`.
+
+    A conformance driver may import more than its library does (the HexSignDet
+    common-field emitter imports HexRealAlgebraic), so a change to one of those
+    imports can change the driver's emission without touching the library.
+    """
+    library_names = set(libraries)
+    result: dict[str, set[str]] = {}
+    root = repo_root / "conformance"
+    if not root.is_dir():
+        return result
+    for entry in sorted(root.iterdir()):
+        # Top-level helpers such as `conformance/HexSparsePolyFixtures.lean`
+        # belong to the library their name starts with.
+        if entry.is_dir():
+            owner, sources = _closest_library(entry.name, library_names), entry.rglob("*.lean")
+        elif entry.suffix == ".lean":
+            owner, sources = _closest_library(entry.stem, library_names), [entry]
+        else:
+            continue
+        if owner is None:
+            continue
+        for source in sources:
+            for module in IMPORT_RE.findall(source.read_text(errors="replace")):
+                if module in library_names and module not in ("Hex", owner):
+                    result.setdefault(owner, set()).add(module)
+    return result
+
+
+def downstream_closure(selected: set[str], libraries,
+                       extra_deps: dict[str, set[str]] | None = None) -> set[str]:
+    """`selected` plus every library that transitively depends on one of them.
+
+    `extra_deps` adds dependency edges outside `libraries.yml`, such as the
+    imports of a library's conformance drivers.
+    """
     reverse: dict[str, set[str]] = {name: set() for name in libraries}
     for name, info in libraries.items():
         for dep in info.deps:
+            reverse.setdefault(dep, set()).add(name)
+    for name, deps in (extra_deps or {}).items():
+        for dep in deps:
             reverse.setdefault(dep, set()).add(name)
     closure = set(selected)
     frontier = list(selected)
@@ -219,7 +262,7 @@ def classify_paths(
 
     order = topological_order(libraries)
     ordered = tuple(name for name in order if name in selected)
-    closure = downstream_closure(selected, libraries)
+    closure = downstream_closure(selected, libraries, conformance_imports(libraries))
     downstream = tuple(name for name in order if name in closure)
     detail = "; ".join(reasons)
     return Classification(ordered, False, detail, downstream)
