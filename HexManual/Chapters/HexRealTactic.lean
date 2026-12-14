@@ -139,11 +139,11 @@ The goal must be a formula of the language described in
 
 Closed constants such as `√2` and `π` may appear as coefficients of
 one-variable goals (see {ref "hex-real-tactic-constants"}[constants]).
-Square roots and absolute values of variables, division by a variable, `max`
-and `min`, `Real.exp` and other functions are outside this language. Any other occurrence of such a
-term makes the polynomial methods refuse the goal, and a hypothesis that
-contains one is not used. {ref "hex-real-tactic-nonpolynomial"}[Non-polynomial
-terms] shows how to bring such a goal into the language by hand.
+Division by a variable, square roots, absolute values, `max`, `min` and other
+functions are outside this language, but `rcf` brings most such goals into
+it by *purification*: each such term becomes a fresh variable with a
+polynomial constraint (see
+{ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]).
 
 # How `rcf` chooses a method
 %%%
@@ -184,6 +184,12 @@ with a message naming the term. Each attempt runs with a fresh
 heartbeat budget; if it fails, its partial work is discarded and the next
 method runs on the original goal.
 
+When no method proves the goal and it contains terms outside the language,
+`rcf` purifies it and runs the three polynomial methods again (see
+{ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]). A goal with no
+real variable at all, such as `√2 < 1.4143`, is given to the univariate
+method as `∀ _x : ℝ, …`.
+
 To see what happened, turn on the dispatch trace. It shows the shape that
 was read, which methods were skipped and why, and the wall time of each
 attempt:
@@ -210,6 +216,8 @@ tag := "hex-real-tactic-options"
   The order stays the dispatch order.
 * `rcf (cells := n)` sets the cell budget of the `nra` search (default
   2,000).
+* `rcf (purify := false)` turns off purification and the treatment of goals
+  without real variables.
 * `rcf [h₁, …]` lists the hypotheses that virtual substitution uses. See
   {ref "hex-real-tactic-hypotheses"}[hypotheses].
 
@@ -396,35 +404,28 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by
 
 The univariate method needs exactly one real quantifier, at the head of a
 quantifier-free body, and no real variable of the context. A comparison of
-constants alone can be put in this form with a dummy quantifier:
+constants alone is given to it under a dummy quantifier:
 
 ```lean
-example : ∀ _x : ℝ, 3.1415 < Real.pi := by
+example : 3.1415 < Real.pi := by
   rcf
 
-example : ∀ _x : ℝ, Real.sqrt 2 < 1.4143 := by
+example : Real.sqrt 2 < 1.4143 := by
   rcf
 ```
 
-The polynomial methods do not read constants, so a goal with `π` and two
-variables is not decided:
+The polynomial methods do not read constants. In a goal with several
+variables, purification replaces `π` by a variable `t` with the bounds
+`3.14 < t < 3.15`, which suffices when the goal holds for every `t` in that
+range:
 
 ```lean
-/--
-error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real
-  variable, and the goal has 2
-virtual_subst: not applicable: the goal is not
-  polynomial: it contains Real.pi
-nra: not applicable: the goal is not polynomial: it
-  contains Real.pi
-cad: not applicable: the goal is not polynomial: it
-  contains Real.pi
--/
-#guard_msgs (whitespace := lax) in
-example : ∀ x y : ℝ, x * Real.pi + y ^ 2 + 4 > 0 := by
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + Real.pi > 3 := by
   rcf
 ```
+
+When the goal needs more than those bounds, the methods find the purified
+goal false, which does not decide the original goal, and `rcf` fails.
 
 Algebraic constants are represented exactly, so identities between them are
 decided too. `π` is known only through its rational bounds: a goal is proved
@@ -440,30 +441,75 @@ tag := "hex-real-tactic-nonpolynomial"
 %%%
 
 A goal with `1 / x`, `Real.sqrt x` or `|x|` is outside the language of the
-polynomial methods. The standard remedy is to replace the term by a fresh
-variable and state the polynomial facts about it that the proof needs. For
-`x + 1 / x ≥ 2` with `x > 0`, the fact is `x * t = 1` for `t = 1 / x`:
+polynomial methods. When no method proves such a goal, `rcf` *purifies* it:
+each term outside the language becomes a fresh variable with a polynomial
+constraint, and virtual substitution, `nra` and `cad` run again on the
+result.
 
 ```lean
 example (x : ℝ) (hx : 0 < x) : x + 1 / x ≥ 2 := by
-  have h : x * (1 / x) = 1 := by field_simp
-  generalize 1 / x = t at h ⊢
+  rcf
+
+example : ∀ x : ℝ, |x| ≥ x := by
+  rcf
+
+example (x y : ℝ) (h : x ≤ y) : max x y = y := by
   rcf
 ```
 
-The `have` proves the fact about the original term. `generalize` then
-replaces `1 / x` by a fresh variable `t`, both in the fact and in the goal,
-leaving a polynomial goal in `x` and `t` with the hypothesis `x * t = 1`. That
-goal implies the original, by taking `t := 1 / x`, so proving it is enough.
+Division, inverses, square roots, absolute values, `max`, `min` and powers
+with a literal exponent are *interpreted*: the constraint has exactly one
+solution, the value of the term (including Lean's `a / 0 = 0` and
+`√e = 0` for `e < 0`). {ref "hex-real-tactic-language-purify"}[The formula
+language] lists the constraints. Other terms are *opaque* and are only
+given a sign fact: `Real.exp x` is positive, a natural-number cast is
+nonnegative, `π` lies between 3.14 and 3.15, and an application such as
+`f x` or `Real.log x` gets no fact. Terms in the variables of the leading
+`∀` block and of the context are replaced, in the goal and in the
+hypotheses; a term under an `∃` or a nested quantifier is left in place, and
+the methods refuse it.
+
+A proof of the purified goal proves the original goal. A failure after
+purification decides nothing, because opaque terms lose information and a
+method may drop hypotheses: a false verdict on the purified goal is
+reported as "could not decide". The error lists the replaced terms and the
+attempt of each method after purification. The inequality `eˣ ≥ x + 1`
+holds, but the fact `0 < t` about `t = eˣ` is not enough to prove it:
+
+```lean
+/--
+purified: ρ₁ := Real.exp x (opaque terms generalized)
+virtual_subst after purification: could not decide
+-/
+#guard_msgs (whitespace := lax, substring := true) in
+example : ∀ x : ℝ, Real.exp x ≥ x + 1 := by
+  rcf
+```
+
+The full error begins with `rcf: no method proved the goal.` and the attempt
+of each method on the original goal, followed by the lines checked above
+and one such line each for `nra` and `cad`.
+
+When purification is not enough, the remedy is to replace the term by hand,
+with the facts the proof needs. For a term under an `∃`, or a term about
+which more is known than its sign, prove the fact about the original term
+and generalize it:
+
+```lean
+example (x : ℝ) (hx : 0 < x) :
+    Real.exp x + 1 / Real.exp x ≥ 2 := by
+  have h : Real.exp x * (1 / Real.exp x) = 1 := by
+    field_simp
+  have hp : 0 < Real.exp x := Real.exp_pos x
+  generalize Real.exp x = t at h hp ⊢
+  rcf
+```
+
+`generalize` replaces `Real.exp x` by `t` in the facts and in the goal. The
+new goal implies the original, by taking `t := Real.exp x`, so proving it is
+enough; if `rcf` finds it false, that says nothing about the original goal.
 A term that mentions a quantified variable must be generalized after that
 variable is introduced, for example after `intro x`.
-
-If the facts are too weak, `rcf` may find the generalized goal false; that
-says nothing about the original goal. With facts that determine `t` exactly,
-the generalized goal is equivalent to the original, so `rcf` decides it,
-within its budgets. {ref "hex-real-tactic-language-purify"}[The formula
-language] lists such facts for division, square roots, absolute values,
-`max` and `min`.
 
 # Performance
 %%%

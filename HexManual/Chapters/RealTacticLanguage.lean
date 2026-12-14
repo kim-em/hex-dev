@@ -137,31 +137,45 @@ The front-end skips the polynomial methods outright when the goal contains
 `Real.pi`, `Real.sqrt`, `NNReal.sqrt`, `Real.exp`, `Real.log`, `Real.sin`,
 `Real.cos`, `Real.tan`, `Real.arctan`, `Real.rpow` or a power with a real
 exponent, since none of them can read it. The univariate method may still
-apply; see {ref "hex-real-tactic-constants"}[constants].
+apply; see {ref "hex-real-tactic-constants"}[constants]. Without a pinned
+method, `rcf` then purifies the goal, as described below, so most of these
+terms are not an obstacle to the front-end; the example above with
+`rcf` alone fails only because `p / q < 2` is false.
 
 # Bringing a goal into the language
 %%%
 tag := "hex-real-tactic-language-purify"
 %%%
 
-A goal with a term outside the language can often be decided after the term
-is replaced by a fresh variable `t` together with a polynomial constraint
-that determines `t`. With Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and
-`Real.sqrt e = 0` for `e < 0`, the constraints that pin down each term
-exactly are:
+`rcf` brings a goal with terms outside the language into it by
+*purification* (see {ref "hex-real-tactic-nonpolynomial"}[non-polynomial
+terms]): each such term becomes a fresh variable `t` with a polynomial
+constraint. With Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and
+`Real.sqrt e = 0` for `e < 0`, the constraints of the interpreted terms
+determine `t` exactly:
 
-* `t = a / b`: `(b ≠ 0 ∧ t * b = a) ∨ (b = 0 ∧ t = 0)`; given `b ≠ 0`,
-  just `t * b = a`.
-* `t = Real.sqrt e`: `0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0))`; given `0 ≤ e`,
-  just `0 ≤ t ∧ t ^ 2 = e`.
-* `t = |e|`: `0 ≤ t ∧ (t = e ∨ t = -e)`.
-* `t = max a b`: `a ≤ t ∧ b ≤ t ∧ (t = a ∨ t = b)`, and dually for `min`.
+* `t = a / b`: `(b ≠ 0 ∧ t * b = a) ∨ (b = 0 ∧ t = 0)`; when `b ≠ 0` is
+  proved, `b ≠ 0 ∧ t * b = a`. `b⁻¹` is treated as `1 / b`.
+* `t = Real.sqrt e`: `0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0))`; when `0 ≤ e`
+  is proved, `0 ≤ e ∧ 0 ≤ t ∧ t ^ 2 = e`.
+* `t = |e|`: `(0 ≤ e ∧ t = e) ∨ (e < 0 ∧ t = -e)`.
+* `t = max a b`: `(b ≤ a ∧ t = a) ∨ (a < b ∧ t = b)`, and
+  `t = min a b`: `(a ≤ b ∧ t = a) ∨ (b < a ∧ t = b)`.
+* `t = x ^ y` with `y` a literal natural number `k`: `t = x ^ k`.
+
+A guard such as `b ≠ 0` counts as proved when it is a hypothesis or a
+conjunct of one, or when `positivity` proves it, or `norm_num` for a closed
+term. The opaque terms get only a sign fact:
+
+* `x ^ y` with a real or non-literal exponent:
+  `(x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t)`.
+* `↑n` for `n : ℕ`: `0 ≤ t`.
+* `Real.exp x`: `0 < t`.
+* `Real.pi`: `3.14 < t ∧ t < 3.15`, when Mathlib's `Real.pi_gt_d2` is
+  imported.
+* any other term, such as `f x`, `‖v‖` or `Real.log x`: no fact.
 
 The goal with `t` and its constraint implies the original by instantiating
-`t` with the term, and with an exact constraint it is equivalent to the
-original, so a decision for it is a decision for the original. For a term
-such as `Real.exp x` there is no polynomial constraint that determines it;
-replacing it by a variable with facts such as `0 < t` gives a stronger goal,
-which may be false even when the original is true.
-{ref "hex-real-tactic-nonpolynomial"}[Non-polynomial terms] shows the
-replacement with `generalize`.
+`t` with the term. With only interpreted terms it is equivalent to the
+original; with an opaque term it is stronger and may be false even when the
+original is true.
