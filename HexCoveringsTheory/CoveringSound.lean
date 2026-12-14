@@ -394,6 +394,63 @@ theorem above_boundAt {hi : Option ℕ} {HI : Option (ℕ × ℕ)}
 
 end Region
 
+/-- A continuous function on a preconnected set that vanishes everywhere or nowhere there is
+sign-invariant. -/
+theorem signInvariant_of_forall {X : Type*} [TopologicalSpace X] {E : Set X} {g : X → ℝ}
+    (hE : IsPreconnected E) (hg : Continuous g) (h : (∀ z ∈ E, g z = 0) ∨ ∀ z ∈ E, g z ≠ 0) :
+    SignInvariant g E := by
+  rcases h with h | h
+  · rw [signInvariant_def]
+    intro z hz z' hz'
+    rw [h z hz, h z' hz']
+  · exact hE.signInvariant hg.continuousOn h
+
+section Child
+
+variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood : PathGood path k)
+  (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {pts : List (Covering.Bound × Cert.Counts)}
+  {children : List Node} {req : List Cert.Prod}
+  (hreq : ReqOK path k fam (required k fam pts children) req)
+  (hpts : ∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
+    Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true)
+  [Nonempty (pathSet path k)]
+include hgood harity hreq hpts
+
+omit harity [Nonempty (pathSet path k)] in
+/-- A child member and the defining polynomial of a bound of the child's cell at which the
+member's pair is not omitted form a delineated pair. -/
+theorem pairOK_of_within {c : Node} (hc : c ∈ children) {cell : Covering.Cell}
+    {members : List ℕ} {point : Cert.Point} (hhead : c.head = (cell, members, point)) {q : ℕ}
+    (hq : q ∈ members) {f : KPoly} (hf : fam[q]? = some f) {i : ℕ} (hi : i < pts.length)
+    (hcond : (cell = .section i ∧ (rootAtOrBelow (Cert.lookup pts[i].2 (k + 1) f) ||
+          rootAtOrAbove (Cert.lookup pts[i].2 (k + 1) f)) = true) ∨
+      (∃ hi, cell = .sector (some i) hi ∧ rootAtOrBelow (Cert.lookup pts[i].2 (k + 1) f) = true) ∨
+      (∃ lo, cell = .sector lo (some i) ∧ rootAtOrAbove (Cert.lookup pts[i].2 (k + 1) f) = true)) :
+    PairOK k fam (pathSet path k) q pts[i].1.member := by
+  have hq1 : [q] ∈ required k fam pts children :=
+    mem_required_member hc (by rw [hhead]; exact hq)
+  by_cases hd : pts[i].1.member = q
+  · rw [hd]
+    exact pairOK_self hgood hreq hq1 hf
+  · obtain ⟨y, -, hroot⟩ := hpts _ (List.getElem_mem hi)
+    obtain ⟨g, hg⟩ := exists_of_isRootOf hroot
+    exact pairOK_pair hgood hreq
+      (mem_required_within hc hhead hq hf (List.getElem?_eq_getElem hi) hcond hd) hq1
+      (mem_required_def hi) hf hg
+
+omit harity hreq hpts [Nonempty (pathSet path k)] in
+/-- The counts of a member at a chain point, as counts at the chain point's bound. -/
+theorem count_chain {i : ℕ} (hi : i < pts.length) {y : List ℝ} (hy : PtOK path k pts[i].2 y)
+    (hroot : Cert.isRootOf pts[i].2 (k + 1) fam pts[i].1.member pts[i].1.index = true)
+    {q : ℕ} {f : KPoly} (hf : fam[q]? = some f) {c : Count}
+    (hc : Cert.lookup pts[i].2 (k + 1) f = some c) :
+    CountOK c (onBase fam (pathSet path k) q ⟨bx k y, hy.mem hgood.length⟩)
+      (chainBound fam (pathSet path k) pts i ⟨bx k y, hy.mem hgood.length⟩) := by
+  rw [chainBound_eq hi, bound_eq (hy.isRootOf hgood.length hroot)]
+  exact hy.count hgood.length hf hc
+
+end Child
+
 end Covering
 
 end HexCoveringsTheory
