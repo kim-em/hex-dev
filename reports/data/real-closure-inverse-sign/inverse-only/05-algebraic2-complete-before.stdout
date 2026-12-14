@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic2.complete    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T22:55:53Z, host=cloud-desktop
+  repeat 0  33.065 ms  (×2^3, total 264.522 ms)
+  median: 33.065 ms    min: 33.065 ms    max: 33.065 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 85_056 kB (across 1 ok repeat(s))
+exported to $DEST/attr-inverse-only/05-algebraic2-complete-before.json

@@ -7,6 +7,7 @@ Authors: Kim Morrison
 import VersoManual
 
 import HexMvFactor
+import HexMvFactorTheory
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -140,6 +141,84 @@ Certificates cover constants, selected-variable degree one, irreducible
 images with primitive leading data, embeddings from lower arity, and complete
 Kronecker decisions. The checker, not the producer, is the trusted boundary.
 
+# Tactics
+%%%
+tag := "hex-mv-factor-tactics"
+%%%
+
+`HexMvFactorTheory` extends the {ref "factor-tactics"}[`factor_poly` and
+`irreducibility` tactics] to multivariate integer polynomials. For an
+`MvPoly n Int cmp` input (lexicographic, graded lexicographic or graded
+reverse lexicographic order) `factor_poly` returns
+{name}`HexMvFactorTheory.MvFactored`, and `irreducibility` proves the
+Mathlib-free predicate {name}`Hex.MvHensel.Irred`:
+
+```lean
+open Hex
+
+def mvF : MvPoly 2 Int Mono.grevlex :=
+  (MvPoly.X 0 + 1) * (MvPoly.X 1 + 1)
+
+def mvFactors := factor_poly mvF
+
+example : mvFactors.factors.length = 2 := rfl
+
+def mvG : MvPoly 2 Int Mono.lex :=
+  MvPoly.X 0 * MvPoly.X 1 + 1
+
+theorem mvG_irred : MvHensel.Irred mvG :=
+  irreducibility mvG
+```
+
+For `MvPolynomial (Fin n) ℤ`, parsed from `X`, `C`, numerals and the
+ring operations, the result is {name}`HexMvFactorTheory.Factored`, with
+Mathlib irreducibility of every factor:
+
+```lean
+open MvPolynomial
+
+noncomputable def mvDiff :=
+  factor_poly (X 0 ^ 2 - X 1 ^ 2 : MvPolynomial (Fin 2) ℤ)
+
+example : mvDiff.factors.length = 2 := rfl
+
+example : Irreducible
+    (X 0 * X 1 + X 2 ^ 3 + 1 : MvPolynomial (Fin 3) ℤ) := by
+  irreducibility
+```
+
+An expression in any commutative ring is reified over a table of
+atoms, its maximal subexpressions that are not ring operations, and
+factored as an integer polynomial in those atoms. The argument need
+not be parenthesized:
+
+```lean
+example (x y : Int) : True := by
+  factor_poly 1 + x + y + x * y
+  -- `atoms` is `#[x, y]`; `decomp` holds the
+  -- factors `X 0 + 1` and `X 1 + 1`.
+  have _ := factors_mul
+  trivial
+```
+
+The result is {name}`HexMvFactorTheory.FactoredExpr`. Its irreducibility
+claims are *formal*: they concern the integer polynomials, not their
+values in the ambient ring. Evaluating the atoms is only a ring
+homomorphism, and `1 + X 0` is irreducible while its value at `X 0 = 0`
+is the unit `1`. For the same reason `irreducibility` declines on such
+an expression and explains the distinction; ambient irreducibility is
+available for `MvPoly` and `MvPolynomial (Fin n) ℤ` inputs. A local
+definition is an atom and is not unfolded: after
+`let p := 1 + x + y + x * y`, `factor_poly p` factors the single atom
+`p`.
+
+Search, point selection, lifting and certificate construction run
+during elaboration. The emitted term replays
+{name}`Hex.MvFactor.checkComplete` or {name}`Hex.MvFactor.checkIrred`
+on literal certificate data and discharges the univariate obligations
+those certificates leave with the univariate certificates used for
+`Polynomial ℤ`.
+
 # Cross-references
 %%%
 tag := "hex-mv-factor-cross-references"
@@ -150,4 +229,5 @@ tag := "hex-mv-factor-cross-references"
 * {ref "hex-mv-hensel"}[`HexMvHensel`] supplies checked reconstruction from
   suitable univariate image factorizations.
 * The theory companion transports checked results to `MvPolynomial` and
-  provides the `factor_poly` and `irreducibility` tactics.
+  provides the multivariate `factor_poly` and `irreducibility` tactics
+  described above.

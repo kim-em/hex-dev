@@ -37,10 +37,18 @@ cells, assigned to the cells of the chain. Two things change.
 Every node of level `n` (a cell of the last free coordinate) also carries
 sign evidence for the atoms of `ψ`, factored over the path, which must
 evaluate `ψ` to the node's value. `HexCADTheory.checkQE_sound` proves that
-an accepted certificate gives `∀ x, (Q y. φ (x, y)) ↔ ψ x`.
+a certificate accepted under Collins' operator gives
+`∀ x, (Q y. φ (x, y)) ↔ ψ x`.
 
-`exportCert` produces a certificate from a `qe` run under Collins'
-operator.
+Under McCallum's operator (`Statement.operator`) each cover checks
+McCallum's projection of its family instead (`mcProjection`): the family must
+be a squarefree basis whose members each have a nonzero integer constant
+coefficient in the main variable, and every child is a cell of the whole
+family's stack. The soundness of this variant is not yet proved, so the `cad`
+tactic uses Collins' operator only.
+
+`exportCert` produces a certificate from a `qe` run under Collins' or
+McCallum's operator.
 -/
 
 namespace Hex.CAD.Cert
@@ -151,6 +159,8 @@ structure Statement where
   qs : List Quantifier
   φ : Kernel.Body
   ψ : Kernel.Body
+  /-- The projection operator of the certificate's covers. -/
+  operator : Operator := .collins
 
 /-- Largest determinant replayed by the checker. A level's projection is computed with the
 Laplace determinant of Sylvester matrices of size at most twice the family's degree in the main
@@ -165,10 +175,61 @@ def degIn (k : Nat) (f : KPoly) : Nat := f.foldl (fun d t => max d (t.1.getD k 0
 def detBounded (k : Nat) (fam : List KPoly) : Bool :=
   fam.all fun f => 2 * degIn k f ≤ replayDetSize
 
-/-- The options of a run whose decomposition is exported: Collins' operator, with projection
-levels refused above the replay bound before their determinants are expanded. -/
+/-- The options of a run whose decomposition is exported: Collins' or McCallum's operator, with
+projection levels refused above the replay bound before their determinants are expanded, and
+McCallum levels refused unless `mcProjection` accepts them. -/
 def certOptions (opts : Options := {}) : Options :=
-  { opts with operator := .collins, maxDegree := some (replayDetSize / 2) }
+  { opts with
+    operator := (if opts.operator = .mcCallum then .mcCallum else .collins)
+    maxDegree := some (replayDetSize / 2)
+    certified := true }
+
+/-- Dense views of a family in `k + 1` variables, with the main variable moved to coordinate
+`0`, as in `projection`. -/
+def views (k : Nat) (family : List KPoly) : List (DensePoly (Poly k)) :=
+  family.map fun f =>
+    MvPoly.toUnivariate 0 Mono.lex
+      (MvPoly.rename Mono.lex (Hex.Coverings.Cert.toFront k)
+        (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
+
+/-- A nonzero integer constant, as a kernel list. -/
+def isUnitK : KPoly → Bool
+  | [(e, _)] => e.all (· == 0)
+  | _ => false
+
+/-- McCallum's projection of a family in `k + 1` variables, as kernel lists in `k` variables, or
+`none` unless the family is a basis that a McCallum certificate accepts. Every member must have
+positive degree in the main variable and a nonzero integer constant coefficient, which makes it
+primitive and never nullified; every resultant `Res(f, f′)` of a member of degree at least two,
+and `Res(f, g)` of every pair of members, must be nonzero. The members are the nonzero
+coefficients of each member and these resultants, each computed once. Over `ℝ⁰` (`k = 0`) the
+projection is empty and nothing is required. -/
+def mcProjection (k : Nat) (family : List KPoly) : Option (List KPoly) :=
+  if k == 0 then some [] else
+  let vs := views k family
+  let cs := vs.map fun v =>
+    (List.range (v.natDegree + 1)).map fun j => MvPoly.Kernel.toList (v.coeff j)
+  if !(vs.zip cs).all (fun (v, c) => 0 < v.natDegree && c.any isUnitK) then none else
+  let res (f g : DensePoly (Poly k)) : KPoly := MvPoly.Kernel.toList
+    (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare f.natDegree g.natDegree 0 f g)
+  let args := vs.filterMap (fun v => if 2 ≤ v.natDegree then some (v, v.derivative) else none) ++
+    vs.zipIdx.flatMap fun (v, i) => (vs.drop (i + 1)).map (v, ·)
+  -- Stop at the first vanishing resultant.
+  let nonzero (fg : DensePoly (Poly k) × DensePoly (Poly k)) : Option KPoly :=
+    let r := res fg.1 fg.2
+    if r.isEmpty then none else some r
+  (args.mapM nonzero).map fun rs => ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
+
+/-- The projection of a cover's family under `op`, each member a product of path factors. -/
+def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod) : Bool :=
+  match op with
+  | .collins =>
+    let qs := projection k fam
+    qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
+  | .mcCallum => match mcProjection k fam with
+    | some qs => qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
+    | none => false
+  | .lazard => false
 
 /-- Number of coordinates of the matrix. -/
 def Statement.arity (S : Statement) : Nat := S.n + S.qs.length
@@ -187,7 +248,8 @@ def checkNode (S : Statement) : Nat → Path → Nat → List KPoly →
     guard (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
       cell.bounds.all members.contains && linked parent point.sample link &&
       cell.mem cs (k + 1) fam &&
-      checkSector cs (k + 1) fam pts members cell)
+      checkSector cs (k + 1) fam pts members cell &&
+      (S.operator != .mcCallum || members == List.range fam.length))
     let value ← match node with
       | .leaf _ _ _ atoms value _ => do
         guard (k + 1 ≥ S.n && evalAt S.arity S.φ path' (k + 1) point.sample atoms == some value)
@@ -212,8 +274,7 @@ def checkCover (S : Statement) : Nat → Path → Nat → Option Hex.Coverings.L
     let nl ← linksFor parent children.length childLinks
     guard (path.length == k && detBounded k fam &&
       fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
-      (let qs := projection k fam
-       qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q))
+      projOK S.operator path k fam proj)
     let pts ← chain.mapM fun b => b.point.counts.map (b, ·)
     guard ((pts.zip cl).all (fun ((b, cs), l) => b.point.sample.coords.length == k + 1 &&
         linked parent b.point.sample l &&
@@ -245,7 +306,7 @@ abbrev QECert := Cover
 /-- Check a certificate for `Q y. φ (x, y) ↔ ψ x`. A closed matrix is
 evaluated from its constant atoms and the certificate is ignored. -/
 def checkQE (S : Statement) (cert : QECert) : Bool :=
-  decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n) &&
+  decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n) && S.operator != .lazard &&
   if S.arity == 0 then
     closedValue S.φ == closedValue S.ψ && (closedValue S.φ).isSome
   else match checkCover S (2 * S.arity + 2) [] 0 none cert with
@@ -329,7 +390,9 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
       return ({ aliases := aliasesAt b, point : Boundary }, ← link (s.push b) point.sample)
     let chain := chainPts.map (·.1)
     let chainLinks := chainPts.flatMap (·.2)
-    let proj ← (projection k famK).mapM (prodOf path k)
+    let qs ← if P.projection.operator = .mcCallum then mcProjection k famK
+      else some (projection k famK)
+    let proj ← qs.mapM (prodOf path k)
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
       if i < es.size then (aliasesAt es[i]!).head?.map some else some none
     let nodesL ← ts.toList.mapM fun t => do
@@ -368,19 +431,34 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
 `ψ`. -/
 def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
-  if N = 0 then some (.mk [] [] [] [] [] [] [0])
+  if P.projection.operator = .lazard then none
+  else if N = 0 then some (.mk [] [] [] [] [] [] [0])
   else exportCover P ψ budget (N + 1) #[] none [] root
 
-/-- Eliminate the quantifiers of `φ` under Collins' operator and export a
-certificate for the answer. -/
+/-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
+operator of `opts` when it is McCallum's and Collins' otherwise. A McCallum run whose certificate
+fails to export or to check is rerun with Collins' operator. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
   let v := φ.toView
-  let run ← qeRun n v.prefix.toArray v.matrix (certOptions opts)
-  let r := run.result
-  let S : Statement := { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := r.formula.kernelBody }
-  match exportCert run.problem r.formula run.tree budget with
-  | some c => return (r, S, c)
-  | none => throw "certificate export failed (export fuel, degree or determinant budget)"
+  -- The operator of the run, and its certificate if it exported and checked.
+  let attempt (opts : Options) :
+      Except String (Operator × Option (Result n × Statement × QECert)) := do
+    let run ← qeRun n v.prefix.toArray v.matrix (certOptions opts)
+    let r := run.result
+    let S : Statement :=
+      { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := r.formula.kernelBody
+        operator := r.operator }
+    return (r.operator, match exportCert run.problem r.formula run.tree budget with
+      | some c => if r.operator = .collins || checkQE S c then some (r, S, c) else none
+      | none => none)
+  let fail := "certificate export failed (export fuel, degree or determinant budget)"
+  match ← attempt opts with
+  | (_, some x) => return x
+  | (.collins, none) => throw fail
+  | (_, none) =>
+    match ← attempt { opts with operator := .collins } with
+    | (_, some x) => return x
+    | (_, none) => throw fail
 
 end Hex.CAD.Cert

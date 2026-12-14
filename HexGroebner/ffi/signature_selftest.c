@@ -151,8 +151,14 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
             if(x>UINT32_MAX) over=1;
             sig_write(packed+4*i,4,x);
         }
-        uint64_t w=0;
+        uint64_t w=0,w4=0;
         require(sig_set_find(&s,arity,q,&w)==found,"find differs from model");
+        if(!over) {
+            /* The u32 query of the screen agrees with the u64 one, work included. */
+            uint64_t w8=0;
+            require(sig_set_find_w(&s,arity,packed,4,&w4)==found && sig_set_find(&s,arity,q,&w8)==found &&
+                    w4==w8,"u32 find differs from u64 find");
+        }
         int inserted=sig_set_insert(&s,arity,q,&w);
         require(inserted==(found?0:over?-1:1),"insert differs from model");
         if(inserted!=1) continue;

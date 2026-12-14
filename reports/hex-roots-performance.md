@@ -172,6 +172,103 @@ This table is the earlier Taylor-reuse-only checkpoint. The Graeffe and
 soft-Pellet table above supersedes its ceilings and completes the next
 optimization steps tracked by issue #8751.
 
+## Fujiwara start square and coarse soft filter
+
+Complete isolation of the degree-20 addition eliminant
+`q = X²⁰ − 10X¹⁶ − 95X¹² + 625X¹⁰ − 40X⁸ + 3750X⁶ + 400X⁴ + 5000X² + 2869`
+spent about 31.5 s of 33.5 s in the exact `T₀` discard inside `refineAll`.
+Glue and coverage took about 1.2 s, certification 0.3 s, and Newton finishing
+0.15 s. Two effects compounded. The Cauchy start square had half-width `2¹³`,
+although every root has modulus below 3.6. Also, the exact single-radius test
+generally fails to exclude a square within about `n` disc radii of a root, so
+about 2200 squares around the root set survived each of the twelve coarse
+rounds.
+
+The start square now uses `rootBoundExp p`, the smaller of the Cauchy and
+Fujiwara exponents. `HexRootsTheory/Cauchy.lean` proves that every root lies
+inside it. For `q` the Fujiwara exponent is 3, so the start square has
+half-width 8 instead of `2¹³`. Coarse squares (`prec < 32`) of polynomials with
+at least `coarseSoftSize = 21` coefficients first try the seeded soft Graeffe
+count, then fall back to the exact test.
+
+### Coarse soft-filter threshold
+
+The threshold comes from a paired sweep. Both arms used the Fujiwara start.
+The `exact-coarse` arm kept the exact test on coarse squares, and the
+`soft-coarse` arm used the seeded soft count there at every size. The sweep
+covered seven families: two random families with coefficients in `[−10, 10]`,
+Chebyshev `Tₙ`, `Xⁿ − 2`, Mignotte `Xⁿ − (50X² − 20X + 2)`, Wilkinson
+`∏(X − i)`, and addition eliminants of `Xᵃ − X − 1` and `Xᵇ − 2`, plus `q`.
+Each case is one `ZPoly.isolateComplexRoots?` call to `separationDepth`. The
+arm order alternated between cases, with a 180 s timeout. The ratios below are
+`exact-coarse / soft-coarse` (values above 1 favour the soft filter):
+
+| coefficients | geometric mean | range over families |
+|---:|---:|---|
+| 5–11 | 0.27–0.66 | 0.09 (Wilkinson) to 0.82 |
+| 13–15 | 0.78–0.80 | 0.41 (Wilkinson) to 1.56 (Chebyshev) |
+| 17 | 1.11 | 0.50 (Wilkinson) to 1.98 (random) |
+| 19 | 1.18 | 0.62 (Mignotte) to 1.76 (Chebyshev) |
+| 21 | 1.41 | 0.71 (Wilkinson) to 2.75 (Chebyshev); `q` 1.32 |
+| 25–26 | 2.13–2.14 | 1.06 (Mignotte) to 3.76 (Chebyshev) |
+| 29–31 | 2.34–2.60 | 0.75 (Mignotte) to 4.25 (random) |
+| 33 | 4.17 | 3.11 (`X³² − 2`) to 5.18 (Chebyshev) |
+
+Below 21 coefficients the soft filter loses on most families. From 21
+coefficients upward the geometric mean is at least 1.4× and grows with degree.
+The losses that remain are Mignotte at most sizes and Wilkinson and
+eliminants at 21 coefficients. Mignotte at 33 coefficients is the worst
+case: the `exact-coarse` arm finished in 85 s and the `soft-coarse` arm exceeded
+the timeout. On these inputs the soft count rarely certifies `k = 0`, and the
+exact fallback then repeats the Taylor shift. All 168 rows are in
+`bench-results/hex-roots-fujiwara/threshold-sweep.jsonl`.
+
+### Paired before/after
+
+Two adjacent rounds, the first ordered before/after and the second
+after/before, were pinned to one leased CPU of the shared AMD EPYC 9R14 host.
+Host load averages ranged from 80 to 490 during the run. "Before" is the base
+commit; "after" adds the Fujiwara start and the coarse filter. Wall times, in
+seconds, are listed per round:
+
+| input | before | after | before / after |
+|---|---:|---:|---:|
+| `q` (degree 20) | 32.2, 33.4 | 3.77, 3.81 | 8.5, 8.8 |
+| addition eliminant, degree 20 | 28.1, 28.2 | 3.10, 3.77 | 9.1, 7.5 |
+| Wilkinson, degree 16 | 63.9, 65.4 | 6.25, 6.17 | 10.2, 10.6 |
+| Wilkinson, degree 10 | 3.09, 3.14 | 0.435, 0.430 | 7.1, 7.3 |
+| Chebyshev, degree 20 | 11.5, 11.7 | 4.03, 3.32 | 2.9, 3.5 |
+| random, degree 20 | 8.97, 8.90 | 4.88, 3.58 | 1.8, 2.5 |
+| random (second seed), degree 20 | 9.26, 9.09 | 5.14, 4.87 | 1.8, 1.9 |
+| `X²⁰ − 2` | 5.23, 4.79 | 3.76, 3.47 | 1.4, 1.4 |
+| Mignotte, degree 20 | 18.9, 19.2 | 12.8, 16.2 | 1.5, 1.2 |
+| random, degree 32 | 24.5, 21.6 | 16.6, 16.6 | 1.5, 1.3 |
+| Mignotte, degree 32 | 385, 326 | 311, 392 | 1.2, 0.8 |
+| random, degree 12 | 0.691, 0.671 | 0.677, 0.659 | 1.0, 1.0 |
+
+The fixed `hexroots_bench` registrations ran in the same rounds (medians of
+five repeats, in ms):
+
+| registration | before | after | before / after |
+|---|---:|---:|---:|
+| `runIsolateAll` | 12429, 15775 | 1439, 1835 | 8.6, 8.6 |
+| `runIsolate` | 701, 1252 | 119, 148 | 5.9, 8.5 |
+| `runIsolateNk` | 5739, 11384 | 2771, 4039 | 2.1, 2.8 |
+| `runIsolatePellet` | 3600, 6830 | 553, 691 | 6.5, 9.9 |
+| `runIsolateNkThenPellet` | 3167, 6012 | 469, 564 | 6.8, 10.7 |
+| `runCertify` | 4.72, 5.69 | 4.47, 9.28 | 1.1, 0.6 |
+
+These fixtures have at most 13 coefficients, so they never use the coarse
+soft filter. Their gain comes entirely from the smaller start square. `runCertify` does not depend
+on the start square or on `rootFree`. Its inconclusive pair got one unchanged
+rerun: 6.61 / 5.92 ms, then 6.76 / 9.57 ms (after first), so it shows no
+change. `runRefine1` now refines a different, smaller component, which moved its
+expected hash. Its times (2.9 and 4.3 ms before, 1.2 and 2.0 ms after) are
+therefore not a like-for-like comparison.
+The `runRefineTo` ladder stayed within ±25% at every rung, in both
+directions. Mignotte at degree 32 is unchanged within the host noise. All
+recorded samples are in `bench-results/hex-roots-fujiwara/paired.json`.
+
 ## Bench Targets
 
 Mode-1 parametric registrations:

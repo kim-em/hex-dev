@@ -67,6 +67,15 @@ meta structure Extension where
   irreducibility? : Syntax → Expr → Expr → Option Expr → Term.TermElabM ExtensionResult
   /-- Handle goal-closing `irreducibility` on the given goal. -/
   goalIrred? : MVarId → Tactic.TacticM ExtensionResult
+  /-- Handle a `factor_poly p` term elaboration whose input contains free
+  variables or metavariables. Executable-literal extensions keep the default,
+  so open inputs reach only extensions that reify expressions. -/
+  openFactorPoly? : Syntax → Expr → Expr → Option Expr →
+      Term.TermElabM ExtensionResult := fun _ _ _ _ => pure .notApplicable
+  /-- Handle an `irreducibility p` term elaboration whose input contains
+  free variables or metavariables. -/
+  openIrreducibility? : Syntax → Expr → Expr → Option Expr →
+      Term.TermElabM ExtensionResult := fun _ _ _ _ => pure .notApplicable
 
 /-- Well-known extension constants, checked in order. Downstream libraries
 declare a `public meta def` of type `Extension` under one of these names;
@@ -74,7 +83,8 @@ adding an entry requires a `HexBerlekamp` release. -/
 meta def extensionNames : List Name :=
   [`HexBerlekampZassenhaus.FactorTactic.extension,
    `HexBerlekampTheory.FactorTactic.extension,
-   `HexBerlekampZassenhausTheory.FactorTactic.extension]
+   `HexBerlekampZassenhausTheory.FactorTactic.extension,
+   `HexMvFactorTheory.FactorTactic.extension]
 
 private meta unsafe def evalExtensionUnsafe (n : Name) : MetaM Extension :=
   evalConst Extension n
@@ -186,6 +196,25 @@ meta def checkClosed (tactic : String) (e : Expr) : MetaM Unit := do
   if e.hasFVar || e.hasExprMVar then
     throwError "{tactic}: the polynomial{indentExpr e}\
         \nmust be a closed term (no local hypotheses or metavariables)"
+
+/-- Elaborate an input that is not closed: offer it to the open-input hooks
+of the registered extensions, and report the closed-term requirement when
+none of them applies. -/
+meta def applyOpenExtensions (tactic : String) (e : Expr)
+    (run : Extension → Term.TermElabM ExtensionResult) : Term.TermElabM Expr := do
+  let mut declines : Array MessageData := #[]
+  for ext in (← extensions) do
+    match ← run ext with
+    | .success r => return r
+    | .notApplicable => pure ()
+    | .declined why => declines := declines.push why
+    | .fatal msg => throwError msg
+  if declines.isEmpty then
+    checkClosed tactic e
+    throwError "{tactic}: internal error: an open input passed the closed-term \
+        check; please report this"
+  throwError (declines.foldl (fun acc d => acc ++ m!"\n\n{d}")
+    m!"{tactic}: no extension certifies the open input{indentExpr e}")
 
 /-- Try the registered extensions in order, retaining decline diagnostics.
 `whenNone` renders the final error when no extension succeeds. -/

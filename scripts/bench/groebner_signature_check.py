@@ -6,7 +6,10 @@ Each input JSON is run through `hexgroebner_compute` with `--route f4` and
 corpus ceilings. Complete reduced bases must be identical; with `--singular`,
 the tested basis is also checked against Singular's reduced basis. Contexts the
 signature route rejects (characteristic two, orders other than grevlex) must
-report `ComputeError.route`; `auto` runs plain F4 on them. Correctness checks run in
+report `ComputeError.route`; `auto` runs plain F4 on them. The labelled round cap
+`Signature.F4.roundCap` lies far above every corpus run, so reaching it (`auto`
+handover `rounds`, or `ComputeError.route` from `signature` on a supported
+context) is reported as `capped`, a failure. Correctness checks run in
 parallel and are not timing measurements. One JSON line per input is written.
 """
 
@@ -56,6 +59,11 @@ def check(args, path):
     if not supported:
         record["status"] = "ok" if signature["kind"] == "invalid_input" and \
             signature.get("message") == "Hex.Groebner.ComputeError.route" else "unexpected"
+        return record
+    if signature.get("statistics", {}).get("signature", {}).get("handover") == "rounds" or \
+            (signature["kind"] == "invalid_input" and
+             signature.get("message") == "Hex.Groebner.ComputeError.route"):
+        record["status"] = "capped"
         return record
     if plain["kind"] != "unchecked_candidate" or signature["kind"] != "unchecked_candidate":
         record["status"] = "incomplete"

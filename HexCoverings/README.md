@@ -48,7 +48,8 @@ directly, and redundant cells are pruned before each projection.
 - `collinsRaw` and `project` give the Collins projection of a family in a
   chosen coordinate, before and after factoring. They are `HexResultant`'s
   `collinsProjectionWith` of the dense views (`Poly.toDense k`), whose theory
-  companion identifies it with Tau Ceti's `Finset.collinsProjection`, with
+  companion identifies it with Tau Ceti's `Finset.collinsProjection` up to
+  the sign of each member, with
   principal subresultant coefficients evaluated by Laplace expansion
   (`Poly.detSquare`), which the kernel reduces during replay.
 - `specialize`, `rootsOver` and `nullified` lift over a canonical sample,
