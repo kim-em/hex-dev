@@ -9,10 +9,11 @@ factorization of [`hex-mv-factor`](https://github.com/leanprover/hex-mv-factor)
 with Mathlib's. It discharges the univariate obligations of produced
 irreducibility certificates from the univariate factorizer's own theorem,
 transports the checkers to `MvPolynomial (Fin n) ℤ`, proves uniqueness, and
-decides `Irreducible`. It depends on `hex-mv-factor`, `hex-mv-hensel-theory`,
-`hex-mv-poly-theory`, `hex-berlekamp-zassenhaus-theory`,
-and `hex-poly-z-theory`; executable computation remains in the Mathlib-free
-package.
+decides `Irreducible`, and extends the `factor_poly` and `irreducibility`
+tactics to multivariate inputs. It depends on `hex-mv-factor`,
+`hex-mv-hensel-theory`, `hex-mv-poly-theory`,
+`hex-berlekamp-zassenhaus-theory`, `hex-poly-z-theory`, and `hex-reflect`;
+executable computation remains in the Mathlib-free package.
 
 # Quickstart
 
@@ -45,6 +46,19 @@ example {cfg : Config} {f : MvPoly 2 Int Mono.lex} {K : CheckedComplete f}
 - `checkSplit_not_irreducible`, the total decision `isIrreducible`, and
   `DecidablePred (Irreducible : MvPolynomial (Fin n) ℤ → Prop)`, covering
   zero, units, constant primes, content, and nonconstant inputs.
+- `factor_poly` and `irreducibility` for closed `MvPoly n Int cmp` values
+  (`MvFactored`, `MvHensel.Irred`), for `MvPolynomial (Fin n) ℤ` expressions
+  (`Factored`, `Irreducible`), and for expressions in any commutative ring
+  (`FactoredExpr`, with formal irreducibility over an atom table):
+
+  ```lean
+  example (x y : Int) : True := by
+    factor_poly 1 + x + y + x * y   -- atoms #[x, y], factors X 0 + 1, X 1 + 1
+    trivial
+  ```
+
+  Search runs during elaboration; the emitted term replays `checkComplete`
+  or `checkIrred` on literal certificates.
 
 # Verification
 

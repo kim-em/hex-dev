@@ -201,10 +201,10 @@ structure SignatureStatistics where
   signatures : Nat := 0
   /-- Pending signatures selected, including repeated and discarded ones. -/
   selected : Nat := 0
-  /-- Selected signatures equal to an earlier selected signature: the rewrite
-  criterion yields one row per signature. -/
+  /-- Selected pending copies repeating an earlier selected copy that the
+  syzygy criterion keeps: the rewrite criterion yields one row per signature. -/
   rewritten : Nat := 0
-  /-- Selected signatures discarded by the syzygy criterion. -/
+  /-- Selected pending copies discarded by the syzygy criterion. -/
   syzygySignatures : Nat := 0
   /-- Selected signatures consumed by the 1-singular rule before preprocessing
   (`Signature.prepare`). Like the other counters, it counts attempted rounds,

@@ -18,10 +18,11 @@ The Collins projection of multivariate integer families.
 For a list `P` of executable `MvPoly (n + 1) ℤ` polynomials, view each member
 as a polynomial in its first variable over the remaining `n` variables
 (`toUnivariate 0`) and run the executable Collins projection. Its image under
-`toMvPolynomial` is exactly Tau Ceti's `Finset.collinsProjection` of the family
+`toMvPolynomial` is, up to the sign of each member, Tau Ceti's
+`Finset.collinsProjection` of the family
 `P.map (MvPolynomial.finSuccEquiv ℤ n ∘ toMvPolynomial)`, which is the family
 of Tau Ceti's delineability theorem with `A = ℤ`
-(`mem_collinsProjection_finSuccEquiv`).
+(`exists_mem_collinsProjection_finSuccEquiv`).
 
 **Coordinate convention.** Like Tau Ceti's `MvPolynomial.finSuccEquiv` and
 `Fin.cons`, the distinguished variable is coordinate `0`, and the base
@@ -67,20 +68,20 @@ theorem map_toPolynomial_toUnivariate (p : MvPoly (n + 1) Int cmp) :
   rw [← monoEquiv_insertZero, coeff_toMvPolynomial]
 
 /-- **The multivariate Collins projection.** For a lawful determinant `det` on
-`MvPoly n ℤ`, the members of Tau Ceti's Collins projection of the family
-`P.map (MvPolynomial.finSuccEquiv ℤ n ∘ toMvPolynomial)` are exactly the
-`toMvPolynomial`-images of the executable projection of `P`, viewed in its first
-variable. -/
-theorem mem_collinsProjection_finSuccEquiv
+`MvPoly n ℤ`, every member of Tau Ceti's Collins projection of the family
+`P.map (MvPolynomial.finSuccEquiv ℤ n ∘ toMvPolynomial)` is, up to sign, the
+`toMvPolynomial`-image of a member of the executable projection of `P`, viewed
+in its first variable. -/
+theorem exists_mem_collinsProjection_finSuccEquiv
     {det : ∀ {k : Nat}, SubresultantMinor.Square (MvPoly n Int cmp') k →
       MvPoly n Int cmp'}
     (hdet : LawfulDet det) (P : List (MvPoly (n + 1) Int cmp))
-    (a : MvPolynomial (Fin n) Int) :
-    (open scoped Classical in
+    {a : MvPolynomial (Fin n) Int}
+    (ha : open scoped Classical in
       a ∈ Finset.collinsProjection
-        (P.map fun p => MvPolynomial.finSuccEquiv Int n (toMvPolynomial p)).toFinset) ↔
-      ∃ q ∈ collinsProjectionWith det (P.map (toUnivariate 0 cmp')),
-        toMvPolynomial q = a := by
+        (P.map fun p => MvPolynomial.finSuccEquiv Int n (toMvPolynomial p)).toFinset) :
+    ∃ q ∈ collinsProjectionWith det (P.map (toUnivariate 0 cmp')),
+      a = toMvPolynomial q ∨ a = -toMvPolynomial q := by
   classical
   have hP : (P.map fun p => MvPolynomial.finSuccEquiv Int n (toMvPolynomial p)) =
       (P.map (toUnivariate 0 cmp')).map fun p =>
@@ -89,12 +90,12 @@ theorem mem_collinsProjection_finSuccEquiv
     congr 1
     funext p
     exact (map_toPolynomial_toUnivariate p).symm
-  have key := mem_collinsProjection_map (R := MvPoly n Int cmp')
+  rw [hP] at ha
+  obtain ⟨q, hq, h⟩ := exists_mem_collinsProjection_map (R := MvPoly n Int cmp')
     (φ := (equiv (cmp := cmp') (R := Int)).toRingHom)
-    (by exact (equiv (cmp := cmp') (R := Int)).injective) hdet (P.map (toUnivariate 0 cmp')) a
-  rw [hP]
-  convert key using 4
-  simp
+    (by exact (equiv (cmp := cmp') (R := Int)).injective) hdet
+    (P.map (toUnivariate 0 cmp')) (a := a) (by convert ha)
+  exact ⟨q, hq, by simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, equiv_apply] using h⟩
 
 end DensePoly
 
@@ -138,7 +139,13 @@ theorem signInvariant_collinsProjection_of_scaled
         (P.map fun p => MvPolynomial.finSuccEquiv Int n (toMvPolynomial p)).toFinset,
       SignInvariant (fun x => MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S := by
   intro a ha
-  obtain ⟨q, hq, rfl⟩ := (DensePoly.mem_collinsProjection_finSuccEquiv hdet P a).1 ha
+  obtain ⟨q, hq, hpm⟩ := DensePoly.exists_mem_collinsProjection_finSuccEquiv hdet P ha
+  suffices h : SignInvariant (fun x => MvPolynomial.eval₂ (Int.castRingHom ℝ) x
+      (toMvPolynomial q)) S by
+    rcases hpm with rfl | rfl
+    · exact h
+    · refine signInvariant_of_mul (c := -1) (by norm_num) ?_
+      simpa only [MvPolynomial.eval₂_neg, neg_one_mul, _root_.neg_neg] using h
   rcases hcover q hq with rfl | ⟨c, hc, hmem⟩
   · simp [toMvPolynomial_zero]
   · refine signInvariant_of_mul (c := (c : ℝ)) (Int.cast_ne_zero.2 hc) ?_

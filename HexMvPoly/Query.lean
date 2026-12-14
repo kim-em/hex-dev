@@ -8,7 +8,7 @@ module
 
 public import HexMvPoly.Operations
 
-public section
+@[expose] public section
 
 /-!
 Degree, variable, leading-term, and support-restriction queries for
@@ -204,7 +204,7 @@ theorem eq_C_of_vars_eq_nil [Zero R] [BEq R] [LawfulBEq R]
 
 /-- Greatest supported term, read from the maximum key of the term map. This
 is the compiled implementation of `leadingTerm`. -/
-@[expose] def leadingTermTree [Zero R] [IsMonomialOrder cmp]
+def leadingTermTree [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) : Option (Mono n × R) :=
   p.maxTerm?
 
@@ -212,7 +212,7 @@ is the compiled implementation of `leadingTerm`. -/
 of the increasing term list. The term map's maximum-key query is defined by
 well-founded recursion, which the kernel does not unfold, whereas the term
 list reduces; compiled code runs `leadingTermTree` through `@[csimp]`. -/
-@[expose] def leadingTerm [Zero R] [IsMonomialOrder cmp]
+def leadingTerm [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) : Option (Mono n × R) :=
   p.termsList.getLast?
 
@@ -406,7 +406,7 @@ theorem leadingTerm_monomial [Zero R] [BEq R] [LawfulBEq R]
     rfl
 
 /-- Retain exactly the terms whose monomials satisfy `keep`. -/
-@[expose] def restrictBy [Zero R]
+def restrictBy [Zero R]
     (keep : Mono n → Bool) (p : MvPoly n R cmp) : MvPoly n R cmp where
   termsInternal := p.termsInternal.filter fun m _ => keep m
   nonzeroInternal := by
@@ -424,7 +424,7 @@ theorem leadingTerm_monomial [Zero R] [BEq R] [LawfulBEq R]
         simpa [Option.filter] using hc
 
 /-- Retain the terms whose exponent of `i` is at most `bound`. -/
-@[expose] def restrictDegree [Zero R]
+def restrictDegree [Zero R]
     (i : Fin n) (bound : Nat) (p : MvPoly n R cmp) : MvPoly n R cmp :=
   p.restrictBy fun m => decide (Mono.degreeOf i m ≤ bound)
 
@@ -437,7 +437,7 @@ theorem restrictDegree_eq [Zero R]
   rfl
 
 /-- Retain the terms whose total degree is at most `bound`. -/
-@[expose] def restrictTotalDegree [Zero R]
+def restrictTotalDegree [Zero R]
     (bound : Nat) (p : MvPoly n R cmp) : MvPoly n R cmp :=
   p.restrictBy fun m => decide (Mono.degree m ≤ bound)
 

@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekamp/FactorPolyElab.lean",
+  "baseline_blob": "dd813f31f9277710e2bb3de58de2d1171717901a",
+  "current_blob": "9f613fa9b75e261a92cb6a069d5a849db30599b4",
+  "reason": "Front-end elaborator change for the multivariate factor_poly/irreducibility extension: open inputs are offered to new opt-in extension hooks (defaulting to notApplicable, so closed inputs keep their path), factor_poly parses `term` instead of `term:max`, and the tactic form introduces structure-valued results field by field. All of it is `meta` elaboration code; it changes no compiled definition reached by the hexbz_factor_service executable."
+}

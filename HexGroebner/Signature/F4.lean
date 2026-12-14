@@ -160,37 +160,88 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial)
 increasing-signature prefix of at most `batchSize` distinct signatures when the
 batch limit caps the degree class; every pending copy of a selected signature is
 consumed with it. Repeated signatures yield one row; signatures passing the
-syzygy criterion are kept. -/
+syzygy criterion are kept. `syzygySignatures` counts the copies the criterion
+discards and `rewritten` the other repeated copies.
+
+The syzygy sets do not change during selection, so a class of at most
+`batchSize` copies is taken whole and its packed copies, when
+`Native.Signature.screenAdmits` admits them, are screened before interning
+(`Native.Signature.screen`): only the first copy of each signature the
+criterion keeps is interned (`Pending`). Any other class is interned whole for
+its sorted prefix, and its unselected rest stays pending interned. -/
 private def select (context : Context) (limits : Limits) (state : State) :
     Computation (Array Sig × State × Bool) := do
   let some (degree, batch) := state.pending.minEntry? | return (#[], state, true)
-  spend limits (batch.size * (batch.size.log2 + 1) * (context.variables + 1) + 1)
-  let table := (← get).table
-  let sorted := (batch.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
-  -- The prefix holds `cap` distinct signatures and every pending copy of each.
+  let arity := context.variables
+  let copies := batch.size
+  spend limits (copies * (copies.log2 + 1) * (arity + 1) + 1)
   let cap := max 1 limits.batchSize
-  let mut stop := 0
-  let mut distinct := 0
-  for i in [:sorted.size] do
-    if i == 0 || !(sorted[i-1]! == sorted[i]!) then
-      if distinct == cap then break
-      distinct := distinct + 1
-    stop := i + 1
+  let whole := copies ≤ cap
+  -- The admission test reads every syzygy set once.
+  let screened := whole && 0 < batch.packed &&
+    Native.Signature.screenAdmits arity state.syzygies batch.packed
+  if whole && 0 < batch.packed then spend limits (state.syzygies.size + 1)
+  let whole := whole && (batch.packed == 0 || screened)
+  let found ← if screened then state.screen context limits batch else pure {}
+  let mut sigs : Array Sig := Array.emptyWithCapacity copies
+  let mut discarded := 0
+  let mut repeats := 0
+  for k in [:batch.packed] do
+    if whole && found[k]! == 1 then
+      discarded := discarded + 1
+      continue
+    if whole && found[k]! == 2 then
+      repeats := repeats + 1
+      continue
+    sigs := sigs.push ⟨(Packed.read .u32 batch.index k).toNat, ← internAt limits arity batch.exps k⟩
+  -- Interned copies are sorted (`rest` of a capped round), so a repeat follows
+  -- its signature and shares its test.
+  let mut previous : Option (Sig × Bool) := none
+  for s in batch.sigs do
+    if whole then
+      let mut syzygy := false
+      if let some (t, found) := previous then syzygy := found
+      if !(previous.any (·.1 == s)) then
+        syzygy ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer])
+      previous := some (s, syzygy)
+      if syzygy then
+        discarded := discarded + 1
+        continue
+    sigs := sigs.push s
+  let table := (← get).table
+  let sorted := (sigs.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
+  -- The prefix holds `cap` distinct signatures and every pending copy of each.
+  let mut stop := sorted.size
+  if !whole then
+    let mut distinct := 0
+    stop := 0
+    for i in [:sorted.size] do
+      if i == 0 || !(sorted[i-1]! == sorted[i]!) then
+        if distinct == cap then break
+        distinct := distinct + 1
+      stop := i + 1
   let taken := sorted.extract 0 stop
   let rest := sorted.extract stop sorted.size
-  let pending := if rest.isEmpty then state.pending.erase degree else state.pending.insert degree rest
+  let pending := if rest.isEmpty then state.pending.erase degree
+    else state.pending.insert degree { sigs := rest }
   let state := { state with pending }
-  bump fun s => { s with selected := s.selected + taken.size }
+  bump fun s => { s with selected := s.selected + taken.size + discarded + repeats,
+                         syzygySignatures := s.syzygySignatures + discarded,
+                         rewritten := s.rewritten + repeats }
+  -- Each distinct signature is tested once; its repeats count with it.
   let mut selected : Array Sig := #[]
+  let mut syzygy := false
   for i in [:taken.size] do
     let s := taken[i]!
-    if i > 0 && taken[i-1]! == s then
-      bump fun s => { s with rewritten := s.rewritten + 1 }
-      continue
-    if ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer]) then
-      bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
-      continue
-    selected := selected.push s
+    if i == 0 || !(taken[i-1]! == s) then
+      syzygy := false
+      if !whole then
+        syzygy ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer])
+      if !syzygy then
+        selected := selected.push s
+        continue
+    if syzygy then bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
+    else bump fun s => { s with rewritten := s.rewritten + 1 }
   return (selected, state, rest.isEmpty)
 
 /-- Reduce the rows in signature order and classify each row. A duplicate row

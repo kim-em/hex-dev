@@ -14,7 +14,9 @@
     "F": "10d3b8b5f (main with the reifier change, Lean 4.35.0, the baseline of pairs-factor)",
     "G": "F with factoring in the coordinates a polynomial uses and prepared atom factors reused",
     "I": "fefa77f14 (main with the factoring change, the baseline of pairs-root)",
-    "J": "I with no projection stored or checked for the covering of x0"
+    "J": "I with no projection stored or checked for the covering of x0",
+    "O": "e9588e45c (main, the baseline of pairs-collins and detpairs-collins)",
+    "P": "O with each unordered pair of reducta computed once in the Collins projection"
   },
   "runs": {
     "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
@@ -29,7 +31,9 @@
     "pairs-factor.jsonl": "paired F/G: the 70 instances E proved and the 39 it left undecided, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 12 concurrent pairs; arm A is F and arm B is G",
     "factor-timings.csv": "single factorizations of tree G's search inputs, timed by an instrumented copy of the search: atoms of zankl/matrix-1-all-11 over their ring and over their coordinates, and the slowest factorizations left on zankl/matrix-2-all-6 and kissing/kissing_3_3",
     "pairs-root.jsonl": "paired I/J: the 70 instances proved in pairs-factor, zankl/matrix-1-all-50 and the goal results-final recorded as too long, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is I and arm B is J",
-    "reifier-source.csv": "tree I's phase probe (uncommitted; reify, search, export and native check of one Boolean case) on the four goals that decline at the reifier's source-node budget and the second goal over the former 20,000-character limit: the proposition's tree and distinct node counts, the decline under the default budget as nra reports it, and reification time and outcome with the source- and proof-node budgets multiplied by 10; 600 s cap"
+    "reifier-source.csv": "tree I's phase probe (uncommitted; reify, search, export and native check of one Boolean case) on the four goals that decline at the reifier's source-node budget and the second goal over the former 20,000-character limit: the proposition's tree and distinct node counts, the decline under the default budget as nra reports it, and reification time and outcome with the source- and proof-node budgets multiplied by 10; 600 s cap",
+    "pairs-collins.jsonl": "paired O/P: the 73 instances proved by the sweep of main with the open coverings and factorizer changes, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs; arm A is O and arm B is P",
+    "detpairs-collins.jsonl": "paired O/P: hexcoverings_det_bench on dense=4 and on the corpus families, 3 trials each, one pinned CPU per trial, AB on even trials and BA on odd ones; laplace_ns and bareiss_ns are the summed kernel times of its two determinant arms, tree is O (A) or P (B)"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",
