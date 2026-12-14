@@ -15,6 +15,7 @@ public import HexGroebnerTheory.Refines.Settle.Assembly
 public import HexGroebnerTheory.Refines.Settle.Phase.Input
 public import HexGroebnerTheory.Refines.Settle.Phase.Round
 public import HexGroebnerTheory.Refines.Settle.Phase.Interreduce
+public import HexGroebnerTheory.Refines.Signature.Contract
 
 @[expose] public section
 
@@ -78,8 +79,7 @@ def CandidateSpec (context : Context) (generators : Array RawPolynomial)
 /-- Part (1) of `computeWith_refines` on every route: every successful
 executable candidate, under any allowances, scheduling, flags and route,
 denotes the reference F4 output in strictly decreasing leading-monomial order.
-`computeWith_refines` proves it under `limits.route = .f4`, and
-`output_of_contract` from the labelled contract `Driver.Contract`
+`output_of_contract` proves it from the labelled contract `Driver.Contract`
 (`PLAN-refines-signature.md` §1.1, §2.5). -/
 def Output (context : Context) (generators : Array RawPolynomial) (randomState : UInt64) : Prop :=
   letI : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
@@ -144,27 +144,32 @@ theorem output_of_contract {context : Context} {generators : Array RawPolynomial
     Driver.candidate_spec_of hI limits randomState valid h
   exact ⟨output_of_spec spec, spec.2.2⟩
 
-/-- **`computeWith_refines`.** (1) Every successful executable F4 result denotes
-the reference F4 output for the same field, order and generators, in strictly
-decreasing leading-monomial order. (2) With allowances dominating some `L₀`, the
-result is a candidate or a hard representation cap. Both parts cover the plain
-F4 route (`limits.route = .f4`); see `PLAN-refines.md` §Scope: routes covered. -/
+/-- **`computeWith_refines`.** (1) Every successful executable result, on every
+route, denotes the reference F4 output for the same field, order and
+generators, in strictly decreasing leading-monomial order. (2) With allowances
+dominating some `L₀`, the result is a candidate or a hard representation cap,
+on the plain F4 route (`limits.route = .f4`); see `PLAN-refines.md` §Scope:
+routes covered. Part (1) on the signature routes is `output_of_contract` with
+the labelled invariant (`Signature.contract`). -/
 theorem computeWith_refines (context : Context) (generators : Array RawPolynomial)
     (randomState : UInt64) (valid : ∀ r ∈ generators, RawValid context r) :
     letI : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
     let m := toMonomialOrder (context.order.cmp context.variables)
     let F := generators.toList.map (denoteRaw context)
-    (∀ (limits : Limits) (c : Candidate) (statistics : Statistics), limits.route = .f4 →
+    (∀ (limits : Limits) (c : Candidate) (statistics : Statistics),
       computeWith context limits generators randomState = .candidate c statistics →
         {g | g ∈ c.polynomials.toList.map (denoteRaw context)} = {g | g ∈ f4 m F} ∧
         ∀ i j : Fin c.polynomials.size, i < j →
           m.toSyn (m.degree (denoteRaw context c.polynomials[j])) <
             m.toSyn (m.degree (denoteRaw context c.polynomials[i]))) ∧
     ∃ L₀ : Limits, ∀ limits, Dominates L₀ limits →
-      limits.route = .f4 → Settled (computeWith context limits generators randomState) := by
-  refine ⟨fun limits c statistics route h => ?_,
+      limits.route = .f4 → Settled (computeWith context limits generators randomState) :=
+  ⟨output_of_contract valid (Signature.contract valid) randomState,
     eventually_settled context generators randomState valid⟩
-  have spec := candidate_spec context limits generators randomState valid route h
-  exact ⟨output_of_spec spec, spec.2.2⟩
 
 end HexGroebnerTheory.Refines
+
+/--
+info: 'HexGroebnerTheory.Refines.computeWith_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.computeWith_refines
