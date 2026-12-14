@@ -190,6 +190,19 @@
     },
     {
       "campaign": "msolve",
+      "harness": "3f0aa35a0afae083fc3fdcff07f122362936b0b7",
+      "commit": "90059c819dc853b1655f4b8cba02682dd0037299",
+      "pr": 11227,
+      "pr_commit": "90059c819dc853b1655f4b8cba02682dd0037299",
+      "subject": "perf(groebner): bit-sliced grouped reduction of sparse F2 frames (#11227)",
+      "date": "2026-12-13",
+      "order": 5483,
+      "previous_order": 5482,
+      "capsule": "raw/f4-cactus-90059c819-29ac23680a46.tar.xz",
+      "capsule_sha256": "28617ab3c5424af580a0145f808b7bd8e23d3650a5431e0588ad67f588771c61"
+    },
+    {
+      "campaign": "msolve",
       "harness": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "commit": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "pr": 11229,
