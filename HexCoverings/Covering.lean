@@ -51,7 +51,7 @@ ancestor cells.
 The certificate is checked against one projection operator throughout
 (`Operator`). Under McCallum's, the projection of each required family is
 `Hex.CAD.Cert.mcProjection` of `[f]` or `[f, g]`, which must accept it at every
-level (`mcRequired`), and every member of a child must have a nonzero
+level (`requiredMcProjection`), and every member of a child must have a nonzero
 specialization at the child's point (`childOK`).
 
 `HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound, and
@@ -214,19 +214,19 @@ def mcProjectionOf (k : Nat) (fam : List KPoly) : List Nat → Option (List KPol
 /-- McCallum's projections of the required families `fams` of a covering of level `k + 1`:
 their distinct members, as kernel lists in `k` variables, or `none` when the projection of some
 required family is refused (`mcProjectionOf`). -/
-def mcRequired (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : Option (List KPoly) :=
+def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : Option (List KPoly) :=
   (fams.mapM (mcProjectionOf k fam)).map fun qss => qss.flatten.eraseDups
 
 /-- The checked products cover the projection of the required families `fams` of a
 covering of level `k + 1` over `path`. The products are checked above level 0 only: over the
 single point of `ℝ⁰` every polynomial is sign-invariant and has constant order. McCallum's
-projection must accept every required family, at every level (`mcRequired`). -/
+projection must accept every required family, at every level (`requiredMcProjection`). -/
 def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (req : List Prod) : Bool :=
   match op with
   | .collins => k == 0 || (let qs := requiredProjection k fam fams
       qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
-  | .mcCallum => match mcRequired k fam fams with
+  | .mcCallum => match requiredMcProjection k fam fams with
     | some qs => k == 0 ||
       (qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
     | none => false

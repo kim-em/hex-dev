@@ -19,7 +19,7 @@ The family of a covering is the union of its children's boundaries, its chain
 the sorted endpoints of the children's cells, and the defining polynomial of a
 chain point is chosen by `definingPolys`, as in the search's
 `coveringPairs`. The required projection of the operator is computed by the
-checker's own `required` and `requiredProjection` (or `mcRequired`) on the
+checker's own `required` and `requiredProjection` (or `requiredMcProjection`) on the
 exported chain and children, and factored over the path. Its members are
 factors of the projection the search generalized with, under either
 `Budget.characterization`, so the factors are in the subfamilies of the
@@ -86,7 +86,7 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) (op : Operator := .col
       let fams := required k famK pts nodes
       let qs ← match op with
         | .collins => pure (requiredProjection k famK fams)
-        | .mcCallum => mcRequired k famK fams
+        | .mcCallum => requiredMcProjection k famK fams
       if k == 0 then pure [] else qs.mapM (prodOf path k)
     let assign ← (List.range (2 * es.size + 1)).mapM fun i =>
       children.findIdx? fun t => Cert.chainIn es i t.info.cell

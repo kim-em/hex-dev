@@ -355,7 +355,7 @@ with `op : Covering.Operator` either `.collins` (`Covering.checkRefutation` is
 `checkRefutationWith .collins`) or `.mcCallum`. Under McCallum's operator the
 projection of each required family `{q}` or `{q, d}` is `mcProjection` of
 `[q]` or `[q, d]`, which must accept it at every level, including the covering
-of `x₀` whose products are unchecked (`Covering.mcRequired`); the products
+of `x₀` whose products are unchecked (`Covering.requiredMcProjection`); the products
 `req` match its members as they match `requiredProjection` under Collins'. In
 addition every member of each child must have a nonzero specialization at the
 child's point (`Covering.childOK`), so no member is nullified over the child's
@@ -367,14 +367,14 @@ required family, a product does not factor over the path, or the compiled
 expands its resultants by Laplace determinants at every level, so the
 exporter applies the determinant budget (`Budget.detSizeOk`) to its covering
 of `x₀` too, which Collins' leaves unbounded; a family above it falls back. The
-budget only chooses the operator: it never declines a goal, which Collins' then
-refutes. It returns the operator
+budget only chooses the operator: a family above it triggers a Collins attempt
+for the whole certificate rather than declining the goal. It returns the operator
 with the checked certificate; `solve` and `nra` use it, and `nra` replays
 `checkRefutationWith op` in the kernel.
 
 `Covering.checkRefutationMc_sound` (`HexCoveringsTheory/CoveringMcCallum.lean`)
 proves `checkRefutationWith .mcCallum n φ cert = true → ¬ ∃ ρ, φ.toProp ρ`,
-with the path invariant `McGood` (`lifting_mcCallum`): the checked members have
+with the path invariant `McGood` (`lifting_mcCallum`): the checked projection members have
 constant order on the base cell, McCallum's lifting theorem delineates the
 members not nullified there, and the non-nullification checked per child
 carries the invariant to each child. Both operators instantiate the generic

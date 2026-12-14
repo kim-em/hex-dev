@@ -120,8 +120,8 @@ partial def coverItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly)
           let qs := Covering.requiredProjection k fam fams
           pure (qs, ← mkAppM ``BEq.beq #[← mkAppM ``Covering.requiredProjection args, toExpr qs])
         | .mcCallum =>
-          let qs := (Covering.mcRequired k fam fams).getD []
-          pure (qs, ← mkAppM ``BEq.beq #[← mkAppM ``Covering.mcRequired args, toExpr (some qs)])
+          let qs := (Covering.requiredMcProjection k fam fams).getD []
+          pure (qs, ← mkAppM ``BEq.beq #[← mkAppM ``Covering.requiredMcProjection args, toExpr (some qs)])
       -- Timed from the required families, which are computed here.
       out := [Item.mk "projection" k
         s!"{fam.length} members, {fams.length} required families (selection untimed), {qs.length} factors" proj]
