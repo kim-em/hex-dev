@@ -19,12 +19,15 @@ the list of all reducta (truncations) of members of `F`,
 
 * every coefficient `r.coeff i`, `i ≤ r.natDegree`, of every `r ∈ T`;
 * the principal subresultant coefficients of `r` and `r.derivative`;
-* the principal subresultant coefficients of `r` and `s`, for all `r, s ∈ T`,
+* the principal subresultant coefficients of `r` and `s`, for each unordered
+  pair `r, s ∈ T` (including `r = s`), in one order,
 
 at the actual degrees of the polynomials involved and at every index from zero
-through the smaller degree. As a set this is exactly Tau Ceti's
-`Finset.collinsProjection`; repeated reducta are computed once, and zero and
-other repeated entries are retained. The intended coefficient ring is a ring of polynomials in the
+through the smaller degree. Swapping `r` and `s` only changes the sign of a
+principal subresultant coefficient (Tau Ceti's `Polynomial.psc_comm`), so up to
+sign this is Tau Ceti's `Finset.collinsProjection`, at half the determinants;
+repeated reducta are computed once, and zero and other repeated entries are
+retained. The intended coefficient ring is a ring of polynomials in the
 remaining variables.
 
 A principal subresultant coefficient is the determinant of the coefficient
@@ -93,6 +96,14 @@ def pscsWith [One R] [Add R] [Sub R] [Mul R]
 
 end Subresultant
 
+/-- The principal subresultant coefficients of each pair `r, s` of members of
+`T` with `r` at or before `s`, so that each unordered pair is computed once. -/
+@[expose]
+def pairPscsWith [One R] [Add R] [Sub R] [Mul R]
+    (det : ∀ {k : Nat}, SubresultantMinor.Square R k → R) : List (DensePoly R) → List R
+  | [] => []
+  | r :: rest => (r :: rest).flatMap (Subresultant.pscsWith det r) ++ pairPscsWith det rest
+
 /-- The Collins projection of a finite family, with principal subresultant
 coefficients computed by the determinant algorithm `det`. See the module
 documentation for its members. -/
@@ -103,7 +114,7 @@ def collinsProjectionWith [One R] [Add R] [Sub R] [Mul R] [NatCast R]
   let T := (F.flatMap reducta).eraseDups
   T.flatMap (fun r => (List.range (r.natDegree + 1)).map r.coeff) ++
     T.flatMap (fun r => Subresultant.pscsWith det r r.derivative) ++
-    T.flatMap fun r => T.flatMap fun s => Subresultant.pscsWith det r s
+    pairPscsWith det T
 
 /-- The reference Collins projection, with principal subresultant coefficients
 computed by the dependency-free Laplace determinant. Its cost is factorial in
