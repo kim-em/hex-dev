@@ -13,8 +13,10 @@
 /* Ordered elimination of signature-based F4; implements
    Native.Signature.stepPortable and bandPortable. Rows to be reduced are taken
    in bands of up to SIG_BAND rows, scattered into one interleaved u64
-   accumulator (SIG_BAND words per column), or, over an odd p < 2^16, of up to
-   SIG_NARROW rows in UInt16 lanes (sig_band16). Every pivot application adds (p-v)
+   accumulator (SIG_BAND words per column). Over an odd p < 2^16 bands have up
+   to SIG_NARROW rows, and those of more than SIG_BAND rows use UInt16 lanes
+   (sig_band16); both give bandPortable's results and counters for any band, so
+   the choice is only a matter of speed. Every pivot application adds (p-v)
    times the pivot's tail, subtracting big, the largest multiple of p below
    2^63, where the sum reaches it: entries stay below 2^63 and are reduced
    modulo p only when their column is read. Band rows are reduced by the
@@ -295,8 +297,9 @@ static void sig_sub16_avx512(uint16_t *restrict bd,const struct sig_pivot *pv,
     }
 }
 __attribute__((target("avx2")))
+/* The first 16*halves lanes; the others must have m[b] = 0. */
 static void sig_sub16_avx2(uint16_t *restrict bd,const struct sig_pivot *pv,
-        const uint16_t *m,uint32_t p,uint32_t pi) {
+        const uint16_t *m,uint32_t p,uint32_t pi,unsigned halves) {
     const __m256i pv16=_mm256_set1_epi16((short)p),piv=_mm256_set1_epi16((short)pi);
     __m256i mv[2];
     for(unsigned h=0;h<2;++h) mv[h]=_mm256_loadu_si256((const __m256i_u *)(m+16*h));
@@ -304,7 +307,7 @@ static void sig_sub16_avx2(uint16_t *restrict bd,const struct sig_pivot *pv,
     for(uint32_t j=1;j<pv->n;++j) {
         uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
         __m256i cv=_mm256_set1_epi16((short)v[j]);
-        for(unsigned h=0;h<2;++h) {
+        for(unsigned h=0;h<halves;++h) {
             __m256i hv=_mm256_mulhi_epu16(mv[h],cv);
             __m256i bv=_mm256_mulhi_epu16(_mm256_mullo_epi16(_mm256_mullo_epi16(mv[h],cv),piv),pv16);
             /* hv < bv iff min(hv,bv) != bv */
@@ -335,7 +338,7 @@ static int sig_narrow_simd(void) {
 #else
 static int sig_narrow_simd(void) {return 0;}
 #define sig_sub16_avx512 sig_sub16_scalar
-#define sig_sub16_avx2 sig_sub16_scalar
+#define sig_sub16_avx2(bd,pv,m,p,pi,halves) sig_sub16_scalar(bd,pv,m,p,pi)
 #endif
 
 /* sig_band on UInt16 lanes for odd p < 2^16 and nb <= SIG_NARROW: the same
@@ -349,7 +352,10 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
     uint64_t from=f->columns,last=0;
     uint32_t rel[SIG_NARROW][SIG_NARROW],e[SIG_NARROW],inv[SIG_NARROW];
     uint64_t lead[SIG_NARROW];
-    memset(rel,0,sizeof rel);
+    /* Multipliers of the current pivot column; rows nb.. stay zero. */
+    uint16_t m[SIG_NARROW] __attribute__((aligned(64)));
+    uint32_t rm[SIG_NARROW];
+    memset(rel,0,sizeof rel);memset(m,0,sizeof m);memset(rm,0,sizeof rm);
     for(unsigned b=0;b<nb;++b) {
         for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_NARROW+b]=(uint16_t)bv[b][i];
         if(bc[b][0]<from) from=bc[b][0];
@@ -362,8 +368,8 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
         if(!(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
         uint32_t s=f->slot[k];
         if(s) {
-            uint16_t m[SIG_NARROW] __attribute__((aligned(64)));unsigned nz=0,one=0;
-            for(unsigned b=0;b<SIG_NARROW;++b) {
+            unsigned nz=0,one=0;
+            for(unsigned b=0;b<nb;++b) {
                 uint32_t v=x[b];x[b]=0;
                 m[b]=v?(uint16_t)sig_mont(v,r2,p,pi):0;
                 if(v) {++nz;one=b;}
@@ -376,28 +382,39 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
                     *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
                 }
             }
-            else if(simd==2) sig_sub16_avx512(bd,pv,m,p,pi);
-            else if(simd==1) sig_sub16_avx2(bd,pv,m,p,pi);
+            /* Rows nb.. are zero; up to 16 rows fit one 256-bit half. */
+            else if(simd==2 && nb>16) sig_sub16_avx512(bd,pv,m,p,pi);
+            else if(simd) sig_sub16_avx2(bd,pv,m,p,pi,nb>16?2:1);
             else sig_sub16_scalar(bd,pv,m,p,pi);
             *work+=(uint64_t)pv->n*nz;*subs+=(uint64_t)pv->n*nz;*reductions+=nz;
             if(pv->col[pv->n-1]>last) last=pv->col[pv->n-1];
             continue;
         }
+        /* The terms rel[b][a]*e[a] with both factors nonzero, for a in the
+           mask rm[b] of rows with rel[b][a] != 0 and em of the rows a < b
+           with e[a] != 0 at this column, each one unit of work. Residues
+           are below 2^16, so a product fits 32 bits. */
         unsigned owner=SIG_NARROW;
+        uint32_t em=0;
         for(unsigned b=0;b<nb;++b) {
-            uint32_t acc=x[b];x[b]=0;
-            for(unsigned a=0;a<b;++a)
-                if(rel[b][a] && e[a]) {
-                    uint32_t t=(uint32_t)((uint64_t)rel[b][a]*e[a]%p);
-                    acc=acc>=t?acc-t:acc+p-t;++*work;
-                }
+            uint32_t acc=x[b],q=rm[b]&em;
+            if(!acc && !q) continue;
+            x[b]=0;
+            for(;q;q&=q-1) {
+                unsigned a=(unsigned)__builtin_ctz(q);
+                uint32_t t=rel[b][a]*e[a]%p;
+                acc=acc>=t?acc-t:acc+p-t;++*work;
+            }
             uint32_t v=acc;
-            if(v && owner<b) {rel[b][owner]=(uint32_t)((uint64_t)v*inv[owner]%p);v=0;++*reductions;}
+            if(v && owner<b) {
+                /* Zero only for a composite p, where the inverse is no inverse. */
+                rel[b][owner]=v*inv[owner]%p;v=0;++*reductions;
+                if(rel[b][owner]) rm[b]|=UINT32_C(1)<<owner;
+            }
             else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
             e[b]=v;
-            if(v) {oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
+            if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
         }
-        for(unsigned b=nb;b<SIG_NARROW;++b) x[b]=0;
     }
     *work+=last+1-from;
 }
@@ -732,7 +749,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     uint32_t *oc[SIG_NARROW],*ov[SIG_NARROW];
     memset(oc,0,sizeof oc);memset(ov,0,sizeof ov);
     if(!kinds) lean_internal_panic_out_of_memory();
-    int avx=narrow?sig_narrow_simd():sig_has_avx512();
+    int avx=sig_has_avx512(),simd=narrow?sig_narrow_simd():0;
     /* New pivots in row order, as (row, pivot index) for the outputs. */
     uint64_t *made=malloc((nr-start+1)*8);
     if(!made) lean_internal_panic_out_of_memory();
@@ -773,18 +790,18 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         }
         if(rejected) {for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]); break;}
         for(unsigned b=0;b<nb;++b) {bc[b]=bx[b].col;bv[b]=bx[b].val;bn[b]=(uint32_t)bx[b].n;}
-        if(!bd && !bd16) {
-            if(narrow) bd16=(uint16_t *)sig_alloc_band(cols*SIG_NARROW/4+8);
-            else bd=sig_alloc_band(cols*SIG_BAND+8);
-            for(unsigned b=0;b<rows_max;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
-                if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
-            if(!bd && !bd16) lean_internal_panic_out_of_memory();
-        }
+        /* Bands of at most SIG_BAND rows use the u64 lanes for every p. */
+        int wide=nb<=SIG_BAND;
+        if(!oc[0]) for(unsigned b=0;b<rows_max;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
+            if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
+        if(nb>1 && wide && !bd && !(bd=sig_alloc_band(cols*SIG_BAND+8))) lean_internal_panic_out_of_memory();
+        if(!wide && !bd16 && !(bd16=(uint16_t *)sig_alloc_band(cols*SIG_NARROW/4+8)))
+            lean_internal_panic_out_of_memory();
         uint32_t on[SIG_NARROW];
         if(nb==1) {
             if(!dr && !(dr=calloc(cols+1,8))) lean_internal_panic_out_of_memory();
             sig_single(&f,dr,bc[0],bv[0],bn[0],oc[0],ov[0],on,&work,&reductions,&subs);
-        } else if(narrow) sig_band16(&f,bd16,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,avx,pi,r2);
+        } else if(!wide) sig_band16(&f,bd16,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,simd,pi,r2);
         else sig_band(&f,bd,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,avx);
         for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]);
         for(unsigned b=0;b<nb;++b) {
