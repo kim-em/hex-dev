@@ -234,6 +234,18 @@
       "order": 5542,
       "capsule": "raw/f4-cactus-180977736-4de664e57d0b.tar.xz",
       "capsule_sha256": "ea4ef28741da9148a723dc5dbb70b2a680083540b61262ec02bd23ec42f951f1"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "e78d770055e93ba25d46cbb6b3bd682ef58828c5",
+      "commit": "318e0d5bc328cba68c0ad7d488b37dc9ea534316",
+      "pr": 11237,
+      "pr_commit": "318e0d5bc328cba68c0ad7d488b37dc9ea534316",
+      "subject": "perf(groebner): bulk elimination for repeated reducer heads, native raw decoding (minrank) (#11237)",
+      "date": "2026-12-14",
+      "order": 5544,
+      "capsule": "raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz",
+      "capsule_sha256": "dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e"
     }
   ],
   "comparators": {
