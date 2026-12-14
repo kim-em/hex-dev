@@ -257,27 +257,57 @@
     },
     {
       "campaign": "msolve",
-      "harness": "7989f38a69fa54b145bc6abf701857595da2b475",
+      "harness": "9bad0bbb1e7c0846b55617ded892e8dff5603c88",
+      "commit": "319716973459795b2f2d79f69b1002fe28061ab9",
+      "pr": 11169,
+      "pr_commit": "319716973459795b2f2d79f69b1002fe28061ab9",
+      "subject": "feat(groebner): signature F4 restart, divisible handover, F2 pivots by default, route pins for .auto (#11169)",
+      "date": "2026-12-13",
+      "order": 5518,
+      "previous_order": 5517,
+      "capsule": "raw/f4-cactus-319716973-7f0e78e95e7d.tar.xz",
+      "capsule_sha256": "e6097ab89005fdfbad1478ef7638fac122359fcc2dd93f24d319d0b63ea6c547"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "ab8d0bce9cfe3f47f06d0206e2fcb1e4b75ca16d",
+      "note": "Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11169 and #11260.",
       "commit": "7989f38a69fa54b145bc6abf701857595da2b475",
       "pr": 11260,
       "pr_commit": "7989f38a69fa54b145bc6abf701857595da2b475",
       "subject": "perf(groebner): reuse reducer rows across the batches of one pair priority (Part of #10987) (#11260)",
       "date": "2026-12-13",
       "order": 5521,
-      "capsule": "raw/f4-cactus-7989f38a6-407e6760b7d3.tar.xz",
-      "capsule_sha256": "a57dd801e679c3c7bde53b651c64908b221d3d4cb0330f2d18fc354ccaec6f4f"
+      "previous_order": 5520,
+      "capsule": "raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz",
+      "capsule_sha256": "16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e"
     },
     {
       "campaign": "msolve",
-      "harness": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
+      "harness": "21cf0a566c6e97f9d1e87c9fb46309c8d3d644b8",
+      "commit": "effde6016c9ffea95c90081fba1ad3f7468d9e4b",
+      "pr": 11261,
+      "pr_commit": "effde6016c9ffea95c90081fba1ad3f7468d9e4b",
+      "subject": "perf(groebner): group packed F2 targets by the known pivots (#11261)",
+      "date": "2026-12-14",
+      "order": 5527,
+      "previous_order": 5526,
+      "capsule": "raw/f4-cactus-effde6016-be1d592ac29f.tar.xz",
+      "capsule_sha256": "77b39db05d05aa89ef624327659254ad2b58081e9d2ba528de4d1f288be7b68e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "dd272a4d6b917b56143cc8afd922b5e1f23cf6a9",
+      "note": "Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11261 and #11267.",
       "commit": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
       "pr": 11267,
       "pr_commit": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
       "subject": "perf(groebner): whole-degree delayed frames that scale linearly in targets (#11267)",
       "date": "2026-12-14",
       "order": 5529,
-      "capsule": "raw/f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz",
-      "capsule_sha256": "9d2812933374247ce5f97b18cba12d8d2e00bf8f324656eb0e040ef552f9c9ab"
+      "previous_order": 5528,
+      "capsule": "raw/f4-cactus-6a4cb997b-d10358678fbf.tar.xz",
+      "capsule_sha256": "4b7456cfc5f4f577246977d3c6036034fe48e82f8f87d40ece5b2bb5d83f0114"
     },
     {
       "campaign": "msolve",

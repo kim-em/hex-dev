@@ -11,9 +11,7 @@ Each frame measures Hex at a `main` commit against default msolve (signature-bas
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 14–20): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
-- Method 1 (frames 21–22): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 23–25): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 2 (frames 14–27): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
@@ -106,11 +104,13 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 18 | 15 | `fbc588509` | #11163 | 2026-12-13 | `94aed76f4fca` | 2 | 81 | 1.707 | 1.021 | — | 0.930 | 0.670 | 2.56 | 1.26 | 4.92 | 2.24 | 1.22 | 1.75 | 0.99 | 2.51 | 0.97 | 1.13 |
 | 19 | 16 | `9cf64e041` | #11233 | 2026-12-13 | `3d5237bed407` | 2 | 81 | 1.581 | 0.976 | 1.666 | 0.852 | 0.613 | 2.61 | 1.25 | 4.64 | 1.75 | 0.97 | 1.63 | 1.09 | 2.36 | 1.14 | 0.79 |
 | 20 | 17 | `314ef1b4d` | #11250 | 2026-12-13 | `07bfa270deba` | 2 | 81 | 1.697 | 0.962 | 1.521 | 0.979 | 0.705 | 2.67 | 1.32 | 4.81 | 1.78 | 1.30 | 1.53 | 1.26 | 2.42 | 1.06 | 1.02 |
-| 21 | 18 | `7989f38a6` | #11260 | 2026-12-13 | `407e6760b7d3` | 1 | 81 | 1.428 | — | — | 0.703 | 0.506 | 1.89 | 1.04 | 2.31 | 1.89 | 1.22 | 1.46 | 1.19 | 2.04 | 1.01 | 0.95 |
-| 22 | 19 | `6a4cb997b` | #11267 | 2026-12-14 | `ebd1f96f35b1` | 1 | 81 | 1.418 | — | — | 0.691 | 0.497 | 1.69 | 1.17 | 2.17 | 1.92 | 1.23 | 1.39 | 1.05 | 2.05 | 1.07 | 1.03 |
-| 23 | 20 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.393 | 0.767 | 0.552 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
-| 24 | 21 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 0.599 | 0.431 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
-| 25 | 22 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 0.707 | 0.509 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
+| 21 | 18 | `319716973` | #11169 | 2026-12-13 | `7f0e78e95e7d` | 2 | 81 | 1.484 | 0.936 | 1.589 | 0.766 | 0.551 | 1.94 | 1.02 | 2.64 | 1.92 | 1.37 | 1.48 | 1.15 | 2.33 | 0.91 | 1.05 |
+| 22 | 19 | `7989f38a6` | #11260 | 2026-12-13 | `6ec8b24134f7` | 2 | 81 | 1.494 | 0.987 | 1.464 | 0.767 | 0.552 | 1.98 | 1.22 | 2.46 | 1.94 | 1.28 | 1.45 | 1.23 | 2.12 | 1.04 | 0.96 |
+| 23 | 20 | `effde6016` | #11261 | 2026-12-14 | `be1d592ac29f` | 2 | 81 | 1.473 | 0.988 | — | 0.827 | 0.595 | 1.90 | 1.20 | 2.32 | 1.96 | 1.29 | 1.38 | 1.16 | 2.10 | 0.95 | 1.14 |
+| 24 | 21 | `6a4cb997b` | #11267 | 2026-12-14 | `d10358678fbf` | 2 | 81 | 1.490 | 0.978 | 1.441 | 0.822 | 0.591 | 1.83 | 1.26 | 2.42 | 1.98 | 1.27 | 1.51 | 1.04 | 2.06 | 1.11 | 1.07 |
+| 25 | 22 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.464 | 0.767 | 0.552 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
+| 26 | 23 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 0.599 | 0.431 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
+| 27 | 24 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 0.707 | 0.509 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
 
 ## Output-file limit
 
@@ -157,15 +157,19 @@ Every process may write at most 256 MiB per output file. A run that reaches the 
 | frame 19 `9cf64e041` | msolve | kat14-31 | 1/2 | 224.5 | no |
 | frame 20 `314ef1b4d` | msolve | kat14-15 | 2/2 | 154.0, 154.6 | yes |
 | frame 20 `314ef1b4d` | msolve | kat14-31 | 2/2 | 209.7, 233.5 | yes |
-| frame 21 `7989f38a6` | msolve | kat14-15 | 2/2 | 118.4, 102.2 | yes |
-| frame 21 `7989f38a6` | msolve | kat14-31 | 2/2 | 156.4, 155.4 | yes |
-| frame 22 `6a4cb997b` | msolve | kat14-15 | 2/2 | 109.9, 124.7 | yes |
-| frame 22 `6a4cb997b` | msolve | kat14-31 | 2/2 | 171.5, 172.8 | yes |
-| frame 23 `4f5934611` | msolve | kat14-15 | 1/2 | 101.9 | no |
-| frame 24 `180977736` | msolve | kat14-15 | 1/2 | 115.9 | no |
-| frame 24 `180977736` | msolve | kat14-31 | 1/2 | 166.8 | no |
-| frame 25 `318e0d5bc` | msolve | kat14-15 | 1/2 | 139.2 | no |
-| frame 25 `318e0d5bc` | msolve | kat14-31 | 1/2 | 213.5 | no |
+| frame 21 `319716973` | msolve | kat14-15 | 2/2 | 152.6, 234.5 | yes |
+| frame 21 `319716973` | msolve | kat14-31 | 1/2 | 192.5 | no |
+| frame 22 `7989f38a6` | msolve | kat14-15 | 2/2 | 121.9, 119.1 | yes |
+| frame 22 `7989f38a6` | msolve | kat14-31 | 2/2 | 188.0, 286.0 | yes |
+| frame 23 `effde6016` | msolve | kat14-15 | 2/2 | 155.7, 115.2 | yes |
+| frame 23 `effde6016` | msolve | kat14-31 | 2/2 | 174.8, 196.9 | yes |
+| frame 24 `6a4cb997b` | msolve | kat14-15 | 2/2 | 109.2, 130.9 | yes |
+| frame 24 `6a4cb997b` | msolve | kat14-31 | 2/2 | 186.9, 51.4 | yes |
+| frame 25 `4f5934611` | msolve | kat14-15 | 1/2 | 101.9 | no |
+| frame 26 `180977736` | msolve | kat14-15 | 1/2 | 115.9 | no |
+| frame 26 `180977736` | msolve | kat14-31 | 1/2 | 166.8 | no |
+| frame 27 `318e0d5bc` | msolve | kat14-15 | 1/2 | 139.2 | no |
+| frame 27 `318e0d5bc` | msolve | kat14-31 | 1/2 | 213.5 | no |
 | msolve plain F4 | msolve plain F4 | kat14-15 | 2/2 | 225.0, 244.3 | yes |
 
 ## Curves
@@ -189,15 +193,16 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-2cffd7059-416deabbd3f6.tar.xz`](raw/f4-cactus-2cffd7059-416deabbd3f6.tar.xz) | `6a5cc4849582fcad7afc4e53ce836fc63d9d52775aca231f39569c9d0a0f0998` |
 | [`f4-cactus-314ef1b4d-07bfa270deba.tar.xz`](raw/f4-cactus-314ef1b4d-07bfa270deba.tar.xz) | `821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62` |
 | [`f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz`](raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz) | `dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e` |
+| [`f4-cactus-319716973-7f0e78e95e7d.tar.xz`](raw/f4-cactus-319716973-7f0e78e95e7d.tar.xz) | `e6097ab89005fdfbad1478ef7638fac122359fcc2dd93f24d319d0b63ea6c547` |
 | [`f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz`](raw/f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz) | `614c67fc4c0529dd402dbaaa007a1b793e77aa4346d1f0cd30edcf564cd243f6` |
 | [`f4-cactus-4c5777c05-41751fb10eb1.tar.xz`](raw/f4-cactus-4c5777c05-41751fb10eb1.tar.xz) | `3ae6324a9c66d03181ad863e40d68225e7dcc27cdc9fc2193da6f01c8f9496db` |
 | [`f4-cactus-4f5934611-ba179cecac6d.tar.xz`](raw/f4-cactus-4f5934611-ba179cecac6d.tar.xz) | `5f2136935a0a91ac01309ffc0d7f2d5bfb5ebf8e7e87aa9fd6d8822328960c8a` |
 | [`f4-cactus-57c7ae515-f17e0c085ebf.tar.xz`](raw/f4-cactus-57c7ae515-f17e0c085ebf.tar.xz) | `74ae175d5581d7d4b5d71d0122ac457275ef9cf5cf2f3249a67139ad2dc0fe1b` |
 | [`f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz`](raw/f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz) | `2cd3f052f55ae1eda2cc48ff52a7054b728afa50019cb2c4e3cb5539693c02db` |
 | [`f4-cactus-6134cc450-5f6f88839dac.tar.xz`](raw/f4-cactus-6134cc450-5f6f88839dac.tar.xz) | `67fe609e5b2e4af363215e97e1f76f02e7259eba91e1e7a293aadfd8a065ca31` |
-| [`f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz`](raw/f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz) | `9d2812933374247ce5f97b18cba12d8d2e00bf8f324656eb0e040ef552f9c9ab` |
+| [`f4-cactus-6a4cb997b-d10358678fbf.tar.xz`](raw/f4-cactus-6a4cb997b-d10358678fbf.tar.xz) | `4b7456cfc5f4f577246977d3c6036034fe48e82f8f87d40ece5b2bb5d83f0114` |
 | [`f4-cactus-6c13000ad-034945f4c909.tar.xz`](raw/f4-cactus-6c13000ad-034945f4c909.tar.xz) | `aa283a0ce1eb9ce39e80d985fca754f304be33117e1ba142c22fdb702698924d` |
-| [`f4-cactus-7989f38a6-407e6760b7d3.tar.xz`](raw/f4-cactus-7989f38a6-407e6760b7d3.tar.xz) | `a57dd801e679c3c7bde53b651c64908b221d3d4cb0330f2d18fc354ccaec6f4f` |
+| [`f4-cactus-7989f38a6-6ec8b24134f7.tar.xz`](raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz) | `16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e` |
 | [`f4-cactus-7f8ec871d-6316d1a59549.tar.xz`](raw/f4-cactus-7f8ec871d-6316d1a59549.tar.xz) | `c11fc70442b41b4c8a86a526ecebd70f8d50f0dcddaaf830a5ae836ca43e03e8` |
 | [`f4-cactus-90059c819-29ac23680a46.tar.xz`](raw/f4-cactus-90059c819-29ac23680a46.tar.xz) | `28617ab3c5424af580a0145f808b7bd8e23d3650a5431e0588ad67f588771c61` |
 | [`f4-cactus-9b4aae380-e28400907138.tar.xz`](raw/f4-cactus-9b4aae380-e28400907138.tar.xz) | `e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd` |
@@ -208,6 +213,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-c9614417e-5abbfc1b830a.tar.xz`](raw/f4-cactus-c9614417e-5abbfc1b830a.tar.xz) | `83f9e1660b3217388f5c8f6afc2bd7c65bdeea403be56f86a26c864abdaeaa94` |
 | [`f4-cactus-ccf4bd71f-40d71694d318.tar.xz`](raw/f4-cactus-ccf4bd71f-40d71694d318.tar.xz) | `3f5985dbe8d7ff23da0bae537d8f648d91845215b02470fb8267a0e563093957` |
 | [`f4-cactus-ea9424e27-e6938e697d77.tar.xz`](raw/f4-cactus-ea9424e27-e6938e697d77.tar.xz) | `bb4538f90b9295e44df3740b0a0d246e9237f7ada7d96f8004945dec713cd774` |
+| [`f4-cactus-effde6016-be1d592ac29f.tar.xz`](raw/f4-cactus-effde6016-be1d592ac29f.tar.xz) | `77b39db05d05aa89ef624327659254ad2b58081e9d2ba528de4d1f288be7b68e` |
 | [`f4-cactus-fbc588509-94aed76f4fca.tar.xz`](raw/f4-cactus-fbc588509-94aed76f4fca.tar.xz) | `f8804dc7ec8f584ed75158933ce83acfc4cc8ad9a6971f159730109ae5f483f3` |
 | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `d97924ca8127c8b396ed3d371e11baea675541c0025fb2160bd0a1d0eb6650c6` |
 | [`f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz`](raw/f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz) | `113608283e5284d65318b5e534395d3192bad949f194fa212545ec444696542b` |
@@ -225,6 +231,8 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 - `6c13000ad`: Excluded from the animation: Startup regression, fixed. The v4.35.0 toolchain bump (#11137) left the drivers' minimal-initializer pin at v4.35.0-rc3, so every executable linked all of libLean and paid about 30 ms more startup per process. #11219 moved the pin and made CI fail on a stale pin (check_groebner_initialization.py --require-pinned); frame 14 is back at the frame-12 level.
 - `4c5777c05`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11219, #11210, #11227 and #11229.
 - `314ef1b4d`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11163, #11233 and #11250.
+- `7989f38a6`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11169 and #11260.
+- `6a4cb997b`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11261 and #11267.
 - `4f5934611`: Re-taken by frame method 2, replacing the method-1 capsule f4-cactus-4f5934611-c1a2d0075719 (balanced 1.242), whose first msolve process in every family campaign stalled about 200 ms against about 12 ms; see raw/f4-cactus-remeasure-6a4cb997b-4f5934611.tar.xz.
 - `msolve-f4`: Reuses the plain-F4 campaign of hexgroebner-comparators.md; same msolve build as the default-msolve frames.
 - `groebnerjl`: Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged.
