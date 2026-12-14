@@ -116,8 +116,9 @@ partial def coverItems (Q : Quote) (polys : List KPoly) (k : Nat) :
       let qs := Covering.requiredProjection k fam fams
       let proj ← mkAppM ``BEq.beq
         #[← mkAppM ``Covering.requiredProjection #[toExpr k, toExpr fam, toExpr fams], toExpr qs]
+      -- Timed from the required families, which are computed here.
       out := [Item.mk "projection" k
-        s!"{fam.length} members, {fams.length} required families, {qs.length} factors" proj]
+        s!"{fam.length} members, {fams.length} required families (selection untimed), {qs.length} factors" proj]
     for b in chain do
       out := out ++ (← pointItems Q (k + 1) b.point)
     for c in children do

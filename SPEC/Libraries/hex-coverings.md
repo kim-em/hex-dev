@@ -295,8 +295,9 @@ needed to keep the covering's cells intact over the base cell:
 
 The search selects it with `Budget.characterization := .covering`, choosing
 defining polynomials and pairs by the same rules, and `Covering.refutation`
-exports trees of either characterization in this format. `solve` and `nra`
-export, check and replay `Covering` certificates in both modes; `Cert.Cover`
+exports trees of either characterization in this format. `solve` exports and
+checks `Covering` certificates for either characterization, and `nra` replays
+them; the tactic searches with the default, `.full`. `Cert.Cover`
 and `Cert.checkRefutation` remain as a checked format with their own soundness
 theorem.
 
@@ -313,14 +314,17 @@ path with base cell `S`:
   consecutive chain points ordered over all of `S` (`chain_lt`);
 - each child cell is then a section (the graph of a bound function) or a sector
   (the region between two ordered bound functions), hence connected;
-- a child member `q` is sign-invariant on the child's cell. It vanishes on all of
-  `S` or nowhere. Over a sector, the delineation of `{q, d}` keeps constant the
-  number of distinct roots of `q` at or below the lower bound and strictly below
-  the upper bound. For an omitted pair, the counts at its chain point show that
-  `q` has no root on that side, and the singleton delineation keeps `q`'s root
-  count constant. So the counts checked at the bounding chain points
-  (`checkSector`) hold over all of `S`, and `q` has no root inside the sector. On
-  a section, `q` vanishes everywhere or nowhere on the graph by the same counts;
+- a child member `q` is sign-invariant on the child's cell. Its specialization
+  is identically zero at every point of `S` or nonzero at every point. Over a
+  sector, the delineation of a required pair `{q, d}` keeps constant the number
+  of distinct roots of `q` at or below the lower bound, or strictly below the
+  upper bound; for an omitted pair, the counts at its chain point show that `q`
+  has no root on that side there, and the singleton delineation keeps the
+  number of distinct roots of `q` constant. With the order of the bounds, the
+  equality of the two counts checked at the bounding chain points
+  (`checkSector`; at the child's sample when both ends are infinite) holds at
+  every point of `S`, so `q` has no root inside the sector. On a section, `q`
+  vanishes everywhere or nowhere on the graph by the same counts;
 - every point of the cylinder over `S` lies in a chain cell, and so in the cell
   of the child assigned to that chain cell (`exists_assigned`).
 

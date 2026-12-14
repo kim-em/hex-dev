@@ -14,8 +14,8 @@ A pair `{q, d}` of level members whose Collins projection is sign-invariant on a
 (`PairOK`, a singleton when `q = d`) is delineated over the base. A boundary `(d, a)` that is an
 indexed root at one point is then the continuous function `bound` of the base, and the numbers of
 distinct roots of `q` below and at or below it are constant. Comparing such counts at the chain
-points of a covering shows that a member has no root inside a sector (`not_isRoot_sector`) and
-is sign-invariant on the sections and sectors of the chain.
+points of a covering shows that a member has no root inside a sector (`not_isRoot_of_cardLo_eq`), so
+it is sign-invariant on the sections and sectors of the chain.
 -/
 
 @[expose] public section

@@ -17,9 +17,8 @@ wall time, and the search counters (projections, projected boundary
 polynomials, pairs whose cross terms were computed, and the number and
 largest size of the principal subresultant coefficient determinants).
 
-Only the search runs: a covering found with `covering` is not certifiable
-yet, so no certificate is exported or checked. A wall-clock timeout is the
-driver's responsibility.
+Only the search runs: no certificate is exported or checked. A wall-clock
+timeout is the driver's responsibility.
 -/
 
 open Lean Meta Elab Hex Hex.RealFormula Hex.Coverings Hex.Coverings.Tactic
