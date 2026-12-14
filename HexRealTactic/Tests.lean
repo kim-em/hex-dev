@@ -183,10 +183,10 @@ example (x : R) : |x| ≥ 0 := by rcf
 /-- error: rcf: no method proved the goal.
 rcf: failed: rcf: symbolic or non-rational coefficient
   ↑n
-virtual_subst: failed: virtual_subst: the goal depends on a non-real local or an unselected hypothesis
-nra: failed: real-formula: scalar casts must contain literal coefficients
+virtual_subst: failed: virtual_subst: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
+nra: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
   ↑n
-cad: failed: real-formula: scalar casts must contain literal coefficients
+cad: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
   ↑n
 purified: ρ₁ := ↑n (opaque terms generalized)
 virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
