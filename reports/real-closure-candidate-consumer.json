@@ -9,7 +9,7 @@
     "HexRealRootsMathlib/TarskiReal.lean": "a24b52696ac67b815bb66f0f39bb1be039f795836997b40c992e6e6bf7e5774d",
     "HexSturmMathlib/Soundness.lean": "d48888d286d47b784ea4c42b3c11df191dd9e9da8f7ac67a1cd78bb91d5f3a36"
   },
-  "recipe": "experiments/RealClosureConsumer/CANDIDATES.md",
+  "recipe": "https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureConsumer/CANDIDATES.md",
   "artifactDirectory": "~/.codex/tasks/hex-10575/candidates",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "packageCount": 62,

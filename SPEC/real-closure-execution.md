@@ -251,15 +251,17 @@ a synthetic trial or claim unresolved relative transcendence is proved.
 
 ## Validation boundary
 
-[The executable prototype](../experiments/RealClosureRepresentation/README.md)
+The interface mechanism is validated by two retained prototypes, pinned at
+`50b0c538e`. The [representation prototype](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureRepresentation/README.md)
 checks two levels of zero-normalized representations against the existing
 polynomial kernels, proves a generic remainder-degree statement for its
 selected-root example, and compiles a real-constant refinement example with
-a finite termination witness. It establishes the interface mechanism, not
-the full tower implementation, BKR correctness or Phase-4 performance.
-The [genuine algebraic experiment](../experiments/RealClosureAlgebraic/README.md)
-adds reducible sqrt(2), a second algebraic level, conditional division/gcd
-transfer proofs, and storage/refinement experiments. These validate concrete
-fixtures and generic conditional lemmas, not universal selected-root semantics.
+a finite termination witness. The [algebraic prototype](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/README.md)
+adds reducible sqrt(2), a second algebraic level and conditional division/gcd
+transfer proofs; its storage and refinement measurements are in the
+[algebraic](../reports/real-closure-algebraic-experiment.md) and
+[storage](../reports/real-closure-storage-experiments.md) reports. Neither
+establishes the full tower implementation, BKR correctness, universal
+selected-root semantics or Phase-4 performance.
 Production implementations and companion proofs remain required.
 All existing Mathlib-free benchmark import rules remain unchanged.

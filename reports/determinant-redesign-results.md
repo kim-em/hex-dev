@@ -410,7 +410,7 @@ are retained. Total performance-batch wall time is about **558 seconds**
 (9 minutes 18 seconds), including failed measurement attempts.
 
 [Raw sources, samples, errors, host context and hashes](bench-results/determinant-redesign/)
-and [reproduction commands](../experiments/Determinant/README.md) are retained.
+and [reproduction commands](https://github.com/kim-em/hex-dev/blob/876aefb3b/experiments/Determinant/README.md) are retained.
 
 ## Decision and limits
 

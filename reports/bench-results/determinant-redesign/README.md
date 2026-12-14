@@ -62,5 +62,6 @@ value clocks and external FLINT clocks have their own boundaries, described in
 the report. No value result is claimed as a checked-proof speedup.
 
 The report is [here](../../determinant-redesign-results.md); reproducible
-working generators are under `experiments/Determinant/`. Exact measured
+working generators are under
+[`experiments/Determinant/` at `876aefb3b`](https://github.com/kim-em/hex-dev/tree/876aefb3b/experiments/Determinant). Exact measured
 generator/support versions remain in these directories as `*.txt` snapshots.

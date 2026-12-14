@@ -295,9 +295,8 @@ The symbolic tactic module imports the numeric owner, literal layer and Mathlib
 proof machinery, not the retained native soundness module. Update umbrellas,
 library dependency registrations, probes and documentation to match the resulting source.
 
-Production must not import `experiments/Determinant`. Retire superseded
-experimental proof backends from active builds once their tests are migrated.
-Preserve recorded source snapshots and revision-based reproduction of historical
+Retire superseded experimental proof backends from active builds once their
+tests are migrated. Preserve recorded source snapshots and revision-based reproduction of historical
 measurements. Native-value experiments are outside this symbolic replacement.
 
 ### Cleanup inventory
@@ -316,7 +315,7 @@ measurements. Native-value experiments are outside this symbolic replacement.
 | `bench/HexPolyDetTheory/ProofProbe` | CI builds representative equality and result-producing examples; no timing sweep is required for these explicit interfaces. |
 | `.github/workflows/ci.yml`, Lake targets and `libraries.yml` | Update the existing job's detector tests/probe invocations, library entries, umbrella imports and retired executable targets; add no jobs/workflows. |
 | `scripts/bench/proof_only_runtime_exemptions/issue-10236-*` | Retain provenance for the preserved generic Bareiss checker; update descriptions/references only where consumers changed, rather than deleting generic-certificate evidence. |
-| `DeterminantExperiment` and historical proof tactic variants | Remove superseded active proof targets/imports after tests migrate; keep native-value experiments and revision-based evidence reproduction. |
+| Historical proof tactic variants | Remove superseded active proof targets/imports after tests migrate. The determinant redesign prototypes, including the native-value ones, are reproduced from revision [`876aefb3b`](https://github.com/kim-em/hex-dev/tree/876aefb3b/experiments/Determinant); their snapshots stay in `reports/bench-results/determinant-redesign/`. |
 
 ## Native polynomial witness soundness
 

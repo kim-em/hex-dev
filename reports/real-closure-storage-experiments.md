@@ -18,7 +18,7 @@ requiring mutable global field state or automatic rewriting of all handles.
 
 ## Scope and independent checks
 
-[Protocol and sources](../experiments/RealClosureAlgebraic/POLICY-PROTOCOL.md).
+[Protocol and sources](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/POLICY-PROTOCOL.md).
 E1 uses positive sqrt(2), initially described by `(X²−2)(X²−3)`, and then a
 second level defined by `Y²−sqrt(2)`. The policies are:
 
@@ -42,9 +42,9 @@ All output hashes agree between policies and between timed and traced execution.
 
 ## E1: time, zero tests and representative growth
 
-[Raw harness samples](../experiments/RealClosureAlgebraic/results/policy/timing/samples.jsonl),
-[metadata](../experiments/RealClosureAlgebraic/results/policy/timing/metadata.json),
-[summary and callback counts](../experiments/RealClosureAlgebraic/results/policy/summary.json).
+[Raw harness samples](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/results/policy/timing/samples.jsonl),
+[metadata](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/results/policy/timing/metadata.json),
+[summary and callback counts](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/results/policy/summary.json).
 Ten cases, three adjacent policy pairs and six AB/BA blocks yielded all 360
 retained arm samples, with no rerun or activity-based exclusions. lean-bench
 owns warmup and adaptive repeats with a 50ms floor. Preparation is outside
@@ -112,8 +112,8 @@ previous multiplication comparison remains limited to ring-operation buffers.
 
 ## E2: dependent context refinement
 
-[Refinement source](../experiments/RealClosureAlgebraic/Refinement.lean) and
-[retained checks](../experiments/RealClosureAlgebraic/results/policy/refinement.jsonl).
+[Refinement source](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/Refinement.lean) and
+[retained checks](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/results/policy/refinement.jsonl).
 The lower split retains `X²−2` and discards `X²−3`; the reverse choice is rejected
 because it loses the selected root. The upper polynomial uses the lower raw
 coefficient `X+(X²−2)`, denoting sqrt(2). Its literal changes during transport,

@@ -30,7 +30,6 @@ BUILD_ONLY_LIBS = {
     "HexRealClosureTests",
     "HexRealClosureConformanceSupport",
     "HexRealClosureTheoryTests",
-    "CadSampleCostsExperiment",  # Manual experiments; no released library or CI target.
     "KernelReplayExperiment",  # Kernel replay experiment; not a released library.
     "HexGraphIsoProofProbe",
     "HexGraphIsoSparseProofProbe",
