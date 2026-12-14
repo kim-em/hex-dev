@@ -156,11 +156,13 @@ Every node of the last free coordinate also carries sign evidence for the
 atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
 is compared with the answer by their constant atoms; with no free
 coordinates, the answer's constant value must equal the root covering's
-value. `certify` runs `qe` under Collins' operator
-and exports the certificate from the run's decomposition (`qeRun`).
+value. `certify` runs `qe` under McCallum's operator when asked and
+Collins' otherwise, and exports the certificate from the run's
+decomposition (`qeRun`); a McCallum run whose certificate fails to export
+or check is rerun under Collins'. The checker refuses `.lazard`.
 
 **Soundness** (`HexCADTheory/Cert.lean`). `checkQE_sound`: if
-`checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
+`S.operator = .collins` and `checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
 `Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x`, where `Holds` folds
 the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
 `φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`. The
@@ -238,6 +240,12 @@ In dependency order:
   stacks assemble by `IsCAD.succ`. Tau Ceti's `IsCAD` splits off the first
   coordinate (`Fin.tail`) where Hex appends the last, so the statement is
   about the image of the cells under coordinate reversal.
+- **T8. McCallum soundness.** `checkQE_sound` for `Statement.operator =
+  .mcCallum`, by the argument of "Certifying McCallum answers" below. Until
+  it is proved, `checkQE_sound` assumes Collins' operator and the `cad`
+  tactic certifies under Collins' only.
+- **T9. Lazard soundness.** The same for `.lazard`, by the argument of
+  "Certifying Lazard answers" below.
 
 T1 and T6 (`HexCADTheory/Formula.lean`) use
 `exists_isQF_realize_iff`'s statement shape only; soundness of a checked
@@ -279,7 +287,10 @@ operator, a run that is not projection-definable even after augmentation is
 also rerun with Collins': factors nullified over a free cell can leave cells
 with equal signatures that Collins' projection separates.
 
-Collins remains the default, and certificates remain Collins-only.
+Collins remains the default. A certificate records its operator
+(`Statement.operator`): the checker accepts Collins' and McCallum's
+(`mcProjection`), and refuses Lazard's.
+
 ### Certifying McCallum answers
 
 The variant consumes Tau Ceti's
@@ -293,9 +304,10 @@ argument is unchanged.
 
 - **One operator per certificate.** The producer chooses one operator for
   the run, so the certificate carries one operator tag and every level of a
-  McCallum certificate is a McCallum level. `Projection.build` checks the
-  basis conditions below before computing any determinant, and the
-  certification entry point reruns with Collins' operator if export or
+  McCallum certificate is a McCallum level. `Projection.build` with
+  `certified` checks the constant coefficient (`constCoeff`) before
+  computing any determinant, and the certification entry point (`certify`)
+  reruns with Collins' operator if export or
   replay of the McCallum certificate is refused (`qeCore` returns before
   export, so it cannot see that refusal).
 - **Full stacks.** The lifting theorem gives order-invariance only on the
@@ -317,10 +329,10 @@ argument is unchanged.
   content terms of `mcCallumProjection` are units. The certificate checks
   that each member has positive degree in the main variable, that its
   discriminant and the resultant of each pair are nonzero polynomials, and
-  that one coefficient in the main variable is a nonzero integer constant,
-  checked syntactically after the checker confirms the member is
-  canonical (`MvPoly.Kernel.isCanonical`; duplicate terms could otherwise
-  cancel a purported leading or constant coefficient). That coefficient
+  that one coefficient in the main variable is a nonzero integer constant.
+  The checks read the denoted polynomial in the main variable (`views`),
+  so a noncanonical term list cannot fake a degree or a coefficient
+  (`mcProjection`). That coefficient
   makes the member primitive over `ℝ[base]`, so a nonzero discriminant gives
   squarefree and a nonzero resultant gives relatively prime (Gauss's lemma
   over a UFD of characteristic zero; new glue lemmas). It also makes no
@@ -337,8 +349,7 @@ argument is unchanged.
   two, where `Res(f, f′) = ±lc(f) · disc(f)` and the finite constant order
   of the leading coefficient cancels; a linear member's discriminant is a
   unit; contents are units; and resultants of swapped pairs agree up to
-  sign. The actual degree is that of the denoted polynomial, which equals
-  the syntactic degree on canonical input.
+  sign. Degrees are those of the denoted polynomials.
 - **Replay cost.** Each discriminant resultant `Res(f, f′)` and pairwise
   resultant is computed once and serves both the basis check
   (`Res(f, f′) ≠ 0`) and the projection witness. The first level, over the
@@ -346,29 +357,41 @@ argument is unchanged.
   (`Finset.exists_isSemialgebraicStack_orderAt_eq`) and
   needs no basis determinants.
 
-### Certifying Lazard answers: premise gap
+### Certifying Lazard answers
 
-Tau Ceti's Lazard lifting
-(`nonempty_lazardDelineation_of_lazardProjection`,
-`IsCAD.exists_isCAD_lazardValuation_eq_of_lazardProjection`) requires an
-**irreducible** basis (`IsIrreducibleBasis`), not a squarefree one. The
-producer's basis check is squarefree only, so it cannot discharge the
-pinned theorem. The lifting proof uses irreducibility at one step: a basis
-member with zero constant coefficient is an associate of `X`. A squarefree
-member such as `X(X + 1)` breaks it. Restricted cases are easy (a primitive
-linear member is irreducible), but general support needs either an
-irreducibility certificate per member or a squarefree form of the lifting
-theorem whose product argument accounts for a possible factor `X`
-explicitly. Lazard answers remain uncertified until then. The certificate
-then carries a path invariant (constant Lazard valuation of every lower
-family member on the base cell, the analogue of McCallum's constant order)
-and, for a nullified fibre, replays the divided-derivative minimality and the
-root count of the Lazard evaluation instead of the ordinary fibre's. It
-also needs Lazard valuations at the samples, in the producer's order
-`x₀, x₁, …` of Hex coordinates. Tau Ceti moves the lifted coordinate to
-the front and reindexes with `(finRotate _).symm`
-(`lazardValuationReindex`); a plain reversal of Hex coordinates would
-reverse the producer's valuation order.
+The variant consumes the squarefree-basis form of Tau Ceti's Lazard lifting
+theorem (`nonempty_lazardDelineation_of_lazardProjection` with
+`IsSquarefreeBasis` in place of `IsIrreducibleBasis`), which is not in the
+current pin. Over a preconnected analytic submanifold `S` on which every
+member of `F.lazardProjection B` has constant Lazard valuation, a squarefree
+basis `B` has a Lazard delineation, whose stack cells are again such
+submanifolds with every member of `F` Lazard-valuation-invariant.
+Valuation-invariance implies sign-invariance.
+
+- **One operator per certificate**, as for McCallum, with the same fallback
+  to Collins'.
+- **The basis.** As for McCallum, without the constant coefficient: each
+  member is primitive in the main variable (a gcd certificate of its
+  coefficients, or the constant-coefficient check as a first version) and
+  has positive degree, and `Res(f, f′)` and each `Res(f, g)` are nonzero.
+  No non-nullification is needed.
+- **Full stacks and path invariant.** Children are cells of the whole
+  family's Lazard stack. The path invariant is constant Lazard valuation of
+  every lower family member on the base cell, the analogue of McCallum's
+  constant order.
+- **Nullified fibres.** Over a sample where a member's fibre vanishes
+  identically, the certificate replays its Lazard evaluation: for each
+  coordinate in turn, the order `v` of the lowest divided derivative that
+  does not vanish at the sample (`1 / v!` times the `v`-th derivative), the
+  vanishing of the lower ones, and root counts of the resulting univariate
+  polynomial in place of the ordinary fibre's.
+- **Valuation order.** Lazard valuations are taken in the producer's order
+  `x₀, x₁, …` of Hex coordinates. Tau Ceti moves the lifted coordinate to
+  the front and reindexes with `(finRotate _).symm`
+  (`lazardValuationReindex`); a plain reversal of Hex coordinates would
+  reverse the producer's valuation order.
+- **Projection glue.** As for McCallum, plus the trailing coefficients,
+  which are coefficients and so `Prod` witnesses.
 
 ## Conformance
 

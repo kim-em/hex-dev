@@ -127,7 +127,7 @@ def soundness (n : Nat) (φ ψ : Expr) (cert : Hex.CAD.Cert.QECert) : MetaM Expr
   let view ← mkAppOptM ``Prenex.toView #[nE, φ]
   let S ← mkAppM ``Hex.CAD.Cert.Statement.mk #[nE, ← mkAppM ``Prenex.View.prefix #[view],
     ← mkAppOptM ``QF.kernelBody #[none, ← mkAppM ``Prenex.View.matrix #[view]],
-    ← mkAppOptM ``QF.kernelBody #[nE, ψ]]
+    ← mkAppOptM ``QF.kernelBody #[nE, ψ], mkConst ``Hex.CAD.Operator.collins]
   let checked ← kernelCheck (mkApp2 (mkConst ``Hex.CAD.Cert.checkQE) S certE)
   return mkAppN (mkConst ``HexCADTheory.checkQE_sound_prenex) #[nE, φ, ψ, certE, checked]
 
