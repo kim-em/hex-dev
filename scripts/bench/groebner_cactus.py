@@ -25,6 +25,19 @@ capsule's SHA-256. A frame measures Hex at one `main` commit against default
 msolve under the corpus protocol (single thread, 300 s, every completed run
 retained); its headline ratio uses only its own campaign's matched pairs.
 
+Process limits. Frames recorded before the limits revision stop every
+process after 300 s of wall clock or 256 MiB of output per file. Frames
+measured since stop it after 300 s of user+system CPU (RLIMIT_CPU), with a
+1200 s wall-clock backstop, or 2 GiB of output per file, for every arm, and
+record these limits in `frame.json`. A frame measured under the old limits
+can carry a revision: its limit-stopped inputs re-measured under the new
+limits, every arm in that input's own schedule, by
+
+    python3 scripts/bench/groebner_cactus.py revise-frame REV
+
+The revision is its own capsule (`<frame capsule>-limits.tar.xz`, entered as
+the frame's `revision`); the frame's capsule and every run in it stay.
+
 Frame methods. Method 1 (every capsule without a `frame.json`) is one
 `groebner_comparator_sweep.sh` campaign per corpus family, each on one leased
 CPU, Hex and msolve adjacent per input in two blocks, AB then BA. Method 2
@@ -154,6 +167,15 @@ FAMILIES = ["cyclic", "kat", "eco", "noon", "reimer", "minrank", "sparse-structu
 CASES = 90
 PER_FAMILY = 9
 TIMEOUT = 300
+# Process limits. Captures before the limits revision stop a process after
+# TIMEOUT seconds of wall clock or 256 MiB of output per file; captures under
+# it after TIMEOUT seconds of user+system CPU (RLIMIT_CPU), with a wall-clock
+# backstop, or 2 GiB of output per file. Every arm gets the same limits.
+LEGACY_LIMITS = dict(cpu_seconds=None, wall_seconds=TIMEOUT, output_bytes=256 * 2**20)
+LIMITS = dict(cpu_seconds=TIMEOUT, wall_seconds=1200, output_bytes=2 * 2**30)
+LIMITS_NOTE = ("limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, "
+               "with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core "
+               "dump, instead of 300 s of wall clock or 256 MiB")
 
 # Frame measurement methods; a capsule with a `frame.json` names its method,
 # a capsule without one is method 1.
@@ -289,13 +311,21 @@ def capped_runs(cases: dict) -> list[tuple]:
                   for case, e in cases.items() for arm, times in (e.get("capped") or {}).items())
 
 
+def meta_limits(meta: dict) -> dict:
+    """The process limits a campaign ran under (legacy captures record no CPU
+    limit and may omit the output cap, which was then the protocol's 256 MiB)."""
+    return dict(cpu_seconds=meta.get("cpu_seconds"), wall_seconds=meta.get("timeout_seconds"),
+                output_bytes=meta.get("output_bytes_per_file", LEGACY_LIMITS["output_bytes"]))
+
+
 def check_meta(meta: dict, where: str, label: str, solver: str):
     """A completed, unchanged single-thread fixed-corpus campaign of the frozen executables."""
     expected = IDENTITY[solver]
     if meta.get("campaign_status") != "completed" or not meta.get("source_unchanged"):
         raise ValueError(f"{where}: {label} is not a completed, unchanged campaign")
     if (meta["suite_sha256"] != SUITE_SHA256 or meta["threads"] != 1
-            or meta.get("timeout_seconds") != TIMEOUT or meta.get("corpus_split", "primary") != "primary"):
+            or meta_limits(meta) not in (LEGACY_LIMITS, LIMITS)
+            or meta.get("corpus_split", "primary") != "primary"):
         raise ValueError(f"{where}: {label} is not the single-thread fixed-corpus protocol")
     identity = (meta["comparator"], (meta.get("comparator_options") or {}).get("msolve_signature_f4"))
     if identity != expected:
@@ -386,12 +416,21 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
         raise ValueError(f"{where}: frame.json does not use the method-2 schedule")
     previous = frame.get("previous_compute_sha256")
     coverage = set(frame.get("coverage", []))
+    limits = frame.get("limits", LEGACY_LIMITS)
+    revision = frame.get("revision")
+    if limits not in (LEGACY_LIMITS, LIMITS) or (revision and limits != LIMITS):
+        raise ValueError(f"{where}: frame.json records unknown process limits")
     suites = [key for key in capsule.files if key.endswith(f"/{name}/inputs/suite.json")]
     if not suites or any(sha256(capsule.files[key]) != SUITE_SHA256 for key in suites):
         raise ValueError(f"{where}: a campaign does not carry the pinned corpus suite")
     planned = [c for c in json.loads(capsule.files[suites[0]])["cases"] if c["split"] == "primary"]
     if len(planned) != CASES or not coverage <= {c["name"] for c in planned}:
         raise ValueError(f"{where}: frame.json does not describe the {CASES}-input corpus")
+    if revision:
+        # A revision re-measures some inputs of a frame: each in its frame's schedule.
+        if not revision.get("cases") or not set(revision["cases"]) <= {c["name"] for c in planned}:
+            raise ValueError(f"{where}: frame.json lists no revised inputs of the corpus")
+        planned = [c for c in planned if c["name"] in revision["cases"]]
     cases, metas = {}, {}
     for case in planned:
         unit = f"{case['family']}/{case['name']}/{name}"
@@ -399,6 +438,8 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
             raise ValueError(f"{where}: missing campaign {unit}")
         meta = capsule.json(f"{unit}/metadata.json")
         check_meta(meta, where, unit, solver)
+        if meta_limits(meta) != limits:
+            raise ValueError(f"{where}: {unit} did not run under the frame's process limits")
         full = case["name"] not in coverage
         arms, orders = ("ABP", ORDERS) if full else ("AB", COVERAGE_ORDERS)
         if (meta.get("selected_cases") != [case["name"]] or meta.get("arms") != arms
@@ -439,7 +480,26 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
         cases[case["name"]] = entry
         metas[unit] = meta
     return dict(identity(capsule, metas), cases=cases, analyses={}, method=2,
-                previous=frame.get("previous_commit"), previous_compute_sha256=previous)
+                previous=frame.get("previous_commit"), previous_compute_sha256=previous,
+                limits=limits, coverage=coverage)
+
+
+def revise(data: dict, revision: dict, where: str) -> dict:
+    """A frame's observations with its revised inputs replaced by the revision's.
+
+    The revision must time the frame's own executables (Hex, previous Hex and
+    msolve, by binary hash) with each input in the schedule the frame gave it.
+    Its source fingerprint differs from the frame's, because it covers the
+    revised harness. The original observations stay in the frame's capsule."""
+    if (revision["compute_sha256"], revision["build"], revision.get("previous_compute_sha256")) != (
+            data["compute_sha256"], data["build"], data.get("previous_compute_sha256")):
+        raise ValueError(f"{where}: the revision does not time the frame's executables")
+    if data["method"] != 2 or revision["coverage"] != data["coverage"] & set(revision["cases"]):
+        raise ValueError(f"{where}: a revision re-measures inputs of a method-2 frame in their schedule")
+    for case, entry in revision["cases"].items():
+        if (entry["P"] is None) != (data["cases"][case]["P"] is None):
+            raise ValueError(f"{where}: the revision changes {case}'s schedule")
+    return dict(data, cases={**data["cases"], **revision["cases"]}, revised=sorted(revision["cases"]))
 
 
 def build_id(meta: dict) -> str:
@@ -521,6 +581,10 @@ def load(records_path: Path = RECORDS) -> dict:
     def series(entry, solver):
         data = campaign(open_capsule(entry), entry["campaign"], solver)
         check_analysis(data, ratios(data["cases"]), entry["capsule"])
+        data["revised"] = []
+        if entry.get("revision"):
+            data = revise(data, campaign(open_capsule(entry["revision"]), entry["campaign"], solver),
+                          entry["revision"]["capsule"])
         data["capped"] = capped_runs(data["cases"])
         data["strict"] = data["cases"]
         data["cases"] = relax(data["cases"])
@@ -537,7 +601,8 @@ def load(records_path: Path = RECORDS) -> dict:
                            step=pair_ratios(cases, "A", "P") if data["method"] == 2 else None,
                            cpu=pair_ratios(cases, "A", "B", cpu=True) if data["method"] == 2 else None,
                            unsolved=sorted(c for c, e in cases.items() if not solved(e, "A")),
-                           capped=data["capped"],
+                           capped=data["capped"], revised=data["revised"],
+                           limits=data.get("limits", LEGACY_LIMITS),
                            seconds={c: [statistics.median(e[arm]) if solved(e, arm) else None for arm in "AB"]
                                     for c, e in cases.items()}))
     if not frames:
@@ -637,6 +702,7 @@ def provenance(data, frames) -> list[str]:
 def used(data, frames) -> dict[str, str]:
     """Capsules (and digests) a figure showing `frames` is drawn from."""
     names = {f["capsule"] for f in frames} | {data["frames"][-1]["capsule"]}
+    names |= {f["revision"]["capsule"] for f in [*frames, data["frames"][-1]] if f.get("revision")}
     names |= {s["capsule"] for s in data["statics"].values()}
     if data.get("translated"):
         t = data["translated"]
@@ -962,6 +1028,18 @@ def build_table(data) -> str:
     for method, first, last in spans(frames):
         where = f"frame {first}" if first == last else f"frames {first}–{last}"
         lines.append(f"- Method {method} ({where}): {METHODS[method]}.")
+    current = [i + 1 for i, f in enumerate(frames) if f["limits"] == LIMITS]
+    revised = [(i + 1, f) for i, f in enumerate(frames) if f["revised"]]
+    lines.append(
+        f"- Process limits. The {LIMITS_NOTE}, for every arm (Hex, previous Hex and msolve). Under the "
+        "old limits a timed-out process's CPU time was not recorded; under the new limits a process "
+        "stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. "
+        + (f"Frames measured under the new limits: {', '.join(map(str, current))}. " if current else "")
+        + ("Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the "
+           "history; every arm of each such "
+           "input in its own schedule; the original runs stay in the frame's capsule): "
+           + "; ".join(f"frame {i} ({len(f['revised'])} inputs)" for i, f in revised) + ". " if revised else "")
+        + ("Other frames use the old limits." if current or revised else "Every frame so far uses the old limits."))
     lines += ["",
               "Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous "
               "(this frame's Hex over the previous frame's Hex, adjacent in the same campaign), "
@@ -1005,11 +1083,12 @@ def build_table(data) -> str:
         step = fmt(f["step"]["balanced"], 3) if f["step"] else "—"
         chained = fmt(f["chained"]["balanced"], 3) if f["chained"] else "—"
         lines.append(f"| {i + 1} | {shown.get(id(f), 'excluded')} | `{f['commit'][:9]}` | {pr} | {f['date']} | "
-                     f"`{f['fingerprint']}` | {f['method']} | {len(f['hex'])} | {fmt(f['result']['balanced'], 3)} | "
+                     f"`{f['fingerprint']}` | {f['method']}{'r' if f['revised'] else ''} | {len(f['hex'])} | {fmt(f['result']['balanced'], 3)} | "
                      f"{step} | {chained} | " + "".join(f"{fmt(f['translated'][k]['balanced'], 3)} | " for k in tcols)
                      + " | ".join(cells) + " |")
     lines += ["", "## Output-file limit", "",
-              "Every process may write at most 256 MiB per output file. A run that reaches the limit while "
+              "Every process may write at most 256 MiB per output file under the old limits, 2 GiB under the "
+              "limits revision (see [Measurement methods](#measurement-methods)). A run that reaches the limit while "
               "writing its basis (`output_limit`, or `failed` with GNU time's 128 + SIGXFSZ exit status in "
               "older captures) had already computed the basis. It counts as completed at its elapsed time, "
               "a lower bound on the time to write the whole basis; its basis is not checked, because it was "
@@ -1318,28 +1397,136 @@ def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
     (sweep / "frame.json").write_text(json.dumps(dict(
         method=2, description=METHODS[2], previous_commit=base,
         previous_compute_sha256=built["binary_sha256"]["compute"], orders=ORDERS,
-        coverage_orders=COVERAGE_ORDERS, coverage=coverage, jobs=jobs), indent=2) + "\n")
+        coverage_orders=COVERAGE_ORDERS, coverage=coverage, jobs=jobs, limits=LIMITS), indent=2) + "\n")
     units = [(family, case) for family, names in family_cases(suite).items() for case in names]
     units.sort(key=lambda u: -unit_cost(previous["seconds"][u[1]], u[1] not in coverage))
 
     def run(unit):
         family, case = unit
         full = case not in coverage
-        out = sweep / family / case
-        out.parent.mkdir(exist_ok=True)
-        extra = dict(CASES=case, WARM="1", ORDERS=",".join(ORDERS if full else COVERAGE_ORDERS))
-        if full:
-            extra["PREVIOUS"] = str(previous_freeze)
-        with (sweep / family / f"{case}.out").open("w") as log:
-            result = subprocess.run(["scripts/bench/groebner_comparator_sweep.sh", str(freeze), str(suite),
-                                     str(out), "msolve"], cwd=tree, env=dict(env, **extra),
-                                    stdout=log, stderr=subprocess.STDOUT)
-        print(f"{case}: exit {result.returncode}", file=sys.stderr, flush=True)
-        return result.returncode
+        return run_unit(sweep, family, case, full, freeze, previous_freeze, suite, tree, env)
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         list(pool.map(run, units))
     return sweep, freeze, previous_freeze
+
+
+def limit_env(limits: dict = LIMITS) -> dict:
+    return dict(CPU_SECONDS=str(limits["cpu_seconds"]), WALL_SECONDS=str(limits["wall_seconds"]),
+                OUTPUT_BYTES=str(limits["output_bytes"]))
+
+
+def run_unit(sweep: Path, family: str, case: str, full: bool, freeze: Path, previous_freeze: Path | None,
+             suite: Path, tree: Path, env: dict) -> int:
+    """One input's method-2 campaign under the current process limits."""
+    out = sweep / family / case
+    out.parent.mkdir(exist_ok=True)
+    extra = dict(CASES=case, WARM="1", ORDERS=",".join(ORDERS if full else COVERAGE_ORDERS), **limit_env())
+    if full:
+        extra["PREVIOUS"] = str(previous_freeze)
+    with (sweep / family / f"{case}.out").open("w") as log:
+        result = subprocess.run(["scripts/bench/groebner_comparator_sweep.sh", str(freeze), str(suite),
+                                 str(out), "msolve"], cwd=tree, env=dict(env, **extra),
+                                stdout=log, stderr=subprocess.STDOUT)
+    print(f"{case}: exit {result.returncode}", file=sys.stderr, flush=True)
+    return result.returncode
+
+
+def limited_cases(capsule: Capsule) -> list[str]:
+    """Inputs of a frame with a run (any arm) stopped by a process limit: the
+    wall-clock timeout or the output cap."""
+    found = set()
+    for key, blob in capsule.files.items():
+        if key.endswith("/metadata.json") and "/inputs/" not in key:
+            for sample in json.loads(blob).get("samples", []):
+                if sample["status"] == "timeout" or capped(sample):
+                    found.add(sample["case"])
+    return sorted(found)
+
+
+def measure_revision(frame: dict, work: Path, cases: list[str], freeze: Path, previous_freeze: Path | None,
+                     tree: Path, jobs: int = JOBS) -> Path:
+    """Re-measure `cases` of a recorded method-2 frame under the current
+    process limits, every arm in each input's own schedule. Returns the sweep."""
+    original = Capsule(RECORDS.parent / frame["capsule"]).json("frame.json")
+    coverage = set(original["coverage"])
+    built = json.loads((freeze / "manifest.json").read_text())
+    if (built["commit"], built["binary_sha256"]["compute"]) != (frame["commit"], frame["compute_sha256"]):
+        raise SystemExit(f"{freeze} is not the frame's Hex")
+    if any(c not in coverage for c in cases):
+        before = json.loads((previous_freeze / "manifest.json").read_text())
+        if (before["commit"], before["binary_sha256"]["compute"]) != (
+                original["previous_commit"], original["previous_compute_sha256"]):
+            raise SystemExit(f"{previous_freeze} is not the frame's previous Hex")
+    env = measure_env(work)
+    suite = corpus(work)
+    families = {case: family for family, names in family_cases(suite).items() for case in names}
+    sweep = work / "sweep"
+    sweep.mkdir()
+    (sweep / "frame.json").write_text(json.dumps(dict(
+        original, limits=LIMITS, coverage=sorted(coverage & set(cases)), jobs=jobs,
+        revision=dict(of=frame["capsule"], cases=sorted(cases), reason=LIMITS_NOTE)), indent=2) + "\n")
+    units = sorted(cases, key=lambda c: -unit_cost(frame["seconds"][c], c not in coverage))
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        list(pool.map(lambda c: run_unit(sweep, families[c], c, c not in coverage, freeze, previous_freeze,
+                                         suite, tree, env), units))
+    return sweep
+
+
+def register_revision(sweep: Path, freeze: Path, previous_freeze: Path | None, commit: str,
+                      records_path: Path = RECORDS) -> dict:
+    """Pack a frame revision and attach it to the frame's record entry. The
+    frame's own capsule and every run in it stay as recorded."""
+    commit = git("rev-parse", commit)
+    manifest = json.loads((freeze / "manifest.json").read_text())
+    lock = (Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "hex-cactus.lock").open("w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    stage = Path(tempfile.mkdtemp(prefix="staging-", dir=sweep.parent))
+    try:
+        records = json.loads(records_path.read_text())
+        entry = next((f for f in records["frames"] if f["commit"] == commit), None)
+        if entry is None or entry.get("revision"):
+            raise SystemExit(f"{commit[:9]} has no frame, or already has a revision")
+        name = Path(entry["capsule"]).name.removesuffix(".tar.xz") + "-limits"
+        capsule = records_path.parent / "raw" / f"{name}.tar.xz"
+        if capsule.exists():
+            raise SystemExit(f"{capsule.name} exists; records are never overwritten")
+        staged = stage / name
+        shutil.copytree(sweep, staged)
+        shutil.copy2(freeze / "manifest.json", staged / "hex-freeze-manifest.json")
+        if previous_freeze is not None:
+            shutil.copy2(previous_freeze / "manifest.json", staged / "hex-previous-freeze-manifest.json")
+        (staged / "source.manifest").write_text(manifest["source_manifest"])
+        packed = stage / capsule.name
+        subprocess.run([sys.executable, str(ROOT / "scripts/bench/groebner_comparator_capsule.py"),
+                        str(staged), str(packed)], check=True)
+        found = capsule_leaks(packed)
+        if found:
+            raise ValueError(f"{capsule.name} contains identifying strings: {found}")
+        cases = json.loads((sweep / "frame.json").read_text())["revision"]["cases"]
+        entry["revision"] = dict(capsule=f"raw/{capsule.name}", capsule_sha256=sha256(packed.read_bytes()),
+                                 cases=cases)
+        proposed = stage / records_path.name
+        proposed.write_text(json.dumps(records, indent=2) + "\n")
+        (stage / "raw").mkdir()
+        translated = records.get("translated") or {}
+        for value in [*records["frames"], *records["comparators"].values(),
+                      *(f["revision"] for f in records["frames"] if f.get("revision")),
+                      *([translated] if translated else []),
+                      *(a for a in (translated.get("anchors") or {}).values() if "capsule" in a)]:
+            source = packed if value is entry["revision"] else records_path.parent / value["capsule"]
+            target = stage / value["capsule"]
+            if not target.exists():
+                target.symlink_to(source.resolve())
+        texts = outputs(proposed)  # validates every capsule, the revision included
+        os.replace(packed, capsule)
+        os.replace(proposed, records_path)
+        for path, text in texts.items():
+            (records_path.parent / path.name).write_text(text)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+        lock.close()
+    return entry
 
 
 def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator: str | None, harness: str,
@@ -1447,6 +1634,7 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
         translated = records.get("translated") or {}
         # The translated record and its calibration anchors read capsules too.
         for value in [*records["frames"], *records["comparators"].values(),
+                      *(f["revision"] for f in records["frames"] if f.get("revision")),
                       *([translated] if translated else []),
                       *(a for a in (translated.get("anchors") or {}).values() if "capsule" in a)]:
             source = packed if value is entry else records_path.parent / value["capsule"]
@@ -1498,6 +1686,49 @@ def capsule_leaks(capsule: Path, extra: list[str] = ()) -> list[str]:
     return sorted(found)
 
 
+def revise_frame(commit: str, cases: list[str] | None, jobs: int, work: Path, keep: bool) -> int:
+    """Freeze a recorded frame's Hex (and, if any input runs its full
+    schedule, its previous Hex) with the current harness, re-measure the
+    frame's limit-stopped inputs and attach them as the frame's revision."""
+    frame = next((f for f in json.loads(RECORDS.read_text())["frames"] if f["commit"] == commit), None)
+    if frame is None:
+        raise SystemExit(f"{commit[:9]} has no frame")
+    capsule = Capsule(RECORDS.parent / frame["capsule"])
+    original = capsule.json("frame.json")
+    cases = sorted(cases or limited_cases(capsule))
+    if not cases:
+        raise SystemExit(f"{commit[:9]} has no limit-stopped input")
+    work = work / f"revision-{commit[:12]}"
+    if work.parts[:2] == ("/", "tmp"):
+        raise SystemExit("keep measurement work out of /tmp")
+    work.mkdir(parents=True, exist_ok=False)
+    env = measure_env(work)
+    builds = {"freeze": (commit, work / "wt")}
+    if any(c not in set(original["coverage"]) for c in cases):
+        builds["freeze-previous"] = (original["previous_commit"], work / "wt-previous")
+    try:
+        trees = {name: checkout(c, t) for name, (c, t) in builds.items()}
+        with ThreadPoolExecutor(max_workers=len(trees)) as pool:
+            done = {name: pool.submit(freeze_at, tree, work / name, work / f"{name}.log", env)
+                    for name, tree in trees.items()}
+            freezes = {name: future.result() for name, future in done.items()}
+        previous = freezes.get("freeze-previous")
+        sweep = measure_revision(frame, work, cases, freezes["freeze"], previous, trees["freeze"], jobs)
+        register_revision(sweep, freezes["freeze"], previous, commit)
+        render()
+    except BaseException:
+        print(f"failed; every completed sample is kept in {work}", file=sys.stderr)
+        raise
+    if not keep:
+        for tree in [work / "wt", work / "wt-previous"]:
+            if tree.exists() and subprocess.run(["git", "worktree", "remove", "--force", str(tree)],
+                                                cwd=ROOT).returncode:
+                print(f"could not remove the worktree; left {work} in place", file=sys.stderr)
+                return 1
+        shutil.rmtree(work)
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1535,9 +1766,17 @@ def main(argv=None) -> int:
                    help="redact an identifying string of the measuring host")
     g.add_argument("--previous-freeze", type=Path, help="freeze of a method-2 frame's previous arm")
     g.add_argument("--supersede", action="store_true", help="replace the frame already recorded here")
+    v = sub.add_parser("revise-frame", help="re-measure a frame's limit-stopped inputs under the current limits")
+    v.add_argument("commit")
+    v.add_argument("--cases", nargs="+", help="inputs to re-measure (default: every limit-stopped input)")
+    v.add_argument("--jobs", type=int, default=JOBS)
+    v.add_argument("--work", type=Path, default=WORK)
+    v.add_argument("--keep", action="store_true", help="keep the worktrees and work directory")
     args = parser.parse_args(argv)
     if args.command == "render":
         return render(args.check)
+    if args.command == "revise-frame":
+        return revise_frame(git("rev-parse", args.commit), args.cases, args.jobs, args.work.resolve(), args.keep)
     if args.command == "register":
         register(args.sweep.resolve(), args.freeze.resolve(), args.commit, args.pr, args.comparator,
                  args.harness or git("rev-parse", "HEAD"), args.note, args.replace, args.main,

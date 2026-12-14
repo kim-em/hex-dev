@@ -83,6 +83,25 @@ def check_orders(orders, arms):
         raise ValueError(f"orders do not balance arm positions: {totals}")
 
 
+def group_cpu(pgid):
+    """User and system CPU nanoseconds of the processes in group `pgid`, from /proc."""
+    tick = os.sysconf("SC_CLK_TCK")
+    user = system = 0
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            stat = Path("/proc", entry, "stat").read_text()
+        except OSError:
+            continue
+        fields = stat[stat.rindex(")") + 2:].split()
+        # fields[0] is field 3 (state): pgrp is field 5, utime..cstime are fields 14..17
+        if int(fields[2]) == pgid:
+            user += int(fields[11]) + int(fields[13])
+            system += int(fields[12]) + int(fields[14])
+    return round(user * 1e9 / tick), round(system * 1e9 / tick)
+
+
 def shared_libraries(ldd_output):
     """Absolute paths of the libraries `ldd` reports as resolved, the loader included."""
     paths = []
@@ -179,6 +198,12 @@ def main():
     parser.add_argument("--second-comparator", choices=comparators.NAMES,
                         help="add arm X: another external comparator (not msolve) on the same inputs")
     parser.add_argument("--second-comparator-binary", type=Path, help="arm X's executable")
+    parser.add_argument("--cpu-seconds", type=int,
+                        help="time out on this much user+system CPU (RLIMIT_CPU) instead of the "
+                             "protocol's wall-clock limit; needs --wall-seconds as a backstop")
+    parser.add_argument("--wall-seconds", type=int, help="wall-clock limit per process (default: the protocol's)")
+    parser.add_argument("--output-bytes", type=int,
+                        help="per-file output cap (RLIMIT_FSIZE; default: the protocol's)")
     parser.add_argument("--warm", action="store_true",
                         help="read every arm's executable and shared libraries before the schedule")
     args = parser.parse_args()
@@ -287,8 +312,10 @@ def main():
         plan["cases"] = [case for case in plan["cases"] if case["name"] in selected]
     if not plan["cases"]:
         parser.error("no cases selected")
-    timeout_seconds = plan["protocol"].get("timeout_seconds",
-                                           plan["protocol"].get("wall_seconds_per_process"))
+    timeout_seconds = args.wall_seconds or plan["protocol"].get(
+        "timeout_seconds", plan["protocol"].get("wall_seconds_per_process"))
+    if args.cpu_seconds is not None and (args.wall_seconds is None or args.wall_seconds <= args.cpu_seconds):
+        parser.error("--cpu-seconds needs a larger --wall-seconds backstop")
     if args.msolve_signature_f4 is not None and comparator != "msolve":
         parser.error("--msolve-signature-f4 requires the msolve comparator")
     comparator_options = {"msolve_mode": args.msolve_mode,
@@ -515,6 +542,7 @@ def main():
         "load_start": os.getloadavg(),
         "suite_sha256": sha(args.suite),
         "timeout_seconds": timeout_seconds,
+        "cpu_seconds": args.cpu_seconds,
         "schedule": "two fixed blocks, adjacent AB then BA per input; retain all completed samples"
         if legacy else
         f"trial-major repetitions in orders {','.join(orders)}; within a repetition the arms of each "
@@ -660,7 +688,7 @@ def main():
                 return -1
         libc = type("Libc", (), {"pidfd_open": staticmethod(raw_pidfd_open)})()
 
-    output_bytes = plan["protocol"].get("output_bytes_per_file", 64 * 1024**2)
+    output_bytes = args.output_bytes or plan["protocol"].get("output_bytes_per_file", 64 * 1024**2)
     m["output_bytes_per_file"] = output_bytes
     # Hex runs one algorithm thread, so in parallel mode only the comparator
     # arm sees every leased CPU; Hex stays on the first.
@@ -679,7 +707,21 @@ def main():
                 resource.RLIMIT_AS, (plan["protocol"]["address_space_bytes"],) * 2
             )
             resource.setrlimit(resource.RLIMIT_FSIZE, (output_bytes,) * 2)
+            if args.cpu_seconds is not None:
+                # SIGXCPU at the soft limit; SIGKILL a second later if it is ignored.
+                resource.setrlimit(resource.RLIMIT_CPU, (args.cpu_seconds, args.cpu_seconds + 1))
+                # SIGXCPU and SIGXFSZ dump core by default; writing a multi-GiB
+                # core would add minutes of wall clock and disk traffic.
+                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         return apply
+
+    def cpu_limited(returncode, usage):
+        if args.cpu_seconds is None:
+            return False
+        if returncode in (128 + signal.SIGXCPU, -signal.SIGXCPU):
+            return True
+        return returncode in (128 + signal.SIGKILL, -signal.SIGKILL) and \
+            usage.ru_utime + usage.ru_stime >= args.cpu_seconds
 
     finished_schedule = False
     m["campaign_status"] = "running"
@@ -742,8 +784,13 @@ def main():
                             ready, _, _ = select.select(
                                 [fd], [], [], timeout_seconds
                             )
+                            sampled = None
                             if not ready:
                                 timeout = True
+                                # Killing the wrapper discards its child's rusage, so
+                                # read the group's CPU time while it is stopped.
+                                os.killpg(proc.pid, signal.SIGSTOP)
+                                sampled = group_cpu(proc.pid)
                                 os.killpg(proc.pid, signal.SIGKILL)
                             _, status, usage = os.wait4(proc.pid, 0)
                             proc.returncode = os.waitstatus_to_exitcode(status)
@@ -759,18 +806,22 @@ def main():
                         "schedule_index": schedule_index,
                         "command": command,
                         "wall_nanos": elapsed,
-                        # rusage of the GNU-time wrapper, which includes its reaped child
-                        "user_nanos": round(usage.ru_utime * 1e9),
-                        "system_nanos": round(usage.ru_stime * 1e9),
-                        # GNU time reports a child killed by RLIMIT_FSIZE as 128 + SIGXFSZ.
+                        # rusage of the GNU-time wrapper, which includes its reaped child;
+                        # at the wall-clock limit, the group's CPU time read before the kill
+                        "user_nanos": round(usage.ru_utime * 1e9) if sampled is None else sampled[0],
+                        "system_nanos": round(usage.ru_stime * 1e9) if sampled is None else sampled[1],
+                        # GNU time reports a child killed by RLIMIT_FSIZE as 128 + SIGXFSZ,
+                        # and one stopped by RLIMIT_CPU as 128 + SIGXCPU (or SIGKILL after it).
                         "status": "timeout"
-                        if timeout
+                        if timeout or cpu_limited(proc.returncode, usage)
                         else "ok"
                         if proc.returncode == 0
                         else "output_limit"
                         if proc.returncode in (128 + signal.SIGXFSZ, -signal.SIGXFSZ)
                         else "failed",
                         "returncode": proc.returncode,
+                        **({"limit": "wall" if timeout else "cpu" if cpu_limited(proc.returncode, usage)
+                            else None} if args.cpu_seconds is not None else {}),
                         "peak_rss_kib": read_rss(rss),
                         "complete_basis_equal": False,
                     }
