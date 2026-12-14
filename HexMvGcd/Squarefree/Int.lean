@@ -91,9 +91,17 @@ def wordCoprime? [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
 /-- Replay a gcd candidate with the given cofactors. Their coprimality witness
 is a route-1 image certificate at `coprimePrime`, not the PRS certificate
 `checkedCandidate?` falls back to: on the cofactors of a repeated factor that
-PRS costs more than the rest of the gcd. `checkGcd` is the acceptance gate. -/
+PRS costs more than the rest of the gcd. `checkGcd` is the acceptance gate.
+
+The product identities are tested first, degrees before products: a wrong
+heuristic candidate comes with arbitrary cofactors, and the coprimality search
+on those can run far longer than the whole gcd. -/
 def wordCertify? [IsMonomialOrder cmp] (f h g cofL cofR : MvPoly n Int cmp) :
     Option (GcdCert n Int cmp) :=
+  if (f != 0 && g.totalDegree + cofL.totalDegree != f.totalDegree) ||
+      (h != 0 && g.totalDegree + cofR.totalDegree != h.totalDegree) ||
+      g * cofL != f || g * cofR != h then none
+  else
   match wordCoprime? cofL cofR with
   | none => none
   | some coprime =>
@@ -182,6 +190,8 @@ theorem wordCertify?_checks [IsMonomialOrder cmp]
     {f h g cofL cofR : MvPoly n Int cmp} {cert : GcdCert n Int cmp}
     (hc : wordCertify? f h g cofL cofR = some cert) : checkGcd f h cert = true := by
   unfold wordCertify? at hc
+  split at hc
+  · contradiction
   split at hc
   · contradiction
   · dsimp only at hc

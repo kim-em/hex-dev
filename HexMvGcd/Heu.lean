@@ -38,14 +38,41 @@ def heuristicDecode {n : Nat} (degrees : Mono n) (index : Nat) : Mono n :=
   Hex.Vector.ofFn' fun i =>
     index / heuristicStride degrees i % (degrees[i] + 1)
 
-/-- Symmetric base digits, low digit first and explicitly fuel bounded. -/
-def heuristicDigits (base : Nat) : Int → Nat → List Int
-  | _, 0 => []
-  | value, fuel + 1 =>
+/-- The nonzero symmetric base-`base` digits of `value` at positions
+`offset, …, offset + count - 1`, low first, one division per digit and
+stopping once the value is exhausted. -/
+def heuristicDigitsLoop (base : Nat) : Int → Nat → Nat → List (Nat × Int)
+  | _, _, 0 => []
+  | value, offset, count + 1 =>
       if value = 0 then []
       else
         let digit := Modular.symMod value base
-        digit :: heuristicDigits base ((value - digit) / Int.ofNat base) fuel
+        let rest := heuristicDigitsLoop base ((value - digit) / Int.ofNat base)
+          (offset + 1) count
+        if digit = 0 then rest else (offset, digit) :: rest
+
+/-- The same digits as `heuristicDigitsLoop`. For odd `base ≥ 3` a long range
+is split in half at `base ^ (count / 2)`: the low half is exactly the
+symmetric residue modulo that power, so the work is a few big multiplications
+and divisions rather than one division of the whole value per digit. The
+count is first cut to the number of digits the value can have, which also
+bounds the powers. -/
+def heuristicDigits (base : Nat) (value : Int) (offset count : Nat) :
+    List (Nat × Int) :=
+  if base < 3 || base % 2 = 0 then heuristicDigitsLoop base value offset count
+  else
+    let count := min count ((value.natAbs.log2 + 1) / base.log2 + 2)
+    if value = 0 then []
+    else if count ≤ 16 then heuristicDigitsLoop base value offset count
+    else
+      let half := count / 2
+      let modulus := base ^ half
+      let low := Modular.symMod value modulus
+      heuristicDigits base low offset half ++
+        heuristicDigits base ((value - low) / Int.ofNat modulus) (offset + half)
+          (count - half)
+termination_by count
+decreasing_by all_goals omega
 
 /-- Largest absolute input coefficient. -/
 def heuristicCoeffNorm {n : Nat} {cmp : Mono n → Mono n → Ordering}
@@ -65,10 +92,8 @@ def heuristicReconstruct {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] (degrees : Mono n) (base : Nat)
     (value : Int) : MvPoly n Int cmp :=
-  let slots := heuristicSlots degrees
-  let digits := heuristicDigits base value (slots + 1)
-  ofTerms <| (List.range (min slots digits.length)).map fun index =>
-    (heuristicDecode degrees index, digits.getD index 0)
+  ofTerms <| (heuristicDigits base value 0 (heuristicSlots degrees)).map
+    fun entry => (heuristicDecode degrees entry.1, entry.2)
 
 /-- One genuine GCDHEU candidate over integers.  Accidental factors in the
 evaluated cofactors remain possible and are intentionally left for

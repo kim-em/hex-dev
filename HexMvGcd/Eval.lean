@@ -369,6 +369,17 @@ a later point certifies the coprime pair in the first pass. -/
   match intBrownModularCert? cfg f h with
   | some cert => checkGcd f h cert && cert.gcd == common
   | none => false
+/- Brown's early termination on an input symmetric in two variables. If every
+   layer sampled from `0, 1, 2, …` the prediction would hold by coincidence at
+   nearly every prime, and the modular route would decline. -/
+#guard
+  let x : Fin 5 → MvPoly 5 Int Mono.lex := fun i => X i
+  let g := (x 0 - x 3) ^ 2 + (x 1 - x 4) ^ 2 + x 2 ^ 2 - 1
+  let f := g ^ 2
+  let h := MvPoly.derivative 0 f
+  match intBrownModularCert? GcdConfig.default f h with
+  | some cert => checkGcd f h cert && cert.gcd == g
+  | none => false
 #guard
   let lower : BrownOpsAt Rat 1 :=
     { candidate? := fun _ _ _ _ _ _ => none }

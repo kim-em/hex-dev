@@ -1111,7 +1111,12 @@ powers `ξ, ξ², ξ³, …` is wrong, because `x₂` and `x₁²` then receive 
 same value and their coefficients add. Take the integer gcd of the two
 values with hex-arith's `Int.gcd`, reconstruct a polynomial from the
 symmetric mixed-radix digits, take the primitive part, and offer the
-result to `checkGcd`.
+result to `checkGcd`. For odd `ξ ≥ 3`, which every caller uses, the digits
+are read by splitting the value at `ξ^⌊k/2⌋` and recursing on both halves:
+the low half is exactly the symmetric residue modulo that power. A value of
+`k` digits then costs a few big multiplications and divisions instead of `k`
+divisions of a `k`-digit number. For even `ξ` the split can introduce a
+carry, so those bases read one digit at a time.
 
 Two things about this route are easy to state too strongly.
 Reconstruction being exact does **not** follow from the input
@@ -1168,9 +1173,24 @@ Fix the main variable `i`. Recursion on the remaining variables:
   too: it must not start the complete multivariate PRS fallback inside a
   modular image, because the surrounding point or prime loop can cheaply try
   its next value.
+- Every layer draws its points from the same list `0, 1, …, L − 1`
+  (`L = min(brownPointFuel, p)` over `𝔽_p`, `L = brownPointFuel` over `ℚ`),
+  but when `L ≤ 256`, as at every prime of the integer route, the layer for
+  polynomials in `a` variables starts at index `⌊(a − 1)L / (2(a + 1))⌋` and
+  wraps around. The starts then vary with the prime and the layer, though
+  some coincide (at `a = 2` the primes 103 and 107 both start at 17, and in
+  the smallest fields several layers start at 0). Longer lists start at `0`: over `ℚ` the offsets would
+  evaluate at large integers, and on the rational benchmarks
+  (`runRationalGcd5d5`, `runLeanRational4d5`) that cost 15–20% or more.
 - Reconstruction may stop before the dense degree bound when the current
   interpolant predicts the next accepted image exactly. This is only an
-  untrusted early-termination heuristic. The completed field image is checked
+  untrusted early-termination heuristic; a wrong early stop makes that image
+  decline. The prime-dependent offsets keep a coincidence from recurring at
+  every prime: with every layer starting at `0`, on `g²` and
+  `∂g²/∂x₀` with `g = (x₀ − x₃)² + (x₁ − x₄)² + x₂² − 1` the evaluation
+  `x₁ = 1` makes the samples `x₄ = 0` and `x₄ = 2` agree, a wrong
+  interpolant is confirmed at nearly every prime, and the modular route
+  declines after its whole prime budget. The completed field image is checked
   by exact division and a cofactor certificate before the prime layer uses it,
   and the eventual integer candidate passes the same public checker.
 
@@ -1578,6 +1598,12 @@ but the Kronecker evaluation is Horner's rule over the terms in decreasing
 position (`kroneckerEval`), and the cofactors are read off the same images,
 `f(ξ) / g(ξ)`, rather than by exact division. Proposed cofactors that fail
 the checker are replaced by exact division before the candidate is given up.
+`wordCertify?` tests the product identities `g · cofL = f` and
+`g · cofR = h`, total degrees first, before it searches for the coprimality
+witness: a wrong candidate comes with arbitrary cofactors, and on the
+squarefree 12-variable quintic of `SquarefreeTests.lean` the search on the
+cofactors of its first, degree-6, candidate did not finish within five
+minutes.
 If every base declines, `intGcd` calls `gcd`, so the route affects only
 speed. Any accepted certificate names the canonical gcd, and that is the
 whole proof of `intGcd_eq`.

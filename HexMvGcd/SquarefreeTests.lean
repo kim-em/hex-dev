@@ -9,9 +9,11 @@ module
 public meta import HexMvGcd.Gcd
 public meta import HexMvGcd.Prs
 public meta import HexMvGcd.Squarefree
+public meta import HexMvGcd.Squarefree.Int
 public meta import HexMvPoly.Ring
 public import HexMvGcd.Squarefree
 import all HexMvGcd.Squarefree
+import all HexMvGcd.Squarefree.Int
 import all HexMvPoly.Structural
 import all HexMvPoly.Basic
 import all HexMvPoly.Ring
@@ -234,6 +236,49 @@ def contentBefore : P :=
   (sqfDecomp contentBefore).factors.map (·.multiplicity) == [1, 2]
 
 end OrderRegression
+
+/- Kronecker digits split in halves still read back every coefficient: a
+   sign-mixed polynomial with 4 · 5 · 6 = 120 slots, at an odd base above
+   twice its norm, and the derivative-sized value of a larger one. -/
+#guard
+  let x : Fin 3 → MvPoly 3 Int Mono.lex := fun i => X i
+  let p := C 7 * x 0 ^ 3 * x 2 ^ 5 - C 9 * x 1 ^ 4 + x 0 * x 1 * x 2 - C 4 * x 2 + C 3
+  let degrees := p.degrees
+  [19, 21, 101].all fun base =>
+    heuristicReconstruct degrees base (heuristicEval degrees base p) == p
+#guard
+  let x : Fin 3 → MvPoly 3 Int Mono.lex := fun i => X i
+  let p := (x 0 - C 2 * x 1 + x 2 + C 1) ^ 6
+  let degrees := p.degrees
+  let base := 2 * heuristicCoeffNorm p + 1
+  heuristicReconstruct degrees base (heuristicEval degrees base p) == p &&
+    heuristicReconstruct degrees base (-heuristicEval degrees base p) == -p
+
+/- Splitting agrees with reading one digit at a time, at odd bases where it
+   is used and at an even base where it is not (`4 ^ 15 + 43690` would gain a
+   carry from a split at `4 ^ 8`). -/
+#guard
+  let values : List Int := [3 ^ 40 + 17, -(7 ^ 33) + 5 * 7 ^ 20 - 1, 4 ^ 15 + 43690, -1]
+  [3, 4, 7, 9, 2].all fun base =>
+    values.all fun v => heuristicDigits base v 0 60 == heuristicDigitsLoop base v 0 60
+
+/- On this squarefree quintic the heuristic candidate at the first base has
+   degree 6. The cofactors read off its Kronecker images are arbitrary, and
+   the coprimality search on them does not finish, so they must fail the
+   product identities first. -/
+#guard
+  let x : Fin 12 → MvPoly 12 Int Mono.lex := fun i => X i
+  let f :=
+      x 5*x 7*x 8*x 9*x 10 - x 5 ^ 2*x 7*x 8*x 10 - x 3*x 6*x 7*x 9*x 10 + x 3*x
+      5*x 8*x 11 + x 3*x 5*x 6*x 7*x 10 - x 3*x 4*x 6*x 11 - x 2*x 7*x 9 ^ 2*x
+      10 + x 2*x 5 ^ 2*x 7*x 10 - x 2*x 4*x 9*x 11 + x 2*x 4 ^ 2*x 5*x 7 - x 2*x
+      3*x 5*x 11 - x 2*x 3*x 4*x 5*x 7 + x 1*x 8*x 9*x 11 - x 1*x 4*x 5*x 7*x 8
+      + x 1*x 3*x 6*x 11 + x 1*x 3*x 5*x 7*x 8 - x 1*x 2*x 4*x 7*x 9 - x 1*x 2*x
+      3*x 5*x 7 + x 1 ^ 2*x 7*x 8*x 9 + x 1 ^ 2*x 3*x 6*x 7 + x 0*x 5*x 8*x 9 -
+      x 0*x 5 ^ 2*x 8 - x 0*x 3*x 6*x 9 + x 0*x 3*x 5*x 6 - x 0*x 2*x 9 ^ 2 + x
+      0*x 2*x 5 ^ 2
+  let h := derivative 0 f
+  (kroneckerGuess f h 3).1.totalDegree == 6 && (wordGcdCert? f h).all (checkGcd f h ·)
 
 /-- info: 'Hex.MvPoly.isSquarefree_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
