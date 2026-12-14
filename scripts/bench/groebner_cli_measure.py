@@ -9,7 +9,10 @@ and --cases. With --comparator, arm B is msolve, Groebner.jl, Giac or Singular
 returning complete reduced grevlex bases. Each campaign uses adjacent AB then
 BA, leased CPUs on the Linux shared host and identical GNU-time wrappers.
 With a comparator, `--previous` adds arm P, a second frozen Hex build (the
-before arm of a before/after comparison), and `--orders` replaces the two
+before arm of a before/after comparison), `--second-route` adds arm R, the
+same Hex build on another `--route` (arm A's route is `--hex-route`), and
+`--second-signature-f4` adds arm M, the msolve comparator with another
+`--signature-f4` policy. `--orders` replaces the two
 blocks by trial-major repetitions in the given arm orders, each arm taking
 every position equally often (for example the six orders of A, B and P).
 `--warm` reads each arm's executable, GNU time and the shared libraries the
@@ -70,13 +73,13 @@ def checkpoint_sample(directory, metadata, record):
 
 
 def check_orders(orders, arms):
-    """Every order is a permutation of `arms`, and every arm takes every position equally often."""
+    """Every order is a permutation of `arms`, and every arm has the same mean
+    position (AB/BA, a Latin square, all permutations, or an order and its reverse)."""
     if not orders or any(sorted(order) != sorted(arms) for order in orders):
         raise ValueError(f"each order must be a permutation of {arms}")
-    for position in range(len(arms)):
-        counts = {arm: sum(order[position] == arm for order in orders) for arm in arms}
-        if len(set(counts.values())) != 1:
-            raise ValueError(f"orders do not balance arm positions: {counts}")
+    totals = {arm: sum(order.index(arm) for order in orders) for arm in arms}
+    if len(set(totals.values())) != 1:
+        raise ValueError(f"orders do not balance arm positions: {totals}")
 
 
 def shared_libraries(ldd_output):
@@ -164,6 +167,12 @@ def main():
     parser.add_argument("--previous-manifest", type=Path, help="freeze manifest of --previous")
     parser.add_argument("--orders", default="AB,BA",
                         help="comma-separated arm orders, one repetition each (default AB,BA)")
+    parser.add_argument("--hex-route", choices=["f4", "signature", "auto"],
+                        help="pass --route to the Hex arms A and P (default: the driver's default)")
+    parser.add_argument("--second-route", choices=["f4", "signature", "auto"],
+                        help="add arm R: arm A's Hex build with this --route")
+    parser.add_argument("--second-signature-f4", type=int, choices=[-1, 0, 1, 2],
+                        help="add arm M: the msolve comparator with this --signature-f4")
     parser.add_argument("--warm", action="store_true",
                         help="read every arm's executable and shared libraries before the schedule")
     args = parser.parse_args()
@@ -219,7 +228,18 @@ def main():
         parser.error("--previous and --previous-manifest are required together")
     if args.previous and (not comparator or args.sampled):
         parser.error("--previous adds a deterministic Hex arm to a comparator campaign")
-    arms = "AB" + ("P" if args.previous else "")
+    if args.second_route and not comparator:
+        parser.error("--second-route adds a Hex arm to a comparator campaign")
+    if args.second_signature_f4 is not None and comparator != "msolve":
+        parser.error("--second-signature-f4 requires the msolve comparator")
+    if args.second_signature_f4 is not None and args.second_signature_f4 == args.msolve_signature_f4:
+        parser.error("--second-signature-f4 must differ from arm B's policy")
+    if args.second_route and args.second_route == (args.hex_route or "f4"):
+        parser.error("--second-route must differ from arm A's route")
+    if (args.hex_route or args.second_route) and args.sampled:
+        parser.error("route controls require the deterministic driver")
+    arms = ("AB" + ("P" if args.previous else "") + ("R" if args.second_route else "")
+            + ("M" if args.second_signature_f4 is not None else ""))
     orders = [order for order in args.orders.split(",") if order]
     try:
         check_orders(orders, arms)
@@ -422,19 +442,33 @@ def main():
         "A": args.hex_binary_pivots if comparator or not args.baseline else args.baseline_binary_pivots,
         "B": None if comparator else args.hex_binary_pivots,
     }
+    route = {"A": args.hex_route}
+    hex_arms = [arm for arm in ["P", "R"] if arm in arms]
     if args.previous:
-        # The before arm is the same deterministic driver at another commit,
-        # run with arm A's controls.
+        # The before arm is the same deterministic driver at another commit.
         binaries["P"] = args.previous.resolve()
-        environments["P"] = dict(env)
+        route["P"] = args.hex_route
+    if args.second_route:
+        # The same build on another route.
+        binaries["R"] = binaries["A"]
+        route["R"] = args.second_route
+    for arm in hex_arms:
+        # Every extra Hex arm runs with arm A's controls.
+        environments[arm] = dict(env)
         for controls in (scheduling, dense_pivots, delayed_reduction, binary_pivots):
-            controls["P"] = controls["A"]
+            controls[arm] = controls["A"]
+    arm_options = {"B": comparator_options}
+    if "M" in arms:
+        arm_options["M"] = dict(comparator_options, msolve_signature_f4=args.second_signature_f4)
     if comparator == "msolve":
         library_path = str(args.msolve_source.resolve() / "src/neogb/.libs")
         inherited = environments["B"].get("LD_LIBRARY_PATH", "")
         environments["B"]["LD_LIBRARY_PATH"] = library_path + (
             ":" + inherited if inherited else ""
         )
+    if "M" in arms:
+        binaries["M"] = binaries["B"]
+        environments["M"] = dict(environments["B"])
     legacy = orders == ["AB", "BA"] and arms == "AB"
     m = {
         **manifest,
@@ -462,6 +496,9 @@ def main():
         "input run adjacently; retain all completed samples",
         "arms": arms,
         "orders": orders,
+        "requested_route": route,
+        "second_comparator_options": {k: str(v) if isinstance(v, Path) else v
+                                      for k, v in arm_options["M"].items()} if "M" in arms else None,
         "start_index": args.start_index,
         "expected_schedule_size": schedule_size,
         "contract": "Full unchecked reduced candidates; no certificate generation, independent final certification or kernel replay in timing. GNU time wrapper is identical on both arms and supplies post-exec peak RSS; wall time includes wrapper/launch/startup/parse/full output. A/B are ordinary/minimal SDK initialization of identical driver code unless msolve mode is present, then A is the dedicated driver and B is msolve full reduced grevlex output. One algorithm thread; resource caps match. No quiet-host filtering.",
@@ -499,6 +536,10 @@ def main():
             if args.baseline
             else "identical driver, minimal initialization",
             **({"P": "Hex unchecked candidate, before arm (previous frozen build)"} if args.previous else {}),
+            **({"R": f"Hex unchecked candidate, arm A's build on route {args.second_route}"}
+               if args.second_route else {}),
+            **({"M": f"msolve direct ELF, mode {mode}, signature F4 {args.second_signature_f4}, "
+                     f"{args.threads} thread(s)"} if "M" in arms else {}),
         },
         "previous_manifest": {key: previous_manifest[key] for key in
                               ["commit", "source_fingerprint", "binary_sha256"]} if previous_manifest else None,
@@ -593,7 +634,7 @@ def main():
     m["output_bytes_per_file"] = output_bytes
     # Hex runs one algorithm thread, so in parallel mode only the comparator
     # arm sees every leased CPU; Hex stays on the first.
-    affinity = {arm: set(cpus) if comparator and arm == "B" else {cpus[0]} for arm in arms}
+    affinity = {arm: set(cpus) if comparator and arm in "BM" else {cpus[0]} for arm in arms}
     m["arm_affinity"] = {arm: sorted(v) for arm, v in affinity.items()}
     if args.warm:
         # Untimed: equal page-cache state for every arm before the first timed process.
@@ -630,11 +671,12 @@ def main():
                         comparators.command(
                             comparator, binaries[arm],
                             root / (case["name"] + comparators.EXTENSION[comparator]),
-                            basisfile, args.threads, comparator_options)
-                        if comparator and arm == "B"
+                            basisfile, args.threads, arm_options[arm])
+                        if comparator and arm in "BM"
                         else [
                             str(binaries[arm]),
                             *cliargs,
+                            *(["--route", route[arm]] if route.get(arm) else []),
                             *(["--seed",str(args.seed),"--block-rows",str(args.block_rows),"--zero-tests",str(args.zero_tests),*(["--min-targets",str(minimum_targets(arm))] if minimum_targets(arm) else [])]
                               if sampled_arm(arm) else []),
                             *(
@@ -704,7 +746,7 @@ def main():
                     }
                     if proc.returncode == 0:
                         try:
-                            if comparator and arm == "B":
+                            if comparator and arm in "BM":
                                 bases[arm], extras = comparators.parse(
                                     comparator, out / (prefix + ".stdout"), basisfile, case, args.threads)
                                 record.update(extras)
@@ -713,6 +755,9 @@ def main():
                                     (out / (prefix + ".stdout")).read_text()
                                 )
                                 assert payload["kind"] == "unchecked_candidate"
+                                if route.get(arm):
+                                    assert payload["statistics"].get("route") == route[arm], \
+                                        "requested route was ignored"
                                 if comparator:
                                     assert (payload["p"], payload["variables"], payload["order"]) == (
                                         case["p"], case["variables"], "grevlex"), "Hex output metadata differs"
@@ -884,6 +929,19 @@ def main():
                 steps.setdefault(case["family"], []).append(a["wall_nanos"] / p["wall_nanos"])
                 if cpu_time(a) > 0 and cpu_time(p) > 0:
                     cpu_steps.setdefault(case["family"], []).append(cpu_time(a) / cpu_time(p))
+    combos = {}
+    if len(arms) > 2:
+        for i, x in enumerate(arms):
+            for y in arms[i + 1:]:
+                wall, cpu = {}, {}
+                for case in plan["cases"]:
+                    for block in range(len(orders)):
+                        sx, sy = sample(case["name"], block, x), sample(case["name"], block, y)
+                        if paired(sx, sy):
+                            wall.setdefault(case["family"], []).append(sx["wall_nanos"] / sy["wall_nanos"])
+                            if cpu_time(sx) > 0 and cpu_time(sy) > 0:
+                                cpu.setdefault(case["family"], []).append(cpu_time(sx) / cpu_time(sy))
+                combos[f"{x}/{y}"] = (wall, cpu)
     g = lambda v: math.exp(sum(map(math.log, v)) / len(v)) if v else None
     # Solved means completed in every repetition; partial completions are reported apart.
     ok_blocks = {}
@@ -940,6 +998,11 @@ def main():
             "family_balanced_geomean": g([g(v) for v in cpu_families.values()])
             if set(cpu_families) == {c["family"] for c in plan["cases"]} else None,
         } if comparator else None,
+        "pairs": {
+            name: {"per_family": {k: g(v) for k, v in wall.items()},
+                   "cpu_time_per_family": {k: g(v) for k, v in cpu.items()}}
+            for name, (wall, cpu) in combos.items()
+        } if combos else None,
         "previous": {
             "ratio_direction": "Hex/previous Hex process (A/P)",
             "per_family": {k: g(v) for k, v in steps.items()},

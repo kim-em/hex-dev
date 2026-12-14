@@ -391,10 +391,11 @@ libraries:
     done_through: 1
     status: active
   HexMvFactorTheory:
-    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory]
+    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflect]
     mathlib: true
     done_through: 1
     status: active
+    proof_probes: [bench/HexMvFactorTheory/ProofProbe]
   HexReflect:
     deps: [HexMvPoly, HexBasic]
     mathlib: false

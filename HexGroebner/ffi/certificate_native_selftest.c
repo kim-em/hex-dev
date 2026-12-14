@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
    Released under Apache 2.0 license as described in the file LICENSE.
    Authors: Kim Morrison */
-/* Certificate replay (`replay.c`) and quotient combination (`combination.c`)
-   against a dense reference, linked to the Lean runtime so that the entry
-   points parse real Lean lists, arrays and natural numbers. Random derivations
+/* Certificate replay (`replay.c`), quotient combination (`combination.c`) and
+   S-polynomial division (`divide.c`) against a dense reference, linked to the
+   Lean runtime so that the entry points parse real Lean lists, arrays and
+   natural numbers. Random derivations
    and combinations over small boxes of exponents must give the dense answer
    and term counts; perturbed targets must be rejected; every cap below a
    call's exact cost must refuse and every cap from it on must succeed, which
@@ -28,6 +29,8 @@ lean_obj_res lean_hex_groebner_combination(b_lean_obj_arg p, b_lean_obj_arg n, b
     b_lean_obj_arg quotients, b_lean_obj_arg target);
 lean_obj_res lean_hex_groebner_combinations(b_lean_obj_arg p, b_lean_obj_arg n, b_lean_obj_arg basis,
     b_lean_obj_arg rows);
+lean_obj_res lean_hex_groebner_divides(b_lean_obj_arg p, b_lean_obj_arg n, b_lean_obj_arg order,
+    b_lean_obj_arg basis, b_lean_obj_arg entries, b_lean_obj_arg caps);
 
 static uint64_t state = UINT64_C(0x9e3779b97f4a7c15);
 static uint64_t next(void) {
@@ -480,6 +483,207 @@ static void batch_refusals(void) {
     }
 }
 
+/* Divisions against a dense reference: graded comparison of cells, the
+largest nonzero cell reduced by the first member whose head divides it. Members
+have total degree at most 3, so every formed monomial stays in the box. */
+static int graded_cmp_cells(size_t n, size_t a, size_t b, int grevlex) {
+    unsigned ea[3], eb[3]; exps_of(n, a, ea); exps_of(n, b, eb);
+    unsigned da = 0, db = 0; for (size_t j = 0; j < n; j++) { da += ea[j]; db += eb[j]; }
+    if (da != db) return da < db ? -1 : 1;
+    if (!grevlex) { for (size_t j = 0; j < n; j++) if (ea[j] != eb[j]) return ea[j] < eb[j] ? -1 : 1; }
+    else { for (size_t j = n; j-- > 0;) if (ea[j] != eb[j]) return ea[j] > eb[j] ? -1 : 1; }
+    return 0;
+}
+static long dense_lead(const dense_t *f, size_t n, int grevlex) {
+    long best = -1;
+    for (size_t i = 0; i < cells(n); i++) if (f->c[i] && (best < 0 || graded_cmp_cells(n, i, (size_t)best, grevlex) > 0)) best = (long)i;
+    return best;
+}
+static uint64_t inverse(uint64_t c, uint64_t p) {
+    uint64_t r = 1, b = c % p, e = p - 2;
+    while (e) { if (e & 1) r = r * b % p; b = b * b % p; e >>= 1; }
+    return r;
+}
+static size_t dense_terms(const dense_t *f, size_t n) {
+    size_t t = 0;
+    for (size_t c = 0; c < cells(n); c++) t += f->c[c] != 0;
+    return t;
+}
+#define MAX_STEPS 4096
+/* Whether S(i, j) divides to zero within `fuel` steps; `used` counts the
+   steps, `touched` the terms of their reducers, `lens` records each and
+   `fresh` the reducer terms at a monomial the division had not formed. */
+static int divide_reference(const dense_t *g, size_t bc, size_t n, uint64_t p, int grevlex, size_t i, size_t j,
+        size_t fuel, size_t *used, size_t *touched, size_t *lens, size_t *fresh) {
+    static unsigned char seen[B * B * B];
+    memset(seen, 0, sizeof seen);
+    unsigned a[3], b[3], l[3], e[3], h[3];
+    exps_of(n, (size_t)dense_lead(&g[i], n, grevlex), a); exps_of(n, (size_t)dense_lead(&g[j], n, grevlex), b);
+    for (size_t x = 0; x < n; x++) l[x] = a[x] > b[x] ? a[x] : b[x];
+    dense_t r; memset(&r, 0, sizeof r);
+    for (size_t c = 0; c < cells(n); c++) {
+        exps_of(n, c, e); size_t ia = 0, ib = 0;
+        for (size_t x = 0; x < n; x++) { ia = ia * B + e[x] + l[x] - a[x]; ib = ib * B + e[x] + l[x] - b[x]; }
+        if (g[i].c[c]) { r.c[ia] = (r.c[ia] + g[i].c[c]) % p; seen[ia] = 1; }
+        if (g[j].c[c]) { r.c[ib] = (r.c[ib] + (p - g[j].c[c])) % p; seen[ib] = 1; }
+    }
+    *used = 0; *touched = 0;
+    for (;;) {
+        long m = dense_lead(&r, n, grevlex);
+        if (m < 0) return 1;
+        if (*used == fuel) return 0;
+        exps_of(n, (size_t)m, e);
+        size_t k = bc;
+        for (size_t y = 0; y < bc && k == bc; y++) {
+            exps_of(n, (size_t)dense_lead(&g[y], n, grevlex), h); int d = 1;
+            for (size_t x = 0; x < n; x++) d &= h[x] <= e[x];
+            if (d) k = y;
+        }
+        if (k == bc) return 0;
+        assert(*used < MAX_STEPS);
+        lens[*used] = dense_terms(&g[k], n);
+        fresh[*used] = 0;
+        *touched += lens[*used];
+        exps_of(n, (size_t)dense_lead(&g[k], n, grevlex), h);
+        uint64_t v = r.c[m];
+        for (size_t c = 0; c < cells(n); c++) if (g[k].c[c]) {
+            unsigned t[3]; exps_of(n, c, t); size_t idx = 0;
+            for (size_t x = 0; x < n; x++) { assert(t[x] + e[x] - h[x] < B); idx = idx * B + t[x] + e[x] - h[x]; }
+            r.c[idx] = (r.c[idx] + (p - v) * g[k].c[c]) % p;
+            if (!seen[idx]) { seen[idx] = 1; fresh[*used]++; }
+        }
+        (*used)++;
+        assert(r.c[m] == 0);
+    }
+}
+/* `DivideCaps` from steps, pushes, work, bytes, stepWork, termWork,
+   pushWork, termBytes, pushBytes. */
+static lean_object *divides_caps(uint64_t p, size_t n, unsigned order, b_lean_obj_arg basis,
+        b_lean_obj_arg entries, const uint64_t caps[9]) {
+    lean_object *c = lean_alloc_ctor(0, 9, 0);
+    for (unsigned x = 0; x < 9; x++) lean_ctor_set(c, x, lean_uint64_to_nat(caps[x]));
+    lean_object *r = lean_hex_groebner_divides(lean_box(p), lean_box(n), lean_box(order), basis, entries, c);
+    lean_dec(c);
+    return r;
+}
+static lean_object *divides(uint64_t p, size_t n, unsigned order, b_lean_obj_arg basis, b_lean_obj_arg entries,
+        uint64_t cap) {
+    const uint64_t caps[9] = { cap, cap, UINT64_MAX, UINT64_MAX, 0, 0, 0, 0, 0 };
+    return divides_caps(p, n, order, basis, entries, caps);
+}
+static void divide_trial(uint64_t p, size_t n, int grevlex) {
+    size_t bc = 1 + next() % 4;
+    dense_t g[4];
+    lean_object *basis = lean_alloc_array(0, bc);
+    for (size_t k = 0; k < bc; k++) {
+        do {
+            memset(&g[k], 0, sizeof g[k]); unsigned e[3];
+            for (size_t c = 0; c < cells(n); c++) {
+                exps_of(n, c, e); unsigned d = 0; for (size_t x = 0; x < n; x++) d += e[x];
+                if (d <= 3 && next() % 3 == 0) g[k].c[c] = next() % (p - 1) + 1;
+            }
+        } while (dense_lead(&g[k], n, grevlex) < 0);
+        uint64_t inv = inverse(g[k].c[dense_lead(&g[k], n, grevlex)], p);
+        for (size_t c = 0; c < cells(n); c++) g[k].c[c] = g[k].c[c] * inv % p;
+        basis = lean_array_push(basis, poly(&g[k], n));
+    }
+    lean_object *entries = lean_box(0);
+    size_t count = 0, total = 0, terms = 0, pushes = 0; int expected[16];
+    static size_t lens[16][MAX_STEPS], fresh[16][MAX_STEPS]; size_t steps_of[16];
+    for (size_t i = bc; i-- > 0;) for (size_t j = bc; j-- > 0;) {
+        size_t fuel = (size_t[]){ 0, 1, 2, 3, 10, 1000 }[next() % 6], used, touched;
+        expected[count] = divide_reference(g, bc, n, p, grevlex, i, j, fuel, &used, &touched, lens[count],
+            fresh[count]);
+        for (size_t y = 0; y < used; y++) pushes += fresh[count][y];
+        steps_of[count++] = used;
+        total += used;
+        terms += touched;
+        entries = cons(pair(lean_box(i), pair(lean_box(j), lean_box(fuel))), entries);
+    }
+    /* Entries were consed in reverse, so the expected answers run backwards. */
+    lean_object *r0;
+    /* Every step, push, work and byte cap around the totals, at rates 5 per
+       step, 3 per term and 7 per push of work and 2 per term and 11 per push
+       of bytes: a cap exceeded stops the batch before the step that would
+       exceed it, reporting the counts taken (entries run in list order, the
+       reverse of `expected`). */
+    uint64_t cost = 5 * total + 3 * terms + 7 * pushes, bytes = 2 * terms + 11 * pushes;
+    for (uint64_t cap = total ? total - 1 : 0; cap <= total + 1; cap++)
+    for (uint64_t pcap = pushes ? pushes - 1 : 0; pcap <= pushes + 1; pcap++)
+    for (uint64_t work = cost ? cost - 1 : 0; work <= cost + 1; work++)
+    for (uint64_t bcap = bytes ? bytes - 1 : 0; bcap <= bytes + 1; bcap++) {
+        const uint64_t caps[9] = { cap, pcap, work, bcap, 5, 3, 7, 2, 11 };
+        lean_object *r = divides_caps(p, n, 1 + grevlex, basis, entries, caps);
+        assert(!lean_is_scalar(r));
+        lean_object *payload = lean_ctor_get(r, 0);
+        if (cap < total || pcap < pushes || work < cost || bcap < bytes) {
+            size_t s = 0, t = 0, f = 0, reason = 4;
+            for (size_t x = count; x-- > 0 && reason == 4;)
+                for (size_t y = 0; y < steps_of[x]; y++) {
+                    size_t s1 = s + 1, t1 = t + lens[x][y], f1 = f + fresh[x][y];
+                    if (s1 > cap) { reason = 0; break; }
+                    if (f1 > pcap) { reason = 1; break; }
+                    if (5 * s1 + 3 * t1 + 7 * f1 > work) { reason = 2; break; }
+                    if (2 * t1 + 11 * f1 > bcap) { reason = 3; break; }
+                    s = s1; t = t1; f = f1;
+                }
+            assert(reason < 4 && lean_ptr_tag(payload) == 0);
+            lean_object *stop = lean_ctor_get(payload, 0), *got = lean_ctor_get(stop, 1);
+            assert(lean_unbox(lean_ctor_get(stop, 0)) == reason);
+            assert(lean_unbox(lean_ctor_get(got, 0)) == s);
+            assert(lean_unbox(lean_ctor_get(got, 1)) == t);
+            assert(lean_unbox(lean_ctor_get(got, 2)) == f);
+            checks++;
+            lean_dec(r);
+            continue;
+        }
+        assert(lean_ptr_tag(payload) == 1);
+        lean_object *pr = lean_ctor_get(payload, 0), *l = lean_ctor_get(pr, 0), *got = lean_ctor_get(pr, 1);
+        assert(lean_unbox(lean_ctor_get(got, 0)) == total);
+        assert(lean_unbox(lean_ctor_get(got, 1)) == terms);
+        assert(lean_unbox(lean_ctor_get(got, 2)) == pushes);
+        for (size_t x = count; x-- > 0; l = lean_ctor_get(l, 1)) {
+            assert(lean_unbox(lean_ctor_get(l, 0)) == (size_t)expected[x]); checks++;
+        }
+        assert(lean_is_scalar(l));
+        lean_dec(r);
+    }
+    /* Rates of 2^48 are outside the range. */
+    for (unsigned x = 4; x < 9; x++) {
+        uint64_t caps[9] = { total, pushes, UINT64_MAX, UINT64_MAX, 0, 0, 0, 0, 0 };
+        caps[x] = UINT64_C(1) << 48;
+        r0 = divides_caps(p, n, 1 + grevlex, basis, entries, caps);
+        assert(lean_is_scalar(r0)); checks++;
+    }
+    /* Outside the range: lex and block orders, no variables, a non-monic or
+       zero member, a bad index, a large modulus. */
+    lean_object *r = divides(p, n, 0, basis, entries, 1000000); assert(lean_is_scalar(r)); checks++;
+    lean_object *block = lean_alloc_ctor(0, 2, 0); lean_ctor_set(block, 0, lean_box(0)); lean_ctor_set(block, 1, lean_box(2));
+    lean_object *c = lean_alloc_ctor(0, 9, 0);
+    for (unsigned x = 0; x < 9; x++) lean_ctor_set(c, x, lean_box(x < 4 ? 1000000 : 0));
+    r = lean_hex_groebner_divides(lean_box(p), lean_box(n), block, basis, entries, c);
+    assert(lean_is_scalar(r)); checks++;
+    lean_dec(block); lean_dec(c);
+    r = divides(p, 0, 1 + grevlex, basis, entries, 1000000); assert(lean_is_scalar(r)); checks++;
+    r = divides(UINT64_C(4294967296), n, 1 + grevlex, basis, entries, 1000000); assert(lean_is_scalar(r)); checks++;
+    lean_inc(entries);
+    lean_object *bad = cons(pair(lean_box(bc), pair(lean_box(0), lean_box(3))), entries);
+    r = divides(p, n, 1 + grevlex, basis, bad, 1000000); assert(lean_is_scalar(r)); checks++;
+    lean_dec(bad);
+    if (p > 2) {
+        dense_t h = g[0]; long m = dense_lead(&h, n, grevlex); h.c[m] = 2;
+        lean_inc(basis);
+        lean_object *nonmonic = lean_array_push(basis, poly(&h, n));
+        r = divides(p, n, 1 + grevlex, nonmonic, entries, 1000000); assert(lean_is_scalar(r)); checks++;
+        lean_dec(nonmonic);
+    }
+    lean_inc(basis);
+    lean_object *zero = lean_array_push(basis, lean_box(0));
+    r = divides(p, n, 1 + grevlex, zero, entries, 1000000); assert(lean_is_scalar(r)); checks++;
+    lean_dec(zero);
+    lean_dec(entries); lean_dec(basis);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     const uint64_t primes[] = { 2, 3, 7, 32003, UINT64_C(2147483647), UINT64_C(4294967291) };
@@ -488,10 +692,11 @@ int main(void) {
         replay_trial(p, n);
         combination_trial(p, n);
         batch_trial(p, n);
+        if (n >= 1 && p < UINT64_C(2147483647)) divide_trial(p, n, trial % 2);
     }
     malformed();
     batch_boundaries();
     batch_refusals();
-    printf("PASS %llu certificate replay and combination cases\n", (unsigned long long)checks);
+    printf("PASS %llu certificate replay, combination and division cases\n", (unsigned long long)checks);
     return 0;
 }

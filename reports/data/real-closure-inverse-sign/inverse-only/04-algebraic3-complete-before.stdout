@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic3.complete    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T22:55:26Z, host=cloud-desktop
+  repeat 0  82.524 ms  (×2^2, total 330.095 ms)
+  median: 82.524 ms    min: 82.524 ms    max: 82.524 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 88_568 kB (across 1 ok repeat(s))
+exported to $DEST/attr-inverse-only/04-algebraic3-complete-before.json

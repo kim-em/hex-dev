@@ -15,9 +15,11 @@ public section
 over, and on `.auto`, which applies the handover policy `F4.handover` and then
 restarts plain F4 from the indexed generators. The labelled phase ends in plain F4's final
 minimisation and interreduction (`F4.step` in phase `.interreduce`). The result
-is an unchecked candidate like plain F4's. No termination or completeness claim
-is made: certification establishes whether a completed candidate is the reduced
-basis, and acceptance never reads signatures. -/
+is an unchecked candidate like plain F4's. A labelled phase runs at most
+`F4.roundCap` committed rounds; at the cap `.auto` hands over and `.signature`
+fails with `ComputeError.route`. No completeness claim is made for the
+labelled phase: certification establishes whether a completed candidate is the
+reduced basis, and acceptance never reads signatures. -/
 
 namespace Hex.Groebner
 namespace Signature
@@ -158,37 +160,88 @@ def input (context : Context) (limits : Limits) (raw : Array RawPolynomial)
 increasing-signature prefix of at most `batchSize` distinct signatures when the
 batch limit caps the degree class; every pending copy of a selected signature is
 consumed with it. Repeated signatures yield one row; signatures passing the
-syzygy criterion are kept. -/
+syzygy criterion are kept. `syzygySignatures` counts the copies the criterion
+discards and `rewritten` the other repeated copies.
+
+The syzygy sets do not change during selection, so a class of at most
+`batchSize` copies is taken whole and its packed copies, when
+`Native.Signature.screenAdmits` admits them, are screened before interning
+(`Native.Signature.screen`): only the first copy of each signature the
+criterion keeps is interned (`Pending`). Any other class is interned whole for
+its sorted prefix, and its unselected rest stays pending interned. -/
 private def select (context : Context) (limits : Limits) (state : State) :
     Computation (Array Sig × State × Bool) := do
   let some (degree, batch) := state.pending.minEntry? | return (#[], state, true)
-  spend limits (batch.size * (batch.size.log2 + 1) * (context.variables + 1) + 1)
-  let table := (← get).table
-  let sorted := (batch.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
-  -- The prefix holds `cap` distinct signatures and every pending copy of each.
+  let arity := context.variables
+  let copies := batch.size
+  spend limits (copies * (copies.log2 + 1) * (arity + 1) + 1)
   let cap := max 1 limits.batchSize
-  let mut stop := 0
-  let mut distinct := 0
-  for i in [:sorted.size] do
-    if i == 0 || !(sorted[i-1]! == sorted[i]!) then
-      if distinct == cap then break
-      distinct := distinct + 1
-    stop := i + 1
+  let whole := copies ≤ cap
+  -- The admission test reads every syzygy set once.
+  let screened := whole && 0 < batch.packed &&
+    Native.Signature.screenAdmits arity state.syzygies batch.packed
+  if whole && 0 < batch.packed then spend limits (state.syzygies.size + 1)
+  let whole := whole && (batch.packed == 0 || screened)
+  let found ← if screened then state.screen context limits batch else pure {}
+  let mut sigs : Array Sig := Array.emptyWithCapacity copies
+  let mut discarded := 0
+  let mut repeats := 0
+  for k in [:batch.packed] do
+    if whole && found[k]! == 1 then
+      discarded := discarded + 1
+      continue
+    if whole && found[k]! == 2 then
+      repeats := repeats + 1
+      continue
+    sigs := sigs.push ⟨(Packed.read .u32 batch.index k).toNat, ← internAt limits arity batch.exps k⟩
+  -- Interned copies are sorted (`rest` of a capped round), so a repeat follows
+  -- its signature and shares its test.
+  let mut previous : Option (Sig × Bool) := none
+  for s in batch.sigs do
+    if whole then
+      let mut syzygy := false
+      if let some (t, found) := previous then syzygy := found
+      if !(previous.any (·.1 == s)) then
+        syzygy ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer])
+      previous := some (s, syzygy)
+      if syzygy then
+        discarded := discarded + 1
+        continue
+    sigs := sigs.push s
+  let table := (← get).table
+  let sorted := (sigs.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
+  -- The prefix holds `cap` distinct signatures and every pending copy of each.
+  let mut stop := sorted.size
+  if !whole then
+    let mut distinct := 0
+    stop := 0
+    for i in [:sorted.size] do
+      if i == 0 || !(sorted[i-1]! == sorted[i]!) then
+        if distinct == cap then break
+        distinct := distinct + 1
+      stop := i + 1
   let taken := sorted.extract 0 stop
   let rest := sorted.extract stop sorted.size
-  let pending := if rest.isEmpty then state.pending.erase degree else state.pending.insert degree rest
+  let pending := if rest.isEmpty then state.pending.erase degree
+    else state.pending.insert degree { sigs := rest }
   let state := { state with pending }
-  bump fun s => { s with selected := s.selected + taken.size }
+  bump fun s => { s with selected := s.selected + taken.size + discarded + repeats,
+                         syzygySignatures := s.syzygySignatures + discarded,
+                         rewritten := s.rewritten + repeats }
+  -- Each distinct signature is tested once; its repeats count with it.
   let mut selected : Array Sig := #[]
+  let mut syzygy := false
   for i in [:taken.size] do
     let s := taken[i]!
-    if i > 0 && taken[i-1]! == s then
-      bump fun s => { s with rewritten := s.rewritten + 1 }
-      continue
-    if ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer]) then
-      bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
-      continue
-    selected := selected.push s
+    if i == 0 || !(taken[i-1]! == s) then
+      syzygy := false
+      if !whole then
+        syzygy ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer])
+      if !syzygy then
+        selected := selected.push s
+        continue
+    if syzygy then bump fun s => { s with syzygySignatures := s.syzygySignatures + 1 }
+    else bump fun s => { s with rewritten := s.rewritten + 1 }
   return (selected, state, rest.isEmpty)
 
 /-- Reduce the rows in signature order and classify each row. A duplicate row
@@ -278,6 +331,34 @@ round made no multiply-adds. -/
 def workBound (previous : Nat) : Option Nat :=
   if previous == 0 then none else some (max (24 * previous) (2 ^ 27))
 
+/-- The fixed cap on committed labelled rounds (`Checkpoint.ordinal`), the
+fallback that bounds the labelled phase: no theorem bounds the number of
+labelled rounds of this rewrite rule. At the cap `.auto` hands over
+(`Handover.rounds`), so its labelled phase commits at most `roundCap` rounds,
+and a termination proof for `.auto` reduces to the executable plain F4 restart.
+`.signature` cannot hand over and fails with `ComputeError.route`, as on a
+context it does not support: the cap is a property of the route, not an
+allowance, so resuming with larger allowances cannot pass it.
+
+The threshold is a constant, independent of the input and of every allowance.
+Whether a run reaches it still depends on the batch size fixed at the start,
+since a batch cap splits degree classes into more rounds. Measured labelled
+rounds on the 126 corpus inputs (primary, held out and lex, all three primes),
+each run for at most 300 s:
+- batch size 1024 (the default): at most 40 under `.auto` (kat14) and 42 under
+  `.signature` (reimer6) on completed runs; runs still in the labelled phase
+  at 300 s had reached at most 17 (`.auto`) and 207 (`.signature`, eco14).
+  Without the 300 s limit `.signature` completes KLYZ22 in 247 rounds, and
+  KLYZ12 had reached 247 at 3600 s;
+- batch size 1: at most 18520 on completed runs of either route
+  (dense-quadratic12, held out), and 19907 on a run stopped at 300 s
+  (`.signature`, KLYZ22).
+A cap of `10⁶` is 25000 times the default-batch maximum and 50 times the
+batch-1 maximum, so it fires on none of these runs, and the conformance runs at
+batch size 1 stay below it. A cap near `10⁴` would already fire at batch
+size 1. -/
+def roundCap : Nat := 1000000
+
 /-- Whether a round's matrix is dense, as msolve's test before its sparse
 elimination: at least 1000 signature rows and at least 10% of all row-column
 positions nonzero. -/
@@ -313,10 +394,16 @@ for completion. Under the handover policy a dense matrix hands over before
 elimination; a degree class whose multiply-adds exceed `workBound` of the
 previous class's (`Gate.previous`) stops and hands over; and the gate
 `handover` is tested when a degree class is complete. A handover discards the
-round's elements. -/
+round's elements. A labelled phase with pending signatures after `roundCap`
+committed rounds stops before charging a round or any work beyond `step`'s
+unit: `.auto` hands over (`Handover.rounds`, numbered as the next round,
+`roundCap + 1`) and `.signature` fails with `ComputeError.route`. -/
 def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
   if checkpoint.state.pending.isEmpty then return { checkpoint with phase := .interreduce }
+  if checkpoint.ordinal ≥ roundCap then
+    if checkpoint.policy then return ← handOver checkpoint .rounds
+    throw .route
   let s ← get
   if s.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   set { s with statistics.rounds := s.statistics.rounds + 1 }

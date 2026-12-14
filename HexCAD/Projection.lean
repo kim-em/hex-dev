@@ -153,14 +153,22 @@ def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
     cs.head?.toList ++ cs.getLast?.toList
   return (← discRes k fam) ++ ends
 
+/-- Some coefficient of `f` in `x_k` is a nonzero integer constant. Such a member is primitive
+and is not nullified anywhere, which certified McCallum levels require. -/
+def constCoeff (k : Nat) (f : Poly N) : Bool :=
+  (Poly.coeffsIn k f).any fun c => c != 0 && Poly.isConst c
+
 /-- The projection set of `ps` under `op`. Under McCallum's or Lazard's
 operator it is `none` when a level is not a squarefree basis; Collins'
-operator always succeeds. Levels below `augment` are closed under
+operator always succeeds. With `certified`, a McCallum level above the first
+is also `none` unless every member satisfies `constCoeff`, checked before its
+determinants are expanded. Levels below `augment` are closed under
 differentiation before they are projected. With `maxDegree = some d` it is
 also `none` as soon as a level has a member of degree above `d` in its main
 variable, before that level's determinants are expanded. -/
 def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
-    (maxDegree : Option Nat := none) : Option (Projection N) := do
+    (maxDegree : Option Nat := none) (certified : Bool := false) :
+    Option (Projection N) := do
   let mut levels : Array (List (Poly N)) := file (Array.replicate N []) (factorSet ps)
   for i in [0:N] do
     let k := N - 1 - i
@@ -170,6 +178,7 @@ def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
       guard (fam.all fun f => (Poly.coeffsIn k f).size ≤ d + 1)
     if k = 0 then break
     if fam.isEmpty then continue
+    if certified && op == .mcCallum then guard (fam.all (constCoeff k))
     let proj ← match op with
       | .collins => some (project k fam)
       | .mcCallum => (mcCallumRaw k fam).map factorSet

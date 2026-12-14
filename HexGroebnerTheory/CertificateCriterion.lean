@@ -308,38 +308,49 @@ private theorem record_sound {table : Nat}
   · obtain ⟨rfl, rfl⟩ := slot_inj hi hb h.symm
     exact RepBelow.symm hr
 
+/-- An accepted quotient row preserves the justification invariant. -/
+theorem checkReduce_sound (hh : Heads C n order basis) {table table' : Nat}
+    (ht : Justified L n order basis table) {i j : Nat} {quotients : List (Nat × Polynomial)}
+    (h : checkReduce C n order basis (basis.map (leading order)) table i j quotients = some table') :
+    Justified L n order basis table' := by
+  simp only [checkReduce] at h
+  split at h
+  · rename_i f g a b hf hg ha hb
+    obtain ⟨hi, rfl⟩ := Array.getElem?_eq_some_iff.mp hf
+    obtain ⟨hj, rfl⟩ := Array.getElem?_eq_some_iff.mp hg
+    obtain ⟨_, ha⟩ := heads_get ha
+    obtain ⟨_, hb⟩ := heads_get hb
+    split at h
+    · simp at h
+    · rename_i bound hl
+      split at h
+      · rename_i hq
+        simp only [Option.some.injEq] at h
+        subst h
+        rw [← ha, ← hb, sPolynomialHeads_eq] at hq
+        obtain ⟨la, da⟩ := head_degree (L := L) hh hi ha
+        obtain ⟨lb, db⟩ := head_degree (L := L) hh hj hb
+        obtain ⟨len, hd⟩ := lcm_eq la lb hl
+        have cf := hh.canonical _ (Array.getElem_mem hi)
+        have cg := hh.canonical _ (Array.getElem_mem hj)
+        apply record_sound ht hi hj
+        refine checkQuotients_sound L order hh.canonical (sPolynomial_canonical L order cf cg) len
+          (sPolynomial_eq L order cf cg) (by rw [hd, da, db]) hq
+      · simp at h
+  · simp at h
+
 /-- Each accepted entry preserves the justification invariant. -/
 theorem checkPair_sound (hh : Heads C n order basis) {table table' : Nat}
     (ht : Justified L n order basis table) {pair : Pair}
     (h : checkPair C n order basis (basis.map (leading order)) table pair = some table') :
     Justified L n order basis table' := by
   cases pair with
-  | reduce i j quotients =>
+  | reduce i j quotients => exact checkReduce_sound hh ht h
+  | divide i j steps =>
     simp only [checkPair] at h
     split at h
-    · rename_i f g a b hf hg ha hb
-      obtain ⟨hi, rfl⟩ := Array.getElem?_eq_some_iff.mp hf
-      obtain ⟨hj, rfl⟩ := Array.getElem?_eq_some_iff.mp hg
-      obtain ⟨_, ha⟩ := heads_get ha
-      obtain ⟨_, hb⟩ := heads_get hb
-      split at h
-      · simp at h
-      · rename_i bound hl
-        split at h
-        · rename_i hq
-          simp only [Option.some.injEq] at h
-          subst h
-          rw [← ha, ← hb, sPolynomialHeads_eq] at hq
-          obtain ⟨la, da⟩ := head_degree (L := L) hh hi ha
-          obtain ⟨lb, db⟩ := head_degree (L := L) hh hj hb
-          obtain ⟨len, hd⟩ := lcm_eq la lb hl
-          have cf := hh.canonical _ (Array.getElem_mem hi)
-          have cg := hh.canonical _ (Array.getElem_mem hj)
-          apply record_sound ht hi hj
-          refine checkQuotients_sound L order hh.canonical (sPolynomial_canonical L order cf cg) len
-            (sPolynomial_eq L order cf cg) (by rw [hd, da, db]) hq
-        · simp at h
     · simp at h
+    · exact checkReduce_sound hh ht h
   | chain i j k =>
     simp only [checkPair] at h
     split at h

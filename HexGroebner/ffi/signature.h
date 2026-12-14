@@ -314,6 +314,20 @@ static inline int sig_divides(uint64_t arity,const uint8_t *a,const uint8_t *b,u
 /* A private copy-on-write syzygy set of u32 members; queries are u64 words. */
 struct sig_set {const uint8_t *e,*m;uint8_t *oe,*om;size_t n,cap;int dirty;};
 
+/* Whether a member divides the query q of width-w words (w = 4 or 8). */
+static int sig_set_find_w(const struct sig_set *s,uint64_t arity,const uint8_t *q,unsigned w,
+        uint64_t *work) {
+    uint64_t mask=sig_divmask(arity,q,w);
+    for(size_t i=0;i<s->n;++i) {
+        ++*work;
+        uint64_t m=sig_ld64(s->m+8*i);
+        if((m&mask)==m) {
+            *work+=arity;
+            if(sig_divides(arity,s->e+4*arity*i,q,w)) return 1;
+        }
+    }
+    return 0;
+}
 static int sig_set_find(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t *work) {
     uint64_t mask=sig_divmask(arity,q,8);
     for(size_t i=0;i<s->n;++i) {
@@ -647,6 +661,62 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_is_syzygy(b_lean_obj_arg ar
     uint64_t work=0;
     int found=sig_set_find(&s,arity,lean_sarray_cptr(q),&work);
     return sig_some(sig_pair(lean_box(found),lean_uint64_to_nat(work)));
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_screen(b_lean_obj_arg arity_arg,
+        b_lean_obj_arg sets,b_lean_obj_arg index,b_lean_obj_arg exps) {
+    if(!lean_is_scalar(arity_arg)) return lean_box(0);
+    uint64_t arity=lean_unbox(arity_arg);
+    size_t ib=lean_sarray_size(index),count=ib/4,ns=lean_array_size(sets);
+    if(!arity || arity>4096 || ib%4 || count>16777216 || lean_sarray_size(exps)!=count*4*arity)
+        return lean_box(0);
+    uint64_t members=0;
+    for(size_t k=0;k<ns;++k) {
+        lean_object *set=lean_array_get_core(sets,k);
+        if(!sig_set_valid(arity,set)) return lean_box(0);
+        uint64_t n=lean_sarray_size(lean_ctor_get(set,1))/8;
+        if(n>members) members=n;
+    }
+    /* screenAdmits: count*(arity+1)*(members+count+2) < 2^62. With members
+       < 2^61 (validated sets), count <= 2^24 and arity <= 4096 the product is
+       below 2^98: exact in 128 bits. */
+    {
+        unsigned __int128 total=(unsigned __int128)count*(arity+1)*
+            ((unsigned __int128)members+count+2);
+        if(total>=((unsigned __int128)1<<62)) return lean_box(0);
+    }
+    const uint8_t *ix=lean_sarray_cptr(index),*e=lean_sarray_cptr(exps);
+    for(size_t k=0;k<count;++k) if(sig_ld32(ix+4*k)>=ns) return lean_box(0);
+    lean_object *out=lean_alloc_sarray(1,count,count);
+    uint8_t *o=lean_sarray_cptr(out);
+    uint64_t work=0;
+    /* screenSlots: linear probing over the copies of byte 0, at most half full. */
+    size_t cap=16;
+    while(cap<2*count) cap*=2;
+    uint32_t *slot=calloc(cap,4);
+    if(!slot) sig_oom();
+    size_t row=4*arity;
+    for(size_t k=0;k<count;++k) {
+        uint32_t id=sig_ld32(ix+4*k);
+        struct sig_set s=sig_set_view(lean_array_get_core(sets,id));
+        if(sig_set_find_w(&s,arity,e+row*k,4,&work)) {o[k]=1;continue;}
+        work+=arity+1;
+        uint64_t h=(uint64_t)id*UINT64_C(0x9e3779b97f4a7c15);
+        for(uint64_t v=0;v<arity;++v) h=(h^sig_ld32(e+row*k+4*v))*UINT64_C(0x100000001b3);
+        h^=h>>29;
+        size_t i=(size_t)(h&(cap-1));
+        o[k]=0;
+        for(;slot[i];i=(i+1)&(cap-1)) {
+            size_t j=slot[i]-1;
+            ++work;
+            if(sig_ld32(ix+4*j)!=id) continue;
+            work+=arity;
+            if(!memcmp(e+row*j,e+row*k,row)) {o[k]=2;break;}
+        }
+        if(!o[k]) slot[i]=(uint32_t)(k+1);
+    }
+    free(slot);
+    return sig_some(sig_pair(out,lean_uint64_to_nat(work)));
 }
 
 LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_add_syzygy(b_lean_obj_arg arity_arg,
