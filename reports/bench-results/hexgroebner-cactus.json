@@ -270,15 +270,17 @@
     },
     {
       "campaign": "msolve",
-      "harness": "7989f38a69fa54b145bc6abf701857595da2b475",
+      "harness": "ab8d0bce9cfe3f47f06d0206e2fcb1e4b75ca16d",
+      "note": "Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11169 and #11260.",
       "commit": "7989f38a69fa54b145bc6abf701857595da2b475",
       "pr": 11260,
       "pr_commit": "7989f38a69fa54b145bc6abf701857595da2b475",
       "subject": "perf(groebner): reuse reducer rows across the batches of one pair priority (Part of #10987) (#11260)",
       "date": "2026-12-13",
       "order": 5521,
-      "capsule": "raw/f4-cactus-7989f38a6-407e6760b7d3.tar.xz",
-      "capsule_sha256": "a57dd801e679c3c7bde53b651c64908b221d3d4cb0330f2d18fc354ccaec6f4f"
+      "previous_order": 5520,
+      "capsule": "raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz",
+      "capsule_sha256": "16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e"
     },
     {
       "campaign": "msolve",
