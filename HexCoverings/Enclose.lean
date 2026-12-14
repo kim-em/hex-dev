@@ -79,8 +79,10 @@ def numExp : Dyadic → Int × Int
 /-- The bisection budget. -/
 def fuel : Nat := 128
 
-/-- The sign of `r` at the unique root of `m` in `I`, or `0` when the
-bisection does not settle it. -/
+/-- A sign of `r` at a root of `m` in the open interval `I`, or `0` when the
+bisection does not settle it. The enclosing interval has a root of `m`, and `r`
+has this sign on all of it; when `θ` is the only root of `m` in `I` (as for a
+checked sample), it is the sign of `r(θ)`. -/
 def sign (m r : ZPoly) (I : DyadicInterval) : Int :=
   let (nl, el) := numExp I.lower
   let (nh, eh) := numExp I.upper
@@ -94,5 +96,15 @@ def sign (m r : ZPoly) (I : DyadicInterval) : Int :=
       decide (lo < hi) && sLo * sHi == -1 then
     bisect ms r.toArray.toList sHi fuel lo hi k
   else 0
+
+/-! Sanity checks: `x - 1` is positive at `√2 ∈ (1, 2)`; at the root `1` of
+`x² - 1` in `(0, 2)` the first midpoint is the root itself, so the bisection
+gives up and leaves the sign to the Tarski certificate. -/
+
+example : sign (DensePoly.ofCoeffs #[-2, 0, 1]) (DensePoly.ofCoeffs #[-1, 1])
+    ⟨1, 2, by decide⟩ = 1 := by decide
+
+example : sign (DensePoly.ofCoeffs #[-1, 0, 1]) (DensePoly.ofCoeffs #[-1, 2])
+    ⟨0, 2, by decide⟩ = 0 := by decide
 
 end Hex.Coverings.Enclose
