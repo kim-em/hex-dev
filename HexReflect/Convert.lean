@@ -75,21 +75,25 @@ def termBound (cap : Nat) : RingExpr → Nat
   | .mul a b => Nat.min (termBound cap a * termBound cap b) cap
 
 /-- An upper bound on the bit size of any coefficient produced by expansion,
-saturating at `cap`. A sum of `t` products can grow a coefficient by
-`log2 t + 1` bits per addition; this bound charges one bit per addition,
-sums bits across products, and multiplies bits by a literal exponent. -/
+saturating at `cap`. Collecting `t` like products grows a coefficient by
+`⌈log2 t⌉` bits, nothing for a single term; this bound charges one bit per
+addition, sums bits across products, and multiplies bits by a literal
+exponent. -/
 def coeffBitBound (cap : Nat) : RingExpr → Nat
   | .num k | .intCast k => Nat.min (Nat.log2 k.natAbs + 1) cap
   | .natCast k => Nat.min (Nat.log2 k + 1) cap
-  | .var _ => 1
+  | .var _ => Nat.min 1 cap
   | .neg a => coeffBitBound cap a
-  | .pow a k => Nat.min ((coeffBitBound cap a + termBitGrowth cap a) * k) cap
+  | .pow a k => if k = 0 then Nat.min 1 cap
+      else Nat.min ((coeffBitBound cap a + termBitGrowth cap a) * k) cap
   | .add a b | .sub a b => Nat.min (Nat.max (coeffBitBound cap a) (coeffBitBound cap b) + 1) cap
   | .mul a b => Nat.min (coeffBitBound cap a + coeffBitBound cap b + termBitGrowth cap a) cap
 where
-  /-- Extra bits from collecting up to `termBound` like monomials. -/
+  /-- Extra bits from collecting up to `t = termBound` like monomials: a sum of
+  `t` coefficients below `2 ^ b` is below `2 ^ (b + ⌈log2 t⌉)`. -/
   termBitGrowth (cap : Nat) (a : RingExpr) : Nat :=
-    Nat.log2 (termBound cap a) + 1
+    let t := termBound cap a
+    if t ≤ 1 then 0 else Nat.log2 (t - 1) + 1
 
 end RingExpr
 
