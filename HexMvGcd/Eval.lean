@@ -84,6 +84,66 @@ private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}
   match run.1 with
   | some cert => checkGcd f h cert && cert.gcd == 1
   | none => false
+/- A small prime can make coprime coefficients agree: modulo 2,
+   `A = y³ - y + 1` and `A + 4` coincide. With only the prime 2 available,
+   the non-exact search certifies only by retrying that `content` miss at the
+   word-sized prime (full route 1 could also certify the pair through the
+   exact pass at 2). -/
+#guard
+  let v : Fin 3 → MvPoly 3 Int Mono.lex := fun i => X i
+  let a := v 1 ^ 3 - v 1 + 1
+  let f := a * v 0 + (a + 4)
+  let h := v 0
+  let two := smallPrimeSupply 47 1
+  match (intCoprimeLoop false f h none two 1 (Rand.ofSeed 0)).1,
+      (intCoprimeLoop false f h confirmPrime two 1 (Rand.ofSeed 0)).1 with
+  | .error _, .ok cert => checkGcd f h cert && cert.gcd == 1
+  | _, _ => false
+/- A content step whose pair shares a factor (`y + z` divides both
+   coefficients of `f` in `x`) gives a `content` miss, confirmed at the
+   word-sized prime, so the first pass ends there and the exact pass
+   certifies the step by PRS. -/
+#guard
+  let v : Fin 4 → MvPoly 4 Int Mono.lex := fun i => X i
+  let f := (v 1 + v 2) * (v 0 * v 1 + v 3 + 2)
+  let h := v 0 + v 3 + 5
+  let atWord := match confirmPrime with
+    | some P => match (coprimeRun P (intCoeffHom P) false (Rand.ofSeed 0) f h).1 with
+      | .error .content => true
+      | _ => false
+    | none => false
+  let loop := (intCoprimeLoop false f h confirmPrime (smallPrimeSupply 47 8) 8
+    (Rand.ofSeed 0)).1
+  atWord && (match loop with | .error .content => true | _ => false) &&
+    match (intTryCoprimeCert? 8 (Rand.ofSeed 0) f h).1 with
+    | some cert => checkGcd f h cert && cert.gcd == 1
+    | none => false
+/- In a small field a nested `common` miss is retried at fresh points: over
+`𝔽₅` the coefficients `y + 1` and `y + z + 2` of `f` agree at `z = 4`, and
+a later point certifies the coprime pair in the first pass. -/
+#guard
+  letI : ZMod64.Bounds 5 := ⟨by decide, by decide⟩
+  letI : ZMod64.PrimeModulus 5 := ZMod64.primeModulusOfPrime (by decide)
+  let v : Fin 3 → MvPoly 3 (ZMod64 5) Mono.lex := fun i => X i
+  let f := (v 1 + C 1) * v 0 + (v 1 + v 2 + C 2)
+  let h := v 0
+  let P : ZMod64.Prime := { m := 5, bounds := inferInstance, prime := by decide }
+  match (tryCoprimeCert? P primeCoeffHom false (Rand.ofSeed 0) f h).1 with
+  | some cert => checkGcd f h cert && cert.gcd == 1
+  | none => false
+/- At a word-sized prime one `common` miss is retried: over `𝔽₆₅₅₃₇` the
+   first nested point `z = 7066` makes the coefficients `y - 7066` and
+   `y + z - 14132` agree, and the next point certifies the coprime pair. -/
+#guard
+  letI : ZMod64.Bounds 65537 := ⟨by decide, by decide⟩
+  letI : ZMod64.PrimeModulus 65537 := ZMod64.primeModulusOfPrime (by decide)
+  let v : Fin 3 → MvPoly 3 (ZMod64 65537) Mono.lex := fun i => X i
+  let f := (v 1 - C 7066) * v 0 + (v 1 + v 2 - C 14132)
+  let h := v 0
+  let P : ZMod64.Prime := { m := 65537, bounds := inferInstance, prime := by decide }
+  match (tryCoprimeCert? P primeCoeffHom false (Rand.ofSeed 0) f h).1 with
+  | some cert => checkGcd f h cert && cert.gcd == 1
+  | none => false
 #guard
   let x : P2 := X 0
   let y : P2 := X 1

@@ -300,6 +300,24 @@ def intCoeffHom (prime : ZMod64.Prime) :
       map_add := by intro a b; exact Lean.Grind.Ring.intCast_add a b
       map_mul := by intro a b; exact Lean.Grind.Ring.intCast_mul a b }
 
+/-- Why a one-prime coprimality attempt produced no certificate.
+
+* `image`: the sampled image was unusable (a degree dropped, a draw failed),
+  so another point or prime may succeed.
+* `common`: the two images have a common factor of positive degree, which a
+  coprime pair shows only at an unlucky point or prime, or at arity zero the
+  two constants are not coprime.
+* `content`: a coefficient-content step, or the coprimality test of the two
+  contents, met a `common` pair. The contents do not depend on the prime or
+  the points, so a common factor there is usually a real one, and route 1,
+  which certifies only coprime steps, cannot then finish without the PRS
+  fallback. -/
+inductive CoprimeMiss where
+  | image
+  | common
+  | content
+  deriving DecidableEq, Repr
+
 /-- A one-prime coprimality attempt at fixed arity, returning the advanced
 random state even when the image is inconclusive.  The coefficient
 homomorphism is explicit certificate data, so the same recursion serves
@@ -314,7 +332,7 @@ structure CoprimeOpsAt (R : Type u) [Lean.Grind.CommRing R]
     [IsMonomialOrder cmp] → (P : ZMod64.Prime) →
     @CoeffHom R P.m _ _ _ _ P.bounds → (exact : Bool) → Rand →
     MvPoly n R cmp → MvPoly n R cmp →
-    Option (CoprimeCert n R cmp) × Rand
+    Except CoprimeMiss (CoprimeCert n R cmp) × Rand
 
 /-- Arity-zero modular-coprimality leaf. -/
 def coprimeBase {R : Type u}
@@ -322,28 +340,39 @@ def coprimeBase {R : Type u}
     [Dvd R] [BezoutOps R] : CoprimeOpsAt R 0 where
   tryAt := fun cmp _ _ _ _ rand f h =>
     let cert := baseCoprime cmp f h
-    (if checkCoprime f h cert then some cert else none, rand)
+    (if checkCoprime f h cert then .ok cert else .error .common, rand)
 
 /-- Up to `fuel` one-prime image attempts at fresh points, threading the
-random state through each inconclusive attempt. -/
+random state through each inconclusive attempt, and returning the last miss
+when they run out. At a word-sized prime (`2 ^ 16` or more) a `content`
+miss, or a second `common` miss in a row, ends the retries: an unlucky point
+there makes coprime images share a factor only rarely, and on a pair that
+really has a common factor each retry repeats the whole recursive descent
+below it. In a small field unlucky points are frequent, so every miss is
+retried. -/
 def coprimeRetry {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
     (lower : CoprimeOpsAt R n) (cmp : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp] (prime : ZMod64.Prime)
     (φ : @CoeffHom R prime.m _ _ _ _ prime.bounds) (exact : Bool)
-    (a b : MvPoly n R cmp) : Nat → Rand → Option (CoprimeCert n R cmp)
-  | 0, _ => none
-  | fuel + 1, rand =>
+    (a b : MvPoly n R cmp) : Nat → Rand → CoprimeMiss →
+      Except CoprimeMiss (CoprimeCert n R cmp)
+  | 0, _, last => .error last
+  | fuel + 1, rand, last =>
       let run := lower.tryAt cmp prime φ exact rand a b
       match run.1 with
-      | some coprime => some coprime
-      | none => coprimeRetry lower cmp prime φ exact a b fuel run.2
+      | .ok coprime => .ok coprime
+      | .error miss =>
+          let settled := miss == .content || (miss == .common && last == .common)
+          if settled && 2 ^ 16 ≤ prime.m then .error miss
+          else coprimeRetry lower cmp prime φ exact a b fuel run.2 miss
 
 /-- Lower-arity gcd step for the content folds of route 1.  Coefficients of
 a coprime pair are usually coprime after route 0's common monomial and
 scalar factor is removed, so the one-prime image test is retried at a few
 fresh points on the reduced pair.  If it stays inconclusive, an exact
 attempt falls back to the deterministic PRS certificate and a non-exact one
-gives up.  Nothing here is replayed: `tryCoprimeCert?` checks the assembled
+gives up, reporting `content` when the pair showed a common factor.
+Nothing here is replayed: `tryCoprimeCert?` checks the assembled
 certificate once, including every nested content step. -/
 def coprimeContentGcd? {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
@@ -351,28 +380,29 @@ def coprimeContentGcd? {n : Nat} {R : Type u}
     (lower : CoprimeOpsAt R n) (cmp : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp] (prime : ZMod64.Prime)
     (φ : @CoeffHom R prime.m _ _ _ _ prime.bounds) (exact : Bool)
-    (rand : Rand) (a b : MvPoly n R cmp) : Option (GcdCert n R cmp) :=
-  let fallback : Option (GcdCert n R cmp) :=
-    if exact || n ≤ 1 then some (prsCert a b) else none
+    (rand : Rand) (a b : MvPoly n R cmp) : Except CoprimeMiss (GcdCert n R cmp) :=
+  let fallback (miss : CoprimeMiss) : Except CoprimeMiss (GcdCert n R cmp) :=
+    if exact || n ≤ 1 then .ok (prsCert a b)
+    else .error (if miss == .image then .image else .content)
   match structuralCert? a b with
-  | some cert => some cert
+  | some cert => .ok cert
   | none =>
       match structuralReduction? a b with
-      | none => fallback
+      | none => fallback .image
       | some reduced =>
           match coprimeRetry lower cmp prime φ exact
-              reduced.left reduced.right 8 rand with
-          | none => fallback
-          | some coprime =>
-              some (GcdCert.mk reduced.factor reduced.left reduced.right
+              reduced.left reduced.right 8 rand .image with
+          | .error miss => fallback miss
+          | .ok coprime =>
+              .ok (GcdCert.mk reduced.factor reduced.left reduced.right
                 coprime)
 
-/-- Coefficient-content fold with a partial step producer; `none` as soon as
-one step is unavailable. -/
+/-- Coefficient-content fold with a partial step producer; the first
+unavailable step ends it with that step's miss. -/
 def contentCert? {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
-    (produce : MvPoly n R cmp → MvPoly n R cmp → Option (GcdCert n R cmp))
-    (coeffs : List (MvPoly n R cmp)) : Option (ContentCert n R cmp) := do
+    (produce : MvPoly n R cmp → MvPoly n R cmp → Except CoprimeMiss (GcdCert n R cmp))
+    (coeffs : List (MvPoly n R cmp)) : Except CoprimeMiss (ContentCert n R cmp) := do
   let pair ← coeffs.foldlM
     (fun state q => do
       let step ← produce state.1 q
@@ -380,7 +410,9 @@ def contentCert? {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
     ((0 : MvPoly n R cmp), ([] : List (GcdCert n R cmp)))
   pure (.ofSteps pair.1 pair.2.reverse)
 
-/-- One recursive modular image and coefficient-content descent. -/
+/-- One recursive modular image and coefficient-content descent. A
+`common` miss of the contents' own coprimality test is reported as
+`content`, like one met inside the folds. -/
 def coprimeStep {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
@@ -390,7 +422,7 @@ def coprimeStep {n : Nat} {R : Type u}
     letI : ZMod64.PrimeModulus prime.m :=
       ZMod64.primeModulusOfPrime prime.prime
     match samplePoints 8 n rand with
-    | .error error => (none, randErrorState rand error)
+    | .error error => (.error .image, randErrorState rand error)
     | .ok (points, rand') =>
       let main : Fin (n + 1) := ⟨0, by omega⟩
       let fView := toUnivariate main Mono.lex f
@@ -398,30 +430,32 @@ def coprimeStep {n : Nat} {R : Type u}
       let fImage := imageAt prime φ points main Mono.lex f
       let hImage := imageAt prime φ points main Mono.lex h
       if fImage.degree? != fView.degree? || hImage.degree? != hView.degree? then
-        (none, rand')
+        (.error .image, rand')
       else
         let xg := DensePoly.xgcd fImage hImage
         if xg.gcd.size != 1 then
-          (none, rand')
+          (.error .common, rand')
         else
           let scalar := xg.gcd.coeff 0
           if scalar == 0 then
-            (none, rand')
+            (.error .image, rand')
           else
             let alpha := DensePoly.scaleImpl scalar⁻¹ xg.left
             let beta := DensePoly.scaleImpl scalar⁻¹ xg.right
             let content := coprimeContentGcd? lower Mono.lex prime φ exact rand'
             match contentCert? content fView.toArray.toList,
                 contentCert? content hView.toArray.toList with
-            | some left, some right =>
+            | .ok left, .ok right =>
                 let restRun := lower.tryAt Mono.lex prime φ exact rand'
                   left.value right.value
                 match restRun.1 with
-                | none => (none, restRun.2)
-                | some rest =>
-                    (some (CoprimeCert.split main Mono.lex prime φ points
+                | .error miss =>
+                    (.error (if miss == .image then .image else .content), restRun.2)
+                | .ok rest =>
+                    (.ok (CoprimeCert.split main Mono.lex prime φ points
                       alpha beta left right rest), restRun.2)
-            | _, _ => (none, rand')
+            | .error miss, _ => (.error miss, rand')
+            | _, .error miss => (.error miss, rand')
 
 /-- Construct the per-variable modular coprimality route. -/
 def coprimeOps {R : Type u}
@@ -430,6 +464,23 @@ def coprimeOps {R : Type u}
     (n : Nat) → CoprimeOpsAt R n
   | 0 => coprimeBase
   | n + 1 => coprimeStep (coprimeOps n)
+
+/-- Route 1 at one selected prime and coefficient homomorphism, with the
+reason when it produces no certificate. A returned certificate has passed
+the full recursive checker. -/
+def coprimeRun {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (exact : Bool) (rand : Rand) (f h : MvPoly n R cmp) :
+    Except CoprimeMiss (GcdCert n R cmp) × Rand :=
+  let run := (coprimeOps (R := R) n).tryAt cmp P φ exact rand f h
+  match run.1 with
+  | .error miss => (.error miss, run.2)
+  | .ok coprime =>
+      let cert := GcdCert.mk 1 f h coprime
+      (if checkGcd f h cert then .ok cert else .error .image, run.2)
 
 /-- Route 1 at one selected prime and coefficient homomorphism.  A failed
 image is inconclusive, while a returned gcd certificate has passed the full
@@ -441,42 +492,56 @@ def tryCoprimeCert? {n : Nat} {R : Type u}
     (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (exact : Bool) (rand : Rand) (f h : MvPoly n R cmp) :
     Option (GcdCert n R cmp) × Rand :=
-  let run := (coprimeOps (R := R) n).tryAt cmp P φ exact rand f h
-  match run.1 with
-  | none => (none, run.2)
-  | some coprime =>
-      let cert := GcdCert.mk 1 f h coprime
-      (if checkGcd f h cert then some cert else none, run.2)
+  let run := coprimeRun P φ exact rand f h
+  (run.1.toOption, run.2)
+
+/-- The word-sized prime that confirms a `content` miss. -/
+def confirmPrime : Option ZMod64.Prime :=
+  (ZMod64.primesBelow (2 ^ 31 - 1) 1)[0]?
 
 /-- Search a finite prime supply, threading fresh points through every failed
-attempt. -/
+attempt. The first `content` miss is retried once at `confirm`: a small
+prime can make two coprime coefficients agree, a word-sized prime rarely
+does. If the miss recurs there the search ends and returns it; otherwise the
+search continues without a further confirmation. -/
 def intCoprimeLoop {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    (exact : Bool) (f h : MvPoly n Int cmp) :
+    (exact : Bool) (f h : MvPoly n Int cmp) (confirm : Option ZMod64.Prime) :
     List ZMod64.Prime → Nat → Rand →
-      Option (GcdCert n Int cmp) × Rand
-  | _, 0, rand => (none, rand)
-  | [], _, rand => (none, rand)
+      Except CoprimeMiss (GcdCert n Int cmp) × Rand
+  | _, 0, rand => (.error .image, rand)
+  | [], _, rand => (.error .image, rand)
   | prime :: primes, fuel + 1, rand =>
-      let run := tryCoprimeCert? prime (intCoeffHom prime) exact rand f h
-      match run.1 with
-      | some cert => (some cert, run.2)
-      | none => intCoprimeLoop exact f h primes fuel run.2
+      let run := coprimeRun prime (intCoeffHom prime) exact rand f h
+      match run.1, confirm with
+      | .ok cert, _ => (.ok cert, run.2)
+      | .error .content, some big =>
+          let check := coprimeRun big (intCoeffHom big) exact run.2 f h
+          match check.1 with
+          | .ok cert => (.ok cert, check.2)
+          | .error .content => (.error .content, check.2)
+          | .error _ => intCoprimeLoop exact f h none primes fuel check.2
+      | .error _, _ => intCoprimeLoop exact f h confirm primes fuel run.2
 
 /-- Route 1 over integers: one image gcd per variable, with all image degree,
-Bezout, content, and recursive certificates replayed by `checkGcd`.  A first
-pass over the prime supply abandons a prime whose content folds stay
-inconclusive, which at the smallest primes is common and would otherwise cost
-a lower-arity PRS run; only if that pass fails does a second, exact pass
-allow the PRS fallback. -/
+Bezout, content, and recursive certificates replayed by `checkGcd`.  The
+non-exact search runs first and ends early on a confirmed `content` miss: the
+content pair then usually has a real common factor, which only the exact
+pass's PRS fallback certifies, and the remaining small primes would mostly
+repeat the descent.  The confirmation reruns the whole attempt at
+`confirmPrime` and compares only the kind of miss, so it is a heuristic:
+coefficients that also agree modulo `confirmPrime` end the first pass even
+when a later small prime would have certified them. -/
 def intTryCoprimeCert? {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (primeFuel : Nat) (rand : Rand) (f h : MvPoly n Int cmp) :
     Option (GcdCert n Int cmp) × Rand :=
   let supply := smallPrimeSupply 47 primeFuel
-  match intCoprimeLoop false f h supply primeFuel rand with
-  | (some cert, rand') => (some cert, rand')
-  | (none, rand') => intCoprimeLoop true f h supply primeFuel rand'
+  match intCoprimeLoop false f h confirmPrime supply primeFuel rand with
+  | (.ok cert, rand') => (some cert, rand')
+  | (.error _, rand') =>
+      let run := intCoprimeLoop true f h none supply primeFuel rand'
+      (run.1.toOption, run.2)
 
 /-- Integer route 1 on an already route-0-reduced problem. -/
 def intFastProposal {n : Nat}

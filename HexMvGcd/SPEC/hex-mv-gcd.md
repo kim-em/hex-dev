@@ -1060,14 +1060,47 @@ over its prime supply twice. In the first pass, an inconclusive step at
 arity two or more abandons that prime; arity-one and arity-zero steps
 still fall back to PRS, which is cheap there. Only if no prime succeeds
 does a second pass allow the PRS fallback at every arity. The
-fixed-prime producers use the same two passes at their one prime. The
+fixed-prime producers use the same two passes at their one prime.
+
+An attempt that fails says why (`CoprimeMiss`): an unusable image
+(`image`), images with a common factor (`common`; of positive degree, or at
+arity zero two constants that are not coprime), or a
+content-fold step or the test on the two completed contents meeting a
+`common` pair (`content`). The eight fresh-point attempts of a fold step
+continue past every miss in a field below `2^16`, where unlucky points are
+frequent. At a word-sized prime they continue past `image` misses and one
+`common` miss, and stop at a second `common` miss in a row or at a
+`content` miss. An unlucky point there makes coprime images share a factor
+only rarely, and when the factor is real each retry repeats the whole
+descent below it, so unbounded retries multiply with the depth. The test
+on the completed contents is a single attempt. The contents do not depend
+on the prime, so a `content` miss usually means a coefficient pair with a
+real common factor, which only the second pass's PRS fallback can certify;
+the remaining small primes of the first pass would only repeat the descent.
+A small prime can also make coprime coefficients agree (modulo 2,
+`y³ − y + 1` and `y³ − y + 5` coincide), so the first `content` miss is
+retried once at the word-sized `confirmPrime`: the whole attempt is rerun
+there, and only the kind of miss is compared, so its `content` miss may come
+from a different fold. If the rerun certifies, that certificate is returned;
+if it also ends in a `content` miss, the first pass ends and the second
+begins; on an `image` or `common` miss the first pass goes on. A wrong
+confirmation (coefficients that also agree modulo `confirmPrime`, such as
+`A` and `A + 4 · confirmPrime`) ends the first pass early: a later small prime that would have certified the pair without
+PRS is skipped, and the PRS pass runs sooner.
+On an 8-variable quartic with 47 terms whose content descent meets a common
+factor six arities down, the first pass took 27.6 s over the fifteen small
+primes before the second pass succeeded. The
 assembled certificate is replayed once, by `tryCoprimeCert?`, and again
 by the dispatcher's acceptance gate.
 
 The public `isCoprime` remains the exact wrapper specified above. The
-requirement this route places on the implementation is that `gcd f h` must
-not compute an interpolation when `f` and `h` are coprime. The benchmark
-family "coprime pairs" checks it.
+requirement this route places on the implementation is that `gcd f h`
+does not compute an interpolation on typical coprime inputs; the benchmark
+family "coprime pairs" checks it. It is not a guarantee: when every route-1
+prime loses a degree of `f` (for example `f = M·x + y` and `h = x + 1`
+with `M` divisible by every route-1 prime and too large for GCDHEU's bit
+budget),
+route 1 declines and the pair reaches Brown.
 
 ### 2. The heuristic gcd
 
