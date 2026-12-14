@@ -74,6 +74,15 @@ theorem isCoprime_map_fractionRing_of_resultant_ne_zero {f g : R[X]} (hf : f ≠
   rw [← resultant_map_fractionRing, map_zero, resultant_eq_zero_iff]
   exact ⟨Or.inl ((Polynomial.map_ne_zero_iff hinj).mpr hf), hc⟩
 
+/-- Over a domain, a common divisor of a nonzero polynomial and one with which its resultant is
+nonzero has degree zero. -/
+theorem natDegree_eq_zero_of_resultant_ne_zero {f g d : R[X]} (hf : f ≠ 0)
+    (h : resultant f g ≠ 0) (hdf : d ∣ f) (hdg : d ∣ g) : d.natDegree = 0 := by
+  rw [← natDegree_map_eq_of_injective (IsFractionRing.injective R (FractionRing R))]
+  exact natDegree_eq_zero_of_isUnit
+    ((isCoprime_map_fractionRing_of_resultant_ne_zero hf h).isUnit_of_dvd'
+      (Polynomial.map_dvd _ hdf) (Polynomial.map_dvd _ hdg))
+
 /-- Two primitive polynomials over a domain with a nonzero resultant are relatively prime. -/
 theorem IsPrimitive.isRelPrime_of_resultant_ne_zero {f g : R[X]} (hf : f.IsPrimitive)
     (h : resultant f g ≠ 0) : IsRelPrime f g := by

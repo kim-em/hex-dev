@@ -18,12 +18,18 @@ McCallum's operator is sound (`levelSound_mcCallum`), so `checkQE_sound` holds f
 operator a certificate can carry.
 
 * `McSpec`, `mcSpec_of`: what `Hex.CAD.Cert.mcProjection` accepts. Every member's dense view has
-  positive degree and a nonzero integer constant coefficient; every nonzero coefficient, every
+  positive degree and passes `primIn` in every base variable; every nonzero coefficient, every
   `Res(f, f′)` of a member of degree at least two, and every `Res(f, g)` of a pair of members is
   a projection member, the resultants nonzero.
+* `isPrimitive_of_primIn`: `primIn` makes a member primitive. A common divisor of the
+  coefficients divides a coefficient of degree zero in `x_j`, or two with a nonzero resultant in
+  `x_j`, so it has degree zero in every base variable (`degreeOf_eq_zero_of_primIn`).
 * `McSpec.isSquarefreeBasis`: the members, as real polynomials (`mcBasis`), are a squarefree
-  basis of themselves. The constant coefficient makes each primitive, and the nonzero resultants
-  then give squarefree and relatively prime (`HexResultantTheory.Primitive`).
+  basis of themselves. The nonzero resultants of primitive members give squarefree and
+  relatively prime (`HexResultantTheory.Primitive`).
+* `McSpec.exists_fibre_ne_zero`, `McSpec.map_eval_ne_zero`: the cover's fibre witnesses give
+  every member a coefficient nonzero at the parent sample; coefficients have constant order on
+  the base, so no member is nullified on it.
 * `McSpec.orderConst_mcCallumProjection`: every member of Tau Ceti's McCallum projection of the
   basis has constant order where the checked projection members do. Contents are `1`, zero
   coefficients have order `⊤` everywhere, `Res(f, f′) = ±lc(f) · disc(f)` with `lc(f) ≠ 0`, a
@@ -72,11 +78,16 @@ abbrev res (f g : DensePoly (RealFormula.Poly k)) : KPoly :=
   MvPoly.Kernel.toList
     (DensePoly.Subresultant.pscWith Poly.detSquare f.natDegree g.natDegree 0 f g)
 
+/-- The nonzero coefficients of a member in its main variable, as the checker lists them. -/
+abbrev coeffLists (k : ℕ) (f : KPoly) : List KPoly :=
+  ((List.range ((view k f).natDegree + 1)).map fun i ↦
+    MvPoly.Kernel.toList ((view k f).coeff i)).filter (!·.isEmpty)
+
 /-- What the checked McCallum projection `qs` of a level family `fam` provides. -/
 structure McSpec (k : ℕ) (fam qs : List KPoly) : Prop where
   arity : ∀ q ∈ qs, Arity k q
   basis : ∀ f ∈ fam, 0 < (view k f).natDegree ∧
-    ∃ j ≤ (view k f).natDegree, Hex.CAD.Cert.isUnitK (MvPoly.Kernel.toList ((view k f).coeff j))
+    ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true
   coeff : ∀ f ∈ fam, ∀ j ≤ (view k f).natDegree, MvPoly.Kernel.toList ((view k f).coeff j) ≠ [] →
     MvPoly.Kernel.toList ((view k f).coeff j) ∈ qs
   discr : ∀ f ∈ fam, 2 ≤ (view k f).natDegree →
@@ -96,8 +107,7 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
   · contradiction
   rename_i hall
   simp only [Bool.not_eq_true', Bool.not_eq_false, List.all_map, List.all_eq_true,
-    Function.comp_apply, Bool.and_eq_true, decide_eq_true_eq, List.any_map, List.any_eq_true,
-    List.mem_range] at hall
+    Function.comp_apply, Bool.and_eq_true, decide_eq_true_eq, List.mem_range] at hall
   rw [Option.map_eq_some_iff] at h
   obtain ⟨rs, hrs, rfl⟩ := h
   have hnz {fg : DensePoly (RealFormula.Poly k) × DensePoly (RealFormula.Poly k)} {r : KPoly}
@@ -125,8 +135,7 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
     · obtain ⟨fg, -, he⟩ := mem_of_mapM hrs q hq
       obtain ⟨rfl, -⟩ := hnz he
       exact (MvPoly.Kernel.toList_canonical _).1
-  · obtain ⟨hd, j, hj, hu⟩ := hall f hf
-    exact ⟨hd, j, by omega, hu⟩
+  · exact hall f hf
   · rw [List.mem_eraseDups, List.mem_append, List.mem_filter, List.mem_flatten]
     refine Or.inl ⟨⟨_, List.mem_map.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, rfl⟩,
       List.mem_map.2 ⟨j, List.mem_range.2 (by omega), rfl⟩⟩, by simpa using hne⟩
@@ -146,20 +155,6 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
 
 /-! ## The basis -/
 
-theorem unitCoeff {p : RealFormula.Poly k}
-    (h : Hex.CAD.Cert.isUnitK (MvPoly.Kernel.toList p) = true) :
-    ∃ c : ℤ, c ≠ 0 ∧ toReal k p = MvPolynomial.C (c : ℝ) := by
-  have hcan := MvPoly.Kernel.toList_canonical p
-  rw [← kpoly_toList]
-  generalize MvPoly.Kernel.toList p = l at h hcan
-  unfold Hex.CAD.Cert.isUnitK at h
-  split at h
-  · rename_i e c
-    refine ⟨c, hcan.2.2 _ (List.mem_singleton_self _),
-      kpoly_const ?_ (hcan.1 _ (List.mem_singleton_self _))⟩
-    simpa using h
-  · contradiction
-
 theorem resultant_rmember (f g : KPoly) :
     resultant (rmember k f) (rmember k g) = kpoly k (res (view k f) (view k g)) := by
   rw [rmember_eq, rmember_eq, resultant_map_toReal, kpoly_toList]
@@ -177,6 +172,233 @@ theorem kpoly_res_ne_zero {P Q : DensePoly (RealFormula.Poly k)} (h : res P Q �
   unfold res
   rw [toReal_injective he]
   rfl
+
+/-! ## Coordinates -/
+
+/-- A lower-level term list, read in one more variable. -/
+theorem kpoly_succ {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
+    kpoly (k + 1) f = MvPolynomial.rename Fin.castSucc (kpoly k f) := by
+  apply MvPolynomial.funext
+  intro z
+  rw [MvPolynomial.eval_rename, eval_kpoly (fun u hu ↦ (hf u hu).trans k.le_succ),
+    eval_kpoly hf, ← evalPoly_take _ hf]
+  have e : List.ofFn z = List.ofFn (Fin.init z) ++ [z (Fin.last k)] := by
+    rw [← ofFn_snoc, Fin.snoc_init_self]
+  rw [e, List.take_left' List.length_ofFn]
+  rfl
+
+theorem cons_comp_finRotate (s : Fin k → ℝ) (t : ℝ) :
+    (Fin.cons t s : Fin (k + 1) → ℝ) ∘ finRotate (k + 1) = Fin.snoc s t := by
+  rw [Fin.snoc_eq_cons_rotate]
+  rfl
+
+/-- A level member in Tau Ceti's coordinates, its main variable first, is the rotation of the
+term list read in `k + 1` variables. -/
+theorem symm_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) :
+    (MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f) =
+      MvPolynomial.rename (finRotate (k + 1)) (kpoly (k + 1) f) := by
+  apply MvPolynomial.funext
+  intro y
+  rw [← Fin.cons_self_tail y, MvPolynomial.eval_eq_eval_mv_eval', AlgEquiv.apply_symm_apply,
+    fibre_rmember hf, eval_fibre (fun u hu ↦ by simp [hf u hu]), MvPolynomial.eval_rename,
+    cons_comp_finRotate, eval_kpoly (fun u hu ↦ (hf u hu).le), ofFn_snoc]
+
+theorem orderAt_symm_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
+    (y : Fin (k + 1) → ℝ) :
+    ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f)).orderAt y =
+      (kpoly (k + 1) f).orderAt (consToSnoc k y) := by
+  rw [symm_rmember hf, MvPolynomial.orderAt_rename (finRotate (k + 1)).injective,
+    consToSnoc_apply]
+
+/-! ## Primitivity, one variable at a time -/
+
+theorem evalMono_ofFn {n : ℕ} (z : Fin n → ℝ) {e : List ℕ} (he : e.length = n) :
+    MvPoly.Kernel.evalMono (List.ofFn z) e = ∏ i : Fin n, z i ^ e.getD i 0 := by
+  induction n generalizing e with
+  | zero =>
+    cases e with
+    | nil => simp [MvPoly.Kernel.evalMono]
+    | cons => simp at he
+  | succ n ih =>
+    cases e with
+    | nil => simp at he
+    | cons a e =>
+      simp only [List.ofFn_succ, MvPoly.Kernel.evalMono, kernel_pow_eq, Fin.prod_univ_succ]
+      rw [ih (fun i ↦ z i.succ) (by simpa using he)]
+      simp
+
+theorem getD_swap {n : ℕ} {e : List ℕ} (he : e.length = n) (i j m : Fin n) :
+    ((e.set i (e.getD j 0)).set j (e.getD i 0)).getD (Equiv.swap i j m) 0 = e.getD m 0 := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_set, Equiv.swap_apply_def]
+  have hm := m.isLt
+  have hi := i.isLt
+  have hj := j.isLt
+  by_cases hmi : m = i
+  · subst hmi
+    simp [he, hm, hj]
+  · by_cases hmj : m = j
+    · subst hmj
+      have : (m : ℕ) ≠ i := fun h ↦ hmi (Fin.ext h)
+      simp [hmi, he, hi, this]
+    · have h1 : (m : ℕ) ≠ j := fun h ↦ hmj (Fin.ext h)
+      have h2 : (m : ℕ) ≠ i := fun h ↦ hmi (Fin.ext h)
+      simp [hmi, hmj, h1.symm, h2.symm]
+
+theorem evalPoly_swapK {n : ℕ} (z : Fin n → ℝ) (i j : Fin n) :
+    ∀ {f : KPoly}, (∀ u ∈ f, u.1.length = n) →
+      Kernel.evalPoly (List.ofFn z) (Hex.CAD.Cert.swapK i j f) =
+        Kernel.evalPoly (List.ofFn (z ∘ Equiv.swap i j)) f
+  | [], _ => rfl
+  | (e, c) :: f, hf => by
+    have he := hf _ (List.mem_cons_self ..)
+    simp only [Hex.CAD.Cert.swapK, List.map_cons] at he ⊢
+    simp only [Kernel.evalPoly]
+    rw [← Hex.CAD.Cert.swapK, evalPoly_swapK z i j fun u hu ↦ hf u (List.mem_cons_of_mem _ hu)]
+    congr 2
+    rw [evalMono_ofFn _ (by simp [he]), evalMono_ofFn _ he,
+      ← Equiv.prod_comp (Equiv.swap i j)]
+    refine Finset.prod_congr rfl fun m _ ↦ ?_
+    rw [getD_swap he]
+    rfl
+
+theorem kpoly_swapK {n : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = n) (i j : Fin n) :
+    kpoly n (Hex.CAD.Cert.swapK i j f) = MvPolynomial.rename (Equiv.swap i j) (kpoly n f) := by
+  have hs : ∀ u ∈ Hex.CAD.Cert.swapK i j f, u.1.length = n := by
+    intro u hu
+    simp only [Hex.CAD.Cert.swapK, List.mem_map] at hu
+    obtain ⟨⟨e, c⟩, he, rfl⟩ := hu
+    simp [hf _ he]
+  apply MvPolynomial.funext
+  intro z
+  rw [MvPolynomial.eval_rename, eval_kpoly (fun u hu ↦ (hs u hu).le),
+    eval_kpoly (fun u hu ↦ (hf u hu).le), evalPoly_swapK z i j hf]
+
+/-- A polynomial in `k' + 1` variables as a polynomial in `x_j` over the others: the dense view
+of a coefficient read in `x_j` (`Hex.CAD.Cert.primIn`). -/
+theorem rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' + 1)
+    (j : Fin (k' + 1)) :
+    rmember k' (Hex.CAD.Cert.swapK j k' q) = MvPolynomial.finSuccEquiv ℝ k'
+      (MvPolynomial.rename (finRotate (k' + 1) ∘ Equiv.swap j (Fin.last k'))
+        (kpoly (k' + 1) q)) := by
+  have hs : ∀ u ∈ Hex.CAD.Cert.swapK j k' q, u.1.length = k' + 1 := by
+    intro u hu
+    simp only [Hex.CAD.Cert.swapK, List.mem_map] at hu
+    obtain ⟨⟨e, c⟩, he, rfl⟩ := hu
+    simp [hq _ he]
+  rw [← MvPolynomial.rename_rename, ← kpoly_swapK hq j (Fin.last k'), Fin.val_last,
+    ← symm_rmember hs, AlgEquiv.apply_symm_apply]
+
+theorem natDegree_rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' + 1)
+    (j : Fin (k' + 1)) :
+    (rmember k' (Hex.CAD.Cert.swapK j k' q)).natDegree = (kpoly (k' + 1) q).degreeOf j := by
+  have hinj : Function.Injective (finRotate (k' + 1) ∘ Equiv.swap j (Fin.last k')) :=
+    (finRotate (k' + 1)).injective.comp (Equiv.swap j (Fin.last k')).injective
+  rw [rmember_swapK hq, MvPolynomial.natDegree_finSuccEquiv]
+  have h0 : (finRotate (k' + 1) ∘ Equiv.swap j (Fin.last k')) j = 0 := by
+    simp
+  rw [← h0, MvPolynomial.degreeOf_rename_of_injective hinj]
+
+theorem mem_coeffLists {f q : KPoly} (hq : q ∈ coeffLists k f) :
+    (∀ u ∈ q, u.1.length = k) ∧ kpoly k q ≠ 0 ∧ ∃ i, kpoly k q = (rmember k f).coeff i := by
+  simp only [coeffLists, List.mem_filter, List.mem_map, List.mem_range] at hq
+  obtain ⟨⟨i, -, rfl⟩, hne⟩ := hq
+  refine ⟨(MvPoly.Kernel.toList_canonical _).1, ?_, i, by rw [kpoly_toList, coeff_rmember]⟩
+  rw [kpoly_toList, ← map_zero (toReal k)]
+  intro he
+  have h0 : MvPoly.Kernel.toList (0 : RealFormula.Poly k) = [] := rfl
+  rw [toReal_injective he, h0] at hne
+  simp at hne
+
+/-- A divisor of every coefficient has degree zero in `x_j` when `primIn` certifies `x_j`. -/
+theorem degreeOf_eq_zero_of_primIn {f : KPoly} {r : MvPolynomial (Fin k) ℝ} (hr0 : r ≠ 0)
+    (hr : ∀ i, r ∣ (rmember k f).coeff i) (j : Fin k)
+    (hp : Hex.CAD.Cert.primIn k j (coeffLists k f) = true) : r.degreeOf j = 0 := by
+  obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by have := j.isLt; omega⟩
+  have hdvd {q : KPoly} (hq : q ∈ coeffLists (k' + 1) f) : r ∣ kpoly (k' + 1) q := by
+    obtain ⟨-, -, i, he⟩ := mem_coeffLists hq
+    rw [he]
+    exact hr i
+  -- the ring map reading `x_j` as the main variable
+  set τ := finRotate (k' + 1) ∘ Equiv.swap j (Fin.last k')
+  have hτ : Function.Injective τ :=
+    (finRotate (k' + 1)).injective.comp (Equiv.swap j (Fin.last k')).injective
+  have hψ (p : MvPolynomial (Fin (k' + 1)) ℝ) :
+      (MvPolynomial.finSuccEquiv ℝ k' (MvPolynomial.rename τ p)).natDegree = p.degreeOf j := by
+    have h0 : τ j = 0 := by simp [τ]
+    rw [MvPolynomial.natDegree_finSuccEquiv, ← h0, MvPolynomial.degreeOf_rename_of_injective hτ]
+  unfold Hex.CAD.Cert.primIn at hp
+  simp only [Nat.add_sub_cancel, views_eq, List.map_map, Bool.or_eq_true, List.any_eq_true,
+    List.mem_map, Function.comp_apply, beq_iff_eq, Bool.and_eq_true] at hp
+  rcases hp with ⟨v, ⟨q, hq, rfl⟩, hv⟩ | ⟨-, ⟨v, i⟩, hvi, w, hw, hres⟩
+  · -- a coefficient free of `x_j`
+    obtain ⟨har, hne, -⟩ := mem_coeffLists hq
+    have hdeg : (kpoly (k' + 1) q).degreeOf j = 0 := by
+      rw [← natDegree_rmember_swapK har, natDegree_rmember]
+      exact hv
+    obtain ⟨s, hs⟩ := hdvd hq
+    have hs0 : s ≠ 0 := by rintro rfl; rw [mul_zero] at hs; exact hne hs
+    rw [hs, MvPolynomial.degreeOf_mul_eq hr0 hs0] at hdeg
+    omega
+  · -- two coefficients with a nonzero resultant in `x_j`
+    have hv : v ∈ (coeffLists (k' + 1) f).map
+        (fun q ↦ view k' (Hex.CAD.Cert.swapK j k' q)) := by
+      have := List.fst_mem_of_mem_zipIdx hvi
+      simpa using this
+    have hw' : w ∈ (coeffLists (k' + 1) f).map
+        (fun q ↦ view k' (Hex.CAD.Cert.swapK j k' q)) := by
+      have := List.mem_of_mem_drop hw
+      simpa using this
+    obtain ⟨q₁, hq₁, rfl⟩ := List.mem_map.1 hv
+    obtain ⟨q₂, hq₂, rfl⟩ := List.mem_map.1 hw'
+    obtain ⟨har₁, hne₁, -⟩ := mem_coeffLists hq₁
+    obtain ⟨har₂, -, -⟩ := mem_coeffLists hq₂
+    have hR : resultant (rmember k' (Hex.CAD.Cert.swapK j k' q₁))
+        (rmember k' (Hex.CAD.Cert.swapK j k' q₂)) ≠ 0 := by
+      rw [resultant_rmember]
+      refine kpoly_res_ne_zero ?_
+      simpa using hres
+    have hmap (q : KPoly) (hq : ∀ u ∈ q, u.1.length = k' + 1) :
+        rmember k' (Hex.CAD.Cert.swapK j k' q) =
+          MvPolynomial.finSuccEquiv ℝ k' (MvPolynomial.rename τ (kpoly (k' + 1) q)) :=
+      rmember_swapK hq j
+    have hd₁ := map_dvd (MvPolynomial.finSuccEquiv ℝ k')
+      (map_dvd (MvPolynomial.rename τ) (hdvd hq₁))
+    have hd₂ := map_dvd (MvPolynomial.finSuccEquiv ℝ k')
+      (map_dvd (MvPolynomial.rename τ) (hdvd hq₂))
+    rw [← hmap q₁ har₁] at hd₁
+    rw [← hmap q₂ har₂] at hd₂
+    have hf₁ : rmember k' (Hex.CAD.Cert.swapK j k' q₁) ≠ 0 := by
+      rw [hmap q₁ har₁]
+      intro h
+      apply hne₁
+      have := (MvPolynomial.finSuccEquiv ℝ k').injective (h.trans (map_zero _).symm)
+      exact MvPolynomial.rename_injective τ hτ (this.trans (map_zero _).symm)
+    rw [← hψ]
+    exact natDegree_eq_zero_of_resultant_ne_zero hf₁ hR hd₁ hd₂
+
+/-- **Primitivity certified one variable at a time.** A member of positive degree whose
+coefficients pass `primIn` in every base variable is primitive. -/
+theorem isPrimitive_of_primIn {f : KPoly} (hd : 0 < (view k f).natDegree)
+    (hp : ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true) :
+    (rmember k f).IsPrimitive := by
+  intro r hr
+  have hcoeff := (Polynomial.C_dvd_iff_dvd_coeff r _).1 hr
+  have hne : rmember k f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by rwa [natDegree_rmember])
+  have hr0 : r ≠ 0 := by
+    rintro rfl
+    rw [map_zero, zero_dvd_iff] at hr
+    exact hne hr
+  have hdeg (j : Fin k) : r.degreeOf j = 0 :=
+    degreeOf_eq_zero_of_primIn hr0 hcoeff j (hp j j.isLt)
+  have hvars : r.vars = ∅ := by
+    ext x
+    simp only [Finset.notMem_empty, iff_false]
+    intro hx
+    rw [MvPolynomial.vars_def, Multiset.mem_toFinset, ← Multiset.count_pos,
+      ← MvPolynomial.degreeOf_def, hdeg] at hx
+    exact lt_irrefl 0 hx
+  rw [MvPolynomial.vars_eq_empty_iff_eq_C.1 hvars] at hr0 ⊢
+  exact (Ne.isUnit fun h ↦ hr0 (by rw [h, map_zero])).map _
 
 variable {fam qs : List KPoly} {S : Set (Fin k → ℝ)}
 
@@ -245,21 +467,26 @@ theorem McSpec.orderConst_resultant (hs : McSpec k fam qs)
     exact hord _ (hs.pair j i h hi).2
 
 theorem McSpec.isPrimitive (hs : McSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
-    (rmember k f).IsPrimitive := by
-  obtain ⟨-, j, -, hu⟩ := hs.basis f hf
-  obtain ⟨c, hc, he⟩ := unitCoeff hu
-  refine isPrimitive_of_isUnit_coeff (i := j) ?_
-  rw [coeff_rmember, he]
-  exact (Int.cast_ne_zero.2 hc).isUnit.map _
+    (rmember k f).IsPrimitive :=
+  isPrimitive_of_primIn (hs.basis f hf).1 (hs.basis f hf).2
 
-theorem McSpec.map_eval_ne_zero (hs : McSpec k fam qs) {f : KPoly} (hf : f ∈ fam)
-    (x : Fin k → ℝ) : (rmember k f).map (MvPolynomial.eval x) ≠ 0 := by
-  obtain ⟨-, j, -, hu⟩ := hs.basis f hf
-  obtain ⟨c, hc, he⟩ := unitCoeff hu
+/-- **No nullification on the base.** Every coefficient is a projection member, so it has
+constant order, hence constant sign, on `S`: a member whose fibre is nonzero at one point of
+`S` is nonzero at every point. -/
+theorem McSpec.map_eval_ne_zero (hs : McSpec k fam qs)
+    (hord : ∀ q ∈ qs, OrderConst S (kpoly k q)) {f : KPoly} (hf : f ∈ fam) {x₀ : Fin k → ℝ}
+    (hx₀ : x₀ ∈ S) (h₀ : (rmember k f).map (MvPolynomial.eval x₀) ≠ 0) {x : Fin k → ℝ}
+    (hx : x ∈ S) : (rmember k f).map (MvPolynomial.eval x) ≠ 0 := by
+  obtain ⟨i, hi⟩ : ∃ i, ((rmember k f).map (MvPolynomial.eval x₀)).coeff i ≠ 0 := by
+    by_contra hc
+    simp only [not_exists, not_not] at hc
+    exact h₀ (by ext i; rw [hc i, coeff_zero])
+  rw [coeff_map, ← MvPolynomial.orderAt_eq_zero_iff] at hi
   intro h
-  have := congrArg (·.coeff j) h
-  simp only [coeff_map, coeff_rmember, he, MvPolynomial.eval_C, coeff_zero] at this
-  exact hc (by exact_mod_cast this)
+  have hc := congrArg (·.coeff i) h
+  simp only [coeff_map, coeff_zero] at hc
+  exact MvPolynomial.orderAt_eq_zero_iff.1 ((hs.orderConst_coeff hord hf i x hx x₀ hx₀).trans hi)
+    hc
 
 /-- The basis of a checked McCallum level: its members as real polynomials. -/
 noncomputable def mcBasis (k : ℕ) (fam : List KPoly) : Finset (MvPolynomial (Fin k) ℝ)[X] :=
@@ -318,43 +545,6 @@ theorem McSpec.orderConst_mcCallumProjection [NormalizedGCDMonoid (MvPolynomial 
     obtain ⟨j, hj, rfl⟩ := mem_mcBasis.1 hb'
     exact hs.orderConst_resultant hord hi hj (by rintro rfl; exact hne rfl)
 
-/-! ## Coordinates -/
-
-/-- A lower-level term list, read in one more variable. -/
-theorem kpoly_succ {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
-    kpoly (k + 1) f = MvPolynomial.rename Fin.castSucc (kpoly k f) := by
-  apply MvPolynomial.funext
-  intro z
-  rw [MvPolynomial.eval_rename, eval_kpoly (fun u hu ↦ (hf u hu).trans k.le_succ),
-    eval_kpoly hf, ← evalPoly_take _ hf]
-  have e : List.ofFn z = List.ofFn (Fin.init z) ++ [z (Fin.last k)] := by
-    rw [← ofFn_snoc, Fin.snoc_init_self]
-  rw [e, List.take_left' List.length_ofFn]
-  rfl
-
-theorem cons_comp_finRotate (s : Fin k → ℝ) (t : ℝ) :
-    (Fin.cons t s : Fin (k + 1) → ℝ) ∘ finRotate (k + 1) = Fin.snoc s t := by
-  rw [Fin.snoc_eq_cons_rotate]
-  rfl
-
-/-- A level member in Tau Ceti's coordinates, its main variable first, is the rotation of the
-term list read in `k + 1` variables. -/
-theorem symm_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) :
-    (MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f) =
-      MvPolynomial.rename (finRotate (k + 1)) (kpoly (k + 1) f) := by
-  apply MvPolynomial.funext
-  intro y
-  rw [← Fin.cons_self_tail y, MvPolynomial.eval_eq_eval_mv_eval', AlgEquiv.apply_symm_apply,
-    fibre_rmember hf, eval_fibre (fun u hu ↦ by simp [hf u hu]), MvPolynomial.eval_rename,
-    cons_comp_finRotate, eval_kpoly (fun u hu ↦ (hf u hu).le), ofFn_snoc]
-
-theorem orderAt_symm_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
-    (y : Fin (k + 1) → ℝ) :
-    ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f)).orderAt y =
-      (kpoly (k + 1) f).orderAt (consToSnoc k y) := by
-  rw [symm_rmember hf, MvPolynomial.orderAt_rename (finRotate (k + 1)).injective,
-    consToSnoc_apply]
-
 theorem IsFactor.append {path : Cert.Path} {l : Cert.Level} {x : KPoly × ℕ}
     (h : IsFactor (path ++ [l]) x) : IsFactor path x ∨ x.1 ∈ l.family := by
   obtain ⟨j, l', m, hj, hl, hm, hx⟩ := h
@@ -384,7 +574,9 @@ variable {path : Cert.Path}
 stack cell is an analytic submanifold on which every member has constant order. -/
 theorem McGood.exists_delineation (hgood : McGood path k)
     (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hs : McSpec k fam qs)
-    (hord : ∀ q ∈ qs, OrderConst (pathSet path k) (kpoly k q)) [Nonempty (pathSet path k)] :
+    (hord : ∀ q ∈ qs, OrderConst (pathSet path k) (kpoly k q))
+    (hnn : ∀ f ∈ fam, ∃ x₀ ∈ pathSet path k, (rmember k f).map (MvPolynomial.eval x₀) ≠ 0)
+    [Nonempty (pathSet path k)] :
     ∃ D : Delineation (subBase fam (List.range fam.length) (pathSet path k)),
       ∀ E ∈ stackCells (pathSet path k) D.root, (∃ e, IsAnalyticSubmanifold e E) ∧
         ∀ f ∈ fam, OrderConst E ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f)) := by
@@ -393,9 +585,10 @@ theorem McGood.exists_delineation (hgood : McGood path k)
   obtain ⟨d, hd⟩ := hgood.analytic
   obtain ⟨D, hD⟩ :=
     hs.isSquarefreeBasis.exists_delineation_orderAt_eq_of_mcCallumProjection hd hgood.conn
-      (fun b hb x _ ↦ by
+      (fun b hb x hx ↦ by
         obtain ⟨i, hi, rfl⟩ := mem_mcBasis.1 hb
-        exact hs.map_eval_ne_zero (List.getElem_mem hi) x)
+        obtain ⟨x₀, hx₀, h₀⟩ := hnn _ (List.getElem_mem hi)
+        exact hs.map_eval_ne_zero hord (List.getElem_mem hi) hx₀ h₀ hx)
       (hs.orderConst_mcCallumProjection hord)
   have hQ (i : ℕ) (hi : i < fam.length) (x : pathSet path k) :
       subBase fam (List.range fam.length) (pathSet path k) i x =
@@ -414,13 +607,61 @@ theorem McGood.exists_delineation (hgood : McGood path k)
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hf
     exact (hE2 _ (mem_mcBasis.2 ⟨i, hi, rfl⟩)).1
 
+/-- **A fibre at a sample.** Below the root, a checked McCallum cover gives every member a
+coefficient that is nonzero at the parent sample, a point of the base; over `ℝ⁰` a member of
+positive degree is its own nonzero fibre. -/
+theorem McSpec.exists_fibre_ne_zero (hs : McSpec k fam qs) (hlen : path.length = k)
+    {parent : Option LiteralSample} {fs : List Hex.CAD.Cert.Fibre} {famL : List KPoly}
+    (hP : ParentOK path k parent)
+    (h : Hex.CAD.Cert.fibreFamily .mcCallum parent k fam fs = some famL)
+    (hne : Nonempty (pathSet path k)) :
+    ∀ f ∈ fam, ∃ x₀ ∈ pathSet path k, (rmember k f).map (MvPolynomial.eval x₀) ≠ 0 := by
+  intro f hf
+  cases parent with
+  | none =>
+    have hk : k = 0 := hP
+    subst hk
+    obtain ⟨⟨x₀, hx₀⟩⟩ := hne
+    refine ⟨x₀, hx₀, ?_⟩
+    have hinj : Function.Injective (MvPolynomial.eval x₀ : MvPolynomial (Fin 0) ℝ → ℝ) := by
+      rw [← MvPolynomial.coe_aeval_eq_eval]
+      exact MvPolynomial.aeval_injective_iff_of_isEmpty.2 (algebraMap ℝ ℝ).injective
+    rw [Ne, Polynomial.map_eq_zero_iff hinj]
+    exact ne_zero_of_natDegree_gt (n := 0) (hs.natDegree_pos hf)
+  | some P =>
+    dsimp only [Hex.CAD.Cert.fibreFamily] at h
+    split at h
+    swap
+    · contradiction
+    rename_i hc
+    simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hc
+    obtain ⟨hlen', hall⟩ := hc
+    obtain ⟨e, he⟩ := exists_mem_zip hlen' hf
+    have hw : Hex.CAD.Cert.nonzeroAt P k f e = true := (hall _ he).2
+    simp only [Hex.CAD.Cert.nonzeroAt, Bool.and_eq_true, bne_iff_ne] at hw
+    obtain ⟨hsign, hw0⟩ := hw
+    obtain ⟨hPlen, hcs, I, θ, hI, hθ, hin⟩ := hP
+    set q := MvPoly.Kernel.toList ((view k f).coeff e.deg)
+    have hq : ∀ t ∈ q, t.1.length = P.coords.length := fun t ht ↦
+      ((MvPoly.Kernel.toList_canonical _).1 t ht).trans hPlen.symm
+    have hsgn := LiteralSample.checkSign_sound hI hθ hcs hq hsign
+    set y := samplePoint P.coords θ
+    have hy : y.length = k := by simp [y, samplePoint, hPlen]
+    refine ⟨bx k y, bx_mem hlen hy.ge hin, fun h0 ↦ hw0 ?_⟩
+    have hc := congrArg (·.coeff e.deg) h0
+    simp only [coeff_map, coeff_zero, coeff_rmember, ← kpoly_toList,
+      eval_kpoly (fun t ht ↦ ((MvPoly.Kernel.toList_canonical _).1 t ht).le),
+      ofFn_bx hy.ge, List.take_of_length_le hy.le] at hc
+    rw [hsgn]
+    simp [sgn, q, hc]
+
 /-- **McCallum's operator is sound**, with the invariant `McGood`. -/
 theorem levelSound_mcCallum : LevelSound .mcCallum McGood where
   pathGood h := h.toPathGood
   nil := ⟨levelSound_collins.nil, ⟨0, isAnalyticSubmanifold_pathSet_nil⟩, fun x hx ↦ by
     obtain ⟨j, l, m, -, hl, -⟩ := hx
     simp at hl⟩
-  step {path k fam proj} hgood hfam hproj members hmem hne := by
+  step {path k fam proj} hgood hfam hproj hfib members hmem hne := by
     obtain rfl : members = List.range fam.length := by simpa using hmem
     simp only [Hex.CAD.Cert.projOK] at hproj
     split at hproj
@@ -429,7 +670,9 @@ theorem levelSound_mcCallum : LevelSound .mcCallum McGood where
       have hord : ∀ q ∈ qs, OrderConst (pathSet path k) (kpoly k q) := fun q hq ↦ by
         obtain ⟨pr, hpr⟩ := exists_prod_of_check hproj q hq
         exact orderConst_of_check hpr hgood.arity (hs.arity q hq) hgood.order
+      obtain ⟨parent, fs, famL, hP, hff⟩ := hfib
       obtain ⟨D, hD⟩ := hgood.exists_delineation hfam hs hord
+        (hs.exists_fibre_ne_zero hgood.length hP hff hne)
       refine ⟨⟨D⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
       obtain ⟨E, hE, heq⟩ := exists_stackCell_pathSet_append hgood.length hbounds D hvalid
       obtain ⟨⟨e, he⟩, hEord⟩ := hD E hE

@@ -285,14 +285,15 @@ private def mcChecks {n : Nat} (φ : Prenex n) : Bool :=
 #guard match Cert.certify sqrtExists.formula with
   | .ok (_, S, c) => !Cert.checkQE { S with operator := .mcCallum } c
   | .error _ => false
--- Primitivity one base variable at a time: `x₀ x₂ + x₁` has a coefficient free of each base
--- variable, `(x₀ + x₁) x₂ + (x₀ - x₁)` two coefficients with nonzero resultants in each, and
--- `x₀ x₂ + x₀` has content `x₀`. McCallum's checks need a constant coefficient.
+-- Primitivity one base variable at a time, for McCallum's and Lazard's checks: `x₀ x₂ + x₁` has a
+-- coefficient free of each base variable, `(x₀ + x₁) x₂ + (x₀ - x₁)` two coefficients with
+-- nonzero resultants in each, and `x₀ x₂ + x₀` has content `x₀`.
 #guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([0, 1, 0], 1)]]).isSome
 private def coprimeCoeffs : Coverings.KPoly :=
   [([1, 0, 1], 1), ([0, 1, 1], 1), ([1, 0, 0], 1), ([0, 1, 0], -1)]
 #guard (Cert.lzProjection 2 [coprimeCoeffs]).isSome
-#guard (Cert.mcProjection 2 [coprimeCoeffs]).isNone
+#guard (Cert.mcProjection 2 [coprimeCoeffs]).isSome
+#guard (Cert.mcProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
 #guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
 
 /-- The certificate of a Lazard run, exported under the certificate options. -/
@@ -308,14 +309,15 @@ private def lzCert {n : Nat} (φ : Prenex n) : Option (QF n × Cert.Statement ×
 
 /-- The number of nullified members of the covers. -/
 private partial def nullCount : Cert.Cover → Nat
-  | .mk _ _ _ _ children _ _ nu => nu.length + children.foldl (fun a c => a + go c) 0
+  | .mk _ _ _ _ children _ _ nu =>
+    (nu.filter (!·.exps.isEmpty)).length + children.foldl (fun a c => a + go c) 0
 where
   go : Cert.Node → Nat
     | .leaf .. => 0
     | .split _ _ _ cov _ => nullCount cov
 
-/-- Apply `f` to the nullification evidence of every cover. -/
-private partial def mapNulls (f : List Cert.Nullified → List Cert.Nullified) :
+/-- Apply `f` to the fibre evidence of every cover. -/
+private partial def mapNulls (f : List Cert.Fibre → List Cert.Fibre) :
     Cert.Cover → Cert.Cover
   | .mk fam proj chain cl children nl assign nu =>
     .mk fam proj chain cl (children.map go) nl assign (f nu)
@@ -324,19 +326,28 @@ where
     | .split c m p cov ans => .split c m p (mapNulls f cov) ans
     | n => n
 
+-- `x y + x² + 1` has no constant coefficient in `y`, but `Res_x(x² + 1, x) = 1` certifies
+-- that it is primitive, and `x² + 1` keeps it from being nullified: a McCallum certificate
+-- exists, and needs its fibre evidence.
+private def primitiveRoot : Prenex 1 :=
+  pre 1 [E] (at' (X 0 * X 1 + X 0 * X 0 + K 1) .eq)
+#guard mcChecks primitiveRoot
+#guard match Cert.certify primitiveRoot { operator := .mcCallum } with
+  | .ok (_, S, c) => !Cert.checkQE S (mapNulls (fun _ => []) c)
+  | .error _ => false
+
 /-- A Lazard certificate exists for `φ`, has `nulls` nullified members, replays, and is refused
-by `checkQE`, for the negated answer, after flipping a leaf, without its nullification evidence,
-with raised exponents and without a vanishing witness. -/
+by `checkQE`, for the negated answer, after flipping a leaf, without its fibre evidence, and,
+with nullified members, with raised exponents and without a vanishing witness. -/
 private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
   match lzCert φ with
   | some (ψ, S, c) =>
-    let bump := mapNulls (·.map fun nu => { nu with exps := nu.exps.map (· + 1) })
-    let drop := mapNulls (·.map fun nu => { nu with zeros := nu.zeros.drop 1 })
+    let bump := mapNulls (·.map fun e => { e with exps := e.exps.map (· + 1) })
+    let drop := mapNulls (·.map fun e => { e with zeros := e.zeros.drop 1 })
     nullCount c == nulls && Cert.replay S c && !Cert.checkQE S c &&
       !Cert.replay { S with ψ := (QF.not ψ).kernelBody } c &&
-      !Cert.replay S (flipCover c) &&
-      (nulls == 0 || !Cert.replay S (mapNulls (fun _ => []) c) && !Cert.replay S (bump c) &&
-        !Cert.replay S (drop c))
+      !Cert.replay S (flipCover c) && !Cert.replay S (mapNulls (fun _ => []) c) &&
+      (nulls == 0 || !Cert.replay S (bump c) && !Cert.replay S (drop c))
   | none => false
 
 -- `x y - a` is nullified over `x = 0, a = 0`; its Lazard evaluation `y` cuts the stack.
@@ -344,14 +355,12 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 #guard lzChecks quadraticRoot.formula 2
 #guard lzChecks disc.formula 0
 #guard lzChecks kahanCentre.formula 0
--- A Lazard child needs nonzero root counts for every member: a zero fibre, or a missing fact,
--- is refused, so the evidence of a nullified member cannot be omitted.
-private def countOf (zero : Bool) : Coverings.Count :=
-  { zero, total := 0, below := 0, isRoot := false }
-#guard Cert.fibresNonzero [(1, [([1], 1)], countOf false)] 1 [[([1], 1)]]
-#guard !Cert.fibresNonzero [(1, [([1], 1)], countOf true)] 1 [[([1], 1)]]
-#guard !Cert.fibresNonzero [] 1 [[([1], 1)]]
--- Nullification entries name members in increasing order.
+-- Every member below the root needs fibre evidence: the evidence of a nullified member cannot
+-- be dropped or claimed as that of a member that is not nullified.
+#guard match lzCert productValue.formula with
+  | some (_, S, c) =>
+    !Cert.replay S (mapNulls (·.map fun e => { e with exps := [], zeros := [] }) c)
+  | none => false
 #guard match lzCert productValue.formula with
   | some (_, S, c) => !Cert.replay S (mapNulls (fun nu => nu ++ nu) c)
   | none => false
