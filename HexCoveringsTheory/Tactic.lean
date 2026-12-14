@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCoveringsTheory.Cover
+public import HexCoveringsTheory.CoveringSound
 public import HexCoveringsTheory.Model
 public meta import HexCoverings.Solve
 public meta import HexRealFormulaTheory.Reify
@@ -18,7 +18,8 @@ block of existential real binders, by cylindrical coverings.
 
 * A universal goal `∀ x₁ … xₙ, G` (hypotheses among the binders are allowed) is proved by
   refuting `¬ G`: the search runs as compiled code, its refutation certificate is quoted as a
-  literal, the kernel evaluates `Cert.checkRefutation`, and `checkRefutation_sound_not` concludes.
+  literal, the kernel evaluates `Covering.checkRefutation`, and
+  `Covering.checkRefutation_sound_not` concludes.
 * An existential goal `∃ x₁ … xₙ, G` is proved by a model certificate through `checkModel_sound`.
 
 For a universal goal the real variables of the local context are parameters and its
@@ -161,22 +162,30 @@ def optKnown : Option Cert.Known → Expr
   | none => noneExpr q(Cert.Known)
   | some k => someExpr q(Cert.Known) (Q.known k)
 
+/-- A `Cert` chain boundary, as quoted by the CAD tactic. -/
 def boundary (b : Cert.Boundary) : Expr :=
   mkApp2 (mkConst ``Cert.Boundary.mk) (toExpr b.aliases) (Q.point b.point)
 
+def ccell : Covering.Cell → Expr
+  | .section i => mkApp (mkConst ``Covering.Cell.section) (toExpr i)
+  | .sector lo hi => mkApp2 (mkConst ``Covering.Cell.sector) (toExpr lo) (toExpr hi)
+
+def bound (b : Covering.Bound) : Expr :=
+  mkApp3 (mkConst ``Covering.Bound.mk) (toExpr b.member) (toExpr b.index) (Q.point b.point)
+
 mutual
-partial def node : Cert.Node → Expr
+partial def node : Covering.Node → Expr
   | .conflict c m p a =>
-    mkAppN (mkConst ``Cert.Node.conflict) #[cell c, toExpr m, Q.point p,
+    mkAppN (mkConst ``Covering.Node.conflict) #[ccell c, toExpr m, Q.point p,
       listExpr q(Option Cert.Known) (a.map Q.optKnown)]
   | .split c m p s =>
-    mkAppN (mkConst ``Cert.Node.split) #[cell c, toExpr m, Q.point p, cover s]
+    mkAppN (mkConst ``Covering.Node.split) #[ccell c, toExpr m, Q.point p, cover s]
 
-partial def cover : Cert.Cover → Expr
-  | .mk fam proj chain children assign =>
-    mkAppN (mkConst ``Cert.Cover.mk) #[toExpr fam, listExpr q(Cert.Prod) (proj.map prod),
-      listExpr q(Cert.Boundary) (chain.map Q.boundary), listExpr q(Cert.Node) (children.map node),
-      toExpr assign]
+partial def cover : Covering.Cover → Expr
+  | .mk fam req chain children assign =>
+    mkAppN (mkConst ``Covering.Cover.mk) #[toExpr fam, listExpr q(Cert.Prod) (req.map prod),
+      listExpr q(Covering.Bound) (chain.map Q.bound),
+      listExpr q(Covering.Node) (children.map node), toExpr assign]
 end
 
 end Quote
@@ -236,10 +245,10 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
     | .unsat cert =>
       let certE := (← Quote.make).cover cert
       let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
-      let check := mkApp3 (mkConst ``Cert.checkRefutation) (toExpr n) body certE
+      let check := mkApp3 (mkConst ``Covering.checkRefutation) (toExpr n) body certE
       let checked ← kernelCheck check
       let ρ ← Reify.valuation params
-      let all ← mkAppM ``HexCoveringsTheory.checkRefutation_sound_not #[checked]
+      let all ← mkAppM ``HexCoveringsTheory.Covering.checkRefutation_sound_not #[checked]
       let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp h ρ, mkApp all ρ]) hyps
       unless ← isDefEq (← inferType proof) target do
         throwError "nra: internal error: the proof does not match the goal"

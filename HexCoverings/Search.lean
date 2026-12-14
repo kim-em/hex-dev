@@ -102,13 +102,11 @@ end Tree
 cell of `x_k`. -/
 inductive Characterization where
   /-- The Collins projection of the union of the children's boundary
-  polynomials. Certificates replay this. -/
+  polynomials. -/
   | full
   /-- The covering characterization of Ábrahám, Davenport, England and
-  Kremer, with Collins projections: see `coveringPairs`. Search only: the
-  certificate checker does not accept it yet, so `solve` answers `unknown`
-  instead of exporting such a refutation. Models are unaffected: they are
-  checked against the formula directly. -/
+  Kremer, with Collins projections: see `coveringPairs`. Refutations of
+  either characterization are certified by `Covering.checkRefutation`. -/
   | covering
   deriving Inhabited, Repr, BEq, DecidableEq
 

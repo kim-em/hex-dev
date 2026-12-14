@@ -21,7 +21,9 @@
     "K": "01c26763b (main with the x0 projection change) plus an uncommitted probe executable, the baseline of pairs-sign and cad-sign",
     "L": "K with the sign at a sample with one irrational coordinate computed in its number field and section signs not evaluated",
     "O": "e9588e45c (main, the baseline of pairs-collins and detpairs-collins)",
-    "P": "O with each unordered pair of reducta computed once in the Collins projection"
+    "P": "O with each unordered pair of reducta computed once in the Collins projection",
+    "Q": "the coverings soundness branch with solve and nra on Cert certificates, the baseline of pairs-covering",
+    "R": "Q with solve and nra exporting and checking Covering certificates"
   },
   "runs": {
     "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
@@ -43,7 +45,9 @@
     "pairs-sign.jsonl": "paired K/L: `lake lean` wall time, including about 20 s of startup, of four files (`∃ x : ℝ, x ^ 5 - x - 1 = 0` by nra and by cad, and K's HexCoveringsTheory and HexCADTheory tactic tests), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, 300 s cap; arm A is K and arm B is L; error lines keep the file name only",
     "cad-sign.jsonl": "paired K/L: hexcad_bench's fixed QE benchmarks (median of 5 repeats each), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, host load 150 to 250; arm A is K and arm B is L",
     "pairs-collins.jsonl": "paired O/P: the 73 instances proved by the sweep of main with the open coverings and factorizer changes, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs; arm A is O and arm B is P",
-    "detpairs-collins.jsonl": "paired O/P: hexcoverings_det_bench on dense=4 and on the corpus families, 3 trials each, one pinned CPU per trial, AB on even trials and BA on odd ones; laplace_ns and bareiss_ns are the summed kernel times of its two determinant arms, tree is O (A) or P (B)"
+    "detpairs-collins.jsonl": "paired O/P: hexcoverings_det_bench on dense=4 and on the corpus families, 3 trials each, one pinned CPU per trial, AB on even trials and BA on odd ones; laplace_ns and bareiss_ns are the summed kernel times of its two determinant arms, tree is O (A) or P (B)",
+    "pairs-covering.jsonl": "paired Q/R: the 103 instances proved, timed out or declined by the sweep of the coverings soundness branch, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs; arm A is Q and arm B is R",
+    "pairs-covering-etcs.jsonl": "paired Q/R rerun of hycomp/etcs_braking_2.01.redlog_global_0 alone, 4 trials, 600 s budget, one pair at a time, AB on even trials and BA on odd ones; arm A is Q and arm B is R"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",

@@ -215,8 +215,11 @@ data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
    root-count evidence at the sample;
 5. sign evidence for each family at the sample, shared across obligations.
 
-Each family must contain the full Collins projection of the family above it,
-checked member by member through glue P. A subset check is unsound. The
+In the `Cert` format each family must contain the full Collins projection of
+the family above it, checked member by member through glue P. A subset check
+is unsound. The covering characterization (below) instead checks the
+projections of the required singletons and pairs, which the checker
+recomputes from the covering itself. The
 family of `x₀` lies over the single point of `ℝ⁰`, where every polynomial is
 sign-invariant, so its projection is neither stored nor checked. Factoring
 or removing content is allowed as storage only with checked product identities
@@ -292,9 +295,55 @@ needed to keep the covering's cells intact over the base cell:
 
 The search selects it with `Budget.characterization := .covering`, choosing
 defining polynomials and pairs by the same rules, and `Covering.refutation`
-exports trees of either characterization in this format.
-`Covering.checkRefutation` has no soundness theorem yet, so `solve` and `nra`
-still export and check `Cert` certificates.
+exports trees of either characterization in this format. `solve` exports and
+checks `Covering` certificates for either characterization, and `nra` replays
+them; the tactic searches with the default, `.full`. `Cert.Cover`
+and `Cert.checkRefutation` remain as a checked format with their own soundness
+theorem.
+
+In paired AB/BA trials of `Cert` against `Covering` certificates on the 103
+sweep instances proved, timed out or declined (`pairs-covering.jsonl`), both
+prove 73 instances, and the paired ratio of elaboration plus kernel replay time
+has median 1.015 and quartiles 0.94 and 1.09 over the 209 trials where both
+prove. Over its two trials where both prove, `etcs_braking_2.01` (180 s with
+`Cert`) takes 1.16 to 1.17 times as long with `Covering`, its kernel replay
+1.18 to 1.25 times; in its third trial the `Covering` run exceeds the 300 s
+budget where the `Cert` run proves it in 283 s. Rerun alone, four paired
+trials one at a time (`pairs-covering-etcs.jsonl`), it proves in all eight runs
+with ratios 0.84 to 1.15, median 0.94. Per component, its kernel check costs
+the same in both formats except the required projection, about 3% of the
+whole, which builds the singleton projections and the pair's cross terms
+separately.
+
+`Covering.checkRefutation_sound` (`HexCoveringsTheory/CoveringSound.lean`)
+follows the soundness argument of the covering characterization. Over a good
+path with base cell `S`:
+
+- the checked identities make the Collins projection of every required family
+  sign-invariant on `S`, so each required singleton and pair is delineated over
+  `S` (`PairOK`);
+- the defining polynomial of each chain point is delineated, so the chain
+  point's root is a continuous function of the base (`chain_bound`), and the
+  delineation of each pair of consecutive defining polynomials keeps
+  consecutive chain points ordered over all of `S` (`chain_lt`);
+- each child cell is then a section (the graph of a bound function) or a sector
+  (the region between two ordered bound functions), hence connected;
+- a child member `q` is sign-invariant on the child's cell. Its specialization
+  is identically zero at every point of `S` or nonzero at every point. Over a
+  sector, the delineation of a required pair `{q, d}` keeps constant the number
+  of distinct roots of `q` at or below the lower bound, or strictly below the
+  upper bound; for an omitted pair, the counts at its chain point show that `q`
+  has no root on that side there, and the singleton delineation keeps the
+  number of distinct roots of `q` constant. With the order of the bounds, the
+  equality of the two counts checked at the bounding chain points
+  (`checkSector`; at the child's sample when both ends are infinite) holds at
+  every point of `S`, so `q` has no root inside the sector. On a section, `q`
+  vanishes everywhere or nowhere on the graph by the same counts;
+- every point of the cylinder over `S` lies in a chain cell, and so in the cell
+  of the child assigned to that chain cell (`exists_assigned`).
+
+So each child extends the path to a good path, and induction over the
+covering tree gives `¬ ∃ ρ, φ.toProp ρ`.
 
 ## Search, termination and fall-through
 

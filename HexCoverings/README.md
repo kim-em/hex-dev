@@ -70,8 +70,8 @@ are separate, and are specified in the SPEC.
 ## Model certificates
 
 `solve φ` searches, exports and self-checks a certificate: a `ModelCert`
-that `checkModel n φ.kernelBody` accepts, a `Cert.RefutationCert` that
-`Cert.checkRefutation n φ.kernelBody` accepts, or `unknown`.
+that `checkModel n φ.kernelBody` accepts, a `Covering.RefutationCert` that
+`Covering.checkRefutation n φ.kernelBody` accepts, or `unknown`.
 
 - `LiteralSample` is a nonzero squarefree `m ∈ ℤ[t]`, dyadic endpoints
   `lo < hi` with `TaQ(m, 1; lo, hi) = 1` (an `IntTarskiCertificate`), and
@@ -95,8 +95,18 @@ identity.
 
 ## Refutation certificates
 
-`Cert.refutation φ cover` exports the search's covering tree and
-`Cert.checkRefutation n φ cert` checks it (`HexCoverings/Refute.lean`).
+`Covering.refutation φ cover` exports the search's covering tree and
+`Covering.checkRefutation n φ cert` checks it (`HexCoverings/Covering.lean`).
+This is the format `solve` and `nra` use. It certifies the covering
+characterization of Ábrahám, Davenport, England and Kremer: each chain point
+has one defining polynomial, child cells are sections and sectors over chain
+indices, and `req` holds a product identity for every member of the
+projections of the required singletons and pairs (`Covering.required`),
+which the checker recomputes from the covering.
+
+The `Cert` format below (`Cert.refutation`, `Cert.checkRefutation`,
+`HexCoverings/Refute.lean`) instead stores the Collins projection of each
+whole family; its points, facts and product identities are shared.
 
 - A `Cover` of level `k + 1` covers `x_k` over its ancestor cells. It stores
   its family (members in `k + 1` variables), a product identity
@@ -120,7 +130,8 @@ identity.
   most `k + 1`, each factored over the path, and `φ` must be false in
   Kleene evaluation with the other atoms unknown.
 
-The theory target is
+Both checkers are proved sound (`HexCoveringsTheory.Covering.checkRefutation_sound`
+and `HexCoveringsTheory.checkRefutation_sound`):
 `checkRefutation n φ.kernelBody cert = true → ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
 The compiled checker accepts every `unsat` fixture, and the kernel replays
 refutations: the projection's determinant is Laplace expansion, because the
