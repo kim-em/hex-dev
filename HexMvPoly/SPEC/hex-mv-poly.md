@@ -1120,9 +1120,8 @@ These are the operations the multivariate factorizer is made of. Its
 squarefree decomposition, point scouting, Hensel lift and final product
 check spend almost all of their time in them, and its whole-factorization
 ratio against `fmpz_mpoly_factor` is of the same size: 32× on 4, 2, 3
-(`reports/hex-mv-factor-performance.md`). The algorithmic overheads in
-the factorizer have been removed one by one. What remains is the
-per-term cost of the representation:
+(`reports/hex-mv-factor-performance.md`). The factorizer's remaining
+distance from FLINT is mostly the per-term cost of the representation:
 
 - Every term of every result is a tree node. A linear pass such as
   addition, negation, the derivative, a truncation or a coefficient
@@ -1222,8 +1221,8 @@ linear passes (addition, subtraction, the derivative, and the truncation
 and coefficient reduction that hex-mv-hensel builds on `restrictBy` and
 `mapCoeffs`) the flat array removes the tree insertion and the
 per-node allocation, and packing removes the vector comparison. Those
-passes should land within a small constant factor of FLINT. The target
-is at most 4× on the six operations measured above, on the same inputs.
+passes should land within a small constant factor of FLINT. The six
+operations measured above must run within 4× of FLINT on the same inputs.
 Multiplication and exact division gain the same per-term savings, and
 dense multiplication loses its final tree insertion.
 
