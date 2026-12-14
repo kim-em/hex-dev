@@ -102,12 +102,24 @@ theorem zip_map_self {α β : Type*} (l : List α) (g : α → β) :
 theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = some qs) :
     McSpec k fam qs := by
   unfold Hex.CAD.Cert.mcProjection at h
-  simp only [views_eq, zip_map_self] at h
+  simp only [views_eq, zip_map_self, List.getD_nil, nonzeroRes_eq, Chain.laplace,
+    Poly.psc] at h
   split at h
   · contradiction
   rename_i hall
-  simp only [Bool.not_eq_true', Bool.not_eq_false, List.all_map, List.all_eq_true,
-    Function.comp_apply, Bool.and_eq_true, decide_eq_true_eq, List.mem_range] at hall
+  simp only [Bool.not_eq_true', Bool.not_eq_false, List.all_eq_true] at hall
+  have hall' (f : KPoly) (hf : f ∈ fam) : 0 < (view k f).natDegree ∧
+      ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true := by
+    obtain ⟨⟨a, i⟩, hp, he⟩ := List.mem_map.1 (by
+      rw [List.zipIdx_map_fst]
+      exact List.mem_map_of_mem (List.mem_map_of_mem hf) :
+      (view k f, (List.range ((view k f).natDegree + 1)).map fun j ↦
+        MvPoly.Kernel.toList ((view k f).coeff j)) ∈
+        ((fam.map (view k)).map fun a ↦ (a, (List.range (a.natDegree + 1)).map fun j ↦
+          MvPoly.Kernel.toList (a.coeff j))).zipIdx.map Prod.fst)
+    dsimp only at he
+    subst he
+    simpa [coeffLists] using hall _ hp
   rw [Option.map_eq_some_iff] at h
   obtain ⟨rs, hrs, rfl⟩ := h
   have hnz {fg : DensePoly (RealFormula.Poly k) × DensePoly (RealFormula.Poly k)} {r : KPoly}
@@ -135,7 +147,7 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
     · obtain ⟨fg, -, he⟩ := mem_of_mapM hrs q hq
       obtain ⟨rfl, -⟩ := hnz he
       exact (MvPoly.Kernel.toList_canonical _).1
-  · exact hall f hf
+  · exact hall' f hf
   · rw [List.mem_eraseDups, List.mem_append, List.mem_filter, List.mem_flatten]
     refine Or.inl ⟨⟨_, List.mem_map.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, rfl⟩,
       List.mem_map.2 ⟨j, List.mem_range.2 (by omega), rfl⟩⟩, by simpa using hne⟩
@@ -146,7 +158,7 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
     exact ⟨this.1, List.mem_eraseDups.2 (List.mem_append_right _ this.2)⟩
   · have hi : i < fam.length := by omega
     have := harg (fg := (view k fam[i], view k fam[j])) (by
-      rw [Hex.CAD.Cert.mcArgs]
+      rw [Hex.CAD.Cert.mcArgs, Hex.CAD.Cert.pairs]
       exact List.mem_append_right _
         (List.mem_flatMap.2 ⟨(view k fam[i], i), List.mem_zipIdx_iff_getElem?.2 (by simp [hi]),
           List.mem_map.2 ⟨view k fam[j], List.mem_iff_getElem?.2 ⟨j - (i + 1), by
@@ -309,6 +321,12 @@ theorem mem_coeffLists {f q : KPoly} (hq : q ∈ coeffLists k f) :
   rw [toReal_injective he, h0] at hne
   simp at hne
 
+theorem mem_pairs {α : Type} {vs : List α} {v w : α} (h : (v, w) ∈ Hex.CAD.Cert.pairs vs) :
+    v ∈ vs ∧ w ∈ vs := by
+  simp only [Hex.CAD.Cert.pairs, List.mem_flatMap, List.mem_map, Prod.mk.injEq] at h
+  obtain ⟨⟨u, i⟩, hu, x, hx, rfl, rfl⟩ := h
+  exact ⟨List.fst_mem_of_mem_zipIdx hu, List.mem_of_mem_drop hx⟩
+
 /-- A divisor of every coefficient has degree zero in `x_j` when `primIn` certifies `x_j`. -/
 theorem degreeOf_eq_zero_of_primIn {f : KPoly} {r : MvPolynomial (Fin k) ℝ} (hr0 : r ≠ 0)
     (hr : ∀ i, r ∣ (rmember k f).coeff i) (j : Fin k)
@@ -326,10 +344,11 @@ theorem degreeOf_eq_zero_of_primIn {f : KPoly} {r : MvPolynomial (Fin k) ℝ} (h
       (MvPolynomial.finSuccEquiv ℝ k' (MvPolynomial.rename τ p)).natDegree = p.degreeOf j := by
     have h0 : τ j = 0 := by simp [τ]
     rw [MvPolynomial.natDegree_finSuccEquiv, ← h0, MvPolynomial.degreeOf_rename_of_injective hτ]
-  unfold Hex.CAD.Cert.primIn at hp
+  unfold Hex.CAD.Cert.primIn Hex.CAD.Cert.viewsIn at hp
   simp only [Nat.add_sub_cancel, views_eq, List.map_map, Bool.or_eq_true, List.any_eq_true,
-    List.mem_map, Function.comp_apply, beq_iff_eq, Bool.and_eq_true] at hp
-  rcases hp with ⟨-, ⟨v, ⟨q, hq, rfl⟩, hv⟩ | ⟨⟨v, i⟩, hvi, w, hw, hres⟩⟩
+    List.mem_map, Function.comp_apply, beq_iff_eq, Bool.and_eq_true, anyNonzero_eq,
+    Chain.laplace, Poly.psc] at hp
+  rcases hp with ⟨-, ⟨v, ⟨q, hq, rfl⟩, hv⟩ | ⟨⟨v, w⟩, hvw, hres⟩⟩
   · -- a coefficient free of `x_j`
     obtain ⟨har, hne, -⟩ := mem_coeffLists hq
     have hdeg : (kpoly (k' + 1) q).degreeOf j = 0 := by
@@ -340,14 +359,7 @@ theorem degreeOf_eq_zero_of_primIn {f : KPoly} {r : MvPolynomial (Fin k) ℝ} (h
     rw [hs, MvPolynomial.degreeOf_mul_eq hr0 hs0] at hdeg
     omega
   · -- two coefficients with a nonzero resultant in `x_j`
-    have hv : v ∈ (coeffLists (k' + 1) f).map
-        (fun q ↦ view k' (Hex.CAD.Cert.swapK j k' q)) := by
-      have := List.fst_mem_of_mem_zipIdx hvi
-      simpa using this
-    have hw' : w ∈ (coeffLists (k' + 1) f).map
-        (fun q ↦ view k' (Hex.CAD.Cert.swapK j k' q)) := by
-      have := List.mem_of_mem_drop hw
-      simpa using this
+    obtain ⟨hv, hw'⟩ := mem_pairs hvw
     obtain ⟨q₁, hq₁, rfl⟩ := List.mem_map.1 hv
     obtain ⟨q₂, hq₂, rfl⟩ := List.mem_map.1 hw'
     obtain ⟨har₁, hne₁, -⟩ := mem_coeffLists hq₁

@@ -906,7 +906,7 @@ theorem walk_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
     have hCurr : divExp (Fp (k := k) Lc : DensePoly (RealFormula.Poly k)).leadingCoeff hS
         ((Fp (k := k) Lp : DensePoly (RealFormula.Poly k)).size - (Fp (k := k) Lc : DensePoly (RealFormula.Poly k)).size) = H := by
       rw [hlcc, hsp, hsc, divExp, powNat_eq_pow, powNat_eq_pow, exactDiv,
-        if_neg hpow0, ← hHid, ExactDivLaws.mul_div_cancel_right _ _ hpow0]
+        ite_eq_right hpow0, ← hHid, ExactDivLaws.mul_div_cancel_right _ _ hpow0]
     have hg0 := Fp_ne_zero hc hctop
     split at h
     · -- `curr` is constant: the pseudo-remainder vanishes
@@ -1076,7 +1076,7 @@ theorem check_coeffMinor {f g : List KPoly} {c : Cert} {r : KPoly}
       rw [DensePoly.ofList_nil, DensePoly.scale_zero_right]; rfl
     have hg1' : (Fp (k := k) g).size ≠ 1 := by rw [hsg]; omega
     simp only [DensePoly.subresultantOrderedFuel, hpz, ↓reduceIte, resOf, hr]
-    rw [if_neg (by simpa using hg1')]
+    rw [ite_eq_right (by simpa using hg1')]
     rfl
   next hne =>
   have hntop' : (c.g₃.getLastD []).isEmpty = false := by simpa [hne] using hntop
@@ -1123,6 +1123,120 @@ theorem check_sound {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly
   rw [← this, Poly.psc, DensePoly.Subresultant.pscWith, DensePoly.natDegree_eq_size_sub_one,
     DensePoly.natDegree_eq_size_sub_one]
   rfl
+
+theorem walk_canonical {prev curr : List Packed} {hPrev : Packed} {steps : List Step}
+    {r : KPoly} (h : walk k prev curr hPrev steps = some r) : MvPoly.Kernel.Canonical k r := by
+  induction steps generalizing prev curr hPrev with
+  | nil => simp [walk] at h
+  | cons s rest ih =>
+    unfold walk at h
+    dsimp only at h
+    split at h
+    · contradiction
+    next hcond =>
+    simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true] at hcond
+    have hv : valid k s.h = true := hcond.1.1.1
+    simp only [valid, Bool.and_eq_true] at hv
+    have hs : MvPoly.Kernel.Canonical k s.h := MvPoly.Kernel.isCanonical_iff.mp hv.1
+    split at h
+    · split at h
+      · exact (Option.some.inj h) ▸ hs
+      · contradiction
+    split at h
+    · contradiction
+    split at h
+    · split at h
+      · exact (Option.some.inj h) ▸ (by simp [MvPoly.Kernel.Canonical])
+      · contradiction
+    exact ih h
+
+/-- An accepted certificate returns a canonical kernel list. -/
+theorem check_canonical {f g : List KPoly} {c : Cert} {r : KPoly} (h : check k f g c = some r) :
+    MvPoly.Kernel.Canonical k r := by
+  unfold check at h
+  dsimp only at h
+  split at h
+  · contradiction
+  split at h
+  · contradiction
+  split at h
+  · split at h
+    · exact (Option.some.inj h) ▸ (by simp [MvPoly.Kernel.Canonical])
+    · contradiction
+  exact walk_canonical h
+
+theorem toList_eq_of_check {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
+    (h : check k (coeffLists v) (coeffLists w) c = some r) :
+    MvPoly.Kernel.toList (Poly.psc v w v.natDegree w.natDegree 0) = r := by
+  rw [← check_sound h, MvPoly.Kernel.toList_denote (check_canonical h)]
+
+/-- Exchanging the inputs of the resultant contributes the sign `(-1)^(deg f · deg g)`. -/
+theorem psc_swap (f g : DensePoly (RealFormula.Poly k)) :
+    Poly.psc f g f.natDegree g.natDegree 0 =
+      SubresultantMinor.sign (f.natDegree * g.natDegree) *
+        Poly.psc g f g.natDegree f.natDegree 0 := by
+  have e (v w : DensePoly (RealFormula.Poly k)) : Poly.psc v w v.natDegree w.natDegree 0 =
+      DensePoly.Subresultant.coeffMinor 0 0 v w := by
+    rw [Poly.psc, DensePoly.Subresultant.pscWith, DensePoly.natDegree_eq_size_sub_one,
+      DensePoly.natDegree_eq_size_sub_one]
+    rfl
+  rw [e, e, DensePoly.Subresultant.coeffMinor_swap]
+  simp only [DensePoly.Subresultant.formalDegree, Nat.sub_zero,
+    DensePoly.natDegree_eq_size_sub_one]
+
+theorem eq_of_eqLists {a b : List KPoly} (h : eqLists a b = true) : a = b := by
+  induction a generalizing b with
+  | nil => cases b <;> simp_all [eqLists]
+  | cons x xs ih =>
+    cases b with
+    | nil => simp [eqLists] at h
+    | cons y ys =>
+      simp only [eqLists, Bool.and_eq_true] at h
+      rw [MvPoly.Kernel.beq_eq_true_iff.mp h.1, ih h.2]
+
+theorem length_coeffLists (v : DensePoly (RealFormula.Poly k)) :
+    (coeffLists v).length = v.size := by
+  simp [coeffLists, DensePoly.size]
+
+/-- An accepted certificate gives the Laplace resultant. -/
+theorem checkFor_eq {w : Witness} {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
+    (h : checkFor w f g = some r) : r = laplace f g := by
+  unfold checkFor at h
+  split at h
+  · contradiction
+  next hw =>
+  simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true] at hw
+  obtain ⟨hf, hg⟩ := hw
+  rw [← eq_of_eqLists hf, ← eq_of_eqLists hg, length_coeffLists, length_coeffLists] at h
+  by_cases hs : g.size ≤ f.size
+  · rw [ite_eq_left hs] at h
+    exact (toList_eq_of_check h).symm
+  · rw [ite_eq_right hs, Option.map_eq_some_iff] at h
+    obtain ⟨r, h, rfl⟩ := h
+    have hc := check_canonical h
+    have hs := check_sound h
+    unfold laplace
+    rw [psc_swap, ← hs, DensePoly.natDegree_eq_size_sub_one f,
+      DensePoly.natDegree_eq_size_sub_one g]
+    by_cases he : (f.size - 1) * (g.size - 1) % 2 = 0
+    · rw [ite_eq_left (by simpa using he), SubresultantMinor.sign, ite_eq_left he, one_mul,
+        MvPoly.Kernel.toList_denote hc]
+    · rw [ite_eq_right (by simpa using he), SubresultantMinor.sign, ite_eq_right he]
+      have : (0 - 1 : RealFormula.Poly k) * MvPoly.Kernel.denote r =
+          MvPoly.Kernel.denote (cmp := Mono.lex) (MvPoly.Kernel.neg r) := by
+        rw [MvPoly.Kernel.denote_neg]; grind
+      rw [this, MvPoly.Kernel.toList_denote (MvPoly.Kernel.neg_canonical hc)]
+
+/-- **The certified resultant is the Laplace resultant**, whatever certificate is supplied. -/
+theorem resultant_eq (c : Option Witness) (f g : DensePoly (RealFormula.Poly k)) :
+    resultant c f g = laplace f g := by
+  cases c with
+  | none => rfl
+  | some c =>
+    simp only [resultant]
+    cases h : checkFor c f g with
+    | none => rfl
+    | some r => exact checkFor_eq h
 
 end Dense
 

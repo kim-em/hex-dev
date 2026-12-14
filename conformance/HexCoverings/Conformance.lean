@@ -15,7 +15,7 @@ Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
 - Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
-- Resultant certificates: `Chain.produce`, `Chain.check`.
+- Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.certify`, `Chain.resultant`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
@@ -23,7 +23,8 @@ Covered operations:
   `Cert.checkRefutation`, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
-- Produced chain certificates are accepted and return the Laplace `psc 0`.
+- Produced chain certificates are accepted and return the Laplace `psc 0`; `Chain.resultant`
+  returns it with or without a certificate, in either argument order.
 - Projection contains the leading coefficient, discriminant and resultant factors.
 - Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
 - Rational sample points lie strictly inside their gaps.
@@ -97,6 +98,34 @@ private def b : RealFormula.Poly 1 := MvPoly.X 0
 #guard chainRejects (DensePoly.ofList [0, 0, 0, 1]) (DensePoly.ofList [1, b ^ 32768])
 -- A constant second argument is outside the checker's domain.
 #guard chainRejects (DensePoly.ofList [b, 1]) (DensePoly.ofList [b])
+
+-- `Chain.resultant` is the Laplace resultant whatever certificate it is given: the inputs'
+-- own (read for `(g, f)` when `deg f < deg g`, here with the sign `(-1)^(1·3)`), none, or
+-- another pair's, which `check` rejects.
+private def resultantAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
+  let r := Chain.laplace v w
+  (Chain.certify v w).1.isSome && MvPoly.Kernel.beq (Chain.certify v w).2 r &&
+    MvPoly.Kernel.beq (Chain.resultant (Chain.certify v w).1 v w) r &&
+    MvPoly.Kernel.beq (Chain.resultant none v w) r &&
+    MvPoly.Kernel.beq (Chain.resultant (Chain.certify w (DensePoly.ofList [b, 1])).1 v w) r
+
+/-- The witness of `certify` with its first scale replaced, which `check` rejects although the
+inputs match. -/
+private def corrupt (v w : DensePoly (RealFormula.Poly 1)) : Option Chain.Witness :=
+  (Chain.certify v w).1.map fun c => { c with cert := { c.cert with h₂ := [([0], 2)] } }
+
+#guard match (Chain.certify (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).1 with
+  | some c => (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).isSome
+  | none => false
+#guard match corrupt (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1]) with
+  | some c => (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).isNone &&
+      MvPoly.Kernel.beq
+        (Chain.resultant (some c) (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1]))
+        (Chain.laplace (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1]))
+  | none => false
+#guard resultantAgrees (DensePoly.ofList [b, -1]) (DensePoly.ofList [1, 2, b, 5])
+#guard resultantAgrees (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b * b - 1, 0, b, 1])
+#guard resultantAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [b, 0, 1])
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard

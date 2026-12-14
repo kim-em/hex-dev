@@ -7,6 +7,7 @@ module
 
 public import HexCAD.Cert
 public import HexCADTheory.Link
+public import HexCoveringsTheory.Chain
 
 /-!
 # Soundness of quantifier-elimination certificates
@@ -48,6 +49,37 @@ def Holds (N : ℕ) (φ : Kernel.Body) : List Quantifier → List ℝ → Prop
   | [], x => φ.toProp (bx N x)
   | .existsReal :: qs, x => ∃ t, Holds N φ qs (x ++ [t])
   | .forallReal :: qs, x => ∀ t, Holds N φ qs (x ++ [t])
+
+/-! ## Resultant certificates -/
+
+theorem nonzeroRes_eq {k : ℕ} (args : List (DensePoly (RealFormula.Poly k) ×
+      DensePoly (RealFormula.Poly k))) (cs : List (Option Chain.Witness)) :
+    Hex.CAD.Cert.nonzeroRes args cs = args.mapM fun fg ↦
+      if (Chain.laplace fg.1 fg.2).isEmpty then none else some (Chain.laplace fg.1 fg.2) := by
+  induction args generalizing cs with
+  | nil => rfl
+  | cons fg rest ih =>
+    obtain ⟨f, g⟩ := fg
+    simp only [Hex.CAD.Cert.nonzeroRes, Chain.resultant_eq, ih, List.mapM_cons]
+    split <;> simp [Option.map_eq_bind]
+
+theorem anyNonzero_eq {k : ℕ} (ps : List (DensePoly (RealFormula.Poly k) ×
+      DensePoly (RealFormula.Poly k))) (cs : List (Option Chain.Witness)) :
+    Hex.CAD.Cert.anyNonzero ps cs = ps.any fun p ↦ !(Chain.laplace p.1 p.2).isEmpty := by
+  induction ps generalizing cs with
+  | nil => rfl
+  | cons p rest ih =>
+    obtain ⟨v, w⟩ := p
+    simp only [Hex.CAD.Cert.anyNonzero, Chain.resultant_eq, ih, List.any_cons]
+
+/-- The chain certificates of a cover do not change its projection check: each resultant is the
+Laplace determinant whatever certificate is supplied (`Hex.Coverings.Chain.resultant_eq`). -/
+theorem projOK_certs (op : Hex.CAD.Operator) (path : Cert.Path) (k : ℕ) (fam : List KPoly)
+    (proj : List Cert.Prod) (rc : Hex.CAD.Cert.ResCerts) :
+    Hex.CAD.Cert.projOK op path k fam proj rc = Hex.CAD.Cert.projOK op path k fam proj := by
+  cases op <;>
+    simp only [Hex.CAD.Cert.projOK, Hex.CAD.Cert.mcProjection, Hex.CAD.Cert.lzProjection,
+      Hex.CAD.Cert.primIn, nonzeroRes_eq, anyNonzero_eq]
 
 /-! ## Values of formulas on cells -/
 
@@ -406,7 +438,7 @@ theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .laza
     (ih : NodeOK S Good fuel) : CoverOK S Good (fuel + 1) := by
   intro path k parent cover v hG hkn hP h
   have hgood := L.pathGood hG
-  obtain ⟨fam, proj, chain, chainLinks, children, childLinks, assign, nus⟩ := cover
+  obtain ⟨fam, proj, chain, chainLinks, children, childLinks, assign, nus, rc⟩ := cover
   dsimp only [Hex.CAD.Cert.checkCover] at h
   simp only [bind, Option.bind_eq_some_iff, pure] at h
   obtain ⟨cl, hcl, nl, hnl, u₁, hA, famL, hfamL, pts, hmapM, u₂, hB, vs, hvs, hm⟩ := h
@@ -419,6 +451,7 @@ theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .laza
   replace hB := of_guard hB
   simp only [Bool.and_eq_true, beq_iff_eq] at hA hB
   obtain ⟨⟨⟨-, -⟩, hfamb⟩, hprojc⟩ := hA
+  rw [projOK_certs] at hprojc
   obtain ⟨hptsc, hpairs⟩ := hB
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb

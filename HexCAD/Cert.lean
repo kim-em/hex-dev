@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexCAD.QE
+public import HexCoverings.Chain
 public import HexCoverings.RefuteExport
 
 @[expose] public section
@@ -128,6 +129,16 @@ structure Fibre where
   deg : Nat
   nonzero : SignWitness
 
+/-- Subresultant-chain certificates (`Hex.Coverings.Chain.Cert`) for the resultants of a McCallum
+or Lazard projection: `args[i]` for the `i`-th resultant argument (`mcArgs`), and `prim[m][j][i]`
+for the `i`-th pair (`pairs`) of member `m`'s coefficients read in `x_j` (`primIn`). A missing or
+rejected certificate leaves that resultant to the Laplace determinant
+(`Hex.Coverings.Chain.resultant`), so the certificates never change what is checked. -/
+structure ResCerts where
+  args : List (Option Hex.Coverings.Chain.Witness) := []
+  prim : List (List (List (Option Hex.Coverings.Chain.Witness))) := []
+  deriving Inhabited
+
 mutual
 /-- A child cell of a covering. `answer` is sign evidence for the atoms of
 `ψ`, used at nodes of the last free coordinate and empty elsewhere. -/
@@ -144,7 +155,7 @@ that its fibre over the parent sample is not identically zero; it is empty other
 inductive Cover where
   | mk (family : List KPoly) (proj : List Prod) (chain : List Boundary)
       (chainLinks : List Link) (children : List Node) (childLinks : List Link)
-      (assign : List Nat) (fibres : List Fibre)
+      (assign : List Nat) (fibres : List Fibre) (resCerts : ResCerts)
 end
 
 /-- The cell, subfamily and point of a child. -/
@@ -222,26 +233,50 @@ def viewK (k : Nat) (f : KPoly) : DensePoly (Poly k) :=
 def swapK (i j : Nat) (f : KPoly) : KPoly :=
   f.map fun (e, c) => ((e.set i (e.getD j 0)).set j (e.getD i 0), c)
 
+/-- The pairs `(vs[i], vs[j])` with `i < j`, in list order. -/
+def pairs {α : Type} (vs : List α) : List (α × α) :=
+  vs.zipIdx.flatMap fun (v, i) => (vs.drop (i + 1)).map (v, ·)
+
+/-- The coefficients `cs` of a member, kernel lists in `k` variables, read in `x_j`: moved last,
+then viewed as in `views`. -/
+def viewsIn (k j : Nat) (cs : List KPoly) : List (DensePoly (Poly (k - 1))) :=
+  views (k - 1) (cs.map (swapK j (k - 1)))
+
+/-- Some pair of `ps` has a nonzero resultant, the `i`-th computed with the chain certificate
+`cs[i]` when there is one (`Hex.Coverings.Chain.resultant`). -/
+def anyNonzero {k : Nat} :
+    List (DensePoly (Poly k) × DensePoly (Poly k)) → List (Option Hex.Coverings.Chain.Witness) → Bool
+  | [], _ => false
+  | (v, w) :: rest, cs =>
+    !(Hex.Coverings.Chain.resultant cs.head?.join v w).isEmpty || anyNonzero rest cs.tail
+
 /-- Primitivity in coordinate `x_j` of a member whose nonzero coefficients in its main variable
-are `cs`, kernel lists in `k` variables: read in `x_j` (moved last, then viewed as in `views`),
-some coefficient has degree zero, or two have a nonzero resultant. Either way no common divisor
-of the coefficients has positive degree in `x_j`. Coefficients above the replay bound in `x_j`
-are refused before any dense view is built. -/
-def primIn (k j : Nat) (cs : List KPoly) : Bool :=
-  let vs := views (k - 1) (cs.map (swapK j (k - 1)))
+are `cs`, kernel lists in `k` variables: read in `x_j` (`viewsIn`), some coefficient has degree
+zero, or two have a nonzero resultant, computed with the chain certificates `ps`, one per pair
+(`anyNonzero`). Either way no common divisor of the coefficients has positive degree in `x_j`.
+Coefficients above the replay bound in `x_j` are refused before any dense view is built. -/
+def primIn (k j : Nat) (cs : List KPoly) (ps : List (Option Hex.Coverings.Chain.Witness) := []) :
+    Bool :=
   (cs.all fun q => 2 * degIn j q ≤ replayDetSize) &&
-  (vs.any (·.natDegree == 0) ||
-  vs.zipIdx.any fun (v, i) => (vs.drop (i + 1)).any fun w =>
-    !(MvPoly.Kernel.toList
-      (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare v.natDegree w.natDegree 0 v
-        w)).isEmpty)
+  (let vs := viewsIn k j cs
+   vs.any (·.natDegree == 0) || anyNonzero (pairs vs) ps)
 
 /-- The resultant arguments of McCallum's projection of the views `vs`: `(f, f′)` for each
 member of degree at least two, and each pair `(f, g)` in list order. -/
 def mcArgs {k : Nat} (vs : List (DensePoly (Poly k))) :
     List (DensePoly (Poly k) × DensePoly (Poly k)) :=
-  vs.filterMap (fun v => if 2 ≤ v.natDegree then some (v, v.derivative) else none) ++
-    vs.zipIdx.flatMap fun (v, i) => (vs.drop (i + 1)).map (v, ·)
+  vs.filterMap (fun v => if 2 ≤ v.natDegree then some (v, v.derivative) else none) ++ pairs vs
+
+/-- The resultants of the arguments `args`, the `i`-th computed with the chain certificate
+`cs[i]` when there is one (`Hex.Coverings.Chain.resultant`), or `none` at the first that
+vanishes. -/
+def nonzeroRes {k : Nat} :
+    List (DensePoly (Poly k) × DensePoly (Poly k)) → List (Option Hex.Coverings.Chain.Witness) →
+      Option (List KPoly)
+  | [], _ => some []
+  | (f, g) :: rest, cs =>
+    let r := Hex.Coverings.Chain.resultant cs.head?.join f g
+    if r.isEmpty then none else (nonzeroRes rest cs.tail).map (r :: ·)
 
 /-- McCallum's projection of a family in `k + 1` variables, as kernel lists in `k` variables, or
 `none` unless the family is a basis that a McCallum certificate accepts. Every member must have
@@ -249,41 +284,63 @@ positive degree in the main variable and be primitive, certified one base variab
 (`primIn`); every resultant `Res(f, f′)` of a member of degree at least two, and `Res(f, g)` of
 every pair of members, must be nonzero. The members are the nonzero coefficients of each member
 and these resultants, each computed once. The checks apply at every level, including over `ℝ⁰`
-(`k = 0`), where the members are integer constants. -/
-def mcProjection (k : Nat) (family : List KPoly) : Option (List KPoly) :=
+(`k = 0`), where the members are integer constants. The resultants are computed with the chain
+certificates `rc` where there are any (`ResCerts`). -/
+def mcProjection (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
+    Option (List KPoly) :=
   let vs := views k family
   let cs := vs.map fun v =>
     (List.range (v.natDegree + 1)).map fun j => MvPoly.Kernel.toList (v.coeff j)
-  if !(vs.zip cs).all (fun (v, c) => 0 < v.natDegree &&
-      (List.range k).all (primIn k · (c.filter (!·.isEmpty)))) then none else
-  let res (f g : DensePoly (Poly k)) : KPoly := MvPoly.Kernel.toList
-    (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare f.natDegree g.natDegree 0 f g)
-  -- Stop at the first vanishing resultant.
-  let nonzero (fg : DensePoly (Poly k) × DensePoly (Poly k)) : Option KPoly :=
-    let r := res fg.1 fg.2
-    if r.isEmpty then none else some r
-  ((mcArgs vs).mapM nonzero).map fun rs => ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
+  if !((vs.zip cs).zipIdx.all fun ((v, c), m) => 0 < v.natDegree &&
+      (List.range k).all fun j =>
+        primIn k j (c.filter (!·.isEmpty)) ((rc.prim.getD m []).getD j [])) then none else
+  (nonzeroRes (mcArgs vs) rc.args).map fun rs =>
+    ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
 
 /-- Lazard's projection of a family in `k + 1` variables, as kernel lists in `k` variables, or
 `none` unless the family is a basis that a Lazard certificate accepts. Every member must have
 positive degree in the main variable and be primitive, certified one base variable at a time
 (`primIn`); every resultant `Res(f, f′)` of a member of degree at least two, and `Res(f, g)` of
 every pair of members, must be nonzero. The members are the leading and trailing (lowest
-nonzero) coefficients of each member and these resultants. -/
-def lzProjection (k : Nat) (family : List KPoly) : Option (List KPoly) :=
+nonzero) coefficients of each member and these resultants. The resultants are computed as in
+`mcProjection`. -/
+def lzProjection (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
+    Option (List KPoly) :=
   let vs := views k family
   let cs := vs.map fun v => ((List.range (v.natDegree + 1)).map fun j =>
     MvPoly.Kernel.toList (v.coeff j)).filter (!·.isEmpty)
-  if !(vs.zip cs).all (fun (v, c) => 0 < v.natDegree && (List.range k).all (primIn k · c)) then
+  if !((vs.zip cs).zipIdx.all fun ((v, c), m) => 0 < v.natDegree &&
+      (List.range k).all fun j => primIn k j c ((rc.prim.getD m []).getD j [])) then
     none else
-  let res (f g : DensePoly (Poly k)) : KPoly := MvPoly.Kernel.toList
-    (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare f.natDegree g.natDegree 0 f g)
-  -- Stop at the first vanishing resultant.
-  let nonzero (fg : DensePoly (Poly k) × DensePoly (Poly k)) : Option KPoly :=
-    let r := res fg.1 fg.2
-    if r.isEmpty then none else some r
-  ((mcArgs vs).mapM nonzero).map fun rs =>
+  (nonzeroRes (mcArgs vs) rc.args).map fun rs =>
     ((cs.flatMap fun c => c.head?.toList ++ c.getLast?.toList) ++ rs).eraseDups
+
+/-- Chain certificates for the pairs that `primIn k j cs` reads: none when a coefficient is above
+the replay bound or has degree zero in `x_j`, and otherwise one per pair up to the first with a
+nonzero resultant. -/
+def primCerts (k j : Nat) (cs : List KPoly) : List (Option Hex.Coverings.Chain.Witness) :=
+  if !(cs.all fun q => 2 * degIn j q ≤ replayDetSize) then [] else
+  let vs := viewsIn k j cs
+  if vs.any (·.natDegree == 0) then [] else
+  let rec go : List (DensePoly (Poly (k - 1)) × DensePoly (Poly (k - 1))) →
+      List (Option Hex.Coverings.Chain.Witness)
+    | [] => []
+    | (v, w) :: rest =>
+      let (c, r) := Hex.Coverings.Chain.certify v w
+      if r.isEmpty then c :: go rest else [c]
+  go (pairs vs)
+
+/-- Chain certificates for the resultants of McCallum's or Lazard's projection of a family in
+`k + 1` variables (`ResCerts`), each checked by `check` before it is kept
+(`Hex.Coverings.Chain.certify`). The projection then checks each once more as it computes the
+resultants. -/
+def resCerts (k : Nat) (family : List KPoly) : ResCerts :=
+  let vs := views k family
+  { args := (mcArgs vs).map fun (f, g) => (Hex.Coverings.Chain.certify f g).1
+    prim := vs.map fun v =>
+      let c := ((List.range (v.natDegree + 1)).map fun j =>
+        MvPoly.Kernel.toList (v.coeff j)).filter (!·.isEmpty)
+      (List.range k).map fun j => primCerts k j c }
 
 /-- The divided derivative `(1 / u!) ∂^u g / ∂x_j^u`, with integer coefficients
 `binom(e, u)`. -/
@@ -346,15 +403,16 @@ def fibreFamily (op : Operator) (parent : Option LiteralSample) (k : Nat) (fam :
   | _, _ => if fs.isEmpty then some fam else none
 
 /-- The projection of a cover's family under `op`, each member a product of path factors. -/
-def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod) : Bool :=
+def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod)
+    (rc : ResCerts := {}) : Bool :=
   match op with
   | .collins =>
     let qs := projection k fam
     qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
-  | .mcCallum => match mcProjection k fam with
+  | .mcCallum => match mcProjection k fam rc with
     | some qs => qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
     | none => false
-  | .lazard => match lzProjection k fam with
+  | .lazard => match lzProjection k fam rc with
     | some qs => qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
     | none => false
 
@@ -398,12 +456,12 @@ def checkCover (S : Statement) : Nat → Path → Nat → Option Hex.Coverings.L
     Cover → Option Bool
   | 0, _, _, _, _ => none
   | fuel + 1, path, k, parent,
-      .mk fam proj chain chainLinks children childLinks assign fibres => do
+      .mk fam proj chain chainLinks children childLinks assign fibres rc => do
     let cl ← linksFor parent chain.length chainLinks
     let nl ← linksFor parent children.length childLinks
     guard (path.length == k && detBounded k fam &&
       fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
-      projOK S.operator path k fam proj)
+      projOK S.operator path k fam proj rc)
     let famL ← fibreFamily S.operator parent k fam fibres
     let pts ← chain.mapM fun b => b.point.counts.map (b, ·)
     guard ((pts.zip cl).all (fun ((b, cs), l) => b.point.sample.coords.length == k + 1 &&
@@ -571,9 +629,10 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
       return ({ aliases := aliasesAt b, point : Boundary }, ← link (s.push b) point.sample)
     let chain := chainPts.map (·.1)
     let chainLinks := chainPts.flatMap (·.2)
+    let rc := if op == .collins then {} else resCerts k famK
     let qs ← match op with
-      | .mcCallum => mcProjection k famK
-      | .lazard => lzProjection k famK
+      | .mcCallum => mcProjection k famK rc
+      | .lazard => lzProjection k famK rc
       | .collins => some (projection k famK)
     let proj ← qs.mapM (prodOf path k)
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
@@ -609,12 +668,13 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
         pure (Node.split cell members point sub answer, l)
     let assign := if full then List.range ts.size else []
     return .mk famK proj chain chainLinks (nodesL.map (·.1)) (nodesL.flatMap (·.2)) assign fibres
+      rc
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`. -/
 def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
-  if N = 0 then some (.mk [] [] [] [] [] [] [0] [])
+  if N = 0 then some (.mk [] [] [] [] [] [] [0] [] {})
   else exportCover P ψ budget (N + 1) #[] none [] root
 
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the

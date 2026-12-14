@@ -240,8 +240,8 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 
 /-- Flip the value of the first leaf. -/
 private partial def flipCover : Cert.Cover → Cert.Cover
-  | .mk fam proj chain cl children nl assign nu =>
-    .mk fam proj chain cl (flipFirst children) nl assign nu
+  | .mk fam proj chain cl children nl assign nu rc =>
+    .mk fam proj chain cl (flipFirst children) nl assign nu rc
 where
   flipFirst : List Cert.Node → List Cert.Node
     | [] => []
@@ -276,6 +276,32 @@ private def mcChecks {n : Nat} (φ : Prenex n) : Bool :=
 #guard mcChecks inverseExists.formula
 #guard mcChecks quadraticNonneg.formula
 #guard mcChecks discriminantWitness.formula
+/-- The number of chain certificates of the covers' resultants. -/
+private partial def chainCount : Cert.Cover → Nat
+  | .mk _ _ _ _ children _ _ _ rc =>
+    (rc.args.filter (·.isSome)).length + children.foldl (fun a c => a + go c) 0
+where
+  go : Cert.Node → Nat
+    | .leaf .. => 0
+    | .split _ _ _ cov _ => chainCount cov
+
+/-- Apply `f` to the chain certificates of every cover. -/
+private partial def mapChains (f : Cert.ResCerts → Cert.ResCerts) : Cert.Cover → Cert.Cover
+  | .mk fam proj chain cl children nl assign nu rc =>
+    .mk fam proj chain cl (children.map go) nl assign nu (f rc)
+where
+  go : Cert.Node → Cert.Node
+    | .split c m p cov ans => .split c m p (mapChains f cov) ans
+    | n => n
+
+-- McCallum resultants carry chain certificates. Dropping or permuting them leaves the check
+-- unchanged, since a missing or rejected certificate leaves the resultant to the Laplace
+-- determinant.
+#guard match Cert.certify discriminantWitness.formula { operator := .mcCallum } with
+  | .ok (_, S, c) => 0 < chainCount c && Cert.checkQE S c &&
+      Cert.checkQE S (mapChains (fun _ => {}) c) &&
+      Cert.checkQE S (mapChains (fun rc => { rc with args := rc.args.reverse }) c)
+  | .error _ => false
 -- `x y - a` has no nonzero constant coefficient in `y`: the run falls back to Collins'.
 #guard match Cert.certify productValue.formula { operator := .mcCallum } with
   | .ok (r, S, c) => r.operator == .collins && S.operator == .collins && Cert.checkQE S c
@@ -295,6 +321,21 @@ private def coprimeCoeffs : Coverings.KPoly :=
 #guard (Cert.mcProjection 2 [coprimeCoeffs]).isSome
 #guard (Cert.mcProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
 #guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
+-- `primIn` reads chain certificates: export gives one for the coefficient pair of `coprimeCoeffs`
+-- in each base variable. Both projections accept with them, without them, and with each
+-- variable's certificate supplied for the other's pair, which `check` rejects.
+private def coprimeCerts : Cert.ResCerts := Cert.resCerts 2 [coprimeCoeffs]
+#guard match coprimeCerts.prim with
+  | [[[some _], [some _]]] => true
+  | _ => false
+#guard (Cert.mcProjection 2 [coprimeCoeffs]).isSome
+#guard Cert.mcProjection 2 [coprimeCoeffs] coprimeCerts == Cert.mcProjection 2 [coprimeCoeffs]
+#guard Cert.lzProjection 2 [coprimeCoeffs] coprimeCerts == Cert.lzProjection 2 [coprimeCoeffs]
+#guard Cert.mcProjection 2 [coprimeCoeffs] { coprimeCerts with prim := [[[none], [none]]] } ==
+  Cert.mcProjection 2 [coprimeCoeffs]
+#guard Cert.mcProjection 2 [coprimeCoeffs]
+    { coprimeCerts with prim := coprimeCerts.prim.map (·.reverse) } ==
+  Cert.mcProjection 2 [coprimeCoeffs]
 
 /-- The certificate of a Lazard run, exported under the certificate options. -/
 private def lzCert {n : Nat} (φ : Prenex n) : Option (QF n × Cert.Statement × Cert.QECert) := do
@@ -309,7 +350,7 @@ private def lzCert {n : Nat} (φ : Prenex n) : Option (QF n × Cert.Statement ×
 
 /-- The number of nullified members of the covers. -/
 private partial def nullCount : Cert.Cover → Nat
-  | .mk _ _ _ _ children _ _ nu =>
+  | .mk _ _ _ _ children _ _ nu _ =>
     (nu.filter (!·.exps.isEmpty)).length + children.foldl (fun a c => a + go c) 0
 where
   go : Cert.Node → Nat
@@ -319,8 +360,8 @@ where
 /-- Apply `f` to the fibre evidence of every cover. -/
 private partial def mapNulls (f : List Cert.Fibre → List Cert.Fibre) :
     Cert.Cover → Cert.Cover
-  | .mk fam proj chain cl children nl assign nu =>
-    .mk fam proj chain cl (children.map go) nl assign (f nu)
+  | .mk fam proj chain cl children nl assign nu rc =>
+    .mk fam proj chain cl (children.map go) nl assign (f nu) rc
 where
   go : Cert.Node → Cert.Node
     | .split c m p cov ans => .split c m p (mapNulls f cov) ans
@@ -374,7 +415,7 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 
 /-- Drop the root cover's assignment of chain cells to children. -/
 private def dropAssign : Cert.Cover → Cert.Cover
-  | .mk fam proj chain cl children nl _ nu => .mk fam proj chain cl children nl [] nu
+  | .mk fam proj chain cl children nl _ nu rc => .mk fam proj chain cl children nl [] nu rc
 
 /-- Whether the certificate still checks without the root assignment. -/
 private def checksWithoutCoverage {n : Nat} (φ : Prenex n) : Option Bool :=
@@ -384,8 +425,8 @@ private def checksWithoutCoverage {n : Nat} (φ : Prenex n) : Option Bool :=
 
 /-- Apply `f` to the cover of the first split child of the root. -/
 private def atFirstSplit (f : Cert.Cover → Cert.Cover) : Cert.Cover → Cert.Cover
-  | .mk fam proj chain cl children nl assign nu =>
-    .mk fam proj chain cl (go children) nl assign nu
+  | .mk fam proj chain cl children nl assign nu rc =>
+    .mk fam proj chain cl (go children) nl assign nu rc
 where
   go : List Cert.Node → List Cert.Node
     | [] => []
@@ -394,13 +435,13 @@ where
 
 /-- Shift the first child link by one, so that it names another point. -/
 private def shiftLink : Cert.Cover → Cert.Cover
-  | .mk f q ch cl cs (l :: ls) a nu =>
-    .mk f q ch cl cs ({ l with r := l.r + Coverings.LiteralSample.constZ l.e } :: ls) a nu
+  | .mk f q ch cl cs (l :: ls) a nu rc =>
+    .mk f q ch cl cs ({ l with r := l.r + Coverings.LiteralSample.constZ l.e } :: ls) a nu rc
   | c => c
 
 /-- Drop the first chain link. -/
 private def dropChainLink : Cert.Cover → Cert.Cover
-  | .mk f q ch (_ :: cl) cs ls a nu => .mk f q ch cl cs ls a nu
+  | .mk f q ch (_ :: cl) cs ls a nu rc => .mk f q ch cl cs ls a nu rc
   | c => c
 
 /-- Whether the certificate still checks after applying `f` below the root. -/
