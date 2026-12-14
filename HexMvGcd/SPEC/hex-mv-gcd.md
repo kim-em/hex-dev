@@ -579,7 +579,9 @@ an identity. The modular and recursive witnesses below cover pairs for which
 no direct identity exists. Candidate checking recognises two common direct
 forms before invoking recursive PRS: a unit difference, and a one-step
 polynomial division whose remainder is `1` or `-1`. In the latter case the
-quotient and sign give the two Bézout coefficients immediately.
+quotient and sign give the two Bézout coefficients immediately. Over the
+integers, `intCheckedCandidate?` also tries a route-1 image witness between
+the direct forms and PRS (see the non-coprime route below).
 
 ### The modular witness, which is primary when available
 
@@ -1302,15 +1304,15 @@ back into a polynomial with the main variable first.
   prime, and it finally declines to Brown. Each interpolation attempt
   draws from a generator seeded by a fresh word, so a failed attempt
   never passes its draws on.
-- *Acceptance.* The candidate goes through `checkedCandidate?` on the
+- *Acceptance.* The candidate goes through `intCheckedCandidate?` on the
   original inputs: exact division by the candidate, a coprimality
   certificate for the two cofactors, and `checkGcd`. This route adds no
   certificate constructor and no proof obligation; like Brown it is an
   unverified producer.
 
 Nothing here is trusted. A polynomial assembled from these images can
-reach a caller only as a candidate that `checkedCandidate?` and `checkGcd`
-accept or reject, like Brown's.
+reach a caller only as a candidate that `intCheckedCandidate?` and
+`checkGcd` accept or reject, like Brown's.
 
 The random point is an explicit argument rather than a monad, following
 the pattern [hex-finite-field](../../SPEC/Libraries/hex-finite-field.md) sets under
@@ -1578,11 +1580,26 @@ substitutions, each proved equal to the operation it replaces:
   step uses it too, so no exact division is repeated after the gcd.
 
 **The non-coprime route.** On inputs with repeated factors the gcds that
-find them are not coprime, and the dispatcher pays for that: its route-2
-and route-3 candidates are certified by `checkedCandidate?`, whose witness
-for the coprime cofactors is the PRS certificate. On `f²g` with `f` and `g`
-dense of degree 2 in three variables, that PRS took 2.5 of the gcd's 3.4 s,
-while a route-1 image certificate for the same cofactors takes 3 ms.
+find them are not coprime. A candidate's coprime cofactors need a
+coprimality witness, and the generic `checkedCandidate?` uses the PRS
+certificate. On `f²g` with `f` and `g` dense of degree 2 in three
+variables, that PRS took 2.5 of the gcd's 3.4 s, while a route-1 image
+certificate for the same cofactors takes 3 ms. Over the integers the
+dispatcher's heuristic, Zippel and Brown candidates therefore go through
+`intCheckedCandidate?`, which is `checkedCandidate?` with one more witness
+tried before PRS: a route-1 image certificate at `coprimePrime`
+(`wordCoprime?`). A witness the checker rejects, or an inconclusive image,
+falls back to PRS, so the same candidates are accepted with the same gcd and
+cofactors; only the coprimality witness inside the certificate can differ.
+An image whose gcd is not constant ends the attempt at once. After a coprime
+first image the content folds still recurse, retry at most eight points per
+step, and in one variable can run PRS. On sparse coprime cofactors in three
+variables that agree modulo `coprimePrime` (degree up to 120 in one variable,
+total degree up to 180), the first image fails and the abandoned attempt took
+0.03–0.2 ms.
+The dispatcher's `remainderCert?` and the arity-one `intArityOneCert` keep
+the generic checker: the first is generic in the coefficient ring, and the
+second checks a univariate candidate.
 `wordGcdCert?` therefore proposes a heuristic (GCDHEU) candidate from the
 dispatcher's first evaluation base, with at most three larger bases under
 the same bit budget, and certifies it with `wordCertify?`: the cofactors'
@@ -1604,8 +1621,8 @@ whole proof of `intGcd_eq`.
 
 `intSqfDecomp_eq` proves the two decompositions equal, so every statement
 here is about `sqfDecomp`. hex-mv-factor's driver calls it through
-`@[csimp]`. The public `gcd` over `Int` still runs the dispatcher, so it
-keeps the PRS cofactor witness on non-coprime pairs.
+`@[csimp]`. The public `gcd` over `Int` still runs the dispatcher, whose heuristic,
+Zippel and Brown candidates use the same route-1 cofactor witness.
 
 ### Future extension: decomposition in positive characteristic
 
@@ -2010,7 +2027,7 @@ HexMvGcd/
   Cert.lean         -- certificate replay and checker soundness
   Content.lean      -- certificate-producing content/primitive parts and Gauss laws
   Prs.lean          -- the extended-subresultant fallback, route 4
-  Fast.lean         -- routes 0 and 1, tryCoprimeCert?
+  Fast.lean         -- routes 0 and 1, tryCoprimeCert?, intCheckedCandidate?
   Heu.lean          -- route 2, the Kronecker substitution and its budget
   Brown.lean        -- route 3
   Zippel.lean       -- sparse interpolation over a prime field, route 3's sparse producer

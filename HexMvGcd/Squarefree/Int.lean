@@ -75,19 +75,6 @@ theorem tryCoprimeCert?_gcd {R : Type _} [IsMonomialOrder cmp]
       exact ⟨hcheck, rfl⟩
     · simp [hcheck, Except.toOption] at hc
 
-/-- The word-sized prime of the integer coprimality test. -/
-def coprimePrime : Option ZMod64.Prime :=
-  wordPrimes.head?
-
-/-- An unchecked route-1 coprimality witness at `coprimePrime`. The caller's
-`checkGcd` is its only replay. -/
-def wordCoprime? [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
-    Option (CoprimeCert n Int cmp) :=
-  match coprimePrime with
-  | none => none
-  | some P => ((coprimeOps (R := Int) n).tryAt cmp P (intCoeffHom P) false
-      (Rand.ofSeed 0) f h).1.toOption
-
 /-- Replay a gcd candidate with the given cofactors. Their coprimality witness
 is a route-1 image certificate at `coprimePrime`, not the PRS certificate
 `checkedCandidate?` falls back to: on the cofactors of a repeated factor that

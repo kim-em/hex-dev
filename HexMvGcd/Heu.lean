@@ -97,7 +97,7 @@ def heuristicReconstruct {n : Nat}
 
 /-- One genuine GCDHEU candidate over integers.  Accidental factors in the
 evaluated cofactors remain possible and are intentionally left for
-`checkedCandidate?` to reject. -/
+`intCheckedCandidate?` to reject. -/
 def intHeuristicCandidateAt {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly n Int cmp) (base : Nat) : MvPoly n Int cmp :=
@@ -131,7 +131,7 @@ def intHeuristicLoop {n : Nat}
       let cost := intHeuristicCost f h base
       if cost > remaining + 1 then none
       else
-        match checkedCandidate? f h (intHeuristicCandidateAt f h base) with
+        match intCheckedCandidate? f h (intHeuristicCandidateAt f h base) with
         | some cert => some cert
         | none =>
             intHeuristicLoop f h (2 * base + 1)
