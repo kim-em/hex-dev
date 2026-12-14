@@ -132,12 +132,13 @@ def Sentence.replayNoRoots? (s : Sentence) (data : DecompCert) : Option Bool :=
 endpoint data. Bounded sentences require and verify it. -/
 @[expose]
 def Sentence.replayCells? (s : Sentence) (data : CellsCert) : Option Bool :=
-  if data.carrier.check s &&
+  if data.carrier.checkWith s (dedupPolys s.polys) &&
       data.isolations.checkStrict data.carrier.replay &&
       decide (0 < data.isolations.intervals.size) &&
-      data.signs.check s data.carrier then
+      data.signs.checkWith (dedupPolys s.polys) data.carrier then
     let cells := Cell.all data.isolations.intervals.size
-    let value := data.signs.evalCell? s data.isolations
+    let value := data.signs.evalCellWith? (dedupPolys s.polys)
+      (dedupPolys s.formula.polys) s data.isolations
     match s, data.iocCmps with
     | .forallReal _, none => OptionFold.allArray cells value
     | .existsReal _, none => OptionFold.anyArray cells value

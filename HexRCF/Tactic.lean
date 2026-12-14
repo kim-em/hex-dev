@@ -216,9 +216,12 @@ private meta def relevantCell (sentence : Sentence) (data : CellsCert)
 /-- Locate the first checked universal counterexample cell. -/
 private meta def failingCell? (sentence : Sentence) (data : CellsCert) :
     Option (Cell data.isolations.intervals.size) :=
+  let commonPolys := dedupPolys sentence.polys
+  let formulaPolys := dedupPolys sentence.formula.polys
   (Cell.all data.isolations.intervals.size).find? fun cell =>
     relevantCell sentence data cell &&
-      data.signs.evalCell? sentence data.isolations cell == some false
+      data.signs.evalCellWith? commonPolys formulaPolys sentence data.isolations cell ==
+        some false
 
 /-- Render the exact sample or isolating interval attached to a cell. -/
 private meta def describeCell (data : CellsCert)

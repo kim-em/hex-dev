@@ -132,11 +132,11 @@ structure CarrierCert where
 
 namespace CarrierCert
 
-/-- Executable carrier validation. The atom product is recomputed from the
-sentence and is never supplied by the certificate. -/
+/-- Carrier validation against a supplied distinct atom list. Callers pass
+`dedupPolys s.polys`, computed once and shared with the sign-matrix layer. -/
 @[expose]
-def check (s : Sentence) (cert : CarrierCert) : Bool :=
-  let q := CoeffList.prod ((dedupPolys s.polys).map CoeffList.of)
+def checkWith (s : Sentence) (distinct : List ZPoly) (cert : CarrierCert) : Bool :=
+  let q := CoeffList.prod (distinct.map CoeffList.of)
   -- `Sentence.polys` filters by this predicate. Retaining this redundant
   -- re-check states the certificate condition where it is checked.
   s.polys.all (fun p => decide (0 < p.natDegree)) &&
@@ -150,6 +150,12 @@ def check (s : Sentence) (cert : CarrierCert) : Bool :=
   CoeffList.eq (CoeffList.scale cert.derivScale (CoeffList.deriv q))
     (CoeffList.mul (CoeffList.of cert.repeated) (CoeffList.of cert.derivPart)) &&
   cert.replay.check cert.carrier
+
+/-- Executable carrier validation. The atom product is recomputed from the
+sentence and is never supplied by the certificate. -/
+@[expose]
+def check (s : Sentence) (cert : CarrierCert) : Bool :=
+  cert.checkWith s (dedupPolys s.polys)
 
 /-- Proposition-level facts recovered from the Boolean carrier checker. -/
 @[expose]
@@ -168,7 +174,7 @@ def Valid (s : Sentence) (cert : CarrierCert) : Prop :=
 /-- Soundness of the executable carrier checker. -/
 theorem check_sound {s : Sentence} {cert : CarrierCert}
     (h : cert.check s = true) : cert.Valid s := by
-  simp only [check, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [check, checkWith, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨hdegrees, hqdeg⟩, hr0⟩, hk0⟩, hd0⟩, hfactor⟩,
     hderiv⟩, hreplay⟩ := h
   have hq : CoeffList.denote (CoeffList.prod ((dedupPolys s.polys).map CoeffList.of)) =

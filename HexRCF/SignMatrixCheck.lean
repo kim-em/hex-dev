@@ -209,12 +209,19 @@ theorem buildSigns?_total {signOf : ZPoly → Option Sign} {ps : List ZPoly}
 
 namespace SignMatrixCert
 
+/-- Package alignment against a supplied distinct nonconstant atom list.
+Callers pass `dedupPolys sentence.polys`, computed once per replay. -/
+@[expose]
+def checkWith (commonPolys : List ZPoly) (carrier : CarrierCert)
+    (cert : SignMatrixCert) : Bool :=
+  checkCommon carrier.carrier commonPolys cert.commonRoots
+
 /-- Recompute the distinct nonconstant atom order and validate exact package
 alignment against the checked carrier. -/
 @[expose]
 def check (sentence : Sentence) (carrier : CarrierCert)
     (cert : SignMatrixCert) : Bool :=
-  checkCommon carrier.carrier (dedupPolys sentence.polys) cert.commonRoots
+  cert.checkWith (dedupPolys sentence.polys) carrier
 
 /-- Look up the package associated with one nonconstant atom. -/
 @[expose]
@@ -309,17 +316,27 @@ end Formula
 
 namespace SignMatrixCert
 
+/-- One cell's formula value from precomputed atom lists. `commonPolys` must be
+`dedupPolys sentence.polys`, whose order assigns each nonconstant atom its
+common-root package, and `formulaPolys` must be
+`dedupPolys sentence.formula.polys`. A replay over many cells deduplicates once
+and passes both lists to every cell. -/
+@[expose]
+def evalCellWith? (cert : SignMatrixCert) (commonPolys formulaPolys : List ZPoly)
+    (sentence : Sentence) (isolations : IsolationCert)
+    (cell : Cell isolations.intervals.size) : Option Bool := do
+  let entries ← buildSigns? (cert.signWith? commonPolys isolations cell) formulaPolys
+  sentence.formula.evalSigns (findSign? · entries)
+
 /-- Recompute the formula truth value on one carrier cell after materializing
 one exact sign per distinct polynomial. Repeated atom occurrences reuse the
 cached row entry. -/
 @[expose]
 def evalCell? (cert : SignMatrixCert) (sentence : Sentence)
     (isolations : IsolationCert) (cell : Cell isolations.intervals.size) :
-    Option Bool := do
-  let commonPolys := dedupPolys sentence.polys
-  let entries ← buildSigns? (cert.signWith? commonPolys isolations cell)
-    (dedupPolys sentence.formula.polys)
-  sentence.formula.evalSigns (findSign? · entries)
+    Option Bool :=
+  cert.evalCellWith? (dedupPolys sentence.polys) (dedupPolys sentence.formula.polys)
+    sentence isolations cell
 
 end SignMatrixCert
 
