@@ -94,11 +94,17 @@ def pscWork (pairs : List (Nat × Nat)) : Nat × Nat :=
 def reductaDegrees (k : Nat) (p : Poly n) : List Nat :=
   (DensePoly.reducta (Poly.toDense k (Poly.normalize p))).eraseDups.map (·.natDegree)
 
-/-- Determinant work of `collinsRaw k [q]`: each reductum with its derivative
-and with every reductum of `q`. -/
+/-- Degree pairs `(a, b)` of each unordered pair of positions of `ds`, self
+pairs included, as `DensePoly.pairPscsWith` takes them. -/
+def unorderedPairs : List Nat → List (Nat × Nat)
+  | [] => []
+  | a :: rest => (a :: rest).map (a, ·) ++ unorderedPairs rest
+
+/-- Determinant work of `collinsRaw k [q]`: each reductum with its derivative,
+and each unordered pair of reducta of `q`. -/
 def singleWork (k : Nat) (q : Poly n) : Nat × Nat :=
   let ds := reductaDegrees k q
-  pscWork (ds.map (fun a => (a, a - 1)) ++ ds.flatMap fun a => ds.map (a, ·))
+  pscWork (ds.map (fun a => (a, a - 1)) ++ unorderedPairs ds)
 
 /-- Determinant work of `crossRaw k q d`. -/
 def crossWork (k : Nat) (q d : Poly n) : Nat × Nat :=
@@ -110,7 +116,7 @@ def crossWork (k : Nat) (q d : Poly n) : Nat × Nat :=
 def collinsWork (k : Nat) (family : List (Poly n)) : Nat × Nat :=
   let views := (family.map Poly.normalize).eraseDups.map (Poly.toDense k)
   let ds := (views.flatMap DensePoly.reducta).eraseDups.map (·.natDegree)
-  pscWork (ds.map (fun a => (a, a - 1)) ++ ds.flatMap fun a => ds.map (a, ·))
+  pscWork (ds.map (fun a => (a, a - 1)) ++ unorderedPairs ds)
 
 /-- Collins projection of a family with respect to coordinate `k`, stored as
 normalized irreducible factors without duplicates. -/

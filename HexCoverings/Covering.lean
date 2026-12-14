@@ -41,9 +41,9 @@ defining polynomial, and the pairs:
   polynomials.
 
 The projection of a singleton is its full Collins projection; that of a pair
-adds the principal subresultant coefficients of every reductum of one member
-with every reductum of the other, in both orders (`cross`). Together they make
-up the Collins projection of the pair. Lower-level polynomials need no
+`{q, d}` with `q` before `d` in the family adds the principal subresultant
+coefficients of every reductum of `q` with every reductum of `d` (`cross`).
+Together they make up the Collins projection of the pair. Lower-level polynomials need no
 separate requirement: the identities factor over the subfamilies of the
 ancestor cells.
 
@@ -164,15 +164,13 @@ def view (k : Nat) (f : KPoly) : DensePoly (RealFormula.Poly k) :=
     (MvPoly.rename Mono.lex (toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
 
 /-- The principal subresultant coefficients of every reductum of `f` with every
-reductum of `g`, in both orders: the part of the Collins projection of `{f, g}`
-outside those of `{f}` and `{g}`. Distinct nonzero members, as kernel lists in
-`k` variables. -/
+reductum of `g`, in that order. Distinct nonzero members, as kernel lists in `k`
+variables. With the Collins projections of `{f}` and `{g}` they contain that of
+`{f, g}` up to sign; a reductum common to `f` and `g` may be paired twice. -/
 def cross (k : Nat) (f g : KPoly) : List KPoly :=
   let tf := (DensePoly.reducta (view k f)).eraseDups
   let tg := (DensePoly.reducta (view k g)).eraseDups
-  let qs := tf.flatMap fun r => tg.flatMap fun s =>
-    DensePoly.Subresultant.pscsWith Poly.detSquare r s ++
-      DensePoly.Subresultant.pscsWith Poly.detSquare s r
+  let qs := tf.flatMap fun r => tg.flatMap fun s => DensePoly.Subresultant.pscsWith Poly.detSquare r s
   ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty).eraseDups
 
 /-- The distinct nonzero members of the projections of the required families,

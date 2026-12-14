@@ -274,9 +274,11 @@ needed to keep the covering's cells intact over the base cell:
   below the bound's chain point, one with an upper bound when `q` has no root
   at or above it, and one with a section when `q` has no real root there; a
   zero specialization has no roots;
-- a singleton contributes its full Collins projection and a pair the
-  principal subresultant coefficients of all reducta pairs in both orders,
-  which together are the Collins projection of the pair. The full projection
+- a singleton contributes its full Collins projection and a pair `{q, d}`,
+  `q` before `d` in the family, the principal subresultant coefficients of
+  each reductum of `q` with each reductum of `d`, which together contain the
+  Collins projection of the pair up to sign (a reductum common to `q` and `d`
+  may be paired twice). The full projection
   matters when degrees drop: for `u x² + x - 2` and `u x² + x - v` over
   `u = 0`, `1 < v < 3`, the roots `2` and `v` cross, which the singleton
   projections miss and the linear reducta's `v - 2` detects.
