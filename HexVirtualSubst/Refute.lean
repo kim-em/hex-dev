@@ -30,6 +30,12 @@ absorbed into comparisons). A refutation either
 Using only some conjuncts is the projection weakening; a `≠` premise is not
 usable by the linear rule. Each branch must close: an unfinished branch
 rejects the certificate.
+
+The Positivstellensatz leaf `psatz` generalizes the linear rule to products:
+`Σ wₜ * Πᵢ fᵢ * Πₖ sₖ² + Σ μⱼ*eⱼ` is a contradictory constant, where each
+factor `fᵢ` is an inequality conjunct read as `p ≥ 0` or `p > 0`, or a `≠`
+conjunct `p ≠ 0` read as `p*p > 0`. A product is strict when its weight is
+positive, every factor is strict, and it has no squares.
 -/
 
 namespace Hex.VirtualSubst
@@ -56,6 +62,14 @@ def conj : List Formula → Formula
   | [] => .tt
   | c :: cs => .and c (conj cs)
 
+/-- A product `weight * Πᵢ cs[i] * Πₖ sₖ²` of the Positivstellensatz rule: `factors`
+indexes the conjuncts and `squares` lists the `sₖ`. -/
+structure Product where
+  factors : List Nat
+  squares : List ListPoly
+  weight : Nat
+  deriving DecidableEq, Repr
+
 /-- A leaf rule. Indices address the current conjunct list. -/
 inductive Leaf where
   /-- Conjunct `i` is `false`. -/
@@ -69,12 +83,15 @@ inductive Leaf where
   inequality conjuncts with multipliers `λᵢ`, `eqs` pairs equality conjuncts
   with polynomial multipliers `μⱼ`, and `squares` lists the `sₖ`. -/
   | combine (ineqs : List (Nat × Nat)) (eqs : List (Nat × ListPoly)) (squares : List ListPoly)
+  /-- `Σ wₜ * Πᵢ fᵢ * Πₖ sₖ² + Σ μⱼ*eⱼ` is a contradictory constant: `terms` lists
+  the products and `eqs` pairs equality conjuncts with polynomial multipliers. -/
+  | psatz (terms : List Product) (eqs : List (Nat × ListPoly))
   deriving DecidableEq, Repr
 
 /-- A refutation of a conjunct list. -/
 inductive Refutation where
   | leaf (rule : Leaf)
-  /-- Conjunct `i` is a disjunction; refute each case. -/
+  /-- Conjunct `i` is a disjunction, or `p ≠ 0` read as `p < 0 ∨ p > 0`; refute each case. -/
   | branch (i : Nat) (left right : Refutation)
   /-- Eliminate the last coordinate from the conjunction and refute the output. -/
   | elim (rest : Refutation)
@@ -115,6 +132,48 @@ def equalitySum (cs : List Formula) : List (Nat × ListPoly) → Option ListPoly
 def squareSum (ss : List ListPoly) : ListPoly :=
   ss.foldr (fun s acc => ListPoly.add (ListPoly.mul s s) acc) []
 
+/-- A factor of a product: an inequality premise, or `p ≠ 0` read as `p*p > 0`. -/
+def factor : Formula → Option (ListPoly × Bool)
+  | .atom p .ne => some (ListPoly.mul p p, true)
+  | c => inequality c
+
+/-- The product of a list of polynomials; the empty product is the constant `1`. -/
+def prodList : List ListPoly → ListPoly
+  | [] => [([], 1)]
+  | [p] => p
+  | p :: ps => ListPoly.mul p (prodList ps)
+
+/-- The factors `cs[i]` of a product, and whether all of them are strict. -/
+def factorList (cs : List Formula) : List Nat → Option (List ListPoly × Bool)
+  | [] => some ([], true)
+  | i :: rest =>
+    match cs[i]?.bind factor, factorList cs rest with
+    | some (p, s), some (ps, st) => some (p :: ps, s && st)
+    | _, _ => none
+
+/-- The value of a product, and whether it is strict. -/
+def Product.value (cs : List Formula) (t : Product) : Option (ListPoly × Bool) :=
+  match factorList cs t.factors with
+  | some (ps, st) =>
+    some (ListPoly.smul t.weight (prodList (ps ++ t.squares.map fun s => ListPoly.mul s s)),
+      st && t.squares.isEmpty && decide (0 < t.weight))
+  | none => none
+
+/-- The values of the products. -/
+def productValues (cs : List Formula) : List Product → Option (List (ListPoly × Bool))
+  | [] => some []
+  | t :: ts =>
+    match t.value cs, productValues cs ts with
+    | some v, some vs => some (v :: vs)
+    | _, _ => none
+
+/-- The values of the products, summed by balanced merging, and whether one is strict. -/
+def productSum (cs : List Formula) (terms : List Product) : Option (ListPoly × Bool) :=
+  match productValues cs terms with
+  | some vs =>
+    some (MvPoly.Kernel.mergeRows vs.length (vs.map (·.1)), vs.any (·.2))
+  | none => none
+
 /-- Check a leaf rule against a conjunct list. -/
 def Leaf.check (cs : List Formula) : Leaf → Bool
   | .absurd i => decide (cs[i]? = some .ff)
@@ -139,6 +198,13 @@ def Leaf.check (cs : List Formula) : Leaf → Bool
       | some v => decide (v < 0) || (strict && decide (v ≤ 0))
       | none => false
     | _, _ => false
+  | .psatz terms eqs =>
+    match productSum cs terms, equalitySum cs eqs with
+    | some (s, strict), some e =>
+      match constVal? (MvPoly.Kernel.normalize (ListPoly.add s e)) with
+      | some v => decide (v < 0) || (strict && decide (v ≤ 0))
+      | none => false
+    | _, _ => false
 
 namespace Kernel
 
@@ -149,6 +215,9 @@ def refute (budget : Budget) : (n : Nat) → List Formula → Refutation → Boo
     match cs[i]? with
     | some (.or p q) =>
       refute budget n (expand (cs.set i p)) left && refute budget n (expand (cs.set i q)) right
+    | some (.atom p .ne) =>
+      refute budget n (cs.set i (.atom p .lt)) left &&
+        refute budget n (cs.set i (.atom p .gt)) right
     | _ => false
   | 0, _, .elim _ => false
   | n + 1, cs, .elim rest =>

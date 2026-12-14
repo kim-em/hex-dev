@@ -45,6 +45,37 @@ example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by rcf
 example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by rcf
 example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by rcf
 
+/-! ## Positivstellensatz certificates -/
+
+/-- Schur's inequality (IMO 1964 P2): the negated goal times a hypothesis, plus products with
+the squares of the differences. -/
+public theorem schur (a b c : ℝ) (h₀ : 0 < a ∧ 0 < b ∧ 0 < c) (h₁ : c < a + b) (h₂ : b < a + c)
+    (h₃ : a < b + c) :
+    a ^ 2 * (b + c - a) + b ^ 2 * (c + a - b) + c ^ 2 * (a + b - c) ≤ 3 * a * b * c := by
+  rcf
+/-- An equation goal is split into its two strict cases (AMC 12B 2002 P19). -/
+example (a b c : ℝ) (h₀ : 0 < a ∧ 0 < b ∧ 0 < c) (h₁ : a * (b + c) = 152)
+    (h₂ : b * (c + a) = 162) (h₃ : c * (a + b) = 170) : a * b * c = 720 := by
+  rcf (method := .psatz)
+/-- Both conjuncts of IMO 1984 P1; the upper bound needs the centered squares. -/
+example (x y z : ℝ) (h₀ : 0 ≤ x ∧ 0 ≤ y ∧ 0 ≤ z) (h₁ : x + y + z = 1) :
+    0 ≤ x * y + y * z + z * x - 2 * x * y * z ∧
+      x * y + y * z + z * x - 2 * x * y * z ≤ (7 : ℝ) / 27 := by
+  rcf (method := .psatz)
+/-- `≠` hypotheses are strictly positive squares (IMO 1961 P1). -/
+example (x y z a b : ℝ) (h₀ : 0 < x ∧ 0 < y ∧ 0 < z) (h₁ : x ≠ y) (h₂ : y ≠ z) (h₃ : z ≠ x)
+    (h₄ : x + y + z = a) (h₅ : x ^ 2 + y ^ 2 + z ^ 2 = b ^ 2) (h₆ : x * y = z ^ 2) :
+    0 < a ∧ b ^ 2 < a ^ 2 ∧ a ^ 2 < 3 * b ^ 2 := by
+  rcf (method := .psatz)
+
+/-- error: psatz: the goal is not a universal sentence -/
+#guard_msgs in
+example : ∃ x : ℝ, x * x = 2 := by rcf (method := .psatz)
+
+/-- error: psatz: no Positivstellensatz certificate within the search budget -/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .psatz)
+
 /-! ## Pinning and restricting the method
 
 A pinned method runs even where the shape pass would skip it, and its own error is reported
@@ -90,6 +121,7 @@ example : ∃ x : ℝ, x * x < 0 := by rcf
 
 /-- error: rcf: no method proved the goal.
 rcf: not allowed by `methods`
+psatz: not allowed by `methods`
 virtual_subst: not allowed by `methods`
 nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
 cad: not allowed by `methods` -/
@@ -98,6 +130,7 @@ example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf (methods := [.
 
 /-- error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
+psatz: not applicable: it needs one block of `∀` quantifiers
 virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 5, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 5, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
 nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
 cad: failed: cad: failed: projection exceeds the degree budget -/
@@ -123,6 +156,7 @@ example : ∀ x : ℝ, let c := (2 : ℝ); x ^ 2 + c > 0 := by rcf
 -- instead of running for over a minute, and `cad` still runs.
 /-- error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 4, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
 nra: failed: nra: failed: projection determinant budget exhausted (dispatch limits `nra` to determinant size 6; `(method := .nra)` runs it with the default determinant size)
 cad: failed: cad: failed: projection exceeds the degree budget -/
@@ -154,6 +188,10 @@ example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
 #guard_msgs in
 #print axioms sqrt_exists
 
+/-- info: 'Hex.RealTactic.Tests.schur' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms schur
+
 /-! ## Hypotheses that do not reify
 
 A method that drops a hypothesis it cannot read reports the goal undecided, naming the
@@ -164,6 +202,7 @@ miniF2F, Mathlib and Zulip goals on which the methods reported true goals false.
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
 h₁ : (x - 9) / (x + 1) = 2
   division by a non-constant expression is unsupported
@@ -184,6 +223,7 @@ example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := 
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
 h₁ : √(19 + 3 * y) = 7
   unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
@@ -204,6 +244,7 @@ example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) 
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
 h₁ : |x - 2| = p
   unsupported polynomial expression: `abs` is not a polynomial operation
@@ -224,6 +265,7 @@ example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := b
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
 h₀ : 4 ^ b + 2 ^ 3 = 12
   power exponent must have type Nat: a power with a real exponent is unsupported
@@ -244,6 +286,7 @@ example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
 h₁ : p / q < 2
   division by a non-constant expression is unsupported
@@ -264,6 +307,7 @@ example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by 
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
 h₁ : 0 < p ∧ p < 1 - t⁻¹
   inverse of a non-constant expression is unsupported
@@ -284,6 +328,7 @@ example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
 virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
 h : a ^ 2025 < 1
   budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
@@ -313,6 +358,8 @@ example (h : (1 : ℝ) < 0) : ∀ y : ℝ, y ^ 2 < 0 := by rcf (method := .rcf)
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: real-formula: division by a non-constant expression is unsupported
+  p / q
 virtual_subst: failed: real-formula: division by a non-constant expression is unsupported
   p / q
 nra: failed: real-formula: division by a non-constant expression is unsupported
@@ -334,6 +381,7 @@ example : ∀ p q : ℝ, p / q < 2 := by rcf (method := .cad)
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: failed: psatz: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
 virtual_subst: failed: virtual_subst: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
 nra: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
   ↑n

@@ -13,6 +13,7 @@ public import HexVirtualSubst.Order
 public import HexVirtualSubst.Elim
 public import HexVirtualSubst.Certificate
 public import HexVirtualSubst.Refute
+public import HexVirtualSubst.Psatz
 
 public section
 
