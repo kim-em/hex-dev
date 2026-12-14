@@ -349,7 +349,7 @@
     {
       "campaign": "msolve",
       "harness": "211f42abb6710958defc230b5a9fa4223b451bbd",
-      "note": "Library default route changes from .f4 to .auto at this commit.",
+      "note": "Library default route changes from .f4 to .auto at this commit. eco14-31 timed out on every arm, msolve included, during a host stall, so it is not counted as solved.",
       "commit": "211f42abb6710958defc230b5a9fa4223b451bbd",
       "pr": 11349,
       "pr_commit": "211f42abb6710958defc230b5a9fa4223b451bbd",
