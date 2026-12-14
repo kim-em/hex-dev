@@ -62,8 +62,9 @@ TOOLCHAIN_NAMESPACES = {"Init", "Lean", "Std", "Lake"}
 
 # Reviewed exact pin advances of packages outside the measured build. The
 # first Tau Ceti advance adds only the two Thom proof modules; the second
-# moves to main-2026-12-14 (Lazard lifting over squarefree bases). Both retain
-# the compiler, and Tau Ceti declares no extern_lib. The NautyFFI advance adds the
+# moves to main-2026-12-14 (Lazard lifting over squarefree bases), and the third
+# to 72c256cf (removing a lemma that duplicates Mathlib's). All retain the
+# compiler, and Tau Ceti declares no extern_lib. The NautyFFI advance adds the
 # automorphism binding to a package no hex-dev module imports; it is built only
 # as its own test executable.
 INDEPENDENT_PIN_ADVANCES = (
@@ -73,6 +74,9 @@ INDEPENDENT_PIN_ADVANCES = (
     ("TauCeti", "https://github.com/TauCetiProject/TauCeti.git",
      "c7c4564a2d2b8569c6b0b754ab2de02515355909",
      "22551463964c5558f34eb05c0bf847b3daa36760"),
+    ("TauCeti", "https://github.com/TauCetiProject/TauCeti.git",
+     "c7c4564a2d2b8569c6b0b754ab2de02515355909",
+     "72c256cf62d0869c61eec2b325b9c445354a8cd0"),
     ("NautyFFI", "https://github.com/leanprover/nauty-ffi.git",
      "ec8597014d0ae82490a616b855d59a35e6bfa21f",
      "c3aa3d03b4f35bc220b6e5fc262b9138a807bc06"),
