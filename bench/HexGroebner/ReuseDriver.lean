@@ -30,7 +30,8 @@ def main (args : List String) : IO UInt32 := do
   let [arm,learnFile,file] := args | IO.println usage; return 2
   let (learnContext,learnRaw) ← read learnFile
   let (context,raw) ← read file
-  let limits : Limits := { work := 2^62, packedBytes := 2^40, matrixEntries := 2^40 }
+  -- Plain F4 (`.f4`), the route traces are learned and applied on.
+  let limits : Limits := { work := 2^62, packedBytes := 2^40, matrixEntries := 2^40, route := .f4 }
   let limits := { limits with matrixRows := 2^40, monomials := 2^30, pairs := 2^40 }
   let certificate : Certificate.Budget := { work := 2^62, allocatedBytes := 2^40, allocatedTerms := 2^40 }
   let certificate := { certificate with steps := 2^40, nodes := 2^40, pairs := 2^40 }

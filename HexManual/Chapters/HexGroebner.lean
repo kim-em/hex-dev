@@ -99,6 +99,14 @@ tag := "hex-groebner-results"
 
 {docstring Hex.Groebner.computeWith}
 
+The candidate route is the `route` field of {name}`Hex.Groebner.Limits`. Its
+default, `.auto`, runs signature-based F4 with handover to plain F4 on degree
+reverse lexicographic order over odd primes, and plain F4 on other contexts.
+Part (1) of the refinement theorem
+{name}`HexGroebnerTheory.Refines.computeWith_refines`, output correctness,
+holds on every route, including the default. Part (2), settling under large
+allowances, holds only on the plain F4 route, selected by `route := .f4`.
+
 {docstring Hex.Groebner.Candidate}
 
 A candidate is not a certificate, and no coercion turns it into a checked

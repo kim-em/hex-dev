@@ -21,7 +21,7 @@ private def other : Scheduling → Scheduling
 retains both pairs, sugar batching separates them, and neither overwrites sugar. -/
 private def batches : Bool := Id.run do
   for scheduling in [Scheduling.degree,.sugar] do
-    let limits : Limits := { scheduling, gebauerMoller := false }
+    let limits : Limits := { route := .f4, scheduling, gebauerMoller := false }
     let trial : Computation Bool := do
       let mut basis : Array BasisElement := #[]
       for (powers,sugar) in [(#[2,0],20),(#[1,1],2),(#[0,2],30)] do
@@ -75,7 +75,7 @@ private def canonical (p : RawPolynomial) : Certificate.Polynomial :=
 preparation. Supplying a different policy on resume must retain the original. -/
 private def resume : Bool := Id.run do
   for scheduling in [Scheduling.degree,.sugar] do
-    let limits : Limits := { scheduling }
+    let limits : Limits := { route := .f4, scheduling }
     let changed := { limits with scheduling := other scheduling }
     let .candidate expected _ := computeWith context limits generators 42 | return false
     let .exhausted .work state := computeWith context { limits with work := 0 } generators 42

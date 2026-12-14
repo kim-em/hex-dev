@@ -417,8 +417,11 @@ restarts plain F4 from the reduced row echelon form of `generators` that the
 signature route computed, and a `.context` handover starts from `generators`.
 After `Signature.F4.roundCap` labelled rounds with signatures pending,
 `.auto` hands over (`Handover.rounds`) and `.signature` fails with
-`ComputeError.route`. Success is explicitly an unchecked candidate. Deterministic
-execution consumes no random samples and returns the supplied state unchanged. -/
+`ComputeError.route`. The default `Limits.route` is `.auto`. Part (1) of `computeWith_refines`
+(`HexGroebnerTheory`) covers every route; part (2), settling, covers only
+`limits.route = .f4`. Success is explicitly an
+unchecked candidate. Deterministic execution consumes no random samples and
+returns the supplied state unchanged. -/
 def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=
   let supported := Signature.supports context

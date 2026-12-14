@@ -30,7 +30,7 @@ def budgetChecks : Bool := Id.run do
   let statistics : Statistics := { work := 17, pairs := 42, allocatedBytes := 1234 }
   let initial := { initial with statistics }
   for allowance in [:17] do
-    let limits : Limits := { work := 17 + allowance }
+    let limits : Limits := { route := .f4, work := 17 + allowance }
     let (result, final) := (index.find context limits basis all).run initial
     let charged := if allowance < 4 then min allowance 1 else min allowance 7
     if final.statistics != { statistics with work := 17 + charged } then return false

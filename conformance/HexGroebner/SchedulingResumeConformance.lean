@@ -21,11 +21,11 @@ private def other : Scheduling → Scheduling
 /-- Every work boundary compares actual resumed work and matrix counters, not
 just the common reduced basis or a label copied from the original state. -/
 private def checkpoints : Bool := Id.run do
-  let .candidate _ degree := computeWith context { scheduling := .degree } generators | return false
-  let .candidate _ sugar := computeWith context { scheduling := .sugar } generators | return false
+  let .candidate _ degree := computeWith context { route := .f4, scheduling := .degree } generators | return false
+  let .candidate _ sugar := computeWith context { route := .f4, scheduling := .sugar } generators | return false
   if degree == sugar then return false
   for scheduling in [Scheduling.degree,.sugar] do
-    let limits : Limits := { scheduling }
+    let limits : Limits := { route := .f4, scheduling }
     let .candidate expected total := computeWith context limits generators 42 | return false
     let mut queued := false
     let mut attempted := false
@@ -62,7 +62,7 @@ private def traced : Bool := Id.run do
     | return false
   if degree == sugar then return false
   for scheduling in [Scheduling.degree,.sugar] do
-    let limits : Limits := { scheduling }
+    let limits : Limits := { route := .f4, scheduling }
     let .candidate expected total := Producer.computeWith context limits 1000000 generators | return false
     let mut queued := false
     let mut attempted := false

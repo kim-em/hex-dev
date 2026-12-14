@@ -670,9 +670,9 @@ def binaryFresh (seed : Nat) : Bool := Id.run do
   let context : Context := ⟨field,2,.grevlex⟩
   let generators : Array RawPolynomial := #[
     #[⟨#[2+seed%7,0],1⟩,⟨#[0,1],1⟩],#[⟨#[1,1],1⟩,⟨#[0,0],1⟩]]
-  let .candidate actual stats := computeWith context { binaryPivots := true } generators | return false
+  let .candidate actual stats := computeWith context { route := .f4, binaryPivots := true } generators | return false
   let .candidate expected reference := computeWith context
-    { binaryPivots := true,nativeRows := false,nativeMonomials := false } generators | return false
+    { route := .f4, binaryPivots := true,nativeRows := false,nativeMonomials := false } generators | return false
   return actual.polynomials == expected.polynomials && stats == reference
 
 def runtimeChecks (seed : Nat) : Bool := Id.run do

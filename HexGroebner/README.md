@@ -1327,7 +1327,12 @@ Singular's `Dp` and `dp` blocks. `division.jsonl` also covers
 `2 < p < 2^31` without handover, for testing; other contexts return
 `.invalid .route`. `Limits.route := .auto` runs the same route under a handover
 policy, and runs plain F4 at once on other contexts (handover `.context`). The
-default route is plain F4. The route and the labelled phase's batch size are
+default route is `.auto`; on the four-arm route campaign
+(`reports/bench-results/hexgroebner-route-campaign.md`) it is family-balanced
+0.939 of `.f4` in wall time and 0.937 in CPU time, with no coverage loss. Part (1) of `computeWith_refines`
+(`HexGroebnerTheory`), output correctness, covers every route, including
+`.auto`; part (2), settling under large allowances, covers only
+`route := .f4`. The route and the labelled phase's batch size are
 fixed when a computation starts: resuming with a different route is
 `ComputeError.route`, and the resuming limits' batch size is ignored in the
 labelled phase.
@@ -1539,8 +1544,8 @@ reported as a completed candidate. The driver does not serialize resumable
 states; the library APIs retain that facility.
 
 `--help` lists options; options precede the input filename.
-`--scheduling degree` is the default; `--scheduling sugar` selects sugar batches.
-`--route f4` is the default; `--route signature` selects signature-based F4 without handover and `--route auto` with handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
+`--scheduling degree` is the default; `--scheduling sugar` selects sugar batches of plain F4, which under the default route applies only after a handover (or on a context signature-based F4 does not support).
+`--route auto` (signature-based F4 with handover) is the default; `--route f4` selects plain F4 and `--route signature` signature-based F4 without handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. `--batch-probe N`
 sets `Limits.batchProbe` (default 500); `--batch-probe 0` makes `--batch-size` a

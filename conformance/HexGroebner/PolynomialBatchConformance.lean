@@ -58,7 +58,7 @@ def checks (seed : Nat) (full := true) : Bool := Id.run do
             Packed.push field.width p.coefficients (1+seed%6).toUInt64⟩
         for monomial in [0,1,3,n+3] do
           for native in [false,true] do
-            let limits : Limits := { work := 1000000000, packedBytes := 1000000000, monomials := 1000000, nativeMonomials := native }
+            let limits : Limits := { route := .f4, work := 1000000000, packedBytes := 1000000000, monomials := 1000000, nativeMonomials := native }
             let total := ((reference limits p monomial).run workspace).2.statistics.work
             for work in [0,16,17,18,19,total-1,total,total+1,2^90] do
               if !check context { limits with work } workspace p monomial then return false

@@ -150,7 +150,7 @@ private def missingColumns : Bool := Id.run do
 Unrelated arena entries and newly interned lower powers cross bitmap bytes. -/
 private def bitmapClosure (padding k : Nat) (seeded native : Bool) : Bool := Id.run do
   let context : Context := ⟨field,1,.lex⟩
-  let limits : Limits := { nativeRows := native,nativeMonomials := native }
+  let limits : Limits := { route := .f4, nativeRows := native,nativeMonomials := native }
   let action : Computation Bool := do
     for i in [:padding] do
       let _ ← Polynomial.normalize context limits 0 #[⟨#[1000+i],1⟩]
@@ -190,7 +190,7 @@ Separate-tail remainders reuse the bitmap: only the first call pays its growth.
 The visited queue is cleared between calls, without changing the normal form. -/
 def chunkChecks (seed : Nat) (native : Bool) : Bool := Id.run do
   let context : Context := ⟨field,1,.lex⟩
-  let limits : Limits := { work := 1000000000, nativeRows := native,nativeMonomials := native }
+  let limits : Limits := { route := .f4, work := 1000000000, nativeRows := native,nativeMonomials := native }
   let action : Computation Bool := do
     for i in [:40000] do
       let _ ← intern limits #[i.toUInt64]
@@ -219,7 +219,7 @@ def chunkChecks (seed : Nat) (native : Bool) : Bool := Id.run do
 /-- A failed clearing reservation preserves paid-for scratch for a later retry.
 Repeated preparation under an exact byte allowance needs no additional bitmap. -/
 def scratchChecks (native : Bool) : Bool := Id.run do
-  let limits : Limits := { nativeMonomials := native }
+  let limits : Limits := { route := .f4, nativeMonomials := native }
   let action : Computation Bool := do
     for i in [:16] do
       let _ ← intern limits #[i.toUInt64]
@@ -258,7 +258,7 @@ def systemChecks (seed route : Nat) : Bool := Id.run do
   let context : Context := ⟨field,2,.grevlex⟩
   let raw : Array RawPolynomial := #[#[⟨#[2,0],1⟩,⟨#[0,1],6⟩],
     #[⟨#[1,1],1⟩,⟨#[0,0],(1+seed%6).toUInt64⟩]]
-  let .candidate expected _ := computeWith context { nativeMonomials := false,nativeRows := false } raw |
+  let .candidate expected _ := computeWith context { route := .f4, nativeMonomials := false,nativeRows := false } raw |
     return false
   match route with
   | 0 =>

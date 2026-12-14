@@ -174,8 +174,10 @@ larger index), and `interreduce_spec` minimizes and fully reduces the result.
 - `f4_eq`: `{g | g ∈ f4 m F}` equals every reduced Gröbner basis of the same
   ideal (`reduced_unique`).
 
-The executable statement, `computeWith_refines`, covers the plain F4 route and is stated in
-`Refines/Statement`. Its output clause is reduced to `CandidateSpec` (a reduced
+The executable statement, `computeWith_refines`, is stated in
+`Refines/Statement`. Its output clause holds on every route, including the
+default `.auto`; its settling clause holds on the plain F4 route
+(`limits.route = .f4`) only. The output clause is reduced to `CandidateSpec` (a reduced
 Gröbner basis of the input ideal in strictly decreasing order) by
 `output_of_spec` and `f4_eq`. `candidate_spec` proves that property for every
 candidate (`Refines/Driver`), and `eventually_settled` proves termination: each
@@ -193,7 +195,7 @@ executable applies to its final basis. Fix a valid `context` with `n := context.
 `toMvPoly` and the `HexMvPolyTheory` equivalence. For valid `generators`, with
 `F := generators.toList.map ⟦·⟧`:
 
-1. if `limits.route = .f4` and
+1. on every route, if
    `computeWith context limits generators randomState = .candidate c stats`,
    then `{g | g ∈ c.polynomials.toList.map ⟦·⟧} = {g | g ∈ f4 m F}` and the
    leading monomials of `c.polynomials` strictly decrease;
