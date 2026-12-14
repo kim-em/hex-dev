@@ -552,7 +552,7 @@ def intBrownLoop {n : Nat}
                   match old.push offered.2 image with
                   | none => intBrownLoop pointFuel f h primes fuel state
                   | some next =>
-                      match brownCheckedCandidate? f h (next.candidate f h) with
+                      match intCheckedCandidate? f h (next.candidate f h) with
                       | some cert => some cert
                       | none =>
                           intBrownLoop pointFuel f h primes fuel (some next)
@@ -624,7 +624,7 @@ def intBrownCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
       else
         match ZPoly.brownCert? (brownToZPoly f) (brownToZPoly h) with
         | none => none
-        | some cert => brownCheckedCandidate? f h (brownOfZPoly cert.gcd)
+        | some cert => intCheckedCandidate? f h (brownOfZPoly cert.gcd)
   | _ + 2, _, _, f, h => intBrownModularCert? cfg f h
 
 /-- Generic routes 1--3 for route-0-reduced integer coefficients above the
