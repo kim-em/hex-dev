@@ -58,7 +58,7 @@ structure Config where
 
 namespace Config
 
-/-- Reproducible default search policy from the factorization SPEC. -/
+/-- The reproducible default search policy: seed `0` and fixed fuel limits. -/
 def default : Config :=
   { rand := Rand.ofSeed 0
     pointFuel := 256

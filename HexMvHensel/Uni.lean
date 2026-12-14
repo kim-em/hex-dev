@@ -985,8 +985,8 @@ private theorem solveUniGo_getD (q : Nat) (c : ZPoly) :
 
 /-! # The checked mathematical contract -/
 
-/-- The direct hypotheses on the univariate data extracted from V1, V5 and
-V6 of a valid multivariate lift input. -/
+/-- The hypotheses on the univariate images and partial-fraction witness that
+a valid multivariate lift input supplies. -/
 structure UniValid (q : Nat) (images witness : List ZPoly) : Prop where
   /-- A working prime power is nontrivial. -/
   modulus : 1 < q

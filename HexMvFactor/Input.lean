@@ -32,7 +32,9 @@ variable {n : Nat}
   {cmp' : Mono n → Mono n → Ordering}
   [IsMonomialOrder cmp] [IsMonomialOrder cmp']
 
-/-- Distinguish the cheap V5 rejection from failure to produce V6. -/
+/-- Why a candidate Hensel input was rejected: the prime divides a leading
+coefficient, the images are not coprime modulo the prime, or the assembled
+input fails validation. -/
 inductive InputReject where
   | primeDividesLeading
   | notCoprime
@@ -68,7 +70,8 @@ where
 def exponentSchedule (initial doublings : Nat) : List Nat :=
   (List.range (doublings + 1)).map fun k => initial * 2 ^ k
 
-/-- V5's allocation-free prime rejection. -/
+/-- Whether the prime divides no image leading coefficient, tested without
+building the Hensel input. -/
 def primeAvoidsLeading (prime : ZMod64.Prime) (images : List ZPoly) : Bool :=
   images.all fun F => F.leadingCoeff % (prime.m : Int) != 0
 
