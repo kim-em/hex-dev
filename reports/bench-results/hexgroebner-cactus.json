@@ -164,6 +164,19 @@
     },
     {
       "campaign": "msolve",
+      "harness": "3caee216101340080dd668f4689c5938a6934eba",
+      "commit": "429d0f2cf49d8ca962d06260e3f10b97b6e0e335",
+      "pr": 11219,
+      "pr_commit": "429d0f2cf49d8ca962d06260e3f10b97b6e0e335",
+      "subject": "fix(groebner): pin the drivers' minimal initializer to v4.35.0 (#11219)",
+      "date": "2026-12-12",
+      "order": 5467,
+      "previous_order": 5466,
+      "capsule": "raw/f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz",
+      "capsule_sha256": "614c67fc4c0529dd402dbaaa007a1b793e77aa4346d1f0cd30edcf564cd243f6"
+    },
+    {
+      "campaign": "msolve",
       "harness": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "commit": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "pr": 11229,

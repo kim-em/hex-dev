@@ -10,8 +10,10 @@ Each frame measures Hex at a `main` commit against default msolve (signature-bas
 
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
-- Method 1 (frames 1–17): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 18–20): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
+- Method 2 (frame 14): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 1 (frames 15–18): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
+- Method 2 (frames 19–21): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
@@ -52,13 +54,14 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 11 | 10 | `7f8ec871d` | #11116 | 2026-12-12 | `6316d1a59549` | 1 | 79 | 1.948 | — | — | 2.82 | 1.31 | 7.85 | 2.21 | 1.49 | 1.83 | 1.33 | 2.80 | 1.15 | 1.05 |
 | 12 | excluded | `9b4aae380` | #11150 | 2026-12-12 | `e28400907138` | 1 | 79 | 1.905 | — | — | 2.84 | 1.21 | 7.62 | 2.13 | 1.50 | 1.73 | 1.34 | 2.77 | 1.14 | 1.03 |
 | 13 | excluded | `6c13000ad` | #11143 | 2026-12-12 | `034945f4c909` | 1 | 79 | 3.413 | — | — | 3.09 | 3.04 | 8.33 | 4.28 | 2.19 | 3.29 | 1.87 | 4.23 | 3.37 | 3.34 |
-| 14 | 11 | `4c5777c05` | #11229 | 2026-12-13 | `bcca5924eb60` | 1 | 81 | 1.776 | — | — | 2.68 | 1.28 | 4.57 | 2.20 | 1.41 | 1.65 | 1.24 | 2.60 | 1.15 | 1.06 |
-| 15 | 12 | `314ef1b4d` | #11250 | 2026-12-13 | `61ef3b31f508` | 1 | 81 | 1.681 | — | — | 2.56 | 1.07 | 4.79 | 1.86 | 1.27 | 1.61 | 1.20 | 2.49 | 1.14 | 1.05 |
-| 16 | 13 | `7989f38a6` | #11260 | 2026-12-13 | `407e6760b7d3` | 1 | 81 | 1.428 | — | — | 1.89 | 1.04 | 2.31 | 1.89 | 1.22 | 1.46 | 1.19 | 2.04 | 1.01 | 0.95 |
-| 17 | 14 | `6a4cb997b` | #11267 | 2026-12-14 | `ebd1f96f35b1` | 1 | 81 | 1.418 | — | — | 1.69 | 1.17 | 2.17 | 1.92 | 1.23 | 1.39 | 1.05 | 2.05 | 1.07 | 1.03 |
-| 18 | 15 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.393 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
-| 19 | 16 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
-| 20 | 17 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
+| 14 | 11 | `429d0f2cf` | #11219 | 2026-12-12 | `2c3063eb8fce` | 2 | 79 | 1.946 | 0.533 | 1.819 | 3.09 | 1.32 | 8.75 | 2.07 | 1.46 | 1.70 | 1.34 | 2.86 | 1.09 | 1.02 |
+| 15 | 12 | `4c5777c05` | #11229 | 2026-12-13 | `bcca5924eb60` | 1 | 81 | 1.776 | — | — | 2.68 | 1.28 | 4.57 | 2.20 | 1.41 | 1.65 | 1.24 | 2.60 | 1.15 | 1.06 |
+| 16 | 13 | `314ef1b4d` | #11250 | 2026-12-13 | `61ef3b31f508` | 1 | 81 | 1.681 | — | — | 2.56 | 1.07 | 4.79 | 1.86 | 1.27 | 1.61 | 1.20 | 2.49 | 1.14 | 1.05 |
+| 17 | 14 | `7989f38a6` | #11260 | 2026-12-13 | `407e6760b7d3` | 1 | 81 | 1.428 | — | — | 1.89 | 1.04 | 2.31 | 1.89 | 1.22 | 1.46 | 1.19 | 2.04 | 1.01 | 0.95 |
+| 18 | 15 | `6a4cb997b` | #11267 | 2026-12-14 | `ebd1f96f35b1` | 1 | 81 | 1.418 | — | — | 1.69 | 1.17 | 2.17 | 1.92 | 1.23 | 1.39 | 1.05 | 2.05 | 1.07 | 1.03 |
+| 19 | 16 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.393 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
+| 20 | 17 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
+| 21 | 18 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
 
 ## Curves
 
@@ -80,6 +83,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-2cffd7059-416deabbd3f6.tar.xz`](raw/f4-cactus-2cffd7059-416deabbd3f6.tar.xz) | `6a5cc4849582fcad7afc4e53ce836fc63d9d52775aca231f39569c9d0a0f0998` |
 | [`f4-cactus-314ef1b4d-61ef3b31f508.tar.xz`](raw/f4-cactus-314ef1b4d-61ef3b31f508.tar.xz) | `674883bb7f91d7816d26309bc477d0c6c4b180ebcc052c632f6fe966ad568a8d` |
 | [`f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz`](raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz) | `dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e` |
+| [`f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz`](raw/f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz) | `614c67fc4c0529dd402dbaaa007a1b793e77aa4346d1f0cd30edcf564cd243f6` |
 | [`f4-cactus-4c5777c05-bcca5924eb60.tar.xz`](raw/f4-cactus-4c5777c05-bcca5924eb60.tar.xz) | `9578822cff76eff3a75bfb96b7c18653238e77f51ab353b6db0c5cb1ccea7382` |
 | [`f4-cactus-4f5934611-ba179cecac6d.tar.xz`](raw/f4-cactus-4f5934611-ba179cecac6d.tar.xz) | `5f2136935a0a91ac01309ffc0d7f2d5bfb5ebf8e7e87aa9fd6d8822328960c8a` |
 | [`f4-cactus-57c7ae515-f17e0c085ebf.tar.xz`](raw/f4-cactus-57c7ae515-f17e0c085ebf.tar.xz) | `74ae175d5581d7d4b5d71d0122ac457275ef9cf5cf2f3249a67139ad2dc0fe1b` |
