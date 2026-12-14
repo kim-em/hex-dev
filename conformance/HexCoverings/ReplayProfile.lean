@@ -107,7 +107,7 @@ partial def nodeItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly) 
 
 partial def coverItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly) (k : Nat) :
     Covering.Cover → MetaM (List Item)
-  | .mk fam _ chain children _ => do
+  | .mk fam _ chain children _ certs => do
     -- Collins' checker checks no projection for the covering of `x₀`; McCallum's checks that
     -- its projection accepts the required families there too.
     let mut out : List Item := []
@@ -120,8 +120,10 @@ partial def coverItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly)
           let qs := Covering.requiredProjection k fam fams
           pure (qs, ← mkAppM ``BEq.beq #[← mkAppM ``Covering.requiredProjection args, toExpr qs])
         | .mcCallum =>
-          let qs := (Covering.requiredMcProjection k fam fams).getD []
-          pure (qs, ← mkAppM ``BEq.beq #[← mkAppM ``Covering.requiredMcProjection args, toExpr (some qs)])
+          let qs := (Covering.requiredMcProjection k fam fams certs).getD []
+          let certsE := listExpr q(Hex.CAD.Cert.ResCerts) (certs.map Quote.resCerts)
+          pure (qs, ← mkAppM ``BEq.beq
+            #[← mkAppM ``Covering.requiredMcProjection (args.push certsE), toExpr (some qs)])
       -- Timed from the required families, which are computed here.
       out := [Item.mk "projection" k
         s!"{fam.length} members, {fams.length} required families (selection untimed), {qs.length} factors" proj]

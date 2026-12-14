@@ -78,6 +78,7 @@ theorem mcFam_of_mem (hgood : McGood path k) (h : projOK .mcCallum path k fam fa
   split at h
   · rename_i qs hqs
     obtain ⟨qss, hqss, rfl⟩ := Option.map_eq_some_iff.1 hqs
+    rw [mcProjections_eq] at hqss
     obtain ⟨ps, hps, he⟩ := exists_of_mapM hqss F hF
     have hs := mcSpec_of (hloc ps he)
     refine ⟨ps, hs, fun p hp ↦ ?_⟩

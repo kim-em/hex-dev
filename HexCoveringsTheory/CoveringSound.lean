@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoveringsTheory.CoveringCell
+public import HexCoveringsTheory.ResCerts
 
 /-!
 Soundness of covering-characterization certificates.
@@ -971,6 +972,25 @@ theorem pathGood_nil : PathGood [] 0 := ⟨rfl, by simp, by
   rw [this]
   exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
 
+/-! # Chain certificates -/
+
+theorem mcProjections_eq (k : ℕ) (fam : List KPoly) :
+    ∀ (fams : List (List ℕ)) (certs : List Hex.CAD.Cert.ResCerts),
+      mcProjections k fam fams certs = fams.mapM (mcProjectionOf k fam ·)
+  | [], _ => rfl
+  | F :: fams, certs => by
+    have : mcProjectionOf k fam F (certs.headD {}) = mcProjectionOf k fam F := by
+      unfold mcProjectionOf
+      split <;> (try split) <;> simp only [HexCADTheory.mcProjection_certs]
+    simp only [mcProjections, this, mcProjections_eq k fam fams, List.mapM_cons]
+
+/-- The chain certificates of a covering do not change its projection check: each resultant is
+the Laplace determinant whatever certificate is supplied (`HexCADTheory.mcProjection_certs`). -/
+theorem projOK_certs (op : Operator) (path : Cert.Path) (k : ℕ) (fam : List KPoly)
+    (fams : List (List ℕ)) (req : List Cert.Prod) (certs : List Hex.CAD.Cert.ResCerts) :
+    projOK op path k fam fams req certs = projOK op path k fam fams req := by
+  cases op <;> simp only [projOK, requiredMcProjection, mcProjections_eq]
+
 /-- A path invariant `Inv` that lifts through the coverings checked with operator `op`: it
 makes the path good, holds over `ℝ⁰`, makes the checked projection delineate the required
 families over the base, and extends to every checked child, given the checked projection of
@@ -1078,8 +1098,8 @@ theorem cover_sound (hL : Lifting op Inv) {fuel : ℕ} (ih : NodeOK op Inv n φ 
     CoverOK op Inv n φ (fuel + 1) := by
   intro path k cover hinv hkn h ρ hρ
   have hgood := hL.pathGood hinv
-  obtain ⟨fam, req, chain, children, assign⟩ := cover
-  simp only [checkCover, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨fam, req, chain, children, assign, certs⟩ := cover
+  simp only [checkCover, projOK_certs, Bool.and_eq_true, beq_iff_eq] at h
   obtain ⟨⟨-, hfamb⟩, hm⟩ := h
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb

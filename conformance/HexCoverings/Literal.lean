@@ -126,6 +126,18 @@ end
 
 namespace Covering
 
+def chainCert : Option Hex.Coverings.Chain.Witness → String
+  | none => "none"
+  | some w =>
+    let c := w.cert
+    let kl (l : List KPoly) := list (l.map terms)
+    let steps := c.steps.map fun s => s!"⟨{terms s.h}, {kl s.next}⟩"
+    s!"(some ⟨{kl w.f}, {kl w.g}, ⟨{terms c.h₂}, {kl c.g₃}, {list steps}⟩⟩)"
+
+def resCerts (rc : Hex.CAD.Cert.ResCerts) : String :=
+  s!"⟨{list (rc.args.map chainCert)}, " ++
+    s!"{list (rc.prim.map fun m => list (m.map fun ps => list (ps.map chainCert)))}⟩"
+
 def cell : Covering.Cell → String
   | .section i => s!"(.section {i})"
   | .sector lo hi => s!"(.sector {opt nat lo} {opt nat hi})"
@@ -137,10 +149,12 @@ partial def node : Covering.Node → String
   | .split c m p s => s!"(.split {cell c} {list (m.map nat)} {point p} {cover s})"
 
 partial def cover : Covering.Cover → String
-  | .mk fam req chain children assign =>
+  | .mk fam req chain children assign certs =>
     let bnd (b : Covering.Bound) := s!"(⟨{b.member}, {b.index}, {point b.point}⟩ : Covering.Bound)"
+    -- Collins' certificates carry no chain certificates, and print as before.
+    let certs := if certs.isEmpty then "" else s!" {list (certs.map resCerts)}"
     s!"(.mk {list (fam.map terms)} {list (req.map prod)} {list (chain.map bnd)} " ++
-      s!"{list (children.map node)} {list (assign.map nat)} : Covering.Cover)"
+      s!"{list (children.map node)} {list (assign.map nat)}{certs} : Covering.Cover)"
 end
 
 end Covering

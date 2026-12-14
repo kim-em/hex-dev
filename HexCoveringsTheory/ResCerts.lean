@@ -12,7 +12,7 @@ public import HexCoveringsTheory.Resultant
 The chain certificates of McCallum's and Lazard's projections (`Hex.CAD.Cert.ResCerts`) do not
 change what is checked: by `nonzeroRes_eq` and `anyNonzero_eq`, the resultants computed with
 them equal the Laplace determinants (`Hex.Coverings.Chain.resultant_eq`), whatever certificate is
-supplied.
+supplied, so McCallum's projection does not depend on them (`mcProjection_certs`).
 -/
 
 @[expose] public section
@@ -59,5 +59,10 @@ theorem anyNonzero_eq {k : ℕ} (ps : List (DensePoly (RealFormula.Poly k) ×
   | cons p rest ih =>
     obtain ⟨v, w⟩ := p
     simp only [Hex.CAD.Cert.anyNonzero, Chain.resultant_eq, ih, List.any_cons]
+
+/-- The chain certificates do not change McCallum's projection. -/
+theorem mcProjection_certs (k : ℕ) (fam : List KPoly) (rc : Hex.CAD.Cert.ResCerts) :
+    Hex.CAD.Cert.mcProjection k fam rc = Hex.CAD.Cert.mcProjection k fam := by
+  simp only [Hex.CAD.Cert.mcProjection, Hex.CAD.Cert.primIn, nonzeroRes_eq, anyNonzero_eq]
 
 end HexCADTheory

@@ -364,13 +364,19 @@ base cell. `Covering.refutation φ cover budget op` exports either kind, and
 Collins' for the whole certificate when McCallum's projection refuses a
 required family, a product does not factor over the path, or the compiled
 `checkRefutationWith .mcCallum` rejects the export. McCallum's projection
-expands its resultants by Laplace determinants at every level, so the
-exporter applies the determinant budget (`Budget.detSizeOk`) to its covering
-of `x₀` too, which Collins' leaves unbounded; a family above it falls back. The
-budget only chooses the operator: a family above it triggers a Collins attempt
-for the whole certificate rather than declining the goal. It returns the operator
-with the checked certificate; `solve` and `nra` use it, and `nra` replays
-`checkRefutationWith op` in the kernel.
+computes its resultants at every level, including the covering of `x₀`, so a
+McCallum covering carries the subresultant-chain certificates of each required
+family (`Cover.certs`, aligned with the required families, each
+`Hex.CAD.Cert.resCerts` of `[q]` or `[q, d]`), which `requiredMcProjection`
+passes to `mcProjection`. A missing or rejected certificate leaves that
+resultant to the Laplace determinant, so the certificates never change what is
+checked (`Covering.projOK_certs`). A Collins covering carries none, and
+exports as before. The exporter applies the determinant budget
+(`Budget.detSizeOk`) above `x₀` under either operator, as the search does, and
+not to the covering of `x₀`: with the chain certificates the degree-12 family
+of `x⁴ + y⁴ + 1 > x y` replays under McCallum's operator. It returns the
+operator with the checked certificate; `solve` and `nra` use it, and `nra`
+replays `checkRefutationWith op` in the kernel.
 
 `Covering.checkRefutationMc_sound` (`HexCoveringsTheory/CoveringMcCallum.lean`)
 proves `checkRefutationWith .mcCallum n φ cert = true → ¬ ∃ ρ, φ.toProp ρ`,
@@ -553,7 +559,9 @@ and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
 projection keeps Laplace, whose lawfulness is definitional, and the search
 refuses projections whose determinants exceed `Budget.detSize`; the family of
-`x₀`, which is not projected, is not bounded.
+`x₀`, which the search does not project, is not bounded, and McCallum's
+projection of it in a covering certificate is computed with chain
+certificates.
 
 Resultants also have a certificate that the kernel checks without a
 determinant (`HexCoverings.Chain`, soundness `Chain.check_sound`). The

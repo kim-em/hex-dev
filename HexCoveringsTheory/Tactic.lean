@@ -180,6 +180,25 @@ def op : Covering.Operator → Expr
   | .collins => mkConst ``Covering.Operator.collins
   | .mcCallum => mkConst ``Covering.Operator.mcCallum
 
+/-- Quote an optional subresultant-chain certificate with its inputs. -/
+def chainCert : Option Chain.Witness → Expr
+  | none => noneExpr q(Chain.Witness)
+  | some w =>
+    let c := w.cert
+    someExpr q(Chain.Witness)
+      (mkApp3 (mkConst ``Chain.Witness.mk) (toExpr w.f) (toExpr w.g)
+        (mkAppN (mkConst ``Chain.Cert.mk) #[toExpr c.h₂, toExpr c.g₃,
+          listExpr q(Chain.Step) (c.steps.map fun s =>
+            mkApp2 (mkConst ``Chain.Step.mk) (toExpr s.h) (toExpr s.next))]))
+
+/-- Quote the chain certificates of a projection. -/
+def resCerts (rc : Hex.CAD.Cert.ResCerts) : Expr :=
+  mkApp2 (mkConst ``Hex.CAD.Cert.ResCerts.mk)
+    (listExpr q(Option Chain.Witness) (rc.args.map chainCert))
+    (listExpr q(List (List (Option Chain.Witness))) (rc.prim.map fun m =>
+      listExpr q(List (Option Chain.Witness)) (m.map fun ps =>
+        listExpr q(Option Chain.Witness) (ps.map chainCert))))
+
 mutual
 partial def node : Covering.Node → Expr
   | .conflict c m p a =>
@@ -189,10 +208,11 @@ partial def node : Covering.Node → Expr
     mkAppN (mkConst ``Covering.Node.split) #[ccell c, toExpr m, Q.point p, cover s]
 
 partial def cover : Covering.Cover → Expr
-  | .mk fam req chain children assign =>
+  | .mk fam req chain children assign certs =>
     mkAppN (mkConst ``Covering.Cover.mk) #[toExpr fam, listExpr q(Cert.Prod) (req.map prod),
       listExpr q(Covering.Bound) (chain.map Q.bound),
-      listExpr q(Covering.Node) (children.map node), toExpr assign]
+      listExpr q(Covering.Node) (children.map node), toExpr assign,
+      listExpr q(Hex.CAD.Cert.ResCerts) (certs.map resCerts)]
 end
 
 end Quote

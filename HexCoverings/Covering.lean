@@ -52,7 +52,9 @@ The certificate is checked against one projection operator throughout
 (`Operator`). Under McCallum's, the projection of each required family is
 `Hex.CAD.Cert.mcProjection` of `[f]` or `[f, g]`, which must accept it at every
 level (`requiredMcProjection`), and every member of a child must have a nonzero
-specialization at the child's point (`childOK`).
+specialization at the child's point (`childOK`). Its resultants are computed with
+the subresultant-chain certificates the covering carries (`Cover.certs`), which
+do not change what is checked.
 
 `HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound, and
 `HexCoveringsTheory.Covering.checkRefutationMc_sound` its McCallum variant;
@@ -93,10 +95,12 @@ inductive Node where
   | conflict (cell : Cell) (members : List Nat) (point : Point) (atoms : List (Option Known))
   | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
 
-/-- A covering of one coordinate. -/
+/-- A covering of one coordinate. `certs[i]` holds the subresultant-chain certificates
+for McCallum's projection of the `i`-th required family (`requiredMcProjection`); Collins'
+projection reads none. -/
 inductive Cover where
   | mk (family : List KPoly) (req : List Prod) (chain : List Bound) (children : List Node)
-      (assign : List Nat)
+      (assign : List Nat) (certs : List Hex.CAD.Cert.ResCerts := [])
 end
 
 /-- The cell, subfamily and point of a child. -/
@@ -200,33 +204,58 @@ def requiredProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : L
     | _ => []).eraseDups
 
 /-- McCallum's projection of a required family `[q]` or `[q, d]` of a covering of level
-`k + 1` (`Hex.CAD.Cert.mcProjection`), as kernel lists in `k` variables, or `none` when it is
-refused. A family with an index outside `fam` has no members. -/
-def mcProjectionOf (k : Nat) (fam : List KPoly) : List Nat → Option (List KPoly)
+`k + 1` (`Hex.CAD.Cert.mcProjection`), with the chain certificates `rc`, as kernel lists in `k`
+variables, or `none` when it is refused. A family with an index outside `fam` has no members. -/
+def mcProjectionOf (k : Nat) (fam : List KPoly) (F : List Nat) (rc : Hex.CAD.Cert.ResCerts := {}) :
+    Option (List KPoly) :=
+  match F with
   | [q] => match fam[q]? with
-    | some f => Hex.CAD.Cert.mcProjection k [f]
+    | some f => Hex.CAD.Cert.mcProjection k [f] rc
     | none => some []
   | [q, d] => match fam[q]?, fam[d]? with
-    | some f, some g => Hex.CAD.Cert.mcProjection k [f, g]
+    | some f, some g => Hex.CAD.Cert.mcProjection k [f, g] rc
     | _, _ => some []
   | _ => some []
 
+/-- McCallum's projections of the required families `fams`, the `i`-th with the chain
+certificates `certs[i]` (`mcProjectionOf`), or `none` when one is refused. -/
+def mcProjections (k : Nat) (fam : List KPoly) :
+    List (List Nat) → List Hex.CAD.Cert.ResCerts → Option (List (List KPoly))
+  | [], _ => some []
+  | F :: fams, certs => do
+    let qs ← mcProjectionOf k fam F (certs.headD {})
+    return qs :: (← mcProjections k fam fams certs.tail)
+
 /-- McCallum's projections of the required families `fams` of a covering of level `k + 1`:
 their distinct members, as kernel lists in `k` variables, or `none` when the projection of some
-required family is refused (`mcProjectionOf`). -/
-def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : Option (List KPoly) :=
-  (fams.mapM (mcProjectionOf k fam)).map fun qss => qss.flatten.eraseDups
+required family is refused (`mcProjections`). The chain certificates `certs` only choose how the
+resultants are computed. -/
+def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
+  (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
+
+/-- Chain certificates for McCallum's projection of a required family `[q]` or `[q, d]`
+(`Hex.CAD.Cert.resCerts`), as `mcProjectionOf` reads them. -/
+def famCerts (k : Nat) (fam : List KPoly) : List Nat → Hex.CAD.Cert.ResCerts
+  | [q] => match fam[q]? with
+    | some f => Hex.CAD.Cert.resCerts k [f]
+    | none => {}
+  | [q, d] => match fam[q]?, fam[d]? with
+    | some f, some g => Hex.CAD.Cert.resCerts k [f, g]
+    | _, _ => {}
+  | _ => {}
 
 /-- The checked products cover the projection of the required families `fams` of a
 covering of level `k + 1` over `path`. The products are checked above level 0 only: over the
 single point of `ℝ⁰` every polynomial is sign-invariant and has constant order. McCallum's
-projection must accept every required family, at every level (`requiredMcProjection`). -/
+projection must accept every required family, at every level (`requiredMcProjection`), with
+the chain certificates `certs`. -/
 def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (fams : List (List Nat))
-    (req : List Prod) : Bool :=
+    (req : List Prod) (certs : List Hex.CAD.Cert.ResCerts := []) : Bool :=
   match op with
   | .collins => k == 0 || (let qs := requiredProjection k fam fams
       qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
-  | .mcCallum => match requiredMcProjection k fam fams with
+  | .mcCallum => match requiredMcProjection k fam fams certs with
     | some qs => k == 0 ||
       (qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
     | none => false
@@ -268,7 +297,7 @@ def checkNode (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → Na
 of `op` (`projOK`). -/
 def checkCover (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → Nat → Cover → Bool
   | 0, _, _, _ => false
-  | fuel + 1, path, k, .mk fam req chain children assign =>
+  | fuel + 1, path, k, .mk fam req chain children assign certs =>
     path.length == k &&
     fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
     match chain.mapM (fun b => b.point.counts.map (b, ·)) with
@@ -278,7 +307,7 @@ def checkCover (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → N
         isRootOf cs (k + 1) fam b.member b.index) &&
       (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) =>
         aboveLo cs' (k + 1) fam (some (b.member, b.index))) &&
-      projOK op path k fam (required k fam pts children) req &&
+      projOK op path k fam (required k fam pts children) req certs &&
       children.all (checkNode n φ op fuel path k fam chain pts) &&
       assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) => match children[c]? with
