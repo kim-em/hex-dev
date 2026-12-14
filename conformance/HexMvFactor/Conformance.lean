@@ -141,7 +141,7 @@ private def accepted {n : Nat} {cmp : Mono n → Mono n → Ordering}
   | .error _ => false
 
 private def noPoints : Config :=
-  { Config.default with rand := Rand.ofSeed 91, pointFuel := 0 }
+  { Config.default with rand := Rand.ofSeed 91, pointFuel := 0, primePoints := 0 }
 
 private def initialPointFailure (failure : Failure 1 Mono.lex) : Bool :=
   match failure with
@@ -304,7 +304,7 @@ private def acceptedProbe : Probe 1 Mono.lex Mono.lex :=
 #guard (shellPoints 2 1).length == 8
 #guard
   let seed := Rand.ofSeed 44
-  let cfg := { Config.default with pointFuel := 0 }
+  let cfg := { Config.default with pointFuel := 0, primePoints := 0 }
   let result := scoutPoints cfg 0 Mono.lex (x + 1) constantLeading seed
   result.attempts == 0 && result.accepted.isEmpty && result.rand == seed
 
