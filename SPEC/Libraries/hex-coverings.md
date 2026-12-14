@@ -195,7 +195,13 @@ Irreducibility is not required, so `ℚ[t]/(m)` is not assumed to be a field. A
 Sturm certificate proves that `θ` exists and is unique. Substitution
 identities `D * f(a₁/d₁, …, aₖ/dₖ) = m * q + r` in `ℤ[t]`, with an explicit
 positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. A zero or
-nonzero constant `r` has its own sign; only a nonconstant `r` needs a Tarski
+nonzero constant `r` has its own sign. The checker signs a nonconstant `r`
+by bisecting `(l, u)` by the sign of `m` to `J = [lo/2^k, hi/2^k]`, across
+which `m` changes sign, so `θ ∈ J`. It expands `N^d r((C + Y)/N)` with
+`N = 2^(k+1)` and `C = lo + hi` and requires `|b₀| > Σ_{i≥1} |bᵢ| Pⁱ` with
+`P = hi - lo`, which makes the sign of `b₀` the sign of `r` on `J`. This
+runs in integer arithmetic within a fixed bisection budget and needs no
+certificate data. Only when the bisection fails does `r` need a Tarski
 certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
 substitutions distinguish conjugates.
 
